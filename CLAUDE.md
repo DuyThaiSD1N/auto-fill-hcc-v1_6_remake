@@ -201,7 +201,13 @@ lần đầu Quảng Trị (`dang_ky_dat_dai_lan_dau_quang_tri`, kèm trợ lý)
 `23 failed, 6670 passed, 42 skipped, 13 errors`; thêm 1.012796 đính chính GCN sai sót Quảng Trị
 (`dinh_chinh_gcn_cap_lan_dau_sai_sot_quang_tri`): `23 failed, 6685 passed`; thêm 1.013314 xác nhận diện tích nhà ở Quảng
 Trị (`xac_nhan_dieu_kien_dien_tich_nha_o_dang_ky_thuong_tru_quang_tri`): `23 failed, 6699 passed, 42 skipped, 13
-errors` (cả hai kèm trợ lý). Vẫn đúng 23 đỏ như dòng dưới.
+errors` (cả hai kèm trợ lý); thêm 8 link ke_khai Quảng Trị + 1.010833, pipeline 1.012753 đăng ký lần đầu tổ chức
+(`dang_ky_dat_dai_lan_dau_to_chuc_quang_tri`) và 1.012818 thu hồi GCN cấp không đúng quy định
+(`thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri`), cả hai kèm trợ lý: `23 failed, 6732 passed, 42 skipped, 13
+errors`; cùng ngày thêm 1.010833 xác nhận thân nhân người có công (`cap_giay_xac_nhan_than_nhan_nguoi_co_cong`, Bộ Nội
+vụ, toàn quốc) và 1.013831 / 1.011443 / 1.011441 Quảng Trị (`dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri`,
+`xoa_dang_ky_bien_phap_bao_dam_quang_tri`, `dang_ky_bien_phap_bao_dam_quang_tri`), đều kèm trợ lý: `23 failed, 6789 passed,
+42 skipped, 13 errors`. Vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
 (`dang_ky_thanh_lap_ho_kinh_doanh`, máy local, plugin win_socketpair, có PYTHONUTF8=1):

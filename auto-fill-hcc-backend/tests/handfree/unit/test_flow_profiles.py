@@ -398,7 +398,7 @@ def test_registered_procedures_use_their_declared_flow_family():
                           "bo-sung-than-nhan-liet-si", "tham-vieng-mo-liet-si", "giai-quyet-che-do-khang-chien",
                           "mai-tang-dan-cong-hoa-tuyen", "ho-tro-co-so-san-xuat-thiet-hai-dich-benh-dong-vat",
                           "hoa-giai-tranh-chap-dat-dai", "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc",
-                          "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307"):
+                          "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307", "cap-giay-xac-nhan-than-nhan-nguoi-co-cong"):
         moha_ward = procedures.pop(moha_ward_key)
         assert moha_ward.get("flowProfile") is None
         assert moha_ward["needsAgencySelect"] is True
@@ -885,7 +885,8 @@ def test_registered_procedures_use_their_declared_flow_family():
     # extension riêng supportsBxdFlowQuangTri, chọn đủ Tỉnh + Xã.
     for key in ("giao-thue-chuyen-muc-dich-dat-quang-tri", "dang-ky-dat-dai-lan-dau-quang-tri",
                 "tinh-tien-su-dung-dat-nd-50-2026-quang-tri", "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri",
-                "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri"):
+                "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri",
+                "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri", "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri"):
         qt = procedures.pop(key)
         assert qt["provinceOnly"] == ["quangtri"], key
         assert qt["flowProfile"] == "xay-dung" and qt["maePortal"] is True, key
@@ -897,6 +898,15 @@ def test_registered_procedures_use_their_declared_flow_family():
         assert qt["keKhaiUrl"] == next(link["url"] for link in core_ke_khai_links.KE_KHAI_LINKS
                                        if link["key"] == key), key
         assert is_allowed_in_province(qt, "quangtri") and not is_allowed_in_province(qt, "ninhbinh"), key
+    # 1.013831 Quảng Trị (29/11): Chi nhánh VPĐK đất đai → DVCQG chỉ chọn Tỉnh như bản Ninh Bình cùng mã.
+    for qt_key in ("dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri", "xoa-dang-ky-bien-phap-bao-dam-quang-tri",
+                   "dang-ky-bien-phap-bao-dam-quang-tri"):
+        qt_province = procedures.pop(qt_key)
+        assert qt_province["provinceOnly"] == ["quangtri"] and qt_province["flowProfile"] == "xay-dung"
+        assert qt_province["needsAgencySelect"] is True and qt_province["agencyProvinceOnly"] is True
+        assert qt_province["agencyProvince"] == "Quảng Trị" and "agencySoFirst" not in qt_province
+        assert qt_province["bxdFlow"]["capability"] == "supportsBxdFlowQuangTri"
+        assert qt_province["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}
 
     # DVCQG chỉ chọn Tỉnh + gạt "Sở" rồi chọn đúng Sở; không trang chọn nơi/loại của cổng bộ. Cổng Bộ Công Thương
     # cùng stepper iGate với cổng NN&MT → khai wizard như mae_fishing; các cổng còn lại không wizard.
@@ -1163,7 +1173,13 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     # +1 cổng iGate Quảng Trị (29/11) "tinh-tien-su-dung-dat-nd-50-2026-quang-tri" (1.115148), luồng "xay-dung".
     # +1 cổng iGate Quảng Trị (29/11) "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri" (1.012796), luồng "xay-dung".
     # +1 cổng iGate Quảng Trị (29/11) "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri" (1.013314), luồng "xay-dung".
-    assert len(procedures) == 218
+    # +1 cổng iGate Quảng Trị (29/11) "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri" (1.012753), luồng "xay-dung", chọn Tỉnh + Xã.
+    # +1 cổng iGate Quảng Trị (29/11) "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri" (1.012818), luồng "xay-dung".
+    # +1 cổng Bộ Nội vụ (29/11) "cap-giay-xac-nhan-than-nhan-nguoi-co-cong" (1.010833), cấp xã.
+    # +1 cổng iGate Quảng Trị (29/11) "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri" (1.013831), luồng "xay-dung", chỉ chọn Tỉnh.
+    # +1 cổng iGate Quảng Trị (29/11) "xoa-dang-ky-bien-phap-bao-dam-quang-tri" (1.011443), luồng "xay-dung", chỉ chọn Tỉnh.
+    # +1 cổng iGate Quảng Trị (29/11) "dang-ky-bien-phap-bao-dam-quang-tri" (1.011441), luồng "xay-dung", chỉ chọn Tỉnh.
+    assert len(procedures) == 224
 
     for procedure in procedures:
         key = procedure["key"]

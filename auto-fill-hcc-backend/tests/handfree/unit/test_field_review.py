@@ -769,6 +769,7 @@ def test_cau_hinh_bo_sung_o_moi_thu_tuc_mot_file_rieng_va_key_co_trong_registry(
                                      "bo-sung-than-nhan-liet-si", "tham-vieng-mo-liet-si", "giai-quyet-che-do-khang-chien",
                                      "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc",
                                      "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307",
+                                     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong",
                                      "sua-doi-thong-tin-ho-so-nguoi-co-cong", "mai-tang-dan-cong-hoa-tuyen",
                                      "dang-ky-noi-quy-lao-dong", "mien-giam-hoc-phi-gdnn-dai-hoc-tu-thuc",
                                      "cung-cap-thong-tin-quy-hoach", "cap-moi-chung-chi-hanh-nghe-moi-gioi-bat-dong-san",
@@ -830,6 +831,10 @@ def test_cau_hinh_bo_sung_o_moi_thu_tuc_mot_file_rieng_va_key_co_trong_registry(
                                      "dinh-chinh-da-cap-ninh-binh", "dinh-chinh-gcn-da-cap-ninh-binh",
                                      "tach-thua-hop-thua-dat-ninh-binh", "giao-thue-chuyen-muc-dich-dat-quang-tri",
                                      "dang-ky-dat-dai-lan-dau-quang-tri",
+                                     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",
+                                     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",
+                                     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",
+                                     "xoa-dang-ky-bien-phap-bao-dam-quang-tri", "dang-ky-bien-phap-bao-dam-quang-tri",
                                      "tinh-tien-su-dung-dat-nd-50-2026-quang-tri",
                                      "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri",
                                      "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri"}

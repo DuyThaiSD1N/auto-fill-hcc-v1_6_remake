@@ -378,6 +378,13 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     # CỰU CHIẾN BINH đã mất, người lo mai táng xin tiền mai táng (Mẫu 01 TT 21/2026/TT-BNV). KHÁC "mai-tang-dan-cong-
     # hoa-tuyen" (người mất là dân công hỏa tuyến) và các thủ tục mai táng Bộ Y tế ("ho-tro-mai-tang-1116910", hưu trí
     # xã hội): chỉ khi người mất là cựu chiến binh / bộ đội phục viên, xuất ngũ.
+    # THÂN NHÂN (con, vợ/chồng, cha mẹ) xin GIẤY XÁC NHẬN là thân nhân của người có công còn sống hoặc đã mất (Mẫu 03).
+    # KHÁC "bo-sung-than-nhan-liet-si" (bổ sung thân nhân vào hồ sơ liệt sĩ) và "uu-dai-ncc-tu-tran" (hưởng chế độ khi
+    # người có công mất).
+    "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": [
+        "xin giấy xác nhận thân nhân người có công", "xác nhận tôi là con thương binh",
+        "giấy xác nhận con của người có công với cách mạng", "xác nhận thân nhân liệt sĩ, thương binh",
+    ],
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": [
         "mai táng phí cựu chiến binh", "ông tôi là cựu chiến binh vừa mất xin tiền mai táng",
         "bố tôi là bộ đội phục viên đã qua đời xin chế độ mai táng", "trợ cấp mai táng cho cựu chiến binh",
@@ -687,6 +694,33 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                           "đất mua giấy tay chưa có sổ", "nhận thừa kế đất chưa có sổ đỏ",
                                           "cấp giấy chứng nhận quyền sử dụng đất lần đầu",
                                           "cấp sổ đỏ lần đầu ở quảng trị"],
+    # Bản Quảng Trị cho TỔ CHỨC (công ty, hợp tác xã, cơ quan, đơn vị) đang sử dụng đất xin sổ lần đầu — KHÁC thẻ ngay trên
+    # (hộ gia đình, cá nhân). Người dân tự khai cho mình thì chọn thẻ trên.
+    "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": ["công ty xin cấp sổ đỏ lần đầu", "tổ chức đang sử dụng đất chưa có sổ",
+                                                  "hợp tác xã xin cấp giấy chứng nhận quyền sử dụng đất",
+                                                  "đăng ký đất đai lần đầu cho tổ chức",
+                                                  "cấp sổ đỏ lần đầu cho tổ chức ở quảng trị"],
+    # Bản Quảng Trị: sổ đỏ ĐÃ CẤP nhưng cấp sai quy định (cấp trùng thửa, cấp nhầm) do chính người dân phát hiện, xin thu
+    # hồi / hủy sổ — KHÁC đính chính (sổ chỉ sai chữ, giữ sổ) và cấp lại do mất sổ.
+    "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": ["sổ đỏ cấp sai muốn thu hồi", "hủy sổ đỏ cấp trùng thửa",
+                                                              "đề nghị thu hồi giấy chứng nhận quyền sử dụng đất",
+                                                              "sổ đỏ bị cấp trùng với nhà khác",
+                                                              "thu hồi sổ đỏ cấp không đúng ở quảng trị"],
+    # Bản Quảng Trị: SANG TÊN sổ đỏ khi mua bán (nhận chuyển nhượng), tặng cho, thừa kế, góp vốn — KHÁC đăng ký lần đầu
+    # (đất chưa có sổ) và đổi tên / thay đổi thông tin người sử dụng đất.
+    "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": ["sang tên sổ đỏ", "mua đất xong muốn sang tên",
+                                                                   "nhận chuyển nhượng quyền sử dụng đất",
+                                                                   "được tặng cho đất muốn đứng tên",
+                                                                   "nhận thừa kế đất đã có sổ đỏ",
+                                                                   "sang tên sổ đỏ ở quảng trị"],
+    # Bản Quảng Trị: trả xong nợ ngân hàng, xin XÓA ĐĂNG KÝ THẾ CHẤP (giải chấp) sổ đỏ — KHÁC đăng ký thế chấp mới.
+    "xoa-dang-ky-bien-phap-bao-dam-quang-tri": ["xóa thế chấp sổ đỏ", "giải chấp sổ đỏ", "trả nợ ngân hàng xong muốn xóa thế chấp",
+                                                "xóa đăng ký thế chấp quyền sử dụng đất",
+                                                "xóa thế chấp sổ đỏ ở quảng trị"],
+    # Bản Quảng Trị: THẾ CHẤP sổ đỏ để vay ngân hàng (đăng ký mới) — KHÁC xóa đăng ký thế chấp ngay trên.
+    "dang-ky-bien-phap-bao-dam-quang-tri": ["thế chấp sổ đỏ vay ngân hàng", "đăng ký thế chấp quyền sử dụng đất",
+                                            "đăng ký biện pháp bảo đảm bằng quyền sử dụng đất",
+                                            "thế chấp sổ đỏ ở quảng trị"],
     "cap-doi-gcn-ninh-binh": ["cấp đổi sổ đỏ", "đổi sổ đỏ cũ sang sổ mới", "sổ đỏ bị rách, nhòe, hư hỏng",
                               "đổi lại sổ mới", "cấp đổi giấy chứng nhận quyền sử dụng đất",
                               "cấp đổi sổ đỏ ở ninh bình"],

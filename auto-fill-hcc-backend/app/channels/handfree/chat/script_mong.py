@@ -121,6 +121,16 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — chép thẻ Ninh Bình cùng nghiệp vụ ngay trên, đổi tên tỉnh (29/11/2026).
     "giao-thue-chuyen-muc-dich-dat-quang-tri": "Hloov daim av (Quảng Trị)",
     "dang-ky-dat-dai-lan-dau-quang-tri": "Cuv npe av, muab daim ntawv av thawj zaug (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — thẻ trên + "rau koom haum" (cho tổ chức), 1.012753 (29/11/2026).
+    "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": "Cuv npe av, muab daim ntawv av thawj zaug rau koom haum (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "rho daim ntawv av" (thu hồi sổ đỏ) + "muab dua" (cấp lại), 1.012818 (29/11/2026).
+    "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": "Rho daim ntawv av muab tsis raug, muab dua (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ biến động Ninh Bình / Khánh Hòa cùng mã, đổi tỉnh, 1.013831 (29/11/2026).
+    "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": "Cuv npe hloov daim av, muag daim av (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011443 (29/11/2026).
+    "xoa-dang-ky-bien-phap-bao-dam-quang-tri": "Rho npe siv daim av ua puav pheej (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011441 (29/11/2026).
+    "dang-ky-bien-phap-bao-dam-quang-tri": "Cuv npe siv daim av ua puav pheej (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Bắc Ninh, Quảng Ninh ("faib los yog muab daim av ua ke"), đổi tỉnh.
     "tach-thua-hop-thua-dat-ninh-binh": "Faib los yog muab daim av ua ke (Ninh Bình)",
     # BẢN NHÁP ghép từ chữ đã có của hai thẻ Khánh Hòa ngay trên + "kho" (sửa) — chờ anh Dư soát.
@@ -338,6 +348,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — ghép "Nyiaj pab faus" (mai táng phí) của "mai-tang-dan-cong-hoa-tuyen" với "tub rog
     # qub" (cựu chiến binh = lính cũ) là TỪ MỚI.
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": "Nyiaj pab faus tub rog qub",
+    # BẢN NHÁP chờ anh Dư soát — "Daim ntawv lees paub" (giấy xác nhận) + "tsev neeg ntawm neeg muaj nuj nqi rau teb
+    # chaws" (thân nhân người có công, chữ của "uu-dai-ncc-tu-tran"), 1.010833 (29/11/2026).
+    "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": "Daim ntawv lees paub tsev neeg ntawm neeg muaj nuj nqi rau teb chaws",
     "uu-dai-ncc-tu-tran": "Pab tsev neeg ntawm neeg muaj nuj nqi rau teb chaws uas tuag lawm",
     "di-chuyen-ho-so-nguoi-huong-tro-cap": "Tsiv ntaub ntawv tus neeg tau nyiaj pab",
     "cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham": "Ntawv lees paub chaw ua zaub mov huv si",

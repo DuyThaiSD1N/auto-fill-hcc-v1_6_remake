@@ -3,6 +3,16 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.7",
+    date: "29/11/2026",
+    items: [
+      "Thêm 5 thủ tục cổng dịch vụ công Quảng Trị: đăng ký đất đai, cấp Giấy chứng nhận lần đầu cho tổ chức (1.012753); thu hồi Giấy chứng nhận cấp lần đầu không đúng quy định (1.012818); đăng ký biến động khi chuyển nhượng, thừa kế, tặng cho (1.013831); xóa đăng ký và đăng ký biện pháp bảo đảm bằng quyền sử dụng đất (1.011443, 1.011441) — điền biểu mẫu và đính kèm, có tách giấy tờ.",
+      "Thêm thủ tục cấp giấy xác nhận thân nhân của người có công (1.010833, cổng Bộ Nội vụ), hỗ trợ “Lấy người nộp theo tờ khai”.",
+      "Đi từ Cổng Dịch vụ công quốc gia: các thủ tục Chi nhánh Văn phòng đăng ký đất đai Quảng Trị (1.013831, 1.011443, 1.011441, 1.013947, 1.013833) chỉ cần chọn tỉnh.",
+      "Trợ lý người dân: thêm cả 6 thủ tục trên.",
+    ],
+  },
+  {
     version: "1.30.6",
     date: "28/11/2026",
     items: [
