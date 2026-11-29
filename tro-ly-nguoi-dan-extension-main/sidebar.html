@@ -17,40 +17,47 @@
   <!-- Khung tổng: KHÔNG đặt class "bot" — trùng với .msg.bot của bubble (msg bot),
        selector .bot sẽ ép height 100dvh lên mọi bubble. -->
   <div class="tlnd-app">
-    <!-- Header: avatar + tên + tài khoản/thu gọn/đóng; thanh dưới dành cho voice/chat. -->
+    <!-- Header: avatar + tên + tài khoản/cài đặt/đóng; thanh dưới dành cho voice/chat. -->
     <header class="bot-h">
       <div class="bot-h-top">
         <div class="ava" id="bot-avatar"></div>
         <div class="ht">
           <div class="title-line">
             <div class="t">Trợ lý nhân dân</div>
-            <!-- Số phiên bản do sidebar.js điền từ manifest. Bản cũ ghi cứng "v1.2 · 01/09/2026" trong khi
-                 extension đã lên 1.8 — đúng chỗ duy nhất cán bộ nhìn để biết máy đang chạy bản nào.
-                 Ngày phát hành vẫn ghi tay ở data-ngay (tests/header-release-layout.test.js kiểm). -->
-            <span class="release-meta" id="release-meta" data-ngay="28/11/2026"></span>
             <!-- Chỉ hiện khi agent đã tải bản mới mà Trợ lý chưa nạp — xem khối "Nút Cập nhật" trong sidebar.js. -->
             <button id="cap-nhat-btn" class="cap-nhat-btn" type="button" hidden>⬆ Cập nhật</button>
           </div>
-          <div class="s">Hỗ trợ thủ tục hành chính công</div>
+          <div class="s">Sẵn sàng hỗ trợ công dân</div>
+          <!-- Số phiên bản do sidebar.js điền từ manifest. Bản cũ ghi cứng "v1.2 · 01/09/2026" trong khi
+               extension đã lên 1.8 — đúng chỗ duy nhất cán bộ nhìn để biết máy đang chạy bản nào.
+               Ngày phát hành vẫn ghi tay ở data-ngay (tests/header-release-layout.test.js kiểm). -->
+          <span class="release-meta" id="release-meta" data-ngay="28/11/2026"></span>
         </div>
         <div class="sp">
-          <button id="settings-btn" class="ib" type="button" title="Cài đặt" aria-label="Mở cài đặt" hidden>⚙</button>
-          <button id="acc-btn" class="ib" type="button" title="Xem thông tin tài khoản" hidden>👤</button>
-          <button id="min-btn" class="ib" type="button" title="Thu gọn">–</button>
-          <button id="close-btn" class="ib" type="button" title="Thu về biểu tượng">✕</button>
+          <button id="acc-btn" class="ib" type="button" title="Xem thông tin tài khoản" aria-label="Tài khoản" hidden><svg
+            viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></button>
+          <button id="settings-btn" class="ib" type="button" title="Cài đặt" aria-label="Mở cài đặt" hidden><svg
+            viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle
+            cx="12" cy="12" r="3"/></svg></button>
+          <button id="close-btn" class="ib" type="button" title="Thu về biểu tượng" aria-label="Đóng"><svg
+            viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </div>
       </div>
       <!-- Thanh hành động: nút CÓ CHỮ để người dân biết ngay (không cần rê chuột) -->
       <div class="tbar">
         <button id="handsfree-btn" class="tb" type="button"
                 title="Dùng Mic: tôi tự đọc và tự nghe">
-          <span class="tbi">🎙️</span><span class="tbl">Dùng Mic</span><span class="tbl-hm hm-only">Tsis siv tes</span>
+          <span class="tbi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path
+            d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/></svg></span><span class="tbl">Dùng Mic</span><span class="tbl-hm hm-only">Tsis siv tes</span>
         </button>
         <button id="tts-btn" class="tb" type="button" title="Bật/tắt đọc âm thanh">
-          <span class="tbi">🔊</span><span class="tbl">Âm thanh</span><span class="tbl-hm hm-only">Lub suab</span>
+          <span class="tbi"><svg class="ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path
+            d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><svg class="ic-off" viewBox="0 0 24 24" aria-hidden="true"><path
+            d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg></span><span class="tbl">Âm thanh</span><span class="tbl-hm hm-only">Lub suab</span>
         </button>
         <button id="reset-btn" class="tb" type="button" title="Xóa phiên hiện tại, bắt đầu lại từ đầu">
-          <span class="tbi">🔄</span><span class="tbl">Trò chuyện mới</span><span class="tbl-hm hm-only">Tham dua tshiab</span>
+          <span class="tbi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path
+            d="M18.4 2.6a2.1 2.1 0 1 1 3 3L12 15l-4 1 1-4z"/></svg></span><span class="tbl">Trò chuyện mới</span><span class="tbl-hm hm-only">Tham dua tshiab</span>
         </button>
       </div>
     </header>
@@ -348,16 +355,23 @@
 
     <!-- Footer: camera + mic + ô nhập + gửi -->
     <footer class="bot-f">
-      <button id="doc-btn" class="fi" type="button" title="Gửi ảnh giấy tờ (Bước 5)">📷</button>
-      <button id="mic-btn" class="fi" type="button" title="Nhấn để nói (Bước 4)">🎤</button>
-      <form id="chat-form" class="inp-wrap">
-        <input id="chat-input" type="text" autocomplete="off"
-               placeholder="Công dân gõ hoặc nói câu hỏi…" />
-        <div class="inp-hm hm-only">Pej xeem ntaus los yog hais lus nug…</div>
-      </form>
+      <div class="inp-box">
+        <button id="doc-btn" class="fi" type="button" title="Gửi ảnh giấy tờ (Bước 5)" aria-label="Gửi ảnh giấy tờ"><svg
+          viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11V7a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h5"/><circle
+          cx="9" cy="9" r="2"/><path d="m3.5 17.5 4.2-3.3a2 2 0 0 1 2.6.1l1.2 1.1M18 15v6M15 18h6"/></svg></button>
+        <form id="chat-form" class="inp-wrap">
+          <input id="chat-input" type="text" autocomplete="off"
+                 placeholder="Công dân gõ hoặc nói câu hỏi…" />
+          <div class="inp-hm hm-only">Pej xeem ntaus los yog hais lus nug…</div>
+        </form>
+        <button id="mic-btn" class="fi" type="button" title="Nhấn để nói (Bước 4)" aria-label="Nói"><svg
+          viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path
+          d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/></svg></button>
+      </div>
       <input id="file-input" type="file"
         accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple hidden />
-      <button id="send-btn" class="send" type="button" title="Gửi">➤</button>
+      <button id="send-btn" class="send" type="button" title="Gửi">Gửi<svg viewBox="0 0 24 24" aria-hidden="true"><path
+        d="m21 3-7.5 18-3.4-7.6L3 10z"/><path d="m21 3-10.9 10.4"/></svg></button>
     </footer>
   </div>
 
@@ -387,14 +401,21 @@
   <div class="svc-sheet-scrim" id="svc-sheet-scrim" hidden>
     <section class="svc-sheet" role="dialog" aria-modal="true" aria-labelledby="svc-sheet-title">
       <header class="svc-sheet-head">
-        <h2 id="svc-sheet-title">Tất cả thủ tục</h2>
+        <div class="svc-sheet-tt">
+          <h2 id="svc-sheet-title">Danh sách thủ tục</h2>
+          <p class="svc-sheet-count" id="svc-sheet-count"></p>
+        </div>
         <button class="svc-sheet-close" id="svc-sheet-close" type="button"
-                aria-label="Đóng danh sách thủ tục">✕</button>
+                aria-label="Đóng danh sách thủ tục"><svg viewBox="0 0 24 24" aria-hidden="true"><path
+                d="M18 6 6 18M6 6l12 12"/></svg></button>
       </header>
       <div class="svc-search">
-        <span class="svc-search-ic" aria-hidden="true">🔍</span>
+        <svg class="svc-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path
+          d="m20 20-3.5-3.5"/></svg>
         <input id="svc-search-input" type="text" autocomplete="off" spellcheck="false"
-               placeholder="Tìm theo tên hoặc mã thủ tục (vd 1.013225)…" />
+               placeholder="Tìm tên, hoặc mã thủ tục" />
+        <button class="svc-search-clear" id="svc-search-clear" type="button" aria-label="Xoá từ khoá" hidden><svg
+          viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg></button>
       </div>
       <div class="svc-slist" id="svc-slist" aria-live="polite"></div>
     </section>
@@ -403,18 +424,20 @@
   <!-- Màn đăng nhập (bắt buộc): che toàn khung khi chưa có token. Phiên chat phía sau
        GIỮ NGUYÊN — token hết hạn giữa chừng chỉ cần đăng nhập lại là làm tiếp. -->
   <div class="login-scrim" id="login-scrim" hidden>
-    <!-- Header đăng nhập chỉ có thu gọn/đóng — màn login che header chính nên không có 2 nút này. -->
+    <!-- Màn login che header chính nên có nút đóng riêng. -->
     <div class="login-top">
-      <button id="login-min-btn" class="ib" type="button" title="Thu gọn">–</button>
-      <button id="login-close-btn" class="ib" type="button" title="Thu về biểu tượng">✕</button>
+      <button id="login-close-btn" class="login-close" type="button" title="Thu về biểu tượng"><svg
+        viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Tắt</button>
     </div>
     <form class="login-card" id="login-form">
       <div class="login-ava" id="login-avatar"></div>
       <h2>Đăng nhập</h2>
       <p class="login-sub">Tài khoản quầy do quản trị viên cấp</p>
-      <input id="login-user" type="text" placeholder="Tên đăng nhập"
+      <label class="login-label" for="login-user">Tên đăng nhập</label>
+      <input id="login-user" type="text" placeholder="Nhập tên đăng nhập"
              autocomplete="username" autocapitalize="off" spellcheck="false" />
-      <input id="login-pass" type="password" placeholder="Mật khẩu" autocomplete="current-password" />
+      <label class="login-label" for="login-pass">Mật khẩu</label>
+      <input id="login-pass" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" />
       <div class="login-remember-actions">
         <label for="remember-login" class="login-remember-row">
           <input id="remember-login" type="checkbox" />

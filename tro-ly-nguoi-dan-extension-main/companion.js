@@ -22,9 +22,9 @@
   const $messages = document.getElementById("messages");
   const $nhan = document.getElementById("ho-so-nhan");
 
-  const BRAND_ICON_URL = chrome.runtime.getURL("assets/icons/icon-128.png");
+  const BRAND_ICON_URL = chrome.runtime.getURL("assets/ui/robot-nho.png");
   document.getElementById("bot-avatar").innerHTML = `<img class="brand-icon-header"
-    src="${BRAND_ICON_URL}" width="30" height="30" alt="" aria-hidden="true" draggable="false">`;
+    src="${BRAND_ICON_URL}" width="32" height="42" alt="" aria-hidden="true" draggable="false">`;
 
   // Bước "Thông tin nhận kết quả" của cổng tư pháp — từ bước này trở đi nút cuối trang là
   // "Gửi hồ sơ" chứ không còn là "Bước tiếp theo".

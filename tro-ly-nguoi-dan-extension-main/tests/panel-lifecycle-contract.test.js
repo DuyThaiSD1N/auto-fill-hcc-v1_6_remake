@@ -24,12 +24,15 @@ test("launcher dùng logo HCC lớn và nằm phía trên", () => {
   assert.match(content, /aria-label", "Mở Trợ lý nhân dân"/);
 });
 
-test("header và màn hình bắt đầu dùng chung logo mới của extension", () => {
+test("header và màn hình bắt đầu dùng robot của bộ nhận diện Trợ lý", () => {
   const sidebar = fs.readFileSync(path.join(root, "sidebar.js"), "utf8");
   const css = fs.readFileSync(path.join(root, "sidebar.css"), "utf8");
-  assert.match(sidebar, /BRAND_ICON_URL = chrome\.runtime\.getURL\("assets\/icons\/icon-128\.png"\)/);
-  assert.match(sidebar, /getElementById\("bot-avatar"\)\.innerHTML = BRAND_ICON\(30, "brand-icon-header"\)/);
-  assert.match(sidebar, /getElementById\("start-avatar"\)\.innerHTML = BRAND_ICON\(68, "brand-icon-start"\)/);
+  assert.match(sidebar, /chrome\.runtime\.getURL\(`assets\/ui\/\$\{file\}`\)/);
+  assert.match(sidebar, /getElementById\("bot-avatar"\)\.innerHTML = UI_IMG\("robot-nho\.png", 32, 42, "brand-icon-header"\)/);
+  assert.match(sidebar, /getElementById\("start-avatar"\)\.innerHTML = UI_IMG\("robot\.png", 96, 126, "brand-icon-start"\)/);
+  for (const file of ["robot-nho.png", "robot.png", "logo-dang-nhap.png", "khong-tim-thay.png"]) {
+    assert.ok(fs.existsSync(path.join(root, "assets", "ui", file)), `thiếu assets/ui/${file}`);
+  }
   assert.match(css, /\.brand-icon-header/);
   assert.match(css, /\.brand-icon-start/);
 });

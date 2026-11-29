@@ -119,6 +119,8 @@
     // Cú bấm nộp mang mã tab + báo tab tách bị đóng: BE đếm đủ hồ sơ tách rồi mới mời đánh giá.
     // Thiếu cờ → BE mời ngay khi tab gốc nộp xong như cũ.
     supportsSplitSubmitTabs: true,
+    // Đa tab cho thủ tục ngoài danh sách chép cứng khi lệnh attach_plan mang splitTabs (cờ registry BE).
+    supportsRegistrySplitTabs: true,
     // Hiểu nút chuyển bước / gửi hồ sơ do BE điều phối (guided_click_next, guided_submit) và
     // biết đọc giá trị ô chủ hồ sơ trước khi chuyển bước. BE chỉ bật luồng dẫn từng bước cho
     // client khai cờ này; bản trên chợ không khai → giữ nguyên câu "công dân tự bấm nút trang".
@@ -326,6 +328,8 @@
     supportsWalletReuse: true,
     // Ví cá nhân: đọc thêm tab "Tài liệu được cấp"; giấy lấy từ ví đính bằng nút "Chọn" của ví (walletPick trong kế hoạch).
     supportsWalletPick: true,
+    // Thẻ ví vẽ danh sách giấy chưa ký số bị ẩn (card.hidden) ở cuối mỗi mục.
+    supportsWalletHiddenList: true,
     // Wizard tư pháp: bấm nút "Quay lại" của cổng (guided_click_back) và đếm lại ô tờ khai khi lùi về Kê khai
     // (step_back_scan) để BE điền lại / mời bổ sung. Thiếu cờ → BE không theo khi trang lùi bước.
     supportsStepBack: true,
@@ -337,11 +341,11 @@
     supportsResume: true,
   });
 
-  const BRAND_ICON_URL = chrome.runtime.getURL("assets/icons/icon-128.png");
-  const BRAND_ICON = (size, className) => `<img class="${className}" src="${BRAND_ICON_URL}"
-    width="${size}" height="${size}" alt="" aria-hidden="true" draggable="false">`;
-  document.getElementById("bot-avatar").innerHTML = BRAND_ICON(30, "brand-icon-header");
-  document.getElementById("start-avatar").innerHTML = BRAND_ICON(68, "brand-icon-start");
+  const UI_IMG = (file, width, height, className) => `<img class="${className}"
+    src="${chrome.runtime.getURL(`assets/ui/${file}`)}" width="${width}" height="${height}" alt="" aria-hidden="true"
+    draggable="false">`;
+  document.getElementById("bot-avatar").innerHTML = UI_IMG("robot-nho.png", 32, 42, "brand-icon-header");
+  document.getElementById("start-avatar").innerHTML = UI_IMG("robot.png", 96, 126, "brand-icon-start");
 
   // ── Render cơ bản ──
   function addBubble(role, html) {
@@ -1864,6 +1868,9 @@
     const tabOf = (e) => (e.tab === "issued" ? "issued" : "uploaded");
     let activeTab = !tabbed || entries.some((e) => tabOf(e) === "uploaded") ? "uploaded" : "issued";
     const inTab = (tab) => entries.filter((e) => !tabbed || tabOf(e) === tab);
+    // BE chỉ đưa lên giấy đã ký số; giấy chưa ký số (tên gốc) để ẩn ở cuối mục, chỉ xem tên, không chọn được.
+    const hiddenDocs = Array.isArray(card.hidden) ? card.hidden : [];
+    const hiddenIn = (tab) => hiddenDocs.filter((h) => !tabbed || (h?.tab === "issued" ? "issued" : "uploaded") === tab);
     const wrap = document.createElement("div");
     wrap.className = "wallet-card";
     const head = document.createElement("div");
@@ -1922,6 +1929,13 @@
     const empty = document.createElement("div");
     empty.className = "wallet-empty";
     empty.textContent = "Cổng báo “Không có kết quả” ở mục này.";
+    const hiddenBox = document.createElement("details");
+    hiddenBox.className = "wallet-hidden";
+    const hiddenSum = document.createElement("summary");
+    const hiddenList = document.createElement("ul");
+    const hiddenHint = document.createElement("p");
+    hiddenHint.textContent = "Giấy tờ chưa ký số không dùng lại được. Cần thì công dân đưa bản chính để chụp hoặc scan ạ.";
+    hiddenBox.append(hiddenSum, hiddenList, hiddenHint);
 
     const list = document.createElement("div");
     list.className = "wallet-list";
@@ -1975,6 +1989,16 @@
       tabButtons.forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === activeTab ? "true" : "false"));
       note.hidden = !tabbed || activeTab !== "issued" || !tabEntries.length;
       empty.hidden = !tabbed || tabEntries.length > 0;
+      const tabHidden = hiddenIn(activeTab);
+      empty.textContent = tabHidden.length ? "Mục này chưa có giấy tờ nào đã ký số."
+        : "Cổng báo “Không có kết quả” ở mục này.";
+      hiddenBox.hidden = !tabHidden.length;
+      hiddenSum.textContent = `🔒 ${tabHidden.length} giấy tờ chưa ký số ở mục này`;
+      hiddenList.replaceChildren(...tabHidden.map((h) => {
+        const li = document.createElement("li");
+        li.textContent = String(h?.name || "");
+        return li;
+      }));
       const allOn = tabEntries.length > 0 && tabEntries.every((e) => picked.has(Number(e.no)));
       all.disabled = !tabEntries.length || wrap.classList.contains("used");
       all.textContent = tabbed ? (allOn ? "☑ Bỏ chọn mục này" : "☐ Chọn tất cả mục này")
@@ -2071,7 +2095,7 @@
     const foot = document.createElement("div");
     foot.className = "wallet-foot";
     foot.appendChild(go);
-    wrap.append(head, tabs, tools, note, empty, list, foot);
+    wrap.append(head, tabs, tools, note, empty, list, hiddenBox, foot);
     refresh();
     addNode(wrap);
   }
@@ -2958,9 +2982,11 @@
     ask(`__action:pick_procedure:${JSON.stringify({ key: it.key })}`, "chip", it.title);
   }
 
-  // Màn chọn thủ tục kiểu mockup: 8 ô "hay dùng" (grid) + thanh "Xem tất cả" mở sheet có ô
-  // tìm kiếm. BE gắn frequent/frequentOrder; phần cấu hình (8 ô, khóa tỉnh) nằm ở registry BE
-  // nên đổi về sau KHÔNG phải phát hành lại extension.
+  // Màn chọn thủ tục (thiết kế Figma "Trang chủ"): lời chào + robot, các thủ tục "hay dùng" dạng dòng, nút NÓI,
+  // hai thẻ "Danh sách thủ tục" (mở màn danh sách có ô tìm kiếm) và "Giấy tờ soạn tại quầy". BE gắn
+  // frequent/frequentOrder; phần cấu hình (số ô, khóa tỉnh) nằm ở registry BE nên đổi về sau KHÔNG phải phát hành
+  // lại extension.
+  let openListAfterPicker = false;
   function renderServiceList(card) {
     const all = card.items || [];
     if (!all.length) return;
@@ -2972,6 +2998,20 @@
     const el = document.createElement("div");
     el.className = "svc-block";
 
+    // Câu chào chỉ có bản tiếng Việt → chế độ tiếng Mông chỉ giữ robot, không hiện chữ Việt.
+    const hero = document.createElement("div");
+    hero.className = "svc-hero";
+    const hmongMode = voiceLang === "hmong" && _hmongAllowed();
+    hero.innerHTML = `${hmongMode ? "" : `<div class="svc-hero-say"><b>Xin chào công dân!</b>
+      <span>Hôm nay tôi có thể giúp gì cho bạn?</span></div>`}
+      ${UI_IMG("robot.png", 76, 100, "svc-hero-bot")}`;
+    el.appendChild(hero);
+
+    const ask = document.createElement("div");
+    ask.className = "svc-ask";
+    ask.textContent = "Bạn có thể hỏi tôi:";
+    if (!hmongMode) el.appendChild(ask);
+
     const grid = document.createElement("div");
     grid.className = "svc-grid";
     tiles.forEach((it) => {
@@ -2982,7 +3022,7 @@
       const hmongLine = it.titleHmong
         ? `<span class="tl-hm">${window.escapeHtml(it.titleHmong)}</span>` : "";
       b.innerHTML = `<span class="tl-ic">${window.escapeHtml(it.icon || "📄")}</span>
-        <span class="tl-tn">${window.escapeHtml(it.title)}</span>${hmongLine}`;
+        <span class="tl-tx"><span class="tl-tn">${window.escapeHtml(it.title)}</span>${hmongLine}</span>`;
       b.addEventListener("click", () => pickProcedure(it));
       grid.appendChild(b);
     });
@@ -2994,29 +3034,46 @@
     const voiceBtn = document.createElement("button");
     voiceBtn.type = "button";
     voiceBtn.className = "svc-voice";
-    voiceBtn.innerHTML = `<span class="svc-voice-ic">🎤</span>
-      <span class="svc-voice-tx">Hoặc bấm vào đây rồi <b>NÓI</b> tên thủ tục</span>`;
+    voiceBtn.innerHTML = `<svg class="svc-voice-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2" width="7"
+      height="13" rx="3.5"/><path d="M5 10.5a7 7 0 0 0 14 0M12 18v4" fill="none"/></svg>
+      <span class="svc-voice-tx">Hoặc bấm vào đây rồi nói tên thủ tục</span>`;
     voiceBtn.addEventListener("click", () => {
       if (voiceCfg.asr && !handsfree) setHandsfree(true, { listen: false });
       if (!voiceListening) $micBtn?.click();
     });
     el.appendChild(voiceBtn);
 
-    // Thanh mở danh sách đầy đủ (có ô tìm kiếm) — chỉ hiện khi còn thủ tục ngoài các ô.
-    if (all.length > tiles.length) {
-      const bar = document.createElement("button");
-      bar.type = "button";
-      bar.className = "allbar";
-      bar.innerHTML = `<span class="allbar-ic">📋</span>
-        <span class="allbar-tx"><span class="allbar-tn">Xem tất cả ${all.length} thủ tục</span>
-          <span class="allbar-ss">Có ô tìm kiếm · chạm vào tên để chọn</span></span>
-        <span class="allbar-ch">›</span>`;
-      bar.addEventListener("click", () => openServiceSheet(all));
-      el.appendChild(bar);
-    }
+    const cards = document.createElement("div");
+    cards.className = "svc-cards";
+    const navCard = (title, sub, onOpen) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "svc-card";
+      b.innerHTML = `<span class="svc-card-tt">${window.escapeHtml(title)}</span>
+        <span class="svc-card-ss">${window.escapeHtml(sub)}</span>
+        <span class="svc-card-go">Xem tất cả<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>`;
+      b.addEventListener("click", onOpen);
+      return b;
+    };
+    cards.appendChild(navCard("Danh sách thủ tục", `Có ${all.length} thủ tục`, () => openServiceSheet(all)));
     const tools = renderCounterTools(card.counterTools);
+    if (tools) {
+      // Thẻ chỉ là lối vào: bấm thì mở danh sách công cụ ngay dưới hai thẻ (mỗi công cụ mở tab riêng).
+      tools.hidden = true;
+      const section = card.counterTools || {};
+      cards.appendChild(navCard(section.title || "Giấy tờ soạn tại quầy", section.note || "", () => {
+        tools.hidden = !tools.hidden;
+        if (!tools.hidden) tools.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }));
+    }
+    el.appendChild(cards);
     if (tools) el.appendChild(tools);
     addNode(el);
+    // "Chọn thủ tục khác" giữa phiên: vào thẳng màn danh sách đầy đủ thay vì dừng ở các thủ tục hay dùng.
+    if (openListAfterPicker) {
+      openListAfterPicker = false;
+      openServiceSheet(all);
+    }
   }
 
   // Giấy tờ soạn tại quầy (không phải thủ tục DVC) — BE chỉ gửi khi extension khai
@@ -3060,9 +3117,18 @@
     const closeBtn = document.getElementById("svc-sheet-close");
     const input = document.getElementById("svc-search-input");
     if (!scrim) return;
+    const clearBtn = document.getElementById("svc-search-clear");
     closeBtn?.addEventListener("click", closeServiceSheet);
-    scrim.addEventListener("click", (e) => { if (e.target === scrim) closeServiceSheet(); });
-    input?.addEventListener("input", () => renderServiceSheetList(input.value));
+    input?.addEventListener("input", () => {
+      if (clearBtn) clearBtn.hidden = !input.value;
+      renderServiceSheetList(input.value);
+    });
+    clearBtn?.addEventListener("click", () => {
+      input.value = "";
+      clearBtn.hidden = true;
+      renderServiceSheetList("");
+      input.focus();
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !scrim.hidden) closeServiceSheet();
     });
@@ -3074,6 +3140,13 @@
     if (!scrim) return;
     serviceSheetItems = items || [];
     if (input) input.value = "";
+    const clearBtn = document.getElementById("svc-search-clear");
+    if (clearBtn) clearBtn.hidden = true;
+    const count = document.getElementById("svc-sheet-count");
+    if (count) count.textContent = `${serviceSheetItems.length} thủ tục`;
+    // Màn danh sách phủ phần dưới header (header vẫn hiện như mọi màn khác của thiết kế).
+    const head = document.querySelector(".bot-h");
+    scrim.style.top = head ? `${Math.round(head.getBoundingClientRect().bottom)}px` : "";
     renderServiceSheetList("");
     scrim.hidden = false;
     requestAnimationFrame(() => input?.focus());
@@ -3100,7 +3173,8 @@
     if (!subset.length) {
       const none = document.createElement("div");
       none.className = "snone";
-      none.textContent = "Không tìm thấy thủ tục phù hợp. Công dân thử từ khoá khác nhé.";
+      none.innerHTML = `${UI_IMG("khong-tim-thay.png", 160, 160, "snone-img")}
+        <p>Không tìm thấy thủ tục phù hợp.<br>Công dân thử từ khoá khác nhé.</p>`;
       list.appendChild(none);
       return;
     }
@@ -3116,8 +3190,8 @@
         ? `<span class="srow-cd">Mã ${codeMatches(it.code, query)
           ? `<mark>${window.escapeHtml(it.code)}</mark>` : window.escapeHtml(it.code)}</span>` : "";
       row.innerHTML = `<span class="srow-ic">${window.escapeHtml(it.icon || "📄")}</span>
-        <span class="srow-tx"><span class="srow-tn">${highlightMatch(it.title, query)}</span>${hmongLine}${sub}${code}</span>
-        <span class="srow-ch">›</span>`;
+        <span class="srow-tx"><span class="srow-tn">${highlightMatch(it.title, query)}</span>${hmongLine}${code}${sub}</span>
+        <svg class="srow-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
       row.addEventListener("click", () => { closeServiceSheet(); pickProcedure(it); });
       list.appendChild(row);
     });
@@ -5425,8 +5499,9 @@
 
   const SPLIT_ATTACH_PROCEDURES = new Set(["chung-thuc-ban-sao", "chung-thuc-chu-ky"]);
 
-  function supportsSplitAttach(procedure) {
-    return SPLIT_ATTACH_PROCEDURES.has(String(procedure || ""));
+  // Thủ tục ngoài danh sách bật đa tab bằng cờ registry BE gửi kèm lệnh (action.splitTabs).
+  function supportsSplitAttach(procedure, splitTabs = false) {
+    return splitTabs === true || SPLIT_ATTACH_PROCEDURES.has(String(procedure || ""));
   }
 
   function planItemForSplitFile(attachments, originalIndex, file, bundleIndex = 0) {
@@ -5966,7 +6041,7 @@
       if (pre?.ok) {
         lastPageSig = `${pre.formKind}|${pre.wizardStep || 0}|${pre.declarationTarget ? 1 : 0}|${pre.infoModal ? 1 : 0}|${pre.agencyBlock ? 1 : 0}|${pre.attachmentTarget ? 1 : 0}`;
       }
-      if (a.mode === "split" && supportsSplitAttach(a.procedure)) {
+      if (a.mode === "split" && supportsSplitAttach(a.procedure, a.splitTabs)) {
         const active = await readActiveSplit();
         if (active?.queueId) {
           // Reload/panel dựng lại có thể làm watcher phát lại attach_plan. Queue cũ vẫn là nguồn
@@ -6008,7 +6083,7 @@
       }
       const raw = await applyShrunkFiles(attachSid, await fetchSessionFilesAsPayload(attachSid), a.replaceFiles);
       const { files, attachments } = await preparePdfPayload(raw, photoItems.length ? tableItems : a.attachments);
-      if (a.mode === "split" && supportsSplitAttach(a.procedure)) {
+      if (a.mode === "split" && supportsSplitAttach(a.procedure, a.splitTabs)) {
         const split = await runSplitAttachPlan(a, files, attachments);
         if (split?.queued) return;
         setStatus("");
@@ -6630,14 +6705,12 @@
   const restorePanel = () => window.parent.postMessage({ __tlnd: "restorePanel" }, "*");
   const closePanel = () => window.parent.postMessage({ __tlnd: "closePanel" }, "*");
   if (EMBEDDED) {
-    document.getElementById("min-btn")?.addEventListener("click", minimizePanel);
     document.getElementById("close-btn")?.addEventListener("click", closePanel);
-    document.getElementById("login-min-btn")?.addEventListener("click", minimizePanel);
     document.getElementById("login-close-btn")?.addEventListener("click", closePanel);
   } else {
     // Khung bên do trình duyệt sở hữu: đóng/thu gọn là việc của nó. Để nút ở đó mà
     // bấm không ăn gì còn tệ hơn không có nút.
-    for (const id of ["min-btn", "close-btn", "login-min-btn", "login-close-btn"]) {
+    for (const id of ["close-btn", "login-close-btn"]) {
       const b = document.getElementById(id);
       if (b) b.hidden = true;
     }
@@ -6848,6 +6921,7 @@
 
   async function changeProcedure() {
     if (busy) return;
+    openListAfterPicker = true;
     await returnToStart("new_procedure");
   }
 
@@ -6959,9 +7033,8 @@
   let ttsMuted = false;
   function renderTtsBtn() {
     // Nút giờ có icon + nhãn (span) → chỉ đổi từng phần, không xoá cả textContent (mất nhãn).
-    const ic = $ttsBtn.querySelector(".tbi");
     const lb = $ttsBtn.querySelector(".tbl");
-    if (ic) ic.textContent = ttsMuted ? "🔇" : "🔊";
+    $ttsBtn.classList.toggle("muted", ttsMuted);
     if (lb) lb.textContent = ttsMuted ? "Bật tiếng" : "Âm thanh";
     const hm = $ttsBtn.querySelector(".tbl-hm");
     if (hm) hm.textContent = ttsMuted ? "Qhib suab" : "Lub suab";
@@ -7795,7 +7868,7 @@
   const CAN_REMEMBER_LOGIN = chrome.extension?.inIncognitoContext !== true;
   let rememberedLoginLoaded = false;
   let loginPrefillRun = 0;
-  document.getElementById("login-avatar").innerHTML = BRAND_ICON(46, "brand-icon-login");
+  document.getElementById("login-avatar").innerHTML = UI_IMG("logo-dang-nhap.png", 64, 64, "brand-icon-login");
 
   function setLoginNotice(message, kind = "error") {
     if (!$loginErr) return;

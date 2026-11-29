@@ -12,8 +12,9 @@ test("cài đặt mở trong panel và bánh răng đứng cạnh tài khoản",
   const settingsButton = html.indexOf('id="settings-btn"');
   const accountButton = html.indexOf('id="acc-btn"');
 
-  assert.ok(settingsButton > 0);
-  assert.ok(accountButton > settingsButton);
+  // Thứ tự theo thiết kế: tài khoản → cài đặt → đóng.
+  assert.ok(accountButton > 0);
+  assert.ok(settingsButton > accountButton);
   assert.match(html, /id="settings-screen"/);
   assert.match(html, /Tách tệp có nhiều giấy tờ/);
   assert.match(html, /Hai mặt CCCD của một\s+người vẫn để chung\./);

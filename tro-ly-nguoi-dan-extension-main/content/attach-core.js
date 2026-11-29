@@ -3387,7 +3387,10 @@ async function attachFilesByPlan(payloadFiles, attachments, procedure = "", opts
 
     // file ảo target=STT1), KHÔNG ép mọi file về STT1. Split thường vẫn ép hết về STT1.
     const plannedAttachments = (splitMode && !normalItems.some((it) => it && it.virtualCopy))
-      ? normalItems.map((item) => forceRow1PlanItem(item, procedure))
+      // keepPlannedRow (BE chỉ định dòng, vd "Dự thảo giao dịch") giữ dòng kế hoạch thay vì ép về STT1.
+      ? normalItems.map((item) => (item?.keepPlannedRow === true
+        ? { ...item, appendOnOccupied: false }
+        : forceRow1PlanItem(item, procedure)))
       : normalizeAttachmentPlan(normalItems, procedure);
 
     // ROUND-ROBIN: hỏng thì HOÃN lại rồi đi tiếp, hết lượt mới quay lại thử phần hoãn.
