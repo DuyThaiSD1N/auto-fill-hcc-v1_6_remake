@@ -659,6 +659,12 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "sổ đỏ ghi sai năm sinh so với giấy khai sinh", "sổ đỏ cấp lần đầu bị ghi sai thông tin",
         "đính chính giấy chứng nhận đã cấp lần đầu có sai sót", "sửa năm sinh trên sổ đỏ cho đúng căn cước",
         "sổ đỏ in sai tên người sử dụng đất", "đính chính sổ đỏ ghi sai ở khánh hòa"],
+    # Bản Quảng Trị (provinceOnly) 1.012796: sổ ghi SAI ngay từ lúc cấp lần đầu (tên đệm, chữ "hộ", năm sinh) — KHÁC đăng ký
+    # biến động sang tên dù hồ sơ dùng Đơn đăng ký biến động.
+    "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri": [
+        "sổ đỏ ghi sai tên đệm", "sổ đỏ cấp lần đầu bị ghi sai thông tin", "bỏ chữ hộ trên sổ đỏ",
+        "đính chính giấy chứng nhận đã cấp lần đầu có sai sót", "sổ đỏ in sai tên người sử dụng đất",
+        "đính chính sổ đỏ ghi sai ở quảng trị"],
     # 6 bản Ninh Bình (provinceOnly) cùng nghiệp vụ với 6 thẻ Khánh Hòa ngay trên — một tài khoản không thấy cả hai bản.
     # Phân biệt như bản Khánh Hòa: lần đầu = CHƯA có sổ; cấp đổi = giữ chủ, đổi sổ mới; biến động = SANG TÊN người khác;
     # đính chính đã cấp (1.012790) = thông tin đã THAY ĐỔI sau khi cấp; đính chính lần đầu sai sót (1.012796) = sổ ghi
@@ -669,6 +675,18 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "giao-thue-chuyen-muc-dich-dat-ninh-binh": ["xin chuyển đất vườn sang đất ở", "chuyển mục đích sử dụng đất",
                                                 "xin giao đất, thuê đất", "gia hạn sử dụng đất hết thời hạn",
                                                 "chuyển mục đích sử dụng đất ở ninh bình"],
+    # Bản Quảng Trị (provinceOnly) cùng nghiệp vụ: xin giao, thuê, chuyển mục đích hoặc gia hạn đất — KHÁC đăng ký biến
+    # động sang tên (mua bán, thừa kế, tặng cho) dù hồ sơ chuyển mục đích có kèm Đơn đăng ký biến động.
+    "giao-thue-chuyen-muc-dich-dat-quang-tri": ["xin chuyển đất vườn sang đất ở", "chuyển mục đích sử dụng đất",
+                                                "chuyển đất trồng cây lâu năm sang đất ở", "xin giao đất, thuê đất",
+                                                "gia hạn sử dụng đất hết thời hạn",
+                                                "chuyển mục đích sử dụng đất ở quảng trị"],
+    # Bản Quảng Trị: đất CHƯA có sổ, xin cấp lần đầu (kể cả đất mua giấy tay, nhận thừa kế chưa có sổ) — KHÁC thẻ chuyển
+    # mục đích ngay trên (đã có sổ, xin đổi loại đất).
+    "dang-ky-dat-dai-lan-dau-quang-tri": ["làm sổ đỏ lần đầu", "đất chưa có sổ đỏ muốn xin cấp sổ",
+                                          "đất mua giấy tay chưa có sổ", "nhận thừa kế đất chưa có sổ đỏ",
+                                          "cấp giấy chứng nhận quyền sử dụng đất lần đầu",
+                                          "cấp sổ đỏ lần đầu ở quảng trị"],
     "cap-doi-gcn-ninh-binh": ["cấp đổi sổ đỏ", "đổi sổ đỏ cũ sang sổ mới", "sổ đỏ bị rách, nhòe, hư hỏng",
                               "đổi lại sổ mới", "cấp đổi giấy chứng nhận quyền sử dụng đất",
                               "cấp đổi sổ đỏ ở ninh bình"],
@@ -718,12 +736,22 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                                    "tiền sử dụng đất tính sai muốn tính lại",
                                                    "đề nghị tính lại tiền sử dụng đất theo nghị định 50",
                                                    "tính tiền sử dụng đất ở khánh hòa"],
+    # Bản Quảng Trị (provinceOnly) 1.115148: cùng nghiệp vụ hai bản ngay trên — một tài khoản không thấy hai bản cùng lúc.
+    "tinh-tien-su-dung-dat-nd-50-2026-quang-tri": ["tính lại tiền sử dụng đất", "xin tính tiền sử dụng đất",
+                                                   "tiền sử dụng đất tính sai muốn tính lại",
+                                                   "đề nghị tính lại tiền sử dụng đất theo nghị định 50",
+                                                   "tính tiền sử dụng đất ở quảng trị"],
     # Bản Khánh Hòa (provinceOnly) 1.013314: xin UBND xã XÁC NHẬN chỗ ở thuê / mượn / ở nhờ hợp pháp, đủ diện tích để
     # sau đó đăng ký thường trú (Tờ khai Mẫu 02) — KHÁC chính thủ tục đăng ký thường trú / tạm trú của Bộ Công an.
     "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa": [
         "xác nhận chỗ ở hợp pháp", "xin xác nhận nhà thuê đủ diện tích để nhập hộ khẩu",
         "ở nhờ nhà người quen muốn xác nhận để đăng ký thường trú", "xác nhận diện tích nhà ở tối thiểu",
         "tờ khai mẫu 02 xác nhận chỗ ở", "xác nhận chỗ ở hợp pháp ở khánh hòa"],
+    # Bản Quảng Trị (provinceOnly) 1.013314: cùng nghiệp vụ bản Khánh Hòa ngay trên — một tài khoản không thấy cả hai bản.
+    "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri": [
+        "xác nhận chỗ ở hợp pháp", "xin xác nhận nhà thuê đủ diện tích để nhập hộ khẩu",
+        "ở nhờ nhà người quen muốn xác nhận để đăng ký thường trú", "xác nhận diện tích nhà ở tối thiểu",
+        "tờ khai mẫu 02 xác nhận chỗ ở", "xác nhận chỗ ở hợp pháp ở quảng trị"],
     "dang-ky-dat-dai-lan-dau-bac-ninh": ["làm sổ đỏ lần đầu", "đất chưa có sổ đỏ muốn xin cấp sổ",
                                          "cấp giấy chứng nhận quyền sử dụng đất lần đầu",
                                          "đăng ký đất đai lần đầu", "xin cấp sổ đỏ cho đất ông bà để lại",

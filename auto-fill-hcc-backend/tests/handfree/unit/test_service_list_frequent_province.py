@@ -120,7 +120,12 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
-        "quangngai": 147, "laocai": 145, "quangtri": 147, "khanhhoa": 155, "tuyenquang": 147,
+        # 29/11: +1 Quảng Trị giao-thue-chuyen-muc-dich-dat-quang-tri (1.013949, {"quangtri"}).
+        # 29/11: +1 Quảng Trị dang-ky-dat-dai-lan-dau-quang-tri (1.013978, {"quangtri"}).
+        # 29/11: +1 Quảng Trị tinh-tien-su-dung-dat-nd-50-2026-quang-tri (1.115148, {"quangtri"}).
+        # 29/11: +1 Quảng Trị dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri (1.012796, {"quangtri"}).
+        # 29/11: +1 Quảng Trị xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri (1.013314, {"quangtri"}).
+        "quangngai": 147, "laocai": 145, "quangtri": 152, "khanhhoa": 155, "tuyenquang": 147,
     }
 
 

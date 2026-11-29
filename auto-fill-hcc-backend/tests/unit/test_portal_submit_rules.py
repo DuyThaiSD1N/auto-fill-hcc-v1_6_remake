@@ -68,6 +68,7 @@ _FORMIO_HOSTS = [
     "dichvucongtest.laocai.gov.vn",
     "dichvucong.khanhhoa.gov.vn",
     "dichvucong.tuyenquang.gov.vn",
+    "dichvucong.quangtri.gov.vn",
 ]
 
 

@@ -192,6 +192,17 @@ Chỉ chạy hai cây `tests/unit` và `tests/integration`. Cây `tests/handfree
 Baseline hiện tại có sẵn một số test đỏ không liên quan đến code mới; so số fail trước và sau khi
 sửa thay vì cố đưa về 0.
 
+Baseline ngày 2026-11-29, sau khi thêm pipeline 1.013949 giao đất, chuyển mục đích Quảng Trị
+(`giao_thue_chuyen_muc_dich_dat_quang_tri`, máy local, plugin win_socketpair, có PYTHONUTF8=1):
+`23 failed, 6632 passed, 42 skipped, 13 errors`; đưa thủ tục này lên trợ lý cùng ngày (cờ `supportsBxdFlowQuangTri`, host
+`dichvucong.quangtri.gov.vn`): `23 failed, 6638 passed, 42 skipped, 13 errors`; thêm pipeline 1.013978 đăng ký đất đai
+lần đầu Quảng Trị (`dang_ky_dat_dai_lan_dau_quang_tri`, kèm trợ lý) cùng ngày: `23 failed, 6654 passed, 42 skipped,
+13 errors`; thêm 1.115148 tính lại tiền SDĐ Quảng Trị (`tinh_tien_su_dung_dat_nd_50_2026_quang_tri`, kèm trợ lý):
+`23 failed, 6670 passed, 42 skipped, 13 errors`; thêm 1.012796 đính chính GCN sai sót Quảng Trị
+(`dinh_chinh_gcn_cap_lan_dau_sai_sot_quang_tri`): `23 failed, 6685 passed`; thêm 1.013314 xác nhận diện tích nhà ở Quảng
+Trị (`xac_nhan_dieu_kien_dien_tich_nha_o_dang_ky_thuong_tru_quang_tri`): `23 failed, 6699 passed, 42 skipped, 13
+errors` (cả hai kèm trợ lý). Vẫn đúng 23 đỏ như dòng dưới.
+
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
 (`dang_ky_thanh_lap_ho_kinh_doanh`, máy local, plugin win_socketpair, có PYTHONUTF8=1):
 `23 failed, 6608 passed, 42 skipped, 13 errors`. Vẫn đúng 23 đỏ như dòng dưới.

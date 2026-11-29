@@ -88,9 +88,14 @@ PROCEDURE_HMONG = {
     "tinh-tien-su-dung-dat-nd-50-2026-lam-dong": "Suav nyiaj siv av dua tshiab (Lâm Đồng)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tính lại tiền sử dụng đất Lâm Đồng, đổi tên tỉnh.
     "tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa": "Suav nyiaj siv av dua tshiab (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ tính lại tiền sử dụng đất Khánh Hòa, đổi tên tỉnh (29/11/2026).
+    "tinh-tien-su-dung-dat-nd-50-2026-quang-tri": "Suav nyiaj siv av dua tshiab (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ bản chung 1.013314 ("lees paub qhov loj ntawm tsev nyob"), thêm tên tỉnh.
     "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa":
         "Lees paub qhov loj ntawm tsev nyob kom cuv npe nyob mus ib txhis (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Khánh Hòa ngay trên, đổi tên tỉnh (29/11/2026).
+    "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri":
+        "Lees paub qhov loj ntawm tsev nyob kom cuv npe nyob mus ib txhis (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ cấp đổi GCN Bắc Ninh ("pauv daim ntawv av tshiab"), đổi tên tỉnh.
     "cap-doi-gcn-khanh-hoa": "Pauv daim ntawv av tshiab (Khánh Hòa)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ đăng ký biến động Bắc Ninh ("cuv npe hloov daim av, muag daim av"), đổi tỉnh.
@@ -104,6 +109,8 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — chép thẻ đính chính GCN đã cấp Bắc Ninh ("kho daim ntawv av"), đổi tên tỉnh.
     "dinh-chinh-gcn-da-cap-khanh-hoa": "Kho daim ntawv av (Khánh Hòa)",
     "dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa": "Kho daim ntawv av sau yuam kev (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Khánh Hòa cùng nghiệp vụ, đổi tên tỉnh (29/11/2026).
+    "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri": "Kho daim ntawv av sau yuam kev (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép 6 thẻ đất đai Khánh Hòa cùng nghiệp vụ ngay trên, đổi tên tỉnh (26/11/2026).
     "dang-ky-dat-dai-lan-dau-ninh-binh": "Cuv npe av, muab daim ntawv av thawj zaug (Ninh Bình)",
     "giao-thue-chuyen-muc-dich-dat-ninh-binh": "Hloov daim av (Ninh Bình)",
@@ -111,6 +118,9 @@ PROCEDURE_HMONG = {
     "dang-ky-bien-dong-dat-dai-ninh-binh": "Cuv npe hloov daim av, muag daim av (Ninh Bình)",
     "dinh-chinh-da-cap-ninh-binh": "Kho daim ntawv av (Ninh Bình)",
     "dinh-chinh-gcn-da-cap-ninh-binh": "Kho daim ntawv av sau yuam kev (Ninh Bình)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Ninh Bình cùng nghiệp vụ ngay trên, đổi tên tỉnh (29/11/2026).
+    "giao-thue-chuyen-muc-dich-dat-quang-tri": "Hloov daim av (Quảng Trị)",
+    "dang-ky-dat-dai-lan-dau-quang-tri": "Cuv npe av, muab daim ntawv av thawj zaug (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Bắc Ninh, Quảng Ninh ("faib los yog muab daim av ua ke"), đổi tỉnh.
     "tach-thua-hop-thua-dat-ninh-binh": "Faib los yog muab daim av ua ke (Ninh Bình)",
     # BẢN NHÁP ghép từ chữ đã có của hai thẻ Khánh Hòa ngay trên + "kho" (sửa) — chờ anh Dư soát.
