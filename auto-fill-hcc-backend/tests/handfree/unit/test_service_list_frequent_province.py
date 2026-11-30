@@ -23,6 +23,15 @@ def test_card_gan_dung_8_o_hay_dung_theo_thu_tu():
     assert non and all("frequentOrder" not in i for i in non)
 
 
+
+def test_extension_khai_supportsHomeFigma_thi_5_o_theo_figma():
+    conv = {**_HANOI, "client_capabilities": {"supportsHomeFigma": True}}
+    freq = sorted((i for i in flow._service_list_card(conv)["items"] if i.get("frequent")),
+                  key=lambda x: x["frequentOrder"])
+    assert [i["key"] for i in freq] == ["chung-thuc-ban-sao", "trich-luc-ks", "ket-hon",
+                                        "xac-nhan-tinh-trang-hon-nhan", "khai-sinh-dang-ky"]
+
+
 def test_public_list_for_khong_khoa_khi_thieu_tinh():
     # Account thiếu tỉnh → KHÔNG lọc (tránh ẩn nhầm hết).
     assert len(registry.public_list_for("")) == len(registry.public_list())

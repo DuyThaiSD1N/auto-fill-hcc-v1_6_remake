@@ -235,11 +235,13 @@ def _service_list_card(conv: dict | None = None) -> dict:
     # public_list_for). frequent/frequentOrder: FE tách 8 ô "hay dùng" vs sheet "Xem tất cả".
     # Chế độ tiếng Mông: thẻ thêm titleHmong (FE hiện dòng nghiêng dưới tên Việt như mockup).
     hmong = _TURN_LANG.get() == "hmong"
+    caps = (conv or {}).get("client_capabilities") or {}
+    figma_home = caps.get("supportsHomeFigma") is True
     items = []
     for p in _account_procedures(conv):
         if p.get("hiddenFromList"):
             continue
-        order = frequent_order(p["key"])
+        order = frequent_order(p["key"], figma_home=figma_home)
         item = {
             "key": p["key"],
             "title": p.get("shortLabel") or p["label"],
@@ -261,9 +263,10 @@ def _service_list_card(conv: dict | None = None) -> dict:
                 item["titleHmong"] = title_hmong
         items.append(item)
     card = {"kind": "service_list", "items": items}
+    if hmong:
+        card["greetingHmong"] = mong.GREET_HELLO
     # Giấy tờ soạn tại quầy (không phải thủ tục DVC): chỉ extension biết mở tab công cụ mới thấy;
     # bản cũ trên chợ không khai cờ → card y như cũ. Chế độ tiếng Mông ẩn (công cụ chỉ có tiếng Việt).
-    caps = (conv or {}).get("client_capabilities") or {}
     if caps.get("supportsAuthorizationLetter") is True and not hmong:
         card["counterTools"] = {**COUNTER_TOOLS_SECTION, "items": [dict(AUTHORIZATION_LETTER_TOOL)]}
     return card
@@ -2151,20 +2154,26 @@ def _handle_greet(conv: dict, intent: Intent) -> Reply:
     if intent.kind == "action" and intent.value == "start_only":
         # Có thể là câu ĐẦU của phiên (nói ở màn bắt đầu, chưa có câu chào) → kèm luôn thẻ chọn thủ tục.
         r = Reply(*_fmt(vi.GREET_START_ONLY))
-        r.cards = ([_service_list_card(conv)] if _procedure_first(conv)
-                   else [_location_card(conv), _service_list_card(conv)])
+        r.cards = ([_greeting_card(conv)] if _procedure_first(conv)
+                   else [_location_card(conv), _greeting_card(conv)])
         r.actions = listen
         return r
     # Lượt đầu / lệnh không thuộc màn chào → chào + card chọn nơi + chọn thủ tục.
     if _procedure_first(conv):
         r = Reply(*_fmt(vi.GREET_PROCEDURE_FIRST))
-        r.cards = [_service_list_card(conv)]
+        r.cards = [_greeting_card(conv)]
         r.actions = listen
         return r
     r = Reply(*_fmt(vi.GREET))
-    r.cards = [_location_card(conv), _service_list_card(conv)]
+    r.cards = [_location_card(conv), _greeting_card(conv)]
     r.actions = listen
     return r
+
+
+def _greeting_card(conv: dict) -> dict:
+    # greeting: lượt chào — extension mới in câu chào ngắn ở bong bóng cạnh robot thay cho bong bóng chat (câu
+    # đầy đủ vẫn đọc qua tts_text). Extension cũ bỏ qua khoá lạ nên hiển thị như trước.
+    return {**_service_list_card(conv), "greeting": True}
 
 
 def _variant_options(proc: dict) -> list[dict]:

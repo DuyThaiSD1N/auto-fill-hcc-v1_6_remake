@@ -697,6 +697,9 @@ DOC_SLOT_HMONG = {
     "bien_ban": "Biên bản",
 }
 
+# "Xin chào công dân!" — bong bóng cạnh robot ở màn chọn thủ tục; cắt từ câu đầu của GREET.
+GREET_HELLO = "Nyob zoo pej xeem!"
+
 GREET = {
     "md": (
         "Nyob zoo pej xeem! Kuv yog Tus pab pej xeem, pab ua cov ntaub ntawv hauv nom tswv. "

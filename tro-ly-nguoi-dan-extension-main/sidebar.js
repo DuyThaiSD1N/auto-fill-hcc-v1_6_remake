@@ -230,6 +230,8 @@
     // Biết mở tab "Tạo giấy ủy quyền" (authorization-letter.html) từ mục Giấy tờ soạn tại quầy.
     // Thiếu cờ → BE không gửi mục này trên màn chọn thủ tục.
     supportsAuthorizationLetter: true,
+    // Trang chủ theo Figma: BE gắn 5 thủ tục hay dùng thay vì 8. Thiếu cờ → 8 ô như cũ.
+    supportsHomeFigma: true,
     // Có engine trang nộp một trang của Cổng DVC quốc gia (content/fill-surveyjs.js +
     // content/tu-phap-moi.js). Thiếu cờ → BE báo cần cập nhật cho 4 thủ tục hộ tịch đã sang trang mới.
     supportsTuPhapMoi: true,
@@ -344,6 +346,18 @@
     supportsResume: true,
   });
 
+  // Icon Vuesax xuất từ Figma (path đã nét hoá → tô bằng fill), cùng bộ với icon header/thanh nút trong sidebar.html.
+
+  const VX_ICON = {
+
+    "document-text": '<svg class="vx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="translate(2 2)" d="M20.75 8C20.75 7.58579 20.4142 7.25 20 7.25C19.5858 7.25 19.25 7.58579 19.25 8L20 8L20.75 8ZM12 0.75C12.4142 0.75 12.75 0.414214 12.75 0C12.75 -0.414214 12.4142 -0.75 12 -0.75L12 0L12 0.75ZM20 8L19.25 8L19.25 13L20 13L20.75 13L20.75 8L20 8ZM20 13L19.25 13C19.25 15.426 18.7602 16.9291 17.8447 17.8447C16.9291 18.7602 15.426 19.25 13 19.25L13 20L13 20.75C15.574 20.75 17.5709 20.2398 18.9053 18.9053C20.2398 17.5709 20.75 15.574 20.75 13L20 13ZM13 20L13 19.25L7 19.25L7 20L7 20.75L13 20.75L13 20ZM7 20L7 19.25C4.57397 19.25 3.07086 18.7602 2.15533 17.8447C1.2398 16.9291 0.75 15.426 0.75 13L0 13L-0.75 13C-0.75 15.574 -0.239799 17.5709 1.09467 18.9053C2.42914 20.2398 4.42603 20.75 7 20.75L7 20ZM0 13L0.75 13L0.75 7L0 7L-0.75 7L-0.75 13L0 13ZM0 7L0.75 7C0.75 4.57397 1.2398 3.07086 2.15533 2.15533C3.07086 1.2398 4.57397 0.75 7 0.75L7 0L7 -0.75C4.42603 -0.75 2.42914 -0.239799 1.09467 1.09467C-0.239799 2.42914 -0.75 4.42603 -0.75 7L0 7ZM7 0L7 0.75L12 0.75L12 0L12 -0.75L7 -0.75L7 0Z"/><path transform="translate(14 2)" d="M8 8L8 8.75C8.30335 8.75 8.57682 8.56727 8.69291 8.28701C8.809 8.00676 8.74483 7.68417 8.53033 7.46967L8 8ZM0 0L0.53033 -0.53033C0.315832 -0.744829 -0.00675678 -0.808995 -0.287013 -0.69291C-0.567268 -0.576824 -0.75 -0.303347 -0.75 1.17757e-16L0 0ZM8 8L8 7.25L4 7.25L4 8L4 8.75L8 8.75L8 8ZM4 8L4 7.25C2.54155 7.25 1.80791 6.99725 1.40533 6.59467C1.00275 6.19209 0.75 5.45845 0.75 4L0 4L-0.75 4C-0.75 5.54155 -0.502751 6.80791 0.34467 7.65533C1.19209 8.50275 2.45845 8.75 4 8.75L4 8ZM0 4L0.75 4L0.75 0L0 0L-0.75 0L-0.75 4L0 4ZM0 0L-0.53033 0.53033L7.46967 8.53033L8 8L8.53033 7.46967L0.53033 -0.53033L0 0Z"/><path transform="translate(7 13)" d="M0 -0.75C-0.414214 -0.75 -0.75 -0.414214 -0.75 0C-0.75 0.414214 -0.414214 0.75 0 0.75L0 0L0 -0.75ZM6 0.75C6.41421 0.75 6.75 0.414214 6.75 0C6.75 -0.414214 6.41421 -0.75 6 -0.75L6 0L6 0.75ZM0 0L0 0.75L6 0.75L6 0L6 -0.75L0 -0.75L0 0Z"/><path transform="translate(7 17)" d="M0 -0.75C-0.414214 -0.75 -0.75 -0.414214 -0.75 0C-0.75 0.414214 -0.414214 0.75 0 0.75L0 0L0 -0.75ZM4 0.75C4.41421 0.75 4.75 0.414214 4.75 0C4.75 -0.414214 4.41421 -0.75 4 -0.75L4 0L4 0.75ZM0 0L0 0.75L4 0.75L4 0L4 -0.75L0 -0.75L0 0Z"/></svg>',
+
+    "arrow-right": '<svg class="vx" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path transform="translate(5.94 2.72)" d="M-0.53033 10.0297C-0.823223 10.3226 -0.823223 10.7974 -0.53033 11.0903C-0.237437 11.3832 0.237437 11.3832 0.53033 11.0903L0 10.56L-0.53033 10.0297ZM0.53033 -0.53033C0.237437 -0.823223 -0.237437 -0.823223 -0.53033 -0.53033C-0.823223 -0.237437 -0.823223 0.237437 -0.53033 0.53033L0 0L0.53033 -0.53033ZM0 10.56L0.53033 11.0903L4.877 6.74366L4.34667 6.21333L3.81634 5.683L-0.53033 10.0297L0 10.56ZM4.34667 6.21333L4.877 6.74366C5.68322 5.93744 5.68322 4.62256 4.877 3.81634L4.34667 4.34667L3.81634 4.877C4.03678 5.09744 4.03678 5.46256 3.81634 5.683L4.34667 6.21333ZM4.34667 4.34667L4.877 3.81634L0.53033 -0.53033L0 0L-0.53033 0.53033L3.81634 4.877L4.34667 4.34667Z"/></svg>',
+
+    "microphone-2-bold": '<svg class="vx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="translate(4.18 9.11)" d="M14.94 0.0100002C14.55 0.0100002 14.24 0.32 14.24 0.71L14.24 2.29C14.24 5.83 11.36 8.71 7.82 8.71C4.28 8.71 1.4 5.83 1.4 2.29L1.4 0.700001C1.4 0.310001 1.09 0 0.7 0C0.31 0 0 0.310001 0 0.700001L0 2.28C0 6.35 3.13 9.7 7.12 10.06L7.12 12.19C7.12 12.58 7.43 12.89 7.82 12.89C8.21 12.89 8.52 12.58 8.52 12.19L8.52 10.06C12.5 9.71 15.64 6.35 15.64 2.28L15.64 0.700001C15.63 0.320001 15.32 0.0100002 14.94 0.0100002Z"/><path transform="translate(7.58 2)" d="M4.42 0C1.98 0 0 1.98 0 4.42L0 9.54C0 11.98 1.98 13.96 4.42 13.96C6.86 13.96 8.84 11.98 8.84 9.54L8.84 4.42C8.84 1.98 6.86 0 4.42 0ZM5.73 6.95C5.66 7.21 5.43 7.38 5.17 7.38C5.12 7.38 5.07 7.37 5.02 7.36C4.63 7.25 4.22 7.25 3.83 7.36C3.51 7.45 3.2 7.26 3.12 6.95C3.03 6.64 3.22 6.32 3.53 6.24C4.12 6.08 4.74 6.08 5.33 6.24C5.63 6.32 5.81 6.64 5.73 6.95ZM6.26 5.01C6.17 5.25 5.95 5.39 5.71 5.39C5.64 5.39 5.58 5.38 5.51 5.36C4.81 5.1 4.03 5.1 3.33 5.36C3.03 5.47 2.69 5.31 2.58 5.01C2.47 4.71 2.63 4.37 2.93 4.27C3.89 3.92 4.95 3.92 5.91 4.27C6.21 4.38 6.37 4.71 6.26 5.01Z"/></svg>',
+
+  };
+
   const UI_IMG = (file, width, height, className) => `<img class="${className}"
     src="${chrome.runtime.getURL(`assets/ui/${file}`)}" width="${width}" height="${height}" alt="" aria-hidden="true"
     draggable="false">`;
@@ -376,6 +390,15 @@
     return "";
   }
   const addBotMd = (md) => addBubble("bot" + botTone(md), window.renderMarkdown(md));
+  // Trang chủ theo Figma: màn chọn thủ tục là nội dung DUY NHẤT của khung chat (đầu phiên) → header, thanh nút và
+  // robot chào nằm liền trên một mảng nền xanh (.home-bg). Có thêm bất kỳ tin nào là về giao diện chat thường.
+  // Theo dõi chính khung tin nhắn nên mọi đường thêm/xoá (bong bóng, thẻ, khôi phục phiên, làm lại) đều được tính.
+  function syncHomeMode() {
+    const first = $messages.firstElementChild;
+    document.body.classList.toggle("home-mode",
+      $messages.children.length === 1 && !!first && first.classList.contains("svc-block"));
+  }
+  new MutationObserver(syncHomeMode).observe($messages, { childList: true });
   function addNode(el) {
     $messages.appendChild(el);
     $messages.scrollTop = $messages.scrollHeight;
@@ -1082,7 +1105,7 @@
     el.className = "qr-card guide-qr";
     el.innerHTML = `
       <div class="guide-qr-t">${window.escapeHtml(String(hd.intro || ""))
-    .replace("“Mở hướng dẫn”", "<mark>“Mở hướng dẫn”</mark>")}</div>
+    .replace("“Mở hướng dẫn”", "<mark>“Mở hướng dẫn”</mark>").replace("quét mã QR", "<b>quét mã QR</b>")}</div>
       <img class="qr-img" alt="Mã QR xem hướng dẫn"
         src="data:image/png;base64,${window.escapeHtml(String(hd.qr_png_base64))}">
       <div class="guide-qr-actions">
@@ -1138,12 +1161,15 @@
         return;
       }
     }
+    // Lượt chào (BE gắn greeting vào thẻ chọn thủ tục): câu chào ngắn đã nằm ở bong bóng cạnh robot → không vẽ thêm
+    // bong bóng chat; câu đầy đủ vẫn đọc qua tts_text. Lượt khác kèm thẻ (chưa nhận ra thủ tục…) vẫn có bong bóng.
+    const greetCard = (d.cards || []).some((c) => c.kind === "service_list" && c.greeting && (c.items || []).length);
     // Bong bóng phụ đứng TRƯỚC câu chính (vd "✓ Đã điền…" rồi mới tới câu hỏi ô kế tiếp) — hai việc khác nhau
     // nên tách hai bong bóng; lời đọc vẫn nằm chung trong d.tts_text.
     if (!duplicateLogoutChoice) {
       (d.actions || []).filter((a) => a.type === "lead_message" && a.md).forEach((a) => addBotMd(String(a.md)));
     }
-    const $botBubble = (d.display_md && !duplicateLogoutChoice) ? addBotMd(d.display_md) : null;
+    const $botBubble = (d.display_md && !duplicateLogoutChoice && !greetCard) ? addBotMd(d.display_md) : null;
     // Kết quả đính kèm theo từng tệp: nút xem + khung tệp lỗi phải đứng sát câu "Đã đính kèm x/y tệp", trước câu
     // bước tiếp theo.
     if (!duplicateLogoutChoice) (d.cards || []).filter((c) => c.kind === "attach_files").forEach(renderAttachFiles);
@@ -1221,6 +1247,7 @@
 
   // Màu nút theo nghĩa do BE gắn (chip.tone); tên lạ thì bỏ qua, nút giữ màu thường.
   const CHIP_TONES = new Set(["skip", "back", "stop", "reload"]);
+  const CHIP_ICONS = { "__action:new_procedure": "document-text" };
   function renderChips(chips) {
     // Ẩn nút hoàn thành thủ công còn sót trong last_reply của phiên cũ. Luồng mới chỉ
     // kết thúc khi watcher đọc được xác nhận nộp thành công từ chính cổng dịch vụ công.
@@ -1251,11 +1278,17 @@
       b.dataset.send = c.send || "";
       b.dataset.renderState = lastState || "";
       b.textContent = c.label;
+      // Icon đứng trước nhãn theo Figma (vd "Chọn thủ tục khác"): bọc nhãn + dòng Mông vào một cột bên phải icon.
+      const chipIcon = CHIP_ICONS[c.send];
+      if (chipIcon) {
+        b.classList.add("has-ic");
+        b.innerHTML = `${VX_ICON[chipIcon]}<span class="chip-tx">${window.escapeHtml(c.label)}</span>`;
+      }
       if (c.labelHmong) { // chế độ tiếng Mông: dòng nghiêng nhỏ dưới nhãn Việt
         const hm = document.createElement("span");
         hm.className = "chip-hm";
         hm.textContent = c.labelHmong;
-        b.appendChild(hm);
+        (b.querySelector(".chip-tx") || b).appendChild(hm);
       }
       // "Đã đưa đủ giấy tờ, xử lý đi": khoá đến khi nhận ≥1 tệp (renderDocProgress mở khoá).
       // Tránh bấm chốt xử lý lúc chưa tải gì lên (nút hiện sẵn ngay khi vừa chọn cách tải).
@@ -3001,13 +3034,17 @@
     const el = document.createElement("div");
     el.className = "svc-block";
 
-    // Câu chào chỉ có bản tiếng Việt → chế độ tiếng Mông chỉ giữ robot, không hiện chữ Việt.
+    // Câu chào theo Figma. Chế độ tiếng Mông: dòng 2 chưa có bản dịch → chỉ "Xin chào" kèm câu Mông BE gửi
+    // (greetingHmong); BE cũ không gửi thì chỉ giữ robot, không hiện chữ Việt trơn.
     const hero = document.createElement("div");
     hero.className = "svc-hero";
     const hmongMode = voiceLang === "hmong" && _hmongAllowed();
-    hero.innerHTML = `${hmongMode ? "" : `<div class="svc-hero-say"><b>Xin chào công dân!</b>
-      <span>Hôm nay tôi có thể giúp gì cho bạn?</span></div>`}
-      ${UI_IMG("robot.png", 76, 100, "svc-hero-bot")}`;
+    const say = !hmongMode
+      ? `<div class="svc-hero-say"><b>Xin chào công dân!</b>
+      <span>Hôm nay tôi có thể giúp gì cho bạn?</span></div>`
+      : (card.greetingHmong ? `<div class="svc-hero-say"><b>Xin chào công dân!</b>
+      <span class="svc-hero-hm">${window.escapeHtml(card.greetingHmong)}</span></div>` : "");
+    hero.innerHTML = `${say}${UI_IMG("robot.png", 76, 100, "svc-hero-bot")}`;
     el.appendChild(hero);
 
     const ask = document.createElement("div");
@@ -3037,8 +3074,7 @@
     const voiceBtn = document.createElement("button");
     voiceBtn.type = "button";
     voiceBtn.className = "svc-voice";
-    voiceBtn.innerHTML = `<svg class="svc-voice-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2" width="7"
-      height="13" rx="3.5"/><path d="M5 10.5a7 7 0 0 0 14 0M12 18v4" fill="none"/></svg>
+    voiceBtn.innerHTML = `${VX_ICON["microphone-2-bold"].replace('class="vx"', 'class="vx svc-voice-ic"')}
       <span class="svc-voice-tx">Hoặc bấm vào đây rồi nói tên thủ tục</span>`;
     voiceBtn.addEventListener("click", () => {
       if (voiceCfg.asr && !handsfree) setHandsfree(true, { listen: false });
@@ -3054,7 +3090,7 @@
       b.className = "svc-card";
       b.innerHTML = `<span class="svc-card-tt">${window.escapeHtml(title)}</span>
         <span class="svc-card-ss">${window.escapeHtml(sub)}</span>
-        <span class="svc-card-go">Xem tất cả<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>`;
+        <span class="svc-card-go">Xem tất cả${VX_ICON["arrow-right"]}</span>`;
       b.addEventListener("click", onOpen);
       return b;
     };

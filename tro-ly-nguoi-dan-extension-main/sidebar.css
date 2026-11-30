@@ -207,8 +207,19 @@ html[data-ui-scale="lg"] .bot-h .tb .tbi { display: none; }
 body.hmong-region .hm-only { display: block; }
 body.hmong-region .hm-inline { display: inline; }
 .hm-inline, .tbl-hm, .inp-hm, .start-hm, .start-btn-hm { font-style: italic; }
-.bot-h .tb .tbl-hm { font-size: 10px; font-weight: 500; opacity: .85; width: 100%; }
-body.hmong-region .bot-h .tb { flex-wrap: wrap; row-gap: 0; }
+.bot-h .tb .tbl-hm { font-size: 10px; font-weight: 500; opacity: .85; }
+/* Bản Mông mỗi nút có thêm dòng phụ: icon bên trái, hai dòng chữ căn trái, thu cỡ để 3 nút vẫn một hàng. Cột chữ
+   ghim cột 2 để khi ẩn icon (cỡ chữ lớn) hai dòng vẫn chồng nhau. */
+body.hmong-region .bot-h .tb {
+  display: inline-grid; grid-template-columns: auto auto; align-items: center; justify-items: start;
+  column-gap: 5px; row-gap: 0; min-height: 0; padding: 4px 11px 4px 9px;
+  font-size: 12px; line-height: 15px; text-align: left;
+}
+body.hmong-region .bot-h .tb .tbi { grid-column: 1; grid-row: 1 / span 2; }
+body.hmong-region .bot-h .tb .tbl,
+body.hmong-region .bot-h .tb .tbl-hm { grid-column: 2; }
+body.hmong-region .bot-h .tb .tbl-hm { font-size: 10px; line-height: 13px; }
+body.hmong-region .bot-h .tb svg { width: 18px; height: 18px; }
 .inp-hm { color: var(--muted); font-size: 10.5px; padding: 2px 14px 0; }
 .start-hm { color: var(--muted); font-size: 13px; margin: -6px 0 6px; }
 .hm-inline { color: var(--muted); font-weight: 400; font-size: .92em; }
@@ -226,7 +237,9 @@ body.hmong-region .start-btn-hm { display: block; }
 /* ── Màn hình bắt đầu tại quầy ── */
 .start-screen {
   flex: 1; min-height: 0; overflow-y: auto;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  /* safe center: nội dung cao hơn khung (màn thấp, bản Mông dài thêm) thì xếp từ trên xuống và cuộn được, không bị
+     đẩy mất phần đầu như center thường. */
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center;
   padding: 18px 32px 22px; text-align: center;
   background: #fff;
 }
@@ -246,14 +259,14 @@ body.hmong-region .start-btn-hm { display: block; }
   color: var(--navy);
   font-size: 22px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em;
 }
-.start-intro { max-width: 315px; margin: 0; color: var(--muted); font-size: 14px; line-height: 22px; }
+.start-intro { width: 100%; max-width: 336px; margin: 0; color: var(--muted); font-size: 14px; line-height: 22px; }
 .start-steps {
-  width: 100%; max-width: 310px; list-style: none;
+  width: 100%; max-width: 336px; list-style: none;
   display: grid; gap: 0; margin: 15px 0 17px; padding: 0;
 }
 .start-steps li {
   display: flex; align-items: center; gap: 12px; text-align: left;
-  min-height: 52px; padding: 7px 2px;
+  min-height: 52px; padding: 7px 0;
   background: transparent; border: 0; border-radius: 0;
   box-shadow: none; font-weight: 600; font-size: 14px; color: var(--navy);
 }
@@ -300,7 +313,7 @@ body.hmong-region .start-btn-hm { display: block; }
 .start-heard.partial { opacity: .72; font-style: italic; }
 .start-heard.miss { border-radius: 12px; background: var(--teal-soft); color: var(--teal-d); font-weight: 600; }
 .start-note {
-  max-width: 305px; margin: 11px 0 0;
+  width: 100%; max-width: 336px; margin: 11px 0 0;
   color: var(--muted); font-size: 11px; line-height: 1.45;
 }
 
@@ -649,15 +662,11 @@ body.settings-mode .bot-f { display: none; }
   50% { transform: translateY(0) scale(.99); }
   70% { transform: translateY(-2px) scale(1.012); }
 }
-@keyframes tlnd-nay-vien-cam {
-  0% { box-shadow: 0 6px 16px rgba(217, 84, 47, .32), 0 0 0 0 rgba(240, 138, 75, .5); }
-  75%, 100% { box-shadow: 0 6px 16px rgba(217, 84, 47, .32), 0 0 0 13px rgba(240, 138, 75, 0); }
-}
 @keyframes tlnd-nay-vien-xanh {
   0% { box-shadow: 0 7px 18px rgba(36, 97, 173, .22), 0 0 0 0 rgba(45, 166, 213, .42); }
   75%, 100% { box-shadow: 0 7px 18px rgba(36, 97, 173, .22), 0 0 0 13px rgba(45, 166, 213, 0); }
 }
-/* Vệt sáng quét ngang, chỉ dành cho nút cam chuyển bước — đây là nút mạnh nhất trong khung.
+/* Vệt sáng quét ngang, chỉ dành cho nút chuyển bước — đây là nút mạnh nhất trong khung.
    Chạy bằng transform (không phải `left`) để khỏi tính lại bố cục mỗi khung hình: sidebar còn
    đang cuộn chat, vẽ lại liên tục là giật. */
 @keyframes tlnd-nay-loe {
@@ -674,13 +683,13 @@ body.settings-mode .bot-f { display: none; }
   position: relative; overflow: hidden;
   width: 100%;
   justify-content: center;
-  padding: 13px 14px;
+  min-height: 48px; padding: 12px 14px;
   border-radius: 999px;
-  font-size: 15px; font-weight: 600;
-  background: linear-gradient(135deg, #f08a4b, #d9542f);
+  font-size: 16px; font-weight: 500;
+  background: var(--brand-grad);
   border-color: transparent; color: #fff;
-  box-shadow: 0 6px 16px rgba(217, 84, 47, .32);
-  animation: tlnd-nay-nut 1.7s ease-in-out infinite, tlnd-nay-vien-cam 1.7s ease-out infinite;
+  box-shadow: 0 7px 18px rgba(36, 97, 173, .22);
+  animation: tlnd-nay-nut 1.7s ease-in-out infinite, tlnd-nay-vien-xanh 1.7s ease-out infinite;
 }
 .chip.cta::before {
   content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 38%;
@@ -688,7 +697,7 @@ body.settings-mode .bot-f { display: none; }
   transform: skewX(-18deg); pointer-events: none;
   animation: tlnd-nay-loe 2.6s ease-in-out infinite;
 }
-.chip.cta:hover { background: linear-gradient(135deg, #ef7f3b, #cc4a27); }
+.chip.cta:hover { background: var(--brand-grad); filter: brightness(1.06); }
 /* Đã bấm: chuyển hẳn sang trạng thái "xong" (xanh, đứng yên) thay vì mờ đi như chip thường —
    công dân nhìn là biết lệnh đã nhận, không bấm lại. */
 .chip.cta:disabled,
@@ -744,11 +753,12 @@ body.settings-mode .bot-f { display: none; }
 .svc-hero-say {
   position: relative; z-index: 1;
   display: flex; flex-direction: column; gap: 0;
-  max-width: 248px; padding: 12px 14px;
+  max-width: 248px; padding: 12px;
   background: #fff; border-radius: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, .12);
   font-size: 13px; line-height: 20px; font-weight: 600; color: #1c1c17;
 }
 .svc-hero-say b { color: #e5484d; font-weight: 600; }
+.svc-hero-hm { font-style: italic; font-weight: 500; }
 .svc-hero-bot {
   width: 76px; height: auto; flex: none; margin-left: auto;
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .18));
@@ -1258,29 +1268,33 @@ body:has(#handsfree-btn.active) .svc-voice { animation: none; }
 .qr-card .prog { width: 100%; align-self: auto; }
 .qr-stat { font-size: 11px; color: var(--muted); }
 /* QR hướng dẫn làm thủ tục (hiện trước câu xác nhận thủ tục) */
-.guide-qr { padding: 12px 14px 10px; gap: 6px; }
+.guide-qr {
+  align-self: flex-start; max-width: 85%; padding: 8px 12px 12px; gap: 8px;
+  border: 1px solid transparent; border-radius: 4px 16px 16px 4px; box-shadow: none;
+}
 .guide-qr-t {
-  font-size: 13.5px; line-height: 1.45; font-weight: 600; color: #16352a; text-align: center;
+  align-self: stretch;
+  font-size: 14px; line-height: 22px; font-weight: 400; color: #24231f; text-align: left;
 }
-/* Tên nút trong lời dẫn: tô nền như bút dạ quang, cùng màu nút "Mở hướng dẫn" bên dưới. */
-.guide-qr-t mark {
-  background: #d4f2e2; color: #0f7a4f; font-weight: 800;
-  padding: 1px 6px; border-radius: 6px; white-space: nowrap;
-}
+/* Tên nút và "quét mã QR" in đậm như Figma. */
+.guide-qr-t mark, .guide-qr-t b { background: none; color: inherit; font-weight: 600; padding: 0; }
 /* Hàng nút dưới mã QR. */
 .guide-qr-actions {
   display: flex; align-items: stretch; justify-content: center; gap: 10px;
   flex-wrap: wrap; width: 100%;
 }
 .guide-qr-actions > * { box-sizing: border-box; min-height: 40px; line-height: 1.2; }
-.guide-qr .qr-img { width: 104px; height: 104px; background: #fff; padding: 4px; box-sizing: border-box; }
+.guide-qr .qr-img {
+  width: 120px; height: 120px; background: #fff; padding: 4px; box-sizing: border-box;
+  border: 0; border-radius: 12px;
+}
+.guide-qr-actions > .guide-qr-link { min-height: 38px; }
 .guide-qr-link {
   display: inline-flex; align-items: center; justify-content: center;
-  padding: 9px 22px; border-radius: 999px;
-  background: #0f7a4f; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none;
-  box-shadow: 0 2px 6px rgba(15, 122, 79, 0.25);
+  padding: 8px 16px; border-radius: 12px;
+  background: #faf5d3; color: #24231f; font-size: 14px; font-weight: 600; text-decoration: none;
 }
-.guide-qr-link:hover { background: #0c6641; }
+.guide-qr-link:hover { background: #f4ecb6; }
 
 /* ── Card tiến trình xử lý giấy tờ (OCR/LLM chạy 30–90s — cho công dân thấy máy đang làm gì) ── */
 .pipe-card {
@@ -1989,3 +2003,49 @@ body.settings-mode .voice-panel { display: none; }
 .wallet-go{width:100%;padding:10px 12px;border-radius:11px;border:0;background:var(--teal);color:#fff;font-weight:800;font-size:13px;cursor:pointer}
 .wallet-go:disabled{background:#c9d3dc;cursor:default}
 .wallet-row:focus-visible,.wallet-eye:focus-visible,.wallet-tab:focus-visible,.wallet-all:focus-visible,.wallet-go:focus-visible{outline:3px solid var(--navy);outline-offset:2px;border-radius:10px}
+
+/* Icon Vuesax xuất từ Figma: path đã nét hoá nên tô bằng fill; đè quy tắc svg nét (fill:none; stroke) của header,
+   thanh nút, chân trang. Đặt cuối file để thắng các quy tắc cùng độ ưu tiên. */
+:is(.bot-h, .bot-f, .bot-b) svg.vx { fill: currentColor; stroke: none; }
+.chip.has-ic { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; }
+.chip.has-ic svg.vx { width: 20px; height: 20px; flex: none; color: #160f22; }
+.chip.has-ic .chip-tx { text-align: left; }
+
+/* ── Trang chủ (Figma "Trang chủ_Fit screen"): đầu phiên, khung chat chỉ có màn chọn thủ tục. Một elip gradient lớn
+   (501×333, lệch -41/-64 trên khung 400px) phủ liền header, thanh nút và robot chào; header bỏ mép
+   sóng, các lớp nền phía trên trong suốt để thấy elip. Elip đứng yên, danh sách cuộn đè lên như ứng dụng. ── */
+.tlnd-app { position: relative; z-index: 0; }
+.home-bg { display: none; }
+body.home-mode:not(.start-mode, .settings-mode) .home-bg {
+  display: block; position: absolute; z-index: -1; pointer-events: none;
+  left: -10.25%; width: 125.25%; top: -64px; height: 333px;
+  border-radius: 50%; overflow: hidden;
+  background: linear-gradient(180deg, #256cb3 28%, #2ebce2 100%);
+}
+body.home-mode:not(.start-mode, .settings-mode) .bot-h,
+body.home-mode:not(.start-mode, .settings-mode) .bot-b { background: transparent; }
+body.home-mode:not(.start-mode, .settings-mode) .bot-h-top { background: transparent; -webkit-mask: none; mask: none; }
+body.home-mode:not(.start-mode, .settings-mode) .step-meter { display: none; }
+/* Nội dung xếp từ trên (bong bóng chào nằm ngay dưới thanh nút như Figma), không bám đáy như khung chat. */
+body.home-mode:not(.start-mode, .settings-mode) .bot-b > :first-child { margin-top: 0; }
+body.home-mode:not(.start-mode, .settings-mode) .svc-hero {
+  min-height: 126px; margin: -8px 0 6px; padding: 0 0 0 5px; gap: 0;
+  background: none; border-radius: 0;
+}
+/* Figma: bong bóng x=29–277, robot 96px sát mép phải x=380 (lấn 4px ra ngoài lề nội dung) — đủ chỗ để câu chào
+   nằm đúng 2 dòng. */
+body.home-mode:not(.start-mode, .settings-mode) .svc-hero-bot { width: 96px; margin-right: -4px; }
+body.home-mode:not(.start-mode, .settings-mode) .svc-hero-say { flex: none; width: 248px; }
+/* Tài khoản vùng tiếng Mông có thêm thanh Tiếng Mông (~44px) đẩy robot xuống → elip dài thêm đúng chừng đó. */
+body.hmong-region.home-mode:not(.start-mode, .settings-mode) .home-bg { height: 377px; }
+/* Thanh tiếng Mông nằm giữa header và robot: trên nền xanh thì thành dải kính mờ chữ trắng, không cắt ngang mảng xanh
+   bằng nền sáng. */
+body.home-mode:not(.start-mode, .settings-mode) .lang-bar {
+  margin: 2px 16px 0; padding: 4px 6px 4px 14px;
+  background: rgba(255, 255, 255, .16); border: 0; border-radius: 999px; color: #fff;
+}
+body.home-mode:not(.start-mode, .settings-mode) .lang-bar .lang-sub,
+body.home-mode:not(.start-mode, .settings-mode) .lang-bar .lang-state { color: rgba(255, 255, 255, .85); }
+body.home-mode:not(.start-mode, .settings-mode) .lang-switch { background: rgba(255, 255, 255, .35); }
+body.home-mode:not(.start-mode, .settings-mode) .lang-switch.on { background: #fff; }
+body.home-mode:not(.start-mode, .settings-mode) .lang-switch.on .ls-knob { background: var(--teal); }

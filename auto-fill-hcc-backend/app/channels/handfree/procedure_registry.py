@@ -13284,6 +13284,15 @@ _HOME_FREQUENT_KEYS = (
     # "dang-ky-kinh-doanh" vẫn ở sheet "Xem tất cả".
     "dang-ky-thanh-lap-ho-kinh-doanh",
 )
+# Trang chủ theo Figma (extension khai supportsHomeFigma): 5 dòng để vừa một màn không cuộn. Extension cũ trên chợ
+# giữ 8 ô ở trên.
+_HOME_FREQUENT_KEYS_FIGMA = (
+    "chung-thuc-ban-sao",
+    "trich-luc-ks",
+    "ket-hon",
+    "xac-nhan-tinh-trang-hon-nhan",
+    "khai-sinh-dang-ky",
+)
 
 # Thủ tục "Hoàn thiện phần mềm" theo tỉnh — chép từ bảng theo dõi thủ tục (thu-tuc-20261111-0856.xlsx, xuất
 # 11/11/2026; "STT" ở chú thích = cột STT của bảng). Bảng có cột cho 11 tỉnh ở _TINH_THEO_DOI: tài khoản thuộc
@@ -13658,7 +13667,7 @@ def portal_submit_rules() -> dict[str, dict]:
 
 def _validate_profile_dispatch() -> None:
     """Fail fast when a profiled procedure is missing one of its backend engines."""
-    for key in _HOME_FREQUENT_KEYS:
+    for key in (*_HOME_FREQUENT_KEYS, *_HOME_FREQUENT_KEYS_FIGMA):
         if key not in _BY_KEY:
             raise RuntimeError(f"_HOME_FREQUENT_KEYS có key không tồn tại: {key}")
     for key in _HUONG_DAN_DRIVE_ID:
@@ -13692,10 +13701,10 @@ def public_list() -> list[dict]:
     return [*leading, *middle, *trailing]
 
 
-def frequent_order(key: str) -> int | None:
+def frequent_order(key: str, *, figma_home: bool = False) -> int | None:
     """Vị trí ô "hay dùng" (0-based) hoặc None nếu thủ tục không lên ô. FE xếp ô theo số này."""
     try:
-        return _HOME_FREQUENT_KEYS.index(key)
+        return (_HOME_FREQUENT_KEYS_FIGMA if figma_home else _HOME_FREQUENT_KEYS).index(key)
     except ValueError:
         return None
 

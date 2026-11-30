@@ -301,6 +301,8 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         # Biết mở tab "Tạo giấy ủy quyền" từ mục Giấy tờ soạn tại quầy. Client cũ không khai →
         # card chọn thủ tục không có mục này (bấm vào cũng không có gì để mở).
         "supportsAuthorizationLetter": raw.get("supportsAuthorizationLetter") is True,
+        # Trang chủ theo Figma: 5 thủ tục hay dùng thay vì 8 (vừa một màn). Client cũ không khai → giữ 8 ô.
+        "supportsHomeFigma": raw.get("supportsHomeFigma") is True,
         # Có engine SurveyJS cho trang nộp một trang của Cổng DVC quốc gia (điền, đính kèm,
         # chọn hình thức nhận kết quả, bấm nộp). Extension cũ không khai → BE báo cần cập nhật
         # thay vì dẫn vào trang mà engine cũ không điền được.
