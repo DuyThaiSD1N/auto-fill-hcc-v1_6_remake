@@ -115,6 +115,8 @@ void restoreRatingSetting();
 // Trang này không có /auth/me nhưng đọc được token trong storage (AuthStore) nên gọi thẳng BE.
 // Công tắc KHOÁ cho tới khi đọc được giá trị từ BE: lưu khi chưa biết giá trị thật là ghi đè mù.
 const renameAttachmentFilesSetting = document.getElementById("renameAttachmentFilesSetting");
+// Cùng thẻ "theo tài khoản": lấy giấy tờ đã ký số trong Ví cá nhân (khoá dùng chung với handfree).
+const reuseWalletDocumentsSetting = document.getElementById("reuseWalletDocumentsSetting");
 const renameAccountName = document.getElementById("renameAccountName");
 const renameSaveStatus = document.getElementById("renameSaveStatus");
 let renameStatusTimer = null;
@@ -150,6 +152,8 @@ async function restoreRenameSetting() {
     const settings = await AccountSettings.refresh();
     renameAttachmentFilesSetting.checked = settings.renameAttachmentFiles !== false;
     renameAttachmentFilesSetting.disabled = false;
+    reuseWalletDocumentsSetting.checked = settings.reuseWalletDocuments === true;
+    reuseWalletDocumentsSetting.disabled = false;
   } catch (error) {
     showRenameStatus(renameErrorMessage(error), true, true);
   }
@@ -167,6 +171,21 @@ renameAttachmentFilesSetting.addEventListener("change", async () => {
     showRenameStatus(renameErrorMessage(error), true, true);
   } finally {
     renameAttachmentFilesSetting.disabled = false;
+  }
+});
+
+reuseWalletDocumentsSetting.addEventListener("change", async () => {
+  const wanted = reuseWalletDocumentsSetting.checked === true;
+  reuseWalletDocumentsSetting.disabled = true;
+  try {
+    const settings = await AccountSettings.save({ reuseWalletDocuments: wanted });
+    reuseWalletDocumentsSetting.checked = settings.reuseWalletDocuments === true;
+    showRenameStatus("Đã lưu cài đặt.");
+  } catch (error) {
+    reuseWalletDocumentsSetting.checked = !wanted;
+    showRenameStatus(renameErrorMessage(error), true, true);
+  } finally {
+    reuseWalletDocumentsSetting.disabled = false;
   }
 });
 

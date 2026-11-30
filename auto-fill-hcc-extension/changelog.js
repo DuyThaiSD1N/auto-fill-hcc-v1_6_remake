@@ -3,6 +3,14 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.8",
+    date: "30/11/2026",
+    items: [
+      "Chứng thực bản sao, cấp bản sao từ sổ gốc: nút “📂 Lấy từ Cổng DVC (Ví cá nhân)” chỉ hiện khi bật “Dùng lại giấy tờ trong Ví cá nhân” trong Cài đặt (nút ⚙ dưới panel, mặc định tắt, lưu theo tài khoản). Bật xong nút hiện ngay ở bước Thành phần hồ sơ, không cần tải lại trang.",
+      "Cách dùng: ở bước Thành phần hồ sơ bấm “Lấy từ Cổng DVC”, tích giấy cần dùng (giấy đã ký số có dấu ✓, xếp lên đầu), bấm “Thêm giấy tờ vào danh sách” rồi “Đính kèm vào hồ sơ” — Auto Fill bấm Chọn trên ví để cổng tính là dùng lại giấy tờ, giấy không còn trên ví thì tải lên như cũ.",
+    ],
+  },
+  {
     version: "1.30.7",
     date: "29/11/2026",
     items: [

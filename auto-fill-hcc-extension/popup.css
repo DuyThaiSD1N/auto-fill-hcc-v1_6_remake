@@ -542,6 +542,52 @@ input, select, textarea { font-family: inherit; }
 
 /* Nhãn 📱 cho ảnh tải từ điện thoại trong danh sách file */
 .file-list .from-phone { flex: 0 0 auto; font-size: 12px; margin-left: 2px; }
+.file-list .from-wallet { flex: 0 0 auto; font-size: 12px; margin-left: 2px; }
+
+/* Nguồn "Cổng DVC": giấy tờ đã ký số trong Ví cá nhân — tông xanh dương như cổng. */
+.upload-label-wallet {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  border-color: #366ae2;
+  color: #2a55bd;
+  background: none;
+}
+.upload-label-wallet:hover { background: #eef3fd; }
+.upload-label-wallet[hidden], .wallet-card[hidden] { display: none !important; }
+.wallet-card {
+  border: 1px solid #c8d7f6;
+  background: #f7f9ff;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  overflow: hidden;
+}
+.wallet-card .wc-head { display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 10px; font-weight: 700; color: #1d3f8f; border-bottom: 1px solid #dfe7f8; }
+.wallet-card .wc-head span { flex: 1 1 auto; }
+.wallet-card .wc-x { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: #7a869a; font: inherit; font-size: 15px; cursor: pointer; }
+.wallet-card .wc-x:hover { background: #e4ebfb; color: #1d3f8f; }
+.wallet-card .wc-msg { padding: 12px 10px; color: #4a5a72; line-height: 1.45; }
+.wallet-card .wc-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 8px 4px; }
+.wallet-card .wc-tab { font: inherit; font-size: 12px; padding: 6px 4px; border: 1px solid #c8d7f6; border-radius: 6px; background: #fff; color: #2a55bd; cursor: pointer; text-align: center; }
+.wallet-card .wc-tab[aria-selected="true"] { background: #2a55bd; border-color: #2a55bd; color: #fff; font-weight: 600; }
+.wallet-card .wc-legend { padding: 4px 10px 6px; font-size: 11.5px; color: #5b6b82; }
+.wallet-card .wc-sig { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: 4px; border-radius: 50%; background: #22a45d; color: #fff; font-size: 9.5px; font-weight: 800; vertical-align: -2px; }
+.wallet-card .wc-list { max-height: 260px; overflow: auto; padding: 0 8px; }
+.wallet-card .wc-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; margin: 0 0 4px; padding: 6px 8px; font: inherit; text-align: left; border: 1px solid #dfe7f8; border-radius: 6px; background: #fff; cursor: pointer; }
+.wallet-card .wc-row[aria-checked="true"] { border-color: #2a55bd; background: #eef3fd; }
+.wallet-card .wc-box { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 1px; border: 1.5px solid #9fb2d9; border-radius: 4px; color: transparent; font-size: 11px; line-height: 13px; text-align: center; }
+.wallet-card .wc-row[aria-checked="true"] .wc-box { background: #2a55bd; border-color: #2a55bd; color: #fff; }
+.wallet-card .wc-no { flex: 0 0 auto; min-width: 16px; font-weight: 700; color: #2a55bd; font-variant-numeric: tabular-nums; }
+.wallet-card .wc-txt { flex: 1 1 auto; min-width: 0; }
+.wallet-card .wc-txt b { display: block; font-weight: 600; color: #1f2d42; overflow-wrap: anywhere; }
+.wallet-card .wc-txt small { display: block; margin-top: 2px; font-size: 11px; color: #6b7a90; }
+.wallet-card .wc-empty { padding: 14px 6px; text-align: center; color: #6b7a90; }
+.wallet-card .wc-foot { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #dfe7f8; }
+.wallet-card .wc-foot button { font: inherit; font-size: 12.5px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+.wallet-card .wc-cancel { border: 1px solid #c8d1e0; background: #fff; color: #44526a; }
+.wallet-card .wc-add { flex: 1 1 auto; border: 0; background: #2a55bd; color: #fff; font-weight: 600; }
+.wallet-card .wc-add:disabled { opacity: .55; cursor: default; }
 
 /* Trạng thái kết nối máy quét (scan-bridge agent) — chỉ hiện khi có gì để nói,
    xem setScanAgentStatus trong popup.js. */
