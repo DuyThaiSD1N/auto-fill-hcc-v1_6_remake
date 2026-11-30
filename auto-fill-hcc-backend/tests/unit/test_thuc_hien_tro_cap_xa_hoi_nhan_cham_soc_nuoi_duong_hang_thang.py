@@ -82,6 +82,26 @@ def test_doi_tuong_co_sdt_rieng_thi_giu_sdt_doi_tuong():
     assert ui["data[phoneNumber]"] == "0912345678"
 
 
+def test_theo_to_khai_nguoi_nhan_thay_khong_co_sdt_thi_dung_sdt_doi_tuong():
+    # Mục III.1 (người nhận thay) không có ô SĐT; số duy nhất trên tờ khai là của đối tượng (mục I.1.4).
+    fields = {**_guardian(), "DoiTuong_DienThoai": "0987654321"}
+    fields.pop("NguoiNop_DienThoai")
+    ui, _ = _mapped(fields, _DECLARATION_MODE)
+    assert ui["data[fullname]"] == "LÊ VĂN BÌNH"
+    assert ui["data[phoneNumber]"] == "0987654321"
+    assert ui["data[ownerPhoneNumber]"] == "0987654321"
+
+
+def test_theo_tai_khoan_khong_muon_sdt_doi_tuong_cho_nguoi_nop():
+    # Theo tài khoản cổng tự điền SĐT từ VNeID → không ghi đè bằng SĐT đối tượng.
+    fields = {**_guardian(), "DoiTuong_DienThoai": "0987654321"}
+    fields.pop("NguoiNop_DienThoai")
+    ui, _ = _mapped(fields, {
+        "formContext": {"applicantFullname": "Lê Văn Bình", "applicantIdentityNumber": "001090054321"}
+    })
+    assert "data[phoneNumber]" not in ui
+
+
 def test_tai_khoan_khop_nguoi_giam_ho_lay_ten_va_so_theo_tai_khoan():
     ui, warnings = _mapped(_guardian(), {
         "formContext": {"applicantFullname": "Lê Văn Bình", "applicantIdentityNumber": "001090054321"}

@@ -62,14 +62,12 @@ button { font-family: inherit; }
   flex-shrink: 0;
   background: var(--page);
 }
-/* Hàng trên: nền gradient, mép dưới lượn sóng bằng mask — phía sau mép là nền của màn bên dưới (chat, cài đặt…)
-   nên không phải vẽ lại sóng theo màu từng màn. */
+/* Hàng trên: nền xuất nguyên từ Figma (Bg.svg 401×89: lớp gradient mép dưới hình đồi + 2 lớp xanh nhạt lộ ra thành các
+   đường cong bên dưới), giãn theo khung. Phần trong suốt dưới mép là nền của màn bên dưới (chat, cài đặt…). */
 .bot-h-top {
   display: flex; align-items: center; gap: 8px;
   padding: 18px 16px 26px;
-  background: linear-gradient(180deg, #2460ac 0%, #2a8cc6 62%, #31bfe4 100%);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V86C330 100 250 74 170 84S40 100 0 90Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V86C330 100 250 74 170 84S40 100 0 90Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  background: url("assets/ui/nen-header.svg") 0 0 / 100% 100% no-repeat;
 }
 .bot-h .ava {
   position: relative;
@@ -91,9 +89,10 @@ button { font-family: inherit; }
   font-weight: 700; font-size: 16px; line-height: 24px;
   white-space: nowrap;
 }
-/* Số phiên bản: dòng nhỏ dưới câu phụ — đủ để cán bộ đọc khi báo lỗi, không tranh chỗ với tên. */
+/* Số phiên bản không hiện trên header (Figma): cán bộ xem ở popover tài khoản, màn đăng nhập, màn Cài đặt. Thẻ vẫn giữ
+   làm nguồn số (đọc manifest + data-ngay) cho các chỗ đó. */
 .bot-h .release-meta {
-  display: block;
+  display: none;
   color: rgba(255, 255, 255, .72);
   font-size: 9.5px; line-height: 13px; font-weight: 500;
   white-space: nowrap;
@@ -137,9 +136,11 @@ button { font-family: inherit; }
 
 /* Thanh hành động: nút PILL có icon + chữ (nhìn là biết, không cần rê chuột).
    flex-wrap: hẹp quá thì nút xuống dòng — LUÔN hiện đủ chữ, không cắt/ellipsis. */
+/* Figma (khung chat): header 88px, hàng nút 48px ngay dưới (nút cách mép header 8px) — nút nằm trên nền sáng, không
+   đè lên mép sóng. Trang chủ giữ nút sát header trên nền elip (rule home-mode bên dưới). */
 .bot-h .tbar {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
-  margin-top: -14px; padding: 0 8px 8px;
+  padding: 10px 8px 8px;
   position: relative;
 }
 .bot-h .tb {
@@ -785,6 +786,7 @@ body.settings-mode .bot-f { display: none; }
   width: 22px; height: 22px; flex-shrink: 0;
   display: grid; place-items: center; font-size: 17px; line-height: 1;
 }
+:is(.tl-ic, .srow-ic) svg.tt-ic { width: 20px; height: 20px; color: #2daea9; }
 .tl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .tl-tn {
   font-size: 14px; line-height: 22px; font-weight: 500;
@@ -865,6 +867,7 @@ body:has(#handsfree-btn.active) .svc-voice { animation: none; }
   display: flex; background: var(--page);
 }
 .svc-sheet-scrim[hidden] { display: none; }
+body.svc-sheet-mode .bot-h .tbar { display: none; }
 .svc-sheet {
   width: 100%; height: 100%;
   display: flex; flex-direction: column; gap: 8px;
@@ -1713,20 +1716,32 @@ body.settings-mode .voice-panel { display: none; }
 .tlnd-toast.show { opacity: 1; transform: translateY(0); }
 .bot-status.err { color: #b91c1c; background: #fee2e2; border-top-color: #fca5a5; }
 .bot-f {
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: flex-end; gap: 4px;
   padding: 8px;
   border-top: 0; background: #fff;
   flex-shrink: 0;
 }
 /* Ô nhập xám chứa cả nút ảnh giấy tờ và mic (thiết kế: một khối duy nhất), nút Gửi có chữ đứng riêng. */
+/* Ô nhập cao lên khi câu dài → các nút bám đáy (ngang dòng đang gõ) như ứng dụng chat. */
 .inp-box {
   flex: 1; min-width: 0;
-  display: flex; align-items: center; gap: 8px;
-  min-height: 40px; padding: 0 10px 0 12px;
+  display: flex; align-items: flex-end; gap: 8px;
+  min-height: 40px; padding: 0 10px 1px 12px;
   background: var(--soft); border: 1px solid transparent; border-radius: 12px;
   transition: border-color .15s, background .15s;
 }
 .inp-box:focus-within { background: #fff; border-color: var(--teal); }
+/* Nút ảnh/mic ngang dòng chữ cuối (dòng 22px giữa ô 38px). */
+.inp-box > .fi { margin-bottom: 5px; }
+/* Câu dài hơn 1 dòng: chữ chiếm cả chiều ngang ở trên, nút ảnh (trái) và mic (phải) xuống một hàng riêng. */
+.inp-box.nhieu-dong {
+  display: grid; grid-template-columns: auto 1fr auto;
+  grid-template-areas: "chu chu chu" "anh . mic";
+  column-gap: 8px; align-items: end;
+}
+.inp-box.nhieu-dong > .inp-wrap { grid-area: chu; }
+.inp-box.nhieu-dong > #doc-btn { grid-area: anh; margin-left: -4px; }
+.inp-box.nhieu-dong > #mic-btn { grid-area: mic; }
 .bot-f .fi {
   width: 28px; height: 28px; border-radius: 50%;
   background: transparent; border: 0; color: var(--muted);
@@ -1742,10 +1757,11 @@ body.settings-mode .voice-panel { display: none; }
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 .inp-wrap { flex: 1; min-width: 0; }
 #chat-input {
-  width: 100%; min-height: 38px;
+  display: block; width: 100%; min-height: 38px; height: 38px;
   background: transparent; border: 0; border-radius: 0;
-  padding: 8px 0;
-  font-size: 14px; outline: none; color: var(--ink); font-family: inherit;
+  padding: 9px 0 7px; margin: 0;
+  font-size: 14px; line-height: 22px; outline: none; color: var(--ink); font-family: inherit;
+  resize: none; overflow-y: hidden; overflow-wrap: anywhere;
 }
 #chat-input::placeholder { color: var(--muted); }
 .inp-hm { padding: 0 0 4px; }
@@ -1916,6 +1932,17 @@ body.settings-mode .voice-panel { display: none; }
 .drop-overlay[hidden] { display: none; }
 .drop-overlay.hien { opacity: 1; }
 .drop-overlay-icon { font-size: 30px; line-height: 1; }
+/* Lớp phủ chỉ tự tắt khi trình duyệt báo dragleave/drop — lỡ sự kiện (thả ra ngoài khung, hủy kéo) thì kẹt lại; nút
+   này (và Esc) để người dùng tự tắt. Lớp phủ pointer-events:none nên riêng nút phải bật lại. */
+.drop-overlay-close {
+  position: absolute; top: 10px; right: 10px; pointer-events: auto;
+  width: 32px; height: 32px; border: 0; display: grid; place-items: center;
+  border-radius: 50%; background: #fff; color: #1c1c17; cursor: pointer; box-shadow: var(--card-shadow);
+}
+.drop-overlay-close svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.drop-overlay-close:hover { background: var(--teal-soft); }
 
 /* Sửa tên tệp ngay trong sheet danh sách (sidebar.js — batDauSuaTen). */
 .file-list-rename {
@@ -2041,8 +2068,9 @@ body.home-mode:not(.start-mode, .settings-mode) .home-bg {
 .home-bg img { display: block; width: 100%; height: 100%; }
 body.home-mode:not(.start-mode, .settings-mode) .bot-h,
 body.home-mode:not(.start-mode, .settings-mode) .bot-b { background: transparent; }
-body.home-mode:not(.start-mode, .settings-mode) .bot-h-top { background: transparent; -webkit-mask: none; mask: none; }
+body.home-mode:not(.start-mode, .settings-mode) .bot-h-top { background: transparent; }
 body.home-mode:not(.start-mode, .settings-mode) .step-meter { display: none; }
+body.home-mode:not(.start-mode, .settings-mode) .bot-h .tbar { margin-top: -14px; padding-top: 0; }
 /* Nội dung xếp từ trên (bong bóng chào nằm ngay dưới thanh nút như Figma), không bám đáy như khung chat. */
 body.home-mode:not(.start-mode, .settings-mode) .bot-b > :first-child { margin-top: 0; }
 body.home-mode:not(.start-mode, .settings-mode) .svc-hero {

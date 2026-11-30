@@ -119,6 +119,29 @@ def test_to_khai_split_by_ocr_text():
     assert both == ["Tờ khai lệ phí trước bạ", "Tờ khai thuế thu nhập cá nhân"]
 
 
+def test_to_khai_thue_su_dung_dat_khong_thanh_le_phi_truoc_ba():
+    """Req 30/11/2026: tờ khai thuế SĐĐ phi nông nghiệp / nông nghiệp từng bị gắn tên "Tờ khai lệ phí trước bạ"."""
+    pnn = "Mẫu số: 01/TK-SDDPNN\nTỜ KHAI THUẾ SỬ DỤNG ĐẤT PHI NÔNG NGHIỆP\n(Áp dụng đối với hộ gia đình, cá nhân)"
+    nn = "Mẫu số: 02/SDDNNN\nUBND PHƯỜNG A\nTỜ KHAI THUẾ SỬ DỤNG ĐẤT NÔNG NGHIỆP"
+    assert planner.route_to_khai(pnn) == ["Tờ khai thuế sử dụng đất phi nông nghiệp"]
+    assert planner.route_to_khai(nn) == ["Tờ khai thuế sử dụng đất nông nghiệp"]
+    ocr = [{"name": "pnn.pdf", "text": pnn}, {"name": "nn.pdf", "text": nn}]
+    attachments, warnings, _ = planner.build_plan_items(_files(["pnn.pdf", "nn.pdf"]), ocr,
+                                                        {0: ["to_khai_thue"], 1: ["to_khai_thue"]})
+    assert [(a["componentName"], a["documentName"]) for a in attachments] == [
+        ("Tờ khai thuế sử dụng đất phi nông nghiệp", "Tờ khai thuế sử dụng đất phi nông nghiệp"),
+        ("Tờ khai thuế sử dụng đất nông nghiệp", "Tờ khai thuế sử dụng đất nông nghiệp")]
+    assert not any("gộp nhiều" in w for w in warnings)
+
+
+def test_phieu_do_dac_llm_bo_sot_van_vao_dong_trich_do():
+    text = "CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM\nPHIẾU XÁC NHẬN KẾT QUẢ ĐO ĐẠC HIỆN TRẠNG THỬA ĐẤT\n1. Thửa đất số"
+    attachments, warnings, _ = planner.build_plan_items(_files(["do.pdf", "la.pdf"]),
+                                                        [{"name": "do.pdf", "text": text}], {0: ["other"], 1: ["other"]})
+    assert [(a["componentIndex"], a["detectedType"]) for a in attachments] == [(2, "manh_trich_do"), (5, "other")]
+    assert not any("'do.pdf'" in w for w in warnings) and any("'la.pdf'" in w for w in warnings)
+
+
 def test_component_names_resolve_to_their_own_row_on_fe():
     for row, name in planner._ROWS.items():
         assert _fe_find_row(name, row) == row, row
@@ -189,6 +212,64 @@ def test_split_each_document_to_its_place_without_missing_pages(monkeypatch):
     assert [(a.get("componentIndex") or a["componentName"], a["sourceSegments"]) for a in result["attachments"]] == [
         (5, [{"fileIndex": 0, "pageIndexes": [0]}]), (9, [{"fileIndex": 0, "pageIndexes": [1, 2]}]),
         ("Tờ khai lệ phí trước bạ", [{"fileIndex": 0, "pageIndexes": [3]}])]
+
+
+_REAL_TEXT = ("Nội dung đủ dài của một giấy tờ thật, có tiêu đề và nhiều thông tin người sử dụng đất, thửa đất số 12, "
+              "tờ bản đồ số 3, địa chỉ thửa đất ở thôn Đông.")
+
+
+def test_split_mat_sau_trang_gop_ve_giay_lien_truoc(monkeypatch):
+    """Req 30/11/2026: LLM chia mặt sau gần trắng (chỉ còn dấu đỏ / chữ thấm) thành giấy riêng → `other` → dồn dòng Đơn.
+    Bản Quảng Trị gộp trang đó về giấy liền trước; giấy thật đứng sau vẫn tách riêng."""
+    from app.pipelines.dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri.attach.dinh_kem_tach import (
+        planner as tach,
+    )
+    from app.services import ocr
+
+    noise = "\n".join(["CÔNG VĂN", "ĐIỆN MÁY ÍT TỬ"] * 10)
+    pages = [_REAL_TEXT, "UBND PHƯỜNG A", _REAL_TEXT, noise, _REAL_TEXT]
+    text = "\n".join(f"───── Trang {n}/5 ─────\n{page}" for n, page in enumerate(pages, start=1))
+
+    async def fake_ocr(files):
+        return [{"name": item["name"], "type": item["type"], "text": text} for item in files]
+
+    async def fake_segment(pages_by_file):
+        return {0: [(0, "Giấy khai sinh"), (1, ""), (2, "Trích lục khai tử"), (3, "Công văn"), (4, "Phiếu đo đạc")]}
+
+    async def fake_classify_ocr(files):
+        return [{"name": item["name"], "text": "ocr"} for item in files]
+
+    async def fake_classify(documents):
+        types = {0: ["identity"], 1: ["other"], 2: ["identity"], 3: ["other"], 4: ["manh_trich_do"]}
+        return {item["index"]: types[item["index"]] for item in documents}
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(khanh_hoa_tach_giay_to, "_segment", fake_segment)
+    monkeypatch.setattr(planner, "_ocr_for_classify", fake_classify_ocr)
+    monkeypatch.setattr(planner, "_classify_with_llm", fake_classify)
+    files = [SimpleNamespace(name="ho-so.pdf", type="application/pdf", dataUrl=_pdf_data_url(5), role="ho_so")]
+
+    result = asyncio.run(tach.plan(files, {"splitDocuments": True}))
+
+    assert [(a["fileName"], a["sourceSegments"][0]["pageIndexes"], a["detectedType"]) for a in result["attachments"]] == [
+        ("ho-so_trang_1-2.pdf", [0, 1], "identity"), ("ho-so_trang_3-4.pdf", [2, 3], "identity"),
+        ("ho-so_trang_5.pdf", [4], "manh_trich_do")]
+    assert not any("Chưa nhận diện" in e for e in result["errors"])
+    assert any("đã gộp vào giấy liền trước" in e for e in result["errors"])
+
+
+def test_trang_other_co_chu_that_khong_bi_gop():
+    from app.pipelines.dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri.attach.dinh_kem_tach import (
+        planner as tach,
+    )
+
+    items = [{"fileName": "a_trang_1.pdf", "detectedType": "identity",
+              "sourceSegments": [{"fileIndex": 0, "pageIndexes": [0]}]},
+             {"fileName": "a_trang_2.pdf", "detectedType": "other",
+              "sourceSegments": [{"fileIndex": 0, "pageIndexes": [1]}]}]
+    out, merged = tach.merge_blank_pages(items, {0: [_REAL_TEXT, _REAL_TEXT]})
+    assert merged == [] and len(out) == 2
+    assert tach.blank_page("") and tach.blank_page("UBND PHƯỜNG 18") and not tach.blank_page(_REAL_TEXT)
 
 
 # --------------------------------------------------------------------------------------

@@ -85,3 +85,7 @@ test("launcher kéo thả được và khôi phục vị trí sau reload", () =>
   assert.match(content, /function reflowLauncherPosition\(/);
   assert.match(content, /launcher && launcher\.style\.display !== "none"\) reflowLauncherPosition\(launcher\)/);
 });
+
+test("bóng đổ khung sidebar theo Figma (X0 Y4 Blur40 #000 50%)", () => {
+  assert.match(content, /box-shadow: 0 4px 40px rgba\(0,0,0,\.5\)/);
+});

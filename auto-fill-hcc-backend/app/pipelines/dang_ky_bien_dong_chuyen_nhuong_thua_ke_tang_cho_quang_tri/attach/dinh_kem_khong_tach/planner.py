@@ -17,8 +17,9 @@ dùng, mọi dòng "1 Bản chính"):
   dòng 11: văn bản của bên nhận thế chấp                           -> van_ban_the_chap
   dòng 12: ghi chú biên bản họp với UBND cấp xã                    -> KHÔNG route (câu hướng dẫn)
   dòng 13: bản vẽ tách thửa, hợp thửa Mẫu số 22                    -> ban_ve_tach_hop_thua
-  "+ Thêm giấy tờ": "Tờ khai lệ phí trước bạ", "Tờ khai thuế thu nhập cá nhân" (1 Bản chính), chứng từ nộp tiền,
-                    quyết định xử phạt, giấy tờ nhân thân (1 Bản sao). Modal không thêm được dòng thì FE đính chung dòng 5.
+  "+ Thêm giấy tờ": "Tờ khai lệ phí trước bạ", "Tờ khai thuế thu nhập cá nhân", "Tờ khai thuế sử dụng đất (phi) nông
+                    nghiệp" (1 Bản chính), chứng từ nộp tiền, quyết định xử phạt, giấy tờ nhân thân (1 Bản sao). Modal
+                    không thêm được dòng nào thì FE đính chung dòng Đơn riêng dòng đó.
 
 KHÔNG TÁCH: MỖI FILE ĐÍNH NGUYÊN KHỐI, MỘT LẦN, vào chỗ của giấy chính trong file (thứ tự ưu tiên của bản Khánh Hòa).
 File gộp nhiều giấy giữ TÊN GỐC; giấy có chỗ riêng nằm chung file thì cảnh báo "đã nộp chung". Phân loại dùng lại bộ loại
@@ -46,6 +47,16 @@ _BAN_SAO = "Bản sao"
 _TO_KHAI = "to_khai_thue"
 _LPTB = "Tờ khai lệ phí trước bạ"
 _TNCN = "Tờ khai thuế thu nhập cá nhân"
+_SDD_PNN = "Tờ khai thuế sử dụng đất phi nông nghiệp"
+_SDD_NN = "Tờ khai thuế sử dụng đất nông nghiệp"
+# "su dung dat nong nghiep" không nằm trong "su dung dat phi nong nghiep" (chữ "phi" chen giữa) nên không bắt chéo.
+_TO_KHAI_KEYS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (_LPTB, ("le phi truoc ba", "lptb")),
+    (_TNCN, ("thu nhap ca nhan", "tncn")),
+    (_SDD_PNN, ("su dung dat phi nong nghiep", "sddpnn")),
+    (_SDD_NN, ("thue su dung dat nong nghiep", "sddnnn")),
+)
+_TRICH_DO_TITLES = ("phieu xac nhan ket qua do dac", "manh trich do")
 
 # STT -> đoạn chữ của cột "Tên giấy tờ"; dòng 12 (câu hướng dẫn) không khai. Tên dòng 9 nằm cả trong chữ dòng 8, 12 → FE thử
 # STT trước nên vẫn vào đúng dòng 9.
@@ -88,14 +99,25 @@ _ROUTES: dict[str, tuple[int | str, str, str]] = {
 
 
 def route_to_khai(text: str) -> list[str]:
-    """Tờ khai nào trong tệp: lệ phí trước bạ (01/LPTB) / thuế TNCN (03/BĐS-TNCN); không rõ → lệ phí trước bạ."""
+    """Tờ khai nào trong tệp, theo thứ tự xuất hiện: lệ phí trước bạ (01/LPTB), thuế TNCN (03/BĐS-TNCN), thuế sử
+    dụng đất phi nông nghiệp (01/TK-SDDPNN), thuế sử dụng đất nông nghiệp (02/SDDNNN); không rõ → lệ phí trước bạ.
+
+    Bộ loại Khánh Hòa gộp mọi tờ khai thuế vào `to_khai_thue`; tờ khai thuế SDĐ mà gắn tên "lệ phí trước bạ" là đính
+    nhầm (req 30/11/2026: ba tờ khai cùng thành "Tờ khai lệ phí trước bạ")."""
     folded = fold(text)
-    found = []
-    if "le phi truoc ba" in folded or "lptb" in folded:
-        found.append(_LPTB)
-    if "thu nhap ca nhan" in folded or "tncn" in folded:
-        found.append(_TNCN)
-    return found or [_LPTB]
+    found: list[tuple[int, str]] = []
+    for name, keys in _TO_KHAI_KEYS:
+        hits = [folded.find(key) for key in keys if key in folded]
+        if hits:
+            found.append((min(hits), name))
+    return [name for _, name in sorted(found)] or [_LPTB]
+
+
+def _fallback_type(text: str) -> str:
+    """LLM trả `other` mà tiêu đề OCR rõ là phiếu đo đạc / mảnh trích đo → `manh_trich_do` (cùng bộ ba phiếu đo đạc
+    model nhận hai, bỏ một)."""
+    folded = fold(text)[:600]
+    return "manh_trich_do" if any(key in folded for key in _TRICH_DO_TITLES) else _OTHER
 
 
 def target(doc_type: str, text: str = "") -> int | str:
@@ -155,6 +177,8 @@ def build_plan_items(
         text = texts.get(file.get("name"), "")
         raw_types = llm_types.get(index)
         doc_types = _doc_types({"docTypes": raw_types}) if raw_types else []
+        if raw_types and _primary(doc_types) == _OTHER:
+            doc_types = [_fallback_type(text)]
         present.update(doc_types)
         doc_type = _primary(doc_types)
         place = target(doc_type, text)

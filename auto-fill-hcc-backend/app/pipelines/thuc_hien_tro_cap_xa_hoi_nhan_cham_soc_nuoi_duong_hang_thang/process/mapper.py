@@ -8,6 +8,7 @@ HAI vai:
         theo định danh điện tử.
       · THEO TỜ KHAI (submitterMode="owner_as_submitter", hoặc FE không gửi mốc): người khai thay (người
         giám hộ mục I.2 / người nhận thay mục III.1 / người khai Mẫu 02); không có → dùng đối tượng.
+        Người nộp không có SĐT (mục III.1 không có ô SĐT) → dùng SĐT đối tượng vì ô SĐT người nộp bắt buộc.
   Phần 2 (data[owner*])        — CHỦ HỒ SƠ = ĐỐI TƯỢNG hưởng trợ cấp. LUÔN bỏ tích isOwnerDossierCheck +
                                  điền tường minh. SĐT đối tượng trống (trẻ em) → dùng SĐT người khai thay vì
                                  ô SĐT chủ hồ sơ là bắt buộc.
@@ -391,6 +392,11 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     else:
         submitter = declarant if has_declarant else subject
         submitter_is_declarant = has_declarant
+
+    if not anchor and not subject_submits and not submitter.get("phone"):
+        # Theo tờ khai: mục III.1 (người nhận thay) / giấy ủy quyền thường không ghi SĐT → ô SĐT người nộp bắt buộc
+        # mượn SĐT của hồ sơ (đối tượng, rồi người khai thay). Theo tài khoản thì cổng đã điền SĐT từ VNeID.
+        submitter = {**submitter, "phone": subject["phone"] or declarant["phone"]}
 
     residence = subject["residence"]
     nop_residence = submitter.get("residence")

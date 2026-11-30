@@ -1715,10 +1715,18 @@
     },
     {
         "tinh_cu": "Lâm Đồng",
-        "xa_cu": "Lạc Dương",
+        "xa_cu": "Thị trấn Lạc Dương",
+        "huyen_cu": "Lạc Dương",
         "tinh_moi": "Lâm Đồng",
         "xa_moi": "Phường Lang Biang - Đà Lạt",
         "ghi_chu": "Thị trấn Lạc Dương (huyện Lạc Dương cũ) — khác xã Lạc Dương (mới, hợp nhất từ Đạ Sar, Đạ Nhim, Đạ Chais)"
+    },
+    {
+        "tinh_cu": "Lâm Đồng",
+        "xa_cu": "Xã Lạc Dương",
+        "tinh_moi": "Lâm Đồng",
+        "xa_moi": "Xã Lạc Dương",
+        "ghi_chu": "Tên xã MỚI (Đạ Sar, Đạ Nhim, Đạ Chais). Giấy tờ sau sáp nhập ghi \"Xã Lạc Dương\", LLM cắt nhãn còn \"Lạc Dương\" → giữ xã mới; chỉ \"Thị trấn Lạc Dương\" hoặc kèm huyện Lạc Dương mới ra Lang Biang"
     },
     {
         "tinh_cu": "Lâm Đồng",

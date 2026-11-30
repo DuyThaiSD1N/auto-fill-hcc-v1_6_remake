@@ -229,7 +229,7 @@
           width: ${SIDEBAR_WIDTH}px; z-index: 2147483647;
           transform: translateX(100%);
           transition: transform .3s cubic-bezier(.4,0,.2,1);
-          background: #fff; box-shadow: -8px 0 32px rgba(15,40,80,.14);
+          background: #fff; box-shadow: 0 4px 40px rgba(0,0,0,.5); /* Figma: Drop shadow X0 Y4 Blur40 #000 50% */
           display: block;
           /* Hộp thoại Radix của cổng (vd "Xem tờ khai điện tử") đặt pointer-events:none lên body khi mở;
              khung gắn trong body sẽ thừa hưởng → mọi nút Trợ lý bấm không ăn. Đặt tường minh để không kế thừa. */

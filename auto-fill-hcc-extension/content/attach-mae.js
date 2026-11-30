@@ -251,20 +251,24 @@
     }
     await sleep(500);
 
+    // iGate Quảng Trị: modal CHỈ có ô "Giấy tờ" (Số bản + Loại bản nằm trên dòng mới tạo) → thiếu hai ô này thì
+    // bỏ qua, không báo lỗi (trước đây lỗi → cả nhóm Thêm giấy tờ dồn về dòng dự phòng).
     const typeSelect = dialog.querySelector('mat-select[formcontrolname="type"]');
-    if (!typeSelect) throw new Error("Modal Thêm giấy tờ không có ô Loại giấy tờ.");
-    clickControl(typeSelect.querySelector(".mat-select-trigger") || typeSelect);
-    const typeName = item?.loaiBan || "Bản chính";
-    const typeOption = await waitFor(() => matchingOption(typeName), 4000, 100);
-    if (!typeOption) throw new Error(`Không tìm thấy Loại giấy tờ "${typeName}".`);
-    clickControl(typeOption);
-    await sleep(300);
+    if (typeSelect) {
+      clickControl(typeSelect.querySelector(".mat-select-trigger") || typeSelect);
+      const typeName = item?.loaiBan || "Bản chính";
+      const typeOption = await waitFor(() => matchingOption(typeName), 4000, 100);
+      if (!typeOption) throw new Error(`Không tìm thấy Loại giấy tờ "${typeName}".`);
+      clickControl(typeOption);
+      await sleep(300);
+    }
 
     const quantityInput = dialog.querySelector('input[formcontrolname="quantity"]');
-    if (!quantityInput) throw new Error("Modal Thêm giấy tờ không có ô Số bản.");
-    quantityInput.focus();
-    setInput(quantityInput, String(item?.quantity || 1));
-    quantityInput.dispatchEvent(new Event("blur", { bubbles: true }));
+    if (quantityInput) {
+      quantityInput.focus();
+      setInput(quantityInput, String(item?.quantity || 1));
+      quantityInput.dispatchEvent(new Event("blur", { bubbles: true }));
+    }
 
     const submit = await waitFor(() => {
       const btn = dialog.querySelector('button[type="submit"]');

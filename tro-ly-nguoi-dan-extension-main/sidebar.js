@@ -37,6 +37,23 @@
   const $status = document.getElementById("status");
   const $form = document.getElementById("chat-form");
   const $input = document.getElementById("chat-input");
+  // Ô nhập nhiều dòng cao theo nội dung (tối đa ~5 dòng rồi cuộn trong ô). Gọi lại sau mỗi lần code tự ghi chữ vào ô
+  // (giọng nói đang nghe, gửi xong xoá) — gán .value không bắn sự kiện input.
+  function vuaOnhap() {
+    if (!$input) return;
+    // Đo ở bố cục một hàng: chữ đã tràn sang dòng 2 thì chuyển sang hai hàng (chữ cả ngang, nút ảnh/mic xuống dưới).
+    // Luôn quyết định theo bố cục một hàng để không bật/tắt qua lại khi chiều ngang ô chữ đổi.
+    const $box = $input.closest(".inp-box");
+    $box?.classList.remove("nhieu-dong");
+    $input.style.height = "auto";
+    if ($box && $input.value && $input.scrollHeight > 40) {
+      $box.classList.add("nhieu-dong");
+      $input.style.height = "auto";
+    }
+    // Tối đa 3 dòng (3×22 + đệm 16), dài hơn thì cuộn trong ô.
+    $input.style.height = `${Math.min($input.scrollHeight, 82)}px`;
+    $input.style.overflowY = $input.scrollHeight > 82 ? "auto" : "hidden";
+  }
   const $subtitle = document.querySelector(".bot-h .s");
   const $startScreen = document.getElementById("start-screen");
   const $startBtn = document.getElementById("start-btn");
@@ -371,6 +388,20 @@
     "microphone-2-bold": '<svg class="vx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="translate(4.18 9.11)" d="M14.94 0.0100002C14.55 0.0100002 14.24 0.32 14.24 0.71L14.24 2.29C14.24 5.83 11.36 8.71 7.82 8.71C4.28 8.71 1.4 5.83 1.4 2.29L1.4 0.700001C1.4 0.310001 1.09 0 0.7 0C0.31 0 0 0.310001 0 0.700001L0 2.28C0 6.35 3.13 9.7 7.12 10.06L7.12 12.19C7.12 12.58 7.43 12.89 7.82 12.89C8.21 12.89 8.52 12.58 8.52 12.19L8.52 10.06C12.5 9.71 15.64 6.35 15.64 2.28L15.64 0.700001C15.63 0.320001 15.32 0.0100002 14.94 0.0100002Z"/><path transform="translate(7.58 2)" d="M4.42 0C1.98 0 0 1.98 0 4.42L0 9.54C0 11.98 1.98 13.96 4.42 13.96C6.86 13.96 8.84 11.98 8.84 9.54L8.84 4.42C8.84 1.98 6.86 0 4.42 0ZM5.73 6.95C5.66 7.21 5.43 7.38 5.17 7.38C5.12 7.38 5.07 7.37 5.02 7.36C4.63 7.25 4.22 7.25 3.83 7.36C3.51 7.45 3.2 7.26 3.12 6.95C3.03 6.64 3.22 6.32 3.53 6.24C4.12 6.08 4.74 6.08 5.33 6.24C5.63 6.32 5.81 6.64 5.73 6.95ZM6.26 5.01C6.17 5.25 5.95 5.39 5.71 5.39C5.64 5.39 5.58 5.38 5.51 5.36C4.81 5.1 4.03 5.1 3.33 5.36C3.03 5.47 2.69 5.31 2.58 5.01C2.47 4.71 2.63 4.37 2.93 4.27C3.89 3.92 4.95 3.92 5.91 4.27C6.21 4.38 6.37 4.71 6.26 5.01Z"/></svg>',
 
   };
+  // Icon thủ tục theo Figma (bộ Vuesax nét, màu #2DAEA9). BE gửi tên qua item.iconVx; tên lạ hoặc BE
+  // cũ không gửi → giữ emoji item.icon.
+  const ICON_THU_TUC = {
+    "shield-security": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.49 2.23 5.5 4.11c-1.15.43-2.09 1.79-2.09 3.01v7.43c0 1.18.78 2.73 1.73 3.44l4.3 3.21c1.41 1.06 3.73 1.06 5.14 0l4.3-3.21c.95-.71 1.73-2.26 1.73-3.44V7.12c0-1.23-.94-2.59-2.09-3.02l-4.99-1.87c-.85-.31-2.21-.31-3.04 0Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM12 12.5v3" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "profile-add": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18.5 19.5h-4M16.5 21.5v-4M12.16 10.87c-.1-.01-.22-.01-.33 0a4.42 4.42 0 0 1-4.27-4.43A4.428 4.428 0 0 1 11.99 2c2.45 0 4.44 1.99 4.44 4.44 0 2.4-1.9 4.35-4.27 4.43ZM11.99 21.81c-1.82 0-3.63-.46-5.01-1.38-2.42-1.62-2.42-4.26 0-5.87 2.75-1.84 7.26-1.84 10.01 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "lovely": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path opacity=".4" d="M19.86 8.092c0 .15 0 .3-.01.44-1.53-.57-3.33-.22-4.53.86a4.43 4.43 0 0 0-2.98-1.14c-2.46 0-4.46 2.01-4.46 4.49 0 2.83 1.42 4.9 2.78 6.24-.11-.01-.2-.03-.28-.06C7.79 18.032 2 14.352 2 8.092c0-2.76 2.22-4.99 4.96-4.99 1.63 0 3.07.78 3.97 1.99a4.957 4.957 0 0 1 3.97-1.99c2.74 0 4.96 2.23 4.96 4.99Z" fill="currentColor"/><path d="M18 9.59c-1.07 0-2.04.52-2.64 1.32-.6-.8-1.56-1.32-2.64-1.32-1.82 0-3.3 1.48-3.3 3.32 0 .71.11 1.36.31 1.96.94 2.97 3.83 4.74 5.26 5.23.2.07.53.07.74 0 1.43-.49 4.32-2.26 5.26-5.23.2-.61.31-1.26.31-1.96 0-1.84-1.48-3.32-3.3-3.32Z" fill="currentColor"/></svg>',
+    "document-copy": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17 13.4v3c0 4-1.6 5.6-5.6 5.6H7.6c-4 0-5.6-1.6-5.6-5.6v-3.8C2 8.6 3.6 7 7.6 7h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 13.4h-3.2c-2.4 0-3.2-.8-3.2-3.2V7l6.4 6.4ZM11.6 2h4M7 5c0-1.66 1.34-3 3-3h2.62M22 8v6.19c0 1.55-1.26 2.81-2.81 2.81M22 8h-3c-2.25 0-3-.75-3-3V2l6 6Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "profile-tick": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.44 19.05 1.52 1.52L19 17.53M12.16 10.87c-.1-.01-.22-.01-.33 0a4.42 4.42 0 0 1-4.27-4.43A4.428 4.428 0 0 1 11.99 2c2.45 0 4.44 1.99 4.44 4.44 0 2.4-1.9 4.35-4.27 4.43ZM11.99 21.81c-1.82 0-3.63-.46-5.01-1.38-2.42-1.62-2.42-4.26 0-5.87 2.75-1.84 7.26-1.84 10.01 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "user-edit": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m19.21 15.74-3.54 3.54c-.14.14-.27.4-.3.59l-.19 1.35c-.07.49.27.83.76.76l1.35-.19c.19-.03.46-.16.59-.3l3.54-3.54c.61-.61.9-1.32 0-2.22-.89-.89-1.6-.6-2.21.01Z" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.7 16.25c.3 1.08 1.14 1.92 2.22 2.22" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.41 22c0-3.87 3.85-7 8.59-7 1.04 0 2.04.15 2.97.43" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "shop": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.01 11.22v4.49C3.01 20.2 4.81 22 9.3 22h5.39c4.49 0 6.29-1.8 6.29-6.29v-4.49" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12c1.83 0 3.18-1.49 3-3.32L14.34 2H9.67L9 8.68C8.82 10.51 10.17 12 12 12Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.31 12c2.02 0 3.5-1.64 3.3-3.65l-.28-2.75C20.97 3 19.97 2 17.35 2H14.3l.7 7.01c.17 1.65 1.66 2.99 3.31 2.99ZM5.64 12c1.65 0 3.14-1.34 3.3-2.99l.22-2.21.48-4.8H6.59C3.97 2 2.97 3 2.61 5.6l-.27 2.75C2.14 10.36 3.62 12 5.64 12ZM12 17c-1.67 0-2.5.83-2.5 2.5V22h5v-2.5c0-1.67-.83-2.5-2.5-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  // Ô thủ tục (lưới hay dùng + danh sách Tất cả thủ tục): icon Figma theo tên BE gửi, không có thì emoji.
+  const bieuTuongThuTuc = (it) => (Object.hasOwn(ICON_THU_TUC, it.iconVx || "")
+    ? ICON_THU_TUC[it.iconVx] : window.escapeHtml(it.icon || "📄"));
 
   const UI_IMG = (file, width, height, className) => `<img class="${className}"
     src="${chrome.runtime.getURL(`assets/ui/${file}`)}" width="${width}" height="${height}" alt="" aria-hidden="true"
@@ -409,8 +440,9 @@
   // Theo dõi chính khung tin nhắn nên mọi đường thêm/xoá (bong bóng, thẻ, khôi phục phiên, làm lại) đều được tính.
   function syncHomeMode() {
     const first = $messages.firstElementChild;
-    document.body.classList.toggle("home-mode",
-      $messages.children.length === 1 && !!first && first.classList.contains("svc-block"));
+    // Màn "Danh sách thủ tục" đang mở thì header về dạng thường (Figma: không nền elip, không thanh nút).
+    document.body.classList.toggle("home-mode", !document.body.classList.contains("svc-sheet-mode")
+      && $messages.children.length === 1 && !!first && first.classList.contains("svc-block"));
   }
   new MutationObserver(syncHomeMode).observe($messages, { childList: true });
   function addNode(el) {
@@ -3080,7 +3112,7 @@
       // Chế độ tiếng Mông: BE gắn titleHmong → dòng nghiêng dưới tên tiếng Việt (mockup).
       const hmongLine = it.titleHmong
         ? `<span class="tl-hm">${window.escapeHtml(it.titleHmong)}</span>` : "";
-      b.innerHTML = `<span class="tl-ic">${window.escapeHtml(it.icon || "📄")}</span>
+      b.innerHTML = `<span class="tl-ic">${bieuTuongThuTuc(it)}</span>
         <span class="tl-tx"><span class="tl-tn">${window.escapeHtml(it.title)}</span>${hmongLine}</span>`;
       b.addEventListener("click", () => pickProcedure(it));
       grid.appendChild(b);
@@ -3202,7 +3234,10 @@
     if (clearBtn) clearBtn.hidden = true;
     const count = document.getElementById("svc-sheet-count");
     if (count) count.textContent = `${serviceSheetItems.length} thủ tục`;
-    // Màn danh sách phủ phần dưới header (header vẫn hiện như mọi màn khác của thiết kế).
+    // Màn danh sách phủ phần dưới header (header vẫn hiện như mọi màn khác của thiết kế), bỏ thanh nút Âm thanh/Trò
+    // chuyện mới theo Figma — đổi lớp trước khi đo đáy header.
+    document.body.classList.add("svc-sheet-mode");
+    syncHomeMode();
     const head = document.querySelector(".bot-h");
     scrim.style.top = head ? `${Math.round(head.getBoundingClientRect().bottom)}px` : "";
     renderServiceSheetList("");
@@ -3212,6 +3247,8 @@
   function closeServiceSheet() {
     const scrim = document.getElementById("svc-sheet-scrim");
     if (scrim) scrim.hidden = true;
+    document.body.classList.remove("svc-sheet-mode");
+    syncHomeMode();
   }
   function renderServiceSheetList(query) {
     const list = document.getElementById("svc-slist");
@@ -3247,7 +3284,7 @@
       const code = it.code
         ? `<span class="srow-cd">Mã ${codeMatches(it.code, query)
           ? `<mark>${window.escapeHtml(it.code)}</mark>` : window.escapeHtml(it.code)}</span>` : "";
-      row.innerHTML = `<span class="srow-ic">${window.escapeHtml(it.icon || "📄")}</span>
+      row.innerHTML = `<span class="srow-ic">${bieuTuongThuTuc(it)}</span>
         <span class="srow-tx"><span class="srow-tn">${highlightMatch(it.title, query)}</span>${hmongLine}${code}${sub}</span>
         <svg class="srow-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
       row.addEventListener("click", () => { closeServiceSheet(); pickProcedure(it); });
@@ -4086,6 +4123,8 @@
       $dropOverlay.classList.remove("hien");
       setTimeout(() => { if (!$dropOverlay.classList.contains("hien")) $dropOverlay.hidden = true; }, 150);
     };
+    document.getElementById("drop-overlay-close")?.addEventListener("click", anLop);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$dropOverlay.hidden) anLop(); });
     document.addEventListener("dragenter", (e) => {
       if (!laKeoTep(e)) return;
       e.preventDefault();
@@ -4503,12 +4542,16 @@
     setStatus(`⏳ Đang tải ${files.length} tệp lên hệ thống…`);
     uploadsInFlight += 1;
     try {
-      // Tệp trên 10 MB gửi bản nén (lib/nenTep.js); giữ tên/loại để cacheUploadedBlobs đối chiếu với tệp BE nhận.
+      // Nén (lib/nenTep.js) TUẦN TỰ, tên/loại theo bản nén (bản gửi cũng là bản đính lên cổng).
       if (typeof NenTep !== "undefined") {
-        files = await Promise.all(files.map(async (f) => {
+        const nen = [];
+        for (const f of files) {
           const out = await NenTep.forUpload(f);
-          return out === f ? f : new File([out], f.name, { type: f.type || out.type, lastModified: f.lastModified });
-        }));
+          nen.push(out === f ? f : new File([out], NenTep.tenTep(f.name, out), {
+            type: out.type || f.type, lastModified: f.lastModified,
+          }));
+        }
+        files = nen;
       }
       const fd = new FormData();
       files.forEach((f) => fd.append("files", f, f.name));
@@ -6840,6 +6883,7 @@
         storageCleared: cookieCleanup?.storageCleared === true,
         storageError: cookieCleanup?.storageError || "",
         failedTabs: Number(cookieCleanup?.failedTabs) || 0,
+        leftSession: Number(cookieCleanup?.leftSession) || 0,
       });
       if (attempt < CITIZEN_CLEANUP_ATTEMPTS) await new Promise((resolve) => setTimeout(resolve, 1000));
     }
@@ -7364,6 +7408,7 @@
   document.getElementById("vp-close")?.addEventListener("click", () => {
     micHuyCau = true;
     $input.value = "";
+    vuaOnhap();
     if (handsfree) setHandsfree(false); else stopVoice();
   });
 
@@ -7653,10 +7698,12 @@
       if (micHuyCau) return;
       if (startByVoice) showStartHeard(msg.text || "", "partial");
       $input.value = msg.text || "";
+      vuaOnhap();
       if ($vpInterim) $vpInterim.textContent = msg.text ? `“${msg.text}…”` : "";
     } else if (msg.event === "final") {
       setMicUI(false);
       $input.value = "";
+      vuaOnhap();
       if (micHuyCau) return;
       const text = (msg.text || "").trim();
       if (startByVoice) {
@@ -7772,10 +7819,16 @@
     const text = ($input.value || "").trim();
     if (!text || busy) return;
     $input.value = "";
+    vuaOnhap();
     addUserText(text);
     ask(text, "text");
   }
   $form?.addEventListener("submit", (e) => { e.preventDefault(); submitText(); });
+  // Enter gửi như ô một dòng cũ; Shift+Enter xuống dòng. Đang ghép dấu (Telex/VNI, isComposing) thì Enter là của bộ gõ.
+  $input?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submitText(); }
+  });
+  $input?.addEventListener("input", vuaOnhap);
   document.getElementById("send-btn")?.addEventListener("click", submitText);
 
   // ── Khởi động: journey còn hoạt động → khôi phục; không có/hết 20 phút → màn bắt đầu ──

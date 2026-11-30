@@ -377,7 +377,14 @@ function findAttachmentRowByComponent(componentName, componentIndex) {
   if (foldChoiceText(componentName || "").includes("ban chinh giay to")) {
     return findCopyCertificationAttachmentRow();
   }
-  return rows.find((row) => componentTextMatches(row, componentName)) || null;
+  // Tên ngắn nằm lẫn trong chữ dòng khác (iGate Quảng Trị: "Bản gốc Giấy chứng nhận đã cấp" có trong cả dòng tặng cho
+  // và dòng ghi chú; thứ tự dòng mỗi cơ quan một khác nên STT không giữ được) → dòng BẮT ĐẦU bằng tên đó thắng trước.
+  const want = foldChoiceText(componentName || "");
+  const leading = want && rows.find((row) => {
+    const rowText = foldChoiceText(attachmentComponentName(row)).replace(/^[\d\s.\-)]+/, "");
+    return rowText.startsWith(want) && componentTextMatches(row, componentName);
+  });
+  return leading || rows.find((row) => componentTextMatches(row, componentName)) || null;
 }
 
 function collectAttachmentContext() {
@@ -1627,7 +1634,19 @@ async function setAttpRowLoaiBan(row, loaiBan) {
   if (!want) return;
   const radios = Array.from(row.querySelectorAll("mat-radio-button"));
   const target = radios.find((r) => foldChoiceText(nodeText(r)).includes(want));
-  if (!target) return; // cổng không render radio loại bản (MAE) → không có gì để chọn
+  if (!target) {
+    // Dòng tạo qua "Thêm giấy tờ" (iGate Quảng Trị): loại bản là mat-select "Bản chính / Bản sao" ngay trên dòng.
+    const select = Array.from(row.querySelectorAll("mat-select"))
+      .find((node) => /\bban (chinh|sao)\b/.test(foldChoiceText(nodeText(node))));
+    if (!select || foldChoiceText(nodeText(select)).includes(want)) return; // MAE: không có gì để chọn
+    (select.querySelector(".mat-select-trigger") || select).click();
+    const option = await waitFor(() => Array.from(document.querySelectorAll(".cdk-overlay-container mat-option"))
+      .filter(isVisible).find((node) => foldChoiceText(nodeText(node)).includes(want)), 2000, 100);
+    if (option) option.click();
+    else document.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Escape", code: "Escape" }));
+    await sleep(200);
+    return;
+  }
   const input = target.querySelector('input[type="radio"]');
   if (input?.checked || target.classList.contains("mat-radio-checked")) return;
   (target.querySelector("label") || target).click();
@@ -1973,20 +1992,24 @@ const ensureAddDocumentRows = (() => {
     }
     await sleep(500);
 
+    // iGate Quảng Trị: modal CHỈ có ô "Giấy tờ"; Số bản + Loại bản nằm ngay trên dòng mới tạo (engine attp-row
+    // chọn loại bản sau). Thiếu hai ô này thì bỏ qua, không báo lỗi (trước đây lỗi → cả nhóm dồn về dòng Đơn).
     const typeSelect = dialog.querySelector('mat-select[formcontrolname="type"]');
-    if (!typeSelect) throw new Error("Modal Thêm giấy tờ không có ô Loại giấy tờ.");
-    clickControl(typeSelect.querySelector(".mat-select-trigger") || typeSelect);
-    const typeName = item?.loaiBan || "Bản chính";
-    const typeOption = await waitFor(() => matchingOption(typeName), 4000, 100);
-    if (!typeOption) throw new Error(`Không tìm thấy Loại giấy tờ "${typeName}".`);
-    clickControl(typeOption);
-    await sleep(300);
+    if (typeSelect) {
+      clickControl(typeSelect.querySelector(".mat-select-trigger") || typeSelect);
+      const typeName = item?.loaiBan || "Bản chính";
+      const typeOption = await waitFor(() => matchingOption(typeName), 4000, 100);
+      if (!typeOption) throw new Error(`Không tìm thấy Loại giấy tờ "${typeName}".`);
+      clickControl(typeOption);
+      await sleep(300);
+    }
 
     const quantityInput = dialog.querySelector('input[formcontrolname="quantity"]');
-    if (!quantityInput) throw new Error("Modal Thêm giấy tờ không có ô Số bản.");
-    quantityInput.focus();
-    setInput(quantityInput, String(item?.quantity || 1));
-    quantityInput.dispatchEvent(new Event("blur", { bubbles: true }));
+    if (quantityInput) {
+      quantityInput.focus();
+      setInput(quantityInput, String(item?.quantity || 1));
+      quantityInput.dispatchEvent(new Event("blur", { bubbles: true }));
+    }
 
     const submit = await waitFor(() => {
       const btn = dialog.querySelector('button[type="submit"]');
@@ -2013,23 +2036,47 @@ const ensureAddDocumentRows = (() => {
     return documentRowName(row) || optionText || componentName;
   }
 
+  // Modal lỗi giữa chừng vẫn mở → đóng (nút X / Hủy, rồi Escape) để lần "Thêm giấy tờ" sau còn bấm được.
+  async function closeOpenDialog() {
+    const dialogs = () => Array.from(document.querySelectorAll("[role='dialog'], mat-dialog-container"))
+      .filter(isVisible).filter((node) => fold(textOf(node)).includes("them giay to"));
+    for (const dialog of dialogs()) {
+      const close = dialog.querySelector(".close-button, button[mat-dialog-close], [mat-dialog-close]")
+        || Array.from(dialog.querySelectorAll("button")).find((btn) => /^(close|clear|huy|dong)$/.test(fold(textOf(btn))));
+      if (close) clickControl(close);
+      else document.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Escape", code: "Escape" }));
+    }
+    await waitFor(() => !dialogs().length, 3000, 120);
+  }
+
+  // Tạo dòng cho TỪNG mục: dòng nào lỗi (vd danh mục cổng không có mục khớp) chỉ mục đó bị đánh dấu `failed`,
+  // các dòng khác vẫn tạo và nhận tệp của mình.
   return async function ensureAddDocumentRows(items) {
-    try {
-      // Nhiều tệp cùng một dòng: chỉ tạo dòng MỘT lần. Tên dòng thật là tên mục danh mục cổng (có thể khác
-      // componentName) nên phải nhớ theo componentName gốc.
-      const created = new Map();
-      for (const item of items || []) {
-        const key = fold(item?.componentName);
+    // Nhiều tệp cùng một dòng: chỉ tạo dòng MỘT lần. Tên dòng thật là tên mục danh mục cổng (có thể khác
+    // componentName) nên phải nhớ theo componentName gốc.
+    const created = new Map();
+    const failed = new Map();
+    for (const item of items || []) {
+      const key = fold(item?.componentName);
+      item.addDocumentFailed = false; // plan có thể dùng lại khi "Đính kèm lại"
+      if (failed.has(key)) {
+        item.addDocumentFailed = true;
+        continue;
+      }
+      try {
         const componentName = created.get(key) || await ensureOneDocumentRow(item);
         created.set(key, componentName);
         // Engine upload phải khớp theo NHÃN thực tế Angular render (có thể khác chuỗi gửi lên).
         if (componentName) item.componentName = componentName;
+      } catch (error) {
+        console.warn("[TLND-AddDoc] Không tạo được hàng giấy tờ:", item?.componentName, error);
+        failed.set(key, `${item?.componentName}: ${error?.message || String(error)}`);
+        item.addDocumentFailed = true;
+        await closeOpenDialog();
       }
-      return { ok: true };
-    } catch (error) {
-      console.warn("[TLND-AddDoc] Không tạo được hàng giấy tờ:", error);
-      return { error: error?.message || String(error) };
     }
+    if (!failed.size) return { ok: true };
+    return { error: [...failed.values()].join("; "), failedCount: failed.size };
   };
 })();
 
@@ -2060,9 +2107,20 @@ async function attachFilesWithAddDocumentDialog(payloadFiles, allAttachments) {
     if (error) return partial(error);
   }
 
+  // Chỉ mục KHÔNG tạo được dòng mới rơi về dòng dự phòng; mục đã có dòng vẫn đính vào dòng của nó.
   const ensureResult = await ensureAddDocumentRows(addDocumentItems);
-  if (ensureResult?.error && addDocumentItems.every((item) => item.fallbackComponentName)) {
-    const fallbackItems = addDocumentItems.map((item) => ({
+  const failedItems = addDocumentItems.filter((item) => item.addDocumentFailed);
+  const dynamicRowItems = addDocumentItems.filter((item) => !item.addDocumentFailed)
+    .map((item) => ({ ...item, target: "attp-row", needsAddComponent: false }));
+  if (failedItems.some((item) => !item.fallbackComponentName)) return partial(ensureResult.error);
+
+  if (dynamicRowItems.length) {
+    const dynamicError = collect(await attachFilesByAttpRow(payloadFiles, dynamicRowItems));
+    if (dynamicError) return partial(dynamicError);
+  }
+  const notes = [];
+  if (failedItems.length) {
+    const fallbackItems = failedItems.map((item) => ({
       ...item,
       target: "attp-row",
       needsAddComponent: false,
@@ -2070,33 +2128,21 @@ async function attachFilesWithAddDocumentDialog(payloadFiles, allAttachments) {
       loaiBan: "", // giữ loại bản của dòng dự phòng, không đổi sang loại của giấy tờ gốc
     }));
     const fallbackError = collect(await attachFilesByAttpRow(payloadFiles, fallbackItems));
-    const rowNames = [...new Set(addDocumentItems.map((item) => item.componentName))].join("; ");
-    const fallbackNames = [...new Set(addDocumentItems.map((item) => item.fallbackComponentName))].join("; ");
+    const rowNames = [...new Set(failedItems.map((item) => item.componentName))].join("; ");
+    const fallbackNames = [...new Set(failedItems.map((item) => item.fallbackComponentName))].join("; ");
     const note = `Không thêm được dòng "${rowNames}" qua nút Thêm giấy tờ (${ensureResult.error}) — `
       + `đã đính kèm chung vào dòng "${fallbackNames}". Vui lòng ghi rõ ở phần Ghi chú hồ sơ.`;
     if (fallbackError) return partial(`${note} ${fallbackError}`);
-    return {
-      ok: true,
-      method: "attp-row+add-document-dialog-fallback",
-      attached: attachedNames.length,
-      skipped: skippedNames.length,
-      fileNames: attachedNames,
-      skippedNames,
-      notes: [note],
-    };
+    notes.push(note);
   }
-  if (ensureResult?.error) return partial(ensureResult.error);
-
-  const dynamicRowItems = addDocumentItems.map((item) => ({ ...item, target: "attp-row", needsAddComponent: false }));
-  const dynamicError = collect(await attachFilesByAttpRow(payloadFiles, dynamicRowItems));
-  if (dynamicError) return partial(dynamicError);
   return {
     ok: true,
-    method: "attp-row+add-document-dialog",
+    method: failedItems.length ? "attp-row+add-document-dialog-fallback" : "attp-row+add-document-dialog",
     attached: attachedNames.length,
     skipped: skippedNames.length,
     fileNames: attachedNames,
     skippedNames,
+    ...(notes.length ? { notes } : {}),
   };
 }
 

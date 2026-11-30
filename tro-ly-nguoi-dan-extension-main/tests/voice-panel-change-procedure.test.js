@@ -28,10 +28,10 @@ test("setMicUI: đang nghe thì hiện khung, tắt thì ẩn khung và trả v�
 });
 
 test("nút ✕ tắt micro (đang rảnh tay thì tắt cả rảnh tay), xoá luôn câu đang nói dở", () => {
-  assert.match(js, /getElementById\("vp-close"\)\?\.addEventListener\("click", \(\) => \{\s*micHuyCau = true;\s*\$input\.value = "";\s*if \(handsfree\) setHandsfree\(false\); else stopVoice\(\);/);
+  assert.match(js, /getElementById\("vp-close"\)\?\.addEventListener\("click", \(\) => \{\s*micHuyCau = true;\s*\$input\.value = "";\s*(?:vuaOnhap\(\);\s*)?if \(handsfree\) setHandsfree\(false\); else stopVoice\(\);/);
   // partial/final về muộn sau ✕ không đổ chữ xuống ô nhập, không gửi đi
   assert.match(js, /msg\.event === "partial"\) \{\s*if \(micHuyCau\) return;/);
-  assert.match(js, /msg\.event === "final"\) \{\s*setMicUI\(false\);\s*\$input\.value = "";\s*if \(micHuyCau\) return;/);
+  assert.match(js, /msg\.event === "final"\) \{\s*setMicUI\(false\);\s*\$input\.value = "";\s*(?:vuaOnhap\(\);\s*)?if \(micHuyCau\) return;/);
   assert.match(js, /pendingListen = false;\s*micHuyCau = false;/);
 });
 

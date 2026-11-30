@@ -25,7 +25,7 @@ test("nền trang chủ (Figma) có trong sidebar.html, ảnh tồn tại", () =
 
 test("home-mode: header bỏ mép sóng, nền trong suốt; không áp khi đang ở màn bắt đầu/cài đặt", () => {
   assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.home-bg \{[\s\S]*?display: block/);
-  assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.bot-h-top \{ background: transparent; -webkit-mask: none; mask: none; \}/);
+  assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.bot-h-top \{ background: transparent; \}/);
 });
 
 test("đã chọn thủ tục (lượt không kèm thẻ chọn, state khác greet) thì gỡ khối chào + danh sách, trước mọi nhánh return", () => {
@@ -57,4 +57,63 @@ test("phiên bản hiện ở chân màn đăng nhập và dưới tiêu đề C
 test("popover tài khoản có dòng phiên bản ở chân (Figma)", () => {
   assert.match(html, /<button id="logout-btn" type="button">Đăng xuất<\/button>\s*<div class="acc-ver" id="acc-ver"><\/div>/);
   assert.match(sidebar, /\$av\.textContent = `Phiên bản: \$\{\$rm\.textContent\}`/);
+});
+
+test("header không hiện dòng phiên bản (Figma); số vẫn chép sang popover tài khoản/đăng nhập/Cài đặt", () => {
+  assert.match(css, /\.bot-h \.release-meta \{\s*display: none;/);
+  assert.match(sidebar, /\$lv\.textContent = \$rm\.textContent/);
+});
+
+test("ô nhập nhiều dòng: câu dài xuống dòng, Enter gửi (trừ lúc bộ gõ đang ghép dấu), Shift+Enter xuống dòng", () => {
+  assert.match(html, /<textarea id="chat-input" rows="1"/);
+  assert.match(sidebar, /e\.key === "Enter" && !e\.shiftKey && !e\.isComposing/);
+  assert.match(sidebar, /\$input\?\.addEventListener\("input", vuaOnhap\)/);
+  assert.match(css, /#chat-input \{[^}]*resize: none;/);
+});
+
+test("khung chat: 2 nút Âm thanh/Trò chuyện mới nằm dưới mép sóng header (Figma), trang chủ giữ sát header", () => {
+  const tbar = css.match(/\.bot-h \.tbar \{[^}]*\}/)[0];
+  assert.doesNotMatch(tbar, /margin-top: -/);
+  assert.match(tbar, /padding: 10px 8px 8px;/);
+  assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.bot-h \.tbar \{ margin-top: -14px; padding-top: 0; \}/);
+});
+
+test("ô nhập dài hơn 1 dòng (Figma): chữ cả ngang, nút ảnh/mic xuống hàng dưới; tối đa 3 dòng rồi cuộn", () => {
+  const fn = sidebar.match(/function vuaOnhap\(\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /classList\.add\("nhieu-dong"\)/);
+  assert.match(fn, /Math\.min\(\$input\.scrollHeight, 82\)/);
+  assert.match(css, /\.inp-box\.nhieu-dong \{[^}]*grid-template-areas: "chu chu chu" "anh \. mic";/);
+});
+
+test("ô thủ tục (hay dùng + Tất cả thủ tục): icon Vuesax theo item.iconVx (Figma, #2DAEA9), không có thì giữ emoji", () => {
+  for (const n of ["shield-security", "profile-add", "lovely", "document-copy", "profile-tick", "user-edit", "shop"]) {
+    assert.match(sidebar, new RegExp(`"${n}": '<svg class="tt-ic"`));
+  }
+  assert.match(sidebar, /Object\.hasOwn\(ICON_THU_TUC, it\.iconVx \|\| ""\)/);
+  assert.match(sidebar, /<span class="tl-ic">\$\{bieuTuongThuTuc\(it\)\}<\/span>/);
+  assert.match(sidebar, /<span class="srow-ic">\$\{bieuTuongThuTuc\(it\)\}<\/span>/);
+  assert.match(css, /:is\(\.tl-ic, \.srow-ic\) svg\.tt-ic \{ width: 20px; height: 20px; color: #2daea9; \}/);
+});
+
+test("màn Danh sách thủ tục: ẩn 2 nút Âm thanh/Trò chuyện mới, header về dạng thường (Figma)", () => {
+  assert.match(css, /body\.svc-sheet-mode \.bot-h \.tbar \{ display: none; \}/);
+  assert.match(sidebar, /function openServiceSheet[\s\S]*?classList\.add\("svc-sheet-mode"\);\s*syncHomeMode\(\);\s*const head =/);
+  assert.match(sidebar, /function closeServiceSheet[\s\S]*?classList\.remove\("svc-sheet-mode"\);\s*syncHomeMode\(\);/);
+  assert.match(sidebar, /toggle\("home-mode", !document\.body\.classList\.contains\("svc-sheet-mode"\)/);
+});
+
+test("nền header theo Figma (Bg.svg): gradient + 2 lớp đường cong xanh nhạt, giãn theo khung", () => {
+  const top = css.match(/\n\.bot-h-top \{[^}]*\}/)[0];
+  assert.match(top, /background: url\("assets\/ui\/nen-header\.svg"\) 0 0 \/ 100% 100% no-repeat;/);
+  assert.doesNotMatch(top, /mask/);
+  const svg = fs.readFileSync(path.join(root, "assets/ui/nen-header.svg"), "utf8");
+  assert.match(svg, /preserveAspectRatio="none"/);
+  assert.equal((svg.match(/fill="#2EC3E6"/g) || []).length, 2);
+});
+
+test("lớp phủ thả tệp có nút ✕ góc trên phải (bấm được dù lớp phủ pointer-events:none) và Esc để tắt", () => {
+  assert.match(html, /<div id="drop-overlay"[\s\S]*?<button id="drop-overlay-close" class="drop-overlay-close" type="button"[\s\S]*?<\/div>/);
+  assert.match(css, /\.drop-overlay-close \{[^}]*position: absolute; top: 10px; right: 10px; pointer-events: auto;/);
+  assert.match(sidebar, /getElementById\("drop-overlay-close"\)\?\.addEventListener\("click", anLop\)/);
+  assert.match(sidebar, /e\.key === "Escape" && !\$dropOverlay\.hidden\) anLop\(\)/);
 });

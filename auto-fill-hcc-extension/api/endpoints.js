@@ -26,6 +26,13 @@ function dataUrlToBlob(dataUrl, fallbackType) {
 // Field khớp app/v2/router.py: action, procedure, options(JSON), fileMetadata(JSON), files[] (binary).
 // Metadata per-file phải có name/type/role để BE dựng lại FileItem lõi v1. Tệp có trong `stored`
 // chỉ gửi mã sha256 (metadata.stored), không kèm binary.
+// Tên + loại tệp gửi lên khớp bản thật gửi: ảnh đã nén sang JPEG (PNG, HEIC…) thì đổi đuôi và loại theo bản nén.
+function tenLoaiGui(f, blob) {
+  const name = (f && f.name) || "file", type = (f && f.type) || "application/octet-stream";
+  if (!blob || blob.type !== "image/jpeg" || type === "image/jpeg" || typeof NenTep === "undefined") return { name, type };
+  return { name: NenTep.tenTep(name, blob), type: blob.type };
+}
+
 function buildV2ProcessForm(action, body, blobs, stored) {
   const form = new FormData();
   form.append("action", action);
@@ -33,8 +40,7 @@ function buildV2ProcessForm(action, body, blobs, stored) {
   form.append("options", JSON.stringify((body && body.options) || {}));
   const files = body && Array.isArray(body.files) ? body.files : [];
   const fileMetadata = files.map((f, i) => ({
-    name: (f && f.name) || "file",
-    type: (f && f.type) || "application/octet-stream",
+    ...tenLoaiGui(f, blobs && blobs[i]),
     role: (f && f.role) || "doc",
     ...(stored && stored[i] ? { stored: stored[i] } : {}),
   }));
@@ -42,7 +48,7 @@ function buildV2ProcessForm(action, body, blobs, stored) {
   files.forEach((f, i) => {
     if (stored && stored[i]) return;
     const blob = blobs ? blobs[i] : dataUrlToBlob(f && f.dataUrl, f && f.type);
-    form.append("files", blob, (f && f.name) || "file");
+    form.append("files", blob, tenLoaiGui(f, blob).name);
   });
   return form;
 }
@@ -61,14 +67,14 @@ async function sha256Hex(blob) {
   }
 }
 
-// Bước điền gửi bản nén (lib/nenTep.js) cho tệp rất nặng. Bước đính gửi bản gốc: planner đính kèm kiểm
+// Bước điền gửi bản nén (lib/nenTep.js: ảnh ~300 KB, PDF thay ảnh quét bên trong). Bước đính gửi bản gốc: planner đính kèm kiểm
 // trần dung lượng cổng theo đúng tệp BE nhận, trong khi tệp đính lên cổng là bản gốc. Nhớ bản nén theo tệp
 // gốc: lượt điền lại (vd nút người ủy quyền) gửi đúng bản cũ → BE nhận ra tệp đã lưu, trúng cache OCR.
 const shrunkUploads = new Map();
 
 async function blobForUpload(action, f) {
   const blob = dataUrlToBlob(f && f.dataUrl, f && f.type);
-  if (action !== "fill" || typeof NenTep === "undefined" || blob.size <= NenTep.MIN_BYTES) return blob;
+  if (action !== "fill" || typeof NenTep === "undefined") return blob;
   if (!shrunkUploads.has(f.dataUrl)) {
     shrunkUploads.set(f.dataUrl, NenTep.forUpload(blob));
     if (shrunkUploads.size > 8) shrunkUploads.delete(shrunkUploads.keys().next().value);

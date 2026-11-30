@@ -3,6 +3,24 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.11",
+    date: "30/11/2026",
+    items: [
+      "Đăng ký biến động chuyển nhượng, thừa kế, tặng cho (1.013831, Quảng Trị): tờ khai thuế sử dụng đất phi nông nghiệp / nông nghiệp đính đúng tên, không còn thành “Tờ khai lệ phí trước bạ”; phiếu xác nhận kết quả đo đạc vào đúng dòng trích đo; khi tách giấy tờ, mặt sau gần trắng được gộp vào giấy liền trước thay vì thành tệp “chưa nhận diện”.",
+      "Cổng iGate Quảng Trị: hộp “Thêm giấy tờ” chỉ có ô Giấy tờ (Số bản, Loại bản nằm trên dòng) không còn báo lỗi và dồn cả nhóm giấy về dòng Đơn.",
+      "Trợ cấp xã hội hằng tháng (1.116909) chế độ “Lấy người nộp theo tờ khai”: người nhận thay không ghi số điện thoại thì dùng số của đối tượng cho ô bắt buộc.",
+      "Lâm Đồng: địa chỉ ghi “Xã Lạc Dương” (xã mới) giữ nguyên, không còn bị đổi sang Phường Lang Biang.",
+    ],
+  },
+  {
+    version: "1.30.10",
+    date: "30/11/2026",
+    items: [
+      "Ảnh và tệp PDF giấy tờ được nén gọn trước khi gửi lên để đọc (mỗi ảnh khoảng 300 KB, chữ vẫn rõ): gửi nhanh hơn trên mạng yếu. Tệp đính kèm lên cổng vẫn là bản gốc.",
+      "Ảnh chụp giấy tờ trên bàn được tự cắt bỏ phần mặt bàn thừa khi nhận ra rõ mép giấy.",
+    ],
+  },
+  {
     version: "1.30.9",
     date: "30/11/2026",
     items: [
