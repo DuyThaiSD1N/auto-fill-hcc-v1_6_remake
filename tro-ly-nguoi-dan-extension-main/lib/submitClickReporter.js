@@ -75,14 +75,16 @@
   async function send(item) {
     let auth = (await storageGet([AUTH_KEY]))[AUTH_KEY];
     if (!auth?.access) return "retry"; // chưa đăng nhập — chờ
-    const body = JSON.stringify({
-      click_id: item.clickId, clicked_at: item.clickedAt, host: item.host || "", ref: item.ref || "",
+    // sent_at = giờ máy lúc GỬI (dựng lại mỗi lần gửi): BE lấy quãng bấm→gửi đo trên cùng đồng hồ máy để bù
+    // đồng hồ máy quầy lệch. BE cũ bỏ qua khoá lạ.
+    const body = () => JSON.stringify({
+      click_id: item.clickId, clicked_at: item.clickedAt, sent_at: Date.now(), host: item.host || "", ref: item.ref || "",
     });
     const path = `/api/v1/assistant/conversations/${encodeURIComponent(item.conversationId)}/submit-click`;
     const post = () => globalThis.tlndOverBases((base) => globalThis.tlndFetch(`${base}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth.access}` },
-      body,
+      body: body(),
     }));
     let res;
     try { res = await post(); } catch (_) { return "retry"; }

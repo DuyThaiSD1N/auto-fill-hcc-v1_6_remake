@@ -448,6 +448,14 @@
       && $messages.children.length === 1 && !!first && first.classList.contains("svc-block"));
   }
   new MutationObserver(syncHomeMode).observe($messages, { childList: true });
+  // Hàng nút đè lên mép trên vùng tin nhắn ở khung chat (sidebar.css): đo chiều cao thật (cỡ chữ lớn, nút song ngữ Mông
+  // cao hơn) để vùng tin nhắn kéo lên/đệm đúng chừng đó.
+  const $tbar = document.querySelector(".tbar");
+  if ($tbar && window.ResizeObserver) {
+    new ResizeObserver(() => {
+      if ($tbar.offsetHeight) document.documentElement.style.setProperty("--tbar-h", `${$tbar.offsetHeight}px`);
+    }).observe($tbar);
+  }
   function addNode(el) {
     $messages.appendChild(el);
     $messages.scrollTop = $messages.scrollHeight;
@@ -716,6 +724,8 @@
       click_id: String(msg.clickId || ""),
       // Giờ bấm thật: BE phân biệt cú bấm của tab tách với mốc dò chữ của tab gốc.
       clicked_at: Number(msg.clickedAt) || undefined,
+      // Giờ máy lúc gửi: BE lấy quãng bấm→gửi (cùng đồng hồ máy) để bù đồng hồ máy quầy lệch.
+      sent_at: Date.now(),
       // Đếm hồ sơ tách theo TAB: một tab bấm lại nhiều lần vẫn là một hồ sơ.
       tab_id: clickTabId,
     })}`, "system");
@@ -1123,15 +1133,11 @@
     replyTtsInFlight = 0;
     window.__hccTTS?.stop?.();
   }
-  const $meterBar = document.getElementById("step-meter-bar");
   function setProgress(p) {
     if (!p?.label) return;
     // Chế độ tiếng Mông: nối nhãn bước tiếng Mông sau nhãn Việt (BE gắn labelHmong).
     const hm = p.labelHmong ? ` · ${p.labelHmong}` : "";
     $subtitle.textContent = `Bước ${p.step}/${p.total} · ${p.label}${hm}`;
-    if ($meterBar && p.total) {
-      $meterBar.style.width = `${Math.min(100, Math.round((p.step / p.total) * 100))}%`;
-    }
   }
   // Hướng dẫn bằng video/tài liệu trước câu xác nhận thủ tục: hiện QR + link ngay dưới tin công
   // dân (lời giới thiệu chỉ hiển thị, không đọc), câu "Dạ, công dân làm…" + card nơi làm vẽ và đọc
@@ -6868,7 +6874,6 @@
     $startScreen.hidden = false;
     $startBtn.disabled = false;
     $subtitle.textContent = "Sẵn sàng hỗ trợ công dân";
-    if ($meterBar) $meterBar.style.width = "0";
   }
 
   function showChatScreen(activityAt = Date.now()) {

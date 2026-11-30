@@ -91,6 +91,18 @@ def test_ket_qua_xoa_phien_tung_cong_tu_tinh_ok(client):
         ("dichvucong.gov.vn", True), ("dichvucong.bacninh.gov.vn", False)]
 
 
+def test_logout_result_luu_ten_cookie_con_sot_khong_gia_tri(client):
+    c, calls = client
+    body = {"dossierId": "d1", "type": "logout_result", "portals": [
+        {"host": "dichvucong.gov.vn", "found": 3, "removed": 3, "left": 2, "leftNames": [" SESSION ", "", "x" * 200]},
+        {"host": "moj.gov.vn", "found": 1, "removed": 1, "left": 0},  # extension cũ: không có leftNames
+    ]}
+    assert c.post("/api/v1/dossiers/event", json=body).status_code == 200
+    portals = calls[0][2]["portals"]
+    assert portals[0]["leftNames"] == ["SESSION", "x" * 80]
+    assert portals[1]["leftNames"] == []
+
+
 def test_het_2_phut_va_loai_la(client):
     c, calls = client
     assert c.post("/api/v1/dossiers/event", json={"dossierId": "d1", "type": "logout_timeout"}).status_code == 200

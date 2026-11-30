@@ -48,5 +48,5 @@ test("CSS: zoom cả khung, chiều cao khung theo --app-h (JS chia tỉ lệ), 
   assert.match(js, /const zoom = fontScale \* tiLeVuaBeRong\(\);/);
   assert.match(js, /tiLeVuaBeRong = \(\) => Math\.min\(1, \(window\.innerWidth \|\| KHUNG_CHUAN_PX\) \/ KHUNG_CHUAN_PX\)/);
   assert.match(js, /root\.style\.setProperty\("--app-h", `\$\{window\.innerHeight \/ zoom\}px`\)/);
-  assert.match(css, /html\[data-ui-scale="lg"\] \.bot-h \.tb \.tbi \{ display: none; \}/);
+  assert.match(css, /html\[data-ui-scale="lg"\] \.tbar \.tb \.tbi \{ display: none; \}/);
 });

@@ -42,8 +42,8 @@ test("Trò chuyện mới vào thẳng màn chọn thủ tục; nút Dùng Mic �
 
 test("nút âm thanh khi tắt theo Figma: nhãn Tắt âm thanh, nền hồng, icon loa gạch đỏ", () => {
   assert.match(sidebar, /lb\.textContent = ttsMuted \? "Tắt âm thanh" : "Âm thanh"/);
-  assert.match(css, /\.bot-h \.tb\.muted, \.bot-h \.tb\.muted:hover \{ background: #fdf3f2; \}/);
-  assert.match(css, /\.bot-h \.tb\.muted \.tbi \{ color: #cf3e30; \}/);
+  assert.match(css, /\.tbar \.tb\.muted, \.tbar \.tb\.muted:hover \{ background: #fdf3f2; \}/);
+  assert.match(css, /\.tbar \.tb\.muted \.tbi \{ color: #cf3e30; \}/);
   assert.match(html, /<svg class="vx ic-off" viewBox="0 0 24 24"[\s\S]*?<path d="M22 2 2 22"\/>/);
 });
 
@@ -72,10 +72,10 @@ test("ô nhập nhiều dòng: câu dài xuống dòng, Enter gửi (trừ lúc 
 });
 
 test("khung chat: 2 nút Âm thanh/Trò chuyện mới nằm dưới mép sóng header (Figma), trang chủ giữ sát header", () => {
-  const tbar = css.match(/\.bot-h \.tbar \{[^}]*\}/)[0];
+  const tbar = css.match(/\n\.tbar \{[^}]*\}/)[0];
   assert.doesNotMatch(tbar, /margin-top: -/);
   assert.match(tbar, /padding: 10px 8px 8px;/);
-  assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.bot-h \.tbar \{ margin-top: -14px; padding-top: 0; \}/);
+  assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.tbar \{ margin-top: -14px; padding-top: 0; \}/);
 });
 
 test("ô nhập dài hơn 1 dòng (Figma): chữ cả ngang, nút ảnh/mic xuống hàng dưới; tối đa 3 dòng rồi cuộn", () => {
@@ -96,7 +96,7 @@ test("ô thủ tục (hay dùng + Tất cả thủ tục): icon Vuesax theo item
 });
 
 test("màn Danh sách thủ tục: ẩn 2 nút Âm thanh/Trò chuyện mới, header về dạng thường (Figma)", () => {
-  assert.match(css, /body\.svc-sheet-mode \.bot-h \.tbar \{ display: none; \}/);
+  assert.match(css, /body\.svc-sheet-mode \.tbar \{ display: none; \}/);
   assert.match(sidebar, /function openServiceSheet[\s\S]*?classList\.add\("svc-sheet-mode"\);\s*syncHomeMode\(\);\s*const head =/);
   assert.match(sidebar, /function closeServiceSheet[\s\S]*?classList\.remove\("svc-sheet-mode"\);\s*syncHomeMode\(\);/);
   assert.match(sidebar, /toggle\("home-mode", !document\.body\.classList\.contains\("svc-sheet-mode"\)/);
@@ -116,4 +116,25 @@ test("lớp phủ thả tệp có nút ✕ góc trên phải (bấm được dù
   assert.match(css, /\.drop-overlay-close \{[^}]*position: absolute; top: 10px; right: 10px; pointer-events: auto;/);
   assert.match(sidebar, /getElementById\("drop-overlay-close"\)\?\.addEventListener\("click", anLop\)/);
   assert.match(sidebar, /e\.key === "Escape" && !\$dropOverlay\.hidden\) anLop\(\)/);
+});
+
+test("khung chat: hàng 2 nút là lớp kính đè lên mép trên danh sách tin nhắn (Figma), bỏ thanh tiến độ", () => {
+  // Hàng nút nằm ngay trên <main> (không trong header) để vùng tin nhắn trượt được xuống dưới nó.
+  assert.match(html, /<div class="tbar">[\s\S]*?<\/div>\s*<main class="bot-b" id="messages">/);
+  assert.doesNotMatch(html.match(/<header class="bot-h">[\s\S]*?<\/header>/)[0], /class="tbar"/);
+  const chat = "body:not(.home-mode, .start-mode, .settings-mode, .svc-sheet-mode)";
+  const esc = chat.replace(/[.()]/g, "\\$&");
+  assert.match(css, new RegExp(`${esc} \\.tbar \\{\\s*z-index: 2; padding-top: 2px; margin-bottom: calc\\(-1 \\* var\\(--tbar-h, 42px\\)\\);`));
+  assert.match(css, new RegExp(`${esc} \\.tbar::before \\{[^}]*inset: -88px 0 0;[^}]*linear-gradient\\(to top, rgba\\(255, 255, 255, 0\\) 0, #fff 53px\\)`));
+  // Chỉ vùng tin nhắn đứng ngay sau hàng nút (khung hồ sơ phụ dùng chung CSS, không có hàng nút).
+  assert.match(css, new RegExp(`${esc} \\.tbar \\+ \\.bot-b \\{ padding-top: calc\\(12px \\+ var\\(--tbar-h, 42px\\)\\); \\}`));
+  assert.match(sidebar, /setProperty\("--tbar-h", `\$\{\$tbar\.offsetHeight\}px`\)/);
+  assert.match(css, /:is\(\.bot-h, \.tbar, \.bot-f, \.bot-b\) svg\.vx/);
+  assert.doesNotMatch(html + css + sidebar, /step-meter|meterBar/);
+});
+
+test("thứ tự lớp khung chat: header trên cùng → nền hàng nút (nằm dưới header, không vệt sáng) → tin nhắn", () => {
+  const esc = "body:not(.home-mode, .start-mode, .settings-mode, .svc-sheet-mode)".replace(/[.()]/g, "\\$&");
+  assert.match(css, new RegExp(`${esc} :is\\(\\.bot-h, \\.lang-bar\\) \\{ position: relative; z-index: 3; \\}`));
+  assert.match(css, new RegExp(`${esc} \\.bot-h \\{ background: transparent; \\}`));
 });

@@ -301,3 +301,80 @@ async def test_handfree_man_ket_thuc_khong_hoi_danh_gia_khi_chua_dien_dinh(monke
     r = await chat_router.flow._handle_done(conv, chat_router.intents.Intent("event", "submitted", {}))
     assert not any(c.get("kind") == "rating" for c in (r.cards or []))
     assert not conv.get("awaiting_rating")
+
+
+# ── Đồng hồ máy quầy lệch: giờ bấm là giờ máy, các mốc khác là giờ server ──
+
+_MAY_CHAM = timedelta(minutes=2, seconds=25)
+
+
+def _trace(db, dossier_id, created_at):
+    # Chỉ các test dưới có collection traces: test cũ dựa vào việc không đọc được trace (hạn mức nộp).
+    if not hasattr(db, "traces"):
+        db.traces = _AsyncColl(mongomock.MongoClient().db.traces)
+    db.traces._c.insert_one({"dossier_id": dossier_id, "kind": "attach", "created_at": created_at})
+
+
+def test_co_gio_gui_thi_bu_do_lech_dong_ho_may():
+    now = datetime.now(timezone.utc)
+    may_now = now - _MAY_CHAM
+    got = repo.client_clicked_at(_unix_ms(may_now - timedelta(seconds=3)), _unix_ms(may_now))
+    assert abs((got - (now - timedelta(seconds=3))).total_seconds()) < 1
+
+
+def test_gui_lai_muon_co_gio_gui_van_giu_quang_bam_den_gui():
+    now = datetime.now(timezone.utc)
+    may_now = now + timedelta(minutes=3)  # máy nhanh 3 phút, cú bấm đợi 1 giờ trong hàng đợi
+    got = repo.client_clicked_at(_unix_ms(may_now - timedelta(hours=1)), _unix_ms(may_now))
+    assert abs((got - (now - timedelta(hours=1))).total_seconds()) < 1
+
+
+def test_autofill_ban_cu_may_cham_bam_truoc_luot_cuoi_thi_lay_gio_server(db):
+    _dossier(db)
+    now = datetime.now(timezone.utc)
+    _trace(db, "d1", now - timedelta(seconds=40))
+    client = _app(dossiers_router)
+    client.post("/api/v1/dossiers/submit-click",
+                json={"dossierId": "d1", "clickId": "c-1", "clickedAt": _unix_ms(now - _MAY_CHAM)})
+    at = _events(db)[0]["at"].replace(tzinfo=timezone.utc)
+    assert abs((at - now).total_seconds()) < 5, "cú bấm không thể sớm hơn lượt đính kèm của chính hồ sơ"
+
+
+def test_autofill_ban_cu_gui_lai_muon_sau_luot_cuoi_giu_gio_bam(db):
+    _dossier(db)
+    now = datetime.now(timezone.utc)
+    _trace(db, "d1", now - timedelta(hours=2))
+    client = _app(dossiers_router)
+    client.post("/api/v1/dossiers/submit-click",
+                json={"dossierId": "d1", "clickId": "c-1", "clickedAt": _unix_ms(now - timedelta(hours=1))})
+    at = _events(db)[0]["at"].replace(tzinfo=timezone.utc)
+    assert abs((at - (now - timedelta(hours=1))).total_seconds()) < 1
+
+
+def test_autofill_ban_moi_gui_gio_gui_thi_bu_lech(db):
+    _dossier(db)
+    now = datetime.now(timezone.utc)
+    may_now = now - _MAY_CHAM
+    client = _app(dossiers_router)
+    client.post("/api/v1/dossiers/submit-click", json={
+        "dossierId": "d1", "clickId": "c-1",
+        "clickedAt": _unix_ms(may_now - timedelta(seconds=2)), "sentAt": _unix_ms(may_now)})
+    at = _events(db)[0]["at"].replace(tzinfo=timezone.utc)
+    assert abs((at - (now - timedelta(seconds=2))).total_seconds()) < 2
+
+
+def test_handfree_may_cham_ban_cu_lay_gio_server_ban_moi_bu_lech(db):
+    now = datetime.now(timezone.utc)
+    _conv(db)
+    _trace(db, "conv-1", now - timedelta(seconds=30))
+    client = _app(handfree_router)
+    client.post("/api/v1/assistant/conversations/conv-1/submit-click",
+                json={"click_id": "c-1", "clicked_at": _unix_ms(now - _MAY_CHAM)})
+    at = _events(db, "conv-1")[0]["at"].replace(tzinfo=timezone.utc)
+    assert abs((at - now).total_seconds()) < 5
+
+    may_now = datetime.now(timezone.utc) - _MAY_CHAM
+    client.post("/api/v1/assistant/conversations/conv-1/submit-click", json={
+        "click_id": "c-2", "clicked_at": _unix_ms(may_now - timedelta(seconds=1)), "sent_at": _unix_ms(may_now)})
+    at2 = _events(db, "conv-1")[1]["at"].replace(tzinfo=timezone.utc)
+    assert abs((at2 - (datetime.now(timezone.utc) - timedelta(seconds=1))).total_seconds()) < 3

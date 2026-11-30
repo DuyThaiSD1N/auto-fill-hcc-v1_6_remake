@@ -758,6 +758,7 @@ async def _sync_dossier(conv: dict, *, persist: bool = True) -> None:
 class SubmitClickBody(BaseModel):
     click_id: str = Field(min_length=1, max_length=64)
     clicked_at: int | None = None  # epoch ms — lần gửi lại có thể muộn so với cú bấm
+    sent_at: int | None = None  # epoch ms giờ máy lúc gửi — bù đồng hồ máy quầy lệch; bản cũ không gửi
     host: str = Field(default="", max_length=200)
     ref: str = Field(default="", max_length=100)
 
@@ -787,14 +788,17 @@ async def record_submit_click(conv_id: str, body: SubmitClickBody, user: dict = 
     conv = await access.get_owned_conversation(conv_id, user)
     if (conv.get("submit_clicked_source") == "text" and conv.get("submit_clicked_at")
             and not conv.get("submit_click_id")
-            and not flow.submit_click_is_after_text(conv, body.clicked_at)):
+            and not flow.submit_click_is_after_text(conv, body.clicked_at, body.sent_at)):
         # Mốc dò chữ đã ghi CHÍNH lần nộp này (xem flow._record_submit_click) — chỉ nâng nhãn.
         # Bấm SAU mốc đó là lần nộp khác (tab tách) → đi tiếp, ghi sự kiện mới.
         await get_db().conversations.update_one(
             {"_id": conv_id}, {"$set": {"submit_clicked_source": "click", "submit_click_id": body.click_id}})
         return {"ok": True}
+    clicked_at = dossiers_repo.client_clicked_at(body.clicked_at, body.sent_at)
+    if body.clicked_at is not None and body.sent_at is None:
+        clicked_at = await dossiers_repo.settle_clicked_at(conv_id, clicked_at)
     conv.update({
-        "submit_clicked_at": dossiers_repo.client_clicked_at(body.clicked_at),
+        "submit_clicked_at": clicked_at,
         "submit_clicked_source": "click",
         "submit_portal_host": body.host,
         "submit_dossier_ref": body.ref,

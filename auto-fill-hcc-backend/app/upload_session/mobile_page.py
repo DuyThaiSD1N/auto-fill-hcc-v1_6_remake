@@ -105,6 +105,7 @@ def render_mobile_page(sid: str) -> str:
   .scan-bar .shot {{ background:var(--grad); color:#fff; }}
   .scan-bar .done {{ background:#fff; color:#1c1c17; }}
 </style>
+<script src="/static/nen-tep.js"></script>
 </head>
 <body>
 <div class="hd">Tải ảnh giấy tờ<div class="u">Phiên {sid[:8]}…</div></div>
@@ -232,22 +233,16 @@ function addFiles(fileList, isPdf) {{
   renderStaged();
 }}
 
-// Nén ảnh canvas ~2000px JPEG 0.85 — mạng di động yếu.
-function compress(file) {{
-  return new Promise((resolve) => {{
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {{
-      URL.revokeObjectURL(url);
-      const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob((b) => resolve(b || file), "image/jpeg", 0.85);
-    }};
-    img.onerror = () => {{ URL.revokeObjectURL(url); resolve(file); }};
-    img.src = url;
-  }});
+// Nén trước khi gửi bằng /static/nen-tep.js (dùng chung với 2 extension): ảnh về ~300 KB (dò chất lượng JPEG, cắt
+// viền khi chắc chắn không mất nội dung), PDF thay ảnh quét bên trong (bỏ qua PDF ký số). Lỗi/không nhỏ hơn → bản gốc.
+async function nenTruocKhiGui(f, isPdf) {{
+  if (typeof NenTep === "undefined") return f;
+  if (isPdf) {{ try {{ await loadPdfLib(); }} catch (_) {{ return f; }} }}
+  return NenTep.forUpload(f);
+}}
+// Ảnh đổi sang JPEG (PNG, HEIC…) thì đổi đuôi tên cho khớp loại tệp.
+function tenSauNen(name, blob, fallback) {{
+  return typeof NenTep === "undefined" ? (name || fallback) : (NenTep.tenTep(name || fallback, blob) || fallback);
 }}
 
 // ── Gửi: MỖI TỆP MỘT LƯỢT, tối đa 2 tệp cùng lúc ──
@@ -300,7 +295,7 @@ function uploadOne(s, onProgress) {{
     xhr.onerror = () => finish({{ ok: false, status: 0, detail: "mất mạng" }});
     xhr.onabort = () => finish({{ ok: false, status: 0, detail: why }});
     const fd = new FormData();
-    fd.append("files", s.payload, s.file.name || (s.isPdf ? "tai-lieu.pdf" : "anh.jpg"));
+    fd.append("files", s.payload, s.isPdf ? (s.file.name || "tai-lieu.pdf") : tenSauNen(s.file.name, s.payload, "anh.jpg"));
     fd.append("client_key", s.key);
     arm(STALL_MS);
     xhr.send(fd);
@@ -341,8 +336,9 @@ async function send() {{
   let done = 0;
   const failed = [];
   try {{
-    // Ảnh: nén SONG SONG (canvas ~2000px) một lần, giữ lại cho các lần gửi lại. PDF gửi NGUYÊN.
-    await Promise.all(items.map(async (s) => {{ if (!s.payload) s.payload = s.isPdf ? s.file : await compress(s.file); }}));
+    // Nén một lần, giữ lại cho các lần gửi lại. TUẦN TỰ từng tệp: nhận diện viền + dò chất lượng chạy song song nhiều
+    // ảnh 2000 px dễ làm điện thoại ít RAM treo trang.
+    for (const s of items) {{ if (!s.payload) s.payload = await nenTruocKhiGui(s.file, s.isPdf); }}
   }} catch (_) {{
     sending = false;
     keepAwake(false);
@@ -576,6 +572,12 @@ async function finishScan() {{
 // Gộp mảng ảnh (Blob) → 1 PDF nhiều trang: mỗi ảnh 1 trang cỡ đúng ảnh.
 async function imagesToPdf(blobs) {{
   await loadPdfLib();
+  // Ảnh quét nén từng trang trước khi gộp (đã cắt/khử nền ở bộ quét → không cắt viền lại).
+  if (typeof NenTep !== "undefined") {{
+    const nen = [];
+    for (const b of blobs) nen.push(await NenTep.forUpload(b, {{ giayTo: false }}));
+    blobs = nen;
+  }}
   const {{ PDFDocument }} = window.PDFLib;
   const doc = await PDFDocument.create();
   for (const b of blobs) {{

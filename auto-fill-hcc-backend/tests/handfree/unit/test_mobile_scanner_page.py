@@ -108,15 +108,33 @@ def test_mobile_scanner_static_assets_are_mounted_and_present():
     assert list((scanner_root / "chunks").glob("scanic-ort.wasm.min-*.js"))
 
 
-def test_mobile_page_nen_pdf_tren_10mb_truoc_khi_gui():
-    html = render_mobile_page("HS-TEST-SHRINK")
+def test_hai_trang_mobile_nen_bang_nen_tep_truoc_khi_gui():
+    """Cả 2 trang điện thoại nén bằng /static/nen-tep.js (bản dùng chung với 2 extension): ảnh ~300 KB, PDF thay ảnh quét
+    bên trong; ảnh scan nén từng trang trước khi gộp PDF; tên ảnh đổi đuôi khi đổi sang JPEG."""
+    from app.upload_session.mobile_page import render_mobile_page as render_autofill
 
-    assert "const PDF_SHRINK_MIN_BYTES = 10 * 1024 * 1024;" in html
-    assert 'fd.append("files", isPdf ? await shrinkPdf(f) : await compress(f)' in html
-    # Chỉ thay ảnh quét JPEG cạnh dài trên 2400 px, về 2000 px JPEG 0.85; nén hỏng gửi bản gốc.
-    assert "Math.max(w.asNumber(), h.asNumber()) <= 2400" in html
-    assert "img.width * 2000 / edge" in html and '"image/jpeg", 0.85' in html
-    assert "return out.size < file.size ? out : file;" in html
+    for render in (render_mobile_page, render_autofill):
+        html = render("HS-TEST-NEN")
+        assert '<script src="/static/nen-tep.js"></script>' in html
+        assert "async function nenTruocKhiGui(f, isPdf)" in html and "return NenTep.forUpload(f);" in html
+        assert "NenTep.forUpload(b, { giayTo: false })" in html
+        assert "function compress(" not in html and "shrinkPdf" not in html
+    hf = render_mobile_page("HS-TEST-NEN")
+    assert 'fd.append("files", out, isPdf ? (f.name || "tai-lieu.pdf") : tenSauNen(f.name, out, "anh.jpg"));' in hf
+    af = render_autofill("HS-TEST-NEN")
+    # Tuần tự từng tệp (không Promise.all) để điện thoại ít RAM không treo trang.
+    assert "for (const s of items) { if (!s.payload) s.payload = await nenTruocKhiGui(s.file, s.isPdf); }" in af
+
+
+def test_nen_tep_giong_het_ban_trong_hai_extension():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3]
+    ban_be = (root / "app/upload_session/static/nen-tep.js").read_bytes()
+    for ext in ("tro-ly-nguoi-dan-extension", "auto-fill-hcc-extension"):
+        ban = root.parent / ext / "lib/nenTep.js"
+        if ban.exists():  # CI chỉ checkout repo BE
+            assert ban.read_bytes() == ban_be, f"{ext}/lib/nenTep.js lệch bản BE"
 
 
 def test_hai_trang_mobile_thu_scanic_goc_chinh_roi_du_phong_roi_moi_ve_local(monkeypatch):

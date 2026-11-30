@@ -5857,6 +5857,8 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://hokinhdoanh.dkkd.gov.vn/HkdOnline/Default.aspx",
         "needsAgencySelect": False,
         "businessWorkflow": "dissolution",
+        # Nút "📎 Đính kèm bổ sung" sau khi xong — như thay đổi nội dung (flow._business_attach_more_on).
+        "businessAttachMore": True,
         "hasAttachmentStep": True,
         "hideRepeatableHint": True,
         "requiredDocs": [
@@ -5914,6 +5916,8 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://hokinhdoanh.dkkd.gov.vn/HkdOnline/Default.aspx",
         "needsAgencySelect": False,
         "businessWorkflow": "suspension",
+        # Nút "📎 Đính kèm bổ sung" sau khi xong — như thay đổi nội dung (flow._business_attach_more_on).
+        "businessAttachMore": True,
         "hasAttachmentStep": True,
         "hideRepeatableHint": True,
         "requiredDocs": [
@@ -5965,6 +5969,8 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://hokinhdoanh.dkkd.gov.vn/HkdOnline/Default.aspx",
         "needsAgencySelect": False,
         "businessWorkflow": "reissue",
+        # Nút "📎 Đính kèm bổ sung" sau khi xong — như thay đổi nội dung (flow._business_attach_more_on).
+        "businessAttachMore": True,
         "hasAttachmentStep": True,
         "hideRepeatableHint": True,
         "requiredDocs": [
@@ -13483,6 +13489,18 @@ _HOME_FREQUENT_KEYS_FIGMA = (
     "xac-nhan-tinh-trang-hon-nhan",
     "khai-sinh-dang-ky",
 )
+# Icon nét Vuesax theo Figma (extension có sẵn SVG theo tên) cho các thủ tục Figma vẽ + 5 ô trên. Gửi kèm item.iconVx khi
+# client có supportsHomeFigma; client cũ và thủ tục không có trong bảng vẫn dùng emoji `icon`.
+_ICON_VX = {
+    "chung-thuc-ban-sao": "shield-security",
+    "trich-luc-ks": "document-copy",
+    "ket-hon": "lovely",
+    "xac-nhan-tinh-trang-hon-nhan": "profile-tick",
+    "khai-sinh-dang-ky": "profile-add",
+    "khai-sinh-dang-ky-lai": "user-edit",
+    "dang-ky-kinh-doanh": "shop",
+    "dang-ky-thanh-lap-ho-kinh-doanh": "shop",
+}
 
 # Thủ tục "Hoàn thiện phần mềm" theo tỉnh — chép từ bảng theo dõi thủ tục (thu-tuc-20261111-0856.xlsx, xuất
 # 11/11/2026; "STT" ở chú thích = cột STT của bảng). Bảng có cột cho 11 tỉnh ở _TINH_THEO_DOI: tài khoản thuộc
@@ -13901,6 +13919,11 @@ def frequent_order(key: str, *, figma_home: bool = False) -> int | None:
         return (_HOME_FREQUENT_KEYS_FIGMA if figma_home else _HOME_FREQUENT_KEYS).index(key)
     except ValueError:
         return None
+
+
+def icon_vx(key: str) -> str | None:
+    """Tên icon Vuesax của thủ tục theo Figma (None nếu thủ tục không có icon riêng)."""
+    return _ICON_VX.get(key)
 
 
 def is_allowed_in_province(proc: dict | None, province_slug: str | None) -> bool:

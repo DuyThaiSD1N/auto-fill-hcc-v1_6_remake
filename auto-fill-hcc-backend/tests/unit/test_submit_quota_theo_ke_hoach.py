@@ -80,7 +80,7 @@ def _doc(db):
 def _now(monkeypatch):
     # Giờ bấm của test nằm trong quá khứ xa → client_clicked_at coi là đồng hồ máy sai; dùng giờ test làm "bây giờ".
     monkeypatch.setattr(repo, "client_clicked_at",
-                        lambda ms: datetime.fromtimestamp(int(ms) / 1000, tz=timezone.utc))
+                        lambda ms, *_: datetime.fromtimestamp(int(ms) / 1000, tz=timezone.utc))
 
 
 def test_mot_ho_so_sau_cu_bam_chi_con_mot(db, client):

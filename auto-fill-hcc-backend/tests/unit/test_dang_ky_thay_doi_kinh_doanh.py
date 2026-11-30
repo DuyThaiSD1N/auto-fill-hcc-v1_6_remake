@@ -1,3 +1,5 @@
+import pytest
+
 from app.pipelines.dang_ky_thay_doi_kinh_doanh.attach.planner import _detect_type
 from app.pipelines.dang_ky_thay_doi_kinh_doanh.process import mapper
 from app.process.schemas import ProcessResp
@@ -100,14 +102,14 @@ def test_registry_and_response_contract_expose_change_flow():
 _CHANGE_KEY = "dang-ky-thay-doi-noi-dung-ho-kinh-doanh"
 
 
-async def _done_change(monkeypatch, caps=None):
+async def _done_change(monkeypatch, caps=None, key=_CHANGE_KEY):
     from unittest.mock import AsyncMock
 
     from app.channels.handfree.chat import flow, tracing
 
     monkeypatch.setattr(tracing, "set_report", AsyncMock())
     conv = {
-        "_id": "c-change", "state": "filling", "procedure_key": _CHANGE_KEY, "upload_session_id": "HS-CHANGE",
+        "_id": "c-change", "state": "filling", "procedure_key": key, "upload_session_id": "HS-CHANGE",
         "milestones": [], "pipeline_status": "business_ready",
         "client_capabilities": {"supportsBusinessAttachMore": True} if caps is None else caps,
         "business_pages": {"nguoi-nop-ho-so": [{"name": "x", "value": "y"}]},
@@ -228,7 +230,45 @@ def test_tro_ly_dinh_kem_bo_sung_chi_bat_cho_thay_doi_noi_dung():
     from app.channels.handfree.procedure_registry import get_procedure as handfree_procedure
 
     assert handfree_procedure(_CHANGE_KEY)["businessAttachMore"] is True
+    for key in _OTHER_HKD_KEYS:
+        assert handfree_procedure(key)["businessAttachMore"] is True, key
+    # Thành lập mới đã có "Điều chỉnh giấy tờ" (đọc lại, điền lại, đính tệp mới) — không thêm nút này.
     assert not handfree_procedure("dang-ky-kinh-doanh").get("businessAttachMore")
     assert router._clean_client_capabilities({"supportsBusinessAttachMore": True})["supportsBusinessAttachMore"] is True
     assert script_mong.CHIP_HMONG["📎 Đính kèm bổ sung"]
     assert script_mong.CHIP_HMONG["✅ Hoàn tất, đính kèm bổ sung"]
+
+
+# Người dùng 30/11/2026: thêm "Đính kèm bổ sung" cho cả chấm dứt / tạm ngừng / cấp lại, cấp đổi GCN hộ kinh doanh.
+_OTHER_HKD_KEYS = ("cham-dut-hoat-dong-ho-kinh-doanh", "tam-ngung-kinh-doanh", "cap-lai-cap-doi-gcn-ho-kinh-doanh")
+
+
+@pytest.mark.parametrize("key", _OTHER_HKD_KEYS)
+async def test_tro_ly_hkd_khac_cung_dinh_kem_bo_sung_chi_tep_moi(monkeypatch, key):
+    from unittest.mock import AsyncMock
+
+    from app.channels.handfree.chat import flow, pipeline_runner
+    from app.channels.handfree.chat.intents import Intent
+
+    conv, reply = await _done_change(monkeypatch, key=key)
+    assert [c["send"] for c in reply.chips] == ["__action:business_attach_more"]
+    _reopen_session(monkeypatch)
+    await flow._handle_done(conv, Intent("action", "business_attach_more"))
+    assert conv["documents_adjustment_target"] == "business_attach"
+
+    spawned = []
+    monkeypatch.setattr(flow.upload_service, "progress_of",
+                        AsyncMock(return_value={"received": 3, "total": 3, "files_count": 3}))
+    monkeypatch.setattr(pipeline_runner, "spawn", lambda coro: (spawned.append(coro.__qualname__), coro.close()))
+    await flow._docs_complete(conv, {})
+    assert spawned == ["run_hkd_attach"], "chỉ lập kế hoạch đính kèm, không đọc giấy để điền lại"
+
+    conv.update(pipeline_status="hkd_attach_ready",
+                attach_plan=[{"fileIndex": 0, "category": "OTHERS"}, {"fileIndex": 1, "category": "CPID"},
+                             {"fileIndex": 2, "category": "CPID"}],
+                attach_plan_fids=["f1", "f2", "f3"])
+    r = await flow._handle_filling(conv, Intent("event", "business_ready"))
+    assert [a["type"] for a in r.actions] == ["attach_business_documents"]
+    assert r.actions[0]["attachments"] == [{"fileIndex": 2, "category": "CPID"}]
+    r = await flow._handle_business_report(conv, {"ok": True, "mode": "attach", "attached": 1})
+    assert "bổ sung **1 tệp**" in r.display_md and conv["state"] == "done"

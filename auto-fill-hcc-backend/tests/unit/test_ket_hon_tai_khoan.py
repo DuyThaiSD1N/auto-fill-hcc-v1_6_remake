@@ -63,6 +63,14 @@ def test_ben_nam_trung_tai_khoan_ghi_de_toan_bo(mapper):
 
 
 @pytest.mark.parametrize("mapper", MAPPERS)
+def test_ngay_cap_tai_khoan_trung_ngay_sinh_thi_giu_ngay_cap_tren_the(mapper):
+    account = {"formContext": {**_ACCOUNT_NAM["formContext"], "applicantIdDate": "01/01/1986"}}
+    out = _values(mapper.enrich(_fields(_NAM, _NU, mapper=mapper), account))
+    assert out["HoTenBenNam"] == "TRẦN VĂN ÂN"
+    assert out["NgayCapDD_BenNam"] == "06/01/2022"
+
+
+@pytest.mark.parametrize("mapper", MAPPERS)
 def test_dan_toc_tai_khoan_khac_kinh_khong_dien(mapper):
     account = {"formContext": {**_ACCOUNT_NAM["formContext"], "applicantEthnicity": "1514"}}
     out = _values(mapper.enrich(_fields(_NAM, _NU, mapper=mapper), account))

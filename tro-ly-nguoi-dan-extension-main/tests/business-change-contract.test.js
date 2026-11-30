@@ -78,6 +78,9 @@ test("đính kèm bổ sung: sidebar khai cờ + chuyển lệnh attach_business
   assert.ok(fn.includes("H.stepAttachAll()"));
   assert.ok(!fn.includes("setFillAllState"), "không điền lại khối nào");
   assert.ok(fn.includes('["main", "main-root"].includes(detected.stage)'), "chỉ chạy khi đang ở trong hồ sơ");
+  // Chấm dứt / tạm ngừng / cấp lại: trang trong hồ sơ có icon ⚙ đính kèm cũng nhận.
+  assert.ok(fn.includes('document.getElementById("ctl00_C_BLCtl_ImgAttachmentSettings")'));
+  assert.ok(fn.includes("if (!inDossier)"));
   assert.ok(adapter.includes('msg?.action === "attachBusinessDocuments"'));
 });
 

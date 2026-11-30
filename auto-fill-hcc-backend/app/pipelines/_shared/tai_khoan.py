@@ -185,6 +185,9 @@ def account_context(options: dict | None) -> dict:
             continue
         if text:
             out[key] = text
+    # Dữ liệu VNeID của một số tài khoản ghi ngày cấp trùng ngày sinh — không thể là ngày cấp thẻ → bỏ, để thẻ quyết.
+    if out.get("NgayCap") and date_key(out["NgayCap"]) == date_key(out.get("NgaySinh")):
+        out.pop("NgayCap")
     # Nơi cấp KHÔNG lấy từ tài khoản: cổng đổ sẵn mặc định "Cục Cảnh sát…" cho mọi người, kể cả thẻ cấp từ
     # 01/07/2024 (do Bộ Công an cấp). Thẻ 12 số suy theo ngày cấp; không có ngày cấp / CMND thì để giấy tờ quyết.
     if out.get("NgayCap") and len(out.get("SoDinhDanh") or "") == CCCD_LEN:

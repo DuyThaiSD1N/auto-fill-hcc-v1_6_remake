@@ -210,3 +210,13 @@ def test_chon_thu_tuc_tinh_chua_hoan_thien_bi_chan():
     conv2 = dict(_account("khanhhoa"), state="greet")
     flow._to_confirm_procedure(conv2, "dang-ky-dat-dai-lan-dau-khanh-hoa")
     assert conv2["procedure_key"] == "dang-ky-dat-dai-lan-dau-khanh-hoa"
+
+
+def test_supportsHomeFigma_kem_ten_icon_vuesax_theo_figma_ban_cu_khong_co():
+    conv = {**_HANOI, "client_capabilities": {"supportsHomeFigma": True}}
+    icons = {i["key"]: i["iconVx"] for i in flow._service_list_card(conv)["items"] if i.get("iconVx")}
+    assert icons == {"chung-thuc-ban-sao": "shield-security", "trich-luc-ks": "document-copy", "ket-hon": "lovely",
+                     "xac-nhan-tinh-trang-hon-nhan": "profile-tick", "khai-sinh-dang-ky": "profile-add",
+                     "khai-sinh-dang-ky-lai": "user-edit", "dang-ky-kinh-doanh": "shop",
+                     "dang-ky-thanh-lap-ho-kinh-doanh": "shop"}
+    assert all("iconVx" not in i for i in flow._service_list_card(_HANOI)["items"])

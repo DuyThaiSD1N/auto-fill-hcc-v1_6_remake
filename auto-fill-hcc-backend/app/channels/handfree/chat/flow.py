@@ -49,7 +49,7 @@ from app.locations.catalog import (
 from app.channels.handfree.notify import service as notify_service
 from app.channels.handfree.flow_profiles import FLOW_PROFILES
 from app.channels.handfree.procedure_registry import (
-    frequent_order, get_attach_pipeline, get_procedure, is_allowed_in_province, is_ready_in_province,
+    frequent_order, get_attach_pipeline, get_procedure, icon_vx, is_allowed_in_province, is_ready_in_province,
     is_visible_in_province, portal_submit_rules, procedure_code, public_list, public_list_for,
 )
 from app.channels.handfree.profiles import service as profile_service
@@ -174,7 +174,8 @@ def _business_done_chips(proc: dict | None, conv: dict | None = None) -> list:
     return [_supplement_documents_chip(), {"label": "🔁 Điền lại", "send": "__action:business_refill"}]
 
 
-# Đính kèm bổ sung (người dùng yêu cầu 30/11/2026, thay đổi nội dung HKD 2.000720): điền + đính xong, công dân gửi thêm
+# Đính kèm bổ sung (người dùng yêu cầu 30/11/2026: thay đổi nội dung HKD 2.000720, rồi cả chấm dứt / tạm ngừng / cấp lại
+# GCN HKD — thủ tục khai businessAttachMore ở registry trợ lý): điền + đính xong, công dân gửi thêm
 # giấy tờ → chỉ lập kế hoạch đính kèm (không đọc giấy để điền), extension chỉ chạy máy đính kèm trên hồ sơ đang mở với
 # các tệp CHƯA đính (_business_attachments). Không tra cứu lại hộ kinh doanh, không điền lại khối nào.
 BUSINESS_ATTACH_MORE_CAPABILITY = "supportsBusinessAttachMore"
@@ -297,6 +298,8 @@ def _service_list_card(conv: dict | None = None) -> dict:
             item["label"] = p["label"]
         if order is not None:
             item["frequentOrder"] = order
+        if figma_home and icon_vx(p["key"]):
+            item["iconVx"] = icon_vx(p["key"])
         if hmong:
             title_hmong = mong.PROCEDURE_HMONG.get(p["key"], "")
             if title_hmong:
@@ -2423,11 +2426,13 @@ def dossier_has_real_work(conv: dict) -> bool:
                 or conv.get("attach_trace_request_id") or conv.get("attach_done"))
 
 
-def submit_click_is_after_text(conv: dict, clicked_at_ms: object) -> bool:
+def submit_click_is_after_text(conv: dict, clicked_at_ms: object, sent_at_ms: object = None) -> bool:
     """Cú bấm (giờ bấm thật, epoch ms) xảy ra SAU mốc dò chữ "nộp thành công" đang ghi?
 
     Màn kết quả chỉ hiện SAU cú bấm của chính lần nộp đó, nên cú bấm cùng lần luôn sớm hơn mốc
     dò chữ. Không có giờ bấm (extension cũ) → coi là cùng lần như trước.
+    `sent_at_ms` (giờ máy lúc gửi): mốc dò chữ là giờ server, giờ bấm là giờ máy quầy — bù độ lệch
+    đồng hồ trước khi so (dossiers_repo.client_clicked_at).
     """
     text_at = conv.get("submit_clicked_at")
     if clicked_at_ms is None or not isinstance(text_at, datetime):
@@ -2436,6 +2441,9 @@ def submit_click_is_after_text(conv: dict, clicked_at_ms: object) -> bool:
         clicked = datetime.fromtimestamp(float(clicked_at_ms) / 1000, tz=timezone.utc)
     except (TypeError, ValueError, OverflowError, OSError):
         return False
+    if sent_at_ms is not None:
+        from app.dossiers import repo as dossiers_repo
+        clicked = dossiers_repo.client_clicked_at(clicked_at_ms, sent_at_ms)
     if text_at.tzinfo is None:
         text_at = text_at.replace(tzinfo=timezone.utc)
     return clicked > text_at
@@ -2462,7 +2470,7 @@ def _record_submit_click(conv: dict, payload: dict) -> Reply:
     # Extension mới gửi kèm giờ bấm thật: cú bấm SAU mốc dò chữ là lần nộp khác (chứng thực tách —
     # tab gốc được ghi bằng dò chữ, rồi tab tách bấm nộp hồ sơ của nó) → phải ghi sự kiện mới.
     if conv.get("submit_clicked_at") and conv.get("submit_clicked_source") == "text" \
-            and not submit_click_is_after_text(conv, payload.get("clicked_at")):
+            and not submit_click_is_after_text(conv, payload.get("clicked_at"), payload.get("sent_at")):
         conv["submit_clicked_source"] = "click"
     else:
         conv["submit_clicked_at"] = datetime.now(timezone.utc)

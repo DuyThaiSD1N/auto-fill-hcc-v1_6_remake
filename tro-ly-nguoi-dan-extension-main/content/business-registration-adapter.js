@@ -318,8 +318,13 @@
     const files = Array.isArray(msg?.files) ? msg.files : [];
     const attachments = Array.isArray(msg?.attachments) ? msg.attachments : [];
     if (!files.length || !attachments.length) return { error: "Không có tệp mới để đính kèm bổ sung." };
+    // Thay đổi nội dung / chấm dứt / tạm ngừng / cấp lại đều qua wizard thay đổi. Trang có icon ⚙ "Văn bản đính kèm"
+    // hoặc ô tải tệp cũng là trong hồ sơ — máy đính kèm khai loại / tải lên được từ đó.
     const detected = detectStageFor("change");
-    if (!["main", "main-root"].includes(detected.stage) && !document.getElementById("ctl00_C_FileUploadCtl")) {
+    const inDossier = ["main", "main-root"].includes(detected.stage)
+      || !!document.getElementById("ctl00_C_FileUploadCtl")
+      || !!document.getElementById("ctl00_C_BLCtl_ImgAttachmentSettings");
+    if (!inDossier) {
       return { error: "Trang hiện tại không phải hồ sơ đang kê khai. Công dân mở lại hồ sơ rồi bấm Đính kèm bổ sung ạ." };
     }
     await storageRemove(RESULT_KEY);

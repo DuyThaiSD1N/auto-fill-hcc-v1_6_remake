@@ -32,6 +32,8 @@ class SubmitClickReq(BaseModel):
     # giờ bấm thật (epoch ms) vì lần gửi lại có thể muộn hàng giờ. Bản cũ không gửi → như cũ.
     clickId: str = Field(default="", max_length=64)
     clickedAt: int | None = None
+    # Giờ máy lúc gửi request (epoch ms) — BE dùng để bù đồng hồ máy quầy lệch. Bản cũ không gửi.
+    sentAt: int | None = None
     # "text" = suy từ chữ "nộp thành công" trên màn kết quả (lưới đỡ khi cú bấm rớt).
     source: Literal["", "click", "text"] = ""
 
@@ -50,6 +52,8 @@ class LogoutPortal(BaseModel):
     found: int = Field(default=0, ge=0, le=1000)
     removed: int = Field(default=0, ge=0, le=1000)
     left: int = Field(default=0, ge=0, le=1000)
+    # Tên cookie còn sót sau khi xóa (không giá trị) — chẩn đoán vì sao công dân trước vẫn đăng nhập. Extension cũ không gửi.
+    leftNames: list[str] = Field(default_factory=list, max_length=20)
 
 
 class DossierEventReq(BaseModel):
@@ -67,7 +71,8 @@ async def dossier_event(body: DossierEventReq, user: dict = Depends(require_auth
     if body.type == "logout_result":
         data["portals"] = [
             {"host": p.host.strip().lower(), "found": p.found, "removed": p.removed, "left": p.left,
-             "ok": p.left == 0 and p.removed == p.found}
+             "ok": p.left == 0 and p.removed == p.found,
+             "leftNames": [n.strip()[:80] for n in p.leftNames if n.strip()][:10]}
             for p in body.portals
         ]
     await dossiers_repo.add_event(body.dossierId, body.type, data, owner_user_id=str(user.get("id") or ""))
@@ -111,10 +116,15 @@ async def submit_click(body: SubmitClickReq, user: dict = Depends(require_auth))
         quota = await dossiers_repo.autofill_submit_quota(body.dossierId)
     except Exception:  # noqa: BLE001 — không đọc được trace thì ghi như cũ, không mất mốc nộp
         quota = None
+    if body.clickedAt is None:
+        clicked_at = datetime.now(timezone.utc)
+    else:
+        clicked_at = dossiers_repo.client_clicked_at(body.clickedAt, body.sentAt)
+        if body.sentAt is None:
+            clicked_at = await dossiers_repo.settle_clicked_at(body.dossierId, clicked_at)
     await dossiers_repo.add_submit_event(
         dossier_id=body.dossierId,
-        clicked_at=(dossiers_repo.client_clicked_at(body.clickedAt)
-                    if body.clickedAt is not None else datetime.now(timezone.utc)),
+        clicked_at=clicked_at,
         portal_host=body.portalHost or None,
         portal_dossier_ref=body.portalDossierRef or None,
         owner_user_id=str(user.get("id") or ""),
