@@ -103,6 +103,7 @@ def test_cau_hinh_bo_sung_o_doc_dau_bat_buoc_cua_form_io():
     ("cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc", ("ghiChu",)),
     ("giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307", ("ghiChu",)),
     ("cap-giay-xac-nhan-than-nhan-nguoi-co-cong", ("ghiChu",)),
+    ("giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si", ("ghiChu",)),
     ("mai-tang-dan-cong-hoa-tuyen", ("ghiChu",)), ("dang-ky-noi-quy-lao-dong", ("ghiChu",)),
     # Cổng Bộ Y tế nộp tại Sở, có hộp thoại "Chọn trường hợp giải quyết" như GPXD.
     ("cap-lai-dieu-chinh-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te", ("ghiChu",)), ("dang-ky-hanh-nghe", ("ghiChu",)),
@@ -601,7 +602,10 @@ def test_dong_dinh_kem_so_0_noi_ten_dong_khong_noi_stt_0():
                                  "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",
                                  "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",
                                  "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",
-                                 "xoa-dang-ky-bien-phap-bao-dam-quang-tri", "dang-ky-bien-phap-bao-dam-quang-tri"])
+                                 "xoa-dang-ky-bien-phap-bao-dam-quang-tri", "dang-ky-bien-phap-bao-dam-quang-tri",
+                                 "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",
+                                 "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri",
+                                 "tach-thua-hop-thua-dat-quang-tri"])
 def test_cong_quang_tri_can_co_rieng_ban_cu_giu_luong_cu(key):
     """Cổng tỉnh Quảng Trị (dichvucong.quangtri.gov.vn, nền iGate): thiếu supportsBxdFlowQuangTri thì không bật luồng 4
     bước, không bổ sung ô (cờ các tỉnh khác không mở)."""

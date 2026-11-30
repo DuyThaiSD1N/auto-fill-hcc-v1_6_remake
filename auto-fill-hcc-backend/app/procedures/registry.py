@@ -243,6 +243,12 @@ from app.pipelines.dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri.pr
 from app.pipelines.dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri.attach import plan as dang_ky_bien_dong_chuyen_nhuong_quang_tri_attach
 from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_quang_tri.process import run as xoa_dang_ky_bien_phap_bao_dam_quang_tri_process
 from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_quang_tri.attach import plan as xoa_dang_ky_bien_phap_bao_dam_quang_tri_attach
+from app.pipelines.xac_nhan_tiep_tuc_su_dung_dat_nong_nghiep_quang_tri.process import run as xac_nhan_tiep_tuc_su_dung_dat_nong_nghiep_quang_tri_process
+from app.pipelines.xac_nhan_tiep_tuc_su_dung_dat_nong_nghiep_quang_tri.attach import plan as xac_nhan_tiep_tuc_su_dung_dat_nong_nghiep_quang_tri_attach
+from app.pipelines.dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_quang_tri.process import run as dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_quang_tri_process
+from app.pipelines.dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_quang_tri.attach import plan as dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_quang_tri_attach
+from app.pipelines.tach_thua_hop_thua_dat_quang_tri.process import run as tach_thua_hop_thua_dat_quang_tri_process
+from app.pipelines.tach_thua_hop_thua_dat_quang_tri.attach import plan as tach_thua_hop_thua_dat_quang_tri_attach
 from app.pipelines.dang_ky_bien_phap_bao_dam_quang_tri.process import run as dang_ky_bien_phap_bao_dam_quang_tri_process
 from app.pipelines.dang_ky_bien_phap_bao_dam_quang_tri.attach import plan as dang_ky_bien_phap_bao_dam_quang_tri_attach
 from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_tri.process import run as tinh_tien_su_dung_dat_nd_50_2026_quang_tri_process
@@ -643,6 +649,8 @@ from app.pipelines.giai_quyet_che_do_mai_tang_cuu_chien_binh_2002307.attach impo
 from app.pipelines.giai_quyet_che_do_mai_tang_cuu_chien_binh_2002307.process import run as mai_tang_ccb_process
 from app.pipelines.cap_giay_xac_nhan_than_nhan_nguoi_co_cong.attach import plan as xac_nhan_than_nhan_ncc_attach
 from app.pipelines.cap_giay_xac_nhan_than_nhan_nguoi_co_cong.process import run as xac_nhan_than_nhan_ncc_process
+from app.pipelines.giai_quyet_che_do_tro_cap_uu_dai_than_nhan_liet_si.attach import plan as than_nhan_liet_si_1010801_attach
+from app.pipelines.giai_quyet_che_do_tro_cap_uu_dai_than_nhan_liet_si.process import run as than_nhan_liet_si_1010801_process
 from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.attach import plan as sua_doi_ttncc_attach
 from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.process import run as sua_doi_ttncc_process
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach import plan as di_chuyen_ho_so_attach
@@ -3614,6 +3622,106 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
             "Đính kèm: bảng 3 dòng — Phiếu yêu cầu → dòng 2, Giấy chứng nhận (cả trang bổ sung, một tệp) → dòng 3; dòng 1 "
             "chỉ khi có văn bản đồng ý của bên nhận bảo đảm; CCCD, giấy ủy quyền → nút '+ Thêm giấy tờ'.\n"
+        ),
+    },
+    {
+        "key": "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",
+        # Mã TTHC 1.013947 (30/11/2026), key trùng ke_khai_links.json (provinceOnlyAgency: Chi nhánh VPĐK, DVCQG chỉ
+        # chọn Tỉnh). Cổng iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục đất đai Quảng Trị (file
+        # Mapping_XacNhanThoiHanSDD_NongNghiep_Mau09); bảng đính kèm 2 dòng. Tên thủ tục trùng bản Khánh Hòa / Lào Cai /
+        # Bắc Ninh nên urlScope theo tên miền tỉnh là chốt chặn chống tráo.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Xác nhận tiếp tục sử dụng đất nông nghiệp"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Quảng Trị - Xác nhận tiếp tục sử dụng đất nông nghiệp",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Đơn xin xác nhận lại thời hạn sử dụng đất nông nghiệp (Mẫu số 09) đã ký, kèm trang xác nhận của UBND cấp xã "
+            "— người sử dụng đất, vợ/chồng, thửa đất, Giấy chứng nhận, nội dung đề nghị.\n"
+            "2. Giấy chứng nhận quyền sử dụng đất đã cấp.\n"
+            "3. Nếu có: CCCD (để điền ngày sinh, ngày cấp, nơi cấp); nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 2 dòng — Giấy chứng nhận → dòng 1, Đơn Mẫu 09 (cả trang xác nhận UBND xã) → dòng 2; CCCD, giấy "
+            "ủy quyền → nút '+ Thêm giấy tờ'.\n"
+        ),
+    },
+    {
+        "key": "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri",
+        # Mã TTHC 1.013833 (30/11/2026), key trùng ke_khai_links.json (provinceOnlyAgency: Chi nhánh VPĐK, DVCQG chỉ
+        # chọn Tỉnh; cùng link DVCQG với bản Lào Cai). Cổng iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục
+        # đất đai Quảng Trị (file Mapping_DangKyBienDong_ThayDoiThongTin); bảng đính kèm 8 dòng. Tên thủ tục trùng bản Lào
+        # Cai / Bắc Ninh / Quảng Ninh nên urlScope theo tên miền tỉnh là chốt chặn chống tráo.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": [
+                "Đăng ký biến động đối với trường hợp đổi tên hoặc thay đổi thông tin về người sử dụng đất"
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Quảng Trị - Đăng ký biến động đối với trường hợp đổi tên hoặc thay đổi thông tin về người sử dụng đất, chủ "
+            "sở hữu tài sản gắn liền với đất hoặc thay đổi số hiệu hoặc địa chỉ của thửa đất; thay đổi hạn chế quyền sử "
+            "dụng đất, quyền sở hữu tài sản gắn liền với đất hoặc có thay đổi quyền đối với thửa đất liền kề; giảm diện "
+            "tích thửa đất do sạt lở tự nhiên"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên (mỗi giấy một file hoặc PDF gộp):\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký — người sử dụng đất, nội dung biến động, số điện thoại.\n"
+            "2. Giấy tờ chứng minh việc thay đổi thông tin (vd đơn xin xác nhận số định danh có xác nhận của Công an xã) "
+            "và CCCD của chủ hồ sơ, vợ/chồng (để điền ngày sinh, ngày cấp, nơi cấp).\n"
+            "3. Bản gốc Giấy chứng nhận đã cấp (để điền số tờ, số thửa, địa chỉ thửa đất). Nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 8 dòng, cổng tick sẵn hết; chỉ giữ dòng có tệp. Giấy tờ chứng minh + CCCD → dòng 1, ủy quyền → "
+            "dòng 3, Đơn Mẫu 18 → dòng 5, Giấy chứng nhận → dòng 6. Không tách (mặc định): mỗi file đính nguyên vào mỗi "
+            "dòng của giấy nó chứa. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp riêng vào dòng của nó.\n"
+        ),
+    },
+    {
+        "key": "tach-thua-hop-thua-dat-quang-tri",
+        # Mã TTHC 1.012784 (30/11/2026), key trùng ke_khai_links.json (provinceOnlyAgency: Chi nhánh VPĐK đất đai khu vực,
+        # DVCQG chỉ chọn Tỉnh; cùng link DVCQG với bản Lâm Đồng / Ninh Bình). Cổng iGate Quảng Trị, bước 1 cùng template
+        # Form.io với các thủ tục đất đai Quảng Trị (file Mapping_TachThua); bảng đính kèm 4 dòng. Tên thủ tục trùng bản
+        # Ninh Bình / Lâm Đồng / Đà Nẵng / Quảng Ninh nên urlScope theo tên miền tỉnh là chốt chặn chống tráo.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Tách thửa hoặc hợp thửa đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Quảng Trị - Tách thửa hoặc hợp thửa đất",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên (cả bộ có thể là một PDF scan gộp):\n"
+            "1. Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký — người sử dụng đất, thửa đất gốc, các thửa sau "
+            "tách, lý do, số điện thoại.\n"
+            "2. Giấy chứng nhận đã cấp (cả trang 'Những thay đổi sau khi cấp Giấy chứng nhận').\n"
+            "3. Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22).\n"
+            "4. CCCD (để điền ngày sinh, ngày cấp, nơi cấp); Đơn đề nghị và cam kết nếu có; văn bản của cơ quan có thẩm "
+            "quyền về tách/hợp thửa nếu có; nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 4 dòng, cổng tick sẵn hết; chỉ giữ dòng có tệp. Đơn Mẫu 21 → dòng 1, Giấy chứng nhận → dòng 2, "
+            "văn bản cơ quan có thẩm quyền → dòng 3 (không có thì bỏ tích), Bản vẽ Mẫu 22 → dòng 4. Không tách (mặc định): "
+            "file gộp đính nguyên vào mỗi dòng của giấy nó chứa, CCCD / Đơn cam kết đã nằm trong file chung; file riêng "
+            "CCCD, Đơn cam kết, ủy quyền → nút '+ Thêm giấy tờ'. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp "
+            "riêng vào chỗ của nó.\n"
         ),
     },
     {
@@ -9355,6 +9463,42 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si",
+        "collectFormContext": True,
+        # attach/planner.py: bật "Tách giấy tờ" → dinh_kem_tach (mỗi giấy một tệp đúng dòng), tắt → dinh_kem_khong_tach.
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.010801 (30/11/2026) — key TRÙNG ke_khai_links. Cổng Bộ Nội vụ (vào từ DVCQG, cấp UBND xã), Form.io #1
+        # cùng họ field với cấp trích lục hồ sơ người có công 1.010828 (Phần I khoá họ tên/ngày sinh/CCCD theo tài
+        # khoản, Phần II chủ hồ sơ = người khai Mẫu 05, "Ghi chú", bảng "Hồ sơ kèm theo gồm") + eForm Mẫu 05 (người khai
+        # trùng tên ô Phần I → occurrence 1, liệt sĩ, bảng thân nhân) theo Mapping_TTHC_CheDoThanNhanLietSi_BoNoiVu.xlsx.
+        # Đính kèm attp-row 3 dòng. URL SPA không mang mã → nhận theo cụm tên; không khai urlScope để URL kê khai DVCQG
+        # vẫn khớp. Hỗ trợ cài đặt "Lấy người nộp theo tờ khai" (options.submitterMode, xem process/mapper.py).
+        "detect": {
+            "textIncludes": ["chế độ trợ cấp ưu đãi đối với thân nhân liệt sĩ"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Giải quyết chế độ trợ cấp ưu đãi đối với thân nhân liệt sĩ",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp chung một PDF scan):\n"
+            "1. Bản khai tình hình thân nhân liệt sĩ (Mẫu số 05) đã ký — người khai, liệt sĩ, bảng thân nhân, số điện "
+            "thoại; nguồn chính để điền.\n"
+            "2. Bản sao chứng thực Bằng 'Tổ quốc ghi công'.\n"
+            "3. Giấy tờ chứng minh theo trường hợp: văn bản đồng thuận (người có công nuôi liệt sĩ), bản sao giấy khai sinh "
+            "(con dưới 18 tuổi), giấy xác nhận của cơ sở giáo dục (con đang đi học), giấy xác nhận khuyết tật, giấy xác "
+            "nhận thu nhập Mẫu 47. CCCD của người khai nếu có (ngày cấp, nơi cấp).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân loại (và tách trang nếu bật 'Tách giấy tờ').\n"
+            "Ô họ tên, ngày sinh, số CCCD người nộp cổng lấy theo tài khoản; bật 'Lấy người nộp theo tờ khai' thì ghi "
+            "theo người khai trên Mẫu 05.\n"
+            "Bước đính kèm: Bản khai Mẫu 05 → dòng 1; Bằng 'Tổ quốc ghi công' → dòng 2; các giấy tờ chứng minh → dòng 3 "
+            "(nhiều tệp chung một dòng). Tệp bộ hồ sơ gộp trùng các tệp lẻ không đính thêm."
+        ),
+    },
+    {
         "key": "sua-doi-thong-tin-ho-so-nguoi-co-cong",
         "collectFormContext": True,
         # Cổng Bộ Nội vụ dichvucongbnv.moha.gov.vn — Form.io, engine fillFormStandard dom-* + attach MOHA
@@ -13109,6 +13253,9 @@ _PIPELINE = {
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_process,
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": dang_ky_bien_dong_chuyen_nhuong_quang_tri_process,
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": xoa_dang_ky_bien_phap_bao_dam_quang_tri_process,
+    "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri": xac_nhan_tiep_tuc_su_dung_dat_nong_nghiep_quang_tri_process,
+    "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri": dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_quang_tri_process,
+    "tach-thua-hop-thua-dat-quang-tri": tach_thua_hop_thua_dat_quang_tri_process,
     "dang-ky-bien-phap-bao-dam-quang-tri": dang_ky_bien_phap_bao_dam_quang_tri_process,
     "tinh-tien-su-dung-dat-nd-50-2026-quang-tri": tinh_tien_su_dung_dat_nd_50_2026_quang_tri_process,
     "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri": dinh_chinh_gcn_cap_lan_dau_sai_sot_quang_tri_process,
@@ -13270,6 +13417,7 @@ _PIPELINE = {
     "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc": cong_nhan_cdhh_process,
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": mai_tang_ccb_process,
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": xac_nhan_than_nhan_ncc_process,
+    "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": than_nhan_liet_si_1010801_process,
     "sua-doi-thong-tin-ho-so-nguoi-co-cong": sua_doi_ttncc_process,
     "di-chuyen-ho-so-nguoi-huong-tro-cap": di_chuyen_ho_so_process,
     "tro-cap-xa-hoi-hang-thang": tro_cap_xa_hoi_hang_thang_process,
@@ -13438,6 +13586,9 @@ _ATTACH_PIPELINE = {
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_attach,
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": dang_ky_bien_dong_chuyen_nhuong_quang_tri_attach,
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": xoa_dang_ky_bien_phap_bao_dam_quang_tri_attach,
+    "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri": xac_nhan_tiep_tuc_su_dung_dat_nong_nghiep_quang_tri_attach,
+    "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri": dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_quang_tri_attach,
+    "tach-thua-hop-thua-dat-quang-tri": tach_thua_hop_thua_dat_quang_tri_attach,
     "dang-ky-bien-phap-bao-dam-quang-tri": dang_ky_bien_phap_bao_dam_quang_tri_attach,
     "tinh-tien-su-dung-dat-nd-50-2026-quang-tri": tinh_tien_su_dung_dat_nd_50_2026_quang_tri_attach,
     "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri": dinh_chinh_gcn_cap_lan_dau_sai_sot_quang_tri_attach,
@@ -13629,6 +13780,7 @@ _ATTACH_PIPELINE = {
     "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc": cong_nhan_cdhh_attach,
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": mai_tang_ccb_attach,
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": xac_nhan_than_nhan_ncc_attach,
+    "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": than_nhan_liet_si_1010801_attach,
     "sua-doi-thong-tin-ho-so-nguoi-co-cong": sua_doi_ttncc_attach,
     "di-chuyen-ho-so-nguoi-huong-tro-cap": di_chuyen_ho_so_attach,
     "tro-cap-xa-hoi-hang-thang": tro_cap_xa_hoi_hang_thang_attach,

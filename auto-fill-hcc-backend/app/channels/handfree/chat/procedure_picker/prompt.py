@@ -385,6 +385,14 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "xin giấy xác nhận thân nhân người có công", "xác nhận tôi là con thương binh",
         "giấy xác nhận con của người có công với cách mạng", "xác nhận thân nhân liệt sĩ, thương binh",
     ],
+    # THÂN NHÂN liệt sĩ (cha mẹ, vợ/chồng, con, người có công nuôi) xin HƯỞNG trợ cấp ưu đãi (Bản khai Mẫu 05) — KHÁC
+    # "bo-sung-than-nhan-liet-si" (sửa, bổ sung thân nhân trong hồ sơ liệt sĩ), "tro-cap-tho-cung-liet-si" (trợ cấp thờ
+    # cúng) và giấy xác nhận thân nhân ngay trên (chỉ xin giấy xác nhận).
+    "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": [
+        "xin trợ cấp cho thân nhân liệt sĩ", "con liệt sĩ xin hưởng trợ cấp hằng tháng",
+        "vợ liệt sĩ xin chế độ ưu đãi", "bản khai tình hình thân nhân liệt sĩ mẫu 05",
+        "người có công nuôi liệt sĩ xin trợ cấp",
+    ],
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": [
         "mai táng phí cựu chiến binh", "ông tôi là cựu chiến binh vừa mất xin tiền mai táng",
         "bố tôi là bộ đội phục viên đã qua đời xin chế độ mai táng", "trợ cấp mai táng cho cựu chiến binh",
@@ -717,10 +725,30 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": ["xóa thế chấp sổ đỏ", "giải chấp sổ đỏ", "trả nợ ngân hàng xong muốn xóa thế chấp",
                                                 "xóa đăng ký thế chấp quyền sử dụng đất",
                                                 "xóa thế chấp sổ đỏ ở quảng trị"],
+    # Bản Quảng Trị: đất nông nghiệp (đất ruộng, đất trồng lúa) HẾT THỜI HẠN, xin xác nhận lại thời hạn / tiếp tục sử dụng
+    # (Đơn Mẫu 09) — KHÁC gia hạn sử dụng đất của tổ chức, chuyển mục đích sử dụng đất.
+    "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri": ["đất ruộng hết hạn sử dụng", "xác nhận lại thời hạn sử dụng đất nông nghiệp",
+                                                            "xin tiếp tục sử dụng đất nông nghiệp",
+                                                            "sổ đỏ đất ruộng hết hạn muốn gia hạn",
+                                                            "đơn mẫu 09 xác nhận thời hạn đất nông nghiệp",
+                                                            "đất nông nghiệp hết hạn ở quảng trị"],
+    # Bản Quảng Trị: sổ đỏ ghi SAI / CŨ thông tin người đứng tên (đổi số CCCD, số định danh bị hủy cấp lại, đổi tên) —
+    # KHÁC đính chính GCN cấp lần đầu có sai sót (lỗi của cơ quan cấp), KHÁC chuyển nhượng / tặng cho (đổi người).
+    "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri": ["sổ đỏ ghi số căn cước cũ muốn đổi sang số mới",
+                                                              "thay đổi thông tin người đứng tên sổ đỏ",
+                                                              "đổi tên trên giấy chứng nhận quyền sử dụng đất",
+                                                              "số định danh bị hủy cấp số mới cần chỉnh lý sổ đỏ",
+                                                              "đăng ký biến động đổi tên người sử dụng đất",
+                                                              "chỉnh lý số cccd trên sổ đỏ ở quảng trị"],
     # Bản Quảng Trị: THẾ CHẤP sổ đỏ để vay ngân hàng (đăng ký mới) — KHÁC xóa đăng ký thế chấp ngay trên.
     "dang-ky-bien-phap-bao-dam-quang-tri": ["thế chấp sổ đỏ vay ngân hàng", "đăng ký thế chấp quyền sử dụng đất",
                                             "đăng ký biện pháp bảo đảm bằng quyền sử dụng đất",
                                             "thế chấp sổ đỏ ở quảng trị"],
+    # Bản Quảng Trị (provinceOnly) 1.012784: CHIA một thửa thành nhiều thửa / GỘP thửa liền kề của CHÍNH chủ đất — KHÁC
+    # đăng ký biến động (mua bán, tặng cho sang tên người khác), đổi tên người sử dụng đất, cấp đổi sổ.
+    "tach-thua-hop-thua-dat-quang-tri": ["tách thửa đất", "hợp thửa đất", "chia sổ đỏ cho các con",
+                                         "tách sổ đỏ thành nhiều sổ", "gộp hai thửa đất thành một sổ",
+                                         "đơn đề nghị tách thửa mẫu 21", "tách thửa đất ở quảng trị"],
     "cap-doi-gcn-ninh-binh": ["cấp đổi sổ đỏ", "đổi sổ đỏ cũ sang sổ mới", "sổ đỏ bị rách, nhòe, hư hỏng",
                               "đổi lại sổ mới", "cấp đổi giấy chứng nhận quyền sử dụng đất",
                               "cấp đổi sổ đỏ ở ninh bình"],

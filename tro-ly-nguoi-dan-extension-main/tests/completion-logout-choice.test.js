@@ -39,7 +39,7 @@ test("Có logout, Không và Trò chuyện mới giữ phiên; nhóm nút có gi
   assert.match(sidebar, /__action:continue_dossiers/);
   assert.match(sidebar, /returnToStart\("completed"\)/);
   assert.match(sidebar, /returnToStart\("continue"\)/);
-  assert.match(sidebar, /completionLogoutState \? "continue" : "manual"/);
+  assert.match(sidebar, /if \(completionLogoutState\) \{ await returnToStart\("continue"\); return; \}/);
   assert.match(sidebar, /shouldOpenProcedurePicker = reason === "continue"/);
   assert.match(sidebar, /shouldOpenProcedurePicker[\s\S]*showChatScreen\(Date\.now\(\)\)[\s\S]*await ask\("", "system"\)[\s\S]*showProcedurePicker\(\)/);
   assert.match(css, /\.chips\.logout-choice \{ flex-wrap: nowrap;/);

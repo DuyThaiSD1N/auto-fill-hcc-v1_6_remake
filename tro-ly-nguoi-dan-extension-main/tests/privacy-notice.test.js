@@ -10,7 +10,9 @@ const sidebar = strip(fs.readFileSync(path.join(root, "sidebar.js"), "utf8"));
 const html = fs.readFileSync(path.join(root, "sidebar.html"), "utf8");
 
 test("mở phiên từ màn bắt đầu: chờ xác nhận thông báo rồi mới tạo conversation", () => {
-  assert.match(sidebar, /async function beginConversation\(spoken = ""\) \{[\s\S]*?await showPrivacyNotice\(\);\s*showChatScreen\(Date\.now\(\)\);[\s\S]*?await ask\("", "system"\);/);
+  assert.match(sidebar, /async function beginConversation\(spoken = "", \{ boQuaThongBao = false \} = \{\}\) \{[\s\S]*?if \(!boQuaThongBao\) await showPrivacyNotice\(\);\s*showChatScreen\(Date\.now\(\)\);[\s\S]*?await ask\("", "system"\);/);
+  // Nút Bắt đầu và nói "bắt đầu" vẫn hiện thông báo; chỉ "Trò chuyện mới" bỏ qua.
+  assert.match(sidebar, /\$startBtn\?\.addEventListener\("click", \(\) => \{ void beginConversation\(\); \}\);/);
   assert.match(sidebar, /if \(busy \|\| endingSession \|\| beginningConversation\) return;/);
 });
 

@@ -4260,6 +4260,160 @@
     }
   }
 
+  // Cổng Bộ Tư pháp — cột "Loại chứng thực" (Chứng thực điện tử / Chứng thực giấy / Chứng thực điện tử & giấy) của
+  // bảng thành phần hồ sơ. BE gắn `certificationType` lên mục kế hoạch theo tài khoản (phường Lương Tài, Bắc Ninh →
+  // "Chứng thực điện tử"). Gọi ở cuối attachFilesByPlan nên tách hồ sơ đa tab thì tab nào cũng tự chọn cho hồ sơ của
+  // mình. Chọn cho MỌI dòng của bảng (dòng cố định STT1 + dòng "Thêm thành phần"); dòng đã đúng thì bỏ qua.
+  function certificationTypeColumnCells() {
+    const cells = [];
+    for (const table of document.querySelectorAll("table")) {
+      if (!textContainsAll(table, ["ten thanh phan ho so", "loai chung thuc"])) continue;
+      const rows = Array.from(table.rows || []);
+      const header = rows.find((row) => Array.from(row.cells || []).some((cell) => cell.tagName === "TH"));
+      const column = header
+        ? Array.from(header.cells).findIndex((cell) => foldedNodeText(cell) === "loai chung thuc")
+        : -1;
+      if (column < 0) continue;
+      for (const row of rows) {
+        if (row === header || row.cells?.[0]?.tagName !== "TD" || isAddAttachmentRow(row)) continue;
+        const cell = row.cells[column];
+        if (cell && isVisible(cell)) cells.push(cell);
+      }
+    }
+    return cells;
+  }
+
+  function certificationTypeTrigger(cell) {
+    const candidates = Array.from(cell.querySelectorAll(
+      "button, [role='combobox'], [aria-haspopup='listbox'], .ant-select-selector, input:not([type='hidden'])"
+    )).filter(isVisible);
+    return candidates[0] || null;
+  }
+
+  function certificationTypeShown(cell) {
+    const trigger = certificationTypeTrigger(cell);
+    if (trigger?.tagName === "INPUT") return foldChoiceText(trigger.value);
+    // Radix: <button role="combobox"><span>giá trị</span><svg/icon></button> → đọc <span> đầu, bỏ ký tự mũi tên.
+    const valueNode = trigger?.querySelector("span") || trigger || cell;
+    return foldChoiceText(nodeText(valueNode).replace(/[▲▼▾▿⌄]/g, ""));
+  }
+
+  function openCertificationTypeOptions() {
+    const selector = "[role='option'], [cmdk-item], .ant-select-item-option, [role='listbox'] > li, [role='menuitem']";
+    return Array.from(document.querySelectorAll(selector)).filter(isVisible);
+  }
+
+  async function waitCertificationTypeOptions(timeout = 900) {
+    const deadline = Date.now() + timeout;
+    for (;;) {
+      const options = openCertificationTypeOptions();
+      if (options.length) return options;
+      if (Date.now() > deadline) return [];
+      await sleep(100);
+    }
+  }
+
+  function closeCertificationTypeOptions() {
+    const init = { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true };
+    (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", init));
+  }
+
+  function fireCertificationPointer(el, types) {
+    const init = { bubbles: true, cancelable: true, view: window, button: 0, pointerType: "mouse", isPrimary: true };
+    for (const type of types) {
+      try {
+        el.dispatchEvent(type.startsWith("pointer") && typeof PointerEvent === "function"
+          ? new PointerEvent(type, { ...init, buttons: type.endsWith("down") ? 1 : 0 })
+          : new MouseEvent(type, { ...init, buttons: type.endsWith("down") ? 1 : 0 }));
+      } catch (_) { /* ignore */ }
+    }
+  }
+
+  // Mở dropdown: thư viện mỗi nơi mở ở một sự kiện (Radix mở ở pointerdown chuột, nơi khác ở mousedown hoặc
+  // click, có nơi chỉ ăn phím). Thử LẦN LƯỢT, mở được thì dừng để không bấm lần nữa làm nó đóng lại.
+  async function openCertificationTypeDropdown(trigger) {
+    try { trigger.scrollIntoView?.({ block: "center" }); } catch (_) { /* ignore */ }
+    fireCertificationPointer(trigger, ["pointerdown", "mousedown"]);
+    let options = await waitCertificationTypeOptions(500);
+    if (options.length) return options;
+    fireCertificationPointer(trigger, ["pointerup", "mouseup", "click"]);
+    options = await waitCertificationTypeOptions(600);
+    if (options.length) return options;
+    try { trigger.focus?.(); } catch (_) { /* ignore */ }
+    for (const key of ["Enter", "ArrowDown"]) {
+      trigger.dispatchEvent(new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true }));
+      options = await waitCertificationTypeOptions(500);
+      if (options.length) return options;
+    }
+    return [];
+  }
+
+  async function selectCertificationTypeInCell(cell, label) {
+    const want = foldChoiceText(label);
+    if (certificationTypeShown(cell) === want) return true;
+    const trigger = certificationTypeTrigger(cell);
+    if (!trigger) return await selectCertificationTypeNative(cell, want);
+    const options = await openCertificationTypeDropdown(trigger);
+    // So KHỚP ĐÚNG: "Chứng thực điện tử & giấy" cũng chứa "chứng thực điện tử".
+    const option = options.find((node) => foldedNodeText(node) === want);
+    if (!option) {
+      if (options.length) closeCertificationTypeOptions();
+      return await selectCertificationTypeNative(cell, want);
+    }
+    try { option.scrollIntoView?.({ block: "nearest" }); } catch (_) { /* ignore */ }
+    // Radix Select chặn (preventDefault) pointerup ĐẦU TIÊN sau khi mở bằng chuột để không chọn nhầm dòng dưới con
+    // trỏ → bắn một pointerup "mồi" ra ngoài trước, rồi mới bấm option.
+    fireCertificationPointer(document.body, ["pointerup"]);
+    fireCertificationPointer(option, ["pointermove", "pointerdown", "mousedown", "pointerup", "mouseup", "click"]);
+    await sleep(350);
+    if (certificationTypeShown(cell) !== want && option.isConnected && isVisible(option)) {
+      try { option.focus?.(); } catch (_) { /* ignore */ }
+      option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
+      await sleep(350);
+    }
+    if (openCertificationTypeOptions().length) closeCertificationTypeOptions();
+    if (certificationTypeShown(cell) === want) return true;
+    return await selectCertificationTypeNative(cell, want);
+  }
+
+  // Dự phòng: <select> thật trong ô (có nơi là select hiển thị, có nơi là select ẩn mà Radix để sẵn cho autofill và
+  // nghe onChange). Có trigger thì vẫn kiểm bằng chữ trên trigger, không tin riêng giá trị của select ẩn.
+  async function selectCertificationTypeNative(cell, want) {
+    const native = cell.querySelector("select");
+    const option = native && Array.from(native.options).find((opt) => foldChoiceText(opt.textContent) === want);
+    if (!option) return false;
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
+    if (setter) setter.call(native, option.value); else native.value = option.value;
+    native.dispatchEvent(new Event("input", { bubbles: true }));
+    native.dispatchEvent(new Event("change", { bubbles: true }));
+    await sleep(250);
+    if (certificationTypeTrigger(cell)) return certificationTypeShown(cell) === want;
+    return foldChoiceText(native.selectedOptions?.[0]?.textContent) === want;
+  }
+
+  async function applyCertificationTypeToRows(label) {
+    const want = String(label || "").trim();
+    if (!want) return { ok: true, changed: 0 };
+    let failed = 0;
+    // Dò lại cột mỗi dòng: React vẽ lại bảng sau mỗi lần chọn, giữ node cũ là cầm rác.
+    const total = certificationTypeColumnCells().length;
+    for (let index = 0; index < total; index++) {
+      let done = false;
+      for (let attempt = 1; attempt <= 2 && !done; attempt++) {
+        const cell = certificationTypeColumnCells()[index];
+        if (!cell) break;
+        done = await selectCertificationTypeInCell(cell, want);
+        if (!done) await sleep(300);
+      }
+      if (!done) failed += 1;
+    }
+    if (failed) {
+      console.warn(`[AutoFill-Attach] chưa chọn được "Loại chứng thực" = ${want} ở ${failed}/${total} dòng`);
+      showPageToast(`Chưa chọn được Loại chứng thực "${want}" ở ${failed} dòng — vui lòng chọn tay.`, "warn");
+    }
+    return { ok: !failed, total, failed };
+  }
+
   async function rowForPlanItem(planItem) {
     const componentName = planItem?.componentName || "Tài liệu chứng thực";
     const emptyExistingRow = findEmptyAttachmentRowByComponent(componentName);
@@ -5992,6 +6146,14 @@
       // "… 2", "… 3"…). No-op với thủ tục không có ô tên editable hoặc tên đã khác nhau.
       try { await renumberDuplicateComponentNameInputs(); }
       catch (e) { console.warn("[AutoFill-Attach] đánh số tên thành phần lỗi:", e); }
+
+      // Cấu hình theo tài khoản (BE gắn trên từng mục): chọn ô "Loại chứng thực" của các dòng trong hồ sơ ĐANG MỞ.
+      // Tách hồ sơ thì mỗi tab gọi lại hàm này với mục của tab đó nên tab nào cũng được chọn.
+      const certificationType = allAttachments.map((item) => String(item?.certificationType || "").trim()).find(Boolean);
+      if (certificationType) {
+        try { await applyCertificationTypeToRows(certificationType); }
+        catch (e) { console.warn("[AutoFill-Attach] chọn Loại chứng thực lỗi:", e); }
+      }
 
       if (errors.length) {
         return {

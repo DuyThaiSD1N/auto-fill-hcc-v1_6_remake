@@ -156,6 +156,9 @@ button { font-family: inherit; }
 .bot-h .tb .tbi { display: inline-flex; line-height: 1; }
 .bot-h .tb .ic-off, .bot-h .tb.muted .ic-on { display: none; }
 .bot-h .tb.muted .ic-off { display: inline; }
+/* Đang tắt âm (Figma "Tắt âm thanh"): nền hồng nhạt, icon loa gạch đỏ, chữ giữ màu thường. */
+.bot-h .tb.muted, .bot-h .tb.muted:hover { background: #fdf3f2; }
+.bot-h .tb.muted .tbi { color: #cf3e30; }
 .bot-h .tb[hidden] { display: none; }
 /* Cỡ chữ lớn (≥115%): khung còn ~308–348px — bỏ biểu tượng, thu đệm để 3 nút vẫn nằm một hàng thay vì tách hai hàng
    ăn mất chỗ của khung chat. */
@@ -1759,8 +1762,8 @@ body.settings-mode .voice-panel { display: none; }
 /* ── Đăng nhập quầy (bắt buộc) — che toàn khung khi chưa có token ── */
 .login-scrim {
   position: fixed; inset: 0; z-index: 60;
-  background: #fff;
-  display: flex; flex-direction: column; align-items: center; padding: 38px 24px 20px;
+  background: var(--soft);
+  display: flex; flex-direction: column; align-items: center; padding: 40px 40px 16px;
   overflow-y: auto;
 }
 /* Đóng ở góc trên phải (màn login che header chính). */
@@ -1769,44 +1772,50 @@ body.settings-mode .voice-panel { display: none; }
   display: flex; gap: 6px;
 }
 .login-close {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 5px 10px; border: 0; border-radius: 999px;
-  background: #fff; color: var(--navy); cursor: pointer;
-  font-size: 13px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border: 0; border-radius: 12px;
+  background: #fff; color: #24231f; cursor: pointer;
+  font-size: 14px; font-weight: 600;
+  box-shadow: var(--card-shadow);
   transition: background .15s;
 }
-.login-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.login-close:hover { background: var(--soft); }
+.login-close svg.vx { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.login-close:hover { background: #eef2f6; }
 .login-close[hidden] { display: none; }
+/* Căn giữa theo chiều dọc phần còn lại phía trên dòng phiên bản (màn cao không bị dồn lên đầu); màn thấp thì
+   margin auto = 0 và cuộn bình thường. */
 .login-card {
-  width: 100%; max-width: 336px;
+  margin-block: auto;
+  width: 100%; max-width: 320px;
   display: flex; flex-direction: column; gap: 8px;
   text-align: center;
 }
 .login-ava {
-  width: 64px; height: 64px; margin: 0 auto 10px;
+  width: 64px; height: 84px; margin: 0 auto 2px;
   display: grid; place-items: center;
+  filter: drop-shadow(0 8px 18px rgba(36, 97, 173, .16));
 }
-.login-card h2 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; color: var(--navy); }
-.login-sub { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+.login-card h2 { margin: 0; font-size: 32px; line-height: 36px; font-weight: 700; color: #24231f; letter-spacing: -.01em; }
+.login-sub { margin: -2px 0 14px; font-size: 14px; color: var(--muted); }
 .login-label {
-  margin-top: 6px; text-align: left;
-  color: var(--navy); font-size: 13px; font-weight: 600;
+  margin-top: 10px; padding-left: 8px; text-align: left;
+  color: #24231f; font-size: 14px; font-weight: 600;
 }
+.login-label:first-of-type { margin-top: 0; }
 .login-card input {
   height: 48px; padding: 0 16px;
-  border: 1px solid transparent; border-radius: 12px; background: var(--soft);
-  font-size: 14px; font-family: inherit; color: var(--ink);
+  border: 1px solid transparent; border-radius: 12px; background: #fff;
+  font-size: 15px; font-family: inherit; color: var(--ink);
 }
 .login-card input::placeholder { color: #8a8c84; }
 .login-card input:focus { outline: 2px solid var(--teal); outline-offset: 0; background: #fff; }
 .login-remember-actions {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  min-height: 24px; text-align: left;
+  min-height: 24px; margin: 12px 0 6px; padding-left: 2px; text-align: left;
 }
 .login-remember-row {
-  display: inline-flex; align-items: center; gap: 7px;
-  min-width: 0; color: var(--ink); font-size: 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 10px;
+  min-width: 0; color: var(--ink); font-size: 13px; cursor: pointer;
 }
 .login-card .login-remember-row input {
   width: 16px; height: 16px; padding: 0; margin: 0;
@@ -1830,23 +1839,29 @@ body.settings-mode .voice-panel { display: none; }
 }
 .login-submit:hover { filter: brightness(1.06); }
 .login-submit:disabled { opacity: .6; cursor: default; }
+.login-ver { flex: none; margin: 16px 0 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Popover tài khoản (nút 👤 ở góc phải header) */
 .acc-pop {
   position: absolute; top: 60px; left: auto; right: 48px; z-index: 55;
   min-width: 208px; max-width: 260px;
-  background: #fff; border: 0; border-radius: 16px;
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, .12);
   padding: 16px 24px 12px; text-align: left;
 }
-.acc-pop .acc-name { font-weight: 500; font-size: 14px; color: var(--navy); }
+.acc-pop .acc-name { font-weight: 500; font-size: 15px; color: #160f22; }
+/* Đường kẻ dưới tên/vai trò và trên dòng phiên bản kéo gần sát mép popover (chừa 8px) như Figma. */
 .acc-pop .acc-sub {
-  font-size: 11px; color: #8a8c84; margin: 1px 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+  font-size: 12.5px; color: #8a8c84; margin: 2px -16px 6px; padding: 0 16px 12px; border-bottom: 1px solid var(--line);
+}
+.acc-pop .acc-ver {
+  margin: 6px -16px 0; padding: 10px 8px 0; border-top: 1px solid var(--line);
+  text-align: center; color: #8a8c84; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .acc-pop button {
   display: inline-flex; align-items: center; gap: 8px;
-  width: 100%; height: 32px; padding: 0; border: 0; border-radius: 8px;
-  background: transparent; color: #e5484d; font-size: 14px; font-weight: 500; cursor: pointer;
+  width: 100%; height: 40px; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: #e5484d; font-size: 15px; font-weight: 500; cursor: pointer;
 }
 .acc-pop button::before {
   content: ""; width: 18px; height: 18px; flex: none;
@@ -2011,17 +2026,19 @@ body.settings-mode .voice-panel { display: none; }
 .chip.has-ic svg.vx { width: 20px; height: 20px; flex: none; color: #160f22; }
 .chip.has-ic .chip-tx { text-align: left; }
 
-/* ── Trang chủ (Figma "Trang chủ_Fit screen"): đầu phiên, khung chat chỉ có màn chọn thủ tục. Một elip gradient lớn
-   (501×333, lệch -41/-64 trên khung 400px) phủ liền header, thanh nút và robot chào; header bỏ mép
-   sóng, các lớp nền phía trên trong suốt để thấy elip. Elip đứng yên, danh sách cuộn đè lên như ứng dụng. ── */
+/* ── Trang chủ (Figma "Trang chủ_Fit screen"): đầu phiên, khung chat chỉ có màn chọn thủ tục. Nền xuất nguyên từ Figma
+   (khối cong gradient + cảnh thành phố, 400×270) phủ liền header, thanh nút và robot chào; header bỏ mép sóng, các lớp
+   nền phía trên trong suốt để thấy nền. Nền đứng yên, danh sách cuộn đè lên như ứng dụng. ── */
 .tlnd-app { position: relative; z-index: 0; }
 .home-bg { display: none; }
 body.home-mode:not(.start-mode, .settings-mode) .home-bg {
   display: block; position: absolute; z-index: -1; pointer-events: none;
-  left: -10.25%; width: 125.25%; top: -64px; height: 333px;
-  border-radius: 50%; overflow: hidden;
-  background: linear-gradient(180deg, #256cb3 28%, #2ebce2 100%);
+  left: 0; top: 0; width: 100%; aspect-ratio: 400 / 270;
+  /* Mép trên khối cong cắt khung tại x≈58/y≈43 — ở Figma góc trái trên do header che; header trang chủ trong suốt nên
+     tô góc đó bằng màu đầu gradient (khối cong đặc nằm đè lên phần dư). */
+  background: linear-gradient(#2ebce2, #2ebce2) 0 0 / 18% 20% no-repeat;
 }
+.home-bg img { display: block; width: 100%; height: 100%; }
 body.home-mode:not(.start-mode, .settings-mode) .bot-h,
 body.home-mode:not(.start-mode, .settings-mode) .bot-b { background: transparent; }
 body.home-mode:not(.start-mode, .settings-mode) .bot-h-top { background: transparent; -webkit-mask: none; mask: none; }
@@ -2036,8 +2053,9 @@ body.home-mode:not(.start-mode, .settings-mode) .svc-hero {
    nằm đúng 2 dòng. */
 body.home-mode:not(.start-mode, .settings-mode) .svc-hero-bot { width: 96px; margin-right: -4px; }
 body.home-mode:not(.start-mode, .settings-mode) .svc-hero-say { flex: none; width: 248px; }
-/* Tài khoản vùng tiếng Mông có thêm thanh Tiếng Mông (~44px) đẩy robot xuống → elip dài thêm đúng chừng đó. */
-body.hmong-region.home-mode:not(.start-mode, .settings-mode) .home-bg { height: 377px; }
+/* Tài khoản vùng tiếng Mông có thêm thanh Tiếng Mông (~44px) đẩy robot xuống → nền cao thêm đúng chừng đó (SVG để
+   preserveAspectRatio="none" nên giãn theo khung). */
+body.hmong-region.home-mode:not(.start-mode, .settings-mode) .home-bg { aspect-ratio: 400 / 314; }
 /* Thanh tiếng Mông nằm giữa header và robot: trên nền xanh thì thành dải kính mờ chữ trắng, không cắt ngang mảng xanh
    bằng nền sáng. */
 body.home-mode:not(.start-mode, .settings-mode) .lang-bar {

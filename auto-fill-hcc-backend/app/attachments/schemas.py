@@ -123,6 +123,10 @@ class AttachmentPlanItem(BaseModel):
     # không chọn trường hợp, giấy rơi về dòng dự phòng.
     executionCase: str | None = None
     executionCasePrefer: str | None = None
+    # Cổng Bộ Tư pháp (Chứng thực bản sao): nhãn chọn ở cột "Loại chứng thực" của dòng sau khi đính, vd "Chứng thực
+    # điện tử". Server đặt theo tài khoản (chung_thuc_ban_sao/attach/stt1_virtual.py); gắn trên TỪNG mục nên tách hồ
+    # sơ đa tab thì mỗi tab tự mang theo. None = giữ lựa chọn của cổng.
+    certificationType: str | None = None
 
 
 class AttachmentPlanResp(BaseModel):

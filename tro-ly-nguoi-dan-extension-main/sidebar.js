@@ -25,6 +25,13 @@
       $rm.setAttribute("aria-label", ngay
         ? `Phiên bản ${v}, phát hành ngày ${Number(d)} tháng ${Number(m)} năm ${y}`
         : `Phiên bản ${v}`);
+      // Cùng nhãn ở các chỗ Figma đặt sẵn: chân màn đăng nhập và dưới tiêu đề Cài đặt.
+      const $lv = document.getElementById("login-ver");
+      if ($lv) $lv.textContent = $rm.textContent;
+      const $sv = document.getElementById("settings-ver");
+      if ($sv) $sv.textContent = `Phiên bản: ${$rm.textContent}`;
+      const $av = document.getElementById("acc-ver"); // chân popover tài khoản (Figma)
+      if ($av) $av.textContent = `Phiên bản: ${$rm.textContent}`;
     }
   } catch (_) { /* context mất — để trống còn hơn ghi sai */ }
   const $status = document.getElementById("status");
@@ -78,21 +85,28 @@
     if (!Number.isFinite(n)) return 1;
     return Math.round(Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, n)) * 20) / 20;
   };
+  // Khung bên của Chrome cho người dùng kéo hẹp tới mức tối thiểu của trình duyệt (~320px) và extension không đặt được
+  // bề rộng tối thiểu → hẹp hơn 400px thì thu nhỏ đều cả khung theo tỉ lệ (bố cục giữ nguyên như ở 400px) thay vì để
+  // các khối vỡ dòng. Khung đẩy trang luôn rộng 400px nên tỉ lệ = 1.
+  const KHUNG_CHUAN_PX = 400;
+  const tiLeVuaBeRong = () => Math.min(1, (window.innerWidth || KHUNG_CHUAN_PX) / KHUNG_CHUAN_PX);
   // Khung phải cao đúng cửa sổ khi phóng: px trong vùng zoom bị nhân theo tỉ lệ nên chia lại; vh thì tuỳ bản Chrome có
   // nhân hay không nên không dùng. Cỡ 100% giữ 100dvh như cũ.
   function fitAppHeight() {
     const root = document.documentElement;
-    if (fontScale === 1) root.style.removeProperty("--app-h");
-    else root.style.setProperty("--app-h", `${window.innerHeight / fontScale}px`);
+    const zoom = fontScale * tiLeVuaBeRong();
+    root.style.setProperty("--ui-scale", String(zoom));
+    if (zoom === 1) root.style.removeProperty("--app-h");
+    else root.style.setProperty("--app-h", `${window.innerHeight / zoom}px`);
   }
   function applyFontScale(value) {
     fontScale = clampFontScale(value);
-    document.documentElement.style.setProperty("--ui-scale", String(fontScale));
     // Cỡ lớn: vài hàng nút ngang được phép xuống dòng (sidebar.css, html[data-ui-scale="lg"]).
     document.documentElement.dataset.uiScale = fontScale >= 1.15 ? "lg" : "";
     fitAppHeight();
   }
   window.addEventListener("resize", fitAppHeight);
+  fitAppHeight(); // mở khung bên đang hẹp sẵn → thu nhỏ ngay, không chờ lần kéo đầu tiên
   // Áp ngay bản sao lần trước để khung không nháy cỡ 100% rồi mới phóng khi BE trả cài đặt.
   chrome.storage.local.get([ACCOUNT_SETTINGS_KEY], (res) => {
     if (!chrome.runtime.lastError && res?.[ACCOUNT_SETTINGS_KEY]?.fontScale != null) {
@@ -1122,6 +1136,11 @@
   }
 
   function renderReply(d, opts) {
+    // Đã rời màn chọn thủ tục (lượt không kèm thẻ chọn thủ tục, state khác greet) → gỡ lời chào + danh sách khỏi khung
+    // chat cho gọn; "Chọn thủ tục khác" thì BE gửi lại thẻ và màn chọn hiện lại. Chạy trước mọi nhánh return sớm.
+    if (d.state && d.state !== "greet" && !(d.cards || []).some((c) => c.kind === "service_list")) {
+      $messages.querySelectorAll(".svc-block").forEach((n) => n.remove());
+    }
     // Lượt LIVE vừa chốt thủ tục có hướng dẫn → QR trước, câu xác nhận vẽ sau (hienHuongDanQr).
     if (!opts?.noTts && !opts?.sauHuongDan && canHuongDanQr(d)) {
       lastReplyData = d;
@@ -6951,10 +6970,32 @@
   }
 
   // 🔄 Trò chuyện mới: kết thúc phiên hiện tại và quay về màn hình bắt đầu.
+  // "Trò chuyện mới": công dân mới nhưng cán bộ vẫn ngồi quầy → vào thẳng màn chọn thủ tục, không dừng ở màn giới
+  // thiệu và không hiện lại thông báo dữ liệu cá nhân (thông báo vẫn hiện khi bấm Bắt đầu). Trang cổng được đưa về trang chủ nên khung đẩy trang bị dựng
+  // lại → nhớ ý định qua storage theo tab (hết hạn sau 60 giây) để lần dựng lại mở tiếp.
+  const MO_CHON_THU_TUC_KEY = `tlnd_mo_chon_thu_tuc:${TAB_ID}`;
+  async function docCoMoChonThuTuc() {
+    try {
+      const got = await chrome.storage.local.get(MO_CHON_THU_TUC_KEY);
+      await chrome.storage.local.remove(MO_CHON_THU_TUC_KEY);
+      return Date.now() - Number(got?.[MO_CHON_THU_TUC_KEY] || 0) < 60000;
+    } catch (_) { return false; }
+  }
+  async function veManBatDau() {
+    showStartScreen();
+    if (await docCoMoChonThuTuc()) void beginConversation("", { boQuaThongBao: true });
+  }
   async function resetConversation() {
     if (busy) return;
     // Trong hai phút chờ logout, "Trò chuyện mới" đồng nghĩa giữ phiên VNeID để nộp tiếp.
-    await returnToStart(completionLogoutState ? "continue" : "manual");
+    if (completionLogoutState) { await returnToStart("continue"); return; }
+    try { await chrome.storage.local.set({ [MO_CHON_THU_TUC_KEY]: Date.now() }); } catch (_) { /* không nhớ được → về màn bắt đầu */ }
+    await returnToStart("manual");
+    // Khung đẩy trang ngoài trang chủ sẽ bị dựng lại do điều hướng → lần dựng lại (bootChat) mở tiếp. Còn lại (đã ở
+    // trang chủ, hoặc khung bên sống xuyên điều hướng) thì mở ngay.
+    if (!(EMBEDDED && !START_FRESH_ON_DVC_HOME) && document.body.classList.contains("start-mode")) {
+      if (await docCoMoChonThuTuc()) void beginConversation("", { boQuaThongBao: true });
+    }
   }
   document.getElementById("reset-btn")?.addEventListener("click", resetConversation);
 
@@ -7043,13 +7084,13 @@
   }
 
   let beginningConversation = false;
-  async function beginConversation(spoken = "") {
+  async function beginConversation(spoken = "", { boQuaThongBao = false } = {}) {
     // Chờ cán bộ bấm xác nhận thông báo có thể kéo dài → chặn lượt bấm/nói "bắt đầu" thứ hai mở phiên trùng.
     if (busy || endingSession || beginningConversation) return;
     beginningConversation = true;
     $startBtn.disabled = true;
     try {
-      await showPrivacyNotice();
+      if (!boQuaThongBao) await showPrivacyNotice();
       showChatScreen(Date.now());
       showStartHeard(""); // lần về màn bắt đầu sau (phiên mới) không còn lời cũ
       markActivity();
@@ -7074,9 +7115,11 @@
     // Nút giờ có icon + nhãn (span) → chỉ đổi từng phần, không xoá cả textContent (mất nhãn).
     const lb = $ttsBtn.querySelector(".tbl");
     $ttsBtn.classList.toggle("muted", ttsMuted);
-    if (lb) lb.textContent = ttsMuted ? "Bật tiếng" : "Âm thanh";
+    // Nhãn theo trạng thái như Figma ("Tắt âm thanh" nền hồng, icon loa gạch đỏ). Bản Mông ghép từ "Tshum" (Tắt) +
+    // "Lub suab" (Âm thanh) đã có sẵn trong sidebar.
+    if (lb) lb.textContent = ttsMuted ? "Tắt âm thanh" : "Âm thanh";
     const hm = $ttsBtn.querySelector(".tbl-hm");
-    if (hm) hm.textContent = ttsMuted ? "Qhib suab" : "Lub suab";
+    if (hm) hm.textContent = ttsMuted ? "Tshum lub suab" : "Lub suab";
     $ttsBtn.title = ttsMuted ? "Đang tắt đọc — bấm để bật" : "Đang bật đọc — bấm để tắt";
   }
   chrome.storage?.local.get([TTS_MUTED_KEY], (res) => { ttsMuted = !!res?.[TTS_MUTED_KEY]; renderTtsBtn(); });
@@ -7748,7 +7791,7 @@
     await clearJourney();
     await writeCompletionLogoutState(null);
     await writeActiveSplit(null);
-    showStartScreen();
+    await veManBatDau();
     console.log("[TLND] về trang chủ DVC → làm mới cuộc trò chuyện");
   }
 
@@ -7865,7 +7908,7 @@
         await clearJourney();
       }
       await writeCompletionLogoutState(null);
-      showStartScreen();
+      await veManBatDau();
     } finally {
       // Runtime message kết quả HkdOnline chỉ được phép gọi backend sau mốc này; khi đó
       // api.conversationId đã được khôi phục hoặc boot đã kết luận không còn phiên hợp lệ.
@@ -7907,7 +7950,7 @@
   const CAN_REMEMBER_LOGIN = chrome.extension?.inIncognitoContext !== true;
   let rememberedLoginLoaded = false;
   let loginPrefillRun = 0;
-  document.getElementById("login-avatar").innerHTML = UI_IMG("logo-dang-nhap.png", 64, 64, "brand-icon-login");
+  document.getElementById("login-avatar").innerHTML = UI_IMG("robot.png", 64, 84, "brand-icon-login");
 
   function setLoginNotice(message, kind = "error") {
     if (!$loginErr) return;

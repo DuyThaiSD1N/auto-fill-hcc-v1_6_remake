@@ -126,7 +126,8 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 27/11: +3 Lai Châu dinh-chinh-sai-sot (1.115585), dang-ky-dat-dai-tai-san-lan-dau-nguoi-o-nuoc-ngoai (1.115583),
         # ho-tro-mai-tang-dan-toc-thieu-so-lai-chau (2.002862) (provinceOnly laichau).
         # 29/11: +1 mọi tỉnh Bộ Nội vụ cap-giay-xac-nhan-than-nhan-nguoi-co-cong (1.010833) (_TAT_CA, mặc định toàn quốc).
-        "laichau": 161, "bacninh": 165, "lamdong": 151, "danang": 154, "quangninh": 158, "ninhbinh": 154,
+        # 30/11: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si (1.010801) (_TAT_CA, mặc định).
+        "laichau": 162, "bacninh": 166, "lamdong": 152, "danang": 155, "quangninh": 159, "ninhbinh": 155,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
@@ -140,7 +141,11 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 29/11: +1 Quảng Trị dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri (1.013831, {"quangtri"}).
         # 29/11: +1 Quảng Trị xoa-dang-ky-bien-phap-bao-dam-quang-tri (1.011443, {"quangtri"}).
         # 29/11: +1 Quảng Trị dang-ky-bien-phap-bao-dam-quang-tri (1.011441, {"quangtri"}).
-        "quangngai": 148, "laocai": 146, "quangtri": 158, "khanhhoa": 156, "tuyenquang": 148,
+        # 30/11: +1 Quảng Trị xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri (1.013947, {"quangtri"}).
+        # 30/11: +1 Quảng Trị dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri (1.013833, {"quangtri"}).
+        # 30/11: +1 Quảng Trị tach-thua-hop-thua-dat-quang-tri (1.012784, {"quangtri"}).
+        # 30/11: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si (1.010801) (_TAT_CA).
+        "quangngai": 149, "laocai": 147, "quangtri": 162, "khanhhoa": 157, "tuyenquang": 149,
     }
 
 

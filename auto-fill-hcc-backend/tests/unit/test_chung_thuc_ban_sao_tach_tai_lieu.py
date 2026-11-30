@@ -256,3 +256,54 @@ async def test_moi_tep_deu_trang_thi_van_giu_de_ke_hoach_khong_rong(monkeypatch)
     _patch_files(monkeypatch, [{"name": "a.pdf", "text": "2"}], [])
     result = await planner.plan(_named("a.pdf"), options={"splitDocuments": True})
     assert len(result["attachments"]) == 1
+
+
+# ── Cấu hình theo tài khoản: phường Lương Tài, Đa Mai, Kinh Bắc (Bắc Ninh) luôn chọn "Chứng thực điện tử" ở cột "Loại chứng thực" ──
+def _plan_items():
+    return {"attachments": [
+        {"fileIndex": 0, "fileName": "a.pdf", "documentName": "Bằng tốt nghiệp", "target": "existing",
+         "componentIndex": 1, "needsAddComponent": False},
+        {"fileIndex": 1, "fileName": "b.pdf", "documentName": "Học bạ", "target": "new",
+         "componentIndex": None, "needsAddComponent": True},
+    ]}
+
+
+def test_luong_tai_da_mai_kinh_bac_gan_chung_thuc_dien_tu_tren_tung_muc():
+    from app.pipelines.chung_thuc_ban_sao.attach.stt1_virtual import apply_account_certification_type
+
+    users = (
+        {"tinh": "Tỉnh Bắc Ninh", "xa": "Phường Lương Tài"}, {"tinh": "Bắc Ninh", "xa": "Xã Lương Tài"},
+        {"tinh": "Tỉnh Bắc Ninh", "xa": "Phường Đa Mai"}, {"tinh": "Tỉnh Bắc Ninh", "xa": "Phường Kinh Bắc"},
+    )
+    for user in users:
+        result = apply_account_certification_type(_plan_items(), user, "chung-thuc-ban-sao")
+        # Gắn trên TỪNG mục: tách hồ sơ đa tab thì mỗi tab mang theo cờ của mục mình.
+        assert [item["certificationType"] for item in result["attachments"]] == ["Chứng thực điện tử"] * 2
+
+
+def test_tai_khoan_khac_hoac_thu_tuc_khac_khong_gan_va_go_co_cu():
+    from app.pipelines.chung_thuc_ban_sao.attach.stt1_virtual import apply_account_certification_type
+
+    cases = [
+        ({"tinh": "Tỉnh Bắc Ninh", "xa": "Phường Tiên Du"}, "chung-thuc-ban-sao"),
+        ({"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Đa Mai"}, "chung-thuc-ban-sao"),
+        ({"tinh": "Tỉnh Bắc Ninh", "xa": "Phường Lương Tài Mẫu"}, "chung-thuc-ban-sao"),
+        ({"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Lương Tài"}, "chung-thuc-ban-sao"),
+        ({"tinh": "Tỉnh Bắc Ninh", "xa": "Phường Lương Tài"}, "chung-thuc-chu-ky"),
+        (None, "chung-thuc-ban-sao"),
+    ]
+    for user, procedure in cases:
+        plan = _plan_items()
+        plan["attachments"][0]["certificationType"] = "Chứng thực giấy"
+        result = apply_account_certification_type(plan, user, procedure)
+        assert all("certificationType" not in item for item in result["attachments"]), (user, procedure)
+
+
+def test_response_model_giu_certification_type():
+    from app.attachments.schemas import AttachmentPlanResp
+
+    plan = _plan_items()
+    plan["attachments"][1]["certificationType"] = "Chứng thực điện tử"
+    dumped = AttachmentPlanResp.model_validate(plan).model_dump(mode="json")
+    assert dumped["attachments"][1]["certificationType"] == "Chứng thực điện tử"
+    assert dumped["attachments"][0]["certificationType"] is None

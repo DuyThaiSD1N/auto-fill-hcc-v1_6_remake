@@ -30,7 +30,7 @@ test("header và màn hình bắt đầu dùng robot của bộ nhận diện Tr
   assert.match(sidebar, /chrome\.runtime\.getURL\(`assets\/ui\/\$\{file\}`\)/);
   assert.match(sidebar, /getElementById\("bot-avatar"\)\.innerHTML = UI_IMG\("robot-nho\.png", 32, 42, "brand-icon-header"\)/);
   assert.match(sidebar, /getElementById\("start-avatar"\)\.innerHTML = UI_IMG\("robot\.png", 96, 126, "brand-icon-start"\)/);
-  for (const file of ["robot-nho.png", "robot.png", "logo-dang-nhap.png", "khong-tim-thay.png"]) {
+  for (const file of ["robot-nho.png", "robot.png", "khong-tim-thay.png"]) {
     assert.ok(fs.existsSync(path.join(root, "assets", "ui", file)), `thiếu assets/ui/${file}`);
   }
   assert.match(css, /\.brand-icon-header/);
@@ -58,7 +58,9 @@ test("về đúng trang chủ DVC tạo lượt trò chuyện mới", () => {
   const lamMoi = sidebar.match(/async function lamMoiVeTrangChuDVC\(j\) \{[\s\S]*?\n  \}\n/)?.[0] || "";
   assert.match(lamMoi, /await api\.deleteConversation\("dvc-home"\)/);
   assert.match(lamMoi, /await clearJourney\(\)/);
-  assert.match(lamMoi, /showStartScreen\(\)/);
+  assert.match(lamMoi, /await veManBatDau\(\)/);
+  // Về màn bắt đầu; nếu vừa bấm "Trò chuyện mới" (cờ theo tab) thì mở tiếp màn chọn thủ tục.
+  assert.match(sidebar, /async function veManBatDau\(\) \{\s*showStartScreen\(\);\s*if \(await docCoMoChonThuTuc\(\)\) void beginConversation\("", \{ boQuaThongBao: true \}\);/);
   assert.doesNotMatch(lamMoi, /clearCitizenDvcCookies/);
   assert.doesNotMatch(sidebar, /START_FRESH_ON_DVC_HOME[\s\S]{0,800}clearCitizenDvcCookies/);
 });

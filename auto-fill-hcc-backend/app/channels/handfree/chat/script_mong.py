@@ -129,6 +129,13 @@ PROCEDURE_HMONG = {
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": "Cuv npe hloov daim av, muag daim av (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011443 (29/11/2026).
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": "Rho npe siv daim av ua puav pheej (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Khánh Hòa / Bắc Ninh cùng mã, đổi tỉnh, 1.013947 (30/11/2026).
+    "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri": "Lees paub siv ntxiv daim av teb (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.013833 (30/11/2026).
+    "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri": "Cuv npe hloov npe tus tswv daim av (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Ninh Bình cùng mã ("faib los yog muab daim av ua ke"), đổi tỉnh,
+    # 1.012784 (30/11/2026).
+    "tach-thua-hop-thua-dat-quang-tri": "Faib los yog muab daim av ua ke (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011441 (29/11/2026).
     "dang-ky-bien-phap-bao-dam-quang-tri": "Cuv npe siv daim av ua puav pheej (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Bắc Ninh, Quảng Ninh ("faib los yog muab daim av ua ke"), đổi tỉnh.
@@ -351,6 +358,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — "Daim ntawv lees paub" (giấy xác nhận) + "tsev neeg ntawm neeg muaj nuj nqi rau teb
     # chaws" (thân nhân người có công, chữ của "uu-dai-ncc-tu-tran"), 1.010833 (29/11/2026).
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": "Daim ntawv lees paub tsev neeg ntawm neeg muaj nuj nqi rau teb chaws",
+    # BẢN NHÁP chờ anh Dư soát — "Nyiaj pab" (trợ cấp) + "tsev neeg" (thân nhân) + "neeg tuag rau lub teb chaws" (liệt sĩ,
+    # chữ của thẻ thờ cúng liệt sĩ), 1.010801 (30/11/2026).
+    "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": "Nyiaj pab tsev neeg ntawm neeg tuag rau lub teb chaws",
     "uu-dai-ncc-tu-tran": "Pab tsev neeg ntawm neeg muaj nuj nqi rau teb chaws uas tuag lawm",
     "di-chuyen-ho-so-nguoi-huong-tro-cap": "Tsiv ntaub ntawv tus neeg tau nyiaj pab",
     "cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham": "Ntawv lees paub chaw ua zaub mov huv si",

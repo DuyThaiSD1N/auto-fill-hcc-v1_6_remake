@@ -4452,6 +4452,23 @@
       "needsAgencySelect": true,
       "provinceOnlyAgency": true,
       "autoConfirm": true
+    },
+    {
+      "key": "tach-thua-hop-thua-dat-quang-tri",
+      "code": "1.012784",
+      "label": "Quảng Trị - Tách thửa hoặc hợp thửa đất",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f5d-72e6-9a68-ab8e3ba11c8b",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si",
+      "code": "1.010801",
+      "label": "Giải quyết chế độ trợ cấp ưu đãi đối với thân nhân liệt sĩ",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-fc0a-75c8-bd91-60aeab6fb018",
+      "needsAgencySelect": true,
+      "autoConfirm": true
     }
   ]
 }

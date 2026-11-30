@@ -3,6 +3,16 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.9",
+    date: "30/11/2026",
+    items: [
+      "Thêm 3 thủ tục cổng dịch vụ công Quảng Trị: xác nhận tiếp tục sử dụng đất nông nghiệp (1.013947); đăng ký biến động khi đổi tên, thay đổi thông tin người sử dụng đất (1.013833); tách thửa hoặc hợp thửa đất (1.012784) — điền biểu mẫu và đính kèm, có tách giấy tờ.",
+      "Thêm thủ tục giải quyết chế độ trợ cấp ưu đãi đối với thân nhân liệt sĩ (1.010801, cổng Bộ Nội vụ): điền cả Bản khai Mẫu 05 (người khai, liệt sĩ, bảng thân nhân), hỗ trợ “Lấy người nộp theo tờ khai”.",
+      "Chứng thực bản sao (cổng Bộ Tư pháp): tài khoản phường Lương Tài, Đa Mai, Kinh Bắc (Bắc Ninh) tự chọn “Chứng thực điện tử” ở cột Loại chứng thực sau khi đính kèm.",
+      "Trợ lý người dân: thêm cả 4 thủ tục trên.",
+    ],
+  },
+  {
     version: "1.30.8",
     date: "30/11/2026",
     items: [
