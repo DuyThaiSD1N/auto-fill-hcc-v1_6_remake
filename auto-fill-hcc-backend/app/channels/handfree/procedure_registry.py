@@ -5790,6 +5790,9 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://hokinhdoanh.dkkd.gov.vn/HkdOnline/Default.aspx",
         "needsAgencySelect": False,
         "businessWorkflow": "change",
+        # Điền + đính xong có nút "📎 Đính kèm bổ sung": gửi thêm giấy tờ, chỉ đính tệp mới vào hồ sơ đang mở
+        # (flow._business_attach_more_on, extension khai supportsBusinessAttachMore).
+        "businessAttachMore": True,
         "hasAttachmentStep": True,
         "hideRepeatableHint": True,
         "requiredDocs": [

@@ -307,6 +307,40 @@
     return { ok: true, started: true, workflow, stage: detected.stage, pages: order.length };
   }
 
+  // Đính kèm bổ sung (thay đổi nội dung HKD, nút "Đính kèm bổ sung" sau khi xong): CHỈ chạy máy đính kèm trên hồ sơ đang
+  // mở với các tệp mới — không tra cứu lại, không điền lại khối nào. Trang tải tệp đã có dòng của lượt trước → máy đính kèm
+  // chạy chế độ supplement (tải tệp mới lên dù đã có dòng, chỉ gán loại cho các dòng mới).
+  async function startAttachOnly(msg) {
+    if (!isBusinessHost()) return { error: "Chưa ở Hệ thống Đăng ký Hộ kinh doanh." };
+    if (typeof H.startAttachAllBusiness !== "function" || typeof H.stepAttachAll !== "function") {
+      return { error: "Chưa nạp được lõi HkdOnline." };
+    }
+    const files = Array.isArray(msg?.files) ? msg.files : [];
+    const attachments = Array.isArray(msg?.attachments) ? msg.attachments : [];
+    if (!files.length || !attachments.length) return { error: "Không có tệp mới để đính kèm bổ sung." };
+    const detected = detectStageFor("change");
+    if (!["main", "main-root"].includes(detected.stage) && !document.getElementById("ctl00_C_FileUploadCtl")) {
+      return { error: "Trang hiện tại không phải hồ sơ đang kê khai. Công dân mở lại hồ sơ rồi bấm Đính kèm bổ sung ạ." };
+    }
+    await storageRemove(RESULT_KEY);
+    touchBusinessActivity();
+    businessRunCancelled = false;
+    businessRunFinalizing = false;
+    businessProgressPhaseHint = "attach";
+    await storageSet(RUN_KEY, {
+      mode: "attach",
+      totalPages: 0,
+      currentPage: 0,
+      attachmentsCount: attachments.length,
+      progressPhase: "attach",
+      attachmentStarted: true,
+      updatedAt: Date.now(),
+    });
+    await H.startAttachAllBusiness(files, attachments, { supplement: true });
+    setTimeout(() => { H.beginFillAllUI(); H.stepAttachAll(); }, 60);
+    return { ok: true, started: true, attachments: attachments.length };
+  }
+
   async function clearBusinessRun({ preserveResult = false } = {}) {
     // WebForms reload toàn trang sau mỗi nút Lưu. Nếu công dân kết thúc phiên giữa chừng,
     // phải xóa cả state lõi và state adapter; nếu không content script mới sẽ tự chạy tiếp.
@@ -710,6 +744,12 @@
       if (msg?.action === "startBusinessRegistration") {
         startFullRun(msg)
           .catch((e) => ({ error: `Lỗi khởi động HkdOnline: ${e?.message || e}` }))
+          .then(sendResponse);
+        return true;
+      }
+      if (msg?.action === "attachBusinessDocuments") {
+        startAttachOnly(msg)
+          .catch((e) => ({ error: `Lỗi khởi động đính kèm bổ sung: ${e?.message || e}` }))
           .then(sendResponse);
         return true;
       }

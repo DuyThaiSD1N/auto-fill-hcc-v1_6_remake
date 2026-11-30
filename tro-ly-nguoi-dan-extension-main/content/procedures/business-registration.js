@@ -2979,7 +2979,9 @@
   }
 
   // Khởi tạo phiên (gọi từ content handler). plan[i] khớp files[i] theo attachment.fileIndex.
-  async function startAttachAllBusiness(files, attachments) {
+  // opts.supplement (đính kèm bổ sung sau khi xong): hồ sơ đã có tệp của lượt trước → trang tải tệp đã có dòng; vẫn tải
+  // tệp mới lên và chỉ gán loại cho các dòng mới (giữ nguyên loại của tệp đã đính).
+  async function startAttachAllBusiness(files, attachments, opts) {
     const plan = files.map((f, i) => {
       const a = (attachments || []).find((x) => x && x.fileIndex === i) || {};
       const category = ATTACH_TYPE[a.category] ? a.category : "OTHERS"; // BUSREGFRM | CPID | OTHERS
@@ -2993,6 +2995,7 @@
       declareCounts[p.category] = (declareCounts[p.category] || 0) + 1;
     }
     const st = { files, plan, declareTypes, declareCounts, declared: [], phase: "declare", uploadTries: 0 };
+    if (opts && opts.supplement) st.supplement = true;
     await setAttachAllState(st);
     return { ok: true, started: true };
   }
@@ -3213,9 +3216,10 @@
 
   async function handleUploadPhase(st) {
     if (H.isBusinessRunCancelled?.()) return;
-    // Đã có dòng file (postback "Tải lên" xong) → chuyển sang gán loại.
+    // Đã có dòng file (postback "Tải lên" xong) → chuyển sang gán loại. Đính kèm bổ sung: dòng có sẵn là tệp của lượt
+    // trước → chỉ sang gán loại khi lượt này đã tải lên.
     const existing = uploadedRows();
-    if (existing.length) return void handleClassifyPhase(st, existing);
+    if (existing.length && (!st.supplement || st.uploaded)) return void handleClassifyPhase(st, existing);
 
     const input = document.getElementById("ctl00_C_FileUploadCtl");
     const btn = document.getElementById("ctl00_C_BtnSaveNoTyple");
@@ -3229,6 +3233,7 @@
       documentName: st.plan?.[i]?.documentName || "",
     })));
     (st.plan || []).forEach((p, i) => { if (files[i]) p.uploadName = files[i].name; });
+    if (st.supplement) st.baseRows = existing.length; // số dòng của lượt trước, nằm trên các dòng mới
     st.uploaded = true; // sau postback "Tải lên" → dòng file hiện ra → pha classify
     await setAttachAllState(st);
     H.setFilesOnInput(input, files, { allowMultiple: true, assumeConsumed: true });
@@ -3251,6 +3256,8 @@
     if (H.isBusinessRunCancelled?.()) return;
     if (st.phase !== "classify") { st.phase = "classify"; await setAttachAllState(st); H.setRunProgressText(attachProgressText(st)); }
     const plan = st.plan || [];
+    // Đính kèm bổ sung: chỉ các dòng mới (dưới các dòng của lượt trước) — không đụng loại của tệp đã đính.
+    if (st.supplement) rows = rows.slice(Math.min(rows.length, st.baseRows || 0));
     const sameCount = rows.length === plan.length; // dòng cùng thứ tự file đã tải
     rows.forEach((row, i) => {
       const sel = row.querySelector('select[id*="droptypleAttach"]');
@@ -3259,6 +3266,8 @@
       // dễ sai). Chỉ dùng tên làm fallback khi số dòng ≠ số file.
       const nameEl = row.querySelector('span[id*="Label22"]') || row.querySelector("td:nth-child(2)");
       const byName = categoryForFileName(st, foldName(nameEl?.textContent || ""));
+      // Lượt bổ sung lệch số dòng: dòng không khớp tên tệp nào của lượt này thì để nguyên (có thể là tệp cũ).
+      if (st.supplement && !sameCount && !byName) return;
       const category = sameCount ? (plan[i] && plan[i].category) || byName : byName;
       const t = ATTACH_TYPE[category] || ATTACH_TYPE.OTHERS;
       console.log("[Attach] classify row", i, nameEl?.textContent?.trim(), "→", t.droptyple);

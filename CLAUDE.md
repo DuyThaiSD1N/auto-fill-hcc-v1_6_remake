@@ -217,7 +217,8 @@ trợ lý): `23 failed, 6841 passed, 42 skipped, 13 errors`; cùng ngày thêm p
 13 errors`; cùng ngày sửa `remap_lam_dong.json` (Xã Lạc Dương mới không đổi sang Lang Biang): `23 failed, 6861 passed, 42
 skipped, 13 errors`; cùng ngày sửa đính kèm 1.013831 Quảng Trị (`dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri`:
 gộp mặt sau trắng, tờ khai thuế SDĐ, phiếu đo đạc): `23 failed, 6865 passed, 42 skipped, 13 errors`; cùng ngày sửa SĐT người nộp theo tờ khai của 1.116909 trợ cấp xã hội NĐ 335: `23 failed, 6867
-passed, 42 skipped, 13 errors`. Vẫn đúng 23 đỏ như dòng dưới.
+passed, 42 skipped, 13 errors`; cùng ngày thêm nút "Đính kèm bổ sung" trên trợ lý cho 2.000720 thay đổi nội dung HKD
+(`businessAttachMore`, cờ `supportsBusinessAttachMore`): `23 failed, 6873 passed, 42 skipped, 13 errors`. Vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
 (`dang_ky_thanh_lap_ho_kinh_doanh`, máy local, plugin win_socketpair, có PYTHONUTF8=1):

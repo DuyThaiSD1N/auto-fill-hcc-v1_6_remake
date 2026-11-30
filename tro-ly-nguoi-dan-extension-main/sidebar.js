@@ -351,6 +351,9 @@
     supportsHkdSubmit: true,
     // Nút "Tải tờ khai bản giấy (docx)": biết lệnh download_file + gửi nhân thân chủ hộ đọc lại sau khi sao chép.
     supportsHkdDeclarationDocx: true,
+    // Thay đổi nội dung hộ kinh doanh: nút "Đính kèm bổ sung" sau khi xong — lệnh attach_business_documents chỉ chạy máy
+    // đính kèm HkdOnline trên hồ sơ đang mở với các tệp mới (attachBusinessDocuments ở business-registration-adapter.js).
+    supportsBusinessAttachMore: true,
     // Hộ kinh doanh bản Cổng DVC quốc gia (trang nộp một trang SurveyJS): hkd_fill / hkd_focus điền và trỏ câu hỏi
     // SurveyJS (content/business-registration-adapter.js) → BE mở lối "không có tờ khai" cho thủ tục này.
     supportsHkdTroLyDvcqg: true,
@@ -619,7 +622,7 @@
     "pickProvinceRow", "bcaTthcSubmit", "bcaNthSubmit",
     "fieldReviewNext", "guidedClickNext", "guidedSubmit", "selectResultMethod", "attachAuthorizationFile",
     "attachFilesByPlan", "listWalletDocuments", "declarationPreview", "declarationConfirm", "navigate", "fillBcaAgency", "tickCommitBox", "bcaSubmit",
-    "prepareBusinessRegistration", "startBusinessRegistration", "bnShowTab", "bnAgency", "bnResult", "bnSubmit", "bnAccountSave",
+    "prepareBusinessRegistration", "startBusinessRegistration", "attachBusinessDocuments", "bnShowTab", "bnAgency", "bnResult", "bnSubmit", "bnAccountSave",
   ]);
   let pageWorkInFlight = 0;
   let pageWorkEndedAt = 0;
@@ -6410,6 +6413,32 @@
             errors: [viAttachError(e)],
           })}`, "system");
         }
+      } else if (a.type === "attach_business_documents") {
+        // Đính kèm bổ sung (thay đổi nội dung HKD): chỉ chạy máy đính kèm trên hồ sơ đang mở, không điền lại khối nào.
+        await hkdChain;
+        pipeDone();
+        setStatus("Đang chuẩn bị giấy tờ đính kèm bổ sung…");
+        const fail = (message) => ask(`__action:business_report:${JSON.stringify({
+          ok: false, filledPages: 0, attached: 0, phase: "attach", errors: [message],
+        })}`, "system");
+        try {
+          const rawFiles = await fetchSessionFilesAsPayload(a.session_id || uploadSid);
+          const prepared = Array.isArray(a.attachments) && a.attachments.length
+            ? await preparePdfPayload(rawFiles, a.attachments)
+            : { files: [], attachments: [] };
+          const res = await sendToContent({
+            action: "attachBusinessDocuments",
+            files: prepared.files,
+            attachments: prepared.attachments,
+          });
+          if (res?.error || !res?.ok) {
+            setStatus("");
+            fail(res?.error || "Trang HkdOnline chưa nhận lệnh đính kèm bổ sung.");
+          }
+        } catch (e) {
+          setStatus("");
+          fail(viAttachError(e));
+        }
       } else if (a.type === "guided_click_next") {
         // Hoãn khỏi lượt hiện tại: runActions chạy BÊN TRONG ask() lúc cờ busy còn bật, nên
         // ask() lồng bên trong chỉ nằm lại pendingQueue và chờ ask() ngoài xong — mà ask()
@@ -7474,6 +7503,7 @@
     const types = (d.actions || []).map((a) => a.type);
     let busy = null;
     if (types.includes("hkd_open_block") || types.includes("start_business_registration")) busy = true;
+    if (types.includes("attach_business_documents")) busy = true;  // đính kèm bổ sung hồ sơ thay đổi nội dung
     if (types.includes("hkd_focus") || (d.chips || []).length || d.state === "done") busy = false;
     if (busy === null) return;
     try {

@@ -593,6 +593,9 @@ CHIP_HMONG = {
     "✅ Hoàn tất điều chỉnh, điền lại thông tin chủ hồ sơ": "Kho tiav lawm, sau dua tus tswv",
     # Ghép "Kho tiav lawm," + "Sau dua" (Điền lại) + "muab tso dua" (Đính kèm lại) — cần người dịch soát.
     "✅ Hoàn tất điều chỉnh, điền và đính kèm lại": "Kho tiav lawm, sau dua, muab tso dua",
+    # Đính kèm bổ sung hộ kinh doanh (30/11/2026) — BẢN NHÁP chờ anh Dư soát: "muab tso" (đính kèm) + "ntxiv" (thêm).
+    "📎 Đính kèm bổ sung": "Muab tso ntxiv",
+    "✅ Hoàn tất, đính kèm bổ sung": "Tiav lawm, muab tso ntxiv",
 }
 
 # ── Card CONSENT (xin phép xử lý dữ liệu) — bản Mông chỉ HỖ TRỢ HIỂU, bản tiếng Việt
@@ -1246,6 +1249,27 @@ BUSINESS_READY = {
 BUSINESS_DONE = {
     "md": "Kuv sau tiav {filled_pages}/{total_pages} pawg thiab tso {attached} daim lawm. Pej xeem xyuas ces nias Nộp hồ sơ ntawm nplooj ntawv.",
     "tts": "Kuv sau tiav thiab tso ntaub ntawv lawm. Pej xeem xyuas ces nias xa ntaub ntawv.",
+}
+
+# Đính kèm bổ sung hộ kinh doanh (30/11/2026) — BẢN NHÁP chờ anh Dư soát, ghép từ BUSINESS_DONE / BUSINESS_READY.
+BUSINESS_ATTACH_MORE_DOCS_COMPLETE = {
+    "md": "Kuv tau txais {files_count} daim lawm. Kuv tab tom cais ntaub ntawv kom muab tso ntxiv, pej xeem tos me ntsis.",
+    "tts": "Kuv tau txais ntaub ntawv lawm. Pej xeem tos me ntsis.",
+}
+
+BUSINESS_ATTACH_MORE_READY = {
+    "md": "Kuv tab tom muab {count} daim tshiab tso ntxiv. Thaum ua, pej xeem tsis txhob kov nplooj ntawv.",
+    "tts": "Kuv tab tom muab tso ntxiv. Pej xeem tsis txhob kov nplooj ntawv.",
+}
+
+BUSINESS_ATTACH_MORE_NOTHING = {
+    "md": "Tsis muaj daim tshiab twg yuav muab tso, cov twb tso lawm tseem nyob.",
+    "tts": "Tsis muaj daim tshiab twg yuav muab tso.",
+}
+
+BUSINESS_ATTACH_MORE_DONE = {
+    "md": "Kuv muab tso ntxiv {added} daim lawm, tag nrho muaj {attached} daim. Pej xeem xyuas ces nias Nộp hồ sơ ntawm nplooj ntawv.",
+    "tts": "Kuv muab tso ntxiv tiav lawm. Pej xeem xyuas ces nias xa ntaub ntawv.",
 }
 
 BUSINESS_STOPPED = {

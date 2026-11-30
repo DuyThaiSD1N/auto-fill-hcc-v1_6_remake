@@ -1364,6 +1364,33 @@ BUSINESS_DONE = {
     "tts": "Dạ, tôi đã điền và đính kèm xong. Công dân xem lại, rồi tự bấm Nộp hồ sơ ạ.",
 }
 
+# Đính kèm bổ sung (luồng thay đổi nội dung hộ kinh doanh): chỉ đính tệp mới vào hồ sơ đang mở, không điền lại.
+BUSINESS_ATTACH_MORE_DOCS_COMPLETE = {
+    "md": "✓ Đã nhận **{files_count} tệp**.\n\nTôi đang phân loại giấy tờ để đính kèm bổ sung, công dân chờ chút ạ…",
+    "tts": "Dạ, tôi đã nhận giấy tờ. Công dân chờ tôi chút ạ.",
+}
+
+BUSINESS_ATTACH_MORE_READY = {
+    "md": (
+        "✓ Tôi đang đính kèm bổ sung **{count} tệp mới** vào hồ sơ.\n\n"
+        "Công dân **chưa bấm gì** trên trang giúp tôi ạ."
+    ),
+    "tts": "Dạ, tôi đang đính kèm bổ sung. Công dân chờ, chưa bấm gì trên trang ạ.",
+}
+
+BUSINESS_ATTACH_MORE_NOTHING = {
+    "md": "Không có tệp mới nào cần đính kèm, hồ sơ giữ nguyên các tệp đã đính ạ.",
+    "tts": "Dạ, không có tệp mới nào cần đính kèm ạ.",
+}
+
+BUSINESS_ATTACH_MORE_DONE = {
+    "md": (
+        "✓ Đã đính kèm bổ sung **{added} tệp** · hồ sơ có **{attached} tệp** đính kèm.\n\n"
+        "Công dân rà lại → tự bấm **Nộp hồ sơ** ạ."
+    ),
+    "tts": "Dạ, tôi đã đính kèm bổ sung xong. Công dân xem lại, rồi tự bấm Nộp hồ sơ ạ.",
+}
+
 BUSINESS_STOPPED = {
     "md": (
         "⏹️ Đã dừng theo yêu cầu.\n\n"

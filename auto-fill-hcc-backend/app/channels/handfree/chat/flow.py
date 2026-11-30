@@ -166,12 +166,52 @@ def _business_redo_ok(proc: dict | None) -> bool:
     return str((proc or {}).get("businessWorkflow") or "") == "create"
 
 
-def _business_done_chips(proc: dict | None) -> list:
+def _business_done_chips(proc: dict | None, conv: dict | None = None) -> list:
     """Điền + đính xong (luồng tờ khai): như thủ tục khác — điều chỉnh giấy tờ (đọc lại, điền lại, đính tệp mới) hoặc
-    điền lại các khối từ dữ liệu đã có."""
+    điền lại các khối từ dữ liệu đã có. Luồng thay đổi nội dung không điền lại được, chỉ có nút đính kèm bổ sung."""
     if not _business_redo_ok(proc):
-        return []
+        return [_business_attach_more_chip()] if conv is not None and _business_attach_more_on(conv, proc) else []
     return [_supplement_documents_chip(), {"label": "🔁 Điền lại", "send": "__action:business_refill"}]
+
+
+# Đính kèm bổ sung (người dùng yêu cầu 30/11/2026, thay đổi nội dung HKD 2.000720): điền + đính xong, công dân gửi thêm
+# giấy tờ → chỉ lập kế hoạch đính kèm (không đọc giấy để điền), extension chỉ chạy máy đính kèm trên hồ sơ đang mở với
+# các tệp CHƯA đính (_business_attachments). Không tra cứu lại hộ kinh doanh, không điền lại khối nào.
+BUSINESS_ATTACH_MORE_CAPABILITY = "supportsBusinessAttachMore"
+
+
+def _business_attach_more_on(conv: dict, proc: dict | None) -> bool:
+    return bool((proc or {}).get("businessAttachMore")
+                and (conv.get("client_capabilities") or {}).get(BUSINESS_ATTACH_MORE_CAPABILITY)
+                and not conv.get("submitted_completed"))
+
+
+def _business_attach_more_chip() -> dict:
+    return {"label": "📎 Đính kèm bổ sung", "send": "__action:business_attach_more"}
+
+
+def _business_attach_more_reply(conv: dict) -> "Reply":
+    """Kế hoạch đính kèm của lượt bổ sung đã sẵn sàng → phát lệnh chỉ đính các tệp mới."""
+    if conv.get("pipeline_status") not in {"hkd_attach_ready", "business_ready"} or conv.get("business_action_started"):
+        return Reply()
+    items = _business_attachments(conv)
+    if not items:
+        # Phiên không có tệp mới (công dân chỉ xem / xoá) → về lại bước xong, không chạy máy đính kèm.
+        conv.pop("business_sent_fids", None)
+        conv.pop("business_attach_only", None)
+        _clear_documents_adjustment(conv)
+        conv.update(state="done", pipeline_status="", attach_done=True)
+        r = Reply(*_fmt(vi.BUSINESS_ATTACH_MORE_NOTHING))
+        r.chips = _business_done_chips(get_procedure(conv.get("procedure_key") or ""), conv)
+        return r
+    conv["business_action_started"] = True
+    r = Reply(*_fmt(vi.BUSINESS_ATTACH_MORE_READY, count=len(items)))
+    r.actions = [{
+        "type": "attach_business_documents",
+        "attachments": items,
+        "session_id": conv.get("upload_session_id") or "",
+    }]
+    return r
 
 
 def _is_signature_identity_plan_item(item: dict) -> bool:
@@ -541,6 +581,7 @@ _DOCUMENT_ADJUSTMENT_LABELS = {
     "attachment": "✅ Hoàn tất điều chỉnh, đính kèm lại",
     "owner": "✅ Hoàn tất điều chỉnh, điền lại thông tin chủ hồ sơ",
     "business": "✅ Hoàn tất điều chỉnh, điền và đính kèm lại",
+    "business_attach": "✅ Hoàn tất, đính kèm bổ sung",
 }
 
 
@@ -778,7 +819,8 @@ _ADJUSTMENT_KEYS = ("state", "doc_method", "docs_target", "documents_adjustment_
                     "attach_errors", "attach_fail_streak", "attach_trace_request_id", "attach_done", "pipeline_status",
                     "pipeline_error", "awaiting_events", "supplementing_documents", "supplement_reuse_session",
                     "owner_info_done", "owner_fields", "owner_review", "hkd", "hkd_checked", "business_action_started",
-                    "business_result", "business_refill_only", "fields", "fill_report", "trace_request_id",
+                    "business_result", "business_refill_only", "business_attach_only", "fields", "fill_report",
+                    "trace_request_id",
                     "second_pass", "refill_keeps_attach",
                     "attach_action_in_progress", "attach_action_dispatch_id", "attach_action_lease_until")
 
@@ -4049,7 +4091,9 @@ async def _docs_complete(conv: dict, page_context: dict | None = None) -> Reply:
         # chỉ dùng để chặn thao tác nhầm trang, không được đổi declaration thành attachment
         # (hoặc ngược lại) vì SPA còn giữ DOM của bước trước. Cổng 2-tab cùng trang
         # (samePageAttach) thì trang LUÔN đúng cho cả hai bước — bỏ chốt chặn nhầm trang.
+        # Đính kèm bổ sung HkdOnline: máy đính kèm tự mở trang tải tệp từ bất kỳ trang nào của hồ sơ → không chặn.
         if (captured_now and page_bound and target != adjustment_target
+                and adjustment_target != "business_attach"
                 and not proc.get("samePageAttach") and not tpm.is_active(proc, conv)):
             conv["docs_target"] = adjustment_target
             conv["owner_phase"] = False
@@ -4110,6 +4154,18 @@ async def _docs_complete(conv: dict, page_context: dict | None = None) -> Reply:
     if conv.get("pipeline_status") == "running" and conv.get("docs_dispatch_key") == dispatch_key:
         return Reply()  # WebSocket complete và nút bấm có thể tới sát nhau.
     conv["docs_dispatch_key"] = dispatch_key
+
+    if target == "business_attach":
+        # Chỉ lập kế hoạch đính kèm cho cả phiên; _business_attach_more_reply lọc còn tệp chưa đính.
+        conv["state"] = "filling"
+        conv["pipeline_status"] = "running"
+        conv["business_action_started"] = False
+        conv["business_result"] = None
+        pipeline_runner.spawn(pipeline_runner.run_hkd_attach(
+            conv["_id"], conv.get("upload_session_id") or "", conv.get("procedure_key") or "",
+            _attachment_options(conv),
+        ))
+        return Reply(*_fmt(vi.BUSINESS_ATTACH_MORE_DOCS_COMPLETE, files_count=files_count))
 
     if target == "business":
         conv["state"] = "filling"
@@ -4357,6 +4413,10 @@ async def _start_documents_adjustment(conv: dict, target: str, *, finish_action:
         conv["business_action_started"] = False
         conv["business_result"] = None
         conv.pop("business_refill_only", None)
+    if target == "business_attach":
+        conv["business_action_started"] = False
+        conv["business_result"] = None
+        conv["business_attach_only"] = True
     if target == "declaration":
         # Kết quả cũ chỉ dùng để hiển thị form hiện tại. Lượt chốt sau phải tạo trace mới
         # và nhận fields mới từ OCR/LLM, không được phát lại cache cũ.
@@ -4375,6 +4435,8 @@ async def _start_documents_adjustment(conv: dict, target: str, *, finish_action:
         if target == "owner"
         else "tôi sẽ đọc lại giấy tờ, điền lại các khối dữ liệu và chỉ đính thêm tệp mới"
         if target == "business"
+        else "tôi chỉ đính thêm các tệp mới vào hồ sơ đang mở, không điền lại thông tin"
+        if target == "business_attach"
         else "tôi sẽ kiểm tra toàn bộ danh sách còn lại và tự bỏ qua những tệp đã có trên hồ sơ"
     )
     r = Reply(*_fmt(
@@ -5260,6 +5322,8 @@ async def _handle_owner_waiting_next(conv: dict, intent: Intent) -> Reply:
 
 def _business_ready_reply(conv: dict) -> Reply:
     """Phát đúng một action khởi động state machine HkdOnline cho mỗi lượt."""
+    if conv.get("business_attach_only"):
+        return _business_attach_more_reply(conv)
     if conv.get("pipeline_status") != "business_ready":
         return Reply()
     if conv.get("business_action_started"):
@@ -5364,16 +5428,21 @@ async def _handle_business_report(conv: dict, payload: dict) -> Reply:
         conv["state"] = "done"
         _business_attach_commit(conv)
         conv.pop("business_refill_only", None)
+        attach_only = bool(conv.pop("business_attach_only", None))
         _clear_documents_adjustment(conv)
         # Lượt điền lại / điều chỉnh chỉ đính tệp mới → số tệp trên hồ sơ cộng dồn các lượt.
         conv["business_attached_count"] = int(conv.get("business_attached_count") or 0) + report["attached"]
-        r = Reply(*_fmt(
-            vi.BUSINESS_DONE,
-            filled_pages=report["filledPages"] or len(conv.get("business_pages") or {}),
-            total_pages=report["totalPages"],
-            attached=conv["business_attached_count"],
-        ))
-        r.chips = _business_done_chips(get_procedure(conv.get("procedure_key") or ""))
+        if attach_only:
+            r = Reply(*_fmt(vi.BUSINESS_ATTACH_MORE_DONE, added=report["attached"],
+                            attached=conv["business_attached_count"]))
+        else:
+            r = Reply(*_fmt(
+                vi.BUSINESS_DONE,
+                filled_pages=report["filledPages"] or len(conv.get("business_pages") or {}),
+                total_pages=report["totalPages"],
+                attached=conv["business_attached_count"],
+            ))
+        r.chips = _business_done_chips(get_procedure(conv.get("procedure_key") or ""), conv)
         return r
 
     conv["business_action_started"] = False
@@ -5417,7 +5486,8 @@ async def _handle_filling(conv: dict, intent: Intent) -> Reply:
             result = intent.payload.get("businessResult")
             if isinstance(result, dict) and result:
                 return await _handle_business_report(conv, result)
-            if (conv.get("pipeline_status") == "business_ready"
+            ready = {"business_ready", "hkd_attach_ready"} if conv.get("business_attach_only") else {"business_ready"}
+            if (conv.get("pipeline_status") in ready
                     and not conv.get("business_action_started")):
                 return _business_ready_reply(conv)
             return Reply()
@@ -6307,6 +6377,13 @@ async def _handle_done(conv: dict, intent: Intent) -> Reply:
 
     if intent.kind == "action" and intent.value == "business_refill":
         return _business_refill(conv)
+
+    if intent.kind == "action" and intent.value == "business_attach_more":
+        if conv.get("submitted_completed"):
+            return Reply(*_fmt(vi.ATTACH_SUPPLEMENT_AFTER_SUBMIT))
+        if not _business_attach_more_on(conv, get_procedure(conv.get("procedure_key") or "")):
+            return Reply()
+        return await _start_documents_adjustment(conv, "business_attach")
 
     if intent.kind == "action" and intent.value == "reattach":
         if conv.get("submitted_completed"):

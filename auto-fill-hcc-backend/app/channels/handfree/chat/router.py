@@ -348,6 +348,9 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         "supportsHkdPrepare": raw.get("supportsHkdPrepare") is True,
         "supportsHkdSubmit": raw.get("supportsHkdSubmit") is True,
         "supportsHkdDeclarationDocx": raw.get("supportsHkdDeclarationDocx") is True,
+        # Luồng thay đổi nội dung hộ kinh doanh: lệnh attach_business_documents chỉ chạy máy đính kèm HkdOnline trên hồ sơ
+        # đang mở (nút "Đính kèm bổ sung" sau khi xong).
+        "supportsBusinessAttachMore": raw.get("supportsBusinessAttachMore") is True,
         # Bản Cổng DVC quốc gia (dang-ky-thanh-lap-ho-kinh-doanh, trang SurveyJS): extension điền / trỏ ô SurveyJS theo
         # hkd_fill / hkd_focus → bật lối "không có tờ khai" cho thủ tục này.
         "supportsHkdTroLyDvcqg": raw.get("supportsHkdTroLyDvcqg") is True,
