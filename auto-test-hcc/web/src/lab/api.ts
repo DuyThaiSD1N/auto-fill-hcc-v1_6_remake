@@ -108,6 +108,20 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
   return response.json() as Promise<T>;
 }
 
+/** Tải tệp (PDF / ảnh) bằng phiên đăng nhập: cần Bearer token nên không gắn thẳng vào <iframe src> / <img src>. */
+export async function requestBlob(path: string, retry = true): Promise<Blob> {
+  const headers = new Headers();
+  if (labSession.access) headers.set("Authorization", `Bearer ${labSession.access}`);
+  const response = await fetch(`${BASE}${path}`, { headers });
+  if (response.status === 401) {
+    if (retry && (await refreshTokens())) return requestBlob(path, false);
+    labSession.clear();
+    window.dispatchEvent(new Event(LAB_AUTH_EXPIRED_EVENT));
+  }
+  if (!response.ok) throw await parseError(response);
+  return response.blob();
+}
+
 export async function loginLab(username: string, password: string): Promise<LabUser> {
   const response = await fetch(`${BASE}/auth/login`, {
     method: "POST",

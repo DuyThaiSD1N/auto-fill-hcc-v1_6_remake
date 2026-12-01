@@ -65,6 +65,39 @@ _QT_BXD_FLOW = {
     "capability": "supportsBxdFlowQuangTri",
 }
 
+# 1.013949 Quảng Trị: ô "Trường hợp giải quyết" có ~44 nhãn dài "2043/QĐ-UBND ngày 15/10/2025 -[05-ĐĐ-CX]-Trường hợp <loại hồ
+# sơ> - Trường hợp người sử dụng đất <cách nộp tiền>[(Miền núi)][-SNNMT2043(Nui).05-ĐĐ-CX.1x]" (đọc từ cổng 01/12/2026). Trợ lý
+# hỏi ba ý ngắn rồi ghép lại đúng nhãn cổng (flow._mae_process_facets). Mã "SNNMT2043Nui" cũng là miền núi dù nhãn thiếu
+# "(Miền núi)".
+_QT_GIAO_THUE_CMD_FACETS = [
+    {"key": "loaiHoSo", "label": "Loại hồ sơ", "options": [
+        {"label": "Giao, cho thuê đất không đấu giá, không đấu thầu – diện chấp thuận chủ trương đầu tư, nhà đầu tư",
+         "all": ["khong thong qua hinh thuc dau gia"], "none": ["khong chap thuan"]},
+        {"label": "Giao, cho thuê đất không đấu giá, không đấu thầu – diện không chấp thuận chủ trương đầu tư, nhà đầu tư",
+         "all": ["khong thong qua hinh thuc dau gia", "khong chap thuan"]},
+        {"label": "Giao, cho thuê đất qua đấu thầu chọn nhà đầu tư thực hiện dự án",
+         "all": ["thong qua dau thau lua chon"], "none": ["khong thong qua"]},
+        {"label": "Giao, cho thuê đất nông nghiệp do tổ chức, tổ chức kinh tế có vốn đầu tư nước ngoài sử dụng",
+         "all": ["dat nong nghiep do to chuc"]},
+        {"label": "Giao, cho thuê đất do công ty nông, lâm nghiệp quản lý, sử dụng",
+         "all": ["cong ty nong, lam nghiep"]},
+        {"label": "Chuyển mục đích sử dụng đất – diện chấp thuận chủ trương đầu tư, nhà đầu tư",
+         "all": ["chuyen muc dich"], "none": ["khong chap thuan"]},
+        {"label": "Chuyển mục đích sử dụng đất – diện không chấp thuận chủ trương đầu tư, nhà đầu tư",
+         "all": ["chuyen muc dich", "khong chap thuan"]},
+        {"label": "Gia hạn sử dụng đất", "all": ["gia han su dung dat"]},
+    ]},
+    {"key": "tienDat", "label": "Tiền sử dụng đất, tiền thuê đất", "options": [
+        {"label": "Không phải nộp", "all": ["khong phai nop"]},
+        {"label": "Nộp theo bảng giá đất", "all": ["bang gia dat"], "none": ["khong phai nop"]},
+        {"label": "Nộp theo giá đất cụ thể", "all": ["gia dat cu the"], "none": ["khong phai nop"]},
+    ]},
+    {"key": "khuVuc", "label": "Khu vực", "options": [
+        {"label": "Không thuộc miền núi", "none": ["mien nui", "2043nui"]},
+        {"label": "Miền núi", "any": ["mien nui", "2043nui"]},
+    ]},
+]
+
 # Cổng Lai Châu (dichvucong.laichau.gov.vn, eForm Nth, mỗi bước một trang "Bước N - …"; chat/lai_chau.py, extension
 # content/laichau/portal.js, cờ supportsLaiChauFeeStep): trang "Trường hợp nộp hồ sơ" đọc / chọn caseGroups, nút cam
 # "Đồng ý và tiếp tục" ở mọi bước, bước 4 "Lệ phí hồ sơ" đọc / chọn groups. name = name ô trên cổng (crawl 09/11/2026);
@@ -1643,6 +1676,48 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich",
+        # Cổng React mới (Bộ Tư pháp), cùng khung attach-only với chứng thực chữ ký: không consent.
+        "detect": {
+            "urlIncludes": [
+                "019d2bfd-95d6-778f-889b-e3045003fa5e",
+                "maThuTuc=2.000942",
+            ],
+        },
+        "label": "Cấp bản sao có chứng thực từ bản chính hợp đồng, giao dịch đã được chứng thực",
+        "shortLabel": "Cấp bản sao hợp đồng đã chứng thực",
+        "subtitle": "Xin bản sao có chứng thực của hợp đồng, giao dịch đã chứng thực trước đây",
+        "icon": "📑",
+        "flowProfile": "tu-phap",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-95d6-778f-889b-e3045003fa5e",
+        # Attach-only tại quầy: đi thẳng Thành phần hồ sơ → nhận tệp, KHÔNG card consent/consent_logs.
+        "requiresConsent": False,
+        "ownerInfo": {"enabled": False},
+        # Toàn trình như chứng thực chữ ký (xem _TU_PHAP_ATTACH_GUIDED_STEPS).
+        "guidedSteps": deepcopy(_TU_PHAP_ATTACH_GUIDED_STEPS),
+        # Cổng có 1 dòng cố định: giấy tùy thân của người yêu cầu (CCCD/thẻ căn cước/hộ chiếu…) → STT1. Bản chụp hợp
+        # đồng/giao dịch và giấy khác thêm thành phần hồ sơ mới. Planner attach (dùng lại planner chứng thực bản sao)
+        # tự xếp lại theo nội dung, không phụ thuộc ô công dân chọn.
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "cccd", "name": "Căn cước công dân/hộ chiếu của người yêu cầu", "icon": "🪪",
+             "sides": 1, "repeatable": True},
+            {"key": "khac", "name": "Bản chụp hợp đồng, giao dịch đã chứng thực hoặc giấy tờ khác (nếu có)",
+             "icon": "📄", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "mode": "attach",
+        "roles": [],
+        "useDangKyBy": False,
+        # Planner tách theo trang khi máy quầy bật "tách giấy tờ" (flow chỉ gửi khi engine cắt được trang).
+        "supportsSplitDocuments": True,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Căn cước công dân/thẻ căn cước/hộ chiếu của người yêu cầu chứng thực.\n"
+            "2. Nếu có: bản chụp hợp đồng, giao dịch đã được chứng thực hoặc giấy tờ khác.\n"
+            "Bước Thành phần hồ sơ: giấy tùy thân vào dòng 1; giấy khác thêm thành phần hồ sơ mới."
+        ),
+    },
+    {
         "key": "chung-thuc-chu-ky-nguoi-dich-ctv",
         "detect": {
             "urlIncludes": [
@@ -2795,6 +2870,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Cả Sở Y tế lẫn UBND xã cùng tiếp nhận: kết quả DVCQG ra nhiều thẻ, thẻ đầu là cấp Sở → chốt thẻ theo chữ.
         # Cấp nộp theo tài khoản (app/procedures/agency_level.py): HCC tỉnh → Sở (chỉ chọn Tỉnh, gạt Phường/Xã sang
         # Sở); tài khoản khác có xã → UBND xã đó (chọn Tỉnh + Xã); chưa có xã → Sở.
@@ -2871,6 +2948,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-attp-nong-lam-thuy-san",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.001827, cổng Bộ NN&MT dichvucongnnmt.mae.gov.vn — KHÁC thủ tục ATTP Bộ Y tế ngay
         # trên (quán ăn, bếp ăn): đây là cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản.
         # Key TRÙNG lõi → pipeline process/attach tự nối. Thủ tục cấp huyện cũ, nay giải quyết ở CẤP
@@ -3085,6 +3164,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-hanh-nghe",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012275 (khám bệnh, chữa bệnh — NĐ 96/2023), CÙNG khung entry dược ngay trên: cổng
         # Bộ Y tế, nộp tại SỞ Y tế (ke_khai_links đặt selectSo) → agencyProvinceOnly + agencySoFirst,
         # rồi trang nps/apply "Chọn trường hợp giải quyết" nếu cổng mở → luồng chung "xay-dung".
@@ -3293,6 +3374,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012278, CÙNG khung Form.io với 2 entry giấy phép hành nghề chuyển tiếp ngay trên: cổng
         # Bộ Y tế, nộp tại SỞ Y tế (ke_khai_links đặt selectSo) → agencyProvinceOnly + agencySoFirst, luồng
         # chung "xay-dung". Key TRÙNG lõi → pipeline process/attach tự nối. KHÁC ở chỗ chủ hồ sơ là CƠ SỞ
@@ -3368,6 +3451,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-giay-phep-hanh-nghe-truoc-2024",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012290, CÙNG cổng + CÙNG form (field-key trùng khít) với "cap-moi-giay-phep-hanh-nghe-chuyen-tiep":
         # nộp tại SỞ Y tế → agencyProvinceOnly + agencySoFirst, luồng chung "xay-dung" (ke_khai_links chưa có
         # selectSo, như bản cấp mới). Key TRÙNG lõi → process/attach tự nối. ke_khai_links ghi key khác
@@ -3436,6 +3521,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dieu-chinh-giay-phep-hoat-dong-kcb",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012280, CÙNG cổng + khung Form.io với "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh" ngay
         # trên: nộp tại SỞ Y tế → agencyProvinceOnly + agencySoFirst, luồng chung "xay-dung". Key TRÙNG lõi →
         # process/attach tự nối. ke_khai_links ghi key khác ("dieu-chinh-giay-phep-hoat-dong-kham-benh-chua-benh")
@@ -3497,6 +3584,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-chung-chi-hanh-nghe-duoc",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.014092, cổng Bộ Y tế (Form.io, field-key trùng khít các thủ tục BYT): nộp tại SỞ Y tế
         # (ke_khai_links đặt selectSo) → agencyProvinceOnly + agencySoFirst, luồng chung "xay-dung". Key TRÙNG lõi
         # và ke_khai_links → process/attach + URL tự nối.
@@ -4531,6 +4620,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xac-dinh-muc-do-khuyet-tat",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng ô (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Cổng Bộ Y tế, cùng cách chọn cơ quan + wizard với ba thủ tục trợ cấp/mai táng ở trên.
         # KHÁC HẲN ở bước đính kèm: KHÔNG phải một dòng gộp, mà là các Ô UPLOAD CỐ ĐỊNH — planner
         # core (pipelines/khuyet_tat) trả target="fixed-slot" cho từng ô. Vì vậy TUYỆT ĐỐI không
@@ -10201,6 +10292,8 @@ PROCEDURES: list[dict] = [
         "flowProfile": "xay-dung",
         "agencyProvince": "Quảng Trị",
         "bxdFlow": _QT_BXD_FLOW,
+        # ~44 trường hợp giải quyết dài → thẻ hỏi 3 ý ngắn (loại hồ sơ / tiền đất / khu vực), BE ghép lại nhãn cổng.
+        "maeDialogChoice": {"facets": _QT_GIAO_THUE_CMD_FACETS},
         "supportsSplitDocuments": True,
         "requiredDocs": [
             {"key": "don", "name": "Đơn đề nghị chuyển mục đích, giao đất, cho thuê đất (Mẫu số 01, 02) và Đơn đăng ký "
@@ -10588,6 +10681,91 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
             "Bước đính kèm: Đơn Mẫu 21 → dòng 1, Giấy chứng nhận → dòng 2, Bản vẽ → dòng 4; dòng 3 chỉ khi có văn bản của "
             "cơ quan có thẩm quyền; căn cước, Đơn cam kết, ủy quyền để riêng → nút '+ Thêm giấy tờ'."
+        ),
+    },
+    {
+        "key": "cap-doi-gcn-quyen-su-dung-dat-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.012783 (01/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly). Cùng
+        # template Form.io với các thủ tục đất đai Quảng Trị; bảng đính kèm 3 dòng (Giấy chứng nhận, Đơn Mẫu 18, mảnh trích
+        # đo) + "Thêm giấy tờ" cho bản phô tô căn cước.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất",
+        "shortLabel": "Cấp đổi sổ đỏ (đổi sổ cũ, sổ ghi CMND cũ sang căn cước)",
+        "subtitle": "Mã 1.012783 · Đổi Giấy chứng nhận quyền sử dụng đất đã cấp sang sổ mới tại Quảng Trị",
+        "icon": "🔄",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f3b-7238-9e41-307101b01795",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận quyền sử dụng đất đã cấp", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "cccd", "name": "Bản phô tô căn cước công dân (2 mặt)", "icon": "🪪", "sides": 1, "repeatable": True},
+            {"key": "khac", "name": "Mảnh trích đo (nếu đo đạc lại), giấy ủy quyền (nếu nộp thay)", "icon": "📎",
+             "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký — nguồn chính điền người sử dụng đất, nội dung cấp đổi, "
+            "số điện thoại.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (để điền số tờ, số thửa, địa chỉ thửa đất).\n"
+            "3. Bản phô tô căn cước 2 mặt; mảnh trích đo nếu đo đạc lại; giấy ủy quyền khi nộp thay.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Giấy chứng nhận → dòng 1, Đơn Mẫu 18 → dòng 2, mảnh trích đo → dòng 3 (không có thì bỏ tích); "
+            "căn cước, ủy quyền để riêng → nút '+ Thêm giấy tờ'."
+        ),
+    },
+    {
+        "key": "dinh-chinh-gcn-da-cap-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.012790 (01/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly). Cùng
+        # template Form.io với các thủ tục đất đai Quảng Trị; bảng đính kèm 4 dòng (Đơn Mẫu 18, bản gốc Giấy chứng nhận,
+        # giấy tờ chứng minh sai sót, ủy quyền) + "Thêm giấy tờ" cho căn cước. Tên là chuỗi con của bản 1.012796 cùng cổng:
+        # trên trang 1.012796 entry đó khớp cụm dài hơn nên thắng.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Đính chính Giấy chứng nhận đã cấp"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Đính chính Giấy chứng nhận đã cấp",
+        "shortLabel": "Đính chính sổ đỏ đã cấp (thông tin thay đổi, sai nguồn gốc)",
+        "subtitle": "Mã 1.012790 · Sửa thông tin trên Giấy chứng nhận đã cấp tại Quảng Trị (giữ sổ cũ)",
+        "icon": "✏️",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-76cb-741b-996e-2fec707cd623",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận quyền sử dụng đất đã cấp", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân (2 mặt)", "icon": "🪪", "sides": 1, "repeatable": True},
+            {"key": "khac", "name": "Giấy tờ chứng minh sai sót (nếu có), giấy ủy quyền (nếu nộp thay)", "icon": "📎",
+             "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký — nguồn chính điền người sử dụng đất, nội dung đính chính, "
+            "số điện thoại.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (để điền số tờ, số thửa, địa chỉ thửa đất).\n"
+            "3. Căn cước 2 mặt; giấy tờ chứng minh sai sót nếu có; giấy ủy quyền khi nộp thay.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Đơn Mẫu 18 → dòng 1, Giấy chứng nhận → dòng 2, giấy tờ chứng minh sai sót → dòng 3, ủy quyền → "
+            "dòng 4 (không có thì bỏ tích); căn cước để riêng → nút '+ Thêm giấy tờ'."
         ),
     },
     {
@@ -11730,6 +11908,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-giay-chung-nhan-du-dieu-kien-an-toan-thuc-pham",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.000535, cổng Bộ Công Thương (bảng attp-row). Key TRÙNG lõi và ke_khai_links; uuid + mã
         # vẫn khai tay ở đây; ke_khai khai selectSo → Sở Công Thương.
         "detect": {
@@ -11777,6 +11957,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-attp-cong-thuong",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.000591, bản CẤP LẦN ĐẦU của thủ tục cấp lại ngay trên — cùng cổng Bộ Công Thương, cùng cách chọn
         # cơ quan (ke_khai selectSo → Sở Công Thương). Key TRÙNG lõi và ke_khai_links → process/attach tự nối. Tiêu đề
         # chỉ khác bản cấp lại chữ "lại" → khai uuid + textPriority. maePortal chỉ chạy khi extension báo trang "Cơ
@@ -13544,6 +13726,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "chung-thuc-tu-choi-nhan-di-san": _TAT_CA,
     "chung-thuc-di-chuc": _TAT_CA,
     "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich": _TAT_CA,
+    "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich": _TAT_CA,  # 01/12/2026: 2.000942, toàn quốc
     # STT 155 ghi mã 2.000992 nhưng tên là bản "không phải CTV" → giữ cả hai bản
     "chung-thuc-chu-ky-nguoi-dich-ctv": _TAT_CA,
     "chung-thuc-chu-ky-nguoi-dich-khong-ctv": _TAT_CA,  # STT 155 (xem dòng trên)
@@ -13731,6 +13914,8 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri": frozenset({"quangtri"}),  # 1.013947 (30/11/2026)
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri": frozenset({"quangtri"}),  # 1.013833 (30/11/2026)
     "tach-thua-hop-thua-dat-quang-tri": frozenset({"quangtri"}),  # 1.012784 (30/11/2026)
+    "cap-doi-gcn-quyen-su-dung-dat-quang-tri": frozenset({"quangtri"}),  # 1.012783 (01/12/2026)
+    "dinh-chinh-gcn-da-cap-quang-tri": frozenset({"quangtri"}),  # 1.012790 (01/12/2026)
     "tinh-tien-su-dung-dat-nd-50-2026-quang-tri": frozenset({"quangtri"}),
     "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri": frozenset({"quangtri"}),
     "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri": frozenset({"quangtri"}),
@@ -13788,6 +13973,38 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "xoa-dang-ky-bien-phap-bao-dam-quang-ninh": _TAT_CA,
     "dang-ky-bien-phap-bao-dam-quang-ninh": frozenset(),  # STT 113: Quảng Ninh Chưa cập nhật
 }
+
+# Tên thủ tục trên trợ lý theo TỈNH của tài khoản (người dùng chốt 01/12/2026, ban đầu chỉ xã Hướng Phùng rồi mở cho cả
+# tỉnh): mọi tài khoản Quảng Trị thấy tên ĐẦY ĐỦ (`label`) của các thủ tục đất đai thay cho tên ngắn (`shortLabel`) — ở
+# danh sách thủ tục, câu xác nhận, nút gợi ý, câu khóa tỉnh (extension gọn tên dài 2 dòng + "Xem thêm"; giọng đọc đọc đủ
+# tên). Tỉnh khác giữ tên ngắn như cũ. Thêm thủ tục đất đai Quảng Trị mới thì thêm key vào đây.
+_DAT_DAI_QUANG_TRI = frozenset({
+    "giao-thue-chuyen-muc-dich-dat-quang-tri",  # 1.013949
+    "dang-ky-dat-dai-lan-dau-quang-tri",  # 1.013978
+    "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",  # 1.012753
+    "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",  # 1.012818
+    "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",  # 1.013831
+    "xoa-dang-ky-bien-phap-bao-dam-quang-tri",  # 1.011443
+    "dang-ky-bien-phap-bao-dam-quang-tri",  # 1.011441
+    "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",  # 1.013947
+    "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri",  # 1.013833
+    "tach-thua-hop-thua-dat-quang-tri",  # 1.012784
+    "cap-doi-gcn-quyen-su-dung-dat-quang-tri",  # 1.012783
+    "dinh-chinh-gcn-da-cap-quang-tri",  # 1.012790
+    "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri",  # 1.012796
+    "tinh-tien-su-dung-dat-nd-50-2026-quang-tri",  # 1.115148
+})
+_TEN_DAY_DU_THEO_TINH: dict[str, frozenset[str]] = {
+    "quangtri": _DAT_DAI_QUANG_TRI,
+}
+
+
+def display_label(proc: dict, province_slug: str | None = None) -> str:
+    """Tên thủ tục trợ lý hiển thị cho tài khoản tỉnh `province_slug`: tên ngắn, trừ thủ tục mà tỉnh khai ở
+    `_TEN_DAY_DU_THEO_TINH` → tên đầy đủ."""
+    if proc["key"] in _TEN_DAY_DU_THEO_TINH.get(str(province_slug or ""), frozenset()):
+        return proc["label"]
+    return proc.get("shortLabel") or proc["label"]
 
 
 def get_procedure(key: str) -> dict | None:
@@ -13874,7 +14091,7 @@ def case_pipeline_options(proc: dict | None, conv: dict | None) -> dict:
 
 def portal_submit_rules() -> dict[str, dict]:
     """Nhận diện nút "Gửi hồ sơ" theo CỔNG — khai một chỗ duy nhất ở app/procedures/portal_submit.py."""
-    return core_portal_submit.portal_submit_rules()
+    return core_portal_submit.portal_submit_rules(handfree=True)
 
 
 def _validate_profile_dispatch() -> None:

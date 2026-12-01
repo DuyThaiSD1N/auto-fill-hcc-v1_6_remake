@@ -112,6 +112,13 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "bổ sung phụ lục hợp đồng đã chứng thực", "sửa đổi, bổ sung, hủy bỏ giao dịch",
         "chứng thực việc hủy giao dịch mua bán",
     ],
+    # XIN BẢN SAO của hợp đồng/giao dịch ĐÃ chứng thực trước đây (bản chính lưu ở UBND) — KHÁC chứng thực bản sao
+    # (đem bản chính giấy tờ của mình tới để sao) và KHÁC giao dịch tài sản (chứng thực một hợp đồng MỚI).
+    "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich": [
+        "xin bản sao hợp đồng đã chứng thực", "làm lại bản sao hợp đồng mua bán đất đã chứng thực",
+        "mất hợp đồng đã chứng thực ở xã muốn xin bản sao", "cấp bản sao hợp đồng, giao dịch đã chứng thực",
+        "lấy bản sao hợp đồng tặng cho đã chứng thực ở ủy ban",
+    ],
     # Chia DI SẢN THỪA KẾ của người đã mất — KHÁC giao dịch tài sản ngay trên (mua bán, tặng cho,
     # thế chấp giữa người còn sống). Cụm "hợp đồng"/"nhà đất" trơn không thuộc thủ tục này.
     "chung-thuc-phan-chia-di-san": ["chứng thực văn bản phân chia di sản",
@@ -749,6 +756,20 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "tach-thua-hop-thua-dat-quang-tri": ["tách thửa đất", "hợp thửa đất", "chia sổ đỏ cho các con",
                                          "tách sổ đỏ thành nhiều sổ", "gộp hai thửa đất thành một sổ",
                                          "đơn đề nghị tách thửa mẫu 21", "tách thửa đất ở quảng trị"],
+    # Bản Quảng Trị (provinceOnly) 1.012783: đổi sổ đỏ CŨ sang sổ MỚI (sổ rách, nhòe, sổ ghi CMND cũ muốn cấp sổ mới ghi
+    # căn cước) — KHÁC đăng ký biến động đổi tên / thay đổi thông tin (chỉnh lý trên sổ cũ, không cấp sổ mới), KHÁC đính
+    # chính GCN (lỗi của cơ quan cấp), KHÁC cấp lại sổ bị mất.
+    "cap-doi-gcn-quyen-su-dung-dat-quang-tri": ["cấp đổi sổ đỏ", "đổi sổ đỏ cũ sang sổ mới",
+                                                "sổ đỏ bị rách, nhòe, hư hỏng", "sổ đỏ ghi chứng minh thư cũ muốn cấp "
+                                                "sổ mới ghi căn cước", "cấp đổi giấy chứng nhận quyền sử dụng đất",
+                                                "cấp đổi sổ đỏ ở quảng trị"],
+    # Bản Quảng Trị (provinceOnly) 1.012790: GIỮ sổ cũ, chỉ sửa thông tin trên sổ đã THAY ĐỔI / ghi sai (CMND sang CCCD,
+    # địa chỉ sau sắp xếp, sai nguồn gốc sử dụng đất trên mã QR) — KHÁC 1.012796 (sổ ghi sai ngay từ lúc cấp lần đầu), KHÁC
+    # cấp đổi (đổi sang sổ mới), KHÁC đăng ký biến động sang tên người khác.
+    "dinh-chinh-gcn-da-cap-quang-tri": ["đính chính giấy chứng nhận đã cấp", "sửa thông tin sai trên sổ đỏ",
+                                        "cập nhật số căn cước thay chứng minh thư trên sổ đỏ",
+                                        "sổ đỏ ghi sai nguồn gốc sử dụng đất", "thông tin trên mã QR sổ đỏ bị sai",
+                                        "đính chính sổ đỏ ở quảng trị"],
     "cap-doi-gcn-ninh-binh": ["cấp đổi sổ đỏ", "đổi sổ đỏ cũ sang sổ mới", "sổ đỏ bị rách, nhòe, hư hỏng",
                               "đổi lại sổ mới", "cấp đổi giấy chứng nhận quyền sử dụng đất",
                               "cấp đổi sổ đỏ ở ninh bình"],

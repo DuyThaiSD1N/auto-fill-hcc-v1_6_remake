@@ -194,6 +194,52 @@ def test_split_each_document_to_its_row_without_missing_pages(monkeypatch):
     assert covered == {0, 1, 2, 3}
 
 
+def test_split_don_keeps_its_name_and_row19_docs_use_split_names(monkeypatch):
+    """req_d3cc268d8a4d (trợ lý) vs req_6891c0bb28fe (Auto Fill), 01/12/2026: cùng hồ sơ, đính khác nhau. LLM phân loại
+    trả Đơn kèm loại của giấy Đơn nhắc tới → Đơn bị đặt tên "ho-so_trang_1-2.pdf" + cảnh báo gộp; trích lục khai tử lúc
+    ra ``identity`` lúc ra ``other`` → tên tệp ảo / tên chung. Tách rồi thì mỗi tệp là một giấy, tên theo bước chia."""
+    _patch_split(monkeypatch, {0: [(0, "Đơn đăng ký đất đai"), (1, "Căn cước công dân 035060003959"),
+                                   (2, "Trích lục khai tử 83-2024-TLKT-BS"), (3, "Trích lục khai tử 57-TLKT")]},
+                 {0: ["don_dang_ky", "to_khai_thue", "identity", "manh_trich_do"], 1: ["identity"], 2: ["other"],
+                  3: ["identity"]})
+    files = [SimpleNamespace(name="ho-so.pdf", type="application/pdf", dataUrl=_pdf_data_url(4), role="ho_so")]
+
+    result = asyncio.run(attach.plan(files, {"splitDocuments": True}))
+
+    assert [(item["componentIndex"], item["documentName"]) for item in result["attachments"]] == [
+        (19, "Đơn đăng ký đất đai, tài sản gắn liền với đất (Mẫu số 19)"),
+        (19, "Căn cước công dân 035060003959"),
+        (19, "Trích lục khai tử 83-2024-TLKT-BS"),
+        (19, "Trích lục khai tử 57-TLKT")]
+    assert not any("gộp nhiều giấy" in msg for msg in result["errors"])
+    assert result["extracted"]["classified"][0]["docTypes"] == ["don_dang_ky"]
+
+
+def test_split_failure_keeps_bundle_rule_on_whole_file(monkeypatch):
+    """Tách lỗi → đính nguyên tệp gốc: tệp gốc có thể gộp nhiều giấy thật → vẫn giữ tên gốc + cảnh báo đã nộp chung."""
+    from app.services import ocr
+
+    async def fake_ocr(files):
+        return [{"name": item["name"], "type": item["type"], "text": "ocr"} for item in files]
+
+    async def broken_segment(pages_by_file):
+        raise ValueError("JSON hỏng")
+
+    async def fake_classify(documents):
+        return {0: ["don_dang_ky", "manh_trich_do"]}
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(khanh_hoa_tach_giay_to, "_segment", broken_segment)
+    monkeypatch.setattr(planner, "_ocr_for_classify", fake_ocr)
+    monkeypatch.setattr(planner, "_classify_with_llm", fake_classify)
+    files = [SimpleNamespace(name="ho-so.pdf", type="application/pdf", dataUrl=_pdf_data_url(2), role="ho_so")]
+
+    result = asyncio.run(attach.plan(files, {"splitDocuments": True}))
+
+    assert result["attachments"][0]["documentName"] == "ho-so.pdf"
+    assert any("đã nộp chung" in msg and "dòng 18" in msg for msg in result["errors"])
+
+
 def test_split_failure_falls_back_to_whole_file(monkeypatch):
     from app.services import ocr
 

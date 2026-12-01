@@ -197,6 +197,26 @@ CHOOSE_MAE_DIALOG = {
     ),
 }
 
+# Trường hợp giải quyết chia thành vài ý ngắn (maeDialogChoice.facets): chọn trên thẻ, không đọc tên từng lựa chọn.
+CHOOSE_MAE_DIALOG_FACETS = {
+    "md": (
+        "Dạ, thủ tục **{procedure}** cần chọn **{questions}** ạ.\n\n{options_md}\n\n"
+        "Công dân chọn ở thẻ bên dưới rồi bấm **Xác nhận**, tôi sẽ chọn đúng trường hợp trên cổng giúp nhé ạ."
+    ),
+    "tts": (
+        "Dạ, thủ tục này cần chọn {questions}. {options_tts}. Công dân chọn ở thẻ bên dưới rồi bấm xác nhận "
+        "giúp tôi nhé ạ."
+    ),
+}
+
+MAE_DIALOG_FACETS_NO_MATCH = {
+    "md": (
+        "Dạ, cổng không có trường hợp **{choice}** ạ. Công dân chọn lại giúp tôi ở thẻ bên dưới rồi bấm "
+        "**Xác nhận** nhé ạ."
+    ),
+    "tts": "Dạ, cổng không có trường hợp ghép như vậy. Công dân chọn lại giúp tôi ở thẻ bên dưới nhé ạ.",
+}
+
 CHOOSE_MAE_DIALOG_REMIND = {
     "md": (
         "Dạ, công dân chọn giúp tôi **{questions}** ở thẻ bên dưới rồi bấm **Xác nhận** để tôi "
@@ -1595,6 +1615,16 @@ ATTACH_NONE_REPEAT = {
         "Công dân bấm **🗂️ Điều chỉnh giấy tờ** để bỏ hoặc chụp lại giấy chưa đúng ạ."
     ),
     "tts": "Dạ, vẫn chưa đính được. Công dân bấm Điều chỉnh giấy tờ, chụp lại giấy chưa đúng ạ.",
+}
+
+# Extension từ chối lượt tách ngay từ đầu vì hàng đợi tách của lượt trước còn treo ở tab hồ sơ tách cũ. Giấy tờ và
+# kế hoạch không sai → không bảo sửa giấy; chỉ đường thoát thật là đóng tab cũ.
+ATTACH_SPLIT_BUSY = {
+    "md": (
+        "⚠️ Chưa đính được: lượt tách hồ sơ trước vẫn đang mở ở **tab hồ sơ khác**.\n\n"
+        "Cán bộ đóng các tab hồ sơ tách cũ, rồi bấm **Đính kèm lại** ạ."
+    ),
+    "tts": "Dạ, lượt tách hồ sơ trước vẫn đang mở ở tab khác. Cán bộ đóng tab đó, rồi bấm Đính kèm lại ạ.",
 }
 
 ATTACH_DONE = {

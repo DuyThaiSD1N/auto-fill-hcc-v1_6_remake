@@ -11,7 +11,7 @@ import pytest
 
 from app.pipelines.cap_chung_chi_hanh_nghe_duoc.process import mapper as cchn_duoc_mapper
 from app.pipelines.cap_chung_chi_hanh_nghe_duoc.process import runner as cchn_duoc_runner
-from app.pipelines.cap_lai_giay_phep_hanh_nghe_truoc_2024.attach import planner
+from app.pipelines.cap_lai_giay_phep_hanh_nghe_truoc_2024.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_lai_giay_phep_hanh_nghe_truoc_2024.process import mapper
 from app.pipelines.cap_moi_giay_phep_hanh_nghe_chuyen_tiep.process import mapper as cap_moi_mapper
 from app.pipelines.cap_moi_giay_phep_hanh_nghe_chuyen_tiep.process import runner as cap_moi_runner
@@ -248,3 +248,23 @@ def test_theo_to_khai_khong_dua_moc_tai_khoan_vao_prompt(case):
     docs = [{"text": "CĂN CƯỚC CÔNG DÂN số 001000000009 họ và tên LÊ THỊ CÁN BỘ"}]
     assert asyncio.run(run_mod._submitter_context(docs, _CAN_BO))
     assert asyncio.run(run_mod._submitter_context(docs, {**_CAN_BO, **_THEO_TO_KHAI})) == ""
+
+
+async def test_gphn_2024_tach_giay_vao_dung_dong(monkeypatch):
+    """Cấp lại GPHN cấp trước 01/01/2024: bật "Tách giấy tờ" → PDF gộp chia
+    theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
+    nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.cap_lai_giay_phep_hanh_nghe_truoc_2024.attach import plan
+    from app.pipelines.cap_lai_giay_phep_hanh_nghe_truoc_2024.attach.dinh_kem_khong_tach import planner as khong_tach
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khong_tach, {
+        "A": "don_de_nghi",
+        "B": "giay_phep_cu",
+        "C": "so_yeu_ly_lich",
+    })
+    assert {m: i["componentName"] for m, i in theo_giay.items()} == {
+        "A": "Đơn theo Mẫu 08 Phụ lục I",
+        "B": "hợp lệ giấy phép hành nghề đã được cấp",
+        "C": "Sơ yếu lý lịch tự thuật của người hành nghề",
+    }

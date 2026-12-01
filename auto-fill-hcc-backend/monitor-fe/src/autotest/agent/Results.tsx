@@ -1,18 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import CopyButton from "../../components/CopyButton";
 import Icon from "../../components/Icon";
 import AttachSimulation from "../../components/run/AttachSimulation";
 import FormSimulation from "../../components/run/FormSimulation";
 import Json from "../../components/run/Json";
 import { Spinner } from "../../components/Status";
-import { formatClock, formatDateTime, formatMs } from "../../format";
+import { formatBytes, formatClock, formatDateTime, formatMs } from "../../format";
 import type { SimStats } from "../../simulations/eform";
 import {
   asRunDetail, consistency, loadScorer, runFields, runKey, scoreAttach,
-  type AttachScore, type Batch, type Consistency, type LabRun, type Scorer, type StepResult,
+  type AttachScore, type Batch, type Consistency, type DocFile, type DocSource, type LabRun, type RunOcr, type Scorer, type StepResult,
 } from "./engine";
 
-type Tab = "form" | "attach" | "compare" | "json";
+type Tab = "form" | "attach" | "docs" | "compare" | "json";
 
 interface RunScore {
   form: SimStats | null;
@@ -162,12 +162,165 @@ function StepHead({ title, step, kind }: { title: string; step?: StepResult; kin
   );
 }
 
-function RunDetailView({ batch, run, cons, tab, setTab }: { batch: Batch; run: LabRun; cons: Consistency | null; tab: Tab; setTab: (t: Tab) => void }) {
+// ---- tệp gốc + văn bản OCR của lần chạy ----------------------------------------------------------------------------
+
+const errText = (reason: unknown) => (reason instanceof Error ? reason.message : String(reason));
+
+function fileKind(file: DocFile): "pdf" | "image" | "other" {
+  const type = file.type ?? "";
+  if (type === "application/pdf" || /\.pdf$/i.test(file.name)) return "pdf";
+  if (type.startsWith("image/") && !/heic|heif/i.test(type)) return "image";
+  return "other";
+}
+
+const CACHE_TEXT: Record<string, string> = { miss: "OCR mới", hit: "Lấy từ cache", off: "Không dùng cache" };
+
+/** Văn bản OCR; dịch vụ OCR ngăn trang bằng ký tự \f thì kẻ vạch "Trang i/N" như trên Monitor. */
+function OcrText({ text }: { text: string }) {
+  const pages = text.split("\f").map((p) => p.trim());
+  while (pages.length > 1 && !pages[pages.length - 1]) pages.pop();
+  if (pages.length < 2) return <pre className="lab-docs__ocr">{text}</pre>;
+  return (
+    <pre className="lab-docs__ocr">
+      {pages.map((page, i) => (
+        <Fragment key={i}>
+          <span className="lab-docs__page">──── Trang {i + 1}/{pages.length} ────</span>{"\n"}{page}{i + 1 < pages.length ? "\n\n" : ""}
+        </Fragment>
+      ))}
+    </pre>
+  );
+}
+
+function FileViewer({ docs, file, onUrl }: { docs: DocSource; file: DocFile; onUrl: (url: string | null) => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    let made: string | null = null;
+    setUrl(null);
+    setError("");
+    onUrl(null);
+    if (!file.available) return undefined;
+    docs.blob(file.index)
+      .then((blob) => {
+        if (!alive) return;
+        const typed = blob.type || !file.type ? blob : new Blob([blob], { type: file.type });
+        made = URL.createObjectURL(typed);
+        setUrl(made);
+        onUrl(made);
+      })
+      .catch((reason) => { if (alive) setError(errText(reason)); });
+    return () => {
+      alive = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+    // onUrl là setState của cha, không đổi giữa các lần render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docs, file.index, file.available, file.type]);
+
+  if (!file.available) return <div className="lab-docs__empty faint">Ca không còn giữ tệp gốc này.</div>;
+  if (error) return <div className="lab-docs__empty ef-red">{error}</div>;
+  if (!url) return <div className="lab-docs__empty"><Spinner label="Đang tải tệp…" /></div>;
+  const kind = fileKind(file);
+  if (kind === "pdf") return <iframe className="lab-docs__frame" title={file.name} src={url} />;
+  if (kind === "image") return <div className="lab-docs__image"><img src={url} alt={file.name} /></div>;
+  return <div className="lab-docs__empty faint">Trình duyệt không xem trước được loại tệp này ({file.type ?? "không rõ"}). Bấm Tải tệp để mở.</div>;
+}
+
+function DocsView({ docs, phase, n, pick, setPick }: { docs: DocSource; phase: string; n: number; pick: number; setPick: (i: number) => void }) {
+  const [files, setFiles] = useState<DocFile[] | null>(null);
+  const [filesError, setFilesError] = useState("");
+  const [ocr, setOcr] = useState<RunOcr | null>(null);
+  const [ocrError, setOcrError] = useState("");
+  const [url, setUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    docs.files().then((list) => { if (alive) setFiles(list); }).catch((reason) => { if (alive) setFilesError(errText(reason)); });
+    return () => { alive = false; };
+  }, [docs]);
+  useEffect(() => {
+    let alive = true;
+    setOcr(null);
+    setOcrError("");
+    docs.ocr(phase, n).then((data) => { if (alive) setOcr(data); }).catch((reason) => { if (alive) setOcrError(errText(reason)); });
+    return () => { alive = false; };
+  }, [docs, phase, n]);
+
+  if (filesError) return <p className="ef-red">{filesError}</p>;
+  if (!files) return <Spinner label="Đang tải danh sách tệp…" />;
+  if (!files.length) return <p className="faint">Ca này không có tệp gốc.</p>;
+  const index = Math.min(pick, files.length - 1);
+  const file = files[index];
+  const own = ocr?.files.find((f) => f.index === index);
+  const text = own?.text ?? null;
+  const combined = text === null && ocr?.text ? ocr.text : null;
+
+  return (
+    <div className="lab-docs">
+      <ul className="lab-docs__list" aria-label="Tệp của ca">
+        {files.map((f) => {
+          const o = ocr?.files.find((x) => x.index === f.index);
+          return (
+            <li key={f.index}>
+              <button type="button" className={f.index === index ? "is-selected" : undefined} aria-pressed={f.index === index} onClick={() => setPick(f.index)} title={f.name}>
+                <span className="lab-docs__name">{f.name}</span>
+                <small className="faint">
+                  {[f.type === "application/pdf" ? "PDF" : f.type?.replace(/^image\//, "ảnh ") ?? null, formatBytes(f.size), f.pages ? `${f.pages} trang` : null].filter(Boolean).join(" · ")}
+                </small>
+                {ocr && o && !o.text && !ocr.text ? <small className="ef-red">Lần này không có OCR</small> : null}
+                {o?.error ? <small className="ef-red">{o.error}</small> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="lab-docs__viewer">
+        <FileViewer docs={docs} file={file} onUrl={setUrl} />
+      </div>
+
+      <div className="lab-docs__side">
+        <div className="lab-docs__head">
+          <span className="lab-docs__label">Tệp</span>
+          {url ? <a className="btn btn--sm" href={url} download={file.name}><Icon name="download" size={13} /> Tải tệp</a> : null}
+        </div>
+        <dl className="lab-docs__meta">
+          <dt>Tên</dt><dd>{file.name}</dd>
+          <dt>Loại</dt><dd>{file.type ?? "—"}</dd>
+          <dt>Dung lượng</dt><dd className="num">{formatBytes(file.size)}</dd>
+          <dt>Số trang</dt><dd className="num">{file.pages ?? own?.pages ?? "—"}</dd>
+          {file.sha256 ? <><dt>sha256</dt><dd className="mono lab-docs__hash">{file.sha256}</dd></> : null}
+          {own?.cache ? <><dt>OCR lần này</dt><dd className={own.cache === "hit" ? "ef-red" : undefined}>{CACHE_TEXT[own.cache] ?? own.cache}{own.provider ? ` · ${own.provider}` : ""}{own.ms ? ` · ${formatMs(own.ms)}` : ""}</dd></> : null}
+          {ocr?.requestId ? <><dt>Mã req</dt><dd className="mono">{ocr.requestId}</dd></> : null}
+        </dl>
+
+        <div className="lab-docs__head">
+          <span className="lab-docs__label">Văn bản OCR{text ? <small className="faint num"> · {text.length.toLocaleString("vi-VN")} ký tự</small> : null}</span>
+          {text || combined ? <CopyButton text={text ?? combined ?? ""} label="Chép" /> : null}
+        </div>
+        {ocrError ? <p className="ef-red">{ocrError}</p> : !ocr ? <Spinner label="Đang tải OCR…" /> : text ? <OcrText text={text} /> : combined ? (
+          <>
+            <p className="faint lab-docs__note">Không tách được theo từng tệp, hiện văn bản OCR gộp của cả lần chạy.</p>
+            <OcrText text={combined} />
+          </>
+        ) : <p className="faint">Lần chạy này không ghi văn bản OCR của tệp này.</p>}
+      </div>
+    </div>
+  );
+}
+
+function RunDetailView({ batch, run, cons, tab, setTab, docs, pick, setPick }: {
+  batch: Batch; run: LabRun; cons: Consistency | null; tab: Tab; setTab: (t: Tab) => void;
+  docs?: DocSource; pick: number; setPick: (i: number) => void;
+}) {
   const hasAttach = batch.settings.attach;
   const detail = useMemo(() => asRunDetail(batch, run), [batch, run]);
+  const phase = batch.sets[run.set]?.phase;
   const tabs: { key: Tab; label: string; show: boolean }[] = [
     { key: "form", label: "Mô phỏng form", show: batch.settings.fill },
     { key: "attach", label: "Mô phỏng đính kèm", show: hasAttach },
+    { key: "docs", label: "Tệp & OCR", show: !!docs && !!phase },
     { key: "compare", label: `So sánh các lần của ${batch.sets[run.set]?.name ?? "bộ"}`, show: true },
     { key: "json", label: "Output máy chủ", show: true },
   ];
@@ -196,6 +349,7 @@ function RunDetailView({ batch, run, cons, tab, setTab }: { batch: Batch; run: L
       {tab === "attach" ? (
         run.attach && run.attach.status !== "error" ? <AttachSimulation run={detail} /> : <p className="faint">Lượt này không có kế hoạch đính kèm.</p>
       ) : null}
+      {tab === "docs" && docs && phase ? <DocsView docs={docs} phase={phase} n={run.run + 1} pick={pick} setPick={setPick} /> : null}
       {tab === "compare" ? (cons && cons.runs.length > 1 ? <CompareTable cons={cons} focus={run.run} /> : <p className="faint">Cần ít nhất 2 lần điền xong của bộ này để so.</p>) : null}
       {tab === "json" ? (
         <div className="layers">
@@ -207,12 +361,13 @@ function RunDetailView({ batch, run, cons, tab, setTab }: { batch: Batch; run: L
   );
 }
 
-export default function Results({ batch }: { batch: Batch }) {
+export default function Results({ batch, docs }: { batch: Batch; docs?: DocSource }) {
   const [scorer, setScorer] = useState<Scorer | null>(null);
   const [scorerError, setScorerError] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
-  // Tab giữ nguyên khi chuyển lượt → bấm lần lượt các ô để so cùng một góc nhìn.
+  // Tab (và tệp đang xem ở tab Tệp & OCR) giữ nguyên khi chuyển lượt → bấm lần lượt các ô để so cùng một góc nhìn.
   const [tab, setTab] = useState<Tab>(batch.settings.fill ? "form" : "attach");
+  const [pick, setPick] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -296,7 +451,7 @@ export default function Results({ batch }: { batch: Batch }) {
         </table>
       </div>
 
-      {current && current.status !== "queued" ? <RunDetailView key={runKey(current)} batch={batch} run={current} cons={cons[current.set]} tab={tab} setTab={setTab} /> : null}
+      {current && current.status !== "queued" ? <RunDetailView key={runKey(current)} batch={batch} run={current} cons={cons[current.set]} tab={tab} setTab={setTab} docs={docs} pick={pick} setPick={setPick} /> : null}
     </section>
   );
 }

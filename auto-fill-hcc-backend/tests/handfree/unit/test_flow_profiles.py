@@ -360,6 +360,7 @@ def test_registered_procedures_use_their_declared_flow_family():
     assert byt_disability["needsAgencySelect"] is True
     assert byt_disability["wizard"] == byt_pension["wizard"]
     assert "hideRepeatableHint" not in byt_disability
+    assert byt_disability["supportsSplitDocuments"] is True  # PDF gộp cắt theo trang, mỗi giấy vào đúng ô
     assert byt_disability["detect"]["urlIncludes"][0] == "maThuTuc=1.001699"
     assert len(byt_disability["shortLabel"]) >= 30
     # Đổi, cấp lại Giấy xác nhận khuyết tật: CÙNG eForm Mẫu số 01 nhưng bảng thành phần hồ sơ chỉ
@@ -891,7 +892,9 @@ def test_registered_procedures_use_their_declared_flow_family():
         qt = procedures.pop(key)
         assert qt["provinceOnly"] == ["quangtri"], key
         assert qt["flowProfile"] == "xay-dung" and qt["maePortal"] is True, key
-        assert qt["maeDialogChoice"] == {"enabled": True}, key
+        # 1.013949 (01/12): ~44 trường hợp giải quyết dài → thẻ hỏi 3 ý ngắn (maeDialogChoice.facets).
+        assert bool(qt["maeDialogChoice"].get("facets")) == (key == "giao-thue-chuyen-muc-dich-dat-quang-tri"), key
+        assert {k: v for k, v in qt["maeDialogChoice"].items() if k != "facets"} == {"enabled": True}, key
         assert qt["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}, key
         assert qt["needsAgencySelect"] is True and qt["agencyProvince"] == "Quảng Trị", key
         assert "agencyProvinceOnly" not in qt and "agencySoFirst" not in qt and "agencyCardIncludesByWard" not in qt
@@ -902,7 +905,8 @@ def test_registered_procedures_use_their_declared_flow_family():
     # 1.013831 Quảng Trị (29/11): Chi nhánh VPĐK đất đai → DVCQG chỉ chọn Tỉnh như bản Ninh Bình cùng mã.
     for qt_key in ("dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri", "xoa-dang-ky-bien-phap-bao-dam-quang-tri",
                    "dang-ky-bien-phap-bao-dam-quang-tri", "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",
-                   "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri", "tach-thua-hop-thua-dat-quang-tri"):
+                   "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri", "tach-thua-hop-thua-dat-quang-tri",
+                   "cap-doi-gcn-quyen-su-dung-dat-quang-tri", "dinh-chinh-gcn-da-cap-quang-tri"):
         qt_province = procedures.pop(qt_key)
         assert qt_province["provinceOnly"] == ["quangtri"] and qt_province["flowProfile"] == "xay-dung"
         assert qt_province["needsAgencySelect"] is True and qt_province["agencyProvinceOnly"] is True
@@ -995,6 +999,7 @@ def test_registered_procedures_use_their_declared_flow_family():
         "chung-thuc-phan-chia-di-san",
         "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich", "chung-thuc-tu-choi-nhan-di-san",
         "chung-thuc-di-chuc", "cap-ban-sao-so-goc", "bau-to-truong-to-hoa-giai",
+        "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich",
     }
     for key, procedure in procedures.items():
         owner_enabled = procedure["ownerInfo"]["enabled"]
@@ -1185,7 +1190,10 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     # +1 cổng iGate Quảng Trị (30/11) "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri" (1.013833), luồng "xay-dung", chỉ chọn Tỉnh.
     # +1 cổng iGate Quảng Trị (30/11) "tach-thua-hop-thua-dat-quang-tri" (1.012784), luồng "xay-dung", chỉ chọn Tỉnh.
     # +1 cổng Bộ Nội vụ (30/11) "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si" (1.010801), cấp xã.
-    assert len(procedures) == 228
+    # +1 cổng Bộ Tư pháp (01/12) "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich" (2.000942), attach-only tư pháp.
+    # +1 cổng iGate Quảng Trị (01/12) "cap-doi-gcn-quyen-su-dung-dat-quang-tri" (1.012783), luồng "xay-dung", chỉ chọn Tỉnh.
+    # +1 cổng iGate Quảng Trị (01/12) "dinh-chinh-gcn-da-cap-quang-tri" (1.012790), luồng "xay-dung", chỉ chọn Tỉnh.
+    assert len(procedures) == 231
 
     for procedure in procedures:
         key = procedure["key"]

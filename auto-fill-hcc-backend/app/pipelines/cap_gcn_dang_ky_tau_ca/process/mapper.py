@@ -156,7 +156,10 @@ def _date(value: Any) -> str | None:
     m = re.search(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b", text)
     if m:
         return normalize_date(m.group(0).replace("-", "/"))
-    return normalize_date(text)
+    # Mọi nơi gọi là ô ngày Form.io: chuỗi chỉ có năm ("Sinh năm 1986") bị cổng tự hiểu thành ngày vô nghĩa
+    # (19/02/2033) → chỉ điền khi đủ dd/mm/yyyy.
+    date = normalize_date(text)
+    return date if re.fullmatch(r"\d{2}/\d{2}/\d{4}", date or "") else None
 
 
 def _issuer(value: Any) -> str | None:

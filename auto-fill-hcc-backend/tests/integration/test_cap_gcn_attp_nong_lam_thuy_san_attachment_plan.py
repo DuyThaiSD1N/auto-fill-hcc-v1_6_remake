@@ -1,6 +1,6 @@
 """Attachment routing tests cho cấp GCN ATTP nông, lâm, thủy sản."""
 
-from app.pipelines.cap_gcn_attp_nong_lam_thuy_san.attach import planner
+from app.pipelines.cap_gcn_attp_nong_lam_thuy_san.attach.dinh_kem_khong_tach import planner
 
 
 def _raw(name: str) -> dict:

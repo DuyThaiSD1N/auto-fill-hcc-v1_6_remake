@@ -605,7 +605,8 @@ def test_dong_dinh_kem_so_0_noi_ten_dong_khong_noi_stt_0():
                                  "xoa-dang-ky-bien-phap-bao-dam-quang-tri", "dang-ky-bien-phap-bao-dam-quang-tri",
                                  "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",
                                  "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri",
-                                 "tach-thua-hop-thua-dat-quang-tri"])
+                                 "tach-thua-hop-thua-dat-quang-tri", "cap-doi-gcn-quyen-su-dung-dat-quang-tri",
+                                 "dinh-chinh-gcn-da-cap-quang-tri"])
 def test_cong_quang_tri_can_co_rieng_ban_cu_giu_luong_cu(key):
     """Cổng tỉnh Quảng Trị (dichvucong.quangtri.gov.vn, nền iGate): thiếu supportsBxdFlowQuangTri thì không bật luồng 4
     bước, không bổ sung ô (cờ các tỉnh khác không mở)."""

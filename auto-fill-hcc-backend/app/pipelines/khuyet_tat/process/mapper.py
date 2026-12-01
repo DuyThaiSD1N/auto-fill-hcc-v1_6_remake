@@ -535,18 +535,25 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
         # Giấy tờ không ghi giới tính người nộp → suy từ số định danh tài khoản (mỏ neo UI có thẩm quyền).
         add("data[gender]", _gender_from_identity(applicant_identity))
 
+    # Họ tên + CCCD Chủ hồ sơ cổng khoá (disabled) khi tick "Người nộp là chủ hồ sơ" → luôn kèm enableInput để cán bộ
+    # sửa được khi OCR đọc sai; không có giá trị thì "dom-expect" chỉ bỏ khoá + tô đỏ ô trống.
+    owner_unlock = {"enableInput": True}
     if owner_present:
         # Luôn phát Chủ hồ sơ tường minh, kể cả tự nộp. Một số Form.io không copy
         # ngày sinh/ngày cấp sau khi tick nên không được phụ thuộc vào mirror của cổng.
-        add("data[ownerFullname]", owner_name)
+        add("data[ownerFullname]", owner_name, extra=owner_unlock)
         add("data[ownerBirthday]", _full_date(owner["birthday"]))
         add("data[ownerGender]", owner["gender"])
-        add("data[ownerIdentityNumber]", owner_identity)
+        add("data[ownerIdentityNumber]", owner_identity, extra=owner_unlock)
         add("data[ownerIdentityDate]", _full_date(owner["identityDate"]))
         add("data[ownerIdIssuePlace]", owner_issuer)
         add_area("data[ownerProvince]", "data[ownerDistrict]", "data[ownerAddress]", owner_area)
         add("data[ownerPhoneNumber]", _phone(owner["phone"]))
         add("data[ownerNation]", owner["nation"] or "Việt Nam")
+    for name in ("data[ownerFullname]", "data[ownerIdentityNumber]"):
+        if name not in seen:
+            out.append({"name": name, "comp": "dom-expect", "value": "", **owner_unlock})
+            seen.add(name)
 
     # Phát sau checkbox chủ hồ sơ: đổi checkbox thì cổng copy/reset khối chủ hồ sơ.
     if (options or {}).get(KHANH_HOA_GHI_CHU_OPTION) is True:

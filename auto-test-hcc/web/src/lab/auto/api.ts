@@ -1,7 +1,7 @@
 // API của dịch vụ agent (auto-test-hcc/agents/server.py), đi qua nginx ở /agent-api/.
 import { ApiError } from "../../api";
-import { request } from "../api";
-import type { Batch, LabRun } from "../engine";
+import { request, requestBlob } from "../api";
+import type { Batch, DocFile, DocSource, LabRun, RunOcr } from "../engine";
 
 export interface Opinion {
   role: string;
@@ -316,6 +316,26 @@ export const agentApi = {
     request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/approval`, json(body)),
 };
 
+/** Tệp gốc của ca + OCR từng lần chạy cho tab "Tệp & OCR". Lỗi thì quên để lần sau thử lại. */
+export function jobDocs(jobId: string): DocSource {
+  const base = `/agent-api/jobs/${encodeURIComponent(jobId)}`;
+  const cache = new Map<string, Promise<unknown>>();
+  function once<T>(key: string, make: () => Promise<T>): Promise<T> {
+    let hit = cache.get(key) as Promise<T> | undefined;
+    if (!hit) {
+      hit = make();
+      hit.catch(() => cache.delete(key));
+      cache.set(key, hit);
+    }
+    return hit;
+  }
+  return {
+    files: () => once("files", () => request<{ files: DocFile[] }>(`${base}/files`).then((d) => d.files)),
+    blob: (index) => once(`blob:${index}`, () => requestBlob(`${base}/files/${index}`)),
+    ocr: (phase, n) => once(`ocr:${phase}:${n}`, () => request<RunOcr>(`${base}/runs/${encodeURIComponent(phase)}/${n}/ocr`)),
+  };
+}
+
 /** Ảnh cần Bearer token nên không gắn thẳng vào <img src>. */
 /** nginx trả 502/504 khi dịch vụ trên máy host chưa bật. */
 export function serviceDown(reason: unknown): boolean {
@@ -354,7 +374,7 @@ export function toBatch(job: Job, phases: Phase[]): Batch {
     account: job.settings.replayAccount,
     createdAt: job.createdAt,
     settings: { fill: !attach, attach, split: false, variant: "" },
-    sets: phases.map((p) => ({ name: phaseName(p.phase), files })),
+    sets: phases.map((p) => ({ name: phaseName(p.phase), files, phase: p.phase })),
     runs,
   };
 }

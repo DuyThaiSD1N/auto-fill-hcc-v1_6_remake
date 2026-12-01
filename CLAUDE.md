@@ -208,6 +208,11 @@ Chỉ chạy hai cây `tests/unit` và `tests/integration`. Cây `tests/handfree
 Baseline hiện tại có sẵn một số test đỏ không liên quan đến code mới; so số fail trước và sau khi
 sửa thay vì cố đưa về 0.
 
+Baseline ngày 2026-12-01, sau khi kéo BE thai_dev 6d156d113 (máy local, plugin win_socketpair, có PYTHONUTF8=1):
+`24 failed, 6970 passed, 42 skipped, 13 errors`. 23 đỏ như dòng dưới + 1 đỏ
+`tests/unit/test_dashboard_xuat_danh_gia.py::test_nhat_ky_lay_qua_100_dong_khi_xuat` (BE f0e934779 thêm, import `_Db` từ
+`test_bug_reports.py` nên cần `mongomock`; cài tạm `mongomock` thì pass).
+
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
 (`dang_ky_thanh_lap_ho_kinh_doanh`, máy local, plugin win_socketpair, có PYTHONUTF8=1):
 `23 failed, 6608 passed, 42 skipped, 13 errors`. Vẫn đúng 23 đỏ như dòng dưới.

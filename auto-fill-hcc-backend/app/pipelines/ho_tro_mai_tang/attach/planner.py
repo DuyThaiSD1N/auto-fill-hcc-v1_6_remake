@@ -1,10 +1,9 @@
 """Đính kèm cho thủ tục Hỗ trợ chi phí mai táng.
 
-Khác với chứng thực (ví giấy tờ + thêm thành phần mới), thủ tục này có 3 THÀNH PHẦN
-HỒ SƠ CỐ ĐỊNH sẵn trên form, mỗi thành phần 1 ô upload riêng. Nhiệm vụ ở đây là OCR +
-phân loại mỗi file vào ĐÚNG 1 trong 3 ô rồi trả "fixed-slot" plan để extension bơm file vào input
-của đúng hàng. Giấy không thuộc 3 thành phần (CCCD, sổ hộ khẩu…) hoặc chưa rõ loại → đính chung ô Tờ khai
-(ô 0), giữ tên tệp gốc + cảnh báo; không bỏ tệp nào.
+Khác với chứng thực (ví giấy tờ + thêm thành phần mới), form của thủ tục này chỉ còn MỘT dòng thành phần hồ sơ
+(Tờ khai). Nhiệm vụ ở đây là OCR + phân loại mỗi file theo 3 loại giấy (để đặt tên) rồi trả "fixed-slot" plan đính
+MỌI file vào dòng Tờ khai. Giấy không thuộc 3 loại (CCCD, sổ hộ khẩu…) hoặc chưa rõ loại → giữ tên tệp gốc +
+cảnh báo; không bỏ tệp nào.
 
 LLM quyết định loại giấy tờ. Luật dò chữ (`detect_slot_key`) CHỈ dự phòng cho file LLM không trả lời (lỗi/thiếu),
 không bao giờ đè kết quả LLM: giấy chỉ NHẮC số căn cước (quyết định thôi hưởng, trích lục khai tử) hay có chữ
@@ -21,7 +20,7 @@ from app.services.llm import client
 
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 
-# 3 thành phần hồ sơ cố định (đúng thứ tự hiển thị trên form bước 3).
+# 3 loại giấy LLM phân loại; dòng đính trên form luôn là SLOTS[0] (Tờ khai).
 SLOTS: list[dict] = [
     {
         "slotKey": "to_khai_mai_tang",
@@ -126,21 +125,24 @@ def build_plan_items(
         text = str(ocr_item.get("text") or "")
         # "" từ LLM = giấy khác (CCCD, sổ hộ khẩu…); rule chỉ chạy khi LLM không trả lời file này.
         slot_key = llm_slots[idx] if idx in llm_slots else detect_slot_key(text, file_name)
-        slot = _SLOT_BY_KEY.get(slot_key)
-        is_extra = slot is None
+        doc_type = _SLOT_BY_KEY.get(slot_key)
+        is_extra = doc_type is None
         if is_extra:
-            # Không thuộc 3 thành phần/không rõ loại → ô Tờ khai, giữ tên tệp gốc (không biết chắc là giấy gì).
-            slot = SLOTS[0]
+            # Không thuộc 3 loại/không rõ loại → giữ tên tệp gốc (không biết chắc là giấy gì).
             extra_files.append(file_name)
+        # Cổng (mã 1.116910, dùng chung cả nước) chỉ còn MỘT dòng thành phần là Tờ khai: dòng chứng tử / quyết định
+        # không có trên form nên extension bỏ tệp. Mọi tệp đính dòng Tờ khai; extension gộp theo slotKey nên các tệp
+        # phải mang chung slotKey của dòng đó. Loại giấy vẫn giữ ở documentName / detectedType.
+        slot = SLOTS[0]
         items.append(
             {
                 "fileIndex": idx,
                 "fileName": file_name,
-                "documentName": file_name if is_extra else slot["detectedType"],
+                "documentName": file_name if is_extra else doc_type["detectedType"],
                 "componentName": slot["slotName"],
                 "target": "fixed-slot",
                 "needsAddComponent": False,
-                "detectedType": "other" if is_extra else slot["detectedType"],
+                "detectedType": "other" if is_extra else doc_type["detectedType"],
                 "slotKey": slot["slotKey"],
                 "slotIndex": slot["slotIndex"],
                 "slotName": slot["slotName"],

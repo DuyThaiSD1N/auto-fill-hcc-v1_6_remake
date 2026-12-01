@@ -355,6 +355,67 @@ def test_api_duyet_chan_bam_nham(world, monkeypatch, tmp_path):
         sys.modules.pop("server", None)
 
 
+def test_api_tep_goc_va_ocr_tung_lan_chay(world, monkeypatch, tmp_path):
+    import config
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "server-runs")
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        server.app.dependency_overrides[server.require_operator] = lambda: {"username": "xem", "role": "super_admin"}
+        monkeypatch.setattr(server, "CASES", tmp_path / "cases")
+        monkeypatch.setattr(server.lab, "audit", lambda *a, **k: None)
+        monkeypatch.setattr(server, "_run_ocr_refs", lambda rid, kind: [{"name": "b.png", "pages": 1, "cache": "miss"}] if rid == "req_r2" else [])
+        client = TestClient(server.app)
+        job = Job.create(request_id="req_test", description="ô trống", created_by="t", settings={}, preview={}, warnings=[])
+        job.update(case={"files": [{"name": "a.pdf", "size": 3}, {"name": "b.png", "size": 4}]})
+        server.service.jobs[job.data["id"]] = job
+        case = tmp_path / "cases" / job.data["id"] / "case"
+        (case / "files").mkdir(parents=True)
+        (case / "files" / "00_a.pdf").write_bytes(b"%PD")
+        (case / "files" / "01_b.png").write_bytes(b"\x89PNG")
+        (case / "ocr.txt").write_text("===== a.pdf =====\nGIẤY CHỨNG SINH\n\n===== b.png =====\nCCCD", encoding="utf-8")
+        replay_dir = tmp_path / "cases" / job.data["id"] / "replay" / "reproduce"
+        replay_dir.mkdir(parents=True)
+        (replay_dir / "runs.json").write_text(json.dumps([{"n": 2, "requestId": "req_r2"}]), encoding="utf-8")
+        (replay_dir / "run2_ocr.txt").write_text("===== a.pdf (vnpt) =====\nlần 2 a\n\n---\n\n===== b.png (vnpt) =====\nlần 2 b", encoding="utf-8")
+        base = f"/agent-api/jobs/{job.data['id']}"
+
+        files = client.get(f"{base}/files").json()["files"]
+        assert [(f["name"], f["available"], f["type"]) for f in files] == [("a.pdf", True, "application/pdf"), ("b.png", True, "image/png")]
+        raw = client.get(f"{base}/files/1")
+        assert raw.status_code == 200 and raw.content == b"\x89PNG" and raw.headers["content-disposition"] == "inline"
+        assert client.get(f"{base}/files/5").status_code == 404
+
+        original = client.get(f"{base}/runs/original/1/ocr").json()
+        assert [f["text"] for f in original["files"]] == ["GIẤY CHỨNG SINH", "CCCD"]
+        run2 = client.get(f"{base}/runs/reproduce/2/ocr").json()
+        assert run2["requestId"] == "req_r2" and [f["text"] for f in run2["files"]] == ["lần 2 a", "lần 2 b"]
+        assert run2["files"][1]["cache"] == "miss" and run2["files"][0]["cache"] is None
+        missing = client.get(f"{base}/runs/reproduce/3/ocr").json()
+        assert missing["text"] == "" and all(f["text"] is None for f in missing["files"])
+        assert client.get(f"{base}/runs/..%2Fx/1/ocr").status_code in (400, 404)
+
+        # Khu làm việc xoá chứng cứ ca cũ khi ca sau bắt đầu: web vẫn xem được nhờ bản giữ ở thư mục job.
+        orchestrator.keep_case_files(case, job.dir / "case")
+        import shutil  # noqa: PLC0415
+        shutil.rmtree(tmp_path / "cases")
+        assert [f["available"] for f in client.get(f"{base}/files").json()["files"]] == [True, True]
+        assert client.get(f"{base}/files/0").content == b"%PD"
+        assert client.get(f"{base}/runs/original/1/ocr").json()["files"][0]["text"] == "GIẤY CHỨNG SINH"
+    finally:
+        sys.modules.pop("server", None)
+
+
+def test_tach_ocr_gop_theo_tep():
+    sys.modules.pop("server", None)
+    from server import split_ocr  # noqa: PLC0415
+    assert split_ocr("===== x =====\n1\n\n===== y =====\n2", ["a", "b"]) == ["1", "2"]  # tên lệch: chia theo thứ tự
+    assert split_ocr("===== b (p) =====\nB", ["a", "b"]) == [None, "B"]
+    assert split_ocr("không có tiêu đề", ["a"]) == [None]
+
+
 def test_giu_ban_sua_roi_hoan_tac_duoc(world):
     job, orch = start()
     orch.run()

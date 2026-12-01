@@ -4,15 +4,15 @@ dòng cố định (thường là dòng Đơn / Tờ khai), giữ tên tệp g�
 import asyncio
 import json
 
-from app.pipelines.cap_chung_chi_hanh_nghe_duoc.attach import planner as cchn_duoc
+from app.pipelines.cap_chung_chi_hanh_nghe_duoc.attach.dinh_kem_khong_tach import planner as cchn_duoc
 from app.pipelines.cap_lai_dieu_chinh_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.attach import planner as gcn_duoc_attach
 from app.pipelines.cap_lai_dieu_chinh_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.attach.dinh_kem_tach import planner as gcn_duoc
 from app.pipelines.cap_lai_to_quoc_ghi_cong.attach import planner as tqgc
-from app.pipelines.cap_moi_giay_phep_hoat_dong_kham_benh_chua_benh.attach import planner as kcb
+from app.pipelines.cap_moi_giay_phep_hoat_dong_kham_benh_chua_benh.attach.dinh_kem_khong_tach import planner as kcb
 from app.pipelines.cong_bo_du_dk_tiem_chung.attach import planner as tiem_chung
 from app.pipelines.dieu_chinh_giay_phep_hanh_nghe_chuyen_tiep.attach import planner as gphn
 from app.pipelines.giai_quyet_che_do_khang_chien.attach import planner as khang_chien
-from app.pipelines.khuyet_tat.attach import planner as khuyet_tat
+from app.pipelines.khuyet_tat.attach.dinh_kem_khong_tach import planner as khuyet_tat
 from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.attach import planner as sua_doi
 from app.pipelines.tro_cap_tho_cung_liet_si.attach import planner as tho_cung
 from app.pipelines.uu_dai_ncc_tu_tran.attach import planner as tu_tran
@@ -274,7 +274,7 @@ def test_gphn_dieu_chinh_che_do_tach_moi_giay_mot_tep():
 def test_khuyet_tat_bien_ban_gdyk_moi_vao_dong_giay_to_lien_quan():
     """Dòng 2 "kết luận Hội đồng GĐYK" chỉ dành cho kết luận trước 01/6/2012: prompt phân theo ngày, luật dự phòng
     (không đọc được ngày) xếp về dòng 1."""
-    from app.pipelines.khuyet_tat.attach import planner as kt
+    from app.pipelines.khuyet_tat.attach.dinh_kem_khong_tach import planner as kt
 
     text = "HỘI ĐỒNG GIÁM ĐỊNH Y KHOA BIÊN BẢN GIÁM ĐỊNH Y KHOA khả năng tự phục vụ"
     items, _, _ = kt.build_plan_items([{"name": "gdyk.pdf"}], [{"name": "gdyk.pdf", "text": text}], {})
@@ -369,3 +369,43 @@ def test_tiem_chung_theo_to_khai_tai_khoan_chinh_la_nguoi_dung_dau_khong_mo_khoa
     got = _tc_by_name(tiem_chung_mapper.enrich(facts, opts)[0])
     assert "data[fullname]" not in got and "data[identityNumber]" not in got
     assert got["data[birthday]"]["value"] == "01/02/1980"
+
+
+async def test_cchn_duoc_tach_giay_vao_dung_dong(monkeypatch):
+    """Cấp CCHN dược 1.014092: bật "Tách giấy tờ" → PDF gộp chia
+    theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
+    nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.cap_chung_chi_hanh_nghe_duoc.attach import plan
+    from app.pipelines.cap_chung_chi_hanh_nghe_duoc.attach.dinh_kem_khong_tach import planner as khong_tach
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khong_tach, {
+        "A": "don_de_nghi",
+        "B": "van_bang",
+        "C": "ly_lich_tu_phap",
+    })
+    assert {m: i["componentName"] for m, i in theo_giay.items()} == {
+        "A": "Đơn đề nghị cấp Chứng chỉ hành nghề dược",
+        "B": "Văn bằng chuyên môn",
+        "C": "Phiếu lý lịch tư pháp",
+    }
+
+
+async def test_gphd_kcb_tach_giay_vao_dung_dong(monkeypatch):
+    """Cấp mới GPHĐ khám chữa bệnh 1.012278: bật "Tách giấy tờ" → PDF gộp chia
+    theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
+    nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.cap_moi_giay_phep_hoat_dong_kham_benh_chua_benh.attach import plan
+    from app.pipelines.cap_moi_giay_phep_hoat_dong_kham_benh_chua_benh.attach.dinh_kem_khong_tach import planner as khong_tach
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khong_tach, {
+        "A": ["don_de_nghi"],
+        "B": ["ban_ke_khai"],
+        "C": ["danh_sach_hanh_nghe"],
+    })
+    assert {m: i["componentName"] for m, i in theo_giay.items()} == {
+        "A": "Đơn theo Mẫu 02 Phụ lục II ban hành kèm theo Nghị định",
+        "B": "Bản kê khai cơ sở vật chất, danh mục thiết bị y tế",
+        "C": "Danh sách ghi rõ họ tên, số giấy phép hành nghề của từng người",
+    }

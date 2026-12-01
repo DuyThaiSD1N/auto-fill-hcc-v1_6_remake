@@ -6,7 +6,7 @@ import { formatClock, formatDateTime } from "../../format";
 import type { Batch } from "./engine";
 import Results from "./Results";
 import {
-  agentApi, errorText, toBatch,
+  agentApi, errorText, jobDocs, toBatch,
   type ApprovalResult, type Check, type Decision, type Evaluation, type ExtensionTests, type FullTests, type Job, type Opinion,
   type Outcome, type Round, type RunBrief, type Verdict,
 } from "./api";
@@ -845,9 +845,10 @@ function FieldsTab({ job }: { job: Job }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job.id, job.rounds.length, job.reproduce?.runs.length, job.status]);
   useEffect(load, [load]);
+  const docs = useMemo(() => jobDocs(job.id), [job.id]);
   if (error) return <ErrorNotice message={error} onRetry={load} />;
   if (!batch) return <p className="faint">Chưa có lần chạy lại nào xong.</p>;
-  return <Results key={batch.id} batch={batch} />;
+  return <Results key={batch.id} batch={batch} docs={docs} />;
 }
 
 function LogTab({ job }: { job: Job }) {

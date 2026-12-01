@@ -136,6 +136,12 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Ninh Bình cùng mã ("faib los yog muab daim av ua ke"), đổi tỉnh,
     # 1.012784 (30/11/2026).
     "tach-thua-hop-thua-dat-quang-tri": "Faib los yog muab daim av ua ke (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ cấp đổi GCN Khánh Hòa / Ninh Bình cùng mã ("pauv daim ntawv av tshiab"), đổi tỉnh,
+    # 1.012783 (01/12/2026).
+    "cap-doi-gcn-quyen-su-dung-dat-quang-tri": "Pauv daim ntawv av tshiab (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ đính chính GCN đã cấp Khánh Hòa cùng mã ("kho daim ntawv av"), đổi tỉnh,
+    # 1.012790 (01/12/2026).
+    "dinh-chinh-gcn-da-cap-quang-tri": "Kho daim ntawv av (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011441 (29/11/2026).
     "dang-ky-bien-phap-bao-dam-quang-tri": "Cuv npe siv daim av ua puav pheej (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Bắc Ninh, Quảng Ninh ("faib los yog muab daim av ua ke"), đổi tỉnh.
@@ -315,6 +321,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — ghép từ chữ đã có ("cuv npe", "ua kws lij choj"); TỪ MỚI "ib leeg" (cá nhân).
     "dang-ky-hanh-nghe-luat-su-voi-tu-cach-ca-nhan": "Cuv npe ua kws lij choj ib leeg",
     "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich": "Lees paub kho, ntxiv, rho daim ntawv cog lus",
+    # BẢN NHÁP chờ anh Dư soát — ghép từ chữ đã có ("daim ntawv theej", "daim ntawv cog lus"); "uas twb lees paub lawm"
+    # (đã được chứng thực).
+    "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich": "Muab daim ntawv theej ntawm daim ntawv cog lus uas twb lees paub lawm",
     "chung-thuc-chu-ky-nguoi-dich-ctv": "Lees paub kos npe tus neeg txhais lus",
     # BẢN NHÁP chờ anh Dư soát — ghép từ chữ đã có; "tsis yog" (không phải) để tách khỏi bản CTV.
     "chung-thuc-chu-ky-nguoi-dich-khong-ctv": "Lees paub kos npe tus neeg txhais lus (tsis yog CTV)",
@@ -1395,6 +1404,13 @@ ATTACH_NONE_REPEAT = {
     "tts": "Kuv muab tsis tau.",
 }
 
+# CHƯA CÓ BẢN DỊCH RIÊNG cho câu "lượt tách hồ sơ trước còn mở ở tab khác, đóng tab đó" — cắt lại đúng vế đã dịch ở
+# ATTACH_NONE (như ATTACH_NONE_REPEAT), không tự đặt câu Mông mới. Có bản dịch thật thì thay.
+ATTACH_SPLIT_BUSY = {
+    "md": "Kuv muab tsis tau ib daim twg.",
+    "tts": "Kuv muab tsis tau.",
+}
+
 # CHƯA CÓ BẢN DỊCH RIÊNG cho câu "không có tệp nào để đính kèm, cán bộ kiểm tra giấy tờ" — cắt lại đúng vế đã dịch ở
 # ATTACH_NONE (như ATTACH_NONE_REPEAT), không tự đặt câu Mông mới. Có bản dịch thật thì thay.
 ATTACH_PLAN_EMPTY = {
@@ -1698,6 +1714,10 @@ CHOOSE_MAE_DIALOG_REMIND = {
     "md": "Pej xeem xaiv ib qho nyob saum npo kom kuv ua tau ntxiv.",
     "tts": "Pej xeem xaiv ib qho nyob saum npo kom kuv ua tau ntxiv.",
 }
+
+# Trường hợp chia thành vài ý (maeDialogChoice.facets) và tổ hợp cổng không có: dùng lại đúng câu đã dịch ở trên.
+CHOOSE_MAE_DIALOG_FACETS = CHOOSE_MAE_DIALOG
+MAE_DIALOG_FACETS_NO_MATCH = CHOOSE_MAE_DIALOG_REMIND
 
 MAE_DIALOG_AUTOFILL_GUIDE = {
     "md": "Kuv xaiv ces nias Đồng ý kom mus rau nplooj sau ntawv.",

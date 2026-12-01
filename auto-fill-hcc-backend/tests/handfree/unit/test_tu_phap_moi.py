@@ -342,14 +342,29 @@ async def test_auto_bam_nop_tren_trang_luc_dang_dinh_thi_sang_phan_sau_nop(spawn
     assert not reply.display_md and not reply.actions
 
 
-async def test_auto_toast_la_luoi_do_khi_cu_bam_lot(spawned, monkeypatch):
+async def test_auto_bao_nop_khi_chua_bat_duoc_cu_bam_thi_bo_qua(spawned, monkeypatch):
+    # Màn "Dịch vụ công của tôi" (successText) cũng là danh sách hồ sơ cũ: chưa bấm nộp mà mở nó thì không phải đã nộp.
+    monkeypatch.setattr(flow, "dossier_has_real_work", lambda conv: True)
+    conv = _auto("done", fill_report={"filled": 3})
+    reply = await _turn(conv, "event", "submitted")
+    assert conv["state"] == "done"
+    assert not conv.get("submitted_completed") and not conv.get("submit_clicked_at")
+    assert not reply.cards and not reply.actions and not reply.display_md
+
+
+async def test_auto_bao_nop_qua_lau_sau_cu_bam_thi_bo_qua(spawned, monkeypatch):
+    # Cổng chặn cú bấm (vd captcha), vài phút sau công dân mở danh sách hồ sơ → không tính là nộp xong.
+    from datetime import datetime, timedelta, timezone
+
     monkeypatch.setattr(flow, "dossier_has_real_work", lambda conv: True)
     conv = _auto("attaching", fill_report={"filled": 3})
+    await _turn(conv, "event", "submit_clicked", {"host": "dichvucong.gov.vn"})
+    conv["submit_clicked_at"] = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=6)
     reply = await _turn(conv, "event", "submitted")
-    assert conv["state"] == "done" and conv["submitted_completed"] is True
-    assert conv["submit_clicked_source"] == "text"
-    assert reply.cards[0]["kind"] == "rating"
-    assert not any(a.get("type") == "await_logout_choice" for a in reply.actions)
+    assert not conv.get("submitted_completed") and not reply.cards
+    conv["submit_clicked_at"] = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=1)
+    reply = await _turn(conv, "event", "submitted")
+    assert conv["submitted_completed"] is True and reply.cards[0]["kind"] == "rating"
 
 
 async def test_auto_toast_sau_cu_bam_moi_hien_danh_gia(spawned, monkeypatch):
@@ -398,3 +413,13 @@ async def test_auto_da_nop_go_chu_khong_nhac_nut_nop(monkeypatch):
     conv = _auto("done", submit_clicked_at="x", attach_done=True)
     reply = await _turn(conv, "text", "cảm ơn em")
     assert "__action:tpm_submit" not in _sends(reply)
+
+
+async def test_auto_toast_con_sot_cua_ho_so_truoc_khong_nhay_sang_hoan_thanh(spawned):
+    # "Làm hồ sơ khác" trên cùng trang hộ tịch mới: content script còn giữ dấu toast "Gửi hồ sơ thành công" của hồ
+    # sơ trước → sidebar báo submitted ngay ở bước đăng nhập/chọn cơ quan. Hồ sơ mới chưa điền/đính gì thì bỏ qua.
+    conv = _auto("guide_login")
+    reply = await _turn(conv, "event", "submitted")
+    assert conv["state"] == "guide_login"
+    assert not conv.get("submitted_completed") and not conv.get("submit_clicked_at")
+    assert not reply.display_md and not reply.cards and not reply.actions

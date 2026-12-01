@@ -6,7 +6,7 @@ thân lấy từ CCCD người đứng đầu cơ sở. Phần I (tài khoản V
 
 from app.pipelines.dang_ky_hanh_nghe import process as agent
 from app.pipelines.dang_ky_hanh_nghe.attach import plan as attach_plan
-from app.pipelines.dang_ky_hanh_nghe.attach.planner import build_plan_items
+from app.pipelines.dang_ky_hanh_nghe.attach.dinh_kem_khong_tach.planner import build_plan_items
 from app.pipelines.dang_ky_hanh_nghe.process import mapper
 from app.pipelines.dang_ky_hanh_nghe.process.prompt import EXTRA_RULES
 from app.pipelines.dang_ky_hanh_nghe.process.schema import FIELDS

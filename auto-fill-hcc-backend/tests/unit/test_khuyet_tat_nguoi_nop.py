@@ -49,8 +49,10 @@ def test_chu_ho_so_du_phong_tu_muc_i_khong_lay_nguoi_dai_dien():
 
 def test_tai_khoan_nguoi_dai_dien_bo_tich_chu_ho_so_la_nguoi_khuyet_tat():
     out = mapper.enrich(_fields(_MUC_I, _MUC_II), _TK_DAI_DIEN)
-    # Chỉ hai ô họ tên + CCCD người nộp được bỏ khoá (xem test_theo_tai_khoan_luon_bo_khoa_hai_o_ho_ten_cccd_nguoi_nop).
-    assert {f["name"] for f in out if f.get("enableInput")} == {"data[fullname]", "data[identityNumber]"}
+    # Chỉ họ tên + CCCD của người nộp và của chủ hồ sơ được bỏ khoá (xem
+    # test_theo_tai_khoan_luon_bo_khoa_hai_o_ho_ten_cccd_nguoi_nop).
+    assert {f["name"] for f in out if f.get("enableInput")} == {
+        "data[fullname]", "data[identityNumber]", "data[ownerFullname]", "data[ownerIdentityNumber]"}
     d = _values(out)
     assert d["data[isOwnerDossierCheck]"] is False
     assert d["data[fullname]"] == "NGUYỄN VĂN CHA"
@@ -258,3 +260,10 @@ def test_moc_lai_ten_nguoi_khac_so_nguoi_dai_dien_thi_khong_doi_ten():
         assert d["data[NddHoTen]"] == "NGUYỄN VĂN CHA"
     d = _values(mapper.enrich(_fields(_MUC_I, _MUC_II), {**moc_lai, **_TO_KHAI}))
     assert d["data[fullname]"] == "NGUYỄN VĂN CHA"
+
+
+def test_hai_o_ho_ten_cccd_chu_ho_so_luon_bo_khoa_ca_khi_tu_nop():
+    # Tick "Người nộp là chủ hồ sơ" thì cổng khoá hai ô này; OCR đọc sai số thì cán bộ phải sửa được.
+    out = mapper.enrich(_fields(_MUC_I), _TK_NKT)
+    locked = {f["name"]: f.get("enableInput") for f in out if f["name"] in ("data[ownerFullname]", "data[ownerIdentityNumber]")}
+    assert locked == {"data[ownerFullname]": True, "data[ownerIdentityNumber]": True}

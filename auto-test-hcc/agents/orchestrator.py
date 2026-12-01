@@ -180,6 +180,18 @@ class Job:
         self.save(force=level != "tool")
 
 
+def keep_case_files(case_dir: Path, keep_dir: Path) -> None:
+    """Giữ tệp gốc + OCR lượt gốc trong thư mục job (runs/<job>/case, gitignore) cho tab "Tệp & OCR" của web: ở khu làm
+    việc, chứng cứ trong cây agent bị xoá khi ca sau bắt đầu. Thư mục job nằm ngoài cây agent đọc được."""
+    if case_dir.resolve() == keep_dir.resolve():
+        return
+    keep_dir.mkdir(parents=True, exist_ok=True)
+    if (case_dir / "files").is_dir():
+        shutil.copytree(case_dir / "files", keep_dir / "files", dirs_exist_ok=True)
+    if (case_dir / "ocr.txt").is_file():
+        shutil.copy2(case_dir / "ocr.txt", keep_dir / "ocr.txt")
+
+
 class Orchestrator:
     def __init__(self, job: Job, credentials: dict):
         self.job = job
@@ -380,6 +392,7 @@ class Orchestrator:
     def _collect(self) -> None:
         self._stage("collect", "Thu thập chứng cứ của req…")
         self.case = evidence.collect(self.job.data["requestId"], self.case_dir)
+        keep_case_files(self.case_dir, self.job.dir / "case")
         applicant = self.settings.get("applicant")
         if applicant:
             options = self.case["options"]

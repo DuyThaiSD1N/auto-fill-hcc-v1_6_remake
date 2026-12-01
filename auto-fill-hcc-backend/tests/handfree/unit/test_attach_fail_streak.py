@@ -65,3 +65,19 @@ async def test_dinh_duoc_tep_thi_xoa_bo_dem():
     await flow.handle_turn(conv, Intent("action", "attach_report", {"attached": 2, "errors": []}))
     assert conv["attach_fail_streak"] == 0
     assert conv["attach_done"] is True
+
+
+@pytest.mark.asyncio
+async def test_hang_doi_tach_cu_con_treo_thi_bao_dong_tab_khong_bao_sua_giay():
+    # Extension từ chối lượt tách vì hàng đợi lượt trước còn treo ở tab cũ: giấy tờ không sai, bấm bao nhiêu lần
+    # cũng không được chuyển sang câu "Điều chỉnh giấy tờ".
+    conv = _conv()
+    busy = {"attached": 0, "errors": [flow._SPLIT_QUEUE_BUSY_ERROR], "mode": "split",
+            "files": [{"name": "a.pdf", "ok": False, "error": flow._SPLIT_QUEUE_BUSY_ERROR}]}
+    for _ in range(3):
+        r = await flow.handle_turn(conv, Intent("action", "attach_report", dict(busy)))
+    assert int(conv.get("attach_fail_streak") or 0) == 0
+    assert "tab hồ sơ khác" in r.display_md
+    assert "Điều chỉnh giấy tờ" not in r.display_md
+    assert [chip["send"] for chip in r.chips] == ["__event:attach_ready"]
+    assert not r.cards

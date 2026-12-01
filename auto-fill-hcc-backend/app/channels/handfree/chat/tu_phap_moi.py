@@ -1071,6 +1071,26 @@ async def adjust_done(conv: dict, payload: dict):
     return await flow._docs_complete(conv, {})
 
 
+SUBMIT_SIGNAL_WINDOW_S = 300
+
+
+def submitted_signal_trusted(conv: dict, proc: dict | None) -> bool:
+    """Event `submitted` trên Cổng DVC quốc gia có thể đến từ màn "Dịch vụ công của tôi" (successText) — đó cũng là
+    danh sách hồ sơ cũ, công dân mở lúc chưa nộp hoặc sau khi cổng chặn (captcha) là báo nộp nhầm. Chỉ tin khi vừa
+    bắt được cú bấm nút nộp (toast thành công / chuyển trang luôn theo sau cú bấm vài giây). Cổng liz (Bộ VHTTDL)
+    không có màn danh sách trong luật → giữ như cũ."""
+    from datetime import datetime, timezone
+
+    if liz(proc) or conv.get("submitted_completed"):
+        return True
+    clicked = conv.get("submit_clicked_at")
+    if conv.get("submit_clicked_source") != "click" or not isinstance(clicked, datetime):
+        return False
+    if clicked.tzinfo is None:
+        clicked = clicked.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - clicked).total_seconds() <= SUBMIT_SIGNAL_WINDOW_S
+
+
 def on_submitted(conv: dict):
     """Lưới đỡ khi cú bấm nộp bị lọt: cổng hiện toast "Gửi hồ sơ thành công" (trang không chuyển
     sang màn kết quả). Ở bước nào cũng sang phần sau nộp: phiếu đánh giá → đăng xuất.

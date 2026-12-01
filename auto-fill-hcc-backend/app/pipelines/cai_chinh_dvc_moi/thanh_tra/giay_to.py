@@ -10,7 +10,8 @@ from dataclasses import replace
 from datetime import date
 
 from app.config import settings
-from app.pipelines._shared.thanh_tra import engine
+from app.pipelines._shared import area_remap
+from app.pipelines._shared.thanh_tra import engine, ten_xa
 from app.pipelines._shared.thanh_tra.ho_so import Case, Field, Finding, Inspector, Unit, alnum, fold, parse_date
 from app.services.llm import client
 
@@ -46,6 +47,8 @@ Trang CHỨNG THỰC ("Số chứng thực: ... quyển số ... SCT", ngày ch�
   có dòng đăng ký gốc trong thân → cơ quan ở dòng đó, không phải cơ quan đầu giấy (nơi cấp bản trích lục). Không
   tự ghép chữ từ nhiều dòng, không đổi cách viết. Không lấy cơ quan cấp thẻ căn cước, không lấy nơi chứng thực.
   Hai bên cùng một cơ quan, chỉ khác số cấp hành chính ghi kèm (có / không huyện, tỉnh) → KHONG_DU_CAN_CU.
+  Tín hiệu mã báo tên xã của A không có trong danh mục xã (cũ lẫn hiện hành) của tỉnh và B chỉ thay đúng tên xã đó
+  theo dòng nơi nhận hồ sơ → chọn B: chữ viết tay của tên xã bị OCR đọc lệch nên B không có nguyên văn trong OCR.
 - Số đăng ký = số của LẦN ĐĂNG KÝ GỐC. TRÍCH LỤC (bản sao) in hai số: số của bản trích lục ở đầu giấy
   ("<N>/TL..-BS", "<N>/<năm>/TLKT-BS") và số đăng ký gốc ở dòng thân ngay dưới nơi đăng ký ("Đã được đăng ký ...
   tại: ..." rồi "Số: <N> ngày ..."; "Nơi ghi: ..., Sổ đăng ký ..., quyển số <Q>, số <N>, ngày ...") → số ở dòng
@@ -224,7 +227,47 @@ async def find(inspector: Inspector, case: Case, title: str) -> list[Finding]:
     # (giấy của người khác / bản sao cấp lại): bỏ mọi mục đọc từ tài liệu đó.
     wrong_docs = {finding.doc for finding in findings if finding.unit.key == "ngay_dang_ky"
                   and check(finding.unit, finding.values, case) == _FAR_FROM_BIRTH}
-    return [finding for finding in findings if finding.doc not in wrong_docs and _of_subject(finding, case)]
+    findings = [finding for finding in findings if finding.doc not in wrong_docs and _of_subject(finding, case)]
+    ward = _ward_fix(case)
+    if ward:
+        findings = [finding for finding in findings if finding.unit.key != "co_quan"] + [ward]
+    return findings
+
+
+# Tên xã trong cơ quan đăng ký: sau chữ "xã / phường / thị trấn", tới dấu gạch / phẩy hoặc cấp hành chính kế tiếp.
+_AUTHORITY_WARD_RE = re.compile(
+    r"(?i)(?<!thị )\b(?:xã|phường|thị trấn)\s+(.+?)(?=\s*(?:[-–,(]|\b(?:huyện|quận|thị xã|thành phố|tp|tỉnh)\b|$))")
+_AUTHORITY_PROVINCE_RE = re.compile(r"(?i)\btỉnh\s+(.+?)\s*$")
+# Giá trị do mã sửa tên xã OCR đọc lệch nên không có nguyên văn trong OCR: cùng ô với UNITS[0] nhưng không đòi nguyên văn.
+_CO_QUAN_SUA_XA = Unit("co_quan", "Cơ quan đã đăng ký",
+                       (Field("HoSo_NoiDangKy", "cơ quan đã đăng ký sự kiện hộ tịch", "free", canon=_authority),))
+
+
+def _ward_fix(case: Case) -> Finding | None:
+    """Tên xã trong cơ quan đăng ký (chữ viết tay trên tờ khai) không có thật trong tỉnh — cả tên cũ lẫn tên hiện hành —
+    mà lệch tới 2 chữ với đúng một xã ghi ở dòng "Kính gửi: UBND …" của hồ sơ → OCR đọc lệch tên xã đó; chỉ thay tên xã,
+    giữ nguyên phần còn lại. Đo khoảng cách chữ trần thì hay ra xã khác lệch ít chữ hơn nhưng không có trên giấy."""
+    value = str(case.values.get("HoSo_NoiDangKy") or "")
+    match = _AUTHORITY_WARD_RE.search(value)
+    if not match:
+        return None
+    read = match.group(1).strip()
+    province = _AUTHORITY_PROVINCE_RE.search(value)
+    residence = case.values.get("NguoiThayDoi_NoiCuTru")
+    province = province.group(1) if province else (residence.get("tinh") if isinstance(residence, dict) else "")
+    if not province or area_remap._ward_exists(province, read):
+        return None
+    ward, line = ten_xa._named_elsewhere(read, {ten_xa._bare(name): name for name in ten_xa.wards_of(province)},
+                                        case.documents)
+    if not ward:
+        return None
+    name = re.sub(r"(?i)^(xã|phường|thị trấn|đặc khu)\s+", "", ward).split(" - ")[0].strip()
+    doc = next((index for index, document in enumerate(case.documents, start=1)
+                if line in str(document.get("text") or "")), 0)
+    return Finding(INSPECTOR, _CO_QUAN_SUA_XA, {"HoSo_NoiDangKy": value[:match.start(1)] + name + value[match.end(1):]},
+                   line, doc, "tên xã ghi ở dòng nơi nhận hồ sơ", _OWNERS[1], backed=True,
+                   evidence=(f'tên xã "{read}" của A không có trong danh mục xã (cũ lẫn hiện hành) của tỉnh {province}; '
+                             f'lệch tới 2 chữ với đúng một xã ghi ở dòng nơi nhận hồ sơ: "{name}"',))
 
 
 _HOLDER_HEADING_RE = re.compile(

@@ -163,9 +163,18 @@ PORTAL_SUBMIT: dict[str, dict] = {
     # form, thành phần hồ sơ và hình thức nhận kết quả cùng một trang /nop-ho-so (mã hồ sơ nằm ở
     # query nên không có ref). Nút không có id; khớp NGUYÊN VĂN nhãn để không tính nút
     # "Lưu hồ sơ" (chỉ lưu nháp) hay "Gửi Phản ánh kiến nghị" cùng trang.
+    # blockedCheck: cổng validate SAU cú bấm — còn ô bắt buộc trống (SurveyJS đổi aria-invalid="true", hiện khung lỗi)
+    # hoặc toast chặn ("Vui lòng nhập mã captcha") thì hồ sơ CHƯA nộp. Auto Fill (bản có hỗ trợ) chờ waitMs rồi soát,
+    # bị chặn thì không ghi mốc nộp / không hỏi đánh giá; bản cũ bỏ qua khoá lạ → như cũ.
     "dichvucong.gov.vn": {
         "urlPattern": r"^/nop-ho-so$",
         "buttonText": ["luu va nop ho so"],
+        "blockedCheck": {
+            "waitMs": 2500,
+            "fieldErrorSelector": '[aria-invalid="true"], .sd-question__erbox',
+            "toastSelector": '.Toastify__toast, [role="alert"]',
+            "okText": ["thanh cong"],
+        },
     },
     # Cổng DVC Bộ Công an (jQuery/bootstrap): các thủ tục cư trú là trang /portal/p/home/dang-ky-<…>.html,
     # thong-bao-<…>.html, form + đính kèm + nộp cùng một trang. Nút nộp <button id="btn-save-send">Nộp hồ sơ</button>
@@ -203,9 +212,23 @@ PORTAL_SUBMIT: dict[str, dict] = {
 }
 
 
-def portal_submit_rules() -> dict[str, dict]:
-    """Bộ luật đẩy xuống content script qua action arm_submit_watch."""
-    return PORTAL_SUBMIT
+# Chỉ handfree: nộp xong Cổng DVC quốc gia có lúc chuyển sang "Dịch vụ công của tôi" trước khi watcher kịp thấy toast
+# "Gửi hồ sơ thành công" → mở thêm trang đó cho successText. Trang này cũng là danh sách hồ sơ CŨ nên chữ trên trang
+# không chứng minh vừa nộp: luồng hộ tịch mới chỉ tin khi vừa bắt được cú bấm nút nộp
+# (tu_phap_moi.submitted_signal_trusted). Auto Fill không có chốt đó (dò chữ là ghi mốc nộp + hỏi đánh giá) → không nhận.
+_HANDFREE_OVERRIDES: dict[str, dict] = {
+    "dichvucong.gov.vn": {
+        "urlPattern": r"^/(?:nop-ho-so|ho-so-cong-dan/dvc-dich-vu-cong-cua-toi)$",
+        "successText": [["ho so dang xu ly", "ma ho so", "ngay nop"]],
+    },
+}
+
+
+def portal_submit_rules(*, handfree: bool = False) -> dict[str, dict]:
+    """Bộ luật nhận nút nộp: Auto Fill qua /procedures, handfree qua action arm_submit_watch."""
+    if not handfree:
+        return PORTAL_SUBMIT
+    return {**PORTAL_SUBMIT, **{host: {**PORTAL_SUBMIT[host], **extra} for host, extra in _HANDFREE_OVERRIDES.items()}}
 
 
 def needs_submit_click(hosts) -> bool:

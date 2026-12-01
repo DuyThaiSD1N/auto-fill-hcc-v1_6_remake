@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from app.pipelines.dieu_chinh_giay_phep_hoat_dong_kcb.attach import planner, prompt
+from app.pipelines.dieu_chinh_giay_phep_hoat_dong_kcb.attach.dinh_kem_khong_tach import planner, prompt
 from app.pipelines.dieu_chinh_giay_phep_hoat_dong_kcb.process import mapper
 from app.procedures.registry import public_list
 
@@ -134,3 +134,23 @@ def test_moi_component_khop_dong_that_tren_snapshot():
     for doc_type, row in planner._ROWS.items():
         key = _fe_fold(row["componentName"])
         assert any(key in r for r in rows), doc_type
+
+
+async def test_dc_kcb_tach_giay_vao_dung_dong(monkeypatch):
+    """Điều chỉnh GPHĐ khám chữa bệnh: bật "Tách giấy tờ" → PDF gộp chia
+    theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
+    nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.dieu_chinh_giay_phep_hoat_dong_kcb.attach import plan
+    from app.pipelines.dieu_chinh_giay_phep_hoat_dong_kcb.attach.dinh_kem_khong_tach import planner as khong_tach
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khong_tach, {
+        "A": "don_de_nghi",
+        "B": "giay_phep_hoat_dong",
+        "C": "ke_khai",
+    })
+    assert {m: i["componentName"] for m, i in theo_giay.items()} == {
+        "A": "Đơn theo Mẫu 02 Phụ lục II",
+        "B": "Bản gốc giấy phép hoạt động",
+        "C": "Bản kê khai cơ sở vật chất",
+    }

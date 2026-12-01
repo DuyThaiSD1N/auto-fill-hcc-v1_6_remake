@@ -6,7 +6,7 @@
 - 2 mặt CCCD (≥2 file) → gộp 1 PDF qua sourceFileIndexes.
 """
 
-from app.pipelines.cap_gcn_attp_nong_lam_thuy_san.attach import planner
+from app.pipelines.cap_gcn_attp_nong_lam_thuy_san.attach.dinh_kem_khong_tach import planner
 
 _DON_ROW = planner._ROWS["don_de_nghi"]["componentName"]
 _TM_ROW = planner._ROWS["thuyet_minh"]["componentName"]
@@ -116,8 +116,27 @@ def test_gcn_dkkd_khong_bi_bo_ma_dinh_chung_dong_don():
 
 
 def test_prompt_gcn_dkkd_chi_khi_chinh_la_giay_dkkd():
-    from app.pipelines.cap_gcn_attp_nong_lam_thuy_san.attach.prompt import SYSTEM_PROMPT
+    from app.pipelines.cap_gcn_attp_nong_lam_thuy_san.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 
     assert "CHÍNH LÀ tờ Giấy chứng nhận đăng ký" in SYSTEM_PROMPT
     assert "chỉ NHẮC số đăng ký kinh doanh" in SYSTEM_PROMPT
     assert "xếp\n   loại theo giấy ở TRANG ĐẦU" in SYSTEM_PROMPT
+
+
+async def test_attp_nn_tach_giay_vao_dung_dong(monkeypatch):
+    """ATTP nông lâm thủy sản 2.001827 — CCCD qua "Thêm giấy tờ": bật "Tách giấy tờ" → PDF gộp chia
+    theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
+    nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.cap_gcn_attp_nong_lam_thuy_san.attach import plan
+    from app.pipelines.cap_gcn_attp_nong_lam_thuy_san.attach.dinh_kem_khong_tach import planner as khong_tach
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khong_tach, {
+        "A": "don_de_nghi",
+        "B": "thuyet_minh",
+        "C": "cccd",
+    })
+    assert {m: i["target"] for m, i in theo_giay.items()} == {
+        "A": "attp-row", "B": "attp-row", "C": "add-document-dialog"}
+    assert theo_giay["A"]["componentName"].startswith("Đơn đề nghị cấp Giấy chứng nhận")
+    assert theo_giay["B"]["componentName"].startswith("Bản thuyết minh về cơ sở vật chất")

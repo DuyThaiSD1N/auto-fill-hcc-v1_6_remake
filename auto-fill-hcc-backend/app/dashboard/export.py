@@ -303,7 +303,7 @@ def _fmt_received(iso: str | None) -> str:
 SOURCE_LABELS = {"autofill": "No handfree", "handfree": "Handfree"}
 
 
-def _sheet_logs(wb: Workbook, logs: list[dict]) -> None:
+def _sheet_logs(wb: Workbook, logs: list[dict], total: int | None = None) -> None:
     ws = wb.create_sheet("Nhật ký hồ sơ")
     ws.sheet_view.showGridLines = False
     # Mỗi dòng là một HỒ SƠ (không còn là một lượt điền/đính kèm) → bỏ cột "Bước", thêm mốc
@@ -341,13 +341,22 @@ def _sheet_logs(wb: Workbook, logs: list[dict]) -> None:
         _body_cell(ws, r, 6, SOURCE_LABELS.get(it.get("experience"), "—"), "c")
         _body_cell(ws, r, 7, rating_text, "c")
         r += 1
+    if total and total > len(logs):
+        # Kỳ vượt trần số dòng của file: nói rõ là đã cắt, không để người xem tưởng đủ.
+        note = ws.cell(row=r + 1, column=1, value=(
+            f"Kỳ này có {total:,} hồ sơ; file chỉ gồm {len(logs):,} hồ sơ mới nhất. "
+            "Chọn khoảng ngày ngắn hơn để xuất đủ.").replace(",", "."))
+        note.font = Font(bold=True, color="C8203F")
+        ws.merge_cells(start_row=r + 1, start_column=1, end_row=r + 1, end_column=7)
 
 
 # Mỗi tab của bảng thống kê xuất đúng sheet của tab đó; không truyền `view` (web bản cũ) = đủ các sheet.
 EXPORT_VIEWS = {"overview": "Tong quan", "units": "Theo don vi", "procedures": "Theo thu tuc", "logs": "Nhat ky ho so"}
 
 
-def build_dashboard_workbook(data: dict, logs: list[dict] | None = None, view: str | None = None) -> bytes:
+def build_dashboard_workbook(
+    data: dict, logs: list[dict] | None = None, view: str | None = None, *, logs_total: int | None = None,
+) -> bytes:
     """Đủ sheet: 4 sheet cho tài khoản Tỉnh (có 'Theo đơn vị'), 3 sheet cho HCC xã/phường. Có `view`: một sheet."""
     wb = Workbook()
     wb.remove(wb.active)
@@ -359,7 +368,7 @@ def build_dashboard_workbook(data: dict, logs: list[dict] | None = None, view: s
     if view in (None, "procedures"):
         _sheet_procedures(wb, data)
     if view in (None, "logs"):
-        _sheet_logs(wb, logs or [])
+        _sheet_logs(wb, logs or [], logs_total)
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()

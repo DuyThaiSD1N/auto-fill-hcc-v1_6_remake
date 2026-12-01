@@ -1,6 +1,6 @@
 import json
 
-from app.pipelines.khuyet_tat.attach import planner as khuyet_tat_attach
+from app.pipelines.khuyet_tat.attach.dinh_kem_khong_tach import planner as khuyet_tat_attach
 from app.process.schemas import FileItem
 from app.services import ocr  # planner import ocr cục bộ trong plan()
 
@@ -73,3 +73,31 @@ async def test_khuyet_tat_attach_rule_fallback_when_llm_fails(monkeypatch):
     assert by_file["don.pdf"]["slotIndex"] == 3
     assert by_file["ra-vien.pdf"]["slotIndex"] == 0
     assert any("attachment_agent" in err for err in res["errors"])
+
+
+async def test_khuyet_tat_tach_giay_vao_dung_o(monkeypatch):
+    """Bật "Tách giấy tờ" → PDF gộp (Đơn 2 trang + bệnh án + kết luận GĐYK) chia theo trang, mỗi giấy vào đúng ô,
+    không sót trang; tắt tách đính nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.khuyet_tat.attach import plan
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khuyet_tat_attach, {
+        "A": "disability_application_form",
+        "B": "disability_related_docs",
+        "C": "medical_assessment_conclusion",
+    })
+    assert {m: (i["slotKey"], i["slotIndex"]) for m, i in theo_giay.items()} == {
+        "A": ("disability_application_form", 3),
+        "B": ("disability_related_docs", 0),
+        "C": ("medical_assessment_conclusion", 1),
+    }
+    assert all(i["target"] == "fixed-slot" for i in theo_giay.values())
+
+
+def test_khuyet_tat_khai_co_tach_giay_to_ca_auto_fill_va_tro_ly():
+    from app.channels.handfree.procedure_registry import PROCEDURES as TRO_LY
+    from app.procedures.registry import get_procedure
+
+    assert get_procedure("xac-dinh-muc-do-khuyet-tat")["supportsSplitDocuments"] is True
+    tro_ly = {p["key"]: p for p in TRO_LY}
+    assert tro_ly["xac-dinh-muc-do-khuyet-tat"]["supportsSplitDocuments"] is True

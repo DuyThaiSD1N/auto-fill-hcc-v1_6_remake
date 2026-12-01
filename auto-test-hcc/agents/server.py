@@ -6,16 +6,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import mimetypes
 import queue
 import re
 import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 import httpx
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import claude_runner
@@ -257,6 +260,134 @@ def _original_run(job: Job) -> dict | None:
         except ValueError:
             pass
     return {"n": 1, "status": "ok", "requestId": job.data["requestId"], "response": response, "startedAt": job.data["case"].get("createdAt")}
+
+
+# ---- tệp gốc + văn bản OCR từng lần chạy (tab "Tệp & OCR" của màn kết quả) ----------------------------------------------
+
+_PHASE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+_OCR_HEADER = re.compile(r"^===== (.+?) =====[ \t]*$", re.M)
+
+
+def _case_path(job: Job, name: str) -> Path:
+    """Tệp / thư mục của ca: trong khu làm việc (ca đang chạy) hoặc bản giữ ở thư mục job (orchestrator.keep_case_files),
+    vì khu làm việc xoá chứng cứ ca cũ khi ca sau bắt đầu."""
+    live = CASES / job.data["id"] / "case" / name
+    return live if live.exists() else job.dir / "case" / name
+
+
+def _case_files(job: Job) -> list[dict]:
+    """Tệp gốc đã chép vào ca (case/files/). Backend lưu tệp dạng "<số thứ tự 2 chữ số>_<tên>" nên khớp theo tiền tố."""
+    files_dir = _case_path(job, "files")
+    on_disk = sorted(p for p in files_dir.iterdir() if p.is_file()) if files_dir.is_dir() else []
+    listed = (job.data.get("case") or {}).get("files") or [{"name": p.name} for p in on_disk]
+    out = []
+    for index, item in enumerate(listed):
+        path = next((p for p in on_disk if p.name.startswith(f"{index:02d}_")), None)
+        if path is None and len(on_disk) == len(listed):
+            path = on_disk[index]
+        out.append({"index": index, "name": str(item.get("name") or (path.name if path else f"tệp {index + 1}")),
+                    "size": item.get("size"), "path": path})
+    return out
+
+
+def _file_mime(path: Path) -> str:
+    return mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+
+
+@app.get("/agent-api/jobs/{job_id}/files")
+def job_files(job_id: str, _: dict = Depends(require_operator)) -> dict:
+    job = service.get(job_id)
+    items = []
+    for item in _case_files(job):
+        path = item.pop("path")
+        if path is not None:
+            mime = _file_mime(path)
+            item.update(available=True, type=mime, size=item.get("size") or path.stat().st_size,
+                        sha256=hashlib.sha256(path.read_bytes()).hexdigest(), pages=evidence.page_count(path, mime))
+        else:
+            item.update(available=False)
+        items.append(item)
+    return {"files": items}
+
+
+@app.get("/agent-api/jobs/{job_id}/files/{index}")
+def job_file(job_id: str, index: int, user: dict = Depends(require_operator)) -> FileResponse:
+    """Tệp gốc để xem trong trang (PDF / ảnh). Là giấy tờ thật của người dân → ghi nhật ký truy cập như màn tái hiện."""
+    job = service.get(job_id)
+    files = _case_files(job)
+    if not 0 <= index < len(files) or files[index]["path"] is None:
+        raise HTTPException(404, "Không còn tệp gốc này trong ca")
+    path = files[index]["path"]
+    lab.audit(user, "xem tệp gốc của ca Agent tự sửa", job.data["requestId"], job=job.data["id"], file=index)
+    return FileResponse(path, media_type=_file_mime(path), headers={"Content-Disposition": "inline", "Cache-Control": "private, no-store"})
+
+
+def split_ocr(text: str, names: list[str]) -> list[str | None]:
+    """Tách văn bản OCR gộp ("===== <tên tệp> (<nhà cung cấp>) =====" trước mỗi tệp) về từng tệp, theo thứ tự `names`.
+    Không có tiêu đề nào khớp tên thì chia theo thứ tự khi số khúc bằng số tệp; còn lại để None (web hiện bản gộp)."""
+    heads = list(_OCR_HEADER.finditer(text or ""))
+    chunks = []
+    for i, head in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+        body = text[head.end():end].strip()
+        chunks.append((head.group(1).strip(), re.sub(r"\s*\n---\s*$", "", body).strip()))
+    out: list[str | None] = [None] * len(names)
+    used: set[int] = set()
+    for index, name in enumerate(names):
+        for k, (header, body) in enumerate(chunks):
+            if k not in used and (header == name or header.startswith(f"{name} (")):
+                out[index] = body
+                used.add(k)
+                break
+    if not used and chunks and len(chunks) == len(names):
+        out = [body for _, body in chunks]
+    return out
+
+
+def _run_ocr_refs(request_id: str | None, kind: str) -> list[dict]:
+    """Thông tin OCR từng tệp của lượt chạy lại (số trang, cache, nhà cung cấp…) trong Mongo của backend thử."""
+    if not request_id:
+        return []
+    try:
+        doc = replay.database().trace_steps.find_one({"_id": f"{request_id}:{kind}"}, {"ocr": 1})
+    except Exception:  # noqa: BLE001 — Mongo thử tắt: vẫn trả văn bản đã ghi ra đĩa
+        return []
+    return [r for r in (doc or {}).get("ocr") or [] if isinstance(r, dict)]
+
+
+@app.get("/agent-api/jobs/{job_id}/runs/{phase}/{n}/ocr")
+def run_ocr(job_id: str, phase: str, n: int, _: dict = Depends(require_operator)) -> dict:
+    """Văn bản OCR của MỘT lần chạy (mỗi lần chạy lại OCR mới nên mỗi lần một bản), tách theo tệp."""
+    if not _PHASE.match(phase) or n < 1:
+        raise HTTPException(400, "Lần chạy không hợp lệ")
+    job = service.get(job_id)
+    if phase == "original":
+        source, request_id = _case_path(job, "ocr.txt"), job.data["requestId"]
+    else:
+        # replay.replay ghi vào thư mục job rồi mới chép sang ca (orchestrator), như /runs đang đọc.
+        replay_dir = job.dir / "replay" / phase
+        if not replay_dir.is_dir():
+            replay_dir = CASES / job.data["id"] / "replay" / phase
+        source = replay_dir / f"run{n}_ocr.txt"
+        try:
+            runs = json.loads((replay_dir / "runs.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            runs = []
+        request_id = next((r.get("requestId") for r in runs if isinstance(r, dict) and r.get("n") == n), None)
+    try:
+        text = source.read_text(encoding="utf-8")
+    except OSError:
+        text = ""
+    files = _case_files(job)
+    names = [f["name"] for f in files]
+    kind = "attach" if (job.data.get("settings") or {}).get("kind") == "attach" else "autofill"
+    refs = {str(r.get("name")): r for r in (_run_ocr_refs(request_id, kind) if phase != "original" else [])}
+    keep = ("pages", "chars", "cache", "provider", "error", "ms")
+    return {
+        "phase": phase, "n": n, "requestId": request_id, "text": text,
+        "files": [{"index": i, "name": name, "text": body, **{k: refs.get(name, {}).get(k) for k in keep}}
+                  for i, (name, body) in enumerate(zip(names, split_ocr(text, names)))],
+    }
 
 
 class Approval(BaseModel):

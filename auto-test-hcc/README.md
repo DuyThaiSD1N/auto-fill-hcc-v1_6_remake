@@ -17,6 +17,12 @@ Nhóm menu **Auto test** của Monitor 12007 gồm Agent tự sửa (`monitor-fe
 `/agent-api/lab/*`). Monitor gọi dịch vụ qua nginx (`AGENT_URL`), dùng chung phiên super_admin của Monitor. Web 12008 vẫn giữ: dùng
 riêng được, và trên server là cầu nối Monitor → `127.0.0.1:12009`. Sửa giao diện Agent tự sửa ở một bên thì chép sang bên kia.
 
+Tab "Tệp & OCR" (01/12/2026) trong màn kết quả, cạnh "Mô phỏng form": bấm một ô Lần N → danh sách tệp gốc · xem PDF / ảnh ·
+thông tin tệp + văn bản OCR của ĐÚNG lần chạy đó (mỗi lần OCR mới nên mỗi lần một bản). API: `/agent-api/jobs/{id}/files`,
+`/files/{index}` (ghi nhật ký truy cập lab), `/runs/{phase}/{n}/ocr` (tách `run<n>_ocr.txt` theo tiêu đề `===== <tệp> =====`).
+Tệp gốc + `ocr.txt` lượt gốc được giữ thêm ở `runs/<job>/case/` (`orchestrator.keep_case_files`) vì khu làm việc xoá chứng cứ
+ca cũ khi ca sau bắt đầu; job tạo trước bản này mà khu làm việc đã xoá thì tab báo không còn tệp gốc.
+
 Hai bố cục: monorepo (thư mục này cạnh `auto-fill-hcc-backend/`) và repo backend `dev-f19/auto-fill-hcc-backend` nhánh `auto-fix`
 (thư mục này nằm trong gốc repo backend, cách cài lên server). `config.BE_REPO_LAYOUT` tự nhận ra; bố cục repo backend luôn dùng khu
 làm việc vì không có code extension.
