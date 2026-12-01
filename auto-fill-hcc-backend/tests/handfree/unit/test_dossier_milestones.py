@@ -76,7 +76,7 @@ def test_start_guide_login_gui_kem_luat_nhan_nut_nop():
     conv = _conv()
     reply = flow._start_guide_login(conv)
     armed = [a for a in reply.actions if a.get("type") == "arm_submit_watch"]
-    assert armed and armed[0]["rules"] == portal_submit_rules()
+    assert armed and armed[0]["rules"] == portal_submit_rules(handfree=True)
 
 
 def _handle(conv, intent):

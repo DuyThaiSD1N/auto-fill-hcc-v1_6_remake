@@ -258,7 +258,10 @@ giấy chứng minh sai sót / ủy quyền + "Thêm giấy tờ" CCCD; kèm tr�
 ngày bật "Tách giấy tờ" cho 1.001699 xác định mức độ khuyết tật (`khuyet_tat`, cổng Bộ Y tế, dùng
 `plan_tach_theo_trang`; cờ ở cả lõi và trợ lý): `24 failed, 6947 passed, 42 skipped, 13 errors`; cùng ngày thêm tên đầy
 đủ thủ tục đất đai cho tài khoản Quảng Trị (`_TEN_DAY_DU_THEO_TINH`, kèm `procedure_title` trong phản hồi trợ lý) + gọn
-tên dài 2 dòng "Xem thêm" trên extension trợ lý: `24 failed, 6950 passed, 42 skipped, 13 errors`.
+tên dài 2 dòng "Xem thêm" trên extension trợ lý: `24 failed, 6950 passed, 42 skipped, 13 errors`; tối cùng ngày kéo BE
+thai_dev 6d156d113 (6 commit thiet003 f76ac19be..131a38bb4: nén tệp đính kèm `attach_compress`, thanh tra cải chính viết
+tay, tàu cá, mai táng BTXH một dòng, khuyết tật mở khoá người nộp, trang điện thoại mở lại phiên): `24 failed, 6970 passed,
+42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

@@ -14091,7 +14091,7 @@ def case_pipeline_options(proc: dict | None, conv: dict | None) -> dict:
 
 def portal_submit_rules() -> dict[str, dict]:
     """Nhận diện nút "Gửi hồ sơ" theo CỔNG — khai một chỗ duy nhất ở app/procedures/portal_submit.py."""
-    return core_portal_submit.portal_submit_rules()
+    return core_portal_submit.portal_submit_rules(handfree=True)
 
 
 def _validate_profile_dispatch() -> None:

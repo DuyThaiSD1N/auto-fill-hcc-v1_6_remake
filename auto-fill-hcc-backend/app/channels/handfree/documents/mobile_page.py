@@ -236,6 +236,7 @@ let appliedRefreshSequence = 0;
 let lastProgress = null;
 let lastProgressRevision = 0;
 let lastKnownFileCount = 0;
+let khoaDaGui = false;   // nút đang khoá vì phiên đã chốt (progress.complete)
 function track(p) {{ pending.push(p); p.finally(() => {{ pending = pending.filter(x => x !== p); }}); return p; }}
 
 async function refresh() {{
@@ -312,6 +313,12 @@ function render(p, {{ source = "unknown" }} = {{}}) {{
     $("gallery").disabled = true; $("pdfBtn").disabled = true;
     $("scanBtn").disabled = true; $("finish").disabled = true;
     document.querySelectorAll(".snap").forEach(b => b.remove());
+    khoaDaGui = true;
+  }} else if (khoaDaGui) {{
+    // Cán bộ bấm "Điều chỉnh giấy tờ" → BE mở lại CÙNG phiên (complete=false): mở khoá để gửi thêm.
+    $("gallery").disabled = false; $("pdfBtn").disabled = false;
+    $("scanBtn").disabled = false; $("finish").disabled = false;
+    khoaDaGui = false;
   }}
   return true;
 }}
@@ -776,6 +783,12 @@ try {{
   ws.onmessage = (ev) => {{ try {{ const d = JSON.parse(ev.data); if (d.docs) render(d, {{ source: "ws" }}); }} catch (_) {{}} }};
   ws.onclose = () => setInterval(refresh, 3000);
 }} catch (_) {{ setInterval(refresh, 3000); }}
+
+// Mở lại phiên không đẩy sự kiện xuống WS, và quét lại QR cũ trên iPhone chỉ đưa tab cũ lên trước (không tải lại
+// trang) → đang khoá vì đã gửi thì tự hỏi lại server: ngay khi tab hiện lại, và 5 giây/lần lúc tab đang mở.
+document.addEventListener("visibilitychange", () => {{ if (!document.hidden && khoaDaGui) refresh(); }});
+window.addEventListener("pageshow", () => {{ if (khoaDaGui) refresh(); }});
+setInterval(() => {{ if (khoaDaGui && !document.hidden) refresh(); }}, 5000);
 
 refresh();
 </script>

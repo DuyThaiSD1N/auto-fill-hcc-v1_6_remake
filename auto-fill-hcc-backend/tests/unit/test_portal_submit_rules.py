@@ -422,6 +422,45 @@ def test_dvcqg_bo_qua_nut_luu_nhap_va_cac_nut_khac():
         assert not _matches(_DVCQG_HOST, "/nop-ho-so", label=label)
 
 
+def test_dvcqg_handfree_nhan_man_dich_vu_cong_cua_toi_sau_khi_nop():
+    """Nộp xong cổng có lúc chuyển sang "Dịch vụ công của tôi" (ảnh quầy, giá trị thay bằng số giả). Chỉ handfree —
+    luồng đó chỉ tin chữ trên trang khi vừa bắt được cú bấm nộp."""
+    from app.channels.handfree.procedure_registry import portal_submit_rules as handfree_rules
+
+    rule = handfree_rules()[_DVCQG_HOST]
+    path = "/ho-so-cong-dan/dvc-dich-vu-cong-cua-toi"
+    text = ("Dịch vụ công của tôi Hồ sơ đang xử lý Hồ sơ đã hoàn thành Hồ sơ chờ nộp "
+            "0.000000.00 Thủ tục A Mới đăng ký Mã hồ sơ H00.000-000000-000000 Đơn vị xử lý UBND Xã A "
+            "Ngày nộp 01/01/2000 00:00 Ngày tiếp nhận")
+    page = _fold_like_extension(text)
+    assert re.search(rule["urlPattern"], path)
+    assert any(all(p in page for p in group) for group in rule["successText"])
+    # Danh sách trống (chưa có hồ sơ nào) không khớp.
+    empty = _fold_like_extension("Dịch vụ công của tôi Hồ sơ đang xử lý Hồ sơ đã hoàn thành Hồ sơ chờ nộp")
+    assert not any(all(p in empty for p in group) for group in rule["successText"])
+    # Trang danh sách không có nút nộp → cú bấm không khớp thừa.
+    assert not _matches(_DVCQG_HOST, path, label="Xem chi tiết")
+    assert rule["buttonText"] == ["luu va nop ho so"]
+
+
+def test_dvcqg_auto_fill_khong_nhan_man_danh_sach_ho_so():
+    """Auto Fill dò chữ là ghi mốc nộp + hỏi đánh giá, không có chốt cú bấm → không được nhận trang danh sách."""
+    from app.procedures.portal_submit import portal_submit_rules
+
+    rule = portal_submit_rules()[_DVCQG_HOST]
+    assert not re.search(rule["urlPattern"], "/ho-so-cong-dan/dvc-dich-vu-cong-cua-toi")
+    assert "successText" not in rule
+
+
+def test_dvcqg_soat_chan_sau_cu_bam():
+    """Cổng validate sau cú bấm: ô bắt buộc trống (aria-invalid) / toast chặn → Auto Fill không tính là đã nộp."""
+    check = PORTAL_SUBMIT[_DVCQG_HOST]["blockedCheck"]
+    assert 1000 <= check["waitMs"] <= 5000
+    assert '[aria-invalid="true"]' in check["fieldErrorSelector"]
+    assert ".Toastify__toast" in check["toastSelector"]
+    assert check["okText"] == ["thanh cong"]
+
+
 def test_dvcqg_khong_tinh_ngoai_trang_nop_ho_so():
     """Trang chi tiết thủ tục có nút "Nộp trực tuyến" và nhiều trang khác cùng host."""
     assert not _matches(_DVCQG_HOST, "/thu-tuc-hanh-chinh/019d2bfd", label="Lưu và nộp hồ sơ")

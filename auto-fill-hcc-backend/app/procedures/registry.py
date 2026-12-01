@@ -2,8 +2,10 @@
 
 `pipeline` map key → module pipeline xử lý.
 """
+from functools import lru_cache
+
 # Pipeline đính kèm theo thủ tục (package-by-feature, app/pipelines/<thủ tục>/attach).
-from app.procedures import agency_plans
+from app.procedures import agency_plans, attach_compress
 from app.pipelines.cap_ban_sao_so_goc.attach import plan as cap_ban_sao_so_goc_attach
 from app.pipelines.an_toan_thuc_pham.attach import plan as an_toan_thuc_pham_attach
 from app.pipelines.an_toan_thuc_pham.process import run as an_toan_thuc_pham_process
@@ -14022,5 +14024,15 @@ def get_attach_pipeline(key: str):
     return _ATTACH_PIPELINE.get(key)
 
 
+@lru_cache(maxsize=1)
+def _mark_attach_compress() -> None:
+    # Extension gửi bản nén ở bước đính kèm CHỈ khi thấy cờ này (thiếu cờ → gửi bản gốc như cũ); xem
+    # attach_compress.py. Quét mã nguồn ~1–2 giây nên làm ở lần đầu lấy danh mục, không làm lúc khởi động.
+    for key, plan in _ATTACH_PIPELINE.items():
+        if key in _BY_KEY and attach_compress.allows_compressed_upload(plan):
+            _BY_KEY[key]["attachCompress"] = True
+
+
 def public_list() -> list[dict]:
+    _mark_attach_compress()
     return PROCEDURES

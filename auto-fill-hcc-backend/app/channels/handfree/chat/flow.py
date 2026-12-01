@@ -215,6 +215,11 @@ def _business_attach_more_reply(conv: dict) -> "Reply":
     return r
 
 
+# Câu lỗi nguyên văn background.js (prepareSplitAttachQueue) trả khi hàng đợi tách khác còn "running"; sidebar
+# (failAll) gửi nguyên câu này trong attach_report.errors.
+_SPLIT_QUEUE_BUSY_ERROR = "Đang có một lượt tách hồ sơ khác chưa hoàn tất."
+
+
 def _is_signature_identity_plan_item(item: dict) -> bool:
     """Nhận đúng item STT2 kể cả khi bảng thật đổi chỉ số dòng."""
     values = {
@@ -1774,6 +1779,9 @@ async def _handle_turn_inner(
             # trang (cổng hộ tịch mới nộp xong không chuyển trang; content script giữ dấu toast tới khi sidebar báo
             # nhận, extension cũ không xoá dấu khi "Làm hồ sơ khác"). Bỏ qua, giữ bước hiện tại — trả state để
             # sidebar chạy lại watcher trang.
+            return Reply()
+        if intent.kind == "event" and intent.value == "submitted" \
+                and not tpm.submitted_signal_trusted(conv, current_proc):
             return Reply()
         if intent.kind == "event" and intent.value == "submitted":
             held = split_submit.hold(conv, intent.payload)
@@ -6219,6 +6227,12 @@ async def _handle_attaching(conv: dict, intent: Intent) -> Reply:
             if key in intent.payload:
                 report[key] = intent.payload[key]
         await tracing.set_report(conv.get("attach_trace_request_id"), "attach", report)
+        if attached == 0 and _SPLIT_QUEUE_BUSY_ERROR in errors:
+            # Extension từ chối trước khi đính (hàng đợi tách lượt trước còn treo ở tab cũ): kế hoạch không sai →
+            # không tính vào chuỗi hỏng, không bảo sửa giấy, không liệt kê từng tệp cùng một lý do.
+            r = Reply(*_fmt(vi.ATTACH_SPLIT_BUSY))
+            r.chips = [{"label": "🔁 Đính kèm lại", "send": "__event:attach_ready", "solid": True}]
+            return tu_phap_v2.attach_failed_reply(conv, get_procedure(conv.get("procedure_key") or ""), r)
         if attached == 0 and not (skipped > 0 and not errors):
             # Không gắn được tệp nào (thường do trang chưa ở bước Thành phần hồ sơ) →
             # KHÔNG chốt xong, giữ bước attaching để thử lại được.

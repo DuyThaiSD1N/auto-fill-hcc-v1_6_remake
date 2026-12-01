@@ -1404,6 +1404,13 @@ ATTACH_NONE_REPEAT = {
     "tts": "Kuv muab tsis tau.",
 }
 
+# CHƯA CÓ BẢN DỊCH RIÊNG cho câu "lượt tách hồ sơ trước còn mở ở tab khác, đóng tab đó" — cắt lại đúng vế đã dịch ở
+# ATTACH_NONE (như ATTACH_NONE_REPEAT), không tự đặt câu Mông mới. Có bản dịch thật thì thay.
+ATTACH_SPLIT_BUSY = {
+    "md": "Kuv muab tsis tau ib daim twg.",
+    "tts": "Kuv muab tsis tau.",
+}
+
 # CHƯA CÓ BẢN DỊCH RIÊNG cho câu "không có tệp nào để đính kèm, cán bộ kiểm tra giấy tờ" — cắt lại đúng vế đã dịch ở
 # ATTACH_NONE (như ATTACH_NONE_REPEAT), không tự đặt câu Mông mới. Có bản dịch thật thì thay.
 ATTACH_PLAN_EMPTY = {

@@ -1617,6 +1617,16 @@ ATTACH_NONE_REPEAT = {
     "tts": "Dạ, vẫn chưa đính được. Công dân bấm Điều chỉnh giấy tờ, chụp lại giấy chưa đúng ạ.",
 }
 
+# Extension từ chối lượt tách ngay từ đầu vì hàng đợi tách của lượt trước còn treo ở tab hồ sơ tách cũ. Giấy tờ và
+# kế hoạch không sai → không bảo sửa giấy; chỉ đường thoát thật là đóng tab cũ.
+ATTACH_SPLIT_BUSY = {
+    "md": (
+        "⚠️ Chưa đính được: lượt tách hồ sơ trước vẫn đang mở ở **tab hồ sơ khác**.\n\n"
+        "Cán bộ đóng các tab hồ sơ tách cũ, rồi bấm **Đính kèm lại** ạ."
+    ),
+    "tts": "Dạ, lượt tách hồ sơ trước vẫn đang mở ở tab khác. Cán bộ đóng tab đó, rồi bấm Đính kèm lại ạ.",
+}
+
 ATTACH_DONE = {
     "md": "✓ Đã đính **{attached} tệp**.\n\nCông dân rà lại lần cuối → tự bấm **Nộp hồ sơ / Gửi hồ sơ** ạ.",
     # [TTS-TẠM 17/09/2026] đọc VNeID→"vi en ai đi", QR→"quy rờ", bỏ CON SỐ tài liệu (để thu âm/cache tiếng Mông). Gỡ mốc này + bỏ comment khối dưới là về bản cũ.

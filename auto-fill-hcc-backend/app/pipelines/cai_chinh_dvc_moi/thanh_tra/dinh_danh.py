@@ -16,6 +16,7 @@ from app.config import settings
 from app.pipelines._shared.cccd import id_birth_year, id_gender, mrz_records
 from app.pipelines._shared.compact_agent.issuer import normalize_issuer
 from app.pipelines._shared.thanh_tra import engine
+from app.pipelines._shared.thanh_tra.ten_xa import _edit
 from app.pipelines._shared.thanh_tra.ho_so import (Case, Field, Finding, Inspector, Unit, alnum, compare_key, fold,
                                                    parse_date)
 
@@ -53,7 +54,9 @@ bản cam đoan đề nghị sửa thành ("... thành <giá trị mới>") KHÔ
 </gia_tri_dang_co>
 
 <tung_muc>
-- Họ tên: chép đúng chữ và dấu trên giấy, không tự sửa dấu, không viết hoa lại.
+- Họ tên: chép đúng chữ và dấu trên giấy, không tự sửa dấu, không viết hoa lại. Chép theo CHÍNH dòng trên giấy đang
+  đọc, kể cả khi lệch một chữ với họ tên ở <phan_vai_da_xac_dinh> (khối đó có thể lấy từ chữ viết tay OCR đọc lệch);
+  "quote" phải chứa đúng họ tên đã chép.
 - Số định danh cá nhân: đúng 12 chữ số của chính người có nội dung thay đổi. Số 9 chữ số là CMND, không phải số định danh.
   Dòng "Số: <mã>/<năm>" đầu giấy hộ tịch là số đăng ký, không phải số định danh.
 - Ngày sinh: dd/mm/yyyy, chỉ khi giấy ghi đủ ngày, tháng, năm. Một giấy chỉ ghi năm mà giấy khác của chính
@@ -142,14 +145,45 @@ def _is_new_value(unit: Unit, values: dict, case: Case) -> bool:
     return False
 
 
+_WORD_MISREAD_MAX_EDIT = 2
+
+
+def _misread_word(name: str, other: str) -> tuple[str, str] | None:
+    """(chữ của ``name``, chữ của ``other``) khi hai họ tên chỉ lệch ĐÚNG MỘT chữ đệm, lệch tới 2 ký tự — kiểu OCR đọc
+    sai một chữ viết tay. Họ và tên (chữ cuối) phải trùng: khác tên là người khác (anh / chị / em cùng họ, cùng đệm)."""
+    a, b = fold(name).split(), fold(other).split()
+    if len(a) != len(b) or len(a) < 3 or a[0] != b[0] or a[-1] != b[-1]:
+        return None
+    diff = [(x, y) for x, y in zip(a, b) if x != y]
+    if len(diff) != 1 or _edit(*diff[0]) > _WORD_MISREAD_MAX_EDIT:
+        return None
+    return diff[0]
+
+
+def _renames_subject(case: Case, word: tuple[str, str]) -> bool:
+    """Nội dung đề nghị có thể là sửa chính chữ đang tranh chấp của họ tên người có nội dung thay đổi (khi đó thẻ căn cước
+    hay ghi họ tên SAU cải chính): một mục có chữ của A ở bên "từ" hoặc chữ của B ở bên "thành". Không đọc được mục
+    nào thì coi như có thể."""
+    items = [match for part in str(case.values.get("NoiDung") or "").split(";")
+             if (match := _FROM_TO_RE.search(part.strip().rstrip(".")))]
+    if not items:
+        return True
+    ours, theirs = word
+    return any(ours in fold(match.group(1)).split() or theirs in fold(match.group(2)).split() for match in items)
+
+
 def check(unit: Unit, values: dict, case: Case) -> str:
     if _is_new_value(unit, values, case):
         return "giá trị mới đề nghị sửa thành, không phải giá trị đang có"
     current = str(case.values.get("NguoiThayDoi_HoTen") or "")
     proposed = str(values.get("NguoiThayDoi_HoTen") or "")
     # Thẻ căn cước có thể đã ghi họ tên SAU cải chính, khác họ tên đang có trong sổ hộ tịch: chỉ sửa dấu (thiếu dấu /
-    # lệch dấu, cùng chữ cái), không đổi chữ cái của họ tên lượt trích.
-    if unit.key == "ho_ten" and current and proposed and alnum(current) != alnum(proposed):
+    # lệch dấu, cùng chữ cái), không đổi chữ cái của họ tên lượt trích — trừ khi chỉ một chữ đệm bị OCR đọc lệch mà nội
+    # dung đề nghị không đụng tới chữ đó.
+    misread = _misread_word(current, proposed) if unit.key == "ho_ten" else None
+    if misread and _renames_subject(case, misread):
+        misread = None
+    if unit.key == "ho_ten" and current and proposed and alnum(current) != alnum(proposed) and not misread:
         return "đổi chữ cái của họ tên: giấy tờ tùy thân có thể ghi họ tên sau cải chính"
     if unit.key == "ho_ten" and proposed.isascii() and not current.isascii():
         return "họ tên không dấu thay cho họ tên có dấu"
@@ -157,7 +191,8 @@ def check(unit: Unit, values: dict, case: Case) -> str:
     account_name, account_id = requester_context(case.options)
     if unit.key == "ho_ten":
         name = str(values.get("NguoiThayDoi_HoTen") or "")
-        if subject["name"] and not _same_person(subject["name"], name):
+        if subject["name"] and not _same_person(subject["name"], name) and not (
+                misread and _misread_word(subject["name"], name)):
             return "họ tên khác người có nội dung thay đổi đã phân vai"
     number = _digits(values.get("NguoiThayDoi_SoDinhDanh") or values.get("NguoiThayDoi_SoGiayTo"))
     if unit.key == "so_dinh_danh" and len(number) != 12:
@@ -228,13 +263,28 @@ _MAX_PAGES = 8
 _MIN_SUPPORT = 2
 
 
+_DATE_RE = re.compile(r"(\d{1,2})\s*[/.\-]\s*(\d{1,2})\s*[/.\-]\s*(\d{4})")
+
+
+def _carries_subject(text: str, name: str, number: str, born: date | None) -> bool:
+    """Trang nhắc tới người có nội dung thay đổi: có họ tên (cho lệch 1 ký tự), hoặc có số định danh / ngày sinh của người
+    đó — họ tên viết tay trên tờ khai có thể bị OCR đọc lệch nhiều hơn, còn giấy in ghi đúng."""
+    if not name or name_match(name, text):
+        return True
+    if len(number) == 12 and number in _digits(text):
+        return True
+    return bool(born) and any(parse_date(f"{d}/{m}/{y}") == born for d, m, y in _DATE_RE.findall(text))
+
+
 def _pages(case: Case) -> list[tuple[int, str]]:
-    """(số tài liệu, chữ của trang) cho mỗi trang có nhắc tên người có nội dung thay đổi — mỗi trang là một nguồn đọc riêng."""
-    name = _subject(case)["name"]
+    """(số tài liệu, chữ của trang) cho mỗi trang có nhắc tới người có nội dung thay đổi — mỗi trang là một nguồn đọc riêng."""
+    subject = _subject(case)
+    number = _digits(case.values.get("NguoiThayDoi_SoDinhDanh")
+                     or labeled_value(section(case.context, "nguoi_thay_doi"), "Số định danh"))
     pages = []
     for index, document in enumerate(case.documents, start=1):
         for text in _PAGE_BREAK_RE.split(str(document.get("text") or "")):
-            if text.strip() and (not name or name_match(name, text)):
+            if text.strip() and _carries_subject(text, subject["name"], number, subject["birth"]):
                 pages.append((index, text.strip()))
     return pages[:_MAX_PAGES]
 
