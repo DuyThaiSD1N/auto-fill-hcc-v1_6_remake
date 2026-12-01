@@ -35,14 +35,17 @@ class _Db:
         self.traces = _AsyncColl(self.raw.traces)
 
 
+NOW = datetime.now(timezone.utc).replace(microsecond=0)
+
+
 @pytest.fixture()
 def db(monkeypatch):
     fake = _Db()
     monkeypatch.setattr(repo, "get_db", lambda: fake)
+    # Đồng hồ của repo chốt ở NOW: NOW tính lúc nạp module, cả bộ test chạy chậm (CI) thì giờ thật trôi quá 1 phút,
+    # hồ sơ "29 phút" thành quá 30 phút rảnh và bị tách nhầm.
+    monkeypatch.setattr(repo, "_now", lambda: NOW)
     return fake
-
-
-NOW = datetime.now(timezone.utc).replace(microsecond=0)
 
 
 async def _start(dossier_id="d1", at=NOW, experience="autofill"):

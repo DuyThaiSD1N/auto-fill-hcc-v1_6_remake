@@ -117,7 +117,12 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
+    *,
+    one_doc_files: set[int] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
+    """``one_doc_files``: chỉ số tệp chế độ tách đã cắt — mỗi tệp đó là MỘT giấy. Loại phụ LLM trả kèm (Đơn nhắc
+    tới CCCD, tờ khai, mảnh trích đo trong mục giấy tờ kèm theo) không phải giấy nằm chung tệp → bỏ, không đổi tên về
+    tên tệp, không cảnh báo "gộp nhiều giấy" (req_d3cc268d8a4d trợ lý 01/12/2026: Đơn mang tên "scan-…_trang_1-2.pdf")."""
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
     llm_types = llm_types or {}
     attachments: list[dict] = []
@@ -128,6 +133,8 @@ def build_plan_items(
         raw_types = llm_types.get(index)
         doc_types = _doc_types({"docTypes": raw_types}) if raw_types else []
         doc_type = _primary(doc_types)
+        if index in (one_doc_files or ()):
+            doc_types = [doc_type]
         row, name = route(doc_type)
         # Giấy có dòng riêng mà nằm chung file: không đính lặp, báo cán bộ (giấy nhân thân không có dòng riêng).
         bundled = {route(other)[0]: route(other)[1] for other in doc_types
@@ -147,7 +154,8 @@ def build_plan_items(
     return attachments, warnings, classified
 
 
-async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
+async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None, *,
+               one_doc_files: set[int] | None = None) -> dict:
     del options
     raw_files = [{"name": item.name, "type": item.type, "dataUrl": item.dataUrl} for item in files]
     ocr_files = [item for item in raw_files if item.get("type") in _OCR_TYPES]
@@ -175,7 +183,8 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types,
+                                                         one_doc_files=one_doc_files)
     errors.extend(warnings)
     return {
         "attachments": attachments,
