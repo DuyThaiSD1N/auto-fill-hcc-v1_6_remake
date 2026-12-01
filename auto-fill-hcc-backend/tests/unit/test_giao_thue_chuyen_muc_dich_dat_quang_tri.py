@@ -1,0 +1,451 @@
+import asyncio
+import base64
+import re
+from types import SimpleNamespace
+
+import fitz
+
+from app.pipelines._shared import fold
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri import attach
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri.attach import planner as dispatcher
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri.attach.dinh_kem_khong_tach import planner
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri.attach.dinh_kem_tach import planner as tach
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri.attach.dinh_kem_tach.prompt import (
+    SYSTEM_PROMPT as TACH_PROMPT,
+)
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri.process import mapper
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri.process.schema import ALLOWED, UI_COMP_BY_NAME
+from app.procedures.ke_khai_links import KE_KHAI_LINKS, procedure_province_slugs
+from app.procedures.registry import PROCEDURES, get_attach_pipeline, get_pipeline, get_procedure
+
+_KEY = "giao-thue-chuyen-muc-dich-dat-quang-tri"
+
+_GCN_ROW = (
+    "Một trong các giấy tờ sau: + Bản sao một trong các giấy chứng nhận: Giấy chứng nhận quyền sử dụng đất, quyền sở "
+    "hữu tài sản gắn liền với đất, Giấy chứng nhận quyền sử dụng đất, Giấy chứng nhận quyền sở hữu nhà ở và quyền sử "
+    "dụng đất ở … + Quyết định giao đất, quyết định cho thuê đất, quyết định cho phép chuyển mục đích sử dụng đất …"
+)
+_DAU_TU_ROW = (
+    "Một trong các loại giấy tờ sau: + Bản sao văn bản phê duyệt dự án đầu tư, quyết định chấp thuận chủ trương đầu tư, "
+    "quyết định chấp thuận chủ trương đầu tư đồng thời chấp thuận nhà đầu tư theo quy định của pháp luật về đầu tư công, "
+    "pháp luật về đầu tư; văn bản phê duyệt kết quả lựa chọn nhà đầu tư đối với dự án đầu tư theo phương thức đối tác "
+    "công tư (nếu có); + Bản sao văn bản của cơ quan nhà nước có thẩm quyền chấp thuận nhà đầu tư …"
+)
+_TANG_DAT_MAT = (
+    "Phương án sử dụng tầng đất mặt theo Mẫu số 26 ban hành kèm theo Nghị định số 151/2025/NĐ-CP (đối với trường hợp "
+    "chuyển mục đích sử dụng đất chuyên trồng lúa)"
+)
+# Cột "Tên giấy tờ" của 15 dòng thành phần hồ sơ trên cổng Quảng Trị, đúng thứ tự DOM (ảnh ánh xạ).
+_ROWS = [
+    "Đơn theo Mẫu số 01",
+    _TANG_DAT_MAT + ".",
+    "Kết quả đấu giá thuê rừng; biên bản đấu giá cho thuê rừng; danh sách người trúng đấu giá thuê rừng; thông báo "
+    "hoàn thành nghĩa vụ tài chính đối với người trúng đấu giá thuê rừng (đối với trường hợp cho thuê đất và cho thuê "
+    "rừng).",
+    "Dự án đầu tư đối với khu rừng đề nghị giao; báo cáo điều tra, đánh giá hiện trạng rừng và bản đồ hiện trạng rừng "
+    "theo quy định của pháp luật về lâm nghiệp (đối với trường hợp đề nghị giao đất và giao rừng);",
+    "Đơn theo Mẫu số 04",
+    _GCN_ROW,
+    _DAU_TU_ROW,
+    "Bản sao Phương án sử dụng đất đã được cơ quan, tổ chức có thẩm quyền phê duyệt đối với tổ chức kinh tế, đơn vị sự "
+    "nghiệp công lập đã được Nhà nước giao đất, cho thuê đất trước ngày Luật Đất đai có hiệu lực thi hành;",
+    _DAU_TU_ROW,
+    "Bản sao Phương án sử dụng đất đã được cơ quan, tổ chức có thẩm quyền phê duyệt đối với diện tích đất thu hồi của "
+    "công ty nông, lâm nghiệp quản lý, sử dụng để giao đất, cho thuê đất quy định tại các điểm c, d và đ khoản 2 Điều "
+    "181 Luật Đất đai;",
+    "Bản sao Phương án sử dụng đất của công ty nông, lâm nghiệp tại địa phương đã được cơ quan, tổ chức có thẩm quyền "
+    "phê duyệt",
+    "Bản sao văn bản phê duyệt dự án đầu tư, quyết định chấp thuận chủ trương đầu tư, quyết định chấp thuận chủ trương "
+    "đầu tư đồng thời chấp thuận nhà đầu tư theo quy định của pháp luật về đầu tư; văn bản phê duyệt kết quả lựa chọn "
+    "nhà đầu tư đối với dự án đầu tư theo phương thức đối tác công tư (nếu có).",
+    "- " + _TANG_DAT_MAT + ";",
+    "Bản sao văn bản phê duyệt kết quả lựa chọn nhà đầu tư của cơ quan nhà nước có thẩm quyền đối với trường hợp quy "
+    "định tại khoản 2 Điều 116 Luật Đất đai.",
+    "Một trong các giấy chứng nhận quy định tại khoản 21 Điều 3, khoản 3 Điều 256 Luật Đất đai hoặc một trong các loại "
+    "giấy tờ quy định tại Điều 137 Luật Đất đai hoặc quyết định giao đất, quyết định cho thuê đất, quyết định cho phép "
+    "chuyển mục đích sử dụng đất của cơ quan nhà nước có thẩm quyền theo quy định của pháp luật về đất đai qua các thời "
+    "kỳ.",
+]
+_ALL_TYPES = ["don_de_nghi", "don_bien_dong", "to_khai_thue", "trich_luc", "gcn", "identity"]
+
+
+def _fe_fold(value: str) -> str:
+    """Như foldChoiceText của FE: bỏ dấu, gộp mọi dấu gạch cùng khoảng trắng quanh nó thành một khoảng trắng."""
+    return re.sub(r"\s+", " ", re.sub(r"\s*[-–—]+\s*", " ", fold(value))).strip()
+
+
+def _fe_matches(row_text: str, name: str) -> bool:
+    row, want = _fe_fold(row_text), _fe_fold(name)
+    return row == want or want in row or row in want
+
+
+def _fe_find_row(name: str, index: int) -> int | None:
+    """Như findAttachmentRowByComponent của FE: dòng theo STT trước, không khớp tên mới dò dòng khớp đầu tiên."""
+    if 1 <= index <= len(_ROWS) and _fe_matches(_ROWS[index - 1], name):
+        return index
+    return next((stt for stt, row in enumerate(_ROWS, start=1) if _fe_matches(row, name)), None)
+
+
+def _files(names: list[str]) -> list[dict]:
+    return [{"name": name, "type": "application/pdf"} for name in names]
+
+
+def _place(item: dict) -> int | str:
+    return item.get("componentIndex") or item["componentName"]
+
+
+# --------------------------------------------------------------------------------------
+# ĐÍNH KÈM — KHÔNG TÁCH
+# --------------------------------------------------------------------------------------
+def test_bundle_goes_whole_to_every_place_of_its_documents():
+    """Ảnh ánh xạ: một PDF gộp cả bộ → dòng 1, 5, 6, 15 và ba lần Thêm giấy tờ, cùng tệp gốc."""
+    attachments, warnings, _ = planner.build_plan_items(_files(["ho-so.pdf"]), None, {0: _ALL_TYPES})
+
+    assert [(_place(item), item["loaiBan"]) for item in attachments] == [
+        (1, "Bản chính"), (5, "Bản chính"), (6, "Bản sao"), (15, "Bản sao"),
+        ("Giấy tờ nhân thân", "Bản sao"), ("Trích lục bản đồ địa chính", "Bản chính"),
+        ("Tờ khai thuế, lệ phí", "Bản chính")]
+    assert {item["documentName"] for item in attachments} == {"ho-so.pdf"}
+    assert {item["fileIndex"] for item in attachments} == {0}
+    rows = [item for item in attachments if item["target"] == "attp-row"]
+    added = [item for item in attachments if item["target"] == "add-document-dialog"]
+    assert all(item["untickUnplannedRows"] is True for item in rows)
+    # Dòng thêm qua modal không được bỏ tick lại các dòng vừa đính; modal lỗi thì đính chung dòng 1.
+    assert all("untickUnplannedRows" not in item and item["needsAddComponent"] is True for item in added)
+    assert {item["fallbackComponentName"] for item in added} == {"Đơn theo Mẫu số 01"}
+    assert len(warnings) == 1 and "gộp nhiều giấy tờ" in warnings[0]
+
+
+def test_separate_files_each_go_to_their_own_place():
+    attachments, warnings, _ = planner.build_plan_items(
+        _files(["don.pdf", "gcn.pdf", "cccd.jpg", "uy-quyen.pdf"]), None,
+        {0: ["don_de_nghi"], 1: ["gcn"], 2: ["identity"], 3: ["authorization"]})
+    assert [(item["fileIndex"], _place(item), item["documentName"]) for item in attachments] == [
+        (0, 1, "Đơn đề nghị giao đất, cho thuê đất, chuyển mục đích sử dụng đất"),
+        (1, 6, "Giấy chứng nhận quyền sử dụng đất"), (1, 15, "Giấy chứng nhận quyền sử dụng đất"),
+        (2, "Giấy tờ nhân thân", "Giấy tờ nhân thân"), (3, "Văn bản ủy quyền", "Văn bản ủy quyền")]
+    assert warnings == []
+
+
+def test_unknown_goes_to_don_row_with_original_name_and_missing_don_warns():
+    attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
+    assert [(_place(item), item["documentName"]) for item in attachments] == [(1, "la.pdf")]
+    assert "la.pdf" in warnings[0] and "Không thấy Đơn" in warnings[1]
+
+
+def test_gia_han_and_project_documents_go_to_their_rows():
+    attachments, _, _ = planner.build_plan_items(
+        _files(["a.pdf", "b.pdf", "c.pdf", "d.pdf"]), None,
+        {0: ["don_gia_han"], 1: ["phuong_an_tang_dat_mat"], 2: ["giay_to_dau_tu_tong_hop"], 3: ["ket_qua_lua_chon_nha_dau_tu"]})
+    assert [_place(item) for item in attachments] == [2, 5, 7, 14]
+
+
+def test_component_names_resolve_to_their_own_row_on_fe():
+    for row, name in planner._ROWS.items():
+        assert _fe_find_row(name, row) == row, row
+    assert 9 not in planner._ROWS and 13 not in planner._ROWS  # dòng trùng dòng 7, dòng 2
+    assert len({_fe_fold(name) for name in planner._ROWS.values()}) == len(planner._ROWS)
+
+
+def test_attach_prompts_list_every_type():
+    for doc_type in list(planner._ROUTES) + ["other"]:
+        assert doc_type in SYSTEM_PROMPT and doc_type in TACH_PROMPT
+    assert '"docTypes"' in SYSTEM_PROMPT and '"trangDau"' in TACH_PROMPT
+
+
+# --------------------------------------------------------------------------------------
+# ĐÍNH KÈM — TÁCH
+# --------------------------------------------------------------------------------------
+_PAGE = "Nội dung trang đủ dài để không bị coi là trang trắng của bản scan hồ sơ chuyển mục đích sử dụng đất. " * 2
+
+
+def _pdf_data_url(pages: int) -> str:
+    with fitz.open() as doc:
+        for _ in range(pages):
+            doc.new_page()
+        return "data:application/pdf;base64," + base64.b64encode(doc.tobytes()).decode()
+
+
+def test_dispatcher_picks_mode_from_split_setting(monkeypatch):
+    calls = []
+
+    async def fake_tach(files, options, session):
+        calls.append("tach")
+        return {}
+
+    async def fake_khong_tach(files, options, session):
+        calls.append("khong_tach")
+        return {}
+
+    monkeypatch.setattr(dispatcher, "plan_with_split", fake_tach)
+    monkeypatch.setattr(dispatcher, "plan_without_split", fake_khong_tach)
+    for options in ({"splitDocuments": True}, {}, None, {"splitDocuments": "true"}):
+        asyncio.run(attach.plan([], options))
+    assert calls == ["tach", "khong_tach", "khong_tach", "khong_tach"]
+
+
+def test_split_sample_bundle_follows_attachment_mapping():
+    """Bộ 20 trang như ảnh ánh xạ: tr.1–2 Đơn đề nghị, tr.3 Đơn biến động (tr.4 trắng), tr.5–10 ba tờ khai, tr.11 trích
+    lục (tr.12 trắng), tr.13–14 GCN photo, tr.15 CCCD vợ (tr.16 trắng), tr.17 CCCD chồng (tr.18 trắng), tr.19–20 GCN màu."""
+    pages = [_PAGE] * 20
+    for blank in (3, 11, 15, 17):
+        pages[blank] = ""
+    documents = {0: [(0, "don_de_nghi", "Đơn đề nghị chuyển mục đích sử dụng đất"),
+                     (2, "don_bien_dong", "Đơn đăng ký biến động đất đai"),
+                     (4, "to_khai_thue", "Tờ khai thuế sử dụng đất phi nông nghiệp"),
+                     (6, "to_khai_thue", "Tờ khai lệ phí trước bạ"),
+                     (8, "to_khai_thue", "Tờ khai thuế sử dụng đất nông nghiệp"),
+                     (10, "trich_luc", "Trích lục bản đồ địa chính"),
+                     (12, "gcn", "Giấy chứng nhận quyền sử dụng đất"),
+                     (14, "identity", "Căn cước"), (16, "identity", "Căn cước công dân"),
+                     (18, "gcn", "Giấy chứng nhận quyền sử dụng đất")]}
+    attachments, warnings, _ = tach.build_plan_items(_files(["ho-so.pdf"]), {0: pages}, documents)
+
+    pages_of = [(_place(item), [p + 1 for p in item["sourceSegments"][0]["pageIndexes"]]) for item in attachments]
+    assert pages_of == [
+        (1, [1, 2]), (5, [3]), (6, [13, 14, 19, 20]), (15, [13, 14, 19, 20]),
+        ("Giấy tờ nhân thân", [15, 17]), ("Trích lục bản đồ địa chính", [11]),
+        ("Tờ khai thuế, lệ phí", [5, 6, 7, 8, 9, 10])]
+    names = {_place(item): item["documentName"] for item in attachments}
+    assert names[1] == "Đơn đề nghị chuyển mục đích sử dụng đất"
+    assert names[6] == "Giấy chứng nhận quyền sử dụng đất" and names["Tờ khai thuế, lệ phí"] == "Tờ khai thuế, lệ phí"
+    covered = {p for item in attachments for p in item["sourceSegments"][0]["pageIndexes"]}
+    assert covered == {p for p in range(20) if pages[p]}  # không sót trang có chữ
+    assert warnings == []
+
+
+def test_split_unsplittable_bundle_goes_whole_like_no_split():
+    attachments, warnings, _ = tach.build_plan_items(
+        _files(["gop.jpg"]), {0: ["trích đoạn"]}, {0: [(0, "gcn", ""), (0, "don_de_nghi", "")]})
+    assert [(_place(item), "sourceSegments" in item) for item in attachments] == [(1, False), (6, False), (15, False)]
+    assert {item["documentName"] for item in attachments} == {"gop.jpg"}
+    assert len(warnings) == 1
+
+
+def test_split_plan_cuts_real_pdf_pages(monkeypatch):
+    from app.services import ocr
+
+    text = "\n".join(f"───── Trang {n}/3 ─────\n{_PAGE}" for n in range(1, 4))
+
+    async def fake_ocr(files):
+        return [{"name": item["name"], "type": item["type"], "text": text} for item in files]
+
+    async def fake_chat(messages, **kwargs):
+        return ('{"tep":[{"fileIndex":0,"giayTo":[{"trangDau":1,"docType":"don_de_nghi","ten":"Đơn"},'
+                '{"trangDau":2,"docType":"gcn","ten":"Giấy chứng nhận"}]}]}')
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(tach.client, "chat", fake_chat)
+    files = [SimpleNamespace(name="ho-so.pdf", type="application/pdf", dataUrl=_pdf_data_url(3))]
+
+    result = asyncio.run(attach.plan(files, {"splitDocuments": True}))
+
+    assert [(item["componentIndex"], item["sourceSegments"]) for item in result["attachments"]] == [
+        (1, [{"fileIndex": 0, "pageIndexes": [0]}]), (6, [{"fileIndex": 0, "pageIndexes": [1, 2]}]),
+        (15, [{"fileIndex": 0, "pageIndexes": [1, 2]}])]
+
+
+def test_split_falls_back_to_no_split_mode(monkeypatch):
+    from app.services import ocr
+
+    async def fake_ocr(files):
+        return [{"name": item["name"], "type": item["type"], "text": "ocr"} for item in files]
+
+    async def broken_segment(units):
+        raise ValueError("JSON hỏng")
+
+    async def fake_chat(messages, **kwargs):
+        return '{"documents":[{"index":0,"docTypes":["don_de_nghi"]}]}'
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(planner, "_ocr_for_classify", fake_ocr)
+    monkeypatch.setattr(tach, "_segment", broken_segment)
+    monkeypatch.setattr(planner.client, "chat", fake_chat)
+    files = [SimpleNamespace(name="ho-so.pdf", type="application/pdf", dataUrl="x")]
+
+    result = asyncio.run(attach.plan(files, {"splitDocuments": True}))
+
+    assert [(item["componentIndex"], "sourceSegments" in item) for item in result["attachments"]] == [(1, False)]
+    assert result["errors"][0].startswith("Tách giấy tờ: JSON hỏng")
+
+
+# --------------------------------------------------------------------------------------
+# ĐIỀN
+# --------------------------------------------------------------------------------------
+_AREA = {"tinh": "Quảng Trị", "xa": "Phường Đông Hà", "chiTietDuoiXa": "Khu phố 3"}
+_OWNER = dict(
+    ChuHoSo_HoTen="NGUYỄN VĂN AN",
+    ChuHoSo_NgaySinh="02.03.1975",
+    ChuHoSo_GioiTinh="Nam",
+    ChuHoSo_SoDinhDanh="0450 7500 0001",
+    ChuHoSo_NgayCap="01/02/2024",
+    ChuHoSo_NoiCap="Cục Cảnh sát QLHC về TTXH",
+    ChuHoSo_NoiCuTru=_AREA,
+    ChuHoSo_DienThoai="0912.000.111",
+    VoChong_HoTen="Lê Thị Bình",
+    VoChong_SoDinhDanh="045177000002",
+    Don_NoiDungDeNghi="Chuyển mục đích sử dụng đất tại thửa đất số 12, tờ bản đồ số 5, diện tích: 40 m2 đất đất trồng "
+                      "cây lâu năm sang đất ở tại đô thị",
+    ThuaDat_SoThua="12",
+    ThuaDat_SoTo="5",
+    ThuaDat_DiaChi=_AREA,
+)
+_AGENT = dict(
+    NguoiNop_HoTen="Trần Văn Cường",
+    NguoiNop_SoDinhDanh="045180000003",
+    NguoiNop_NgayCap="05/06/2025",
+    NguoiNop_NoiCap="Bộ Công an",
+    NguoiNop_NoiCuTru={"tinh": "Quảng Trị", "xa": "Phường Đồng Hới", "chiTietDuoiXa": "Tổ 1"},
+)
+
+
+def _facts(**values) -> list[dict]:
+    return [{"name": name, "value": value} for name, value in values.items()]
+
+
+def _values(fields: list[dict]) -> dict:
+    return {item["name"]: item["value"] for item in fields if not item.get("clear")}
+
+
+def _cleared(fields: list[dict]) -> set[str]:
+    return {item["name"] for item in fields if item.get("clear")}
+
+
+def test_self_submit_fills_both_blocks_with_owner_and_eform():
+    fields, warnings = mapper.enrich(_facts(**_OWNER))
+    values = _values(fields)
+    for prefix in ("", "owner"):
+        name = (lambda key: f"data[{prefix}{key[0].upper()}{key[1:]}]") if prefix else (lambda key: f"data[{key}]")
+        assert values[name("fullname")] == "Nguyễn Văn An"
+        assert values[name("identityNumber")] == "045075000001"
+        assert values[name("identityDate")] == "01/02/2024"
+        assert values[name("identityAgency")] == "Cục Cảnh sát quản lý hành chính về trật tự xã hội"
+        assert values[name("birthday")] == "02/03/1975"
+        assert values[name("gender")] == "Nam"
+        assert values[name("phoneNumber")] == "0912000111"
+    assert values["data[address]"] == values["data[ownerAddress]"] == "Khu phố 3"
+    assert values["data[province]"] == values["data[province1]"] == "Tỉnh Quảng Trị"
+    assert values["data[district]"] == values["data[district1]"] == "Phường Đông Hà"
+    assert values["data[isOwnerDossier]"] is True and values["data[isCheckPostOfficerQBH]"] is True
+    assert values["data[noidungyeucaugiaiquyet]"] == (
+        "Chuyển mục đích sử dụng đất tại thửa đất số 12, tờ bản đồ số 5, diện tích: 40 m2 đất trồng cây lâu năm sang "
+        "đất ở tại đô thị")
+    assert (values["data[test1]"], values["data[test2]"]) == ("045177000002", "Lê Thị Bình")
+    assert (values["data[test4]"], values["data[test5]"]) == ("5", "12")
+    assert values["data[diaChiThuaDat]"] == "Khu phố 3, phường Đông Hà, tỉnh Quảng Trị"
+    # Không có email → xoá ô cổng đổ sẵn theo tài khoản; dân tộc giữ mặc định của cổng.
+    assert _cleared(fields) == {"data[email]", "data[ownerEmail]"}
+    assert not {"data[ndkethnicId]", "data[ethnicId1]"} & set(values)
+    assert warnings == []
+
+
+def test_authorized_submitter_in_part_one_owner_in_part_two():
+    fields, warnings = mapper.enrich(_facts(**_OWNER, **_AGENT))
+    values = _values(fields)
+    assert values["data[fullname]"] == "Trần Văn Cường" and values["data[ownerFullname]"] == "Nguyễn Văn An"
+    assert values["data[identityNumber]"] == "045180000003" and values["data[identityAgency]"] == "Bộ Công an"
+    assert values["data[district]"] == "Phường Đồng Hới" and values["data[district1]"] == "Phường Đông Hà"
+    assert values["data[isOwnerDossier]"] is False and "data[isCheckPostOfficerQBH]" not in values
+    # Bên được ủy quyền không ghi số điện thoại → dùng số liên hệ trên Đơn, kèm cảnh báo.
+    assert values["data[phoneNumber]"] == "0912000111" and len(warnings) == 1
+    # Ngày sinh người nộp không có nguồn → xoá ngày sinh của tài khoản cổng đổ sẵn.
+    assert "data[birthday]" in _cleared(fields) and "data[ownerBirthday]" not in _cleared(fields)
+
+
+def test_submitter_mode_keeps_owner_as_submitter():
+    fields, _ = mapper.enrich(_facts(**_OWNER, **_AGENT), {"submitterMode": "owner_as_submitter"})
+    values = _values(fields)
+    assert values["data[fullname]"] == "Nguyễn Văn An" and values["data[isOwnerDossier]"] is True
+
+
+def test_missing_documents_clear_account_prefill_and_mark_required():
+    fields, warnings = mapper.enrich(_facts(ThuaDat_SoThua="12", ThuaDat_SoTo="5"))
+    cleared = {item["name"]: item for item in fields if item.get("clear")}
+    assert set(cleared) == set(mapper.BLANK_PART_ONE + mapper.BLANK_PART_TWO)
+    assert {name for name, item in cleared.items() if item.get("markEmpty")} == set(mapper.REQUIRED_BLANK)
+    assert _values(fields)["data[noidungyeucaugiaiquyet]"] == (
+        "Giao đất, cho thuê đất, chuyển mục đích sử dụng đất tại thửa đất số 12, tờ bản đồ số 5")
+    assert warnings == ["Thiếu tên chủ hồ sơ (người sử dụng đất/người đề nghị)."]
+
+
+def test_account_is_applicant_keeps_portal_part_one():
+    options = {"formContext": {"applicantIdentityNumber": "045075000001"}}
+    fields, _ = mapper.enrich(_facts(ChuHoSo_HoTen="Nguyễn Văn An", ChuHoSo_SoDinhDanh="045075000001"), options)
+    assert not set(mapper.BLANK_PART_ONE) & _cleared(fields)
+    assert "data[ownerBirthday]" in _cleared(fields)
+
+
+def test_schema_fields_and_ui_names():
+    assert {"VoChong_HoTen", "Don_NoiDungDeNghi", "ThuaDat_SoThua", "NguoiNop_HoTen"} <= ALLOWED
+    assert {"data[test1]", "data[test2]", "data[test4]", "data[test5]", "data[diaChiThuaDat]",
+            "data[isCheckPostOfficerQBH]", "data[province1]", "data[district1]"} <= set(UI_COMP_BY_NAME)
+
+
+# --------------------------------------------------------------------------------------
+# REGISTRY + NHẬN DIỆN + LINK KÊ KHAI
+# --------------------------------------------------------------------------------------
+def _detect(url: str, body: str) -> str:
+    """Như bước 0 của detectProcedureKeyFromSignals (popup.js): entry textPriority đúng cổng, đủ mọi cụm, tổng dài nhất."""
+    text = fold(body)
+    best, best_score = "", 0
+    for procedure in PROCEDURES:
+        detect = procedure.get("detect") or {}
+        if not detect.get("textPriority"):
+            continue
+        if detect.get("urlScope") and not any(scope.lower() in url for scope in detect["urlScope"]):
+            continue
+        phrases = [fold(phrase) for phrase in detect.get("textIncludes") or []]
+        if phrases and all(phrase in text for phrase in phrases) and sum(map(len, phrases)) > best_score:
+            best, best_score = procedure["key"], sum(map(len, phrases))
+    return best
+
+
+def test_detect_by_province_domain():
+    title = get_procedure(_KEY)["label"].removeprefix("Quảng Trị - ")
+    assert _detect("https://dichvucong.quangtri.gov.vn/vi/padsvc/apply-online/abc", title) == _KEY
+    assert _detect("https://dichvucong.tuyenquang.gov.vn/vi/padsvc/apply-online/abc", title) != _KEY
+
+
+def test_registry_wires_pipelines_and_split_support():
+    procedure = get_procedure(_KEY)
+    assert procedure["detect"]["urlScope"] == ["quangtri.gov.vn"]
+    assert procedure["supportsSplitDocuments"] is True and procedure["hasAttachmentStep"] is True
+    assert procedure_province_slugs(procedure) == ["quangtri"]
+    assert get_pipeline(_KEY).__module__.startswith("app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri.process")
+    assert get_attach_pipeline(_KEY).__module__.startswith("app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_tri.attach")
+
+
+def test_ke_khai_link_shares_registry_key():
+    links = [link for link in KE_KHAI_LINKS if link["key"] == _KEY]
+    assert len(links) == 1
+    assert links[0]["code"] == "1.013949"
+    assert links[0]["label"] == get_procedure(_KEY)["label"]
+
+
+def test_tro_ly_chi_tai_khoan_quang_tri_dung_pipeline_loi():
+    """29/11/2026: thủ tục đưa lên trợ lý người dân, cùng key với lõi, chỉ tài khoản Quảng Trị thấy."""
+    from app.channels.handfree import procedure_registry as handfree
+    from app.channels.handfree.chat.field_review import registry as field_review_registry
+    from app.channels.handfree.chat.procedure_picker.prompt import PROCEDURE_HINTS
+    from app.channels.handfree.chat.script_mong import PROCEDURE_HMONG
+    from app.procedures.portal_submit import PORTAL_SUBMIT
+
+    procedure = handfree.get_procedure(_KEY)
+    core = get_procedure(_KEY)
+    link = next(link for link in KE_KHAI_LINKS if link["key"] == _KEY)
+    assert "Quảng Trị - " + procedure["label"] == core["label"] == link["label"]
+    assert "Quảng Trị" not in procedure["shortLabel"]
+    assert procedure["detect"] == core["detect"]
+    assert procedure["keKhaiUrl"] == link["url"] and handfree.procedure_code(procedure) == "1.013949"
+    assert procedure["flowProfile"] == "xay-dung" and procedure["maePortal"] is True
+    assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowQuangTri"
+    assert procedure["agencyProvince"] == "Quảng Trị" and "agencyProvinceOnly" not in procedure
+    assert procedure["supportsSplitDocuments"] is True
+    assert field_review_registry.get(_KEY)["required"] == ()
+    assert handfree.is_allowed_in_province(procedure, "quangtri")
+    assert not handfree.is_allowed_in_province(procedure, "tuyenquang")
+    assert handfree.get_pipeline(_KEY) is get_pipeline(_KEY)
+    assert handfree.get_attach_pipeline(_KEY) is get_attach_pipeline(_KEY)
+    assert PROCEDURE_HMONG[_KEY] and PROCEDURE_HINTS[_KEY]
+    assert "dichvucong.quangtri.gov.vn" in PORTAL_SUBMIT

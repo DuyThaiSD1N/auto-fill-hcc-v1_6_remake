@@ -313,7 +313,7 @@ export interface DossierEvent {
   levelLabel?: string;
   skipped?: boolean;
   choice?: "dang_xuat" | "lam_ho_so_khac";
-  portals?: { host: string; found: number; removed: number; left: number; ok: boolean }[];
+  portals?: { host: string; found: number; removed: number; left: number; ok: boolean; leftNames?: string[] }[];
 }
 
 export interface DossierDetail extends DossierListItem {

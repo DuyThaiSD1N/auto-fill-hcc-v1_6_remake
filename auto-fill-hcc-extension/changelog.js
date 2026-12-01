@@ -3,6 +3,68 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.12",
+    date: "30/11/2026",
+    items: [
+      "Ghi nhận đúng giờ nộp hồ sơ kể cả khi đồng hồ máy tính tại quầy chạy nhanh/chậm — thời gian làm hồ sơ trên trang thống kê không còn bị lệch.",
+    ],
+  },
+  {
+    version: "1.30.11",
+    date: "30/11/2026",
+    items: [
+      "Đăng ký biến động chuyển nhượng, thừa kế, tặng cho (1.013831, Quảng Trị): tờ khai thuế sử dụng đất phi nông nghiệp / nông nghiệp đính đúng tên, không còn thành “Tờ khai lệ phí trước bạ”; phiếu xác nhận kết quả đo đạc vào đúng dòng trích đo; khi tách giấy tờ, mặt sau gần trắng được gộp vào giấy liền trước thay vì thành tệp “chưa nhận diện”.",
+      "Cổng iGate Quảng Trị: hộp “Thêm giấy tờ” chỉ có ô Giấy tờ (Số bản, Loại bản nằm trên dòng) không còn báo lỗi và dồn cả nhóm giấy về dòng Đơn.",
+      "Trợ cấp xã hội hằng tháng (1.116909) chế độ “Lấy người nộp theo tờ khai”: người nhận thay không ghi số điện thoại thì dùng số của đối tượng cho ô bắt buộc.",
+      "Lâm Đồng: địa chỉ ghi “Xã Lạc Dương” (xã mới) giữ nguyên, không còn bị đổi sang Phường Lang Biang.",
+    ],
+  },
+  {
+    version: "1.30.10",
+    date: "30/11/2026",
+    items: [
+      "Ảnh và tệp PDF giấy tờ được nén gọn trước khi gửi lên để đọc (mỗi ảnh khoảng 300 KB, chữ vẫn rõ): gửi nhanh hơn trên mạng yếu. Tệp đính kèm lên cổng vẫn là bản gốc.",
+      "Ảnh chụp giấy tờ trên bàn được tự cắt bỏ phần mặt bàn thừa khi nhận ra rõ mép giấy.",
+    ],
+  },
+  {
+    version: "1.30.9",
+    date: "30/11/2026",
+    items: [
+      "Thêm 3 thủ tục cổng dịch vụ công Quảng Trị: xác nhận tiếp tục sử dụng đất nông nghiệp (1.013947); đăng ký biến động khi đổi tên, thay đổi thông tin người sử dụng đất (1.013833); tách thửa hoặc hợp thửa đất (1.012784) — điền biểu mẫu và đính kèm, có tách giấy tờ.",
+      "Thêm thủ tục giải quyết chế độ trợ cấp ưu đãi đối với thân nhân liệt sĩ (1.010801, cổng Bộ Nội vụ): điền cả Bản khai Mẫu 05 (người khai, liệt sĩ, bảng thân nhân), hỗ trợ “Lấy người nộp theo tờ khai”.",
+      "Chứng thực bản sao (cổng Bộ Tư pháp): tài khoản phường Lương Tài, Đa Mai, Kinh Bắc (Bắc Ninh) tự chọn “Chứng thực điện tử” ở cột Loại chứng thực sau khi đính kèm.",
+      "Trợ lý người dân: thêm cả 4 thủ tục trên.",
+    ],
+  },
+  {
+    version: "1.30.8",
+    date: "30/11/2026",
+    items: [
+      "Chứng thực bản sao, cấp bản sao từ sổ gốc: nút “📂 Lấy từ Cổng DVC (Ví cá nhân)” chỉ hiện khi bật “Dùng lại giấy tờ trong Ví cá nhân” trong Cài đặt (nút ⚙ dưới panel, mặc định tắt, lưu theo tài khoản). Bật xong nút hiện ngay ở bước Thành phần hồ sơ, không cần tải lại trang.",
+      "Cách dùng: ở bước Thành phần hồ sơ bấm “Lấy từ Cổng DVC”, tích giấy cần dùng (giấy đã ký số có dấu ✓, xếp lên đầu), bấm “Thêm giấy tờ vào danh sách” rồi “Đính kèm vào hồ sơ” — Auto Fill bấm Chọn trên ví để cổng tính là dùng lại giấy tờ, giấy không còn trên ví thì tải lên như cũ.",
+    ],
+  },
+  {
+    version: "1.30.7",
+    date: "29/11/2026",
+    items: [
+      "Thêm 5 thủ tục cổng dịch vụ công Quảng Trị: đăng ký đất đai, cấp Giấy chứng nhận lần đầu cho tổ chức (1.012753); thu hồi Giấy chứng nhận cấp lần đầu không đúng quy định (1.012818); đăng ký biến động khi chuyển nhượng, thừa kế, tặng cho (1.013831); xóa đăng ký và đăng ký biện pháp bảo đảm bằng quyền sử dụng đất (1.011443, 1.011441) — điền biểu mẫu và đính kèm, có tách giấy tờ.",
+      "Thêm thủ tục cấp giấy xác nhận thân nhân của người có công (1.010833, cổng Bộ Nội vụ), hỗ trợ “Lấy người nộp theo tờ khai”.",
+      "Đi từ Cổng Dịch vụ công quốc gia: các thủ tục Chi nhánh Văn phòng đăng ký đất đai Quảng Trị (1.013831, 1.011443, 1.011441, 1.013947, 1.013833) chỉ cần chọn tỉnh.",
+      "Trợ lý người dân: thêm cả 6 thủ tục trên.",
+    ],
+  },
+  {
+    version: "1.30.6",
+    date: "28/11/2026",
+    items: [
+      "Đăng ký thành lập hộ kinh doanh trên Cổng Dịch vụ công quốc gia: bảng ngành nghề không còn hiện mã ngành ở cột Tên ngành; ngành mà danh mục của cổng chưa có thì để trống dòng đó và báo trong “Xem chi tiết” để chọn ngành gần nhất có trên cổng.",
+      "Chủ thể thành lập là các thành viên hộ gia đình: điền bảng thành viên hộ gia đình theo tờ khai / Giấy đề nghị, dòng đầu là chủ hộ.",
+      "Trợ lý người dân (hộ kinh doanh trên Cổng Dịch vụ công quốc gia): ngành công dân nói mà cổng không có thì báo và hỏi ngành thay thế; chọn các thành viên hộ gia đình thì hỏi từng thành viên (họ tên, giới tính, ngày sinh, số định danh) rồi điền bảng thành viên.",
+    ],
+  },
+  {
     version: "1.30.5",
     date: "28/11/2026",
     items: [

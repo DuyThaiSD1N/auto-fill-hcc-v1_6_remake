@@ -229,7 +229,7 @@
           width: ${SIDEBAR_WIDTH}px; z-index: 2147483647;
           transform: translateX(100%);
           transition: transform .3s cubic-bezier(.4,0,.2,1);
-          background: #fff; box-shadow: -8px 0 32px rgba(15,40,80,.14);
+          background: #fff; box-shadow: 0 4px 40px rgba(0,0,0,.5); /* Figma: Drop shadow X0 Y4 Blur40 #000 50% */
           display: block;
           /* Hộp thoại Radix của cổng (vd "Xem tờ khai điện tử") đặt pointer-events:none lên body khi mở;
              khung gắn trong body sẽ thừa hưởng → mọi nút Trợ lý bấm không ăn. Đặt tường minh để không kế thừa. */
@@ -1845,11 +1845,13 @@
       // Cổng Bộ Công Thương cùng stepper iGate (không có trang chọn nơi và loại) → chỉ cần đọc bước đang mở.
       // Cổng tỉnh Tuyên Quang cùng nền iGate: hộp thoại "Chọn trường hợp giải quyết" (mỗi quy trình một form) + stepper.
       // Cổng tỉnh Khánh Hòa cùng nền iGate: trang nps/apply "Chọn trường hợp giải quyết" (Đơn vị thực hiện + quy trình,
-      // vd 1.013995) như Bộ Y tế + stepper. Cổng tỉnh Lâm Đồng, Ninh Bình cùng nền iGate (Form.io apply-online + stepper).
+      // vd 1.013995) như Bộ Y tế + stepper. Cổng tỉnh Lâm Đồng, Ninh Bình, Quảng Trị cùng nền iGate (Form.io apply-online +
+      // stepper).
       const maeHost = ["dichvucongnnmt.mae.gov.vn", "dvc.moet.gov.vn", "dvc.moc.gov.vn",
         "dichvucongbnv.moha.gov.vn", "dichvucongbyt.moh.gov.vn", "dichvucong-tthc.moit.gov.vn",
         "dichvucong.tuyenquang.gov.vn", "dichvucong.khanhhoa.gov.vn",
-        "dichvucong.lamdong.gov.vn", "dichvucong.ninhbinh.gov.vn"].includes(location.hostname);
+        "dichvucong.lamdong.gov.vn", "dichvucong.ninhbinh.gov.vn",
+        "dichvucong.quangtri.gov.vn"].includes(location.hostname);
       // ngSelectAgencyForm1 = trang "chọn nơi và loại" (MAE/GD&ĐT); ngSelectAgencyForm = HỘP
       // THOẠI "Chọn trường hợp giải quyết" của cổng Bộ Xây dựng. Cả hai đều do portal-mae.js lo.
       // Cổng Bộ Xây dựng còn GIỮ khối hộp thoại trong DOM sau khi đã sang trang kê khai → chỉ tính

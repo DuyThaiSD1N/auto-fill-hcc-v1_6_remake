@@ -88,9 +88,14 @@ PROCEDURE_HMONG = {
     "tinh-tien-su-dung-dat-nd-50-2026-lam-dong": "Suav nyiaj siv av dua tshiab (Lâm Đồng)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tính lại tiền sử dụng đất Lâm Đồng, đổi tên tỉnh.
     "tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa": "Suav nyiaj siv av dua tshiab (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ tính lại tiền sử dụng đất Khánh Hòa, đổi tên tỉnh (29/11/2026).
+    "tinh-tien-su-dung-dat-nd-50-2026-quang-tri": "Suav nyiaj siv av dua tshiab (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ bản chung 1.013314 ("lees paub qhov loj ntawm tsev nyob"), thêm tên tỉnh.
     "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa":
         "Lees paub qhov loj ntawm tsev nyob kom cuv npe nyob mus ib txhis (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Khánh Hòa ngay trên, đổi tên tỉnh (29/11/2026).
+    "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri":
+        "Lees paub qhov loj ntawm tsev nyob kom cuv npe nyob mus ib txhis (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ cấp đổi GCN Bắc Ninh ("pauv daim ntawv av tshiab"), đổi tên tỉnh.
     "cap-doi-gcn-khanh-hoa": "Pauv daim ntawv av tshiab (Khánh Hòa)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ đăng ký biến động Bắc Ninh ("cuv npe hloov daim av, muag daim av"), đổi tỉnh.
@@ -104,6 +109,8 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — chép thẻ đính chính GCN đã cấp Bắc Ninh ("kho daim ntawv av"), đổi tên tỉnh.
     "dinh-chinh-gcn-da-cap-khanh-hoa": "Kho daim ntawv av (Khánh Hòa)",
     "dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa": "Kho daim ntawv av sau yuam kev (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Khánh Hòa cùng nghiệp vụ, đổi tên tỉnh (29/11/2026).
+    "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri": "Kho daim ntawv av sau yuam kev (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép 6 thẻ đất đai Khánh Hòa cùng nghiệp vụ ngay trên, đổi tên tỉnh (26/11/2026).
     "dang-ky-dat-dai-lan-dau-ninh-binh": "Cuv npe av, muab daim ntawv av thawj zaug (Ninh Bình)",
     "giao-thue-chuyen-muc-dich-dat-ninh-binh": "Hloov daim av (Ninh Bình)",
@@ -111,6 +118,26 @@ PROCEDURE_HMONG = {
     "dang-ky-bien-dong-dat-dai-ninh-binh": "Cuv npe hloov daim av, muag daim av (Ninh Bình)",
     "dinh-chinh-da-cap-ninh-binh": "Kho daim ntawv av (Ninh Bình)",
     "dinh-chinh-gcn-da-cap-ninh-binh": "Kho daim ntawv av sau yuam kev (Ninh Bình)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Ninh Bình cùng nghiệp vụ ngay trên, đổi tên tỉnh (29/11/2026).
+    "giao-thue-chuyen-muc-dich-dat-quang-tri": "Hloov daim av (Quảng Trị)",
+    "dang-ky-dat-dai-lan-dau-quang-tri": "Cuv npe av, muab daim ntawv av thawj zaug (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — thẻ trên + "rau koom haum" (cho tổ chức), 1.012753 (29/11/2026).
+    "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": "Cuv npe av, muab daim ntawv av thawj zaug rau koom haum (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "rho daim ntawv av" (thu hồi sổ đỏ) + "muab dua" (cấp lại), 1.012818 (29/11/2026).
+    "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": "Rho daim ntawv av muab tsis raug, muab dua (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ biến động Ninh Bình / Khánh Hòa cùng mã, đổi tỉnh, 1.013831 (29/11/2026).
+    "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": "Cuv npe hloov daim av, muag daim av (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011443 (29/11/2026).
+    "xoa-dang-ky-bien-phap-bao-dam-quang-tri": "Rho npe siv daim av ua puav pheej (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Khánh Hòa / Bắc Ninh cùng mã, đổi tỉnh, 1.013947 (30/11/2026).
+    "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri": "Lees paub siv ntxiv daim av teb (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.013833 (30/11/2026).
+    "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri": "Cuv npe hloov npe tus tswv daim av (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Ninh Bình cùng mã ("faib los yog muab daim av ua ke"), đổi tỉnh,
+    # 1.012784 (30/11/2026).
+    "tach-thua-hop-thua-dat-quang-tri": "Faib los yog muab daim av ua ke (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011441 (29/11/2026).
+    "dang-ky-bien-phap-bao-dam-quang-tri": "Cuv npe siv daim av ua puav pheej (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Bắc Ninh, Quảng Ninh ("faib los yog muab daim av ua ke"), đổi tỉnh.
     "tach-thua-hop-thua-dat-ninh-binh": "Faib los yog muab daim av ua ke (Ninh Bình)",
     # BẢN NHÁP ghép từ chữ đã có của hai thẻ Khánh Hòa ngay trên + "kho" (sửa) — chờ anh Dư soát.
@@ -328,6 +355,12 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — ghép "Nyiaj pab faus" (mai táng phí) của "mai-tang-dan-cong-hoa-tuyen" với "tub rog
     # qub" (cựu chiến binh = lính cũ) là TỪ MỚI.
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": "Nyiaj pab faus tub rog qub",
+    # BẢN NHÁP chờ anh Dư soát — "Daim ntawv lees paub" (giấy xác nhận) + "tsev neeg ntawm neeg muaj nuj nqi rau teb
+    # chaws" (thân nhân người có công, chữ của "uu-dai-ncc-tu-tran"), 1.010833 (29/11/2026).
+    "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": "Daim ntawv lees paub tsev neeg ntawm neeg muaj nuj nqi rau teb chaws",
+    # BẢN NHÁP chờ anh Dư soát — "Nyiaj pab" (trợ cấp) + "tsev neeg" (thân nhân) + "neeg tuag rau lub teb chaws" (liệt sĩ,
+    # chữ của thẻ thờ cúng liệt sĩ), 1.010801 (30/11/2026).
+    "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": "Nyiaj pab tsev neeg ntawm neeg tuag rau lub teb chaws",
     "uu-dai-ncc-tu-tran": "Pab tsev neeg ntawm neeg muaj nuj nqi rau teb chaws uas tuag lawm",
     "di-chuyen-ho-so-nguoi-huong-tro-cap": "Tsiv ntaub ntawv tus neeg tau nyiaj pab",
     "cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham": "Ntawv lees paub chaw ua zaub mov huv si",
@@ -560,6 +593,9 @@ CHIP_HMONG = {
     "✅ Hoàn tất điều chỉnh, điền lại thông tin chủ hồ sơ": "Kho tiav lawm, sau dua tus tswv",
     # Ghép "Kho tiav lawm," + "Sau dua" (Điền lại) + "muab tso dua" (Đính kèm lại) — cần người dịch soát.
     "✅ Hoàn tất điều chỉnh, điền và đính kèm lại": "Kho tiav lawm, sau dua, muab tso dua",
+    # Đính kèm bổ sung hộ kinh doanh (30/11/2026) — BẢN NHÁP chờ anh Dư soát: "muab tso" (đính kèm) + "ntxiv" (thêm).
+    "📎 Đính kèm bổ sung": "Muab tso ntxiv",
+    "✅ Hoàn tất, đính kèm bổ sung": "Tiav lawm, muab tso ntxiv",
 }
 
 # ── Card CONSENT (xin phép xử lý dữ liệu) — bản Mông chỉ HỖ TRỢ HIỂU, bản tiếng Việt
@@ -673,6 +709,9 @@ DOC_SLOT_HMONG = {
     "suc_khoe": "Ntawv kuaj mob (sức khỏe)",
     "bien_ban": "Biên bản",
 }
+
+# "Xin chào công dân!" — bong bóng cạnh robot ở màn chọn thủ tục; cắt từ câu đầu của GREET.
+GREET_HELLO = "Nyob zoo pej xeem!"
 
 GREET = {
     "md": (
@@ -1210,6 +1249,27 @@ BUSINESS_READY = {
 BUSINESS_DONE = {
     "md": "Kuv sau tiav {filled_pages}/{total_pages} pawg thiab tso {attached} daim lawm. Pej xeem xyuas ces nias Nộp hồ sơ ntawm nplooj ntawv.",
     "tts": "Kuv sau tiav thiab tso ntaub ntawv lawm. Pej xeem xyuas ces nias xa ntaub ntawv.",
+}
+
+# Đính kèm bổ sung hộ kinh doanh (30/11/2026) — BẢN NHÁP chờ anh Dư soát, ghép từ BUSINESS_DONE / BUSINESS_READY.
+BUSINESS_ATTACH_MORE_DOCS_COMPLETE = {
+    "md": "Kuv tau txais {files_count} daim lawm. Kuv tab tom cais ntaub ntawv kom muab tso ntxiv, pej xeem tos me ntsis.",
+    "tts": "Kuv tau txais ntaub ntawv lawm. Pej xeem tos me ntsis.",
+}
+
+BUSINESS_ATTACH_MORE_READY = {
+    "md": "Kuv tab tom muab {count} daim tshiab tso ntxiv. Thaum ua, pej xeem tsis txhob kov nplooj ntawv.",
+    "tts": "Kuv tab tom muab tso ntxiv. Pej xeem tsis txhob kov nplooj ntawv.",
+}
+
+BUSINESS_ATTACH_MORE_NOTHING = {
+    "md": "Tsis muaj daim tshiab twg yuav muab tso, cov twb tso lawm tseem nyob.",
+    "tts": "Tsis muaj daim tshiab twg yuav muab tso.",
+}
+
+BUSINESS_ATTACH_MORE_DONE = {
+    "md": "Kuv muab tso ntxiv {added} daim lawm, tag nrho muaj {attached} daim. Pej xeem xyuas ces nias Nộp hồ sơ ntawm nplooj ntawv.",
+    "tts": "Kuv muab tso ntxiv tiav lawm. Pej xeem xyuas ces nias xa ntaub ntawv.",
 }
 
 BUSINESS_STOPPED = {

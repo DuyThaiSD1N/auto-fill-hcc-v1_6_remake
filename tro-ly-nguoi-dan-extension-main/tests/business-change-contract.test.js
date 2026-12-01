@@ -62,3 +62,32 @@ test("sidebar chuyển tiếp ĐỦ tham số change ở CẢ prepare lẫn star
   const prepare = sidebar.indexOf('action: "prepareBusinessRegistration"');
   assert.ok(sidebar.slice(prepare, prepare + 300).includes('workflow: a.workflow || ""'));
 });
+
+test("đính kèm bổ sung: sidebar khai cờ + chuyển lệnh attach_business_documents, adapter chỉ chạy máy đính kèm", () => {
+  assert.ok(sidebar.includes("supportsBusinessAttachMore: true"));
+  const at = sidebar.indexOf('a.type === "attach_business_documents"');
+  assert.ok(at > 0);
+  const block = sidebar.slice(at, at + 1400);
+  assert.ok(block.includes('action: "attachBusinessDocuments"'));
+  assert.ok(block.includes("preparePdfPayload(rawFiles, a.attachments)"));
+  assert.ok(block.includes("__action:business_report:"), "lỗi phải báo BE để hiện nút Thử lại");
+  assert.ok(sidebar.includes('"startBusinessRegistration", "attachBusinessDocuments"'), "tắt mic khi bot đang đính");
+  // Adapter: không dựng máy điền (setFillAllState), chỉ khởi động máy đính kèm ở chế độ supplement.
+  const fn = adapter.slice(adapter.indexOf("async function startAttachOnly"), adapter.indexOf("async function clearBusinessRun"));
+  assert.ok(fn.includes("H.startAttachAllBusiness(files, attachments, { supplement: true })"));
+  assert.ok(fn.includes("H.stepAttachAll()"));
+  assert.ok(!fn.includes("setFillAllState"), "không điền lại khối nào");
+  assert.ok(fn.includes('["main", "main-root"].includes(detected.stage)'), "chỉ chạy khi đang ở trong hồ sơ");
+  // Chấm dứt / tạm ngừng / cấp lại: trang trong hồ sơ có icon ⚙ đính kèm cũng nhận.
+  assert.ok(fn.includes('document.getElementById("ctl00_C_BLCtl_ImgAttachmentSettings")'));
+  assert.ok(fn.includes("if (!inDossier)"));
+  assert.ok(adapter.includes('msg?.action === "attachBusinessDocuments"'));
+});
+
+test("đính kèm bổ sung: máy đính kèm tải tệp mới dù trang đã có dòng cũ, chỉ gán loại cho dòng mới", () => {
+  assert.ok(engine.includes("if (opts && opts.supplement) st.supplement = true;"));
+  assert.ok(engine.includes("if (existing.length && (!st.supplement || st.uploaded)) return void handleClassifyPhase(st, existing);"));
+  assert.ok(engine.includes("if (st.supplement) st.baseRows = existing.length;"));
+  assert.ok(engine.includes("if (st.supplement) rows = rows.slice(Math.min(rows.length, st.baseRows || 0));"));
+  assert.ok(engine.includes("if (st.supplement && !sameCount && !byName) return;"));
+});

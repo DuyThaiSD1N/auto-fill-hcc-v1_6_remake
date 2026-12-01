@@ -4,6 +4,13 @@ Luồng cũ dùng camera native vẫn được giữ làm fallback cho HTTP/máy
 camera sống nhận diện bốn góc, crop phối cảnh từng trang rồi ghép cả lượt thành MỘT PDF;
 backend chỉ OCR/phân loại sau khi PDF hoàn chỉnh được upload.
 """
+import base64
+from pathlib import Path
+
+# Robot nhỏ của bộ nhận diện Trợ lý (cùng ảnh header sidebar) — nhúng data URI: trang mobile là một tệp HTML duy nhất,
+# không có đường phục vụ tệp tĩnh riêng.
+_ROBOT_DATA_URI = "data:image/png;base64," + base64.b64encode(
+    (Path(__file__).with_name("robot-nho.png")).read_bytes()).decode()
 
 
 # DPI khai cho trang PDF gộp từ ảnh scan. Vintern đọc chuẩn nhất quanh 200 DPI (250/300 đọc
@@ -27,34 +34,50 @@ def render_mobile_page(sid: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Trợ lý nhân dân — Tải giấy tờ</title>
 <style>
-  :root {{ --teal:#12a06a; --teal-d:#0d7d52; --ink:#1b3350; --muted:#5b7089; --line:#e3e8f0; }}
+  /* Cùng bộ nhận diện với khung Trợ lý trên máy tính (thiết kế Figma "Trợ lý nhân dân"): xanh dương chủ đạo,
+     header gradient lượn sóng, thẻ trắng bo tròn, nút chính gradient. */
+  :root {{ --teal:#2461ad; --teal-d:#1d4f8f; --ink:#24231f; --muted:#56584d; --line:#e7e7e4;
+    --page:#e3ebf1; --soft:#f4f5f4; --ok:#039732; --grad:linear-gradient(90deg,#235caa,#2da6d5);
+    --shadow:0 4px 15px rgba(0,0,0,.06); }}
   * {{ box-sizing:border-box; }}
-  body {{ margin:0; font-family:-apple-system,Roboto,Arial,sans-serif; background:#f3f5fa; color:var(--ink); }}
-  .hd {{ background:linear-gradient(90deg,#0ea58f,#2f7fbf); color:#fff; padding:12px 14px; font-weight:700; font-size:14px; }}
-  .hd .u {{ font-size:10px; opacity:.85; font-weight:400; }}
-  .bd {{ padding:12px; display:flex; flex-direction:column; gap:8px; }}
-  .voice {{ display:flex; gap:7px; background:#eafaf1; border:1px solid #c9ead9; border-radius:10px; padding:9px 11px; font-size:12.5px; color:var(--teal-d); }}
+  body {{ margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page); color:var(--ink); }}
+  button {{ font-family:inherit; }}
+  .hd {{ display:flex; align-items:center; gap:8px; padding:16px 16px 28px; color:#fff;
+    background:linear-gradient(180deg,#2460ac 0%,#2a8cc6 62%,#31bfe4 100%);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V86C330 100 250 74 170 84S40 100 0 90Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V86C330 100 250 74 170 84S40 100 0 90Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; }}
+  .hd img {{ width:32px; height:42px; flex:none; filter:drop-shadow(0 4px 10px rgba(0,0,0,.16)); }}
+  .hd .t {{ font-size:16px; line-height:24px; font-weight:700; }}
+  .hd .u {{ font-size:11px; line-height:16px; font-weight:500; opacity:.9; }}
+  .bd {{ padding:4px 16px 20px; display:flex; flex-direction:column; gap:12px; }}
+  .voice {{ display:flex; gap:8px; align-items:flex-start; background:#fff; border-radius:4px 16px 16px 4px;
+    padding:10px 12px; font-size:14px; line-height:22px; color:var(--ink); }}
   .upload-workspace {{ display:flex; flex-direction:column; gap:8px; }}
   .upload-workspace[hidden] {{ display:none; }}
-  .doc {{ display:flex; align-items:center; gap:9px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 10px; }}
-  .doc.done {{ border-color:#bfe3d1; background:#f3fbf6; }}
-  .doc .ic {{ width:28px; height:28px; border-radius:7px; background:#eef1f8; display:grid; place-items:center; font-size:14px; }}
-  .doc .nm {{ font-size:12.5px; font-weight:600; flex:1; }}
-  .doc .st {{ font-size:11px; font-weight:700; color:var(--muted); }}
-  .doc .st.ok {{ color:#16a34a; }}
-  .doc .snap {{ border:1px solid var(--teal); color:var(--teal-d); background:#fff; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:700; }}
-  .btn {{ width:100%; border:0; border-radius:10px; padding:12px; font-weight:700; font-size:13.5px; background:var(--teal); color:#fff; }}
-  .btn.alt {{ background:#eef4ff; color:#2456c9; border:1px solid #cfe0ff; }}
-  .btn.stop {{ background:#fff; color:#c0181f; border:1px solid #f0c4c4; }}
+  .doc {{ display:flex; align-items:center; gap:10px; background:#fff; border:1px solid transparent; border-radius:12px;
+    padding:10px 12px; box-shadow:var(--shadow); }}
+  .doc.done {{ border-color:#c6ead3; background:#f3fbf6; }}
+  .doc .ic {{ width:32px; height:32px; border-radius:50%; background:var(--soft); display:grid; place-items:center;
+    font-size:16px; flex:none; }}
+  .doc .nm {{ font-size:14px; line-height:20px; font-weight:600; flex:1; min-width:0; }}
+  .doc .st {{ font-size:12px; font-weight:600; color:var(--muted); white-space:nowrap; }}
+  .doc .st.ok {{ color:var(--ok); }}
+  .doc .snap {{ border:0; color:var(--ink); background:var(--soft); border-radius:999px; min-width:40px; height:36px;
+    padding:0 10px; font-size:16px; }}
+  .btn {{ width:100%; min-height:48px; border:0; border-radius:999px; padding:12px 16px; font-weight:500;
+    font-size:15px; background:var(--grad); color:#fff; box-shadow:0 7px 18px rgba(36,97,173,.22); }}
+  .btn.alt {{ background:#fff; color:#1c1c17; box-shadow:var(--shadow); }}
+  .btn.stop {{ background:var(--grad); color:#fff; font-size:16px; margin-top:4px; }}
   .btn:disabled {{ opacity:.5; }}
-  .prog {{ height:7px; background:#e3f0e8; border-radius:6px; overflow:hidden; }}
-  .prog i {{ display:block; height:100%; background:var(--teal); width:0; transition:width .4s; }}
-  #stat {{ font-size:11.5px; color:var(--muted); text-align:center; }}
+  .prog {{ height:6px; background:#d3dfea; border-radius:6px; overflow:hidden; }}
+  .prog i {{ display:block; height:100%; background:var(--grad); width:0; transition:width .4s; }}
+  #stat {{ font-size:12px; color:var(--muted); text-align:center; }}
   .donebox {{ text-align:center; padding:18px 0; }}
   .donebox .big {{ font-size:44px; }}
   .warn {{ background:#fff7e6; border:1px solid #f5d98a; border-radius:8px; padding:8px 10px; font-size:11.5px; color:#7a5a12; }}
-  .zalo-guide {{ display:none; flex-direction:column; gap:12px; background:#fff; border:1px solid #dfe6ef;
-    border-radius:16px; padding:15px; box-shadow:0 8px 24px rgba(27,51,80,.08); }}
+  .zalo-guide {{ display:none; flex-direction:column; gap:12px; background:#fff; border:0;
+    border-radius:16px; padding:16px; box-shadow:var(--shadow); }}
   .zalo-guide .eyebrow {{ color:var(--teal-d); font-size:10px; line-height:1; font-weight:800;
     letter-spacing:.13em; text-transform:uppercase; }}
   .zalo-guide h1 {{ margin:5px 0 4px; font-size:18px; line-height:1.35; color:#10233b; }}
@@ -64,29 +87,29 @@ def render_mobile_page(sid: str) -> str:
   .zalo-step.step-two {{ background:#f2f7ff; border:1px solid #cbdcfb; }}
   .zalo-step .number {{ width:25px; height:25px; flex:0 0 25px; display:grid; place-items:center;
     border-radius:50%; color:#fff; font-size:12px; font-weight:800; }}
-  .zalo-step.step-one .number {{ background:#1668ff; }}
-  .zalo-step.step-two .number {{ background:#1668ff; }}
+  .zalo-step.step-one .number {{ background:#2461ad; }}
+  .zalo-step.step-two .number {{ background:#2461ad; }}
   .zalo-step .copy {{ flex:1; min-width:0; font-size:13px; line-height:1.45; font-weight:700; color:#10233b; }}
   .zalo-menu-bar {{ margin-top:9px; display:flex; align-items:center; justify-content:space-between; gap:10px;
     background:#fff; border:1px solid #cbdcfb; border-radius:10px; padding:8px 10px; color:#41618f;
     font-size:11px; font-weight:600; }}
   .zalo-dots {{ width:31px; height:31px; display:flex; flex-direction:row; align-items:center;
-    justify-content:center; gap:3px; flex:0 0 31px; border:2px solid #1668ff; border-radius:50%;
-    box-shadow:0 0 0 4px rgba(22,104,255,.10); animation:zalo-blue-pulse 1.35s ease-in-out infinite; }}
+    justify-content:center; gap:3px; flex:0 0 31px; border:2px solid #2461ad; border-radius:50%;
+    box-shadow:0 0 0 4px rgba(36,97,173,.10); animation:zalo-blue-pulse 1.35s ease-in-out infinite; }}
   .zalo-dots i {{ width:3px; height:3px; display:block; border-radius:50%; background:#10233b; }}
   .safari-choice {{ margin-top:9px; display:flex; align-items:center; gap:9px; background:#fff;
-    border:2px solid #1668ff; border-radius:10px; padding:9px 10px; color:#1655bd; font-size:12px;
+    border:2px solid #2461ad; border-radius:10px; padding:9px 10px; color:#1655bd; font-size:12px;
     font-weight:800; animation:safari-blue-pulse 1.35s ease-in-out infinite; }}
   .safari-choice .compass {{ width:27px; height:27px; display:grid; place-items:center; border-radius:50%;
-    color:#fff; background:linear-gradient(145deg,#54b7ff,#1668ff); font-size:15px; }}
+    color:#fff; background:linear-gradient(145deg,#54b7ff,#2461ad); font-size:15px; }}
   .zalo-guide .foot {{ margin:0; padding-top:1px; color:#41618f; font-size:11.5px; line-height:1.5; }}
   @keyframes zalo-blue-pulse {{
-    0%,100% {{ transform:scale(1); box-shadow:0 0 0 4px rgba(22,104,255,.10); }}
-    50% {{ transform:scale(1.08); box-shadow:0 0 0 8px rgba(22,104,255,.22); }}
+    0%,100% {{ transform:scale(1); box-shadow:0 0 0 4px rgba(36,97,173,.10); }}
+    50% {{ transform:scale(1.08); box-shadow:0 0 0 8px rgba(36,97,173,.22); }}
   }}
   @keyframes safari-blue-pulse {{
-    0%,100% {{ border-color:#1668ff; box-shadow:0 0 0 0 rgba(22,104,255,0); }}
-    50% {{ border-color:#4e8fff; box-shadow:0 0 0 5px rgba(22,104,255,.16); }}
+    0%,100% {{ border-color:#2461ad; box-shadow:0 0 0 0 rgba(36,97,173,0); }}
+    50% {{ border-color:#2da6d5; box-shadow:0 0 0 5px rgba(36,97,173,.16); }}
   }}
   @media (prefers-reduced-motion: reduce) {{
     .zalo-dots, .safari-choice {{ animation:none; }}
@@ -110,22 +133,23 @@ def render_mobile_page(sid: str) -> str:
   .scan-preview.on {{ display:flex; }}
   .scan-preview img {{ flex:1; width:100%; min-height:0; object-fit:contain; }}
   .scan-prev-bar {{ display:flex; gap:10px; padding:12px; }}
-  .scan-prev-bar button {{ flex:1; border:0; border-radius:10px; padding:14px; font-weight:700; font-size:14px; }}
+  .scan-prev-bar button {{ flex:1; border:0; border-radius:999px; padding:14px; font-weight:600; font-size:15px; }}
   .scan-prev-bar .retake {{ background:#33383f; color:#fff; }}
-  .scan-prev-bar .use {{ background:var(--teal); color:#fff; }}
+  .scan-prev-bar .use {{ background:var(--grad); color:#fff; }}
   .scan-preview .view-bar {{ display:none; }}
   .scan-preview.view .cap-bar {{ display:none; }}
   .scan-preview.view .view-bar {{ display:flex; }}
   .scan-bar {{ display:flex; gap:10px; align-items:center; padding:12px; background:#0b0b0b; }}
   .scan-bar .cnt {{ flex:0 0 auto; min-width:64px; color:#fff; font-size:12.5px; font-weight:700; }}
-  .scan-bar button {{ flex:1; border:0; border-radius:10px; padding:14px; font-weight:700; font-size:14px; }}
+  .scan-bar button {{ flex:1; border:0; border-radius:999px; padding:14px; font-weight:600; font-size:15px; }}
   .scan-bar button:disabled {{ opacity:.5; }}
-  .scan-bar .shot {{ background:var(--teal); color:#fff; }}
-  .scan-bar .done {{ background:#eef4ff; color:#2456c9; }}
+  .scan-bar .shot {{ background:var(--grad); color:#fff; }}
+  .scan-bar .done {{ background:#fff; color:#1c1c17; }}
 </style>
+<script src="/static/nen-tep.js"></script>
 </head>
 <body>
-<div class="hd">Trợ lý nhân dân — Tải giấy tờ<div class="u">Phiên {sid}</div></div>
+<div class="hd"><img src="{_ROBOT_DATA_URI}" alt=""><div><div class="t">Trợ lý nhân dân</div><div class="u">Tải giấy tờ · Phiên {sid}</div></div></div>
 <div class="bd" id="app">
   <div class="voice">🔊 <span id="hint">Công dân chụp lần lượt từng giấy tờ theo danh sách, hoặc chọn nhiều ảnh có sẵn trong máy ạ.</span></div>
   <section class="zalo-guide" id="zaloSafariGuide" aria-labelledby="zaloSafariTitle">
@@ -292,91 +316,16 @@ function render(p, {{ source = "unknown" }} = {{}}) {{
   return true;
 }}
 
-// Nén ảnh canvas ~2000px JPEG 0.85 — mạng di động yếu (docs/05 §3).
-function compress(file) {{
-  return new Promise((resolve) => {{
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {{
-      URL.revokeObjectURL(url);
-      const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(b => resolve(b || file), "image/jpeg", 0.85);
-    }};
-    img.onerror = () => {{ URL.revokeObjectURL(url); resolve(file); }};
-    img.src = url;
-  }});
+// Nén trước khi gửi bằng /static/nen-tep.js (dùng chung với 2 extension): ảnh về ~300 KB (dò chất lượng JPEG, cắt
+// viền khi chắc chắn không mất nội dung), PDF thay ảnh quét bên trong (bỏ qua PDF ký số). Lỗi/không nhỏ hơn → bản gốc.
+async function nenTruocKhiGui(f, isPdf) {{
+  if (typeof NenTep === "undefined") return f;
+  if (isPdf) {{ try {{ await loadPdfLib(); }} catch (_) {{ return f; }} }}
+  return NenTep.forUpload(f);
 }}
-
-// PDF trên 10 MB: thay ảnh quét JPEG cạnh dài trên 2400 px bằng bản 2000 px JPEG 0.85. OCR chỉ đọc trang ở
-// ~200 DPI nên chữ không lệch hơn mức OCR tự dao động; tệp này cũng là bản đính lên cổng (~240 DPI trên A4, vẫn
-// rõ). Ảnh không phải JPEG, CMYK, có mặt nạ giữ nguyên; lỗi bất kỳ → gửi bản gốc.
-const PDF_SHRINK_MIN_BYTES = 10 * 1024 * 1024;
-
-function shrinkJpeg(bytes) {{
-  return new Promise((resolve) => {{
-    const url = URL.createObjectURL(new Blob([bytes], {{ type: "image/jpeg" }}));
-    const img = new Image();
-    img.onload = () => {{
-      URL.revokeObjectURL(url);
-      const edge = Math.max(img.width, img.height);
-      if (edge <= 2400) return resolve(null);
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * 2000 / edge); c.height = Math.round(img.height * 2000 / edge);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(b => resolve(b ? {{ blob: b, width: c.width, height: c.height }} : null), "image/jpeg", 0.85);
-    }};
-    img.onerror = () => {{ URL.revokeObjectURL(url); resolve(null); }};
-    img.src = url;
-  }});
-}}
-
-function replaceableImage(dict) {{
-  const {{ PDFName, PDFArray }} = window.PDFLib;
-  const N = (n) => PDFName.of(n);
-  if (dict.lookup(N("Subtype")) !== N("Image")) return false;
-  const f = dict.lookup(N("Filter"));
-  if (!(f === N("DCTDecode") || (f instanceof PDFArray && f.size() === 1 && f.lookup(0) === N("DCTDecode")))) return false;
-  if (["SMask", "Mask", "Decode", "ImageMask", "DecodeParms"].some(k => dict.has(N(k)))) return false;
-  const w = dict.lookup(N("Width")), h = dict.lookup(N("Height"));
-  if (!w || !h || Math.max(w.asNumber(), h.asNumber()) <= 2400) return false;
-  const cs = dict.lookup(N("ColorSpace"));
-  if (cs === N("DeviceRGB") || cs === N("DeviceGray")) return true;
-  if (cs instanceof PDFArray && cs.lookup(0) === N("ICCBased")) {{
-    const n = cs.lookup(1) && cs.lookup(1).dict && cs.lookup(1).dict.lookup(N("N"));
-    return !!n && (n.asNumber() === 1 || n.asNumber() === 3);
-  }}
-  return false;
-}}
-
-async function shrinkPdf(file) {{
-  if (file.size <= PDF_SHRINK_MIN_BYTES) return file;
-  try {{
-    await loadPdfLib();
-    const {{ PDFDocument, PDFName, PDFNumber, PDFRawStream }} = window.PDFLib;
-    const pdf = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()), {{ updateMetadata: false }});
-    let changed = false;
-    // Từng ảnh một: điện thoại ít RAM, giải mã song song vài ảnh quét 3–4 nghìn px dễ treo trang.
-    for (const [ref, obj] of pdf.context.enumerateIndirectObjects()) {{
-      if (!(obj instanceof PDFRawStream) || !replaceableImage(obj.dict)) continue;
-      const res = await shrinkJpeg(obj.contents);
-      if (!res) continue;
-      obj.dict.set(PDFName.of("Width"), PDFNumber.of(res.width));
-      obj.dict.set(PDFName.of("Height"), PDFNumber.of(res.height));
-      obj.dict.set(PDFName.of("BitsPerComponent"), PDFNumber.of(8));
-      obj.dict.set(PDFName.of("ColorSpace"), PDFName.of("DeviceRGB"));
-      pdf.context.assign(ref, PDFRawStream.of(obj.dict, new Uint8Array(await res.blob.arrayBuffer())));
-      changed = true;
-    }}
-    if (!changed) return file;
-    const out = new Blob([await pdf.save()], {{ type: "application/pdf" }});
-    return out.size < file.size ? out : file;
-  }} catch (e) {{
-    console.warn("[TLND] nén PDF lỗi, gửi bản gốc:", e);
-    return file;
-  }}
+// Ảnh đổi sang JPEG (PNG, HEIC…) thì đổi đuôi tên cho khớp loại tệp.
+function tenSauNen(name, blob, fallback) {{
+  return typeof NenTep === "undefined" ? (name || fallback) : (NenTep.tenTep(name || fallback, blob) || fallback);
 }}
 
 async function upload(files, hint) {{
@@ -390,7 +339,8 @@ async function upload(files, hint) {{
     const fd = new FormData();
     for (const f of files) {{
       const isPdf = f.type === "application/pdf" || /[.]pdf$/i.test(f.name || "");
-      fd.append("files", isPdf ? await shrinkPdf(f) : await compress(f), f.name || (isPdf ? "tai-lieu.pdf" : "anh.jpg"));
+      const out = await nenTruocKhiGui(f, isPdf);
+      fd.append("files", out, isPdf ? (f.name || "tai-lieu.pdf") : tenSauNen(f.name, out, "anh.jpg"));
     }}
     if (hint) fd.append("doc_key", hint);
     // THỬ LẠI khi lỗi MẠNG hoặc lỗi máy chủ (5xx). Trước đây hỏng một lần là tệp mất luôn —
@@ -640,6 +590,12 @@ function useShot() {{
 
 async function imagesToPdf(blobs) {{
   await loadPdfLib();
+  // Ảnh quét nén từng trang trước khi gộp (đã cắt/khử nền ở bộ quét → không cắt viền lại).
+  if (typeof NenTep !== "undefined") {{
+    const nen = [];
+    for (const b of blobs) nen.push(await NenTep.forUpload(b, {{ giayTo: false }}));
+    blobs = nen;
+  }}
   const {{ PDFDocument }} = window.PDFLib;
   const doc = await PDFDocument.create();
   for (const b of blobs) {{

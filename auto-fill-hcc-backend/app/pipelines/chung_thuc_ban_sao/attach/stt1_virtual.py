@@ -13,7 +13,10 @@ Module này CHỈ:
 
 Backend KHÔNG tạo byte file ảo — extension dùng lại fileIndex + đổi tên nên không tốn payload.
 Mọi thủ tục/tài khoản khác: hàm trả nguyên `result`, hành vi giữ y hệt hiện tại.
+
+Cùng file: cấu hình "Loại chứng thực" theo tài khoản (`apply_account_certification_type`).
 """
+import re
 from typing import Any
 
 from app.pipelines._shared import fold
@@ -79,4 +82,50 @@ def apply_stt1_virtual_copy(result: dict, user: dict | None, procedure: str) -> 
         "componentName": DEFAULT_COPY_CERTIFICATION_COMPONENT,
         "componentIndex": 1,
     }
+    return result
+
+
+# Cấu hình theo tài khoản (30/11/2026): phường Lương Tài, Đa Mai, Kinh Bắc (Bắc Ninh) luôn chọn "Chứng thực điện tử" ở cột "Loại chứng
+# thực" của bảng thành phần hồ sơ. Server đặt `certificationType` trên TỪNG mục kế hoạch → chế độ tách hồ sơ (mỗi tài
+# liệu một tab) mỗi tab mang theo cờ của mục mình; extension chọn lại ô đó sau khi đính. Cờ luôn bị ghi đè theo tài
+# khoản, client không tự bật được cho phường khác.
+ELECTRONIC_CERTIFICATION = "Chứng thực điện tử"
+# (tỉnh, phường) đã bỏ dấu + bỏ tiền tố cấp hành chính → nhãn option cần chọn. Khớp ĐÚNG tên phường.
+_CERTIFICATION_BY_ACCOUNT = {
+    ("bac ninh", "luong tai"): ELECTRONIC_CERTIFICATION,
+    ("bac ninh", "da mai"): ELECTRONIC_CERTIFICATION,
+    ("bac ninh", "kinh bac"): ELECTRONIC_CERTIFICATION,
+}
+_PROVINCE_PREFIXES = ("tinh ", "thanh pho ", "tp ")
+_WARD_PREFIXES = ("phuong ", "xa ", "thi tran ")
+
+
+def _area(value, prefixes: tuple[str, ...]) -> str:
+    text = re.sub(r"[^a-z0-9]+", " ", fold(str(value or ""))).strip()
+    for prefix in prefixes:
+        if text.startswith(prefix):
+            return text[len(prefix):].strip()
+    return text
+
+
+def account_certification_type(user: dict | None) -> str | None:
+    """Nhãn "Loại chứng thực" cấu hình cho tài khoản; None = giữ lựa chọn của cổng."""
+    if not user:
+        return None
+    key = (_area(user.get("tinh"), _PROVINCE_PREFIXES), _area(user.get("xa"), _WARD_PREFIXES))
+    return _CERTIFICATION_BY_ACCOUNT.get(key)
+
+
+def apply_account_certification_type(result: dict, user: dict | None, procedure: str) -> dict:
+    """Gắn `certificationType` lên từng mục kế hoạch cho tài khoản có cấu hình; gỡ cờ ở mọi trường hợp khác."""
+    attachments = result.get("attachments")
+    if not isinstance(attachments, list):
+        return result
+    label = account_certification_type(user) if procedure == PROCEDURE_KEY else None
+    for item in attachments:
+        if not isinstance(item, dict):
+            continue
+        item.pop("certificationType", None)
+        if label:
+            item["certificationType"] = label
     return result

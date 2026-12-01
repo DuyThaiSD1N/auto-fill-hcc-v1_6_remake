@@ -50,7 +50,7 @@
   // header hiện "1.17 · 8/9" trong khi manifest đã là 1.17.0.6. Đúng lúc cần trả
   // lời "bản vá đã tới máy này chưa?" thì nhãn lại nói sai.
   // NGÀY vẫn ghi tay (để hỗ trợ), đổi cùng mục đầu changelog.js — tests/release-version.test.js kiểm.
-  const APP_RELEASE_DATE = "28/11";
+  const APP_RELEASE_DATE = "30/11";
   const APP_VERSION_LABEL = (() => {
     let v = "?";
     try { v = chrome.runtime.getManifest().version; } catch (e) { /* context đã mất */ }
@@ -1636,6 +1636,18 @@
         .catch(() => sendResponse({ ok: true, formContext }));
       return true;
     }
+    if (msg?.action === "listWalletDocuments") {
+      // Hộp thoại ví mở từ dòng đính kèm → chỉ đọc được ở bước Thành phần hồ sơ. Trang chính trả lời luôn để panel báo
+      // "tới bước Thành phần hồ sơ" thay vì chờ hết lượt thử lại của sendToContent.
+      if (!hasAttachmentTarget()) {
+        if (IS_TOP_FRAME) sendResponse({ ok: false, error: "attachment-row-not-found" });
+        return;
+      }
+      listWalletDocuments(msg.limit)
+        .then((res) => sendResponse(res))
+        .catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
+      return true;
+    }
     if (msg?.action === "collectAttachmentContext") {
       if (!hasAttachmentTarget()) {
         // Cổng DVC quốc gia bản mới chỉ có một frame: im lặng thì popup chỉ báo "Không kết nối được
@@ -3137,6 +3149,165 @@
     return !!closed;
   }
 
+  // ── Ví cá nhân của cổng Bộ Tư pháp: lấy giấy tờ đã ký số (nguồn "Cổng DVC" của panel) ──
+  // Bản chép theo nghĩa từ tro-ly-nguoi-dan-extension/content/attach-core.js (listWalletDocuments,
+  // pickExistingWalletDocument) — sửa logic ở một bên thì kiểm bên kia.
+  // API danh sách chỉ trả cho token đăng nhập của cổng — extension không đọc token: mở hộp thoại ví của dòng hồ sơ để
+  // TRANG tự gọi, content/moj-upload-watch-main.js (MAIN world) chuyển phần dữ liệu trả về qua sự kiện dưới. Mỗi trang
+  // 10 tệp, mới nhất trước → bấm "Sau" tới khi đủ số cần.
+  const WALLET_LIST_EVENT = "__HCC_MOJ_WALLET_LIST__";
+  const WALLET_TAB_LABELS = { uploaded: "Tài liệu tải lên", issued: "Tài liệu được cấp" };
+
+  // Nút "Close" mặc định của Radix trong hộp thoại này bị ẩn và bấm không đóng → bấm nút X ở tiêu đề trước.
+  async function closeWalletListDialog() {
+    for (const dialog of findDialogsByText(WALLET_DIALOG_TITLE).filter(isVisible)) {
+      Array.from(dialog.querySelectorAll("button")).filter((b) => isVisible(b) && b.querySelector("svg.lucide-x"))
+        .forEach((b) => b.click());
+    }
+    if (await waitFor(() => !findLatestDialogByText(WALLET_DIALOG_TITLE), 1500, 100)) return;
+    await closeDocumentWalletDialogs();
+  }
+
+  function walletTabButton(dialog, tab) {
+    return findButtonByText(dialog, [WALLET_TAB_LABELS[tab] || WALLET_TAB_LABELS.uploaded]);
+  }
+
+  // Đọc tối đa `limit` tệp mới nhất của từng mục (tải lên trước, được cấp sau). Mục được cấp không trả danh sách thì
+  // chỉ trả mục tải lên.
+  async function listWalletDocuments(limit) {
+    const want = Math.max(1, Math.min(Number(limit) || 20, 50));
+    const pages = { uploaded: new Map(), issued: new Map() };
+    const total = { uploaded: 0, issued: 0 };
+    let origin = "";
+    const onList = (event) => {
+      try {
+        const data = JSON.parse(event.detail || "{}");
+        if (!data || !Array.isArray(data.items) || data.keyword) return;
+        const tab = data.tab === "issued" ? "issued" : "uploaded";
+        pages[tab].set(Number(data.page) || 1, data.items);
+        origin = data.origin || origin;
+        total[tab] = Number(data.total) || total[tab];
+      } catch (_) { /* sự kiện lạ */ }
+    };
+    const collected = (tab) => Array.from(pages[tab].values()).reduce((n, items) => n + items.length, 0);
+    document.addEventListener(WALLET_LIST_EVENT, onList);
+    try {
+      const row = findCopyCertificationAttachmentRow();
+      if (!row) return { ok: false, error: "attachment-row-not-found" };
+      const opened = await openDocumentWalletForRow(row, {});
+      if (opened?.error) return { ok: false, error: opened.code || "wallet-modal-not-opened" };
+      const readTab = async (tab, timeout) => {
+        if (!(await waitFor(() => pages[tab].has(1), timeout, 150))) return false;
+        let page = 1;
+        while (collected(tab) < want && collected(tab) < total[tab]) {
+          const next = Array.from(opened.dialog.querySelectorAll("button"))
+            .find((b) => isVisible(b) && !b.disabled && foldedNodeText(b) === "sau");
+          if (!next) break;
+          next.click();
+          page += 1;
+          if (!(await waitFor(() => pages[tab].has(page), 6000, 150))) break;
+        }
+        return true;
+      };
+      if (!(await readTab("uploaded", 8000))) return { ok: false, error: "wallet-list-timeout" };
+      const button = walletTabButton(opened.dialog, "issued");
+      if (button) {
+        button.click();
+        await readTab("issued", 6000);
+      }
+      const items = ["uploaded", "issued"].flatMap((tab) =>
+        Array.from(pages[tab].keys()).sort((a, b) => a - b).flatMap((p) => pages[tab].get(p)).slice(0, want)
+          .map((item) => ({ ...item, tab })));
+      return { ok: true, origin, total: total.uploaded + total.issued, items };
+    } finally {
+      document.removeEventListener(WALLET_LIST_EVENT, onList);
+      await closeWalletListDialog();
+    }
+  }
+
+  // Đính giấy có sẵn trong ví bằng nút "Chọn" của đúng dòng (mục kế hoạch có walletPick). Cổng chỉ tính "dùng lại giấy
+  // tờ" khi chọn từ ví. Ví có thể hàng nghìn tệp, nhiều tệp trùng tên → tìm theo ô "Tìm kiếm tài liệu" rồi khớp ĐÚNG id
+  // qua danh sách API trả về (thứ tự dòng bảng = thứ tự danh sách). Không nghe được danh sách mới khớp theo tên dòng.
+  function walletTableRows(dialog) {
+    return Array.from(dialog.querySelectorAll("tbody tr")).filter((tr) => tr.cells?.length > 1);
+  }
+
+  function walletRowName(tr) {
+    return String(tr.cells[0]?.querySelector("span")?.textContent || "").trim();
+  }
+
+  function walletRowChooseButton(tr) {
+    return Array.from(tr.querySelectorAll("button")).find((b) => isVisible(b) && !b.disabled && foldedNodeText(b) === "chon")
+      || null;
+  }
+
+  async function pickExistingWalletDocument(dialog, pick) {
+    const wantName = String(pick?.name || "").trim();
+    const wantId = String(pick?.id || "");
+    const tab = pick?.tab === "issued" ? "issued" : "uploaded";
+    let latest = null;
+    const onList = (event) => {
+      try {
+        const data = JSON.parse(event.detail || "{}");
+        if (data && Array.isArray(data.items) && (data.tab === "issued" ? "issued" : "uploaded") === tab) latest = data;
+      } catch (_) { /* sự kiện lạ */ }
+    };
+    const findRow = () => {
+      const rows = walletTableRows(dialog);
+      if (latest) {
+        const index = latest.items.findIndex((item) => String(item?.id || "") === wantId);
+        const row = index >= 0 ? rows[index] : null;
+        return row && attachmentKeyEquals(walletRowName(row), latest.items[index].name) ? row : null;
+      }
+      return rows.find((row) => attachmentKeyEquals(walletRowName(row), wantName)) || null;
+    };
+    const settle = async (timeout) => {
+      await waitFor(() => latest, timeout, 120);
+      await sleep(250); // bảng dựng lại sau khi danh sách về
+    };
+    document.addEventListener(WALLET_LIST_EVENT, onList);
+    try {
+      const tabButton = walletTabButton(dialog, tab);
+      if (tabButton) {
+        latest = null;
+        tabButton.click();
+        await settle(4000);
+      }
+      // Chưa nghe được danh sách sau khi đổi tab (tab đang mở sẵn thì cổng không gọi lại) → chưa khớp theo tên vội:
+      // tìm kiếm để có danh sách mang id, tránh chọn nhầm tệp trùng tên.
+      let row = latest ? findRow() : null;
+      const keyword = dialog.querySelector('input[name="keyword"]');
+      if (!row && keyword && wantName) {
+        latest = null;
+        setNativeValue(keyword, wantName, { typing: true, commit: true });
+        await sleep(150);
+        const submit = Array.from(dialog.querySelectorAll('button[type="submit"]')).find(isVisible)
+          || findButtonByText(dialog, ["Tìm kiếm"]);
+        if (submit) submit.click();
+        else keyword.form?.requestSubmit?.();
+        await settle(6000);
+        row = findRow();
+        // Nhiều tệp trùng tên quá một trang kết quả → lật thêm vài trang.
+        for (let page = 2; !row && latest && page <= 5; page++) {
+          const next = Array.from(dialog.querySelectorAll("button"))
+            .find((b) => isVisible(b) && !b.disabled && foldedNodeText(b) === "sau");
+          if (!next) break;
+          latest = null;
+          next.click();
+          await settle(6000);
+          row = findRow();
+        }
+      }
+      const button = row ? walletRowChooseButton(row) : null;
+      attachDebug("wallet pick", { tab, wantName, found: !!row, button: !!button, listed: latest?.items?.length ?? null });
+      if (!button) return { code: "wallet-pick-not-found", error: `Không tìm thấy "${wantName}" trong Ví cá nhân.` };
+      button.click(); // một lần: clickLikeUser bắn thêm click thứ hai
+      return { ok: true };
+    } finally {
+      document.removeEventListener(WALLET_LIST_EVENT, onList);
+    }
+  }
+
   function walletDeviceUploadState(previousDialog) {
     // React có thể thay toàn bộ node Radix dialog khi chuyển từ danh sách ví sang form upload.
     // Luôn đọc lại modal đang sống; không giữ cứng node trước khi click.
@@ -3400,6 +3571,8 @@
     const ownNames = renameAttachmentFiles || planItem.virtualCopy === true
       ? [attachmentDocumentName(payloadFile), payloadFile.name]
       : [safeAttachmentFileName(payloadFile, planItem.documentName)];
+    // Đính bằng nút "Chọn" của ví thì dòng mang tên tệp trong ví.
+    if (planItem.walletPick?.name) ownNames.push(planItem.walletPick.name);
     return uniqueElements([
       isCopyCertificationDefaultComponentName(componentName) ? "" : componentName,
       planItem.detectedType,
@@ -3775,7 +3948,8 @@
     row = await resolveLiveAttachmentRow(row, planItem);
     if (!row) return { error: `Không tìm thấy dòng hồ sơ "${planItem.componentName || ""}".`, fileNames: [payloadFile.name] };
     const existingName = rowAttachedFileName(row);
-    if (existingName && foldChoiceText(existingName).includes(foldChoiceText(intendedDocumentName))) {
+    if (existingName && (foldChoiceText(existingName).includes(foldChoiceText(intendedDocumentName))
+      || attachmentKeyEquals(existingName, planItem.walletPick?.name))) {
       markAttachmentResult(row, true);
       return { ok: true, attached: 1, fileNames: [existingName], skipped: true };
     }
@@ -3816,6 +3990,25 @@
     }
     let dialog = openResult.dialog;
     row = openResult.row || row;
+
+    if (planItem.walletPick) {
+      const pickName = String(planItem.walletPick.name || payloadFile.name || "");
+      const picked = await pickExistingWalletDocument(dialog, planItem.walletPick);
+      if (picked?.ok) {
+        await waitForWalletDialogClosed(dialog);
+        if (document.documentElement.contains(dialog) && isVisible(dialog)) await closeWalletListDialog();
+        const persisted = await waitForPersistedAttachment(row, planItem, existingName, 8000);
+        if (!persisted) {
+          markAttachmentResult((await resolveLiveAttachmentRow(row, planItem)) || row, false);
+          return { code: "wallet-file-not-persisted", error: `Cổng chưa ghi nhận ${pickName} vào dòng hồ sơ.`,
+            fileNames: [pickName] };
+        }
+        markAttachmentResult(persisted.row, true);
+        return { ok: true, attached: 1, fileNames: [pickName], walletPicked: true };
+      }
+      // Không thấy đúng tệp trong ví (đã xoá / đổi tên trên cổng) → vẫn đính bằng bản đã tải về, không bỏ sót giấy.
+      console.warn("[AutoFill-AttachPlan] Không chọn được tệp trong ví, tải lên thay thế", { pickName, error: picked?.error });
+    }
 
     const deviceUpload = await openWalletDeviceUpload(dialog);
     dialog = deviceUpload.dialog || dialog;
@@ -4065,6 +4258,160 @@
         }
       }
     }
+  }
+
+  // Cổng Bộ Tư pháp — cột "Loại chứng thực" (Chứng thực điện tử / Chứng thực giấy / Chứng thực điện tử & giấy) của
+  // bảng thành phần hồ sơ. BE gắn `certificationType` lên mục kế hoạch theo tài khoản (phường Lương Tài, Bắc Ninh →
+  // "Chứng thực điện tử"). Gọi ở cuối attachFilesByPlan nên tách hồ sơ đa tab thì tab nào cũng tự chọn cho hồ sơ của
+  // mình. Chọn cho MỌI dòng của bảng (dòng cố định STT1 + dòng "Thêm thành phần"); dòng đã đúng thì bỏ qua.
+  function certificationTypeColumnCells() {
+    const cells = [];
+    for (const table of document.querySelectorAll("table")) {
+      if (!textContainsAll(table, ["ten thanh phan ho so", "loai chung thuc"])) continue;
+      const rows = Array.from(table.rows || []);
+      const header = rows.find((row) => Array.from(row.cells || []).some((cell) => cell.tagName === "TH"));
+      const column = header
+        ? Array.from(header.cells).findIndex((cell) => foldedNodeText(cell) === "loai chung thuc")
+        : -1;
+      if (column < 0) continue;
+      for (const row of rows) {
+        if (row === header || row.cells?.[0]?.tagName !== "TD" || isAddAttachmentRow(row)) continue;
+        const cell = row.cells[column];
+        if (cell && isVisible(cell)) cells.push(cell);
+      }
+    }
+    return cells;
+  }
+
+  function certificationTypeTrigger(cell) {
+    const candidates = Array.from(cell.querySelectorAll(
+      "button, [role='combobox'], [aria-haspopup='listbox'], .ant-select-selector, input:not([type='hidden'])"
+    )).filter(isVisible);
+    return candidates[0] || null;
+  }
+
+  function certificationTypeShown(cell) {
+    const trigger = certificationTypeTrigger(cell);
+    if (trigger?.tagName === "INPUT") return foldChoiceText(trigger.value);
+    // Radix: <button role="combobox"><span>giá trị</span><svg/icon></button> → đọc <span> đầu, bỏ ký tự mũi tên.
+    const valueNode = trigger?.querySelector("span") || trigger || cell;
+    return foldChoiceText(nodeText(valueNode).replace(/[▲▼▾▿⌄]/g, ""));
+  }
+
+  function openCertificationTypeOptions() {
+    const selector = "[role='option'], [cmdk-item], .ant-select-item-option, [role='listbox'] > li, [role='menuitem']";
+    return Array.from(document.querySelectorAll(selector)).filter(isVisible);
+  }
+
+  async function waitCertificationTypeOptions(timeout = 900) {
+    const deadline = Date.now() + timeout;
+    for (;;) {
+      const options = openCertificationTypeOptions();
+      if (options.length) return options;
+      if (Date.now() > deadline) return [];
+      await sleep(100);
+    }
+  }
+
+  function closeCertificationTypeOptions() {
+    const init = { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true };
+    (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", init));
+  }
+
+  function fireCertificationPointer(el, types) {
+    const init = { bubbles: true, cancelable: true, view: window, button: 0, pointerType: "mouse", isPrimary: true };
+    for (const type of types) {
+      try {
+        el.dispatchEvent(type.startsWith("pointer") && typeof PointerEvent === "function"
+          ? new PointerEvent(type, { ...init, buttons: type.endsWith("down") ? 1 : 0 })
+          : new MouseEvent(type, { ...init, buttons: type.endsWith("down") ? 1 : 0 }));
+      } catch (_) { /* ignore */ }
+    }
+  }
+
+  // Mở dropdown: thư viện mỗi nơi mở ở một sự kiện (Radix mở ở pointerdown chuột, nơi khác ở mousedown hoặc
+  // click, có nơi chỉ ăn phím). Thử LẦN LƯỢT, mở được thì dừng để không bấm lần nữa làm nó đóng lại.
+  async function openCertificationTypeDropdown(trigger) {
+    try { trigger.scrollIntoView?.({ block: "center" }); } catch (_) { /* ignore */ }
+    fireCertificationPointer(trigger, ["pointerdown", "mousedown"]);
+    let options = await waitCertificationTypeOptions(500);
+    if (options.length) return options;
+    fireCertificationPointer(trigger, ["pointerup", "mouseup", "click"]);
+    options = await waitCertificationTypeOptions(600);
+    if (options.length) return options;
+    try { trigger.focus?.(); } catch (_) { /* ignore */ }
+    for (const key of ["Enter", "ArrowDown"]) {
+      trigger.dispatchEvent(new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true }));
+      options = await waitCertificationTypeOptions(500);
+      if (options.length) return options;
+    }
+    return [];
+  }
+
+  async function selectCertificationTypeInCell(cell, label) {
+    const want = foldChoiceText(label);
+    if (certificationTypeShown(cell) === want) return true;
+    const trigger = certificationTypeTrigger(cell);
+    if (!trigger) return await selectCertificationTypeNative(cell, want);
+    const options = await openCertificationTypeDropdown(trigger);
+    // So KHỚP ĐÚNG: "Chứng thực điện tử & giấy" cũng chứa "chứng thực điện tử".
+    const option = options.find((node) => foldedNodeText(node) === want);
+    if (!option) {
+      if (options.length) closeCertificationTypeOptions();
+      return await selectCertificationTypeNative(cell, want);
+    }
+    try { option.scrollIntoView?.({ block: "nearest" }); } catch (_) { /* ignore */ }
+    // Radix Select chặn (preventDefault) pointerup ĐẦU TIÊN sau khi mở bằng chuột để không chọn nhầm dòng dưới con
+    // trỏ → bắn một pointerup "mồi" ra ngoài trước, rồi mới bấm option.
+    fireCertificationPointer(document.body, ["pointerup"]);
+    fireCertificationPointer(option, ["pointermove", "pointerdown", "mousedown", "pointerup", "mouseup", "click"]);
+    await sleep(350);
+    if (certificationTypeShown(cell) !== want && option.isConnected && isVisible(option)) {
+      try { option.focus?.(); } catch (_) { /* ignore */ }
+      option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
+      await sleep(350);
+    }
+    if (openCertificationTypeOptions().length) closeCertificationTypeOptions();
+    if (certificationTypeShown(cell) === want) return true;
+    return await selectCertificationTypeNative(cell, want);
+  }
+
+  // Dự phòng: <select> thật trong ô (có nơi là select hiển thị, có nơi là select ẩn mà Radix để sẵn cho autofill và
+  // nghe onChange). Có trigger thì vẫn kiểm bằng chữ trên trigger, không tin riêng giá trị của select ẩn.
+  async function selectCertificationTypeNative(cell, want) {
+    const native = cell.querySelector("select");
+    const option = native && Array.from(native.options).find((opt) => foldChoiceText(opt.textContent) === want);
+    if (!option) return false;
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
+    if (setter) setter.call(native, option.value); else native.value = option.value;
+    native.dispatchEvent(new Event("input", { bubbles: true }));
+    native.dispatchEvent(new Event("change", { bubbles: true }));
+    await sleep(250);
+    if (certificationTypeTrigger(cell)) return certificationTypeShown(cell) === want;
+    return foldChoiceText(native.selectedOptions?.[0]?.textContent) === want;
+  }
+
+  async function applyCertificationTypeToRows(label) {
+    const want = String(label || "").trim();
+    if (!want) return { ok: true, changed: 0 };
+    let failed = 0;
+    // Dò lại cột mỗi dòng: React vẽ lại bảng sau mỗi lần chọn, giữ node cũ là cầm rác.
+    const total = certificationTypeColumnCells().length;
+    for (let index = 0; index < total; index++) {
+      let done = false;
+      for (let attempt = 1; attempt <= 2 && !done; attempt++) {
+        const cell = certificationTypeColumnCells()[index];
+        if (!cell) break;
+        done = await selectCertificationTypeInCell(cell, want);
+        if (!done) await sleep(300);
+      }
+      if (!done) failed += 1;
+    }
+    if (failed) {
+      console.warn(`[AutoFill-Attach] chưa chọn được "Loại chứng thực" = ${want} ở ${failed}/${total} dòng`);
+      showPageToast(`Chưa chọn được Loại chứng thực "${want}" ở ${failed} dòng — vui lòng chọn tay.`, "warn");
+    }
+    return { ok: !failed, total, failed };
   }
 
   async function rowForPlanItem(planItem) {
@@ -5598,7 +5945,10 @@
       // Hải Châu (Đà Nẵng): bundle split có file ẢO (virtualCopy) → GIỮ nguyên kế hoạch BE (giấy tờ thật
       // target=new, file ảo target=STT1), KHÔNG ép mọi file về STT1. Split thường vẫn ép hết về STT1.
       const plannedAttachments = (splitMode && !normalItems.some((it) => it && it.virtualCopy))
-        ? normalItems.map((item) => forceRow1PlanItem(item, procedure))   // split thường: ép về STT1
+        // split thường: ép về STT1; keepPlannedRow (BE chỉ định dòng, vd "Dự thảo giao dịch") giữ dòng kế hoạch.
+        ? normalItems.map((item) => (item?.keepPlannedRow === true
+          ? { ...item, appendOnOccupied: false }
+          : forceRow1PlanItem(item, procedure)))
         : normalizeAttachmentPlan(normalItems, procedure);
 
       // ROUND-ROBIN: hỏng thì HOÃN lại rồi đi tiếp, hết lượt mới quay lại thử phần hoãn.
@@ -5796,6 +6146,14 @@
       // "… 2", "… 3"…). No-op với thủ tục không có ô tên editable hoặc tên đã khác nhau.
       try { await renumberDuplicateComponentNameInputs(); }
       catch (e) { console.warn("[AutoFill-Attach] đánh số tên thành phần lỗi:", e); }
+
+      // Cấu hình theo tài khoản (BE gắn trên từng mục): chọn ô "Loại chứng thực" của các dòng trong hồ sơ ĐANG MỞ.
+      // Tách hồ sơ thì mỗi tab gọi lại hàm này với mục của tab đó nên tab nào cũng được chọn.
+      const certificationType = allAttachments.map((item) => String(item?.certificationType || "").trim()).find(Boolean);
+      if (certificationType) {
+        try { await applyCertificationTypeToRows(certificationType); }
+        catch (e) { console.warn("[AutoFill-Attach] chọn Loại chứng thực lỗi:", e); }
+      }
 
       if (errors.length) {
         return {

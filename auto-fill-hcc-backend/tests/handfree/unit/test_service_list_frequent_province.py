@@ -23,6 +23,15 @@ def test_card_gan_dung_8_o_hay_dung_theo_thu_tu():
     assert non and all("frequentOrder" not in i for i in non)
 
 
+
+def test_extension_khai_supportsHomeFigma_thi_5_o_theo_figma():
+    conv = {**_HANOI, "client_capabilities": {"supportsHomeFigma": True}}
+    freq = sorted((i for i in flow._service_list_card(conv)["items"] if i.get("frequent")),
+                  key=lambda x: x["frequentOrder"])
+    assert [i["key"] for i in freq] == ["chung-thuc-ban-sao", "trich-luc-ks", "ket-hon",
+                                        "xac-nhan-tinh-trang-hon-nhan", "khai-sinh-dang-ky"]
+
+
 def test_public_list_for_khong_khoa_khi_thieu_tinh():
     # Account thiếu tỉnh → KHÔNG lọc (tránh ẩn nhầm hết).
     assert len(registry.public_list_for("")) == len(registry.public_list())
@@ -116,11 +125,27 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 27/11: +1 Ninh Bình tach-thua-hop-thua-dat-ninh-binh (1.012784, {"ninhbinh"}).
         # 27/11: +3 Lai Châu dinh-chinh-sai-sot (1.115585), dang-ky-dat-dai-tai-san-lan-dau-nguoi-o-nuoc-ngoai (1.115583),
         # ho-tro-mai-tang-dan-toc-thieu-so-lai-chau (2.002862) (provinceOnly laichau).
-        "laichau": 160, "bacninh": 164, "lamdong": 150, "danang": 153, "quangninh": 157, "ninhbinh": 153,
+        # 29/11: +1 mọi tỉnh Bộ Nội vụ cap-giay-xac-nhan-than-nhan-nguoi-co-cong (1.010833) (_TAT_CA, mặc định toàn quốc).
+        # 30/11: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si (1.010801) (_TAT_CA, mặc định).
+        "laichau": 162, "bacninh": 166, "lamdong": 152, "danang": 155, "quangninh": 159, "ninhbinh": 155,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
-        "quangngai": 147, "laocai": 145, "quangtri": 147, "khanhhoa": 155, "tuyenquang": 147,
+        # 29/11: +1 Quảng Trị giao-thue-chuyen-muc-dich-dat-quang-tri (1.013949, {"quangtri"}).
+        # 29/11: +1 Quảng Trị dang-ky-dat-dai-lan-dau-quang-tri (1.013978, {"quangtri"}).
+        # 29/11: +1 Quảng Trị tinh-tien-su-dung-dat-nd-50-2026-quang-tri (1.115148, {"quangtri"}).
+        # 29/11: +1 Quảng Trị dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri (1.012796, {"quangtri"}).
+        # 29/11: +1 Quảng Trị xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri (1.013314, {"quangtri"}).
+        # 29/11: +1 Quảng Trị dang-ky-dat-dai-lan-dau-to-chuc-quang-tri (1.012753, {"quangtri"}).
+        # 29/11: +1 Quảng Trị thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri (1.012818, {"quangtri"}).
+        # 29/11: +1 Quảng Trị dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri (1.013831, {"quangtri"}).
+        # 29/11: +1 Quảng Trị xoa-dang-ky-bien-phap-bao-dam-quang-tri (1.011443, {"quangtri"}).
+        # 29/11: +1 Quảng Trị dang-ky-bien-phap-bao-dam-quang-tri (1.011441, {"quangtri"}).
+        # 30/11: +1 Quảng Trị xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri (1.013947, {"quangtri"}).
+        # 30/11: +1 Quảng Trị dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri (1.013833, {"quangtri"}).
+        # 30/11: +1 Quảng Trị tach-thua-hop-thua-dat-quang-tri (1.012784, {"quangtri"}).
+        # 30/11: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si (1.010801) (_TAT_CA).
+        "quangngai": 149, "laocai": 147, "quangtri": 162, "khanhhoa": 157, "tuyenquang": 149,
     }
 
 
@@ -185,3 +210,13 @@ def test_chon_thu_tuc_tinh_chua_hoan_thien_bi_chan():
     conv2 = dict(_account("khanhhoa"), state="greet")
     flow._to_confirm_procedure(conv2, "dang-ky-dat-dai-lan-dau-khanh-hoa")
     assert conv2["procedure_key"] == "dang-ky-dat-dai-lan-dau-khanh-hoa"
+
+
+def test_supportsHomeFigma_kem_ten_icon_vuesax_theo_figma_ban_cu_khong_co():
+    conv = {**_HANOI, "client_capabilities": {"supportsHomeFigma": True}}
+    icons = {i["key"]: i["iconVx"] for i in flow._service_list_card(conv)["items"] if i.get("iconVx")}
+    assert icons == {"chung-thuc-ban-sao": "shield-security", "trich-luc-ks": "document-copy", "ket-hon": "lovely",
+                     "xac-nhan-tinh-trang-hon-nhan": "profile-tick", "khai-sinh-dang-ky": "profile-add",
+                     "khai-sinh-dang-ky-lai": "user-edit", "dang-ky-kinh-doanh": "shop",
+                     "dang-ky-thanh-lap-ho-kinh-doanh": "shop"}
+    assert all("iconVx" not in i for i in flow._service_list_card(_HANOI)["items"])

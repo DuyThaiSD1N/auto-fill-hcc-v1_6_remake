@@ -51,8 +51,9 @@ test("quyền RỘNG ở manifest không được nới phạm vi XÓA cookie", 
   assert.doesNotMatch(fixed, /tiengnoi\.vn|vnekyc\.vn/);
 });
 
-function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false, hangTabIds = [] } = {}) {
+function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false, hangTabIds = [], recreate = [] } = {}) {
   const listeners = [];
+  const order = []; // thứ tự xóa cookie / điều hướng tab — kiểm tab khác chỉ tải lại SAU khi đã xóa
   const queries = [];
   const removals = [];
   const browsingDataRemovals = [];
@@ -106,6 +107,13 @@ function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false,
       },
       async remove(details) {
         removals.push(details);
+        order.push(`remove:${details.name}`);
+        // Máy chủ ghi lại cookie phiên ngay sau lượt xóa (trang còn sống) → cookie vẫn còn, httpOnly.
+        if (recreate.includes(details.name)) {
+          const again = availableCookies.find((cookie) => cookie.name === details.name);
+          if (again) again.httpOnly = true;
+          return { name: details.name };
+        }
         // Xóa thật khỏi kho giả để lượt quét lại sau khi xóa thấy đúng số cookie còn lại.
         const host = new URL(details.url).hostname;
         const index = availableCookies.findIndex((cookie) => cookie.name === details.name
@@ -143,7 +151,7 @@ function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false,
         contentMessages.push({ tabId, message });
         if (hangTabIds.includes(tabId)) await new Promise(() => {});
       },
-      async update(tabId, props) { tabUpdates.push({ tabId, props }); },
+      async update(tabId, props) { tabUpdates.push({ tabId, props }); order.push(`update:${tabId}`); },
       async create() {}, async get() {}, async reload() {}, async remove() {},
     },
     runtime: {
@@ -193,7 +201,7 @@ function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false,
     }
     if (!handled && !settled) reject(new Error(`Không có handler cho ${message.action}`));
   });
-  return { context, store, dispatch, visitAll, queries, removals, browsingDataRemovals, contentMessages, tabUpdates };
+  return { context, store, dispatch, visitAll, queries, removals, browsingDataRemovals, contentMessages, tabUpdates, order };
 }
 
 test("background chỉ xóa phiên ở cổng công dân đã đi qua (kể cả miền SSO cùng đơn vị) + DVCQG", async () => {
@@ -208,13 +216,13 @@ test("background chỉ xóa phiên ở cổng công dân đã đi qua (kể cả
   const { portals, ...summary } = JSON.parse(JSON.stringify(result));
   assert.deepEqual(summary, {
     ok: true, scopes: 3, found: 5, removed: 5, failed: 0, failedQueries: 0,
-    storageCleared: true, storageError: "", clearedTabs: 2, failedTabs: 0,
+    storageCleared: true, storageError: "", clearedTabs: 2, failedTabs: 0, leftSession: 0,
   });
-  // Nhật ký hồ sơ: kết quả theo từng cổng (chỉ tên miền + số đếm), quét lại sau khi xóa.
+  // Nhật ký hồ sơ: kết quả theo từng cổng (tên miền + số đếm + tên cookie còn sót), quét lại sau khi xóa.
   assert.deepEqual(portals, [
-    { host: "dichvucong.gov.vn", found: 2, removed: 2, left: 0 },
-    { host: "dancuquocgia.gov.vn", found: 1, removed: 1, left: 0 },
-    { host: "moh.gov.vn", found: 2, removed: 2, left: 0 },
+    { host: "dichvucong.gov.vn", found: 2, removed: 2, left: 0, leftNames: [] },
+    { host: "dancuquocgia.gov.vn", found: 1, removed: 1, left: 0, leftNames: [] },
+    { host: "moh.gov.vn", found: 2, removed: 2, left: 0, leftNames: [] },
   ]);
   assert.equal(runtime.queries.length, 4, "quét cookie thường + partition hiện tại, rồi quét lại cả hai sau khi xóa");
   assert.ok(runtime.queries.every((query) => query.storeId === "0"));
@@ -355,4 +363,25 @@ test("sidebar thử dọn phiên nhiều lần, hết lượt vẫn đưa trang 
   assert.doesNotMatch(body.slice(loopEnd, nav), /return;/, "dọn hỏng không được bỏ qua điều hướng");
   assert.match(body.slice(nav), /chrome\.tabs\.update\(Number\(TAB_ID\), \{ url: DVC_HOME_URL \}\)/,
     "trang không trả lời lệnh navigate thì đổi URL tab từ phía extension");
+});
+
+
+test("tab cổng khác chỉ được đưa về trang chủ SAU khi đã xóa cookie (tải lại sớm thì máy chủ ghi lại phiên)", async () => {
+  const runtime = createBackgroundRuntime();
+  await runtime.visitAll();
+  await runtime.dispatch({ action: "clearCitizenDvcCookies" });
+  const lastRemove = Math.max(...runtime.order.map((e, i) => (e.startsWith("remove:") ? i : -1)));
+  const firstUpdate = runtime.order.findIndex((e) => e.startsWith("update:"));
+  assert.ok(firstUpdate > lastRemove, `thứ tự sai: ${runtime.order.join(", ")}`);
+});
+
+test("cookie phiên (httpOnly) còn sót sau khi xóa → chưa sạch, báo tên cookie (không giá trị) để chẩn đoán", async () => {
+  const runtime = createBackgroundRuntime({ recreate: ["dvc-session"] });
+  await runtime.visitAll();
+  const result = JSON.parse(JSON.stringify(await runtime.dispatch({ action: "clearCitizenDvcCookies" })));
+  assert.equal(result.ok, false);
+  assert.equal(result.leftSession, 1);
+  const dvc = result.portals.find((p) => p.host === "dichvucong.gov.vn");
+  assert.equal(dvc.left, 1);
+  assert.deepEqual(dvc.leftNames, ["dvc-session"]);
 });

@@ -48,7 +48,8 @@ function eventEntry(e: DossierEvent): Entry | null {
       return { at: e.at, kind: "event", label: "Công dân tự đăng xuất", note: "trên cổng, trong lúc chờ" };
     case "logout_result":
       return { at: e.at, kind: "event", label: "Xóa phiên đăng nhập",
-               note: (e.portals || []).map((p) => `${portalName(p.host)}: ${p.ok ? "thành công" : `còn ${p.left} cookie`}`).join(" · ") || "không có cổng nào" };
+               note: (e.portals || []).map((p) => `${portalName(p.host)}: ${p.ok ? "thành công"
+                 : `còn ${p.left} cookie${p.leftNames?.length ? ` (${p.leftNames.join(", ")})` : ""}`}`).join(" · ") || "không có cổng nào" };
     default:
       return null;
   }

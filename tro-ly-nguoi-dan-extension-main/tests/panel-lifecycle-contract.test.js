@@ -24,12 +24,15 @@ test("launcher dùng logo HCC lớn và nằm phía trên", () => {
   assert.match(content, /aria-label", "Mở Trợ lý nhân dân"/);
 });
 
-test("header và màn hình bắt đầu dùng chung logo mới của extension", () => {
+test("header và màn hình bắt đầu dùng robot của bộ nhận diện Trợ lý", () => {
   const sidebar = fs.readFileSync(path.join(root, "sidebar.js"), "utf8");
   const css = fs.readFileSync(path.join(root, "sidebar.css"), "utf8");
-  assert.match(sidebar, /BRAND_ICON_URL = chrome\.runtime\.getURL\("assets\/icons\/icon-128\.png"\)/);
-  assert.match(sidebar, /getElementById\("bot-avatar"\)\.innerHTML = BRAND_ICON\(30, "brand-icon-header"\)/);
-  assert.match(sidebar, /getElementById\("start-avatar"\)\.innerHTML = BRAND_ICON\(68, "brand-icon-start"\)/);
+  assert.match(sidebar, /chrome\.runtime\.getURL\(`assets\/ui\/\$\{file\}`\)/);
+  assert.match(sidebar, /getElementById\("bot-avatar"\)\.innerHTML = UI_IMG\("robot-nho\.png", 32, 42, "brand-icon-header"\)/);
+  assert.match(sidebar, /getElementById\("start-avatar"\)\.innerHTML = UI_IMG\("robot\.png", 96, 126, "brand-icon-start"\)/);
+  for (const file of ["robot-nho.png", "robot.png", "khong-tim-thay.png"]) {
+    assert.ok(fs.existsSync(path.join(root, "assets", "ui", file)), `thiếu assets/ui/${file}`);
+  }
   assert.match(css, /\.brand-icon-header/);
   assert.match(css, /\.brand-icon-start/);
 });
@@ -55,7 +58,9 @@ test("về đúng trang chủ DVC tạo lượt trò chuyện mới", () => {
   const lamMoi = sidebar.match(/async function lamMoiVeTrangChuDVC\(j\) \{[\s\S]*?\n  \}\n/)?.[0] || "";
   assert.match(lamMoi, /await api\.deleteConversation\("dvc-home"\)/);
   assert.match(lamMoi, /await clearJourney\(\)/);
-  assert.match(lamMoi, /showStartScreen\(\)/);
+  assert.match(lamMoi, /await veManBatDau\(\)/);
+  // Về màn bắt đầu; nếu vừa bấm "Trò chuyện mới" (cờ theo tab) thì mở tiếp màn chọn thủ tục.
+  assert.match(sidebar, /async function veManBatDau\(\) \{\s*showStartScreen\(\);\s*if \(await docCoMoChonThuTuc\(\)\) void beginConversation\("", \{ boQuaThongBao: true \}\);/);
   assert.doesNotMatch(lamMoi, /clearCitizenDvcCookies/);
   assert.doesNotMatch(sidebar, /START_FRESH_ON_DVC_HOME[\s\S]{0,800}clearCitizenDvcCookies/);
 });
@@ -79,4 +84,8 @@ test("launcher kéo thả được và khôi phục vị trí sau reload", () =>
   assert.match(content, /dataset\.launcherYRatio/);
   assert.match(content, /function reflowLauncherPosition\(/);
   assert.match(content, /launcher && launcher\.style\.display !== "none"\) reflowLauncherPosition\(launcher\)/);
+});
+
+test("bóng đổ khung sidebar theo Figma (X0 Y4 Blur40 #000 50%)", () => {
+  assert.match(content, /box-shadow: 0 4px 40px rgba\(0,0,0,\.5\)/);
 });

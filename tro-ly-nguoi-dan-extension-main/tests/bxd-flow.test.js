@@ -93,7 +93,7 @@ test("đổi hình thức nhận kết quả: chọn lựa chọn khớp NGUYÊN
 
 test("cổng Bộ Y tế, Bộ Nội vụ, Bộ GD&ĐT, Bộ NN&MT cùng nền iGate: chạy cùng luồng, ô bắt buộc đánh dấu trên nhãn label.field-required", () => {
   for (const src of [portal, review]) {
-    assert.match(src, /const HOSTS = \["dvc\.moc\.gov\.vn", "dichvucongbyt\.moh\.gov\.vn", "dichvucongbnv\.moha\.gov\.vn", "dvc\.moet\.gov\.vn",\s*"dichvucongnnmt\.mae\.gov\.vn", "dichvucong-tthc\.moit\.gov\.vn", "dichvucong\.tuyenquang\.gov\.vn",\s*"dichvucong\.khanhhoa\.gov\.vn", "dichvucong\.lamdong\.gov\.vn", "dichvucong\.ninhbinh\.gov\.vn"\];/);
+    assert.match(src, /const HOSTS = \["dvc\.moc\.gov\.vn", "dichvucongbyt\.moh\.gov\.vn", "dichvucongbnv\.moha\.gov\.vn", "dvc\.moet\.gov\.vn",\s*"dichvucongnnmt\.mae\.gov\.vn", "dichvucong-tthc\.moit\.gov\.vn", "dichvucong\.tuyenquang\.gov\.vn",\s*"dichvucong\.khanhhoa\.gov\.vn", "dichvucong\.lamdong\.gov\.vn", "dichvucong\.ninhbinh\.gov\.vn",\s*"dichvucong\.quangtri\.gov\.vn"\];/);
   }
   assert.match(portal, /!HOSTS\.includes\(location\.hostname\)/);
   // Bản cũ đã khai supportsBxdFlow mà chưa chạy trên cổng NN&MT → BE gác host này bằng cờ riêng.
@@ -112,8 +112,11 @@ test("cổng Bộ Y tế, Bộ Nội vụ, Bộ GD&ĐT, Bộ NN&MT cùng nền i
   assert.match(content, /const maeHost = \[[^\]]*"dichvucong\.lamdong\.gov\.vn"[^\]]*\]\.includes\(location\.hostname\)/);
   assert.match(sidebar, /supportsBxdFlowLamDong: true/);
   // Cổng tỉnh Ninh Bình: cùng nền iGate như Lâm Đồng, cờ riêng supportsBxdFlowNinhBinh.
-  assert.match(content, /const maeHost = \[[^\]]*"dichvucong\.ninhbinh\.gov\.vn"\]\.includes\(location\.hostname\)/);
+  assert.match(content, /const maeHost = \[[^\]]*"dichvucong\.ninhbinh\.gov\.vn"[^\]]*\]\.includes\(location\.hostname\)/);
   assert.match(sidebar, /supportsBxdFlowNinhBinh: true/);
+  // Cổng tỉnh Quảng Trị: cùng nền iGate như Ninh Bình, cờ riêng supportsBxdFlowQuangTri.
+  assert.match(content, /const maeHost = \[[^\]]*"dichvucong\.quangtri\.gov\.vn"\]\.includes\(location\.hostname\)/);
+  assert.match(sidebar, /supportsBxdFlowQuangTri: true/);
   assert.match(review, /comp\.querySelector\(":scope > label\.field-required"\)/);
 });
 

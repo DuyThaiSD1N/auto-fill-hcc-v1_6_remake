@@ -69,7 +69,7 @@ test("màn đăng nhập dùng logo HCC và contract ghi nhớ giống Auto Fill
 
   assert.ok(credentialsScript > 0 && credentialsScript < sidebarScript);
   assert.match(htmlSource, /id="remember-login"[\s\S]*id="forget-login-btn"/);
-  assert.match(sidebarSource, /BRAND_ICON\(46, "brand-icon-login"\)/);
+  assert.match(sidebarSource, /UI_IMG\("robot\.png", 64, 84, "brand-icon-login"\)/);
   assert.doesNotMatch(sidebarSource, /getElementById\("login-avatar"\)\.innerHTML = ROBOT/);
   assert.match(cssSource, /\.brand-icon-login/);
   assert.match(sidebarSource, /CAN_REMEMBER_LOGIN = chrome\.extension\?\.inIncognitoContext !== true/);

@@ -57,13 +57,16 @@ function harness({ responses = [], onRefresh, journeys = { 5: { conversation_id:
   };
 }
 
-test("gửi đúng conversation của tab (tlnd_journey), kèm mã + giờ bấm", async () => {
+test("gửi đúng conversation của tab (tlnd_journey), kèm mã + giờ bấm + giờ gửi", async () => {
   const h = harness();
   const at = Date.now() - 2000;
   await h.api.reportClick({ tabId: 5, host: "dichvucong.laichau.gov.vn", ref: "", clickId: "c-1", clickedAt: at });
   const [call] = h.submits();
   assert.match(call.url, /\/api\/v1\/assistant\/conversations\/conv-A\/submit-click$/);
-  assert.deepEqual(call.body, { click_id: "c-1", clicked_at: at, host: "dichvucong.laichau.gov.vn", ref: "" });
+  const { sent_at: sentAt, ...rest } = call.body;
+  assert.deepEqual(rest, { click_id: "c-1", clicked_at: at, host: "dichvucong.laichau.gov.vn", ref: "" });
+  // Giờ máy lúc gửi — BE bù đồng hồ máy quầy lệch bằng quãng bấm→gửi.
+  assert.ok(sentAt >= at && sentAt <= Date.now());
   assert.equal(call.init.headers.Authorization, "Bearer a0");
   assert.deepEqual(h.outbox(), []);
 });

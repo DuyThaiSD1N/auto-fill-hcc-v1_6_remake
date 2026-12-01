@@ -48,7 +48,7 @@ test("cổng báo nộp thành công hỏi giữ phiên và mặc định logout
   assert.match(sidebar, /Number\(a\.delay_ms\) \|\| 120000/);
   assert.match(sidebar, /a\.type === "logout_citizen"[\s\S]*returnToStart\("completed"\)/);
   assert.match(sidebar, /a\.type === "continue_dossiers"[\s\S]*returnToStart\("continue"\)/);
-  assert.match(sidebar, /resetConversation\(\)[\s\S]*completionLogoutState \? "continue" : "manual"/);
+  assert.match(sidebar, /async function resetConversation\(\) \{[\s\S]*?if \(completionLogoutState\) \{ await returnToStart\("continue"\); return; \}[\s\S]*?await returnToStart\("manual"\)/);
   assert.doesNotMatch(sidebar, /a\.type === "return_to_start"/);
   assert.doesNotMatch(sidebar, /function renderPhoneForm/);
   assert.match(sidebar, /chips\.filter\(\(c\) => c\.send !== "__action:finish_procedure"\)/);

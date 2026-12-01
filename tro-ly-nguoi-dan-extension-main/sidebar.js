@@ -25,11 +25,35 @@
       $rm.setAttribute("aria-label", ngay
         ? `Phiên bản ${v}, phát hành ngày ${Number(d)} tháng ${Number(m)} năm ${y}`
         : `Phiên bản ${v}`);
+      // Cùng nhãn ở các chỗ Figma đặt sẵn: chân màn đăng nhập và dưới tiêu đề Cài đặt.
+      const $lv = document.getElementById("login-ver");
+      if ($lv) $lv.textContent = $rm.textContent;
+      const $sv = document.getElementById("settings-ver");
+      if ($sv) $sv.textContent = `Phiên bản: ${$rm.textContent}`;
+      const $av = document.getElementById("acc-ver"); // chân popover tài khoản (Figma)
+      if ($av) $av.textContent = `Phiên bản: ${$rm.textContent}`;
     }
   } catch (_) { /* context mất — để trống còn hơn ghi sai */ }
   const $status = document.getElementById("status");
   const $form = document.getElementById("chat-form");
   const $input = document.getElementById("chat-input");
+  // Ô nhập nhiều dòng cao theo nội dung (tối đa ~5 dòng rồi cuộn trong ô). Gọi lại sau mỗi lần code tự ghi chữ vào ô
+  // (giọng nói đang nghe, gửi xong xoá) — gán .value không bắn sự kiện input.
+  function vuaOnhap() {
+    if (!$input) return;
+    // Đo ở bố cục một hàng: chữ đã tràn sang dòng 2 thì chuyển sang hai hàng (chữ cả ngang, nút ảnh/mic xuống dưới).
+    // Luôn quyết định theo bố cục một hàng để không bật/tắt qua lại khi chiều ngang ô chữ đổi.
+    const $box = $input.closest(".inp-box");
+    $box?.classList.remove("nhieu-dong");
+    $input.style.height = "auto";
+    if ($box && $input.value && $input.scrollHeight > 40) {
+      $box.classList.add("nhieu-dong");
+      $input.style.height = "auto";
+    }
+    // Tối đa 3 dòng (3×22 + đệm 16), dài hơn thì cuộn trong ô.
+    $input.style.height = `${Math.min($input.scrollHeight, 82)}px`;
+    $input.style.overflowY = $input.scrollHeight > 82 ? "auto" : "hidden";
+  }
   const $subtitle = document.querySelector(".bot-h .s");
   const $startScreen = document.getElementById("start-screen");
   const $startBtn = document.getElementById("start-btn");
@@ -78,21 +102,28 @@
     if (!Number.isFinite(n)) return 1;
     return Math.round(Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, n)) * 20) / 20;
   };
+  // Khung bên của Chrome cho người dùng kéo hẹp tới mức tối thiểu của trình duyệt (~320px) và extension không đặt được
+  // bề rộng tối thiểu → hẹp hơn 400px thì thu nhỏ đều cả khung theo tỉ lệ (bố cục giữ nguyên như ở 400px) thay vì để
+  // các khối vỡ dòng. Khung đẩy trang luôn rộng 400px nên tỉ lệ = 1.
+  const KHUNG_CHUAN_PX = 400;
+  const tiLeVuaBeRong = () => Math.min(1, (window.innerWidth || KHUNG_CHUAN_PX) / KHUNG_CHUAN_PX);
   // Khung phải cao đúng cửa sổ khi phóng: px trong vùng zoom bị nhân theo tỉ lệ nên chia lại; vh thì tuỳ bản Chrome có
   // nhân hay không nên không dùng. Cỡ 100% giữ 100dvh như cũ.
   function fitAppHeight() {
     const root = document.documentElement;
-    if (fontScale === 1) root.style.removeProperty("--app-h");
-    else root.style.setProperty("--app-h", `${window.innerHeight / fontScale}px`);
+    const zoom = fontScale * tiLeVuaBeRong();
+    root.style.setProperty("--ui-scale", String(zoom));
+    if (zoom === 1) root.style.removeProperty("--app-h");
+    else root.style.setProperty("--app-h", `${window.innerHeight / zoom}px`);
   }
   function applyFontScale(value) {
     fontScale = clampFontScale(value);
-    document.documentElement.style.setProperty("--ui-scale", String(fontScale));
     // Cỡ lớn: vài hàng nút ngang được phép xuống dòng (sidebar.css, html[data-ui-scale="lg"]).
     document.documentElement.dataset.uiScale = fontScale >= 1.15 ? "lg" : "";
     fitAppHeight();
   }
   window.addEventListener("resize", fitAppHeight);
+  fitAppHeight(); // mở khung bên đang hẹp sẵn → thu nhỏ ngay, không chờ lần kéo đầu tiên
   // Áp ngay bản sao lần trước để khung không nháy cỡ 100% rồi mới phóng khi BE trả cài đặt.
   chrome.storage.local.get([ACCOUNT_SETTINGS_KEY], (res) => {
     if (!chrome.runtime.lastError && res?.[ACCOUNT_SETTINGS_KEY]?.fontScale != null) {
@@ -119,6 +150,8 @@
     // Cú bấm nộp mang mã tab + báo tab tách bị đóng: BE đếm đủ hồ sơ tách rồi mới mời đánh giá.
     // Thiếu cờ → BE mời ngay khi tab gốc nộp xong như cũ.
     supportsSplitSubmitTabs: true,
+    // Đa tab cho thủ tục ngoài danh sách chép cứng khi lệnh attach_plan mang splitTabs (cờ registry BE).
+    supportsRegistrySplitTabs: true,
     // Hiểu nút chuyển bước / gửi hồ sơ do BE điều phối (guided_click_next, guided_submit) và
     // biết đọc giá trị ô chủ hồ sơ trước khi chuyển bước. BE chỉ bật luồng dẫn từng bước cho
     // client khai cờ này; bản trên chợ không khai → giữ nguyên câu "công dân tự bấm nút trang".
@@ -228,6 +261,8 @@
     // Biết mở tab "Tạo giấy ủy quyền" (authorization-letter.html) từ mục Giấy tờ soạn tại quầy.
     // Thiếu cờ → BE không gửi mục này trên màn chọn thủ tục.
     supportsAuthorizationLetter: true,
+    // Trang chủ theo Figma: BE gắn 5 thủ tục hay dùng thay vì 8. Thiếu cờ → 8 ô như cũ.
+    supportsHomeFigma: true,
     // Có engine trang nộp một trang của Cổng DVC quốc gia (content/fill-surveyjs.js +
     // content/tu-phap-moi.js). Thiếu cờ → BE báo cần cập nhật cho 4 thủ tục hộ tịch đã sang trang mới.
     supportsTuPhapMoi: true,
@@ -286,6 +321,9 @@
     // Cổng tỉnh Ninh Bình (dichvucong.ninhbinh.gov.vn, nền iGate như Lâm Đồng): content.js đọc hộp thoại chọn trường hợp +
     // bước stepper trên host này, content/bxd chạy ở đây (bản cũ không) → BE mới bật luồng 4 bước.
     supportsBxdFlowNinhBinh: true,
+    // Cổng tỉnh Quảng Trị (dichvucong.quangtri.gov.vn, nền iGate như Ninh Bình): content.js đọc hộp thoại chọn trường hợp
+    // + bước stepper trên host này, content/bxd chạy ở đây (bản cũ không) → BE mới bật luồng 4 bước.
+    supportsBxdFlowQuangTri: true,
     // Cổng Bắc Ninh (trang nộp hồ sơ 4 tab cùng trang): báo tab đang mở (bnTab), chuyển tab bằng hàm của cổng
     // (content/bacninh/tabs-main.js), điền khối người ủy quyền ở tab đầu, bổ sung ô (content/bacninh/field-review.js),
     // chọn nơi nhận kết quả, bấm Nộp hồ sơ (content/bacninh/tab-flow.js). Thiếu cờ → BE giữ luồng cũ.
@@ -313,9 +351,15 @@
     supportsHkdSubmit: true,
     // Nút "Tải tờ khai bản giấy (docx)": biết lệnh download_file + gửi nhân thân chủ hộ đọc lại sau khi sao chép.
     supportsHkdDeclarationDocx: true,
+    // Thay đổi nội dung hộ kinh doanh: nút "Đính kèm bổ sung" sau khi xong — lệnh attach_business_documents chỉ chạy máy
+    // đính kèm HkdOnline trên hồ sơ đang mở với các tệp mới (attachBusinessDocuments ở business-registration-adapter.js).
+    supportsBusinessAttachMore: true,
     // Hộ kinh doanh bản Cổng DVC quốc gia (trang nộp một trang SurveyJS): hkd_fill / hkd_focus điền và trỏ câu hỏi
     // SurveyJS (content/business-registration-adapter.js) → BE mở lối "không có tờ khai" cho thủ tục này.
     supportsHkdTroLyDvcqg: true,
+    // Bản DVCQG: lệnh hkd_fill có report → báo lại __event:hkd_filled (mã ngành cổng không có trong danh mục) để trợ lý
+    // nói với công dân và hỏi ngành thay thế.
+    supportsHkdNganhCheck: true,
     // Báo kết quả đính kèm theo từng tệp (attach_report.files: tên gốc, tên đổi, hồ sơ số mấy, nhóm lý do) và vẽ thẻ
     // attach_files (nút xem tệp đã đính, khung tệp lỗi, bảng danh sách). Thiếu cờ → BE giữ câu báo cũ.
     supportsAttachFileReport: true,
@@ -323,6 +367,8 @@
     supportsWalletReuse: true,
     // Ví cá nhân: đọc thêm tab "Tài liệu được cấp"; giấy lấy từ ví đính bằng nút "Chọn" của ví (walletPick trong kế hoạch).
     supportsWalletPick: true,
+    // Thẻ ví vẽ danh sách giấy chưa ký số bị ẩn (card.hidden) ở cuối mỗi mục.
+    supportsWalletHiddenList: true,
     // Wizard tư pháp: bấm nút "Quay lại" của cổng (guided_click_back) và đếm lại ô tờ khai khi lùi về Kê khai
     // (step_back_scan) để BE điền lại / mời bổ sung. Thiếu cờ → BE không theo khi trang lùi bước.
     supportsStepBack: true,
@@ -334,11 +380,37 @@
     supportsResume: true,
   });
 
-  const BRAND_ICON_URL = chrome.runtime.getURL("assets/icons/icon-128.png");
-  const BRAND_ICON = (size, className) => `<img class="${className}" src="${BRAND_ICON_URL}"
-    width="${size}" height="${size}" alt="" aria-hidden="true" draggable="false">`;
-  document.getElementById("bot-avatar").innerHTML = BRAND_ICON(30, "brand-icon-header");
-  document.getElementById("start-avatar").innerHTML = BRAND_ICON(68, "brand-icon-start");
+  // Icon Vuesax xuất từ Figma (path đã nét hoá → tô bằng fill), cùng bộ với icon header/thanh nút trong sidebar.html.
+
+  const VX_ICON = {
+
+    "document-text": '<svg class="vx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="translate(2 2)" d="M20.75 8C20.75 7.58579 20.4142 7.25 20 7.25C19.5858 7.25 19.25 7.58579 19.25 8L20 8L20.75 8ZM12 0.75C12.4142 0.75 12.75 0.414214 12.75 0C12.75 -0.414214 12.4142 -0.75 12 -0.75L12 0L12 0.75ZM20 8L19.25 8L19.25 13L20 13L20.75 13L20.75 8L20 8ZM20 13L19.25 13C19.25 15.426 18.7602 16.9291 17.8447 17.8447C16.9291 18.7602 15.426 19.25 13 19.25L13 20L13 20.75C15.574 20.75 17.5709 20.2398 18.9053 18.9053C20.2398 17.5709 20.75 15.574 20.75 13L20 13ZM13 20L13 19.25L7 19.25L7 20L7 20.75L13 20.75L13 20ZM7 20L7 19.25C4.57397 19.25 3.07086 18.7602 2.15533 17.8447C1.2398 16.9291 0.75 15.426 0.75 13L0 13L-0.75 13C-0.75 15.574 -0.239799 17.5709 1.09467 18.9053C2.42914 20.2398 4.42603 20.75 7 20.75L7 20ZM0 13L0.75 13L0.75 7L0 7L-0.75 7L-0.75 13L0 13ZM0 7L0.75 7C0.75 4.57397 1.2398 3.07086 2.15533 2.15533C3.07086 1.2398 4.57397 0.75 7 0.75L7 0L7 -0.75C4.42603 -0.75 2.42914 -0.239799 1.09467 1.09467C-0.239799 2.42914 -0.75 4.42603 -0.75 7L0 7ZM7 0L7 0.75L12 0.75L12 0L12 -0.75L7 -0.75L7 0Z"/><path transform="translate(14 2)" d="M8 8L8 8.75C8.30335 8.75 8.57682 8.56727 8.69291 8.28701C8.809 8.00676 8.74483 7.68417 8.53033 7.46967L8 8ZM0 0L0.53033 -0.53033C0.315832 -0.744829 -0.00675678 -0.808995 -0.287013 -0.69291C-0.567268 -0.576824 -0.75 -0.303347 -0.75 1.17757e-16L0 0ZM8 8L8 7.25L4 7.25L4 8L4 8.75L8 8.75L8 8ZM4 8L4 7.25C2.54155 7.25 1.80791 6.99725 1.40533 6.59467C1.00275 6.19209 0.75 5.45845 0.75 4L0 4L-0.75 4C-0.75 5.54155 -0.502751 6.80791 0.34467 7.65533C1.19209 8.50275 2.45845 8.75 4 8.75L4 8ZM0 4L0.75 4L0.75 0L0 0L-0.75 0L-0.75 4L0 4ZM0 0L-0.53033 0.53033L7.46967 8.53033L8 8L8.53033 7.46967L0.53033 -0.53033L0 0Z"/><path transform="translate(7 13)" d="M0 -0.75C-0.414214 -0.75 -0.75 -0.414214 -0.75 0C-0.75 0.414214 -0.414214 0.75 0 0.75L0 0L0 -0.75ZM6 0.75C6.41421 0.75 6.75 0.414214 6.75 0C6.75 -0.414214 6.41421 -0.75 6 -0.75L6 0L6 0.75ZM0 0L0 0.75L6 0.75L6 0L6 -0.75L0 -0.75L0 0Z"/><path transform="translate(7 17)" d="M0 -0.75C-0.414214 -0.75 -0.75 -0.414214 -0.75 0C-0.75 0.414214 -0.414214 0.75 0 0.75L0 0L0 -0.75ZM4 0.75C4.41421 0.75 4.75 0.414214 4.75 0C4.75 -0.414214 4.41421 -0.75 4 -0.75L4 0L4 0.75ZM0 0L0 0.75L4 0.75L4 0L4 -0.75L0 -0.75L0 0Z"/></svg>',
+
+    "arrow-right": '<svg class="vx" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path transform="translate(5.94 2.72)" d="M-0.53033 10.0297C-0.823223 10.3226 -0.823223 10.7974 -0.53033 11.0903C-0.237437 11.3832 0.237437 11.3832 0.53033 11.0903L0 10.56L-0.53033 10.0297ZM0.53033 -0.53033C0.237437 -0.823223 -0.237437 -0.823223 -0.53033 -0.53033C-0.823223 -0.237437 -0.823223 0.237437 -0.53033 0.53033L0 0L0.53033 -0.53033ZM0 10.56L0.53033 11.0903L4.877 6.74366L4.34667 6.21333L3.81634 5.683L-0.53033 10.0297L0 10.56ZM4.34667 6.21333L4.877 6.74366C5.68322 5.93744 5.68322 4.62256 4.877 3.81634L4.34667 4.34667L3.81634 4.877C4.03678 5.09744 4.03678 5.46256 3.81634 5.683L4.34667 6.21333ZM4.34667 4.34667L4.877 3.81634L0.53033 -0.53033L0 0L-0.53033 0.53033L3.81634 4.877L4.34667 4.34667Z"/></svg>',
+
+    "microphone-2-bold": '<svg class="vx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="translate(4.18 9.11)" d="M14.94 0.0100002C14.55 0.0100002 14.24 0.32 14.24 0.71L14.24 2.29C14.24 5.83 11.36 8.71 7.82 8.71C4.28 8.71 1.4 5.83 1.4 2.29L1.4 0.700001C1.4 0.310001 1.09 0 0.7 0C0.31 0 0 0.310001 0 0.700001L0 2.28C0 6.35 3.13 9.7 7.12 10.06L7.12 12.19C7.12 12.58 7.43 12.89 7.82 12.89C8.21 12.89 8.52 12.58 8.52 12.19L8.52 10.06C12.5 9.71 15.64 6.35 15.64 2.28L15.64 0.700001C15.63 0.320001 15.32 0.0100002 14.94 0.0100002Z"/><path transform="translate(7.58 2)" d="M4.42 0C1.98 0 0 1.98 0 4.42L0 9.54C0 11.98 1.98 13.96 4.42 13.96C6.86 13.96 8.84 11.98 8.84 9.54L8.84 4.42C8.84 1.98 6.86 0 4.42 0ZM5.73 6.95C5.66 7.21 5.43 7.38 5.17 7.38C5.12 7.38 5.07 7.37 5.02 7.36C4.63 7.25 4.22 7.25 3.83 7.36C3.51 7.45 3.2 7.26 3.12 6.95C3.03 6.64 3.22 6.32 3.53 6.24C4.12 6.08 4.74 6.08 5.33 6.24C5.63 6.32 5.81 6.64 5.73 6.95ZM6.26 5.01C6.17 5.25 5.95 5.39 5.71 5.39C5.64 5.39 5.58 5.38 5.51 5.36C4.81 5.1 4.03 5.1 3.33 5.36C3.03 5.47 2.69 5.31 2.58 5.01C2.47 4.71 2.63 4.37 2.93 4.27C3.89 3.92 4.95 3.92 5.91 4.27C6.21 4.38 6.37 4.71 6.26 5.01Z"/></svg>',
+
+  };
+  // Icon thủ tục theo Figma (bộ Vuesax nét, màu #2DAEA9). BE gửi tên qua item.iconVx; tên lạ hoặc BE
+  // cũ không gửi → giữ emoji item.icon.
+  const ICON_THU_TUC = {
+    "shield-security": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.49 2.23 5.5 4.11c-1.15.43-2.09 1.79-2.09 3.01v7.43c0 1.18.78 2.73 1.73 3.44l4.3 3.21c1.41 1.06 3.73 1.06 5.14 0l4.3-3.21c.95-.71 1.73-2.26 1.73-3.44V7.12c0-1.23-.94-2.59-2.09-3.02l-4.99-1.87c-.85-.31-2.21-.31-3.04 0Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM12 12.5v3" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "profile-add": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18.5 19.5h-4M16.5 21.5v-4M12.16 10.87c-.1-.01-.22-.01-.33 0a4.42 4.42 0 0 1-4.27-4.43A4.428 4.428 0 0 1 11.99 2c2.45 0 4.44 1.99 4.44 4.44 0 2.4-1.9 4.35-4.27 4.43ZM11.99 21.81c-1.82 0-3.63-.46-5.01-1.38-2.42-1.62-2.42-4.26 0-5.87 2.75-1.84 7.26-1.84 10.01 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "lovely": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path opacity=".4" d="M19.86 8.092c0 .15 0 .3-.01.44-1.53-.57-3.33-.22-4.53.86a4.43 4.43 0 0 0-2.98-1.14c-2.46 0-4.46 2.01-4.46 4.49 0 2.83 1.42 4.9 2.78 6.24-.11-.01-.2-.03-.28-.06C7.79 18.032 2 14.352 2 8.092c0-2.76 2.22-4.99 4.96-4.99 1.63 0 3.07.78 3.97 1.99a4.957 4.957 0 0 1 3.97-1.99c2.74 0 4.96 2.23 4.96 4.99Z" fill="currentColor"/><path d="M18 9.59c-1.07 0-2.04.52-2.64 1.32-.6-.8-1.56-1.32-2.64-1.32-1.82 0-3.3 1.48-3.3 3.32 0 .71.11 1.36.31 1.96.94 2.97 3.83 4.74 5.26 5.23.2.07.53.07.74 0 1.43-.49 4.32-2.26 5.26-5.23.2-.61.31-1.26.31-1.96 0-1.84-1.48-3.32-3.3-3.32Z" fill="currentColor"/></svg>',
+    "document-copy": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17 13.4v3c0 4-1.6 5.6-5.6 5.6H7.6c-4 0-5.6-1.6-5.6-5.6v-3.8C2 8.6 3.6 7 7.6 7h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 13.4h-3.2c-2.4 0-3.2-.8-3.2-3.2V7l6.4 6.4ZM11.6 2h4M7 5c0-1.66 1.34-3 3-3h2.62M22 8v6.19c0 1.55-1.26 2.81-2.81 2.81M22 8h-3c-2.25 0-3-.75-3-3V2l6 6Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "profile-tick": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.44 19.05 1.52 1.52L19 17.53M12.16 10.87c-.1-.01-.22-.01-.33 0a4.42 4.42 0 0 1-4.27-4.43A4.428 4.428 0 0 1 11.99 2c2.45 0 4.44 1.99 4.44 4.44 0 2.4-1.9 4.35-4.27 4.43ZM11.99 21.81c-1.82 0-3.63-.46-5.01-1.38-2.42-1.62-2.42-4.26 0-5.87 2.75-1.84 7.26-1.84 10.01 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "user-edit": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m19.21 15.74-3.54 3.54c-.14.14-.27.4-.3.59l-.19 1.35c-.07.49.27.83.76.76l1.35-.19c.19-.03.46-.16.59-.3l3.54-3.54c.61-.61.9-1.32 0-2.22-.89-.89-1.6-.6-2.21.01Z" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.7 16.25c.3 1.08 1.14 1.92 2.22 2.22" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.41 22c0-3.87 3.85-7 8.59-7 1.04 0 2.04.15 2.97.43" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "shop": '<svg class="tt-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.01 11.22v4.49C3.01 20.2 4.81 22 9.3 22h5.39c4.49 0 6.29-1.8 6.29-6.29v-4.49" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12c1.83 0 3.18-1.49 3-3.32L14.34 2H9.67L9 8.68C8.82 10.51 10.17 12 12 12Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.31 12c2.02 0 3.5-1.64 3.3-3.65l-.28-2.75C20.97 3 19.97 2 17.35 2H14.3l.7 7.01c.17 1.65 1.66 2.99 3.31 2.99ZM5.64 12c1.65 0 3.14-1.34 3.3-2.99l.22-2.21.48-4.8H6.59C3.97 2 2.97 3 2.61 5.6l-.27 2.75C2.14 10.36 3.62 12 5.64 12ZM12 17c-1.67 0-2.5.83-2.5 2.5V22h5v-2.5c0-1.67-.83-2.5-2.5-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  // Ô thủ tục (lưới hay dùng + danh sách Tất cả thủ tục): icon Figma theo tên BE gửi, không có thì emoji.
+  const bieuTuongThuTuc = (it) => (Object.hasOwn(ICON_THU_TUC, it.iconVx || "")
+    ? ICON_THU_TUC[it.iconVx] : window.escapeHtml(it.icon || "📄"));
+
+  const UI_IMG = (file, width, height, className) => `<img class="${className}"
+    src="${chrome.runtime.getURL(`assets/ui/${file}`)}" width="${width}" height="${height}" alt="" aria-hidden="true"
+    draggable="false">`;
+  document.getElementById("bot-avatar").innerHTML = UI_IMG("robot-nho.png", 32, 42, "brand-icon-header");
+  document.getElementById("start-avatar").innerHTML = UI_IMG("robot.png", 96, 126, "brand-icon-start");
 
   // ── Render cơ bản ──
   function addBubble(role, html) {
@@ -366,6 +438,24 @@
     return "";
   }
   const addBotMd = (md) => addBubble("bot" + botTone(md), window.renderMarkdown(md));
+  // Trang chủ theo Figma: màn chọn thủ tục là nội dung DUY NHẤT của khung chat (đầu phiên) → header, thanh nút và
+  // robot chào nằm liền trên một mảng nền xanh (.home-bg). Có thêm bất kỳ tin nào là về giao diện chat thường.
+  // Theo dõi chính khung tin nhắn nên mọi đường thêm/xoá (bong bóng, thẻ, khôi phục phiên, làm lại) đều được tính.
+  function syncHomeMode() {
+    const first = $messages.firstElementChild;
+    // Màn "Danh sách thủ tục" đang mở thì header về dạng thường (Figma: không nền elip, không thanh nút).
+    document.body.classList.toggle("home-mode", !document.body.classList.contains("svc-sheet-mode")
+      && $messages.children.length === 1 && !!first && first.classList.contains("svc-block"));
+  }
+  new MutationObserver(syncHomeMode).observe($messages, { childList: true });
+  // Hàng nút đè lên mép trên vùng tin nhắn ở khung chat (sidebar.css): đo chiều cao thật (cỡ chữ lớn, nút song ngữ Mông
+  // cao hơn) để vùng tin nhắn kéo lên/đệm đúng chừng đó.
+  const $tbar = document.querySelector(".tbar");
+  if ($tbar && window.ResizeObserver) {
+    new ResizeObserver(() => {
+      if ($tbar.offsetHeight) document.documentElement.style.setProperty("--tbar-h", `${$tbar.offsetHeight}px`);
+    }).observe($tbar);
+  }
   function addNode(el) {
     $messages.appendChild(el);
     $messages.scrollTop = $messages.scrollHeight;
@@ -540,7 +630,7 @@
     "pickProvinceRow", "bcaTthcSubmit", "bcaNthSubmit",
     "fieldReviewNext", "guidedClickNext", "guidedSubmit", "selectResultMethod", "attachAuthorizationFile",
     "attachFilesByPlan", "listWalletDocuments", "declarationPreview", "declarationConfirm", "navigate", "fillBcaAgency", "tickCommitBox", "bcaSubmit",
-    "prepareBusinessRegistration", "startBusinessRegistration", "bnShowTab", "bnAgency", "bnResult", "bnSubmit", "bnAccountSave",
+    "prepareBusinessRegistration", "startBusinessRegistration", "attachBusinessDocuments", "bnShowTab", "bnAgency", "bnResult", "bnSubmit", "bnAccountSave",
   ]);
   let pageWorkInFlight = 0;
   let pageWorkEndedAt = 0;
@@ -634,6 +724,8 @@
       click_id: String(msg.clickId || ""),
       // Giờ bấm thật: BE phân biệt cú bấm của tab tách với mốc dò chữ của tab gốc.
       clicked_at: Number(msg.clickedAt) || undefined,
+      // Giờ máy lúc gửi: BE lấy quãng bấm→gửi (cùng đồng hồ máy) để bù đồng hồ máy quầy lệch.
+      sent_at: Date.now(),
       // Đếm hồ sơ tách theo TAB: một tab bấm lại nhiều lần vẫn là một hồ sơ.
       tab_id: clickTabId,
     })}`, "system");
@@ -1041,15 +1133,11 @@
     replyTtsInFlight = 0;
     window.__hccTTS?.stop?.();
   }
-  const $meterBar = document.getElementById("step-meter-bar");
   function setProgress(p) {
     if (!p?.label) return;
     // Chế độ tiếng Mông: nối nhãn bước tiếng Mông sau nhãn Việt (BE gắn labelHmong).
     const hm = p.labelHmong ? ` · ${p.labelHmong}` : "";
     $subtitle.textContent = `Bước ${p.step}/${p.total} · ${p.label}${hm}`;
-    if ($meterBar && p.total) {
-      $meterBar.style.width = `${Math.min(100, Math.round((p.step / p.total) * 100))}%`;
-    }
   }
   // Hướng dẫn bằng video/tài liệu trước câu xác nhận thủ tục: hiện QR + link ngay dưới tin công
   // dân (lời giới thiệu chỉ hiển thị, không đọc), câu "Dạ, công dân làm…" + card nơi làm vẽ và đọc
@@ -1072,7 +1160,7 @@
     el.className = "qr-card guide-qr";
     el.innerHTML = `
       <div class="guide-qr-t">${window.escapeHtml(String(hd.intro || ""))
-    .replace("“Mở hướng dẫn”", "<mark>“Mở hướng dẫn”</mark>")}</div>
+    .replace("“Mở hướng dẫn”", "<mark>“Mở hướng dẫn”</mark>").replace("quét mã QR", "<b>quét mã QR</b>")}</div>
       <img class="qr-img" alt="Mã QR xem hướng dẫn"
         src="data:image/png;base64,${window.escapeHtml(String(hd.qr_png_base64))}">
       <div class="guide-qr-actions">
@@ -1089,6 +1177,11 @@
   }
 
   function renderReply(d, opts) {
+    // Đã rời màn chọn thủ tục (lượt không kèm thẻ chọn thủ tục, state khác greet) → gỡ lời chào + danh sách khỏi khung
+    // chat cho gọn; "Chọn thủ tục khác" thì BE gửi lại thẻ và màn chọn hiện lại. Chạy trước mọi nhánh return sớm.
+    if (d.state && d.state !== "greet" && !(d.cards || []).some((c) => c.kind === "service_list")) {
+      $messages.querySelectorAll(".svc-block").forEach((n) => n.remove());
+    }
     // Lượt LIVE vừa chốt thủ tục có hướng dẫn → QR trước, câu xác nhận vẽ sau (hienHuongDanQr).
     if (!opts?.noTts && !opts?.sauHuongDan && canHuongDanQr(d)) {
       lastReplyData = d;
@@ -1128,12 +1221,15 @@
         return;
       }
     }
+    // Lượt chào (BE gắn greeting vào thẻ chọn thủ tục): câu chào ngắn đã nằm ở bong bóng cạnh robot → không vẽ thêm
+    // bong bóng chat; câu đầy đủ vẫn đọc qua tts_text. Lượt khác kèm thẻ (chưa nhận ra thủ tục…) vẫn có bong bóng.
+    const greetCard = (d.cards || []).some((c) => c.kind === "service_list" && c.greeting && (c.items || []).length);
     // Bong bóng phụ đứng TRƯỚC câu chính (vd "✓ Đã điền…" rồi mới tới câu hỏi ô kế tiếp) — hai việc khác nhau
     // nên tách hai bong bóng; lời đọc vẫn nằm chung trong d.tts_text.
     if (!duplicateLogoutChoice) {
       (d.actions || []).filter((a) => a.type === "lead_message" && a.md).forEach((a) => addBotMd(String(a.md)));
     }
-    const $botBubble = (d.display_md && !duplicateLogoutChoice) ? addBotMd(d.display_md) : null;
+    const $botBubble = (d.display_md && !duplicateLogoutChoice && !greetCard) ? addBotMd(d.display_md) : null;
     // Kết quả đính kèm theo từng tệp: nút xem + khung tệp lỗi phải đứng sát câu "Đã đính kèm x/y tệp", trước câu
     // bước tiếp theo.
     if (!duplicateLogoutChoice) (d.cards || []).filter((c) => c.kind === "attach_files").forEach(renderAttachFiles);
@@ -1211,6 +1307,7 @@
 
   // Màu nút theo nghĩa do BE gắn (chip.tone); tên lạ thì bỏ qua, nút giữ màu thường.
   const CHIP_TONES = new Set(["skip", "back", "stop", "reload"]);
+  const CHIP_ICONS = { "__action:new_procedure": "document-text" };
   function renderChips(chips) {
     // Ẩn nút hoàn thành thủ công còn sót trong last_reply của phiên cũ. Luồng mới chỉ
     // kết thúc khi watcher đọc được xác nhận nộp thành công từ chính cổng dịch vụ công.
@@ -1241,11 +1338,17 @@
       b.dataset.send = c.send || "";
       b.dataset.renderState = lastState || "";
       b.textContent = c.label;
+      // Icon đứng trước nhãn theo Figma (vd "Chọn thủ tục khác"): bọc nhãn + dòng Mông vào một cột bên phải icon.
+      const chipIcon = CHIP_ICONS[c.send];
+      if (chipIcon) {
+        b.classList.add("has-ic");
+        b.innerHTML = `${VX_ICON[chipIcon]}<span class="chip-tx">${window.escapeHtml(c.label)}</span>`;
+      }
       if (c.labelHmong) { // chế độ tiếng Mông: dòng nghiêng nhỏ dưới nhãn Việt
         const hm = document.createElement("span");
         hm.className = "chip-hm";
         hm.textContent = c.labelHmong;
-        b.appendChild(hm);
+        (b.querySelector(".chip-tx") || b).appendChild(hm);
       }
       // "Đã đưa đủ giấy tờ, xử lý đi": khoá đến khi nhận ≥1 tệp (renderDocProgress mở khoá).
       // Tránh bấm chốt xử lý lúc chưa tải gì lên (nút hiện sẵn ngay khi vừa chọn cách tải).
@@ -1861,6 +1964,9 @@
     const tabOf = (e) => (e.tab === "issued" ? "issued" : "uploaded");
     let activeTab = !tabbed || entries.some((e) => tabOf(e) === "uploaded") ? "uploaded" : "issued";
     const inTab = (tab) => entries.filter((e) => !tabbed || tabOf(e) === tab);
+    // BE chỉ đưa lên giấy đã ký số; giấy chưa ký số (tên gốc) để ẩn ở cuối mục, chỉ xem tên, không chọn được.
+    const hiddenDocs = Array.isArray(card.hidden) ? card.hidden : [];
+    const hiddenIn = (tab) => hiddenDocs.filter((h) => !tabbed || (h?.tab === "issued" ? "issued" : "uploaded") === tab);
     const wrap = document.createElement("div");
     wrap.className = "wallet-card";
     const head = document.createElement("div");
@@ -1919,6 +2025,13 @@
     const empty = document.createElement("div");
     empty.className = "wallet-empty";
     empty.textContent = "Cổng báo “Không có kết quả” ở mục này.";
+    const hiddenBox = document.createElement("details");
+    hiddenBox.className = "wallet-hidden";
+    const hiddenSum = document.createElement("summary");
+    const hiddenList = document.createElement("ul");
+    const hiddenHint = document.createElement("p");
+    hiddenHint.textContent = "Giấy tờ chưa ký số không dùng lại được. Cần thì công dân đưa bản chính để chụp hoặc scan ạ.";
+    hiddenBox.append(hiddenSum, hiddenList, hiddenHint);
 
     const list = document.createElement("div");
     list.className = "wallet-list";
@@ -1972,6 +2085,16 @@
       tabButtons.forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === activeTab ? "true" : "false"));
       note.hidden = !tabbed || activeTab !== "issued" || !tabEntries.length;
       empty.hidden = !tabbed || tabEntries.length > 0;
+      const tabHidden = hiddenIn(activeTab);
+      empty.textContent = tabHidden.length ? "Mục này chưa có giấy tờ nào đã ký số."
+        : "Cổng báo “Không có kết quả” ở mục này.";
+      hiddenBox.hidden = !tabHidden.length;
+      hiddenSum.textContent = `🔒 ${tabHidden.length} giấy tờ chưa ký số ở mục này`;
+      hiddenList.replaceChildren(...tabHidden.map((h) => {
+        const li = document.createElement("li");
+        li.textContent = String(h?.name || "");
+        return li;
+      }));
       const allOn = tabEntries.length > 0 && tabEntries.every((e) => picked.has(Number(e.no)));
       all.disabled = !tabEntries.length || wrap.classList.contains("used");
       all.textContent = tabbed ? (allOn ? "☑ Bỏ chọn mục này" : "☐ Chọn tất cả mục này")
@@ -2068,7 +2191,7 @@
     const foot = document.createElement("div");
     foot.className = "wallet-foot";
     foot.appendChild(go);
-    wrap.append(head, tabs, tools, note, empty, list, foot);
+    wrap.append(head, tabs, tools, note, empty, list, hiddenBox, foot);
     refresh();
     addNode(wrap);
   }
@@ -2955,9 +3078,11 @@
     ask(`__action:pick_procedure:${JSON.stringify({ key: it.key })}`, "chip", it.title);
   }
 
-  // Màn chọn thủ tục kiểu mockup: 8 ô "hay dùng" (grid) + thanh "Xem tất cả" mở sheet có ô
-  // tìm kiếm. BE gắn frequent/frequentOrder; phần cấu hình (8 ô, khóa tỉnh) nằm ở registry BE
-  // nên đổi về sau KHÔNG phải phát hành lại extension.
+  // Màn chọn thủ tục (thiết kế Figma "Trang chủ"): lời chào + robot, các thủ tục "hay dùng" dạng dòng, nút NÓI,
+  // hai thẻ "Danh sách thủ tục" (mở màn danh sách có ô tìm kiếm) và "Giấy tờ soạn tại quầy". BE gắn
+  // frequent/frequentOrder; phần cấu hình (số ô, khóa tỉnh) nằm ở registry BE nên đổi về sau KHÔNG phải phát hành
+  // lại extension.
+  let openListAfterPicker = false;
   function renderServiceList(card) {
     const all = card.items || [];
     if (!all.length) return;
@@ -2969,6 +3094,24 @@
     const el = document.createElement("div");
     el.className = "svc-block";
 
+    // Câu chào theo Figma. Chế độ tiếng Mông: dòng 2 chưa có bản dịch → chỉ "Xin chào" kèm câu Mông BE gửi
+    // (greetingHmong); BE cũ không gửi thì chỉ giữ robot, không hiện chữ Việt trơn.
+    const hero = document.createElement("div");
+    hero.className = "svc-hero";
+    const hmongMode = voiceLang === "hmong" && _hmongAllowed();
+    const say = !hmongMode
+      ? `<div class="svc-hero-say"><b>Xin chào công dân!</b>
+      <span>Hôm nay tôi có thể giúp gì cho bạn?</span></div>`
+      : (card.greetingHmong ? `<div class="svc-hero-say"><b>Xin chào công dân!</b>
+      <span class="svc-hero-hm">${window.escapeHtml(card.greetingHmong)}</span></div>` : "");
+    hero.innerHTML = `${say}${UI_IMG("robot.png", 76, 100, "svc-hero-bot")}`;
+    el.appendChild(hero);
+
+    const ask = document.createElement("div");
+    ask.className = "svc-ask";
+    ask.textContent = "Bạn có thể hỏi tôi:";
+    if (!hmongMode) el.appendChild(ask);
+
     const grid = document.createElement("div");
     grid.className = "svc-grid";
     tiles.forEach((it) => {
@@ -2978,8 +3121,8 @@
       // Chế độ tiếng Mông: BE gắn titleHmong → dòng nghiêng dưới tên tiếng Việt (mockup).
       const hmongLine = it.titleHmong
         ? `<span class="tl-hm">${window.escapeHtml(it.titleHmong)}</span>` : "";
-      b.innerHTML = `<span class="tl-ic">${window.escapeHtml(it.icon || "📄")}</span>
-        <span class="tl-tn">${window.escapeHtml(it.title)}</span>${hmongLine}`;
+      b.innerHTML = `<span class="tl-ic">${bieuTuongThuTuc(it)}</span>
+        <span class="tl-tx"><span class="tl-tn">${window.escapeHtml(it.title)}</span>${hmongLine}</span>`;
       b.addEventListener("click", () => pickProcedure(it));
       grid.appendChild(b);
     });
@@ -2991,29 +3134,45 @@
     const voiceBtn = document.createElement("button");
     voiceBtn.type = "button";
     voiceBtn.className = "svc-voice";
-    voiceBtn.innerHTML = `<span class="svc-voice-ic">🎤</span>
-      <span class="svc-voice-tx">Hoặc bấm vào đây rồi <b>NÓI</b> tên thủ tục</span>`;
+    voiceBtn.innerHTML = `${VX_ICON["microphone-2-bold"].replace('class="vx"', 'class="vx svc-voice-ic"')}
+      <span class="svc-voice-tx">Hoặc bấm vào đây rồi nói tên thủ tục</span>`;
     voiceBtn.addEventListener("click", () => {
       if (voiceCfg.asr && !handsfree) setHandsfree(true, { listen: false });
       if (!voiceListening) $micBtn?.click();
     });
     el.appendChild(voiceBtn);
 
-    // Thanh mở danh sách đầy đủ (có ô tìm kiếm) — chỉ hiện khi còn thủ tục ngoài các ô.
-    if (all.length > tiles.length) {
-      const bar = document.createElement("button");
-      bar.type = "button";
-      bar.className = "allbar";
-      bar.innerHTML = `<span class="allbar-ic">📋</span>
-        <span class="allbar-tx"><span class="allbar-tn">Xem tất cả ${all.length} thủ tục</span>
-          <span class="allbar-ss">Có ô tìm kiếm · chạm vào tên để chọn</span></span>
-        <span class="allbar-ch">›</span>`;
-      bar.addEventListener("click", () => openServiceSheet(all));
-      el.appendChild(bar);
-    }
+    const cards = document.createElement("div");
+    cards.className = "svc-cards";
+    const navCard = (title, sub, onOpen) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "svc-card";
+      b.innerHTML = `<span class="svc-card-tt">${window.escapeHtml(title)}</span>
+        <span class="svc-card-ss">${window.escapeHtml(sub)}</span>
+        <span class="svc-card-go">Xem tất cả${VX_ICON["arrow-right"]}</span>`;
+      b.addEventListener("click", onOpen);
+      return b;
+    };
+    cards.appendChild(navCard("Danh sách thủ tục", `Có ${all.length} thủ tục`, () => openServiceSheet(all)));
     const tools = renderCounterTools(card.counterTools);
+    if (tools) {
+      // Thẻ chỉ là lối vào: bấm thì mở danh sách công cụ ngay dưới hai thẻ (mỗi công cụ mở tab riêng).
+      tools.hidden = true;
+      const section = card.counterTools || {};
+      cards.appendChild(navCard(section.title || "Giấy tờ soạn tại quầy", section.note || "", () => {
+        tools.hidden = !tools.hidden;
+        if (!tools.hidden) tools.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }));
+    }
+    el.appendChild(cards);
     if (tools) el.appendChild(tools);
     addNode(el);
+    // "Chọn thủ tục khác" giữa phiên: vào thẳng màn danh sách đầy đủ thay vì dừng ở các thủ tục hay dùng.
+    if (openListAfterPicker) {
+      openListAfterPicker = false;
+      openServiceSheet(all);
+    }
   }
 
   // Giấy tờ soạn tại quầy (không phải thủ tục DVC) — BE chỉ gửi khi extension khai
@@ -3057,9 +3216,18 @@
     const closeBtn = document.getElementById("svc-sheet-close");
     const input = document.getElementById("svc-search-input");
     if (!scrim) return;
+    const clearBtn = document.getElementById("svc-search-clear");
     closeBtn?.addEventListener("click", closeServiceSheet);
-    scrim.addEventListener("click", (e) => { if (e.target === scrim) closeServiceSheet(); });
-    input?.addEventListener("input", () => renderServiceSheetList(input.value));
+    input?.addEventListener("input", () => {
+      if (clearBtn) clearBtn.hidden = !input.value;
+      renderServiceSheetList(input.value);
+    });
+    clearBtn?.addEventListener("click", () => {
+      input.value = "";
+      clearBtn.hidden = true;
+      renderServiceSheetList("");
+      input.focus();
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !scrim.hidden) closeServiceSheet();
     });
@@ -3071,6 +3239,16 @@
     if (!scrim) return;
     serviceSheetItems = items || [];
     if (input) input.value = "";
+    const clearBtn = document.getElementById("svc-search-clear");
+    if (clearBtn) clearBtn.hidden = true;
+    const count = document.getElementById("svc-sheet-count");
+    if (count) count.textContent = `${serviceSheetItems.length} thủ tục`;
+    // Màn danh sách phủ phần dưới header (header vẫn hiện như mọi màn khác của thiết kế), bỏ thanh nút Âm thanh/Trò
+    // chuyện mới theo Figma — đổi lớp trước khi đo đáy header.
+    document.body.classList.add("svc-sheet-mode");
+    syncHomeMode();
+    const head = document.querySelector(".bot-h");
+    scrim.style.top = head ? `${Math.round(head.getBoundingClientRect().bottom)}px` : "";
     renderServiceSheetList("");
     scrim.hidden = false;
     requestAnimationFrame(() => input?.focus());
@@ -3078,6 +3256,8 @@
   function closeServiceSheet() {
     const scrim = document.getElementById("svc-sheet-scrim");
     if (scrim) scrim.hidden = true;
+    document.body.classList.remove("svc-sheet-mode");
+    syncHomeMode();
   }
   function renderServiceSheetList(query) {
     const list = document.getElementById("svc-slist");
@@ -3097,7 +3277,8 @@
     if (!subset.length) {
       const none = document.createElement("div");
       none.className = "snone";
-      none.textContent = "Không tìm thấy thủ tục phù hợp. Công dân thử từ khoá khác nhé.";
+      none.innerHTML = `${UI_IMG("khong-tim-thay.png", 160, 160, "snone-img")}
+        <p>Không tìm thấy thủ tục phù hợp.<br>Công dân thử từ khoá khác nhé.</p>`;
       list.appendChild(none);
       return;
     }
@@ -3112,9 +3293,9 @@
       const code = it.code
         ? `<span class="srow-cd">Mã ${codeMatches(it.code, query)
           ? `<mark>${window.escapeHtml(it.code)}</mark>` : window.escapeHtml(it.code)}</span>` : "";
-      row.innerHTML = `<span class="srow-ic">${window.escapeHtml(it.icon || "📄")}</span>
-        <span class="srow-tx"><span class="srow-tn">${highlightMatch(it.title, query)}</span>${hmongLine}${sub}${code}</span>
-        <span class="srow-ch">›</span>`;
+      row.innerHTML = `<span class="srow-ic">${bieuTuongThuTuc(it)}</span>
+        <span class="srow-tx"><span class="srow-tn">${highlightMatch(it.title, query)}</span>${hmongLine}${code}${sub}</span>
+        <svg class="srow-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
       row.addEventListener("click", () => { closeServiceSheet(); pickProcedure(it); });
       list.appendChild(row);
     });
@@ -3951,6 +4132,8 @@
       $dropOverlay.classList.remove("hien");
       setTimeout(() => { if (!$dropOverlay.classList.contains("hien")) $dropOverlay.hidden = true; }, 150);
     };
+    document.getElementById("drop-overlay-close")?.addEventListener("click", anLop);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$dropOverlay.hidden) anLop(); });
     document.addEventListener("dragenter", (e) => {
       if (!laKeoTep(e)) return;
       e.preventDefault();
@@ -4368,12 +4551,16 @@
     setStatus(`⏳ Đang tải ${files.length} tệp lên hệ thống…`);
     uploadsInFlight += 1;
     try {
-      // Tệp trên 10 MB gửi bản nén (lib/nenTep.js); giữ tên/loại để cacheUploadedBlobs đối chiếu với tệp BE nhận.
+      // Nén (lib/nenTep.js) TUẦN TỰ, tên/loại theo bản nén (bản gửi cũng là bản đính lên cổng).
       if (typeof NenTep !== "undefined") {
-        files = await Promise.all(files.map(async (f) => {
+        const nen = [];
+        for (const f of files) {
           const out = await NenTep.forUpload(f);
-          return out === f ? f : new File([out], f.name, { type: f.type || out.type, lastModified: f.lastModified });
-        }));
+          nen.push(out === f ? f : new File([out], NenTep.tenTep(f.name, out), {
+            type: out.type || f.type, lastModified: f.lastModified,
+          }));
+        }
+        files = nen;
       }
       const fd = new FormData();
       files.forEach((f) => fd.append("files", f, f.name));
@@ -5422,8 +5609,9 @@
 
   const SPLIT_ATTACH_PROCEDURES = new Set(["chung-thuc-ban-sao", "chung-thuc-chu-ky"]);
 
-  function supportsSplitAttach(procedure) {
-    return SPLIT_ATTACH_PROCEDURES.has(String(procedure || ""));
+  // Thủ tục ngoài danh sách bật đa tab bằng cờ registry BE gửi kèm lệnh (action.splitTabs).
+  function supportsSplitAttach(procedure, splitTabs = false) {
+    return splitTabs === true || SPLIT_ATTACH_PROCEDURES.has(String(procedure || ""));
   }
 
   function planItemForSplitFile(attachments, originalIndex, file, bundleIndex = 0) {
@@ -5963,7 +6151,7 @@
       if (pre?.ok) {
         lastPageSig = `${pre.formKind}|${pre.wizardStep || 0}|${pre.declarationTarget ? 1 : 0}|${pre.infoModal ? 1 : 0}|${pre.agencyBlock ? 1 : 0}|${pre.attachmentTarget ? 1 : 0}`;
       }
-      if (a.mode === "split" && supportsSplitAttach(a.procedure)) {
+      if (a.mode === "split" && supportsSplitAttach(a.procedure, a.splitTabs)) {
         const active = await readActiveSplit();
         if (active?.queueId) {
           // Reload/panel dựng lại có thể làm watcher phát lại attach_plan. Queue cũ vẫn là nguồn
@@ -6005,7 +6193,7 @@
       }
       const raw = await applyShrunkFiles(attachSid, await fetchSessionFilesAsPayload(attachSid), a.replaceFiles);
       const { files, attachments } = await preparePdfPayload(raw, photoItems.length ? tableItems : a.attachments);
-      if (a.mode === "split" && supportsSplitAttach(a.procedure)) {
+      if (a.mode === "split" && supportsSplitAttach(a.procedure, a.splitTabs)) {
         const split = await runSplitAttachPlan(a, files, attachments);
         if (split?.queued) return;
         setStatus("");
@@ -6134,6 +6322,14 @@
             action: { hkd_open_block: "hkdOpenBlock", hkd_focus: "hkdFocus", hkd_fill: "hkdFill" }[a.type],
             page: a.page || "", names: a.names || [], fields: a.fields || [],
           }).catch(() => null);
+          if (a.type === "hkd_fill" && a.report) {
+            // Hộ kinh doanh bản DVCQG: BE chờ kết quả điền bảng ngành (mã cổng không có trong danh mục) — báo cả khi lỗi
+            // để BE không chờ mãi.
+            setTimeout(() => ask(`__event:hkd_filled:${JSON.stringify({
+              page: a.page || "", ok: !!res?.ok, missingCodes: res?.missingCodes || [], notFound: res?.notFound || [],
+              ...(res?.error || !res ? { error: String(res?.error || "no-response").slice(0, 200) } : {}),
+            })}`, "system"), 0);
+          }
           if (a.type === "hkd_fill" && res && "copied" in res) {
             // Khối chủ hộ / người nộp: báo BE đã sao chép tài khoản (người nộp: kèm có trùng chủ hộ không).
             setTimeout(() => ask(`__event:hkd_copied:${JSON.stringify({
@@ -6222,6 +6418,32 @@
             ok: false, filledPages: 0, attached: 0, phase: "start",
             errors: [viAttachError(e)],
           })}`, "system");
+        }
+      } else if (a.type === "attach_business_documents") {
+        // Đính kèm bổ sung (thay đổi nội dung HKD): chỉ chạy máy đính kèm trên hồ sơ đang mở, không điền lại khối nào.
+        await hkdChain;
+        pipeDone();
+        setStatus("Đang chuẩn bị giấy tờ đính kèm bổ sung…");
+        const fail = (message) => ask(`__action:business_report:${JSON.stringify({
+          ok: false, filledPages: 0, attached: 0, phase: "attach", errors: [message],
+        })}`, "system");
+        try {
+          const rawFiles = await fetchSessionFilesAsPayload(a.session_id || uploadSid);
+          const prepared = Array.isArray(a.attachments) && a.attachments.length
+            ? await preparePdfPayload(rawFiles, a.attachments)
+            : { files: [], attachments: [] };
+          const res = await sendToContent({
+            action: "attachBusinessDocuments",
+            files: prepared.files,
+            attachments: prepared.attachments,
+          });
+          if (res?.error || !res?.ok) {
+            setStatus("");
+            fail(res?.error || "Trang HkdOnline chưa nhận lệnh đính kèm bổ sung.");
+          }
+        } catch (e) {
+          setStatus("");
+          fail(viAttachError(e));
         }
       } else if (a.type === "guided_click_next") {
         // Hoãn khỏi lượt hiện tại: runActions chạy BÊN TRONG ask() lúc cờ busy còn bật, nên
@@ -6619,14 +6841,12 @@
   const restorePanel = () => window.parent.postMessage({ __tlnd: "restorePanel" }, "*");
   const closePanel = () => window.parent.postMessage({ __tlnd: "closePanel" }, "*");
   if (EMBEDDED) {
-    document.getElementById("min-btn")?.addEventListener("click", minimizePanel);
     document.getElementById("close-btn")?.addEventListener("click", closePanel);
-    document.getElementById("login-min-btn")?.addEventListener("click", minimizePanel);
     document.getElementById("login-close-btn")?.addEventListener("click", closePanel);
   } else {
     // Khung bên do trình duyệt sở hữu: đóng/thu gọn là việc của nó. Để nút ở đó mà
     // bấm không ăn gì còn tệ hơn không có nút.
-    for (const id of ["min-btn", "close-btn", "login-min-btn", "login-close-btn"]) {
+    for (const id of ["close-btn", "login-close-btn"]) {
       const b = document.getElementById(id);
       if (b) b.hidden = true;
     }
@@ -6654,7 +6874,6 @@
     $startScreen.hidden = false;
     $startBtn.disabled = false;
     $subtitle.textContent = "Sẵn sàng hỗ trợ công dân";
-    if ($meterBar) $meterBar.style.width = "0";
   }
 
   function showChatScreen(activityAt = Date.now()) {
@@ -6698,6 +6917,7 @@
         storageCleared: cookieCleanup?.storageCleared === true,
         storageError: cookieCleanup?.storageError || "",
         failedTabs: Number(cookieCleanup?.failedTabs) || 0,
+        leftSession: Number(cookieCleanup?.leftSession) || 0,
       });
       if (attempt < CITIZEN_CLEANUP_ATTEMPTS) await new Promise((resolve) => setTimeout(resolve, 1000));
     }
@@ -6828,15 +7048,38 @@
   }
 
   // 🔄 Trò chuyện mới: kết thúc phiên hiện tại và quay về màn hình bắt đầu.
+  // "Trò chuyện mới": công dân mới nhưng cán bộ vẫn ngồi quầy → vào thẳng màn chọn thủ tục, không dừng ở màn giới
+  // thiệu và không hiện lại thông báo dữ liệu cá nhân (thông báo vẫn hiện khi bấm Bắt đầu). Trang cổng được đưa về trang chủ nên khung đẩy trang bị dựng
+  // lại → nhớ ý định qua storage theo tab (hết hạn sau 60 giây) để lần dựng lại mở tiếp.
+  const MO_CHON_THU_TUC_KEY = `tlnd_mo_chon_thu_tuc:${TAB_ID}`;
+  async function docCoMoChonThuTuc() {
+    try {
+      const got = await chrome.storage.local.get(MO_CHON_THU_TUC_KEY);
+      await chrome.storage.local.remove(MO_CHON_THU_TUC_KEY);
+      return Date.now() - Number(got?.[MO_CHON_THU_TUC_KEY] || 0) < 60000;
+    } catch (_) { return false; }
+  }
+  async function veManBatDau() {
+    showStartScreen();
+    if (await docCoMoChonThuTuc()) void beginConversation("", { boQuaThongBao: true });
+  }
   async function resetConversation() {
     if (busy) return;
     // Trong hai phút chờ logout, "Trò chuyện mới" đồng nghĩa giữ phiên VNeID để nộp tiếp.
-    await returnToStart(completionLogoutState ? "continue" : "manual");
+    if (completionLogoutState) { await returnToStart("continue"); return; }
+    try { await chrome.storage.local.set({ [MO_CHON_THU_TUC_KEY]: Date.now() }); } catch (_) { /* không nhớ được → về màn bắt đầu */ }
+    await returnToStart("manual");
+    // Khung đẩy trang ngoài trang chủ sẽ bị dựng lại do điều hướng → lần dựng lại (bootChat) mở tiếp. Còn lại (đã ở
+    // trang chủ, hoặc khung bên sống xuyên điều hướng) thì mở ngay.
+    if (!(EMBEDDED && !START_FRESH_ON_DVC_HOME) && document.body.classList.contains("start-mode")) {
+      if (await docCoMoChonThuTuc()) void beginConversation("", { boQuaThongBao: true });
+    }
   }
   document.getElementById("reset-btn")?.addEventListener("click", resetConversation);
 
   async function changeProcedure() {
     if (busy) return;
+    openListAfterPicker = true;
     await returnToStart("new_procedure");
   }
 
@@ -6919,13 +7162,13 @@
   }
 
   let beginningConversation = false;
-  async function beginConversation(spoken = "") {
+  async function beginConversation(spoken = "", { boQuaThongBao = false } = {}) {
     // Chờ cán bộ bấm xác nhận thông báo có thể kéo dài → chặn lượt bấm/nói "bắt đầu" thứ hai mở phiên trùng.
     if (busy || endingSession || beginningConversation) return;
     beginningConversation = true;
     $startBtn.disabled = true;
     try {
-      await showPrivacyNotice();
+      if (!boQuaThongBao) await showPrivacyNotice();
       showChatScreen(Date.now());
       showStartHeard(""); // lần về màn bắt đầu sau (phiên mới) không còn lời cũ
       markActivity();
@@ -6948,12 +7191,13 @@
   let ttsMuted = false;
   function renderTtsBtn() {
     // Nút giờ có icon + nhãn (span) → chỉ đổi từng phần, không xoá cả textContent (mất nhãn).
-    const ic = $ttsBtn.querySelector(".tbi");
     const lb = $ttsBtn.querySelector(".tbl");
-    if (ic) ic.textContent = ttsMuted ? "🔇" : "🔊";
-    if (lb) lb.textContent = ttsMuted ? "Bật tiếng" : "Âm thanh";
+    $ttsBtn.classList.toggle("muted", ttsMuted);
+    // Nhãn theo trạng thái như Figma ("Tắt âm thanh" nền hồng, icon loa gạch đỏ). Bản Mông ghép từ "Tshum" (Tắt) +
+    // "Lub suab" (Âm thanh) đã có sẵn trong sidebar.
+    if (lb) lb.textContent = ttsMuted ? "Tắt âm thanh" : "Âm thanh";
     const hm = $ttsBtn.querySelector(".tbl-hm");
-    if (hm) hm.textContent = ttsMuted ? "Qhib suab" : "Lub suab";
+    if (hm) hm.textContent = ttsMuted ? "Tshum lub suab" : "Lub suab";
     $ttsBtn.title = ttsMuted ? "Đang tắt đọc — bấm để bật" : "Đang bật đọc — bấm để tắt";
   }
   chrome.storage?.local.get([TTS_MUTED_KEY], (res) => { ttsMuted = !!res?.[TTS_MUTED_KEY]; renderTtsBtn(); });
@@ -7198,6 +7442,7 @@
   document.getElementById("vp-close")?.addEventListener("click", () => {
     micHuyCau = true;
     $input.value = "";
+    vuaOnhap();
     if (handsfree) setHandsfree(false); else stopVoice();
   });
 
@@ -7263,6 +7508,7 @@
     const types = (d.actions || []).map((a) => a.type);
     let busy = null;
     if (types.includes("hkd_open_block") || types.includes("start_business_registration")) busy = true;
+    if (types.includes("attach_business_documents")) busy = true;  // đính kèm bổ sung hồ sơ thay đổi nội dung
     if (types.includes("hkd_focus") || (d.chips || []).length || d.state === "done") busy = false;
     if (busy === null) return;
     try {
@@ -7487,10 +7733,12 @@
       if (micHuyCau) return;
       if (startByVoice) showStartHeard(msg.text || "", "partial");
       $input.value = msg.text || "";
+      vuaOnhap();
       if ($vpInterim) $vpInterim.textContent = msg.text ? `“${msg.text}…”` : "";
     } else if (msg.event === "final") {
       setMicUI(false);
       $input.value = "";
+      vuaOnhap();
       if (micHuyCau) return;
       const text = (msg.text || "").trim();
       if (startByVoice) {
@@ -7606,10 +7854,16 @@
     const text = ($input.value || "").trim();
     if (!text || busy) return;
     $input.value = "";
+    vuaOnhap();
     addUserText(text);
     ask(text, "text");
   }
   $form?.addEventListener("submit", (e) => { e.preventDefault(); submitText(); });
+  // Enter gửi như ô một dòng cũ; Shift+Enter xuống dòng. Đang ghép dấu (Telex/VNI, isComposing) thì Enter là của bộ gõ.
+  $input?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submitText(); }
+  });
+  $input?.addEventListener("input", vuaOnhap);
   document.getElementById("send-btn")?.addEventListener("click", submitText);
 
   // ── Khởi động: journey còn hoạt động → khôi phục; không có/hết 20 phút → màn bắt đầu ──
@@ -7625,7 +7879,7 @@
     await clearJourney();
     await writeCompletionLogoutState(null);
     await writeActiveSplit(null);
-    showStartScreen();
+    await veManBatDau();
     console.log("[TLND] về trang chủ DVC → làm mới cuộc trò chuyện");
   }
 
@@ -7742,7 +7996,7 @@
         await clearJourney();
       }
       await writeCompletionLogoutState(null);
-      showStartScreen();
+      await veManBatDau();
     } finally {
       // Runtime message kết quả HkdOnline chỉ được phép gọi backend sau mốc này; khi đó
       // api.conversationId đã được khôi phục hoặc boot đã kết luận không còn phiên hợp lệ.
@@ -7784,7 +8038,7 @@
   const CAN_REMEMBER_LOGIN = chrome.extension?.inIncognitoContext !== true;
   let rememberedLoginLoaded = false;
   let loginPrefillRun = 0;
-  document.getElementById("login-avatar").innerHTML = BRAND_ICON(46, "brand-icon-login");
+  document.getElementById("login-avatar").innerHTML = UI_IMG("robot.png", 64, 84, "brand-icon-login");
 
   function setLoginNotice(message, kind = "error") {
     if (!$loginErr) return;

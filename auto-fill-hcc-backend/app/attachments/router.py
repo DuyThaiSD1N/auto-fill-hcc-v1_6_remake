@@ -20,7 +20,10 @@ from app.dossiers.options import dossier_id_from_options
 from app.monitor import persist as monitor_persist
 from app.monitor import recorder as mon
 from app.process import requests_repo
-from app.pipelines.chung_thuc_ban_sao.attach.stt1_virtual import apply_stt1_virtual_copy
+from app.pipelines.chung_thuc_ban_sao.attach.stt1_virtual import (
+    apply_account_certification_type,
+    apply_stt1_virtual_copy,
+)
 from app.pipelines.khai_sinh_lien_thong.attach.planner import with_khai_sinh_attach_options
 from app.pipelines.cap_giay_phep_xay_dung.attach.planner import (
     with_account_attach_options as with_gpxd_attach_options,
@@ -189,6 +192,8 @@ async def plan_attachments(body: AttachmentPlanReq, user: dict = Depends(require
         # Gate ở đây vì router mới có `user` (tinh/xa); no-op với mọi thủ tục/tài khoản khác.
         with mon.span("post.stt1"):
             result = apply_stt1_virtual_copy(result, user, body.procedure)
+            # Phường Lương Tài (Bắc Ninh): cột "Loại chứng thực" luôn chọn Chứng thực điện tử — cờ trên từng mục.
+            result = apply_account_certification_type(result, user, body.procedure)
         # Tệp cán bộ lấy từ Ví cá nhân (bản extension có nguồn "Cổng DVC"): đính bằng nút "Chọn" của ví. Bản cũ không
         # gửi walletFiles → kế hoạch giữ nguyên.
         wallet_of = wallet_pick.from_options(options, len(body.files))

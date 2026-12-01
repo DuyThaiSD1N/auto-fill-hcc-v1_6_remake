@@ -1996,10 +1996,30 @@ async function standardScopeRootWaiting(field) {
   return await waitFor(() => standardScopeRoot(field), 3000, 100);
 }
 
+// Panel Form.io "collapsible" (vd khối "Thông tin chủ hồ sơ" cổng iGate Quảng Trị, icon ⊞) mặc định ĐÓNG:
+// header có aria-expanded="false", thân panel chưa render nên ô bên trong không điền được. Bấm header để mở
+// TRƯỚC khi điền (cùng cách Auto Fill). Chỉ nhắm panel Form.io nên không đụng accordion khác của trang.
+async function expandCollapsedFormioPanels() {
+  const headers = Array.from(
+    document.querySelectorAll('.formio-component-panel [aria-expanded="false"][role="button"]')
+  ).filter((el) => el.querySelector?.(".formio-collapse-icon") || el.classList?.contains("card-header"));
+  let opened = 0;
+  for (const header of headers) {
+    try {
+      header.click();
+      opened += 1;
+    } catch (e) { /* panel lỗi không được chặn cả lượt điền */ }
+  }
+  // Form.io render thân panel sau một nhịp; chờ ngắn để querySelector thấy ô bên trong.
+  if (opened) await sleep(300);
+  return opened;
+}
+
 // keepMarks: điền đợt 2 ghi thêm vài ô lên form lượt đầu đã tô màu — giữ màu các ô lượt đầu.
 async function fillFormStandard(fields, { keepMarks = false } = {}) {
   injectAutofillStyles();
   if (!keepMarks) clearAutofillMarks();
+  await expandCollapsedFormioPanels();
   await ensureStandardDatagridRows(fields);
   // Chụp khối nhân thân cấm ghi TRƯỚC khi điền ô nào (xem standardForbiddenRoots).
   const forbiddenRoots = standardForbiddenRoots(fields);

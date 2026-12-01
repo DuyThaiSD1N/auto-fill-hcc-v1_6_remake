@@ -425,3 +425,22 @@ def test_dia_chi_dung_va_nuoc_ngoai_khong_doi():
     assert _dia_chi("Khánh Hòa", "Phường Bắc Nha Trang") == ("Khánh Hòa", "Phường Bắc Nha Trang")
     out = area_remap.remap_area({"quocGia": "Lào", "tinh": "Viêng Chăn", "xa": "P. Sisattanak", "diaChi": ""})
     assert (out["tinh"], out["xa"]) == ("Viêng Chăn", "P. Sisattanak")
+
+
+def test_lam_dong_xa_lac_duong_moi_khong_doi_sang_lang_biang():
+    """Xã Lạc Dương (mới) trùng tên thị trấn Lạc Dương cũ (→ Lang Biang). Giấy tờ sau sáp nhập ghi "Xã Lạc
+    Dương", LLM cắt nhãn còn tên trần (có khi tự thêm huyện "Đà Lạt") → giữ xã mới; chỉ thị trấn hoặc kèm huyện
+    Lạc Dương cũ mới ra Lang Biang."""
+
+    def _xa(xa, huyen=None):
+        return area_remap.remap_area({"tinh": "Lâm Đồng", "xa": xa}, huyen_hint=huyen)["xa"]
+
+    assert _xa("Xã Lạc Dương") == "Xã Lạc Dương"
+    assert _xa("Lạc Dương") == "Xã Lạc Dương"
+    assert _xa("Lạc Dương", "Đà Lạt") == "Xã Lạc Dương"
+    assert _xa("Đạ Nhim") == "Xã Lạc Dương"
+    assert _xa("Thị trấn Lạc Dương") == "Phường Lang Biang - Đà Lạt"
+    assert _xa("TT Lạc Dương") == "Phường Lang Biang - Đà Lạt"
+    assert _xa("Lạc Dương", "Lạc Dương") == "Phường Lang Biang - Đà Lạt"
+    assert _xa("Lạc Dương", "huyện Lạc Dương") == "Phường Lang Biang - Đà Lạt"
+    assert _xa("Lát") == "Phường Lang Biang - Đà Lạt"

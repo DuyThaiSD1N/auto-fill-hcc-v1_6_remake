@@ -197,6 +197,9 @@ PORTAL_SUBMIT: dict[str, dict] = {
     "dichvucong.khanhhoa.gov.vn": _FORMIO,      # nhãn nút cuối: "Đồng ý"
     # Tuyên Quang (các thủ tục đất đai cổng tỉnh) — cùng nền iGate, URL /vi/padsvc/apply-online/<id>.
     "dichvucong.tuyenquang.gov.vn": _FORMIO,
+    # Quảng Trị (1.013949 cổng tỉnh) — cùng nền iGate, bước cuối có cam đoan + mã xác nhận; CHƯA đối chiếu snapshot màn
+    # cuối như các cổng trên (file mapping chỉ có HTML bước 1-3).
+    "dichvucong.quangtri.gov.vn": _FORMIO,
 }
 
 

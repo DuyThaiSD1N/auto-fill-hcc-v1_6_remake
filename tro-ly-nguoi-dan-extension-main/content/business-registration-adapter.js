@@ -307,6 +307,45 @@
     return { ok: true, started: true, workflow, stage: detected.stage, pages: order.length };
   }
 
+  // Đính kèm bổ sung (thay đổi nội dung HKD, nút "Đính kèm bổ sung" sau khi xong): CHỈ chạy máy đính kèm trên hồ sơ đang
+  // mở với các tệp mới — không tra cứu lại, không điền lại khối nào. Trang tải tệp đã có dòng của lượt trước → máy đính kèm
+  // chạy chế độ supplement (tải tệp mới lên dù đã có dòng, chỉ gán loại cho các dòng mới).
+  async function startAttachOnly(msg) {
+    if (!isBusinessHost()) return { error: "Chưa ở Hệ thống Đăng ký Hộ kinh doanh." };
+    if (typeof H.startAttachAllBusiness !== "function" || typeof H.stepAttachAll !== "function") {
+      return { error: "Chưa nạp được lõi HkdOnline." };
+    }
+    const files = Array.isArray(msg?.files) ? msg.files : [];
+    const attachments = Array.isArray(msg?.attachments) ? msg.attachments : [];
+    if (!files.length || !attachments.length) return { error: "Không có tệp mới để đính kèm bổ sung." };
+    // Thay đổi nội dung / chấm dứt / tạm ngừng / cấp lại đều qua wizard thay đổi. Trang có icon ⚙ "Văn bản đính kèm"
+    // hoặc ô tải tệp cũng là trong hồ sơ — máy đính kèm khai loại / tải lên được từ đó.
+    const detected = detectStageFor("change");
+    const inDossier = ["main", "main-root"].includes(detected.stage)
+      || !!document.getElementById("ctl00_C_FileUploadCtl")
+      || !!document.getElementById("ctl00_C_BLCtl_ImgAttachmentSettings");
+    if (!inDossier) {
+      return { error: "Trang hiện tại không phải hồ sơ đang kê khai. Công dân mở lại hồ sơ rồi bấm Đính kèm bổ sung ạ." };
+    }
+    await storageRemove(RESULT_KEY);
+    touchBusinessActivity();
+    businessRunCancelled = false;
+    businessRunFinalizing = false;
+    businessProgressPhaseHint = "attach";
+    await storageSet(RUN_KEY, {
+      mode: "attach",
+      totalPages: 0,
+      currentPage: 0,
+      attachmentsCount: attachments.length,
+      progressPhase: "attach",
+      attachmentStarted: true,
+      updatedAt: Date.now(),
+    });
+    await H.startAttachAllBusiness(files, attachments, { supplement: true });
+    setTimeout(() => { H.beginFillAllUI(); H.stepAttachAll(); }, 60);
+    return { ok: true, started: true, attachments: attachments.length };
+  }
+
   async function clearBusinessRun({ preserveResult = false } = {}) {
     // WebForms reload toàn trang sau mỗi nút Lưu. Nếu công dân kết thúc phiên giữa chừng,
     // phải xóa cả state lõi và state adapter; nếu không content script mới sẽ tự chạy tiếp.
@@ -622,16 +661,36 @@
     const list = (Array.isArray(fields) ? fields : [])
       .filter((f) => f && f.name && !/^__/.test(f.name) && f.comp !== "dvc-result-method");
     if (!list.length) return { ok: true, filled: 0, notFound: [] };
-    const res = await H.callSurveyJs({ op: "setValues", fields: list }, 60000);
+    const res = await H.callSurveyJs({ op: "setValues", fields: list }, 120000);
     const results = res?.ok && Array.isArray(res.results) ? res.results : [];
     const notFound = list.map((f) => f.name).filter((name) => !results.some((r) => r.name === name && r.ok));
-    if (notFound.length) console.warn("[HKD-DVCQG] chưa điền được", notFound, res?.error || "");
-    return { ok: !!res?.ok, filled: list.length - notFound.length, notFound };
+    // Bảng ngành nghề: mã cổng không có trong danh mục (engine để trống dòng đó) → BE báo công dân, hỏi ngành thay thế.
+    const missingCodes = [...new Set(results.flatMap((r) => (Array.isArray(r.missingCodes) ? r.missingCodes : [])))];
+    if (notFound.length) console.warn("[HKD-DVCQG] chưa điền được", notFound, res?.error || "", results);
+    return {
+      ok: !!res?.ok, filled: list.length - notFound.length, notFound, missingCodes,
+      ...(res?.ok ? {} : { error: String(res?.error || "no-survey") }),
+    };
+  }
+
+  // Bảng thành viên hộ gia đình (BE gọi "thanhVienHoGiaDinh"): tên câu hỏi trên cổng chưa biết → trỏ vào bảng đang hiện
+  // có cột "Họ và tên" và "Số định danh".
+  const MEMBER_TABLE = "thanhVienHoGiaDinh";
+  function memberTableEl() {
+    const fold = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d")
+      .toLowerCase();
+    return [...document.querySelectorAll("[data-name]")].find((el) => {
+      if (el.offsetParent === null) return false;
+      const head = fold([...el.querySelectorAll("th, .sd-table__cell--header")].map((th) => th.textContent).join(" "));
+      return /ho va ten|ho ten/.test(head) && /dinh danh/.test(head);
+    }) || null;
   }
 
   function hkdSurveyFocus(names) {
     const pointer = H.fieldReviewPointer;
-    const el = (Array.isArray(names) ? names : []).map((n) => H.surveyJsQuestionEl?.(n)).find(Boolean);
+    const list = Array.isArray(names) ? names : [];
+    const el = list.map((n) => H.surveyJsQuestionEl?.(n)).find(Boolean) ||
+      (list.includes(MEMBER_TABLE) ? memberTableEl() : null);
     if (!el) {
       pointer?.unfocus?.();
       return { ok: true, focused: false };
@@ -690,6 +749,12 @@
       if (msg?.action === "startBusinessRegistration") {
         startFullRun(msg)
           .catch((e) => ({ error: `Lỗi khởi động HkdOnline: ${e?.message || e}` }))
+          .then(sendResponse);
+        return true;
+      }
+      if (msg?.action === "attachBusinessDocuments") {
+        startAttachOnly(msg)
+          .catch((e) => ({ error: `Lỗi khởi động đính kèm bổ sung: ${e?.message || e}` }))
           .then(sendResponse);
         return true;
       }

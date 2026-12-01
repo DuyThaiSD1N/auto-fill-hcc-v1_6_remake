@@ -9,7 +9,13 @@ const worker = fs.readFileSync(path.join(root, "content/split-attach.js"), "utf8
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
 
 assert.match(sidebar, /SPLIT_ATTACH_PROCEDURES = new Set\(\["chung-thuc-ban-sao", "chung-thuc-chu-ky"\]\)/);
-assert.match(sidebar, /a\.mode === "split" && supportsSplitAttach\(a\.procedure\)/);
+assert.match(sidebar, /a\.mode === "split" && supportsSplitAttach\(a\.procedure, a\.splitTabs\)/);
+// Thủ tục ngoài danh sách chép cứng (chứng thực giao dịch tài sản) đa tab theo cờ BE gửi kèm lệnh.
+assert.match(sidebar, /return splitTabs === true \|\| SPLIT_ATTACH_PROCEDURES\.has/);
+assert.match(sidebar, /supportsRegistrySplitTabs: true/);
+const attachCore = fs.readFileSync(path.join(root, "content/attach-core.js"), "utf8");
+assert.match(attachCore,
+  /item\?\.keepPlannedRow === true\s*\?\s*\{ \.\.\.item, appendOnOccupied: false \}\s*:\s*forceRow1PlanItem\(item, procedure\)/);
 assert.match(sidebar, /buildSignatureSplitBundles/);
 assert.match(sidebar, /action: "getDossierUrl"/);
 assert.match(sidebar, /itemsStorageKey: SPLIT_STAGE_KEY/);

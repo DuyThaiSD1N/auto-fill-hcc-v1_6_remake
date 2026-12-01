@@ -384,10 +384,12 @@ async function clearCitizenDvcCookies(tabId) {
 
   // Dọn TRONG trang trước: SPA (Liên thông) giữ token cả trong bộ nhớ trang và ghi lại vào
   // localStorage — chỉ xóa từ ngoài (browsingData) thì tab còn mở vẫn đăng nhập. Tab cổng khác
-  // công dân đã đi qua thì đưa về trang chủ DVCQG để ứng dụng cũ chết hẳn; tab đang làm do
-  // sidebar tự điều hướng sau khi dọn xong.
+  // công dân đã đi qua thì đưa về trang chủ DVCQG để ứng dụng cũ chết hẳn — nhưng CHỈ SAU KHI đã xóa
+  // cookie: tải lại trang lúc cookie phiên còn sống thì phản hồi của máy chủ ghi lại cookie ngay sau
+  // lượt xóa, công dân trước vẫn đăng nhập. Tab đang làm do sidebar tự điều hướng sau khi dọn xong.
   let clearedTabs = 0;
   let failedTabs = 0;
+  const tabsVeTrangChu = [];
   try {
     const tabs = await chrome.tabs.query({ url: [...CITIZEN_TAB_URL_PATTERNS] });
     for (const tab of tabs || []) {
@@ -404,9 +406,7 @@ async function clearCitizenDvcCookies(tabId) {
         // Tab có thể chưa nạp content script hoặc không trả lời; cookie và dữ liệu origin vẫn
         // được dọn bên dưới.
       }
-      if (id !== Number(tabId) && scope.hosts.includes(host)) {
-        try { await chrome.tabs.update(id, { url: CITIZEN_HOME_URL }); } catch (_) { failedTabs += 1; }
-      }
+      if (id !== Number(tabId) && scope.hosts.includes(host)) tabsVeTrangChu.push(id);
     }
   } catch (_) {
     failedTabs += 1;
@@ -490,7 +490,8 @@ async function clearCitizenDvcCookies(tabId) {
     const domain = String(cookie?.domain || "").replace(/^\./, "").toLowerCase();
     return scope.domains.find((d) => domain === d || domain.endsWith(`.${d}`)) || "";
   };
-  const portals = new Map(scope.domains.map((d) => [d, { host: d, found: 0, removed: 0, left: 0 }]));
+  const portals = new Map(scope.domains.map((d) => [d, { host: d, found: 0, removed: 0, left: 0, leftNames: [] }]));
+  let leftSession = 0;
   for (const { cookie } of unique.values()) {
     const row = portals.get(portalOf(cookie));
     if (row) row.found += 1;
@@ -504,7 +505,13 @@ async function clearCitizenDvcCookies(tabId) {
     if (query.status !== "fulfilled") continue;
     for (const cookie of query.value || []) {
       const row = portals.get(portalOf(cookie));
-      if (row) row.left += 1;
+      if (!row) continue;
+      row.left += 1;
+      // Cookie httpOnly chỉ máy chủ ghi được → còn sót là phiên đăng nhập sống lại. Cookie JS (thống kê…) trang tự ghi
+      // lại liên tục, không tính là chưa dọn sạch kẻo lần nào cũng báo lỗi.
+      if (cookie.httpOnly) leftSession += 1;
+      const name = String(cookie.name || "").slice(0, 80);
+      if (name && row.leftNames.length < 10 && !row.leftNames.includes(name)) row.leftNames.push(name);
     }
   }
 
@@ -526,12 +533,16 @@ async function clearCitizenDvcCookies(tabId) {
     storageError = error?.message || String(error);
   }
 
-  const ok = failedQueries === 0 && failed === 0 && storageCleared && failedTabs === 0;
+  for (const id of tabsVeTrangChu) {
+    try { await chrome.tabs.update(id, { url: CITIZEN_HOME_URL }); } catch (_) { failedTabs += 1; }
+  }
+
+  const ok = failedQueries === 0 && failed === 0 && storageCleared && failedTabs === 0 && leftSession === 0;
   // Đã dọn sạch lượt này → hồ sơ sau bắt đầu lại từ DVCQG. Chưa sạch thì giữ danh sách cổng
   // để sidebar thử lại vẫn dọn đủ các cổng công dân đã đi qua.
   if (ok) await mutateCitizenVisits((map) => { for (const host of Object.keys(map)) delete map[host]; });
 
-  // Chỉ trả số lượng; không đưa tên hay giá trị cookie nhạy cảm về sidebar/log.
+  // Không đưa GIÁ TRỊ cookie ra ngoài; chỉ số đếm + tên cookie còn sót (chẩn đoán vì sao chưa đăng xuất).
   return {
     ok,
     scopes: scope.domains.length,
@@ -543,7 +554,8 @@ async function clearCitizenDvcCookies(tabId) {
     storageError,
     clearedTabs,
     failedTabs,
-    // Chỉ tên miền + số đếm, không tên/giá trị cookie. Cổng không còn cookie nào vẫn báo (đã đăng xuất sẵn).
+    leftSession,
+    // Tên miền + số đếm + tên cookie còn sót (không giá trị). Cổng không còn cookie nào vẫn báo (đã đăng xuất sẵn).
     portals: [...portals.values()],
   };
 }

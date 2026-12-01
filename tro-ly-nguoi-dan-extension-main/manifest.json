@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Trợ lý nhân dân",
-  "version": "1.19.8",
+  "version": "1.20.19",
   "description": "Trợ lý toàn trình hỗ trợ nhân dân làm thủ tục hành chính công bằng giọng nói và chat, điền hồ sơ tự động từ ảnh giấy tờ.",
   "icons": {
     "16": "assets/icons/icon-16.png",
@@ -70,6 +70,7 @@
         "https://dvc.moc.gov.vn/*",
         "https://dichvucong.bacninh.gov.vn/*",
         "https://dichvucong.ninhbinh.gov.vn/*",
+        "https://dichvucong.quangtri.gov.vn/*",
         "https://dichvucong.quangngai.gov.vn/*",
         "https://dichvucong.khanhhoa.gov.vn/*",
         "https://dichvucong.lamdong.gov.vn/*",
@@ -154,6 +155,7 @@
         "https://dvc.moc.gov.vn/*",
         "https://dichvucong.bacninh.gov.vn/*",
         "https://dichvucong.ninhbinh.gov.vn/*",
+        "https://dichvucong.quangtri.gov.vn/*",
         "https://dichvucong.quangngai.gov.vn/*",
         "https://dichvucong.khanhhoa.gov.vn/*",
         "https://dichvucong.lamdong.gov.vn/*",
@@ -192,6 +194,7 @@
         "https://dvc.moc.gov.vn/*",
         "https://dichvucong.bacninh.gov.vn/*",
         "https://dichvucong.ninhbinh.gov.vn/*",
+        "https://dichvucong.quangtri.gov.vn/*",
         "https://dichvucong.quangngai.gov.vn/*",
         "https://dichvucong.khanhhoa.gov.vn/*",
         "https://dichvucong.lamdong.gov.vn/*",

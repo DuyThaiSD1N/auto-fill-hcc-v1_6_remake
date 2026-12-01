@@ -27,20 +27,30 @@ def render_mobile_page(sid: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Tải ảnh giấy tờ</title>
 <style>
-  :root {{ --teal:#12a06a; --teal-d:#0d7d52; --ink:#1b3350; --muted:#5b7089; --line:#e3e8f0; }}
+  /* Cùng bộ nhận diện với trang điện thoại của Trợ lý (xanh dương chủ đạo, header gradient lượn sóng, thẻ trắng bo
+     tròn, nút chính gradient) — một phường dùng cả hai kênh thì công dân thấy cùng một kiểu trang. */
+  :root {{ --teal:#2461ad; --teal-d:#1d4f8f; --ink:#24231f; --muted:#56584d; --line:#e7e7e4;
+    --page:#e3ebf1; --soft:#f4f5f4; --grad:linear-gradient(90deg,#235caa,#2da6d5);
+    --shadow:0 4px 15px rgba(0,0,0,.06); }}
   * {{ box-sizing:border-box; }}
-  body {{ margin:0; font-family:-apple-system,Roboto,Arial,sans-serif; background:#f3f5fa; color:var(--ink); }}
-  .hd {{ background:linear-gradient(90deg,#0ea58f,#2f7fbf); color:#fff; padding:12px 14px; font-weight:700; font-size:14px; }}
-  .hd .u {{ font-size:10px; opacity:.85; font-weight:400; }}
-  .bd {{ padding:12px; display:flex; flex-direction:column; gap:10px; }}
-  .voice {{ display:flex; gap:7px; background:#eafaf1; border:1px solid #c9ead9; border-radius:10px; padding:9px 11px; font-size:12.5px; color:var(--teal-d); }}
+  body {{ margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page); color:var(--ink); }}
+  button {{ font-family:inherit; }}
+  .hd {{ padding:18px 16px 30px; color:#fff; font-size:16px; line-height:24px; font-weight:700;
+    background:linear-gradient(180deg,#2460ac 0%,#2a8cc6 62%,#31bfe4 100%);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V86C330 100 250 74 170 84S40 100 0 90Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V86C330 100 250 74 170 84S40 100 0 90Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; }}
+  .hd .u {{ font-size:11px; line-height:16px; font-weight:500; opacity:.9; }}
+  .bd {{ padding:4px 16px 20px; display:flex; flex-direction:column; gap:12px; }}
+  .voice {{ display:flex; gap:8px; align-items:flex-start; background:#fff; border-radius:4px 16px 16px 4px;
+    padding:10px 12px; font-size:14px; line-height:22px; color:var(--ink); }}
   .row2 {{ display:flex; gap:8px; }}
   .row2 .btn {{ flex:1; }}
-  .count {{ text-align:center; font-size:12.5px; font-weight:700; color:var(--ink); }}
+  .count {{ text-align:center; font-size:13px; font-weight:600; color:var(--ink); }}
   .staged {{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }}
   .cell {{ position:relative; }}
-  .cell img {{ width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; border:1px solid var(--line); }}
-  .cell .pdf {{ width:100%; aspect-ratio:1; border-radius:8px; border:1px solid var(--line); background:#fff;
+  .cell img {{ width:100%; aspect-ratio:1; object-fit:cover; border-radius:12px; border:0; box-shadow:var(--shadow); }}
+  .cell .pdf {{ width:100%; aspect-ratio:1; border-radius:12px; border:0; box-shadow:var(--shadow); background:#fff;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:4px; }}
   .cell .pdf-ic {{ font-size:19px; font-weight:800; color:#c0392b; }}
   .cell .pdf-nm {{ font-size:9px; color:var(--muted); text-align:center; line-height:1.2; word-break:break-all;
@@ -48,12 +58,13 @@ def render_mobile_page(sid: str) -> str:
   .cell .x {{ position:absolute; top:-7px; right:-7px; width:23px; height:23px; border-radius:50%;
     border:2px solid #fff; background:#c0181f; color:#fff; font-size:14px; line-height:19px; padding:0;
     box-shadow:0 1px 4px rgba(0,0,0,.35); }}
-  .btn {{ width:100%; border:0; border-radius:10px; padding:13px; font-weight:700; font-size:14px; background:var(--teal); color:#fff; }}
-  .btn.alt {{ background:#eef4ff; color:#2456c9; border:1px solid #cfe0ff; }}
-  .btn.send {{ background:var(--teal-d); }}
-  .btn:disabled {{ opacity:.45; }}
+  .btn {{ width:100%; min-height:48px; border:0; border-radius:999px; padding:12px 16px; font-weight:500; font-size:15px;
+    background:var(--grad); color:#fff; box-shadow:0 7px 18px rgba(36,97,173,.22); }}
+  .btn.alt {{ background:#fff; color:#1c1c17; box-shadow:var(--shadow); }}
+  .btn.send {{ background:var(--grad); font-size:16px; }}
+  .btn:disabled {{ opacity:.45; box-shadow:none; }}
   /* Trạng thái gửi của từng tài liệu trong khay (chờ / % đang gửi / lỗi) */
-  .cell .st {{ position:absolute; left:4px; right:4px; bottom:4px; background:rgba(13,125,82,.88); color:#fff;
+  .cell .st {{ position:absolute; left:4px; right:4px; bottom:4px; background:rgba(36,97,173,.9); color:#fff;
     font-size:11px; font-weight:700; text-align:center; border-radius:6px; padding:2px 0; }}
   .cell .st.err {{ background:rgba(192,24,31,.9); }}
   #stat {{ font-size:12px; color:var(--muted); text-align:center; min-height:16px; }}
@@ -78,9 +89,9 @@ def render_mobile_page(sid: str) -> str:
   .scan-preview.on {{ display:flex; }}
   .scan-preview img {{ flex:1; width:100%; min-height:0; object-fit:contain; }}
   .scan-prev-bar {{ display:flex; gap:10px; padding:12px; }}
-  .scan-prev-bar button {{ flex:1; border:0; border-radius:10px; padding:14px; font-weight:700; font-size:14px; }}
+  .scan-prev-bar button {{ flex:1; border:0; border-radius:999px; padding:14px; font-weight:600; font-size:15px; }}
   .scan-prev-bar .retake {{ background:#33383f; color:#fff; }}
-  .scan-prev-bar .use {{ background:var(--teal); color:#fff; }}
+  .scan-prev-bar .use {{ background:var(--grad); color:#fff; }}
   /* 2 bộ nút: vừa-chụp (cap-bar) vs xem ảnh đã chụp (view-bar) — đổi theo class .view */
   .scan-preview .view-bar {{ display:none; }}
   .scan-preview.view .cap-bar {{ display:none; }}
@@ -89,11 +100,12 @@ def render_mobile_page(sid: str) -> str:
   /* Thanh điều khiển chụp */
   .scan-bar {{ display:flex; gap:10px; align-items:center; padding:12px; background:#0b0b0b; }}
   .scan-bar .cnt {{ flex:0 0 auto; min-width:64px; color:#fff; font-size:12.5px; font-weight:700; }}
-  .scan-bar button {{ flex:1; border:0; border-radius:10px; padding:14px; font-weight:700; font-size:14px; }}
+  .scan-bar button {{ flex:1; border:0; border-radius:999px; padding:14px; font-weight:600; font-size:15px; }}
   .scan-bar button:disabled {{ opacity:.5; }}
-  .scan-bar .shot {{ background:var(--teal); color:#fff; }}
-  .scan-bar .done {{ background:#eef4ff; color:#2456c9; }}
+  .scan-bar .shot {{ background:var(--grad); color:#fff; }}
+  .scan-bar .done {{ background:#fff; color:#1c1c17; }}
 </style>
+<script src="/static/nen-tep.js"></script>
 </head>
 <body>
 <div class="hd">Tải ảnh giấy tờ<div class="u">Phiên {sid[:8]}…</div></div>
@@ -221,22 +233,16 @@ function addFiles(fileList, isPdf) {{
   renderStaged();
 }}
 
-// Nén ảnh canvas ~2000px JPEG 0.85 — mạng di động yếu.
-function compress(file) {{
-  return new Promise((resolve) => {{
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {{
-      URL.revokeObjectURL(url);
-      const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob((b) => resolve(b || file), "image/jpeg", 0.85);
-    }};
-    img.onerror = () => {{ URL.revokeObjectURL(url); resolve(file); }};
-    img.src = url;
-  }});
+// Nén trước khi gửi bằng /static/nen-tep.js (dùng chung với 2 extension): ảnh về ~300 KB (dò chất lượng JPEG, cắt
+// viền khi chắc chắn không mất nội dung), PDF thay ảnh quét bên trong (bỏ qua PDF ký số). Lỗi/không nhỏ hơn → bản gốc.
+async function nenTruocKhiGui(f, isPdf) {{
+  if (typeof NenTep === "undefined") return f;
+  if (isPdf) {{ try {{ await loadPdfLib(); }} catch (_) {{ return f; }} }}
+  return NenTep.forUpload(f);
+}}
+// Ảnh đổi sang JPEG (PNG, HEIC…) thì đổi đuôi tên cho khớp loại tệp.
+function tenSauNen(name, blob, fallback) {{
+  return typeof NenTep === "undefined" ? (name || fallback) : (NenTep.tenTep(name || fallback, blob) || fallback);
 }}
 
 // ── Gửi: MỖI TỆP MỘT LƯỢT, tối đa 2 tệp cùng lúc ──
@@ -289,7 +295,7 @@ function uploadOne(s, onProgress) {{
     xhr.onerror = () => finish({{ ok: false, status: 0, detail: "mất mạng" }});
     xhr.onabort = () => finish({{ ok: false, status: 0, detail: why }});
     const fd = new FormData();
-    fd.append("files", s.payload, s.file.name || (s.isPdf ? "tai-lieu.pdf" : "anh.jpg"));
+    fd.append("files", s.payload, s.isPdf ? (s.file.name || "tai-lieu.pdf") : tenSauNen(s.file.name, s.payload, "anh.jpg"));
     fd.append("client_key", s.key);
     arm(STALL_MS);
     xhr.send(fd);
@@ -330,8 +336,9 @@ async function send() {{
   let done = 0;
   const failed = [];
   try {{
-    // Ảnh: nén SONG SONG (canvas ~2000px) một lần, giữ lại cho các lần gửi lại. PDF gửi NGUYÊN.
-    await Promise.all(items.map(async (s) => {{ if (!s.payload) s.payload = s.isPdf ? s.file : await compress(s.file); }}));
+    // Nén một lần, giữ lại cho các lần gửi lại. TUẦN TỰ từng tệp: nhận diện viền + dò chất lượng chạy song song nhiều
+    // ảnh 2000 px dễ làm điện thoại ít RAM treo trang.
+    for (const s of items) {{ if (!s.payload) s.payload = await nenTruocKhiGui(s.file, s.isPdf); }}
   }} catch (_) {{
     sending = false;
     keepAwake(false);
@@ -565,6 +572,12 @@ async function finishScan() {{
 // Gộp mảng ảnh (Blob) → 1 PDF nhiều trang: mỗi ảnh 1 trang cỡ đúng ảnh.
 async function imagesToPdf(blobs) {{
   await loadPdfLib();
+  // Ảnh quét nén từng trang trước khi gộp (đã cắt/khử nền ở bộ quét → không cắt viền lại).
+  if (typeof NenTep !== "undefined") {{
+    const nen = [];
+    for (const b of blobs) nen.push(await NenTep.forUpload(b, {{ giayTo: false }}));
+    blobs = nen;
+  }}
   const {{ PDFDocument }} = window.PDFLib;
   const doc = await PDFDocument.create();
   for (const b of blobs) {{

@@ -143,16 +143,47 @@ _SAME_CLICK_WINDOW = timedelta(milliseconds=500)
 AUTOFILL_SUBMIT_GAP = timedelta(minutes=20)
 
 
-def client_clicked_at(epoch_ms: object) -> datetime:
-    """Giờ bấm nộp do extension gửi (epoch ms) → datetime UTC; thiếu/lệch thì lấy giờ server."""
+def client_clicked_at(epoch_ms: object, sent_ms: object = None) -> datetime:
+    """Giờ bấm nộp do extension gửi (epoch ms) → datetime UTC; thiếu/lệch thì lấy giờ server.
+
+    `sent_ms`: giờ máy lúc GỬI request (extension mới). Giờ bấm và giờ gửi đo trên cùng một
+    đồng hồ máy quầy, nên quãng bấm→gửi đúng dù đồng hồ máy lệch: giờ bấm = giờ server − quãng đó.
+    Máy quầy chậm/nhanh vài phút là chuyện thường (không bật đồng bộ giờ).
+    """
     now = _now()
     try:
         at = datetime.fromtimestamp(float(epoch_ms) / 1000, tz=timezone.utc)
     except (TypeError, ValueError, OverflowError, OSError):
         return now
+    try:
+        sent = datetime.fromtimestamp(float(sent_ms) / 1000, tz=timezone.utc) if sent_ms is not None else None
+    except (TypeError, ValueError, OverflowError, OSError):
+        sent = None
+    if sent is not None and at <= sent:
+        at = now - (sent - at)
     if at < now - _CLIENT_TIME_PAST or at > now + _CLIENT_TIME_FUTURE:
         return now
     return min(at, now)
+
+
+async def settle_clicked_at(dossier_id: str, clicked_at: datetime) -> datetime:
+    """Giờ bấm (extension cũ, không có giờ gửi) sớm hơn lượt điền/đính kèm cuối của CHÍNH hồ sơ → giờ server.
+
+    Cú bấm nộp luôn đến sau lượt cuối, nên sớm hơn nghĩa là đồng hồ máy quầy chậm — không bù được
+    vì không biết lệch bao nhiêu. Giờ server lúc nhận là gần đúng nhất (thường gửi ngay khi bấm).
+    Lần gửi lại muộn của máy giờ đúng vẫn nằm sau lượt cuối → giữ nguyên.
+    """
+    try:
+        last = await get_db().traces.find_one(
+            {"dossier_id": dossier_id}, {"created_at": 1}, sort=[("created_at", -1)])
+    except Exception:  # noqa: BLE001 — không đọc được trace thì giữ giờ máy như cũ
+        return clicked_at
+    last_at = (last or {}).get("created_at")
+    if not isinstance(last_at, datetime):
+        return clicked_at
+    if last_at.tzinfo is None:
+        last_at = last_at.replace(tzinfo=timezone.utc)
+    return _now() if clicked_at < last_at else clicked_at
 
 
 async def autofill_submit_quota(dossier_id: str) -> int:

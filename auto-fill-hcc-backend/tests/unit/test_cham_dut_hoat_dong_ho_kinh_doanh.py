@@ -150,3 +150,15 @@ async def test_attachment_plan_uses_exact_five_portal_categories(monkeypatch):
         "DISSOLUTION_FAMILY_MINUTES",
         "OTHERS",
     ]
+
+
+def test_tro_ly_co_nut_dinh_kem_bo_sung_sau_khi_xong():
+    """Người dùng 30/11/2026: xong rồi gửi thêm giấy tờ thì chỉ đính tệp mới vào hồ sơ đang mở (flow._business_attach_more_on)."""
+    from app.channels.handfree.chat import flow
+    from app.channels.handfree.procedure_registry import get_procedure as handfree_procedure
+
+    proc = handfree_procedure("cham-dut-hoat-dong-ho-kinh-doanh")
+    assert proc["businessWorkflow"] == "dissolution" and proc["businessAttachMore"] is True
+    conv = {"client_capabilities": {"supportsBusinessAttachMore": True}}
+    assert [c["send"] for c in flow._business_done_chips(proc, conv)] == ["__action:business_attach_more"]
+    assert flow._business_done_chips(proc, {}) == [], "extension cũ chưa biết lệnh đính kèm bổ sung"

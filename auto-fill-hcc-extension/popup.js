@@ -329,6 +329,8 @@ let splitProgressOriginTabId = null;
 function isSplitEligibleProcedure() {
   return isAttachMode() && (
     SPLIT_MODE_PROCEDURES.has(currentConfig().key) ||
+    // Thủ tục khác bật đa tab bằng cờ registry BE (chứng thực giao dịch tài sản), không chép cứng ở đây.
+    currentConfig()?.supportsSplitTabs === true ||
     isClientLocalSplitProcedure()
   );
 }
@@ -359,6 +361,7 @@ async function sendToContent(payload) {
   if (!tabId) return { error: "Không xác định được tab form." };
   const isAttachmentAction = [
     "collectAttachmentContext",
+    "listWalletDocuments",
     "attachFilesByPlan",
     "attachFilesViaWallet",
     "getDossierUrl",
@@ -2146,6 +2149,7 @@ function fileItemToSnapshot(it) {
     canhBaoScan: it.canhBaoScan || null,
     fromPhone: it.fromPhone || false,
     phoneFid: it.phoneFid || null,
+    fromWallet: it.fromWallet || null,
   };
 }
 function fileItemFromSnapshot(f) {
@@ -2160,6 +2164,7 @@ function fileItemFromSnapshot(f) {
     canhBaoScan: f.canhBaoScan || null,
     fromPhone: !!f.fromPhone,
     phoneFid: f.phoneFid || null,
+    fromWallet: f.fromWallet && typeof f.fromWallet === "object" ? f.fromWallet : null,
   };
 }
 
@@ -2541,6 +2546,13 @@ function renderFiles() {
       badge.title = "Ảnh tải từ điện thoại";
       li.append(badge);
     }
+    if (item.fromWallet) {
+      const badge = document.createElement("span");
+      badge.className = "from-wallet";
+      badge.textContent = "📂";
+      badge.title = "Giấy tờ đã ký số lấy từ Ví cá nhân trên Cổng DVC — khi đính kèm trợ lý bấm Chọn trên cổng";
+      li.append(badge);
+    }
     if (item.fromScan) {
       const badge = document.createElement("span");
       badge.className = "from-scan";
@@ -2594,6 +2606,7 @@ function renderFiles() {
 }
 
 function refreshAttachStepUI() {
+  refreshWalletPickUI();
   // Cập nhật trạng thái nút ủy quyền theo số file (chạy cả khi thêm/bớt file, trước early-return).
   if (proxyFillBtn) {
     proxyFillBtn.hidden = !isBacNinhAuthorizedPersonProcedure();
@@ -3311,6 +3324,263 @@ function subscribePhoneUpload(sid) {
 }
 
 if (phoneUploadBtn) phoneUploadBtn.addEventListener("click", openPhoneUpload);
+
+// ===== Nguồn "Cổng DVC": giấy tờ trong Ví cá nhân (cổng Bộ Tư pháp), giấy ĐÃ KÝ SỐ lên đầu mỗi mục =====
+// Bật khi thủ tục có `walletReuse` (BE registry) + tài khoản bật cài đặt reuseWalletDocuments (dùng chung handfree).
+// Danh sách do TRANG tự gọi API (cần token của cổng) khi content mở hộp thoại ví của dòng đính kèm → chỉ đọc được ở
+// bước Thành phần hồ sơ. Tệp được chọn tải về panel (đường tải không cần token) để BE đọc nội dung đặt tên thành phần;
+// khi đính kèm BE gắn walletPick → content bấm "Chọn" trên dòng của ví (cổng chỉ tính "dùng lại giấy tờ" khi chọn từ ví).
+const WALLET_READ_LIMIT = 50;   // mỗi mục: tệp trợ lý tải lên ở các hồ sơ trước (chưa ký số) chiếm đầu mục tải lên
+const WALLET_SHOW_LIMIT = 20;   // mỗi mục, cắt sau khi xếp giấy ký số lên đầu
+const WALLET_DOWNLOAD_PATH = "/api/File/download-minio?fileName=";
+// Origin API ví do trang báo về — chỉ nhận đúng máy chủ đã khai quyền trong manifest.
+const WALLET_ORIGIN_RE = /^https:\/\/apidvc\.moj\.gov\.vn$/i;
+const WALLET_TABS = [
+  { key: "uploaded", label: "📤 Tài liệu tải lên" },
+  { key: "issued", label: "🏛️ Tài liệu được cấp" },
+];
+const walletPickBtn = document.getElementById("walletPickBtn");
+const walletCard = document.getElementById("walletCard");
+let walletReuseSetting = false;
+let walletState = null; // { origin, docs:[{key,no,id,uri,name,size,createdAt,tab,signed}], tab, picked:Set }
+
+function walletPickAvailable() {
+  return !!currentConfig()?.walletReuse && walletReuseSetting;
+}
+
+function refreshWalletPickUI() {
+  if (!walletPickBtn) return;
+  walletPickBtn.hidden = !walletPickAvailable();
+  walletPickBtn.disabled = !!window.__AUTOFILL_HCC_POPUP_BUSY__;
+  if (walletPickBtn.hidden && walletCard) {
+    walletCard.hidden = true;
+    walletState = null;
+  }
+}
+
+async function loadWalletReuseSetting() {
+  try {
+    const stored = await chrome.storage.local.get(ACCOUNT_SETTINGS_KEY);
+    walletReuseSetting = stored?.[ACCOUNT_SETTINGS_KEY]?.reuseWalletDocuments === true;
+  } catch (_) {
+    walletReuseSetting = false;
+  }
+  refreshWalletPickUI();
+}
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && changes[ACCOUNT_SETTINGS_KEY]) void loadWalletReuseSetting();
+});
+void loadWalletReuseSetting();
+
+function walletKey(tab, id) {
+  return `${tab}:${id}`;
+}
+
+// Tên gốc + dung lượng giống nhau = một tệp tải lên nhiều lần ("(1)", "- Copy" do máy đặt). Mục được cấp không có
+// dung lượng → không đủ căn cứ coi là trùng.
+function walletSameFileKey(item) {
+  const stem = normalizeProcedureSearch(item.name).replace(/\.[a-z0-9]{2,4}$/i, "")
+    .replace(/(\s*(\(\d+\)|-\s*copy))+$/i, "").trim();
+  return `${item.tab}|${stem}|${Number(item.size) || 0}`;
+}
+
+function buildWalletState(res) {
+  const docs = [];
+  const seen = new Set();
+  let duplicates = 0;
+  for (const tab of ["uploaded", "issued"]) {
+    const inTab = [];
+    for (const raw of (res.items || []).filter((it) => (it?.tab === "issued" ? "issued" : "uploaded") === tab)) {
+      const item = { id: String(raw?.id || ""), uri: String(raw?.uri || ""), name: String(raw?.name || "").trim(),
+        size: Number(raw?.size) || 0, createdAt: String(raw?.createdAt || ""), tab, signed: raw?.signed === true };
+      if (!item.id || !/^[A-Za-z0-9._-]{1,120}$/.test(item.uri)) continue;
+      const same = walletSameFileKey(item);
+      if (item.size && seen.has(same)) { duplicates += 1; continue; }
+      seen.add(same);
+      inTab.push(item);
+    }
+    // Sort ổn định: trong từng nhóm vẫn mới nhất ở trên; cắt sau khi xếp để giấy ký số cũ hơn không bị đẩy ra.
+    inTab.sort((a, b) => Number(b.signed) - Number(a.signed));
+    for (const item of inTab.slice(0, WALLET_SHOW_LIMIT)) {
+      docs.push({ ...item, key: walletKey(tab, item.id), no: docs.length + 1 });
+    }
+  }
+  const picked = new Set(files.filter((it) => it.fromWallet?.id).map((it) => walletKey(it.fromWallet.tab, it.fromWallet.id)));
+  const tab = docs.some((d) => d.tab === "uploaded") || !docs.length ? "uploaded" : "issued";
+  return { origin: String(res.origin || ""), docs, duplicates, tab, picked };
+}
+
+function walletEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function walletCardShell(title) {
+  walletCard.replaceChildren();
+  const head = walletEl("div", "wc-head");
+  head.append(walletEl("span", "", title));
+  const close = walletEl("button", "wc-x", "✕");
+  close.type = "button";
+  close.setAttribute("aria-label", "Đóng");
+  close.addEventListener("click", closeWalletPicker);
+  head.append(close);
+  walletCard.append(head);
+  walletCard.hidden = false;
+}
+
+function walletCardMessage(text) {
+  walletCardShell("📂 Giấy tờ trên Cổng DVC");
+  walletCard.append(walletEl("div", "wc-msg", text));
+}
+
+function closeWalletPicker() {
+  if (walletCard) walletCard.hidden = true;
+  walletState = null;
+}
+
+function walletMeta(doc) {
+  const date = doc.createdAt ? doc.createdAt.slice(0, 10).split("-").reverse().join("/") : "";
+  const size = doc.size ? `${(doc.size / 1048576).toFixed(2)} MB` : "";
+  return [date, size].filter(Boolean).join(" · ");
+}
+
+function renderWalletPicker() {
+  const st = walletState;
+  if (!st) return;
+  walletCardShell("📂 Giấy tờ trên Cổng DVC");
+  const tabs = walletEl("div", "wc-tabs");
+  tabs.setAttribute("role", "tablist");
+  for (const t of WALLET_TABS) {
+    const count = st.docs.filter((d) => d.tab === t.key).length;
+    const b = walletEl("button", "wc-tab", `${t.label} (${count})`);
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", st.tab === t.key ? "true" : "false");
+    b.addEventListener("click", () => { st.tab = t.key; renderWalletPicker(); });
+    tabs.append(b);
+  }
+  const legend = walletEl("div", "wc-legend");
+  legend.append(walletEl("span", "wc-sig", "✓"), "Giấy tờ đã ký số (dấu ✓ ở cột “Đã ký số” trên cổng) xếp lên đầu mỗi mục.");
+  const list = walletEl("div", "wc-list");
+  const shown = st.docs.filter((d) => d.tab === st.tab);
+  if (!shown.length) list.append(walletEl("div", "wc-empty", "Cổng báo “Không có kết quả” ở mục này."));
+  for (const doc of shown) {
+    const on = st.picked.has(doc.key);
+    const row = walletEl("button", "wc-row");
+    row.type = "button";
+    row.setAttribute("role", "checkbox");
+    row.setAttribute("aria-checked", on ? "true" : "false");
+    const txt = walletEl("span", "wc-txt");
+    txt.append(walletEl("b", "", doc.name || doc.uri));
+    const meta = walletEl("small", "");
+    if (doc.signed) meta.append(walletEl("span", "wc-sig", "✓"), "Đã ký số");
+    const info = walletMeta(doc);
+    if (info) meta.append(doc.signed ? ` · ${info}` : info);
+    txt.append(meta);
+    row.append(walletEl("span", "wc-box", "✓"), walletEl("span", "wc-no", String(doc.no)), txt);
+    row.addEventListener("click", () => {
+      if (st.picked.has(doc.key)) st.picked.delete(doc.key); else st.picked.add(doc.key);
+      const keep = list.scrollTop;
+      renderWalletPicker();
+      const again = walletCard.querySelector(".wc-list");
+      if (again) again.scrollTop = keep;
+    });
+    list.append(row);
+  }
+  const foot = walletEl("div", "wc-foot");
+  const cancel = walletEl("button", "wc-cancel", "Huỷ");
+  cancel.type = "button";
+  cancel.addEventListener("click", closeWalletPicker);
+  const add = walletEl("button", "wc-add", st.picked.size ? `✓ Thêm ${st.picked.size} giấy tờ vào danh sách`
+    : "Xong · không lấy giấy tờ nào");
+  add.type = "button";
+  add.addEventListener("click", () => void confirmWalletPicker());
+  foot.append(cancel, add);
+  walletCard.append(tabs, legend, list, foot);
+}
+
+async function openWalletPicker() {
+  if (!walletPickAvailable() || window.__AUTOFILL_HCC_POPUP_BUSY__) return;
+  walletCardMessage("🔎 Đang mở Ví cá nhân trên Cổng DVC… Cán bộ chưa cần bấm gì trên trang.");
+  walletPickBtn.disabled = true;
+  let res = null;
+  try {
+    res = await sendToContent({ action: "listWalletDocuments", limit: WALLET_READ_LIMIT });
+  } finally {
+    walletPickBtn.disabled = !!window.__AUTOFILL_HCC_POPUP_BUSY__;
+  }
+  if (!res?.ok || !WALLET_ORIGIN_RE.test(String(res.origin || ""))) {
+    walletCardMessage(res?.error === "attachment-row-not-found" || /Không kết nối được trang/.test(String(res?.error || ""))
+      ? "Tới bước Thành phần hồ sơ trên cổng rồi bấm lại — Ví cá nhân mở từ dòng đính kèm của bước đó."
+      : "Chưa đọc được Ví cá nhân trên cổng. Đóng hộp thoại ví nếu còn mở rồi bấm lại.");
+    return;
+  }
+  walletState = buildWalletState(res);
+  if (!walletState.docs.length) {
+    walletCardMessage("Ví cá nhân chưa có giấy tờ nào.");
+    walletState = null;
+    return;
+  }
+  renderWalletPicker();
+}
+
+function walletFileName(doc, type) {
+  const name = String(doc.name || doc.uri || "giay-to").trim();
+  if (/\.[a-z0-9]{2,5}$/i.test(name)) return name;
+  return name + (/pdf/i.test(type) ? ".pdf" : /png/i.test(type) ? ".png" : /jpe?g/i.test(type) ? ".jpg" : "");
+}
+
+async function confirmWalletPicker() {
+  const st = walletState;
+  if (!st) return;
+  const want = st.docs.filter((d) => st.picked.has(d.key));
+  // Bỏ chọn giấy đã lấy trước đó → gỡ khỏi danh sách.
+  let removed = 0;
+  for (let i = files.length - 1; i >= 0; i--) {
+    const w = files[i].fromWallet;
+    if (w?.id && !st.picked.has(walletKey(w.tab, w.id))) { files.splice(i, 1); removed += 1; }
+  }
+  const have = new Set(files.filter((it) => it.fromWallet?.id).map((it) => walletKey(it.fromWallet.tab, it.fromWallet.id)));
+  const todo = want.filter((d) => !have.has(d.key));
+  let added = 0;
+  let failed = 0;
+  for (const [index, doc] of todo.entries()) {
+    walletCardMessage(`📥 Đang tải giấy tờ ${index + 1}/${todo.length} từ Ví cá nhân…`);
+    try {
+      const res = await fetch(st.origin + WALLET_DOWNLOAD_PATH + encodeURIComponent(doc.uri), { credentials: "omit" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const type = blob.type && blob.type !== "application/octet-stream" ? blob.type : "application/pdf";
+      files.push({
+        file: { name: walletFileName(doc, type), type },
+        role: defaultRoleFor({ type }),
+        dataUrl: await readAsDataUrl(blob),
+        fromWallet: { id: doc.id, name: doc.name, tab: doc.tab },
+      });
+      added += 1;
+    } catch (e) {
+      failed += 1;
+      console.warn("[AutoFill-Wallet] Không tải được giấy tờ trong Ví cá nhân:", doc.name, e);
+    }
+  }
+  closeWalletPicker();
+  renderFiles();
+  refreshAttachStepUI();
+  await saveSession();
+  if (!added && !removed && !failed) {
+    setStatus("Danh sách giấy tờ không thay đổi.", "info");
+    return;
+  }
+  const parts = [];
+  if (added) parts.push(`Đã thêm ${added} giấy tờ đã ký số từ Cổng DVC vào danh sách.`);
+  if (removed) parts.push(`Đã bỏ ${removed} giấy tờ lấy từ Cổng DVC khỏi danh sách.`);
+  if (failed) parts.push(`${failed} giấy tờ chưa tải được — bấm lại “Lấy từ Cổng DVC” để thử lần nữa.`);
+  setStatus(parts.join(" "), failed ? "warn" : "ok");
+}
+
+if (walletPickBtn) walletPickBtn.addEventListener("click", () => void openWalletPicker());
 
 // ===== Đính kèm tự động từ máy quét (scan-bridge agent chạy trên máy cán bộ) =====
 // Khi có một thủ tục đang được làm việc (nhận diện tự động hoặc chọn tay), dò agent
@@ -4246,6 +4516,10 @@ async function runAttachmentPlanForCurrentFiles(options = {}) {
   // Chỉ gắn với thủ tục có ô tick (chứng thực bản sao/chữ ký) — true/false theo người dùng chọn.
   if (isSplitEligibleProcedure()) options.splitMode = !!attachSplitMode;
   if (cfg.supportsSplitDocuments) options.splitDocuments = !!attachSplitDocuments;
+  // Tệp lấy từ Ví cá nhân: BE gắn walletPick cho mục dùng nguyên tệp đó → content bấm "Chọn" trên dòng của ví.
+  // index = vị trí trong payloadFiles (cùng thứ tự files[]).
+  const walletFiles = files.map((it, index) => (it.fromWallet?.id ? { index, ...it.fromWallet } : null)).filter(Boolean);
+  if (walletFiles.length) options.walletFiles = walletFiles;
   // Toggle "Không gộp giấy tờ" chỉ áp dụng riêng thủ tục phân chia di sản → BẬT = tách mỗi giấy tờ 1 dòng.
   if (cfg.key === ESTATE_SPLIT_PROCEDURE_KEY) options.splitDocuments = !!estateSplitAttachments;
 
@@ -5996,6 +6270,10 @@ function buildFillDetails(fillRes, processErrors, totalFields) {
   const fillErrors = Array.isArray(fillRes?.errors) ? fillRes.errors : [];
   const extractWarnings = Array.isArray(processErrors) ? processErrors : [];
   if (filled < totalFields) details.push(`Có ${Math.max(0, totalFields - filled)} thông tin chưa được điền.`);
+  // Câu engine báo nguyên văn cho cán bộ (vd ngành cổng không có trong danh mục ngành nghề).
+  for (const notice of (Array.isArray(fillRes?.notices) ? fillRes.notices : []).slice(0, 5)) {
+    if (notice) details.push(String(notice).slice(0, 300));
+  }
   if (notFound.length) details.push(`Mã ô hỗ trợ: ${notFound.join(", ")}.`);
   if (fillErrors.length) details.push(`Có ${fillErrors.length} cảnh báo khi điền biểu mẫu.`);
   if (extractWarnings.length) details.push(`Có ${extractWarnings.length} cảnh báo khi đọc hồ sơ.`);
@@ -6123,6 +6401,7 @@ async function dispatchFill(allFields, errors, page = null, requestId = "") {
     const hasWarnings = filled < allFields.length
       || !!fillRes?.notFound?.length
       || !!fillRes?.errors?.length
+      || !!fillRes?.notices?.length
       || !!errors?.length;
     const pageSuffix = page ? ` ở trang "${page.label}"` : "";
     const message = hasWarnings

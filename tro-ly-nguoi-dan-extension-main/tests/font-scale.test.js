@@ -44,6 +44,9 @@ test("đăng xuất về 100%; khởi động áp bản sao lần trước để
 test("CSS: zoom cả khung, chiều cao khung theo --app-h (JS chia tỉ lệ), cỡ lớn gọn thanh nút", () => {
   assert.match(css, /body \{ zoom: var\(--ui-scale, 1\); \}/);
   assert.match(css, /\.tlnd-app \{[^}]*height: var\(--app-h, 100dvh\);/);
-  assert.match(js, /root\.style\.setProperty\("--app-h", `\$\{window\.innerHeight \/ fontScale\}px`\)/);
-  assert.match(css, /html\[data-ui-scale="lg"\] \.bot-h \.tb \.tbi \{ display: none; \}/);
+  // zoom = cỡ chữ × tỉ lệ vừa bề rộng (khung bên kéo hẹp hơn 400px thì thu nhỏ đều thay vì vỡ bố cục).
+  assert.match(js, /const zoom = fontScale \* tiLeVuaBeRong\(\);/);
+  assert.match(js, /tiLeVuaBeRong = \(\) => Math\.min\(1, \(window\.innerWidth \|\| KHUNG_CHUAN_PX\) \/ KHUNG_CHUAN_PX\)/);
+  assert.match(js, /root\.style\.setProperty\("--app-h", `\$\{window\.innerHeight \/ zoom\}px`\)/);
+  assert.match(css, /html\[data-ui-scale="lg"\] \.tbar \.tb \.tbi \{ display: none; \}/);
 });

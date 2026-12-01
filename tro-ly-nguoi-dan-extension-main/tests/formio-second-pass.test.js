@@ -18,6 +18,11 @@ test("lượt ghi đợt 2 giữ màu các ô lượt đầu", () => {
   assert.match(content, /async function fillFormStandard\(fields, \{ keepMarks = false \} = \{\}\) \{\s*injectAutofillStyles\(\);\s*if \(!keepMarks\) clearAutofillMarks\(\);/);
 });
 
+test("panel Form.io thu gọn (vd Thông tin chủ hồ sơ iGate) được mở trước khi điền", () => {
+  assert.match(content, /async function expandCollapsedFormioPanels\(\) \{[\s\S]{0,200}\.formio-component-panel \[aria-expanded="false"\]\[role="button"\]/);
+  assert.match(content, /if \(!keepMarks\) clearAutofillMarks\(\);\s*await expandCollapsedFormioPanels\(\);\s*await ensureStandardDatagridRows\(fields\);/);
+});
+
 test("handler patchFields gọi bộ ghi Form.io; sidebar khai năng lực supportsSecondPassFormio", () => {
   // Cổng Form.io bọc khung Angular (Bộ Y tế) bị nhận "angular": ô data[...] / dom-* vẫn đi bộ ghi Form.io.
   assert.match(content, /const standardPatch = patch\.some\(\(f\) =>\s*String\(f\?\.comp \|\| ""\)\.startsWith\("dom-"\) \|\| String\(f\?\.name \|\| ""\)\.startsWith\("data\["\)\);/);

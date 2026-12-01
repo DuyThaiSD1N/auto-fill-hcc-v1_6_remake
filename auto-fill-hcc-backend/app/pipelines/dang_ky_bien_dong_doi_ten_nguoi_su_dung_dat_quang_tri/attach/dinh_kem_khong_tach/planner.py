@@ -1,0 +1,215 @@
+"""Đính kèm KHÔNG TÁCH cho 8 dòng thành phần hồ sơ trên cổng iGate Quảng Trị (1.013833) — cài đặt tách tắt.
+
+Bảng 8 dòng (mat-checkbox + radio "1 Bản chính / 1 Bản sao" + "Chọn tệp tin", engine FE `attp-row`; cổng tick sẵn cả 8
+dòng nên FE bỏ tick hết rồi chỉ tick lại dòng có tệp). Ánh xạ (ảnh ánh xạ đính kèm của người dùng, mọi dòng "1 Bản chính"):
+
+  dòng 1: giấy tờ chứng minh việc đổi tên, thay đổi thông tin của người SDĐ  -> proof, identity (CCCD phô tô), giấy lạ
+  dòng 2: văn bản của cơ quan có thẩm quyền cho phép / công nhận đổi tên     -> agency_approval
+  dòng 3: văn bản về việc đại diện (giấy ủy quyền)                           -> authorization
+  dòng 4: lặp nguyên văn dòng 3 trên cổng                                    -> KHÔNG route
+  dòng 5: Đơn đăng ký biến động Mẫu số 18 (eform Mus18DKBD)                  -> don
+  dòng 6: "1. Bản gốc Giấy chứng nhận đã cấp."                               -> gcn
+  dòng 7: mảnh trích đo bản đồ địa chính                                     -> survey
+  dòng 8: văn bản về việc thay đổi quyền của người có quyền lợi liên quan     -> related_rights
+
+KHÔNG TÁCH: mỗi file đính NGUYÊN KHỐI vào MỖI dòng của các loại giấy nó chứa (mỗi dòng một lần); file gộp nhiều giấy giữ
+TÊN GỐC (hồ sơ mẫu: một PDF Đơn + CCCD + đơn xin xác nhận → dòng 1 và dòng 5).
+"""
+
+import time
+from typing import Any
+
+from app.config import settings
+from app.pipelines._shared import fold as _fold
+from app.pipelines._shared.documents import representative_excerpt
+from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import _LLM_TEXT_MAX_CHARS, _ocr_for_classify
+from app.process.schemas import FileItem
+from app.services.llm import client
+
+from .prompt import SYSTEM_PROMPT, build_user_prompt
+
+_OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
+_OTHER = "other"
+_PROOF_ROW = 1
+_DON_ROW = 5
+_BAN_CHINH = "Bản chính"
+
+# STT -> đoạn chữ của cột "Tên giấy tờ". Dòng 4 lặp nguyên văn dòng 3 (cổng cấu hình trùng) nên không khai; tên dòng 3 nằm
+# cả trong chữ dòng 4 → FE thử STT trước nên vẫn vào đúng dòng 3.
+_ROWS: dict[int, str] = {
+    1: "Bản sao hoặc bản chính giấy tờ chứng minh về việc đổi tên, thay đổi thông tin của người sử dụng đất",
+    2: "Văn bản của cơ quan có thẩm quyền cho phép hoặc công nhận việc đổi tên hoặc thay đổi thông tin",
+    3: "Văn bản về việc đại diện theo quy định của pháp luật về dân sự",
+    5: "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất theo Mẫu số 18",
+    6: "Bản gốc Giấy chứng nhận đã cấp",
+    7: "Mảnh trích đo bản đồ địa chính thửa đất",
+    8: "Văn bản về việc thay đổi quyền của người có quyền lợi liên quan",
+}
+
+# Loại giấy -> (STT dòng, tên tài liệu khi đính).
+_ROUTES: dict[str, tuple[int, str]] = {
+    "proof": (_PROOF_ROW, "Giấy tờ chứng minh việc thay đổi thông tin của người sử dụng đất"),
+    "identity": (_PROOF_ROW, "Căn cước công dân"),
+    "agency_approval": (2, "Văn bản của cơ quan có thẩm quyền cho phép, công nhận việc đổi tên, thay đổi thông tin"),
+    "authorization": (3, "Văn bản ủy quyền/đại diện"),
+    "don": (_DON_ROW, "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18)"),
+    "gcn": (6, "Bản gốc Giấy chứng nhận đã cấp"),
+    "survey": (7, "Mảnh trích đo bản đồ địa chính thửa đất"),
+    "related_rights": (8, "Văn bản về việc thay đổi quyền của người có quyền lợi liên quan"),
+}
+_ALLOWED = set(_ROUTES) | {_OTHER}
+
+
+def normalize_doc_type(value: Any) -> str:
+    folded = _fold(str(value or ""))
+    return next((doc_type for doc_type in _ALLOWED if folded == _fold(doc_type)), _OTHER)
+
+
+def doc_types(raw: Any) -> list[str]:
+    out: list[str] = []
+    for value in raw if isinstance(raw, list) else [raw]:
+        doc_type = normalize_doc_type(value)
+        if doc_type not in out:
+            out.append(doc_type)
+    return out
+
+
+def target(doc_type: str) -> int:
+    # Giấy lạ trong hồ sơ thay đổi thông tin thường là giấy chứng minh → dòng 1, giữ tên gốc để cán bộ soát.
+    return _ROUTES[doc_type][0] if doc_type in _ROUTES else _PROOF_ROW
+
+
+def attachment(file_index: int, file_name: str, place: int, name: str, doc_type: str) -> dict:
+    return {
+        "fileIndex": file_index,
+        "fileName": file_name,
+        "documentName": name,
+        "componentName": _ROWS[place],
+        "componentIndex": place,
+        "loaiBan": _BAN_CHINH,
+        "target": "attp-row",
+        # Cổng tick sẵn cả 8 dòng → FE bỏ tick hết trước khi đính, chỉ dòng có tệp được tick lại.
+        "untickUnplannedRows": True,
+        "needsAddComponent": False,
+        "detectedType": doc_type,
+    }
+
+
+def whole_file_items(file_index: int, file_name: str, types: list[str]) -> tuple[list[dict], list[str]]:
+    """Nguyên tệp vào MỖI dòng của các loại giấy trong tệp; tệp gộp nhiều giấy hoặc giấy lạ giữ TÊN GỐC."""
+    known = [doc_type for doc_type in types if doc_type != _OTHER] or [_OTHER]
+    places: dict[int, str] = {}
+    for doc_type in known:
+        places.setdefault(target(doc_type), doc_type)
+    bundled = len(known) > 1
+    items = [attachment(file_index, file_name, place,
+                        file_name if bundled or doc_type == _OTHER else _ROUTES[doc_type][1], doc_type)
+             for place, doc_type in places.items()]
+    warnings = []
+    if known == [_OTHER]:
+        warnings.append(f"Chưa nhận diện chắc loại giấy tờ cho '{file_name}' — tạm đính vào dòng {_PROOF_ROW} (giấy tờ "
+                        "chứng minh việc thay đổi thông tin); cán bộ kiểm tra lại.")
+    elif len(places) > 1:
+        warnings.append(f"'{file_name}' gộp nhiều giấy tờ — đính nguyên file vào "
+                        f"{', '.join(f'dòng {place}' for place in sorted(places))}. Bật 'Có tách hồ sơ khi đính kèm' để "
+                        "mỗi dòng chỉ nhận đúng trang của giấy đó.")
+    return items, warnings
+
+
+def missing_warnings(found: set[str]) -> list[str]:
+    out = []
+    if "don" not in found:
+        out.append(f"Không thấy Đơn đăng ký biến động Mẫu số 18 (dòng {_DON_ROW}) — cán bộ bổ sung hoặc nhập qua Eform "
+                   "trước khi nộp.")
+    if "gcn" not in found:
+        out.append("Không thấy bản gốc Giấy chứng nhận đã cấp (dòng 6) trong giấy tờ tải lên — Đơn chỉ ghi số Giấy chứng "
+                   "nhận; cán bộ bổ sung bản scan Giấy chứng nhận trước khi nộp.")
+    if not found & {"proof", "identity"}:
+        out.append(f"Không thấy giấy tờ chứng minh việc thay đổi thông tin / căn cước (dòng {_PROOF_ROW}) — cán bộ bổ sung "
+                   "nếu không khai thác được từ Cơ sở dữ liệu quốc gia về dân cư.")
+    return out
+
+
+def build_plan_items(
+    files: list[dict],
+    ocr_results: list[dict] | None = None,
+    llm_types: dict[int, list[str] | str] | None = None,
+) -> tuple[list[dict], list[str], list[dict]]:
+    del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
+    types_by_file = {index: doc_types(raw) for index, raw in (llm_types or {}).items() if raw}
+    attachments: list[dict] = []
+    warnings: list[str] = []
+    classified: list[dict] = []
+    for index, file in enumerate(files):
+        file_name = str(file.get("name") or f"file-{index + 1}")
+        types = types_by_file.get(index, [])
+        items, notes = whole_file_items(index, file_name, types)
+        attachments.extend(items)
+        warnings.extend(notes)
+        classified.append({"fileName": file_name, "docTypes": types,
+                           "source": "llm" if index in types_by_file else "unknown",
+                           "places": [item["componentIndex"] for item in items]})
+    if files:
+        warnings.extend(missing_warnings({doc_type for types in types_by_file.values() for doc_type in types}))
+    attachments.sort(key=lambda item: item["componentIndex"])
+    return attachments, warnings, classified
+
+
+async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+    if not documents:
+        return {}
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": build_user_prompt(documents)}]
+    raw = await client.chat(messages, max_tokens=900, enable_thinking=settings.agent_reasoning)
+    parsed = client.extract_json_block(raw)
+    result: dict[int, list[str]] = {}
+    for item in parsed.get("documents", []) or []:
+        try:
+            result[int(item.get("index"))] = doc_types(item.get("docTypes", item.get("docType")))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return result
+
+
+async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
+    del options
+    raw_files = [{"name": item.name, "type": item.type, "dataUrl": item.dataUrl} for item in files]
+    ocr_files = [item for item in raw_files if item.get("type") in _OCR_TYPES]
+    errors: list[str] = []
+
+    started = time.monotonic()
+    ocr_results = await _ocr_for_classify(ocr_files) if ocr_files else []
+    ocr_ms = int((time.monotonic() - started) * 1000)
+    for item in ocr_results:
+        if item.get("error"):
+            errors.append(f"OCR {item.get('name')}: {item['error']}")
+
+    by_name = {item.get("name"): item for item in ocr_results}
+    llm_documents = [
+        {"index": index, "text": representative_excerpt(str(by_name[file.get("name")].get("text")),
+                                                        _LLM_TEXT_MAX_CHARS)}
+        for index, file in enumerate(raw_files)
+        if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
+    ]
+    started = time.monotonic()
+    llm_types: dict[int, list[str]] = {}
+    if llm_documents:
+        try:
+            llm_types = await _classify_with_llm(llm_documents)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"attachment_agent: {exc}")
+    llm_ms = int((time.monotonic() - started) * 1000)
+
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    errors.extend(warnings)
+    return {
+        "attachments": attachments,
+        "extracted": {
+            "documents": [item["name"] for item in raw_files],
+            "ocrDocuments": [item.get("name") for item in ocr_results if item.get("text")],
+            "llmDocuments": [raw_files[item["index"]]["name"] for item in llm_documents],
+            "classified": classified,
+            "sessionId": (session or {}).get("request_id"),
+        },
+        "stats": {"ocr_latency_ms": ocr_ms, "llm_latency_ms": llm_ms, "total_latency_ms": ocr_ms + llm_ms},
+        "errors": errors,
+    }

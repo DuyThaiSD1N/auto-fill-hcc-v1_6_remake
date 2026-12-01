@@ -15,7 +15,7 @@ test("sidebar khai capability supportsReplaceLast", () => {
 
 test("replace_last sửa chữ trong bong bóng xác nhận cũ rồi DỪNG — không vẽ bong bóng/card mới", () => {
   const i = render.indexOf("if (d.replace_last && d.display_md)");
-  const vẽMới = render.indexOf("const $botBubble = (d.display_md && !duplicateLogoutChoice) ? addBotMd(");
+  const vẽMới = render.indexOf("const $botBubble = (d.display_md && !duplicateLogoutChoice && !greetCard) ? addBotMd(");
   assert.ok(i > 0 && vẽMới > i, "nhánh sửa tại chỗ phải chạy TRƯỚC khi addBotMd vẽ bong bóng mới");
   const nhanh = render.slice(i, vẽMới);
   assert.match(nhanh, /\.msg\.bot\[data-ask="confirm-procedure"\]/);

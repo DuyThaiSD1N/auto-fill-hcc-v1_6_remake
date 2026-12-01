@@ -1364,6 +1364,33 @@ BUSINESS_DONE = {
     "tts": "Dạ, tôi đã điền và đính kèm xong. Công dân xem lại, rồi tự bấm Nộp hồ sơ ạ.",
 }
 
+# Đính kèm bổ sung (luồng thay đổi nội dung hộ kinh doanh): chỉ đính tệp mới vào hồ sơ đang mở, không điền lại.
+BUSINESS_ATTACH_MORE_DOCS_COMPLETE = {
+    "md": "✓ Đã nhận **{files_count} tệp**.\n\nTôi đang phân loại giấy tờ để đính kèm bổ sung, công dân chờ chút ạ…",
+    "tts": "Dạ, tôi đã nhận giấy tờ. Công dân chờ tôi chút ạ.",
+}
+
+BUSINESS_ATTACH_MORE_READY = {
+    "md": (
+        "✓ Tôi đang đính kèm bổ sung **{count} tệp mới** vào hồ sơ.\n\n"
+        "Công dân **chưa bấm gì** trên trang giúp tôi ạ."
+    ),
+    "tts": "Dạ, tôi đang đính kèm bổ sung. Công dân chờ, chưa bấm gì trên trang ạ.",
+}
+
+BUSINESS_ATTACH_MORE_NOTHING = {
+    "md": "Không có tệp mới nào cần đính kèm, hồ sơ giữ nguyên các tệp đã đính ạ.",
+    "tts": "Dạ, không có tệp mới nào cần đính kèm ạ.",
+}
+
+BUSINESS_ATTACH_MORE_DONE = {
+    "md": (
+        "✓ Đã đính kèm bổ sung **{added} tệp** · hồ sơ có **{attached} tệp** đính kèm.\n\n"
+        "Công dân rà lại → tự bấm **Nộp hồ sơ** ạ."
+    ),
+    "tts": "Dạ, tôi đã đính kèm bổ sung xong. Công dân xem lại, rồi tự bấm Nộp hồ sơ ạ.",
+}
+
 BUSINESS_STOPPED = {
     "md": (
         "⏹️ Đã dừng theo yêu cầu.\n\n"
@@ -4081,7 +4108,7 @@ HKD_DV_SECTION_PLAIN = {"md": "📂 Phần **{label}**.\n\n", "tts": "Phần {la
 HKD_DV_BLOCK_LABELS = {
     "dv-nguoi-nop": "Người nộp hồ sơ", "dv-chu-ho": "Thông tin chủ hộ kinh doanh", "dv-ten-ho": "Tên hộ kinh doanh",
     "dv-tru-so": "Trụ sở hộ kinh doanh", "dv-von": "Vốn kinh doanh", "dv-thue": "Thông tin đăng ký thuế",
-    "dv-chu-the": "Chủ thể thành lập hộ kinh doanh",
+    "dv-chu-the": "Chủ thể thành lập hộ kinh doanh", "thong-tin-ve-thanh-vien": "Thành viên hộ gia đình",
 }
 HKD_DV_INTRO_BLOCKS = {
     "dv-nguoi-nop": "người nộp hồ sơ và thông tin liên hệ",
@@ -4095,6 +4122,9 @@ HKD_DV_INTRO_ITEMS = {
     "nn_noi_o": "nơi ở hiện tại", "chu_ho_dien_thoai": "số điện thoại của chủ hộ", "chu_ho_dan_toc": "dân tộc",
     "chu_ho_thuong_tru": "nơi thường trú", "chu_ho_noi_o_dv": "nơi ở hiện tại của chủ hộ",
     "dia_chi_kd": "số nhà, đường của trụ sở",
+    # Dòng chủ hộ của bảng thành viên lấy theo phần chủ hộ trên biểu mẫu → chỉ hỏi các thành viên khác.
+    "thong-tin-ve-thanh-vien": ("họ tên, giới tính, ngày sinh, số định danh của từng thành viên khác cùng thành lập "
+                                "(dòng chủ hộ tôi lấy theo phần chủ hộ)"),
 }
 HKD_DV_ROLE_OWNER_LABEL = "Người có thẩm quyền ký giấy đề nghị"
 HKD_DV_ROLE_PROXY_LABEL = "Người được ủy quyền"
@@ -4115,6 +4145,9 @@ HKD_DV_QUESTIONS = {
     "chu_ho_dien_thoai": {"md": "**Số điện thoại** của chủ hộ là số nào ạ? Không có thì bỏ qua ạ.",
                           "tts": "Số điện thoại của chủ hộ là số nào ạ? Không có thì bỏ qua ạ."},
     "chu_ho_dan_toc": {"md": "Chủ hộ là **dân tộc** gì ạ?", "tts": "Chủ hộ là dân tộc gì ạ?"},
+    # Cổng DVCQG không bắt buộc số điện thoại trụ sở (bản HkdOnline bắt buộc).
+    "dien_thoai": {"md": "**Số điện thoại** liên hệ của hộ kinh doanh là số nào ạ? Không có thì bỏ qua ạ.",
+                   "tts": "Số điện thoại liên hệ của hộ kinh doanh là số nào ạ? Không có thì bỏ qua ạ."},
     "chu_ho_thuong_tru": {"md": "**Nơi thường trú** của chủ hộ ở **tỉnh, thành phố** nào ạ?",
                           "tts": "Nơi thường trú của chủ hộ ở tỉnh, thành phố nào ạ?"},
     "chu_ho_noi_o_dv": {"md": ("**Nơi ở hiện tại** của chủ hộ ở **tỉnh, thành phố** nào ạ? Trùng nơi thường trú thì nói "
@@ -4166,6 +4199,33 @@ HKD_DV_ATTACH_INTRO = {
 }
 HKD_DV_REFILLING = {"md": "🔁 Tôi điền lại tờ khai theo các câu trả lời đã có, công dân chờ chút ạ.",
                     "tts": "Tôi điền lại tờ khai theo các câu trả lời đã có, công dân chờ chút ạ."}
+# Danh mục ngành của cổng ít ngành hơn danh mục cấp 4 đầy đủ: chốt danh sách ngành thì điền bảng lên trang, extension
+# báo lại mã cổng không có → báo công dân, hỏi ngành thay thế.
+HKD_DV_NGANH_FILLING = {
+    "md": "✍️ Tôi đang điền **ngành nghề** lên trang và kiểm danh mục ngành của cổng, công dân chờ chút ạ.",
+    "tts": "Tôi đang điền ngành nghề lên trang và kiểm danh mục ngành của cổng, công dân chờ chút ạ.",
+}
+HKD_DV_WAIT_NGANH = "điền ngành nghề lên trang"
+HKD_DV_NGANH_FILLED = {"md": "✓ Đã điền ngành nghề lên trang.\n\n", "tts": "Đã điền ngành nghề lên trang. "}
+HKD_DV_NGANH_FILL_FAILED = {
+    "md": "⚠️ Tôi chưa điền được bảng ngành nghề lên trang; hỏi xong các phần tôi điền lại cả tờ khai.\n\n",
+    "tts": "Tôi chưa điền được bảng ngành nghề lên trang, hỏi xong tôi điền lại cả tờ khai. ",
+}
+HKD_DV_NGANH_MISSING = {
+    "md": ("⚠️ Danh mục ngành của Cổng Dịch vụ công quốc gia **chưa có** ngành:\n\n{rows}\n\nCổng dùng danh mục ít ngành "
+           "hơn nên tôi chưa điền được ngành này. Công dân nói rõ hơn mặt hàng, dịch vụ để tôi tìm ngành gần nhất có "
+           "trên cổng ạ.\n\n"),
+    "tts": ("Danh mục ngành của cổng chưa có ngành {names}. Công dân nói rõ hơn mặt hàng, dịch vụ để tôi tìm ngành gần "
+            "nhất có trên cổng ạ. "),
+}
+HKD_DV_NGANH_STILL_MISSING = {
+    "md": "⚠️ Cổng cũng chưa có ngành **{nganh}**, tôi không chọn lại ngành này ạ.\n\n",
+    "tts": "Cổng cũng chưa có ngành {ten}, tôi không chọn lại ngành này ạ. ",
+}
+HKD_DV_NGANH_THAY = {
+    "md": "Công dân thay ngành **{nganh}** bằng ngành nào ạ? Không cần nữa thì nói **không**.",
+    "tts": "Công dân thay ngành {ten} bằng ngành nào ạ? Không cần nữa thì nói không.",
+}
 
 # ── Khôi phục hồ sơ đang làm dở (chat/resume/) ──
 RESUME_OFFER = {
