@@ -661,6 +661,12 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "đăng ký nhà mới xây vào sổ đỏ", "bổ sung tài sản gắn liền với đất", "ghi thêm nhà vào sổ hồng",
         "xây nhà xong muốn cập nhật nhà lên sổ đỏ", "đăng ký thay đổi nhà ở, công trình đã ghi trên sổ",
         "đăng ký tài sản gắn liền với thửa đất đã được cấp giấy chứng nhận ở khánh hòa"],
+    # Bản Quảng Trị (provinceOnly) 1.013995, cùng nghiệp vụ bản Khánh Hòa ngay trên: ghi thêm NHÀ/CÔNG TRÌNH mới xây vào sổ
+    # — KHÁC cấp đổi, đăng ký biến động sang tên, đăng ký đất đai lần đầu Quảng Trị.
+    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri": [
+        "đăng ký nhà mới xây vào sổ đỏ", "bổ sung tài sản gắn liền với đất", "ghi thêm nhà vào sổ hồng",
+        "xây nhà xong muốn cập nhật nhà lên sổ đỏ", "đăng ký thay đổi nhà ở, công trình đã ghi trên sổ",
+        "đăng ký tài sản gắn liền với thửa đất đã được cấp giấy chứng nhận ở quảng trị"],
     # Bản Khánh Hòa (provinceOnly): đất NÔNG NGHIỆP trên sổ đã HẾT HẠN sử dụng, xin xác nhận được dùng tiếp — KHÁC cấp đổi
     # (đổi sổ) và giao/thuê đất, gia hạn đất dự án (giao-thue-chuyen-muc-dich-dat-khanh-hoa).
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa": [
@@ -751,6 +757,30 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "dang-ky-bien-phap-bao-dam-quang-tri": ["thế chấp sổ đỏ vay ngân hàng", "đăng ký thế chấp quyền sử dụng đất",
                                             "đăng ký biện pháp bảo đảm bằng quyền sử dụng đất",
                                             "thế chấp sổ đỏ ở quảng trị"],
+    # 1.000703 (Bộ Xây dựng, Sở Xây dựng): đơn vị (doanh nghiệp, HTX, hộ kinh doanh) xin GIẤY PHÉP kinh doanh vận tải
+    # bằng xe ô tô — KHÁC cấp phù hiệu cho từng xe (cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai).
+    "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": ["xin giấy phép kinh doanh vận tải", "giấy phép kinh doanh vận tải "
+                                                      "bằng xe ô tô", "mở hộ kinh doanh vận tải hàng hóa xin giấy phép",
+                                                      "công ty vận tải xin giấy phép kinh doanh",
+                                                      "cấp mới giấy phép kinh doanh vận tải"],
+    # Bản Khánh Hòa (provinceOnly) 1.011443: đã trả xong nợ, xin XÓA thế chấp (giải chấp) sổ đỏ — KHÁC đăng ký thế chấp mới
+    # ngay dưới.
+    "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": ["xóa thế chấp sổ đỏ", "giải chấp sổ đỏ",
+                                                "trả nợ ngân hàng xong muốn xóa thế chấp",
+                                                "xóa đăng ký biện pháp bảo đảm bằng quyền sử dụng đất",
+                                                "giải chấp sổ đỏ ở khánh hòa"],
+    # Bản Khánh Hòa (provinceOnly) 1.011441: THẾ CHẤP sổ đỏ để vay ngân hàng (đăng ký mới) — KHÁC đăng ký tài sản gắn liền
+    # với đất (ghi thêm nhà lên sổ) và các thủ tục sang tên, cấp đổi sổ Khánh Hòa.
+    "dang-ky-bien-phap-bao-dam-khanh-hoa": ["thế chấp sổ đỏ vay ngân hàng", "đăng ký thế chấp quyền sử dụng đất",
+                                            "đăng ký biện pháp bảo đảm bằng quyền sử dụng đất",
+                                            "thế chấp sổ đỏ ở khánh hòa"],
+    # Bản Quảng Trị (provinceOnly) 1.011442: sổ đỏ ĐANG thế chấp, chỉ đổi NỘI DUNG đã đăng ký (ngân hàng nhận thế chấp đổi
+    # tên / chi nhánh quản lý, sửa đổi hợp đồng thế chấp, bổ sung hoặc rút bớt tài sản) — KHÁC đăng ký thế chấp mới, KHÁC
+    # xóa thế chấp (giải chấp) ngay trên.
+    "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri": ["đăng ký thay đổi biện pháp bảo đảm", "thay đổi nội dung thế chấp sổ đỏ",
+                                                     "ngân hàng đổi tên bên nhận thế chấp", "sửa đổi hợp đồng thế chấp đất",
+                                                     "bổ sung, rút bớt tài sản thế chấp",
+                                                     "đăng ký thay đổi thế chấp sổ đỏ ở quảng trị"],
     # Bản Quảng Trị (provinceOnly) 1.012784: CHIA một thửa thành nhiều thửa / GỘP thửa liền kề của CHÍNH chủ đất — KHÁC
     # đăng ký biến động (mua bán, tặng cho sang tên người khác), đổi tên người sử dụng đất, cấp đổi sổ.
     "tach-thua-hop-thua-dat-quang-tri": ["tách thửa đất", "hợp thửa đất", "chia sổ đỏ cho các con",
@@ -770,6 +800,13 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                         "cập nhật số căn cước thay chứng minh thư trên sổ đỏ",
                                         "sổ đỏ ghi sai nguồn gốc sử dụng đất", "thông tin trên mã QR sổ đỏ bị sai",
                                         "đính chính sổ đỏ ở quảng trị"],
+    # Bản Quảng Trị (provinceOnly) 1.013992: ĐÃ có sổ, đổi loại đất thuộc diện KHÔNG phải xin phép (vd đất ở sang đất
+    # thương mại, dịch vụ) — chỉ đăng ký biến động bằng Đơn Mẫu 18, người sử dụng đất hay là tổ chức (ngân hàng, công ty) cử
+    # người nộp theo giấy giới thiệu. KHÁC 1.013949 (xin phép chuyển mục đích, vd đất vườn sang đất ở; xin giao, thuê đất).
+    "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri": [
+        "chuyển mục đích sử dụng đất không phải xin phép", "đăng ký chuyển đất ở sang đất thương mại dịch vụ",
+        "đăng ký biến động chuyển mục đích sử dụng đất", "ngân hàng, công ty đăng ký đổi mục đích đất trên sổ",
+        "chuyển mục đích không cần xin phép ở quảng trị"],
     "cap-doi-gcn-ninh-binh": ["cấp đổi sổ đỏ", "đổi sổ đỏ cũ sang sổ mới", "sổ đỏ bị rách, nhòe, hư hỏng",
                               "đổi lại sổ mới", "cấp đổi giấy chứng nhận quyền sử dụng đất",
                               "cấp đổi sổ đỏ ở ninh bình"],

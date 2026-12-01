@@ -103,6 +103,8 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — "cuv npe" (đăng ký), "tsev" (nhà, như thẻ môi giới "muag av tsev"), "daim av" (thửa đất)
     # đã có; TỪ MỚI: "ntawm" (trên, thuộc).
     "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-khanh-hoa": "Cuv npe tsev ntawm daim av (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Khánh Hòa cùng mã ngay trên, đổi tỉnh, 1.013995 (01/12/2026).
+    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri": "Cuv npe tsev ntawm daim av (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — "daim av" (thửa đất) đã có; TỪ MỚI: "teb" (ruộng/đất nông nghiệp), "siv ntxiv" (dùng
     # tiếp), "lees paub" (xác nhận, như "ntawv lees paub").
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa": "Lees paub siv ntxiv daim av teb (Khánh Hòa)",
@@ -142,8 +144,20 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — chép thẻ đính chính GCN đã cấp Khánh Hòa cùng mã ("kho daim ntawv av"), đổi tỉnh,
     # 1.012790 (01/12/2026).
     "dinh-chinh-gcn-da-cap-quang-tri": "Kho daim ntawv av (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ đăng ký biến động chuyển mục đích không phải xin phép Quảng Ninh cùng nghiệp vụ
+    # ("cuv npe hloov daim av, tsis tas thov"), đổi tỉnh, 1.013992 (01/12/2026).
+    "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri": "Cuv npe hloov daim av, tsis tas thov (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ đăng ký thay đổi biện pháp bảo đảm Bắc Ninh cùng mã ("hloov npe siv daim av ua
+    # puav pheej"), đổi tỉnh, 1.011442 (01/12/2026).
+    "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri": "Hloov npe siv daim av ua puav pheej (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011441 (29/11/2026).
     "dang-ky-bien-phap-bao-dam-quang-tri": "Cuv npe siv daim av ua puav pheej (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Quảng Trị cùng mã ngay trên, đổi tỉnh, 1.011441 (01/12/2026).
+    "dang-ky-bien-phap-bao-dam-khanh-hoa": "Cuv npe siv daim av ua puav pheej (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Quảng Trị cùng mã, đổi tỉnh, 1.011443 (01/12/2026).
+    "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": "Rho npe siv daim av ua puav pheej (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — "ntawv tso cai" (giấy phép), "ua lag luam" (kinh doanh), "tsheb" (xe); 1.000703.
+    "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": "Ntawv tso cai ua lag luam thauj khoom tsheb",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Bắc Ninh, Quảng Ninh ("faib los yog muab daim av ua ke"), đổi tỉnh.
     "tach-thua-hop-thua-dat-ninh-binh": "Faib los yog muab daim av ua ke (Ninh Bình)",
     # BẢN NHÁP ghép từ chữ đã có của hai thẻ Khánh Hòa ngay trên + "kho" (sửa) — chờ anh Dư soát.

@@ -1974,10 +1974,11 @@
       // 2 Thành phần hồ sơ → 3 Thông tin phí → 4 Nộp hồ sơ. Cả 4 step CÙNG tồn tại trong
       // DOM (chỉ đổi visibility) → tin header aria-selected, không quét nội dung panel.
       // Cổng Bộ Y tế, Bộ Xây dựng (dvc.moc) đặt tên bước 3 là "Hình thức nhận kết quả", cổng Bộ Nội vụ là "Thông tin bổ
-      // sung" (cùng nội dung: hình thức nhận kết quả + cam đoan + mã xác nhận) → mỗi bước khai các tên.
+      // sung" (cùng nội dung: hình thức nhận kết quả + cam đoan + mã xác nhận), cổng Quảng Trị là "Đăng ký nhận kết quả và
+      // thanh toán phí, lệ phí" → mỗi bước khai các tên.
       if (maeHost && !maeAgencyBlock && !wizardStep) {
         const maeLabels = [["thong tin ho so"], ["thanh phan ho so"],
-        ["thong tin phi", "hinh thuc nhan ket qua", "thong tin bo sung"], ["nop ho so"]];
+        ["thong tin phi", "hinh thuc nhan ket qua", "thong tin bo sung", "dang ky nhan ket qua"], ["nop ho so"]];
         const stepOf = (h) => maeLabels.findIndex((names) => names.some((l) => foldTxt(h?.textContent || "").includes(l)));
         const headers = Array.from(document.querySelectorAll("mat-step-header"));
         const matched = headers.filter((h) => stepOf(h) >= 0);

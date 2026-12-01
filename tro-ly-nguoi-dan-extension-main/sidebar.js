@@ -2474,6 +2474,8 @@
     setStatus("");
     await ask(`__action:bxd_submit_report:${JSON.stringify({
       clicked: !!res?.clicked, missing: res?.missing || [], message: res?.message || res?.error || "",
+      // Ô bắt buộc còn trống ở bước nhận kết quả (Quảng Trị chọn bưu chính: Tỉnh/TP) — BE nêu tên ô.
+      fields: res?.fields || [],
     })}`, "system");
   }
 
@@ -3641,7 +3643,8 @@
           btn.textContent = opt.label || "";
           btn.setAttribute("aria-pressed", opt.selected ? "true" : "false");
           btn.addEventListener("click", () => {
-            if (opt.selected) return;
+            // Dòng chọn nhiều (ô tích nhận thông báo SMS / Zalo / Gmail, Quảng Trị): bấm lại ô đã tích là bỏ tích.
+            if (opt.selected && !row.multi) return;
             opts.querySelectorAll("button").forEach((b) => { b.disabled = true; });
             addUserText(`${row.label || ""}: ${opt.label || ""}`);
             ask(String(opt.send || ""), "chip", opt.label || "");

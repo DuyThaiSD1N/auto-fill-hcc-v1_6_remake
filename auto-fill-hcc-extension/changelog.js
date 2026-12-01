@@ -3,6 +3,18 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.16",
+    date: "1/12/2026",
+    items: [
+      "Khánh Hòa — thủ tục mới Đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất (1.011441): điền tờ khai từ Phiếu yêu cầu Mẫu 01a, hợp đồng thế chấp và Giấy chứng nhận; đính kèm Giấy chứng nhận → dòng 1, Phiếu → dòng 14 (và dòng 18 khi bên bảo đảm nhiều người), hợp đồng + lời chứng + biên bản định giá → dòng 15.",
+      "Khánh Hòa — thủ tục mới Xóa đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất (1.011443): điền tờ khai từ Phiếu yêu cầu Mẫu 03a và trang bổ sung Giấy chứng nhận; đính kèm Giấy chứng nhận → dòng 2, Phiếu → dòng 3, các dòng cổng tick sẵn mà không có giấy được bỏ tích.",
+      "Quảng Trị — thủ tục mới Đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận / đăng ký thay đổi tài sản (1.013995): điền tờ khai từ Đơn Mẫu 18, Giấy chứng nhận, tờ khai lệ phí trước bạ; giấy phép xây dựng kèm bản vẽ → dòng (3) và dòng (4) sơ đồ nhà, tờ khai lệ phí và giấy nộp tiền qua “Thêm giấy tờ”.",
+      "Quảng Trị — điền và đính kèm cho Đăng ký biến động chuyển mục đích sử dụng đất không phải xin phép (1.013992) và Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất (1.011442).",
+      "Thủ tục mới Cấp Giấy phép kinh doanh vận tải bằng xe ô tô, bằng xe bốn bánh có gắn động cơ (1.000703, Bộ Xây dựng — Sở Xây dựng): điền người nộp, thông tin doanh nghiệp và tờ khai điện tử (đơn vị kinh doanh, người điều hành, loại hình vận tải); hỗ trợ cài đặt “Lấy người nộp theo tờ khai”; đính kèm Giấy đề nghị → dòng 1, QĐ thành lập bộ phận quản lý an toàn → dòng 2, văn bằng → dòng 3, QĐ giao nhiệm vụ → dòng 4.",
+      "Thêm link kê khai: 1.013995 Quảng Trị, 1.000703, 1.011441 và 1.011443 Khánh Hòa. Cả 6 thủ tục trên dùng được cài đặt “Tách giấy tờ”.",
+    ],
+  },
+  {
     version: "1.30.15",
     date: "1/12/2026",
     items: [

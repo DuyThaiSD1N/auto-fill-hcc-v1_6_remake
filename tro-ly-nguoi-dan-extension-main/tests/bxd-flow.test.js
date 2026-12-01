@@ -24,8 +24,41 @@ test("manifest nạp phần Bộ Xây dựng (thư mục content/bxd) sau engine
   }
 });
 
-test("nhận ra bước 3 \"Hình thức nhận kết quả\" (dvc.moc, Bộ Y tế) / \"Thông tin bổ sung\" (Bộ Nội vụ) như bước thứ 3 của wizard MAE", () => {
-  assert.match(content, /\["thong tin phi", "hinh thuc nhan ket qua", "thong tin bo sung"\]/);
+test("nhận ra bước 3 \"Hình thức nhận kết quả\" (dvc.moc, Bộ Y tế) / \"Thông tin bổ sung\" (Bộ Nội vụ) / \"Đăng ký nhận kết quả và thanh toán phí, lệ phí\" (Quảng Trị) như bước thứ 3 của wizard MAE", () => {
+  assert.match(content, /\["thong tin phi", "hinh thuc nhan ket qua", "thong tin bo sung", "dang ky nhan ket qua"\]/);
+});
+
+test("Quảng Trị: cách nhận là radio đứng riêng dưới tiêu đề .s_head — đọc / chọn theo nhãn, báo radio, nộp nhắc chọn", () => {
+  // Không có ô chọn theo tên (mat-select receivingKind) thì đọc nhóm radio dưới tiêu đề trùng nhãn nhóm của registry.
+  assert.match(portal, /return \(group\.multi \? readChecks\(group\) : readRadios\(group\)\) \|\| \{ name: group\.name, present: false \};/);
+  assert.match(portal, /openPanel\(\)\.querySelectorAll\("\.s_head"\)/);
+  assert.match(portal, /present: true, radio: true,/);
+  assert.match(portal, /else ok = await pickRadio\(group, msg\.value\);/);
+  // Nhãn BE cắt bớt vẫn khớp phần đầu, chỉ khi đủ dài và duy nhất; ô mat-select vẫn khớp nguyên văn.
+  assert.match(portal, /head\.length >= 20 \? items\.filter/);
+  assert.match(portal, /return starts\.length === 1 \? starts\[0\] : null;/);
+  // Khung ô SMS / Zalo / Gmail CŨNG mang class chkAgree và đứng trước ô cam đoan → tìm ô cam đoan theo chữ TRƯỚC.
+  assert.match(portal, /const agree = boxes\.find\(\(b\) => \/toi chac chan\|cam doan\/\.test\(fold\(textOf\(b\)\)\)\)\s*\|\| panel\.querySelector\("\.chkAgree mat-checkbox, \.chkAgreeNew mat-checkbox"\)/);
+  assert.match(portal, /if \(radios\.length && !radios\.some\(radioChecked\)\) missing\.push\("nhanKetQua"\);/);
+  // Chọn bưu chính mà còn trống ô bắt buộc (Tỉnh/TP) → nêu tên ô cho BE.
+  assert.match(portal, /if \(fields\.length\) missing\.push\("oTrong"\);/);
+  assert.match(sidebar, /fields: res\?\.fields \|\| \[\],/);
+});
+
+test("Quảng Trị: mục \"Đăng ký nhận thông báo…\" (SMS / Zalo / Gmail) — đọc ô tích dưới tiêu đề, bấm là tích / bỏ tích", () => {
+  assert.match(portal, /const checksOf = \(group\) => controlsUnder\(group\?\.label \|\| "", "mat-checkbox"\);/);
+  assert.match(portal, /present: true, multi: true, value: values\.join\("; "\), values, options,/);
+  assert.match(portal, /else if \(group\.multi\) ok = await toggleCheck\(group, msg\.value\);/);
+  assert.match(portal, /if \(now && checkTicked\(now\) !== was\) return true;/);
+  // Thẻ: dòng chọn nhiều cho bấm lại ô đã tích (bỏ tích); dòng chọn một giữ như cũ.
+  assert.match(sidebar, /if \(opt\.selected && !row\.multi\) return;/);
+});
+
+test("Quảng Trị: chọn bưu chính thì báo MỌI ô vừa hiện ra (Tên, SĐT, Email, Tỉnh/TP, Phường/xã, Địa chỉ), ô bắt buộc ghi rõ", () => {
+  assert.match(portal, /function missingFields\(groups, all = false\)/);
+  assert.match(portal, /if \(!shown\(box\) \|\| \(!required && !all\) \|\| valueOf\(box\)\) continue;/);
+  assert.match(portal, /out\.set\(`\$\{name\}\|\$\{label\}`, all && required \? `\$\{label\} \(bắt buộc\)` : label\);/);
+  assert.match(portal, /const before = missingFields\(msg\.groups, !select\);/);
 });
 
 test("sidebar khai cờ, chạy lệnh bxd ngoài lượt ask() và đối chiếu wizardStep sau khi bấm Tiếp tục", () => {

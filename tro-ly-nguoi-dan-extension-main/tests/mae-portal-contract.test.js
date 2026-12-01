@@ -30,8 +30,9 @@ test("content.js phát tín hiệu maeAgencyBlock và null formKind trên trang 
   assert.ok(/formKind:\s*\(loginPage \|\| infoModal \|\| maeAgencyBlock/.test(content),
     "maeAgencyBlock phải null formKind (3 radio của form MAE gây dương tính giả standard)");
   assert.ok(content.includes('[["thong tin ho so"], ["thanh phan ho so"],'), "wizard MAE 4 nhãn riêng");
-  assert.ok(content.includes('["thong tin phi", "hinh thuc nhan ket qua", "thong tin bo sung"], ["nop ho so"]]'),
-    "bước 3: MAE ghi Thông tin phí, cổng Bộ Y tế ghi Hình thức nhận kết quả");
+  assert.ok(content.includes(
+    '["thong tin phi", "hinh thuc nhan ket qua", "thong tin bo sung", "dang ky nhan ket qua"], ["nop ho so"]]'),
+  "bước 3: MAE ghi Thông tin phí, cổng Bộ Y tế ghi Hình thức nhận kết quả, Quảng Trị ghi Đăng ký nhận kết quả…");
 });
 
 test("sidebar chuyển maeAgencyBlock lên BE: pageSignal + payload page_status + watcher sig", () => {

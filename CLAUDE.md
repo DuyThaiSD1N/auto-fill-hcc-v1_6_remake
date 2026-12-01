@@ -261,7 +261,23 @@ ngày bật "Tách giấy tờ" cho 1.001699 xác định mức độ khuyết t
 tên dài 2 dòng "Xem thêm" trên extension trợ lý: `24 failed, 6950 passed, 42 skipped, 13 errors`; tối cùng ngày kéo BE
 thai_dev 6d156d113 (6 commit thiet003 f76ac19be..131a38bb4: nén tệp đính kèm `attach_compress`, thanh tra cải chính viết
 tay, tàu cá, mai táng BTXH một dòng, khuyết tật mở khoá người nộp, trang điện thoại mở lại phiên): `24 failed, 6970 passed,
-42 skipped, 13 errors`.
+42 skipped, 13 errors`; cùng tối thêm pipeline 1.013992 đăng ký biến động chuyển mục đích SDĐ không phải xin phép Quảng Trị
+(`dang_ky_bien_dong_chuyen_muc_dich_sdd_khong_xin_phep_quang_tri`, chủ hồ sơ có thể là tổ chức, người nộp theo giấy giới thiệu;
+bảng đính kèm 4 dòng + "Thêm giấy tờ"; kèm trợ lý): `24 failed, 6989 passed, 42 skipped, 13 errors`; cùng tối thêm pipeline
+1.011442 đăng ký thay đổi biện pháp bảo đảm Quảng Trị (`dang_ky_thay_doi_bien_phap_bao_dam_quang_tri`, chủ hồ sơ = bên bảo
+đảm, người nộp = bên được ủy quyền, số điện thoại ngân hàng không vào ô người; bảng đính kèm 12 dòng, CCCD đính chung dòng 7
+văn bản đại diện; kèm trợ lý): `24 failed, 7007 passed, 42 skipped, 13 errors`; cùng tối thêm 4 link ke_khai (1.013995
+Quảng Trị, 1.000703 giấy phép kinh doanh vận tải xe ô tô, 1.011441 / 1.011443 Khánh Hòa): không đổi số; thêm pipeline 1.011441
+đăng ký biện pháp bảo đảm Khánh Hòa (`dang_ky_bien_phap_bao_dam_khanh_hoa`, form ba khối Khánh Hòa, bảng đính kèm 20 dòng
+không "Thêm giấy tờ", Phiếu → dòng 14 + dòng 18 khi nhiều bên; kèm trợ lý): `24 failed, 7023 passed, 42 skipped, 13 errors`;
+thêm pipeline 1.011443 xóa đăng ký biện pháp bảo đảm Khánh Hòa (`xoa_dang_ky_bien_phap_bao_dam_khanh_hoa`, bảng đính kèm 13
+dòng cổng tick sẵn dòng 4–7 → bỏ tick, GCN + trang bổ sung → dòng 2, Phiếu 03a → dòng 3; kèm trợ lý): `24 failed, 7038
+passed, 42 skipped, 13 errors`; thêm pipeline 1.013995 đăng ký tài sản gắn liền với thửa đất đã cấp GCN Quảng Trị
+(`dang_ky_tai_san_gan_lien_thua_dat_da_cap_gcn_quang_tri`, 4 quy trình chung một form, bảng 8 dòng tick sẵn + "Thêm giấy tờ",
+GPXD + bản vẽ → dòng 1 và 7; eForm Mẫu 18 không điền; kèm trợ lý, tên đầy đủ cho tài khoản Quảng Trị): `24 failed, 7053
+passed, 42 skipped, 13 errors`; thêm pipeline 1.000703 cấp Giấy phép kinh doanh vận tải bằng xe ô tô
+(`cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to`, cổng Bộ Xây dựng, tờ khai T_DonViKinhDoanh, hỗ trợ "Lấy người nộp theo tờ
+khai", bảng đính kèm 4 dòng; kèm trợ lý toàn quốc, Sở Xây dựng): `24 failed, 7069 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

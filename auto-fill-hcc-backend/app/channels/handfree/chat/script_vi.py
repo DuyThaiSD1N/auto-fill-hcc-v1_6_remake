@@ -2792,6 +2792,41 @@ BXD_SUBMIT_GUIDE = {
             "trách nhiệm trước pháp luật về lời khai trên, nhập mã xác nhận theo chữ trong ảnh, rồi bấm Nộp hồ sơ trên "
             "trang, hoặc bấm nút Nộp hồ sơ để tôi bấm giúp ạ."),
 }
+# Cổng Quảng Trị (cách nhận là nút radio, bước "Đăng ký nhận kết quả và thanh toán phí, lệ phí"): nút nộp của trang chỉ
+# hiện SAU khi tích ô cam đoan và mang chữ khác ("Tiếp tục" / "Thanh toán và nộp hồ sơ") → không bảo tìm nút "Nộp hồ sơ"
+# trên trang, chỉ mời bấm nút trong khung chat.
+BXD_SUBMIT_GUIDE_RADIO = {
+    "md": ("Cuối cùng công dân tích ô **“Tôi chắc chắn rằng các thông tin khai báo trên là đúng sự thật và đồng ý chịu "
+           "trách nhiệm trước pháp luật về lời khai trên”**, nhập **Mã xác nhận** theo chữ trong ảnh bên cạnh (khó đọc "
+           "thì bấm nút làm mới cạnh ảnh để lấy mã khác), rồi bấm nút **Nộp hồ sơ** bên dưới để tôi nộp giúp ạ."),
+    "tts": (" Cuối cùng công dân tích ô Tôi chắc chắn rằng các thông tin khai báo trên là đúng sự thật và đồng ý chịu "
+            "trách nhiệm trước pháp luật về lời khai trên, nhập mã xác nhận theo chữ trong ảnh, rồi bấm nút Nộp hồ sơ "
+            "để tôi nộp giúp ạ."),
+}
+BXD_RESULT_EMPTY = {
+    "md": "📬 Trang **chưa chọn hình thức nhận kết quả**. Công dân bấm một cách nhận bên dưới để tôi chọn giúp ạ.",
+    "tts": "Trang chưa chọn hình thức nhận kết quả. Công dân bấm một cách nhận bên dưới để tôi chọn giúp ạ.",
+}
+# Mục ô tích chọn nhiều ở bước nhận kết quả (Quảng Trị: "Đăng ký nhận thông báo về việc giải quyết hồ sơ" SMS / Zalo /
+# Gmail, không bắt buộc): nói nối sau câu cách nhận; bấm một ô trên thẻ là tích / bỏ tích ô đó.
+BXD_MULTI_NONE = {
+    "md": ("\n\n🔔 **{label}**: chưa tích ô nào. Công dân muốn nhận tin báo qua **{options_md}** thì bấm ở dòng đó bên "
+           "dưới (không bắt buộc) ạ."),
+    "tts": " Công dân muốn nhận thông báo về việc giải quyết hồ sơ qua {options_tts} thì bấm ở dòng đó bên dưới ạ.",
+}
+BXD_MULTI_PICKED = {
+    "md": "\n\n🔔 **{label}**: đang tích **{values}**. Bấm lại một ô ở dòng đó bên dưới để bỏ tích ạ.",
+    "tts": " Đang đăng ký nhận thông báo qua {values}.",
+}
+BXD_MULTI_ON = {"md": "✓ Đã tích **{value}**.", "tts": "Dạ tôi đã tích {value}."}
+BXD_MULTI_OFF = {"md": "✓ Đã bỏ tích **{value}**.", "tts": "Dạ tôi đã bỏ tích {value}."}
+BXD_MULTI_FAILED = {
+    "md": "⚠️ Tôi chưa tích được **{value}**, công dân tích tay ở mục **{label}** trên trang giúp tôi ạ.",
+    "tts": "Dạ tôi chưa tích được ô đó, công dân tích tay trên trang giúp tôi ạ.",
+}
+BXD_MISSING_RECEIVING = "chọn hình thức nhận kết quả"
+BXD_MISSING_FIELDS = "điền {fields} ở mục Hình thức nhận kết quả"
+BXD_MISSING_FIELDS_ANY = "các ô bắt buộc còn trống"
 BXD_MISSING_CAM_DOAN = "tích ô Tôi chắc chắn…"
 BXD_MISSING_CAPTCHA = "nhập mã xác nhận"
 BXD_SUBMIT_MISSING = {
