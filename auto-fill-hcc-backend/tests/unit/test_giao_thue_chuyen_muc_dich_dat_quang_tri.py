@@ -449,3 +449,80 @@ def test_tro_ly_chi_tai_khoan_quang_tri_dung_pipeline_loi():
     assert handfree.get_attach_pipeline(_KEY) is get_attach_pipeline(_KEY)
     assert PROCEDURE_HMONG[_KEY] and PROCEDURE_HINTS[_KEY]
     assert "dichvucong.quangtri.gov.vn" in PORTAL_SUBMIT
+
+
+# ── Trợ lý: ô "Trường hợp giải quyết" của cổng có ~44 nhãn dài → thẻ hỏi 3 ý ngắn, BE ghép lại nhãn nguyên văn ──
+_TH = "2043/QĐ-UBND ngày 15/10/2025 -[05-ĐĐ-CX]-Trường hợp "
+_CTDT = "chấp thuận chủ trương đầu tư, chấp thuận nhà đầu tư theo pháp luật về đầu tư"
+_NOP = " - Trường hợp người sử dụng đất phải nộp tiền sử dụng đất, tiền thuê đất tính theo "
+_KHONG_NOP = " - Trường hợp người sử dụng đất không phải nộp tiền sử dụng đất, tiền thuê đất"
+_CASES = [
+    _TH + "chuyển mục đích sử dụng đất thuộc diện " + _CTDT + _NOP + "giá đất trong bảng giá đất",
+    _TH + "chuyển mục đích sử dụng đất thuộc diện không " + _CTDT + _KHONG_NOP,
+    _TH + "gia hạn sử dụng đất" + _NOP + "giá đất cụ thể(Miền núi)",
+    _TH + "giao đất, cho thuê đất thông qua đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất" + _NOP
+    + "giá đất cụ thể",
+    # Mã "Nui" mà nhãn thiếu "(Miền núi)" vẫn là miền núi; mã chen giữa nhãn (.1b) vẫn xếp đúng loại.
+    _TH + "giao đất, cho thuê đất không thông qua hình thức đấu giá quyền sử dụng đất, không đấu thầu lựa chọn nhà đầu "
+    "tư thực hiện dự án có sử dụng đất thuộc diện " + _CTDT + _NOP + "giá đất cụ thể-SNNMT2043Nui.05-ĐĐ-CX.1c",
+    _TH + "giao đất, cho thuê đất-SNNMT2043.05-ĐĐ-CX.1b không thông qua hình thức đấu giá quyền sử dụng đất, không đấu "
+    "thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất thuộc diện " + _CTDT + _NOP + "giá đất trong bảng giá đất",
+]
+
+
+def _tro_ly_conv(monkeypatch, cases=_CASES):
+    from unittest.mock import AsyncMock
+
+    from app.channels.handfree.chat import flow, store
+
+    monkeypatch.setattr(flow.conv_store, "save", AsyncMock())
+    conv = store.new_conversation()
+    conv.update({"procedure_key": _KEY, "state": "guide_login", "auth_user": {"id": "u1"},
+                 "client_capabilities": {"supportsMaeDialogChoice": True},
+                 "mae_dialog_options": {"agency": {"options": ["UBND Phường A"], "current": "UBND Phường A"},
+                                        "process": {"options": list(cases), "current": cases[0]}}})
+    return flow, conv
+
+
+def test_tro_ly_truong_hop_giai_quyet_hoi_ba_y_ngan(monkeypatch):
+    flow, conv = _tro_ly_conv(monkeypatch)
+    reply = flow._to_choose_mae_dialog(conv)
+    groups = reply.cards[0]["groups"]
+    assert [g["key"] for g in groups] == ["loaiHoSo", "tienDat", "khuVuc"]
+    assert all(len(o["label"]) <= 110 for g in groups for o in g["options"])
+    assert [g["selected"] for g in groups] == [5, 1, 0]  # lựa chọn cổng đang để
+    assert "2043/QĐ-UBND" not in reply.display_md and "2043" not in reply.tts_text
+    facets = flow._mae_process_facets(conv)
+    assert [tuple(flow._mae_facet_pick(f, label) for f in facets) for label in _CASES] == [
+        (5, 1, 0), (6, 0, 0), (7, 2, 1), (2, 2, 0), (0, 2, 1), (0, 1, 0)]
+
+
+def test_tro_ly_chon_ba_y_thi_dien_dung_nhan_cong(monkeypatch):
+    from app.channels.handfree.chat.intents import Intent
+
+    flow, conv = _tro_ly_conv(monkeypatch)
+    flow._to_choose_mae_dialog(conv)
+    conv["state"] = "choose_mae_dialog"
+    reply = asyncio.run(flow.handle_turn(conv, Intent("action", "set_mae_dialog",
+                                                      {"loaiHoSo": 7, "tienDat": 2, "khuVuc": 1})))
+    action = next(a for a in reply.actions if a["type"] == "fill_mae_agency")
+    assert action["processExact"] == _CASES[2]
+    assert "Gia hạn sử dụng đất · Nộp theo giá đất cụ thể · Miền núi" in reply.display_md
+
+
+def test_tro_ly_to_hop_cong_khong_co_thi_hoi_lai(monkeypatch):
+    from app.channels.handfree.chat.intents import Intent
+
+    flow, conv = _tro_ly_conv(monkeypatch)
+    conv["state"] = "choose_mae_dialog"
+    reply = asyncio.run(flow.handle_turn(conv, Intent("action", "set_mae_dialog",
+                                                      {"loaiHoSo": 2, "tienDat": 0, "khuVuc": 0})))
+    assert conv["state"] == "choose_mae_dialog" and not reply.actions
+    assert "cổng không có trường hợp" in reply.display_md and reply.cards[0]["kind"] == "mae_dialog_choice"
+
+
+def test_tro_ly_cong_doi_nhan_thi_hien_danh_sach_nguyen_van(monkeypatch):
+    flow, conv = _tro_ly_conv(monkeypatch, _CASES + ["Trường hợp khác chưa từng có"])
+    assert flow._mae_process_facets(conv) == []
+    (group,) = flow._mae_dialog_card(conv)["groups"]
+    assert group["key"] == "process" and group["options"][-1]["label"] == "Trường hợp khác chưa từng có"

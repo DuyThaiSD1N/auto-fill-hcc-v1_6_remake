@@ -2740,7 +2740,8 @@ def _apply_spoken_place(conv: dict, payload: dict) -> Reply:
 # Extension mở từng ô của hộp thoại, đọc danh sách lựa chọn rồi gửi kèm page_status
 # (maeDialogOptions). Ô có từ 2 lựa chọn mới hỏi công dân; lựa chọn đi xuống FE dưới dạng NHÃN
 # nguyên văn (agencyExact/processExact) nên không phải khai trước cho từng thủ tục, từng tỉnh.
-_MAE_DIALOG_MAX_OPTIONS = 40
+# Cổng Quảng Trị 1.013949 có ~44 trường hợp: chặn 40 là mất trường hợp cuối danh sách (extension portal-mae.js cùng mức).
+_MAE_DIALOG_MAX_OPTIONS = 80
 # Nhãn trường hợp của cổng Bộ Xây dựng rất dài (>200 ký tự) — cắt ngắn là FE không khớp được nữa.
 _MAE_DIALOG_MAX_LABEL = 600
 # (key trong maeDialogOptions, tiêu đề nhóm trên thẻ, cụm đọc trong câu hỏi)
@@ -2861,11 +2862,69 @@ def _mae_dialog_questions(pending: list[str]) -> str:
     return " và ".join(ask for key, _t, ask in _MAE_DIALOG_GROUPS if key in pending)
 
 
+# Trường hợp giải quyết ghép từ vài ý (vd 1.013949 Quảng Trị: 8 loại hồ sơ × cách nộp tiền × miền núi hay không ≈ 44 nhãn dài
+# >200 ký tự) → thủ tục khai `maeDialogChoice.facets`: thẻ hỏi từng ý bằng chữ ngắn, BE ghép các ý thành ĐÚNG nhãn nguyên văn
+# của cổng (processExact vẫn là nhãn cổng). Mỗi lựa chọn của một ý khai `all` (mọi cụm phải có), `any` (có ít nhất một cụm),
+# `none` (không được có) — cụm đã fold dấu. Có nhãn cổng không xếp được vào đúng MỘT lựa chọn của mọi ý (cổng đổi chữ) → bỏ
+# facets, hiện danh sách nguyên văn như cũ.
+def _mae_facet_hit(option: dict, text: str) -> bool:
+    return (all(fold(s) in text for s in option.get("all") or ())
+            and (not option.get("any") or any(fold(s) in text for s in option["any"]))
+            and not any(fold(s) in text for s in option.get("none") or ()))
+
+
+def _mae_facet_pick(facet: dict, label: str) -> int | None:
+    text = fold(label)
+    hits = [i for i, option in enumerate(facet.get("options") or []) if _mae_facet_hit(option, text)]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _mae_process_facets(conv: dict) -> list[dict]:
+    """Các ý của ô Trường hợp giải quyết (rỗng = hỏi danh sách nguyên văn)."""
+    proc = get_procedure(conv.get("procedure_key") or "") or {}
+    facets = [f for f in (proc.get("maeDialogChoice") or {}).get("facets") or [] if f.get("key") and f.get("options")]
+    labels = ((conv.get("mae_dialog_options") or {}).get("process") or {}).get("options") or []
+    if not facets or len(labels) < 2:
+        return []
+    if any(_mae_facet_pick(facet, label) is None for label in labels for facet in facets):
+        return []
+    return facets
+
+
+def _mae_facet_label_index(conv: dict, facets: list[dict], picks: dict) -> int | None:
+    """Nhãn cổng khớp đúng tổ hợp ý đã chọn; None = cổng không có trường hợp ghép như vậy."""
+    labels = ((conv.get("mae_dialog_options") or {}).get("process") or {}).get("options") or []
+    want = [picks.get(facet["key"]) for facet in facets]
+    for index, label in enumerate(labels):
+        if [_mae_facet_pick(facet, label) for facet in facets] == want:
+            return index
+    return None
+
+
+def _mae_facet_short(facets: list[dict], label: str) -> str:
+    return " · ".join(facet["options"][_mae_facet_pick(facet, label)]["label"] for facet in facets)
+
+
+def _mae_facet_groups(conv: dict, facets: list[dict]) -> list[dict]:
+    current = _mae_dialog_label(conv, "process")
+    return [{
+        "key": facet["key"],
+        "label": facet.get("label") or "",
+        "selected": _mae_facet_pick(facet, current) or 0,
+        "options": [{"label": option.get("label") or "", "desc": option.get("desc") or ""}
+                    for option in facet["options"]],
+    } for facet in facets]
+
+
 def _mae_dialog_card(conv: dict) -> dict:
     options = conv.get("mae_dialog_options") or {}
+    facets = _mae_process_facets(conv)
     groups = []
     for key, title, _ask in _MAE_DIALOG_GROUPS:
         if key not in _mae_dialog_pending(options):
+            continue
+        if key == "process" and facets:
+            groups.extend(_mae_facet_groups(conv, facets))
             continue
         groups.append({
             "key": key,
@@ -2912,9 +2971,18 @@ def _mae_dialog_short_labels(labels: list[str]) -> list[str]:
 def _mae_dialog_lists(conv: dict) -> tuple[str, str]:
     """Một dòng ngắn mỗi ô: tên gọn các lựa chọn; nguyên văn dài (kèm thời gian) nằm trên thẻ bên dưới."""
     options = conv.get("mae_dialog_options") or {}
+    facets = _mae_process_facets(conv)
     md_lines, tts_parts = [], []
     for key, title, ask in _MAE_DIALOG_GROUPS:
         if key not in _mae_dialog_pending(options):
+            continue
+        if key == "process" and facets:
+            # Vài chục nhãn dài không liệt kê trong bong bóng: nêu các ý cần chọn, lựa chọn nằm trên thẻ.
+            names = [str(facet.get("label") or "") for facet in facets]
+            md_lines.append(f"**{title}:** cổng có {len(options[key]['options'])} trường hợp, công dân chọn lần lượt "
+                            + ", ".join(f"**{name}**" for name in names) + ".")
+            tts_parts.append(f"{ask} có {len(options[key]['options'])} lựa chọn, công dân chọn lần lượt "
+                             + ", ".join(name.lower() for name in names))
             continue
         short = _mae_dialog_short_labels(options[key]["options"])
         md_lines.append(f"**{title}:** " + " · ".join(f"**{label}**" for label in short))
@@ -2927,7 +2995,8 @@ def _to_choose_mae_dialog(conv: dict) -> Reply:
     conv["awaiting_events"] = []
     pending = _mae_dialog_pending(conv.get("mae_dialog_options") or {})
     options_md, options_tts = _mae_dialog_lists(conv)
-    r = Reply(*_fmt(vi.CHOOSE_MAE_DIALOG, procedure=_proc_label(conv),
+    template = vi.CHOOSE_MAE_DIALOG_FACETS if _mae_process_facets(conv) else vi.CHOOSE_MAE_DIALOG
+    r = Reply(*_fmt(template, procedure=_proc_label(conv),
                     questions=_mae_dialog_questions(pending),
                     options_md=options_md, options_tts=options_tts))
     r.cards = [_mae_dialog_card(conv)]
@@ -2940,7 +3009,9 @@ def _mae_dialog_fill_reply(conv: dict) -> Reply:
     process = _mae_dialog_label(conv, "process")
     labels = ((conv.get("mae_dialog_options") or {}).get("process") or {}).get("options") or []
     # Câu nói tên gọn của trường hợp (nhãn cổng rất dài); FE vẫn chọn đúng NHÃN NGUYÊN VĂN (processExact).
-    process_short = dict(zip(labels, _mae_dialog_short_labels(labels))).get(process, process)
+    facets = _mae_process_facets(conv)
+    process_short = (_mae_facet_short(facets, process) if facets and process
+                     else dict(zip(labels, _mae_dialog_short_labels(labels))).get(process, process))
     parts_md, parts_tts = [], []
     if agency:
         parts_md.append(f"nơi xử lý **{agency}**")
@@ -3030,16 +3101,36 @@ def _handle_choose_mae_dialog(conv: dict, intent: Intent) -> Reply:
         return r
     options = conv.get("mae_dialog_options") or {}
     pending = _mae_dialog_pending(options)
+    facets = _mae_process_facets(conv) if "process" in pending else []
     picks: dict = {}
     if intent.kind == "action" and intent.value == "set_mae_dialog":
+        if facets:
+            facet_picks: dict = {}
+            for facet in facets:
+                try:
+                    index = int(intent.payload.get(facet["key"]))
+                except (TypeError, ValueError):
+                    continue
+                if 0 <= index < len(facet["options"]):
+                    facet_picks[facet["key"]] = index
+            if len(facet_picks) == len(facets):
+                index = _mae_facet_label_index(conv, facets, facet_picks)
+                if index is None:
+                    r = Reply(*_fmt(vi.MAE_DIALOG_FACETS_NO_MATCH, choice=" · ".join(
+                        facet["options"][facet_picks[facet["key"]]]["label"] for facet in facets)))
+                    r.cards = [_mae_dialog_card(conv)]
+                    return r
+                picks["process"] = index
         for key in pending:
+            if key == "process" and facets:
+                continue
             try:
                 index = int(intent.payload.get(key))
             except (TypeError, ValueError):
                 continue
             if 0 <= index < len(options[key]["options"]):
                 picks[key] = index
-    elif intent.kind == "action" and intent.value.startswith("mae_pick_") and len(pending) == 1:
+    elif intent.kind == "action" and intent.value.startswith("mae_pick_") and len(pending) == 1 and not facets:
         # Nói "số 2", "cái thứ hai"… chỉ rõ nghĩa khi đang hỏi đúng MỘT ô.
         try:
             index = int(intent.value[len("mae_pick_"):]) - 1

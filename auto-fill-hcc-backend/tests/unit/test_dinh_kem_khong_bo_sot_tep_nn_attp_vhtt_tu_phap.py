@@ -4,10 +4,10 @@ import pytest
 
 from app.attachments.schemas import AttachmentPlanResp
 from app.pipelines.bau_to_truong_to_hoa_giai.attach import planner as to_hoa_giai
-from app.pipelines.cap_gcn_attp_cong_thuong.attach import planner as attp_cong_thuong
+from app.pipelines.cap_gcn_attp_cong_thuong.attach.dinh_kem_khong_tach import planner as attp_cong_thuong
 from app.pipelines.cap_gcn_dang_ky_tau_ca.attach import planner as dang_ky_tau_ca
 from app.pipelines.cap_gcn_diem_tro_choi_dien_tu.attach import planner as tro_choi
-from app.pipelines.cap_lai_an_toan_thuc_pham.attach import planner as cap_lai_attp
+from app.pipelines.cap_lai_an_toan_thuc_pham.attach.dinh_kem_khong_tach import planner as cap_lai_attp
 from app.pipelines.cap_lai_CCHN_thu_y.attach import planner as cap_lai_cchn
 from app.pipelines.chung_thuc_di_chuc.attach import planner as di_chuc
 from app.pipelines.dang_ky_nuoi_con_nuoi_trong_nuoc.attach import planner as nuoi_dieu_phoi
@@ -392,3 +392,43 @@ async def test_nuoi_con_nuoi_khong_tach_llm_loi_tep_la_giu_ten_goc(monkeypatch):
     la = next(i for i in res["attachments"] if i["fileIndex"] == 2)
     assert la["target"] == "new" and la["documentName"] == "la"
     assert "attachment_agent: hết hạn" in res["errors"]
+
+
+async def test_attp_ct_tach_giay_vao_dung_dong(monkeypatch):
+    """Cấp GCN ATTP Bộ Công Thương 2.000591: bật "Tách giấy tờ" → PDF gộp chia
+    theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
+    nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.cap_gcn_attp_cong_thuong.attach import plan
+    from app.pipelines.cap_gcn_attp_cong_thuong.attach.dinh_kem_khong_tach import planner as khong_tach
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khong_tach, {
+        "A": "don_01a",
+        "B": "thuyet_minh",
+        "C": "gcn_dkkd",
+    })
+    assert {m: i["componentName"] for m, i in theo_giay.items()} == {
+        "A": "Đơn đề nghị theo Mẫu số 01a",
+        "B": "Bản thuyết minh về cơ sở vật chất",
+        "C": "đăng ký kinh doanh hoặc Giấy chứng nhận đăng ký doanh nghiệp",
+    }
+
+
+async def test_cap_lai_attp_tach_giay_vao_dung_dong(monkeypatch):
+    """Cấp lại GCN ATTP 2.000535: bật "Tách giấy tờ" → PDF gộp chia
+    theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
+    nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.cap_lai_an_toan_thuc_pham.attach import plan
+    from app.pipelines.cap_lai_an_toan_thuc_pham.attach.dinh_kem_khong_tach import planner as khong_tach
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khong_tach, {
+        "A": "don_cap_lai",
+        "B": "gcn_attp_cu",
+        "C": "thuyet_minh",
+    })
+    assert {m: i["componentName"] for m, i in theo_giay.items()} == {
+        "A": "Đơn đề nghị cấp lại",
+        "B": "Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đã được cấp",
+        "C": "Bản thuyết minh về cơ sở vật chất",
+    }

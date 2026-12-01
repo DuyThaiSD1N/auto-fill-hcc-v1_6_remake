@@ -3,6 +3,13 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.12",
+    date: "30/11/2026",
+    items: [
+      "Ghi nhận đúng giờ nộp hồ sơ kể cả khi đồng hồ máy tính tại quầy chạy nhanh/chậm — thời gian làm hồ sơ trên trang thống kê không còn bị lệch.",
+    ],
+  },
+  {
     version: "1.30.11",
     date: "30/11/2026",
     items: [

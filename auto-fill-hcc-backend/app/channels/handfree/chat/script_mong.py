@@ -1699,6 +1699,10 @@ CHOOSE_MAE_DIALOG_REMIND = {
     "tts": "Pej xeem xaiv ib qho nyob saum npo kom kuv ua tau ntxiv.",
 }
 
+# Trường hợp chia thành vài ý (maeDialogChoice.facets) và tổ hợp cổng không có: dùng lại đúng câu đã dịch ở trên.
+CHOOSE_MAE_DIALOG_FACETS = CHOOSE_MAE_DIALOG
+MAE_DIALOG_FACETS_NO_MATCH = CHOOSE_MAE_DIALOG_REMIND
+
 MAE_DIALOG_AUTOFILL_GUIDE = {
     "md": "Kuv xaiv ces nias Đồng ý kom mus rau nplooj sau ntawv.",
     "tts": "Kuv xaiv ces nias lub pob Pom zoo kom mus rau nplooj sau ntawv.",

@@ -1,0 +1,270 @@
+"""Đính kèm cấp GCN cơ sở đủ điều kiện ATTP (Bộ Y tế, 1.013855) — chế độ TÁCH giấy tờ theo cài đặt.
+
+Cán bộ hay scan cả bộ hồ sơ (Đơn + GCN đăng ký kinh doanh + thuyết minh + giấy sức khỏe…) thành MỘT PDF, còn planner
+không tách phân loại NGUYÊN TỆP nên cả bộ rơi vào một dòng. ``plan_tach_theo_trang`` (dùng chung cho các thủ tục cổng
+Bộ có planner phân loại nguyên tệp: ATTP, dược, khám chữa bệnh, GCNKNCM…):
+
+1. OCR tệp gốc một lần, chia chữ theo mốc "Trang i/N".
+2. LLM chia giấy theo TRANG trong MỘT lượt (khung chia trang của khai sinh Cổng DVC quốc gia mới: tiêu đề từng trang,
+   hỏi lại ranh giới mâu thuẫn; hai mặt CCCD là một giấy). Không sót trang: trang không ai nhận, kể cả trang LLM gọi
+   là trắng (ảnh chân dung OCR cũng rỗng), gộp vào giấy liền trước.
+3. Cắt mỗi giấy thành PDF con rồi chạy CHÍNH planner không tách trên các PDF con (chữ OCR nạp sẵn qua
+   ``ocr.preset_texts``, không OCR lần hai) → mỗi giấy vào đúng dòng như khi tải riêng từng giấy.
+4. Đổi kế hoạch về tệp gốc bằng ``sourceSegments`` (extension cắt đúng trang); tệp chỉ có một giấy đính nguyên tệp.
+
+Tệp không OCR được (Word…) đưa nguyên cho planner. Số trang PDF lệch số trang OCR → không cắt tệp đó. OCR không ra
+chữ / LLM chia giấy lỗi → chạy chế độ không tách trên tệp gốc (dùng lại chữ OCR đã có).
+"""
+
+import base64
+import time
+from pathlib import Path
+
+import fitz  # pymupdf
+
+from app.config import settings
+from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_tach.planner import (
+    _OCR_TYPES,
+    _by_page_titles,
+    _confirm_starts,
+    _disputed_starts,
+    _max_tokens,
+    _page_titles,
+    _pages,
+    _segments,
+)
+from app.process.schemas import FileItem
+from app.services.llm import client
+
+from ..dinh_kem_khong_tach.planner import plan as plan_without_split
+from .prompt import SYSTEM_PROMPT, build_user_prompt
+
+
+async def chia_giay(pages_by_file: dict[int, list[str]], system_prompt: str) -> list[dict]:
+    """Một lượt LLM chia giấy theo trang (+ lượt xác nhận ranh giới mâu thuẫn) → phần tử "documents" đã chỉnh."""
+    payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": t[:2500]} for n, t in enumerate(pages)]}
+               for i, pages in pages_by_file.items()]
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": build_user_prompt(payload)},
+    ]
+    data: dict = {}
+    for attempt in range(2):  # JSON hỏng / rỗng → hỏi lại một lần
+        raw = await client.chat(messages, max_tokens=_max_tokens(pages_by_file),
+                                enable_thinking=settings.agent_reasoning)
+        try:
+            data = client.extract_json_block(raw)
+        except Exception:  # noqa: BLE001
+            if attempt:
+                raise
+            continue
+        if any(isinstance(d, dict) and d.get("pages") for d in data.get("documents") or []):
+            break
+    documents = [d for d in data.get("documents") or [] if isinstance(d, dict)]
+    if not documents:
+        raise RuntimeError("LLM không chia được giấy tờ nào")
+    titles = _page_titles(pages_by_file, data.get("tep"))
+    disputed = _disputed_starts(documents, titles)
+    confirmed = await _confirm_starts(pages_by_file, disputed) if disputed else set()
+    return _by_page_titles(documents, titles, {(f, p) for f, p, _ in disputed} - confirmed)
+
+
+def _pdf_bytes(file: dict) -> bytes | None:
+    header, sep, payload = str(file.get("dataUrl") or "").partition(",")
+    if not sep or "pdf" not in (header.lower() + str(file.get("type") or "").lower()):
+        return None
+    try:
+        return base64.b64decode(payload)
+    except ValueError:
+        return None
+
+
+def _so_trang_pdf(raw: bytes | None) -> int | None:
+    if raw is None:
+        return None
+    try:
+        with fitz.open(stream=raw, filetype="pdf") as doc:
+            return doc.page_count
+    except Exception:  # noqa: BLE001 — PDF hỏng thì không cắt, đính nguyên tệp
+        return None
+
+
+def _cat_pdf(raw: bytes, pages: list[int]) -> str:
+    """PDF con gồm đúng các trang (0-based, theo thứ tự) → data URL."""
+    with fitz.open(stream=raw, filetype="pdf") as doc, fitz.open() as out:
+        for page in pages:
+            out.insert_pdf(doc, from_page=page, to_page=page)
+        data = out.tobytes(garbage=3, deflate=True)
+    return "data:application/pdf;base64," + base64.b64encode(data).decode("ascii")
+
+
+def _ghep_trang(pages: list[str]) -> str:
+    """Chữ các trang của một giấy, giữ mốc trang như dịch vụ OCR để planner đọc như một tệp thật."""
+    return "\n".join(f"───── Trang {n + 1}/{len(pages)} ─────\n{page}" for n, page in enumerate(pages))
+
+
+def giu_moi_trang(pages_by_file: dict[int, list[str]], segments: list[dict]) -> list[dict]:
+    """``_segments`` bỏ trang LLM gọi là trắng mà OCR gần như không có chữ — trang ảnh chân dung / ảnh chụp cũng OCR
+    rỗng như vậy. Không bỏ trang nào: trang bị bỏ gộp vào giấy liền trước của cùng tệp (đầu tệp → giấy liền sau)."""
+    for index, pages in pages_by_file.items():
+        own = [s for s in segments if s["fileIndex"] == index]
+        if not own:
+            segments.append({"fileIndex": index, "pages": list(range(len(pages))), "doc": {}})
+            continue
+        taken = {p for s in own for p in s["pages"]}
+        for page in range(len(pages)):
+            if page in taken:
+                continue
+            before = [s for s in own if s["pages"][0] < page]
+            target = max(before, key=lambda s: s["pages"][0]) if before else min(own, key=lambda s: s["pages"][0])
+            target["pages"] = sorted([*target["pages"], page])
+    return sorted(segments, key=lambda s: (s["fileIndex"], s["pages"][0]))
+
+
+def build_doan(raw_files: list[dict], pages_by_file: dict[int, list[str]], segments: list[dict]) -> list[dict]:
+    """Giấy đã chia → tệp ảo cho planner: {source, pages (0-based; None = cả tệp), name, file, text}.
+
+    Tệp chỉ có một giấy, ảnh, tệp không OCR / không có chữ, PDF lệch số trang OCR → một tệp ảo là chính tệp gốc."""
+    by_file: dict[int, list[dict]] = {}
+    for segment in segments:
+        by_file.setdefault(segment["fileIndex"], []).append(segment)
+    doan: list[dict] = []
+    for index, file in enumerate(raw_files):
+        pages = pages_by_file.get(index)
+        parts = by_file.get(index) or []
+        raw = _pdf_bytes(file) if len(parts) > 1 else None
+        if raw is None or _so_trang_pdf(raw) != len(pages or []):
+            # text None: planner nhận đúng chữ OCR gốc của tệp (plan_tach_theo_trang nạp sẵn).
+            name = str((parts[0]["doc"].get("documentName") if parts else "") or "")
+            doan.append({"source": index, "pages": None, "name": name, "file": file, "text": None})
+            continue
+        stem = Path(str(file.get("name") or f"tep-{index + 1}")).stem
+        for part in parts:
+            chosen = part["pages"]
+            label = f"{chosen[0] + 1}" if len(chosen) == 1 else f"{chosen[0] + 1}-{chosen[-1] + 1}"
+            doan.append({
+                "source": index,
+                "pages": list(chosen),
+                "name": str(part["doc"].get("documentName") or ""),
+                "file": {**file, "name": f"{stem}_trang_{label}.pdf", "type": "application/pdf",
+                         "dataUrl": _cat_pdf(raw, chosen)},
+                "text": _ghep_trang([pages[p] for p in chosen]),
+            })
+    return doan
+
+
+def _nguon(item: dict, doan: list[dict]) -> list[tuple[int, list[int] | None, int]]:
+    """(tệp gốc, trang 0-based hoặc None = cả tệp, chỉ số tệp ảo) mà một mục kế hoạch lấy từ các tệp ảo."""
+    out: list[tuple[int, list[int] | None, int]] = []
+    for ref in item.get("sourceSegments") or []:
+        v = int(ref["fileIndex"])
+        part, rel = doan[v], ref.get("pageIndexes")
+        if part["pages"] is None:
+            out.append((part["source"], rel, v))
+        else:
+            out.append((part["source"], list(part["pages"]) if rel is None else [part["pages"][k] for k in rel], v))
+    if out:
+        return out
+    merged = item.get("sourceFileIndexes") or []
+    for v in (merged if len(merged) > 1 else [item["fileIndex"]]):
+        out.append((doan[int(v)]["source"], doan[int(v)]["pages"], int(v)))
+    return out
+
+
+def ve_tep_goc(attachments: list[dict], doan: list[dict], names: list[str]) -> tuple[list[dict], list[str]]:
+    """Kế hoạch trên tệp ảo → kế hoạch trên tệp gốc; trả kèm tên các giấy planner không đính (nếu có)."""
+    out: list[dict] = []
+    used: set[int] = set()
+    for item in attachments:
+        sources = _nguon(item, doan)
+        used.update(v for _, _, v in sources)
+        mapped = {k: v for k, v in item.items() if k not in ("sourceSegments", "sourceFileIndexes")}
+        mapped["fileIndex"] = sources[0][0]
+        mapped["fileName"] = names[sources[0][0]]
+        if all(pages is None for _, pages, _ in sources):
+            files = list(dict.fromkeys(source for source, _, _ in sources))
+            if len(files) > 1:
+                mapped["sourceFileIndexes"] = files
+        else:
+            mapped["sourceSegments"] = [{"fileIndex": source, "pageIndexes": pages} for source, pages, _ in sources]
+        out.append(mapped)
+    bo_qua = [_nhan(names[part["source"]], part["pages"]) for v, part in enumerate(doan) if v not in used]
+    return out, bo_qua
+
+
+def _nhan(name: str, pages: list[int] | None) -> str:
+    return name if pages is None else f"{name} (trang {', '.join(str(p + 1) for p in pages)})"
+
+
+async def plan_tach_theo_trang(plan_fn, system_prompt: str, files: list[FileItem], options: dict | None = None,
+                               session: dict | None = None) -> dict:
+    """Chia giấy theo trang rồi chạy ``plan_fn`` (planner không tách của thủ tục) trên từng giấy đã cắt."""
+    from app.services import ocr
+
+    raw_files = [{"name": f.name, "type": f.type, "dataUrl": f.dataUrl, "role": f.role} for f in files]
+    names = [f["name"] for f in raw_files]
+    pairs = [(i, f) for i, f in enumerate(raw_files) if f.get("type") in _OCR_TYPES]
+    errors: list[str] = []
+    started = time.monotonic()
+    ocr_results = await ocr.ocr_per_file([f for _, f in pairs]) if pairs else []
+    ocr_ms = int((time.monotonic() - started) * 1000)
+    texts: dict[str, str] = {}
+    pages_by_file: dict[int, list[str]] = {}
+    for (index, file), result in zip(pairs, ocr_results):
+        text = str(result.get("text") or "")
+        texts[file["dataUrl"]] = text
+        if result.get("error"):
+            errors.append(f"OCR {file.get('name')}: {result['error']}")
+        elif text.strip():
+            pages_by_file[index] = _pages(text)
+
+    started = time.monotonic()
+    try:
+        if not pages_by_file:
+            raise RuntimeError("không đọc được chữ của tệp nào")
+        documents = await chia_giay(pages_by_file, system_prompt)
+    except Exception as exc:  # noqa: BLE001 — chia giấy hỏng thì đính nguyên tệp như chế độ không tách
+        with ocr.preset_texts({k: v for k, v in texts.items() if v.strip()}):
+            result = await plan_fn(files, options, session)
+        result["errors"] = [f"attachment_agent (tách): {exc} — đính nguyên tệp.", *errors,
+                            *(result.get("errors") or [])]
+        return result
+    split_ms = int((time.monotonic() - started) * 1000)
+
+    doan = build_doan(raw_files, pages_by_file, giu_moi_trang(pages_by_file, _segments(pages_by_file, documents)))
+    virtual = [FileItem(**part["file"]) for part in doan]
+    # Nạp sẵn chữ cho MỌI tệp ảo đã OCR (kể cả chữ rỗng / lỗi) → planner không OCR lại; tệp Word để planner tự đọc.
+    preset = {}
+    for part in doan:
+        url = part["file"]["dataUrl"]
+        if part["text"] is not None:
+            preset[url] = part["text"]
+        elif url in texts:
+            preset[url] = texts[url]
+    with ocr.preset_texts(preset):
+        result = await plan_fn(virtual, options, session)
+
+    result.pop("replaceFiles", None)  # chỉ số tệp ảo; các planner dùng khung này không nén tệp
+    attachments, bo_qua = ve_tep_goc(result.get("attachments") or [], doan, names)
+    result["attachments"] = attachments
+    if bo_qua:
+        errors.append("Giấy chưa được đính (planner không xếp dòng): " + ", ".join(bo_qua) + ".")
+    result["errors"] = [*errors, *(result.get("errors") or [])]
+    result["extracted"] = {
+        **(result.get("extracted") or {}),
+        "documents": names,
+        "tachGiayTo": [{"fileName": names[part["source"]], "name": part["name"],
+                        "pages": "cả tệp" if part["pages"] is None else [p + 1 for p in part["pages"]]}
+                       for part in doan],
+        "attachmentMode": "split",
+    }
+    stats = dict(result.get("stats") or {})
+    stats["ocr_latency_ms"] = int(stats.get("ocr_latency_ms") or 0) + ocr_ms
+    stats["llm_latency_ms"] = int(stats.get("llm_latency_ms") or 0) + split_ms
+    stats["total_latency_ms"] = int(stats.get("total_latency_ms") or 0) + ocr_ms + split_ms
+    result["stats"] = stats
+    return result
+
+
+async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
+    return await plan_tach_theo_trang(plan_without_split, SYSTEM_PROMPT, files, options, session)

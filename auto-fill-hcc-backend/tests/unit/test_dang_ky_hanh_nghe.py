@@ -7,7 +7,7 @@ chỉ bù giới tính, ngày/nơi cấp, nơi thường trú từ CCCD khớp t
 
 from app.pipelines.dang_ky_hanh_nghe import process as agent
 from app.pipelines.dang_ky_hanh_nghe.attach import plan as attach_plan
-from app.pipelines.dang_ky_hanh_nghe.attach.planner import build_plan_items
+from app.pipelines.dang_ky_hanh_nghe.attach.dinh_kem_khong_tach.planner import build_plan_items
 from app.pipelines.dang_ky_hanh_nghe.process import mapper
 from app.pipelines.dang_ky_hanh_nghe.process.prompt import EXTRA_RULES
 from app.pipelines.dang_ky_hanh_nghe.process.schema import FIELDS
@@ -345,3 +345,23 @@ def test_dang_ky_hanh_nghe_attach_llm_thay_doi_bo_sung_khong_lan_sang_dong_1():
     assert by_file["la.pdf"]["componentIndex"] == 1 and by_file["la.pdf"]["documentName"] == "la.pdf"
     assert any("la.pdf" in w for w in warnings)
     assert any("Báo cáo" in w for w in warnings)
+
+
+async def test_dkhn_tach_giay_vao_dung_dong(monkeypatch):
+    """Đăng ký hành nghề 1.012275: bật "Tách giấy tờ" → PDF gộp chia
+    theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
+    nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.dang_ky_hanh_nghe.attach import plan
+    from app.pipelines.dang_ky_hanh_nghe.attach.dinh_kem_khong_tach import planner as khong_tach
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khong_tach, {
+        "A": "ds_lan_dau",
+        "B": "bao_cao",
+        "C": "ds_thay_doi",
+    })
+    assert {m: i["componentName"] for m, i in theo_giay.items()} == {
+        "A": "Danh sách đăng ký hành nghề",
+        "B": "Báo cáo",
+        "C": "đã thay đổi theo Mẫu 01",
+    }

@@ -1,6 +1,6 @@
 """Unit test "Cấp, cấp lại, chuyển đổi GCNKNCM, CCCM" (dvc.moc — process contact-block + attach attp-row)."""
 
-from app.pipelines.cap_gcnkncm_cccm.attach import planner
+from app.pipelines.cap_gcnkncm_cccm.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_gcnkncm_cccm.process import mapper
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure
 
@@ -114,3 +114,24 @@ def test_registry_process_and_attach():
     assert proc is not None and proc["mode"] == "agent" and proc["hasAttachmentStep"] is True
     assert get_pipeline("cap-gcnkncm-cccm") is not None
     assert get_attach_pipeline("cap-gcnkncm-cccm") is not None
+
+
+async def test_gcnkncm_tach_giay_vao_dung_dong(monkeypatch):
+    """Cấp GCNKNCM, CCCM: bật "Tách giấy tờ" → PDF gộp chia
+    theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
+    nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from app.pipelines.cap_gcnkncm_cccm.attach import plan
+    from app.pipelines.cap_gcnkncm_cccm.attach.dinh_kem_khong_tach import planner as khong_tach
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, plan, khong_tach, {
+        "A": "don_de_nghi",
+        "B": "giay_kham_suc_khoe",
+        "C": "gcnkncm",
+    })
+    assert {m: i["componentName"] for m, i in theo_giay.items()} == {
+        "A": "Đơn đề nghị theo quy định",
+        "B": "Giấy chứng nhận sức khỏe do cơ sở y tế",
+        "C": "thuyền trưởng hoặc máy trưởng",
+    }
+    assert all(i["untickUnplannedRows"] is True for i in theo_giay.values())

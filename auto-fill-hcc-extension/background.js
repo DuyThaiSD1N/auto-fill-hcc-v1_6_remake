@@ -496,14 +496,16 @@ async function sendSubmitReport(item) {
     .map((b) => String(b || "").trim().replace(/\/+$/, "")).filter(Boolean))];
   let tokens = store?.auth_tokens;
   if (!bases.length || !tokens?.accessToken) return "retry"; // chưa đăng nhập — chờ popup
-  const body = JSON.stringify({
+  // sentAt = giờ máy lúc GỬI (dựng lại mỗi lần gửi): BE lấy quãng bấm→gửi đo trên cùng đồng hồ máy để bù
+  // đồng hồ máy quầy lệch. BE cũ bỏ qua khoá lạ.
+  const body = () => JSON.stringify({
     dossierId: item.dossierId, portalHost: item.host || "", portalDossierRef: item.ref || "",
-    clickId: item.clickId, clickedAt: item.clickedAt, source: item.source || "click",
+    clickId: item.clickId, clickedAt: item.clickedAt, sentAt: Date.now(), source: item.source || "click",
   });
   const post = (base) => fetchWithTimeout(base + "/api/v1/dossiers/submit-click", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokens.accessToken },
-    body,
+    body: body(),
   });
   for (const base of bases) {
     let res;

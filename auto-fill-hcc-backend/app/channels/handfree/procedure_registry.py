@@ -65,6 +65,39 @@ _QT_BXD_FLOW = {
     "capability": "supportsBxdFlowQuangTri",
 }
 
+# 1.013949 Quảng Trị: ô "Trường hợp giải quyết" có ~44 nhãn dài "2043/QĐ-UBND ngày 15/10/2025 -[05-ĐĐ-CX]-Trường hợp <loại hồ
+# sơ> - Trường hợp người sử dụng đất <cách nộp tiền>[(Miền núi)][-SNNMT2043(Nui).05-ĐĐ-CX.1x]" (đọc từ cổng 01/12/2026). Trợ lý
+# hỏi ba ý ngắn rồi ghép lại đúng nhãn cổng (flow._mae_process_facets). Mã "SNNMT2043Nui" cũng là miền núi dù nhãn thiếu
+# "(Miền núi)".
+_QT_GIAO_THUE_CMD_FACETS = [
+    {"key": "loaiHoSo", "label": "Loại hồ sơ", "options": [
+        {"label": "Giao, cho thuê đất không đấu giá, không đấu thầu – diện chấp thuận chủ trương đầu tư, nhà đầu tư",
+         "all": ["khong thong qua hinh thuc dau gia"], "none": ["khong chap thuan"]},
+        {"label": "Giao, cho thuê đất không đấu giá, không đấu thầu – diện không chấp thuận chủ trương đầu tư, nhà đầu tư",
+         "all": ["khong thong qua hinh thuc dau gia", "khong chap thuan"]},
+        {"label": "Giao, cho thuê đất qua đấu thầu chọn nhà đầu tư thực hiện dự án",
+         "all": ["thong qua dau thau lua chon"], "none": ["khong thong qua"]},
+        {"label": "Giao, cho thuê đất nông nghiệp do tổ chức, tổ chức kinh tế có vốn đầu tư nước ngoài sử dụng",
+         "all": ["dat nong nghiep do to chuc"]},
+        {"label": "Giao, cho thuê đất do công ty nông, lâm nghiệp quản lý, sử dụng",
+         "all": ["cong ty nong, lam nghiep"]},
+        {"label": "Chuyển mục đích sử dụng đất – diện chấp thuận chủ trương đầu tư, nhà đầu tư",
+         "all": ["chuyen muc dich"], "none": ["khong chap thuan"]},
+        {"label": "Chuyển mục đích sử dụng đất – diện không chấp thuận chủ trương đầu tư, nhà đầu tư",
+         "all": ["chuyen muc dich", "khong chap thuan"]},
+        {"label": "Gia hạn sử dụng đất", "all": ["gia han su dung dat"]},
+    ]},
+    {"key": "tienDat", "label": "Tiền sử dụng đất, tiền thuê đất", "options": [
+        {"label": "Không phải nộp", "all": ["khong phai nop"]},
+        {"label": "Nộp theo bảng giá đất", "all": ["bang gia dat"], "none": ["khong phai nop"]},
+        {"label": "Nộp theo giá đất cụ thể", "all": ["gia dat cu the"], "none": ["khong phai nop"]},
+    ]},
+    {"key": "khuVuc", "label": "Khu vực", "options": [
+        {"label": "Không thuộc miền núi", "none": ["mien nui", "2043nui"]},
+        {"label": "Miền núi", "any": ["mien nui", "2043nui"]},
+    ]},
+]
+
 # Cổng Lai Châu (dichvucong.laichau.gov.vn, eForm Nth, mỗi bước một trang "Bước N - …"; chat/lai_chau.py, extension
 # content/laichau/portal.js, cờ supportsLaiChauFeeStep): trang "Trường hợp nộp hồ sơ" đọc / chọn caseGroups, nút cam
 # "Đồng ý và tiếp tục" ở mọi bước, bước 4 "Lệ phí hồ sơ" đọc / chọn groups. name = name ô trên cổng (crawl 09/11/2026);
@@ -2795,6 +2828,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Cả Sở Y tế lẫn UBND xã cùng tiếp nhận: kết quả DVCQG ra nhiều thẻ, thẻ đầu là cấp Sở → chốt thẻ theo chữ.
         # Cấp nộp theo tài khoản (app/procedures/agency_level.py): HCC tỉnh → Sở (chỉ chọn Tỉnh, gạt Phường/Xã sang
         # Sở); tài khoản khác có xã → UBND xã đó (chọn Tỉnh + Xã); chưa có xã → Sở.
@@ -2871,6 +2906,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-attp-nong-lam-thuy-san",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.001827, cổng Bộ NN&MT dichvucongnnmt.mae.gov.vn — KHÁC thủ tục ATTP Bộ Y tế ngay
         # trên (quán ăn, bếp ăn): đây là cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản.
         # Key TRÙNG lõi → pipeline process/attach tự nối. Thủ tục cấp huyện cũ, nay giải quyết ở CẤP
@@ -3085,6 +3122,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-hanh-nghe",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012275 (khám bệnh, chữa bệnh — NĐ 96/2023), CÙNG khung entry dược ngay trên: cổng
         # Bộ Y tế, nộp tại SỞ Y tế (ke_khai_links đặt selectSo) → agencyProvinceOnly + agencySoFirst,
         # rồi trang nps/apply "Chọn trường hợp giải quyết" nếu cổng mở → luồng chung "xay-dung".
@@ -3293,6 +3332,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012278, CÙNG khung Form.io với 2 entry giấy phép hành nghề chuyển tiếp ngay trên: cổng
         # Bộ Y tế, nộp tại SỞ Y tế (ke_khai_links đặt selectSo) → agencyProvinceOnly + agencySoFirst, luồng
         # chung "xay-dung". Key TRÙNG lõi → pipeline process/attach tự nối. KHÁC ở chỗ chủ hồ sơ là CƠ SỞ
@@ -3368,6 +3409,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-giay-phep-hanh-nghe-truoc-2024",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012290, CÙNG cổng + CÙNG form (field-key trùng khít) với "cap-moi-giay-phep-hanh-nghe-chuyen-tiep":
         # nộp tại SỞ Y tế → agencyProvinceOnly + agencySoFirst, luồng chung "xay-dung" (ke_khai_links chưa có
         # selectSo, như bản cấp mới). Key TRÙNG lõi → process/attach tự nối. ke_khai_links ghi key khác
@@ -3436,6 +3479,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dieu-chinh-giay-phep-hoat-dong-kcb",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012280, CÙNG cổng + khung Form.io với "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh" ngay
         # trên: nộp tại SỞ Y tế → agencyProvinceOnly + agencySoFirst, luồng chung "xay-dung". Key TRÙNG lõi →
         # process/attach tự nối. ke_khai_links ghi key khác ("dieu-chinh-giay-phep-hoat-dong-kham-benh-chua-benh")
@@ -3497,6 +3542,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-chung-chi-hanh-nghe-duoc",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.014092, cổng Bộ Y tế (Form.io, field-key trùng khít các thủ tục BYT): nộp tại SỞ Y tế
         # (ke_khai_links đặt selectSo) → agencyProvinceOnly + agencySoFirst, luồng chung "xay-dung". Key TRÙNG lõi
         # và ke_khai_links → process/attach + URL tự nối.
@@ -10201,6 +10248,8 @@ PROCEDURES: list[dict] = [
         "flowProfile": "xay-dung",
         "agencyProvince": "Quảng Trị",
         "bxdFlow": _QT_BXD_FLOW,
+        # ~44 trường hợp giải quyết dài → thẻ hỏi 3 ý ngắn (loại hồ sơ / tiền đất / khu vực), BE ghép lại nhãn cổng.
+        "maeDialogChoice": {"facets": _QT_GIAO_THUE_CMD_FACETS},
         "supportsSplitDocuments": True,
         "requiredDocs": [
             {"key": "don", "name": "Đơn đề nghị chuyển mục đích, giao đất, cho thuê đất (Mẫu số 01, 02) và Đơn đăng ký "
@@ -11730,6 +11779,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-giay-chung-nhan-du-dieu-kien-an-toan-thuc-pham",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.000535, cổng Bộ Công Thương (bảng attp-row). Key TRÙNG lõi và ke_khai_links; uuid + mã
         # vẫn khai tay ở đây; ke_khai khai selectSo → Sở Công Thương.
         "detect": {
@@ -11777,6 +11828,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-attp-cong-thuong",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.000591, bản CẤP LẦN ĐẦU của thủ tục cấp lại ngay trên — cùng cổng Bộ Công Thương, cùng cách chọn
         # cơ quan (ke_khai selectSo → Sở Công Thương). Key TRÙNG lõi và ke_khai_links → process/attach tự nối. Tiêu đề
         # chỉ khác bản cấp lại chữ "lại" → khai uuid + textPriority. maePortal chỉ chạy khi extension báo trang "Cơ

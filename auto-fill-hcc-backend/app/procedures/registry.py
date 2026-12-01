@@ -8509,6 +8509,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         "detect": {
             "textIncludes": [
@@ -8533,6 +8535,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-attp-nong-lam-thuy-san",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng NN&MT cấp mã apply-online/<id> + process=<id> RIÊNG cho từng cơ quan/quy trình (UBND xã, Chi cục…):
         # hai mã dưới chỉ là của một cơ quan, xã khác ra mã khác → không nhận diện. Thêm cụm tên (hai cụm AND, cụm
@@ -8567,6 +8571,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-giay-chung-nhan-du-dieu-kien-an-toan-thuc-pham",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         "detect": {
             "textIncludes": [
@@ -8589,6 +8595,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-attp-cong-thuong",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Cổng DVC Bộ Công Thương dichvucong-tthc.moit.gov.vn — Form.io + attach attp-row (CÙNG cổng/engine
         # #42 cap-lai-...). Bản CẤP LẦN ĐẦU: form kê khai cơ sở SXKD (Mẫu 01a) + 4 checkbox loại hình.
         # ⚠ Field-key data[...] TRÙNG Phần I (tài khoản) / Phần IV (cơ sở) → mapper gắn OCCURRENCE 0/1.
@@ -9712,6 +9720,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 1.012278, nộp tại Sở Y tế. Cổng Bộ Y tế dichvucongbyt.moh.gov.vn — CÙNG khung Form.io với
         # dieu-chinh-giay-phep-hanh-nghe-chuyen-tiep (Phần I/II + data[ghiChu]); bảng đính kèm 11 dòng, dòng 1
@@ -9751,6 +9761,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-giay-phep-hanh-nghe-truoc-2024",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng Bộ Y tế dichvucongbyt.moh.gov.vn — Form.io, field-key TRÙNG KHÍT cap-moi-giay-phep-hanh-nghe-
         # chuyen-tiep; attach BẢNG attp-row ~34 dòng trùng tên (xem planner). Trang không in mã TTHC, URL SPA
@@ -9788,6 +9800,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dieu-chinh-giay-phep-hoat-dong-kcb",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng Bộ Y tế dichvucongbyt.moh.gov.vn — Form.io field-key như các thủ tục BYT; chủ hồ sơ là CƠ SỞ
         # (tổ chức) → mapper chọn data[chonDoiTuong] loại tổ chức trước để ô tên tổ chức hiện ra. Attach
@@ -9819,6 +9833,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-chung-chi-hanh-nghe-duoc",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng Bộ Y tế dichvucongbyt.moh.gov.vn — Form.io, engine fillFormStandard dom-* + attach BẢNG
         # attp-row (field-key data[...] TRÙNG KHÍT #92/#62). 1 người=người đề nghị (tự nộp / nộp thay như
@@ -10006,6 +10022,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-hanh-nghe",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 1.012275 (khám bệnh, chữa bệnh — QĐ 2976/QĐ-BYT), nộp tại SỞ Y tế: ke_khai_links đặt
         # selectSo, phải tích "Sở" ở khối "Chọn cơ quan thực hiện" mới vào được form. URL trang chi tiết
@@ -11628,6 +11646,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcnkncm-cccm",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Cổng Bộ Xây dựng dvc.moc.gov.vn (Form.io apply-online) — CÙNG engine fill standard dom-* +
         # đính kèm attp-row với lien_van/chat_ha_cay_xanh. URL chỉ ObjectId → DETECT THEO TÊN (text) để
         # bền khi id form đổi theo đơn vị. ⚠ Phần II HTML là biểu mẫu con nhúng SAI (khu neo đậu) — bỏ.

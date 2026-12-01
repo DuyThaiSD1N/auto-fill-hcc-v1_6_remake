@@ -220,7 +220,12 @@ gộp mặt sau trắng, tờ khai thuế SDĐ, phiếu đo đạc): `23 failed,
 passed, 42 skipped, 13 errors`; cùng ngày thêm nút "Đính kèm bổ sung" trên trợ lý cho 2.000720 thay đổi nội dung HKD
 (`businessAttachMore`, cờ `supportsBusinessAttachMore`): `23 failed, 6873 passed, 42 skipped, 13 errors`; tối cùng ngày kéo BE
 thai_dev bba0a6c6a (thiet003: giờ bấm nộp sentAt, iconVx, nen-tep.js trang điện thoại, ngày cấp trùng ngày sinh) và bật
-"Đính kèm bổ sung" cho chấm dứt / tạm ngừng / cấp lại GCN HKD: `23 failed, 6882 passed, 42 skipped, 13 errors`. Vẫn đúng 23 đỏ như dòng dưới.
+"Đính kèm bổ sung" cho chấm dứt / tạm ngừng / cấp lại GCN HKD: `23 failed, 6882 passed, 42 skipped, 13 errors`; ngày 2026-12-01
+thu gọn thẻ "Trường hợp giải quyết" trên trợ lý của 1.013949 Quảng Trị (`maeDialogChoice.facets`, 3 ý ngắn): `23 failed, 6886
+passed, 42 skipped, 13 errors`; cùng ngày bật "Tách giấy tờ" cho 10 thủ tục cổng Bộ (ATTP 1.013855 / 2.000591 / 2.001827 /
+2.000535, CCHN dược, GPHĐ KCB cấp mới + điều chỉnh, cấp lại GPHN trước 2024, đăng ký hành nghề, GCNKNCM; hàm chung
+`an_toan_thuc_pham/attach/dinh_kem_tach/planner.py::plan_tach_theo_trang`): `23 failed, 6898 passed, 42 skipped, 13 errors`.
+Vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
 (`dang_ky_thanh_lap_ho_kinh_doanh`, máy local, plugin win_socketpair, có PYTHONUTF8=1):

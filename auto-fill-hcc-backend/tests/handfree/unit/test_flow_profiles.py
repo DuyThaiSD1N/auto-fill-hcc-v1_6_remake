@@ -891,7 +891,9 @@ def test_registered_procedures_use_their_declared_flow_family():
         qt = procedures.pop(key)
         assert qt["provinceOnly"] == ["quangtri"], key
         assert qt["flowProfile"] == "xay-dung" and qt["maePortal"] is True, key
-        assert qt["maeDialogChoice"] == {"enabled": True}, key
+        # 1.013949 (01/12): ~44 trường hợp giải quyết dài → thẻ hỏi 3 ý ngắn (maeDialogChoice.facets).
+        assert bool(qt["maeDialogChoice"].get("facets")) == (key == "giao-thue-chuyen-muc-dich-dat-quang-tri"), key
+        assert {k: v for k, v in qt["maeDialogChoice"].items() if k != "facets"} == {"enabled": True}, key
         assert qt["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}, key
         assert qt["needsAgencySelect"] is True and qt["agencyProvince"] == "Quảng Trị", key
         assert "agencyProvinceOnly" not in qt and "agencySoFirst" not in qt and "agencyCardIncludesByWard" not in qt
