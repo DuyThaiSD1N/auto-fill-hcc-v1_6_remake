@@ -398,3 +398,13 @@ async def test_auto_da_nop_go_chu_khong_nhac_nut_nop(monkeypatch):
     conv = _auto("done", submit_clicked_at="x", attach_done=True)
     reply = await _turn(conv, "text", "cảm ơn em")
     assert "__action:tpm_submit" not in _sends(reply)
+
+
+async def test_auto_toast_con_sot_cua_ho_so_truoc_khong_nhay_sang_hoan_thanh(spawned):
+    # "Làm hồ sơ khác" trên cùng trang hộ tịch mới: content script còn giữ dấu toast "Gửi hồ sơ thành công" của hồ
+    # sơ trước → sidebar báo submitted ngay ở bước đăng nhập/chọn cơ quan. Hồ sơ mới chưa điền/đính gì thì bỏ qua.
+    conv = _auto("guide_login")
+    reply = await _turn(conv, "event", "submitted")
+    assert conv["state"] == "guide_login"
+    assert not conv.get("submitted_completed") and not conv.get("submit_clicked_at")
+    assert not reply.display_md and not reply.cards and not reply.actions

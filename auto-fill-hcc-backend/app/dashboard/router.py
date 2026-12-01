@@ -392,6 +392,8 @@ async def export(
     unit: str | None = Query(None),
     province: str | None = Query(None),
     view: Literal["overview", "units", "procedures", "logs"] | None = Query(None),
+    status: Literal["all", "submitted", "unsubmitted"] = Query("all"),
+    source: Literal["all", "autofill", "handfree"] = Query("all"),
 ):
     """Xuất Excel thống kê từ dữ liệu đã gộp AF+HF. Tỉnh: 4 sheet (kèm Theo đơn vị); xã/phường: 3 sheet.
 
@@ -418,8 +420,13 @@ async def export(
         date_to=date_to,
         skip=0,
         limit=_EXPORT_LOG_CAP,
-        experience=None,  # gộp cả hai nguồn, khớp đúng bảng trên màn hình
-    ) if view in (None, "logs") else {"items": []}
+        # Hàm dùng chung phân trang màn hình chặn 100 dòng/lần → file phải truyền trần riêng, không thì
+        # kỳ dài chỉ ra 100 hồ sơ mới nhất.
+        max_limit=_EXPORT_LOG_CAP,
+        # Cùng bộ lọc Trạng thái / Nguồn của tab Nhật ký (mặc định gộp cả hai nguồn, mọi trạng thái).
+        experience=None if source == "all" else source,
+        submitted=None if status == "all" else (status == "submitted"),
+    ) if view in (None, "logs") else {"items": [], "total": 0}
     logs = [
         {
             "dossierId": row["dossierId"],
@@ -435,7 +442,7 @@ async def export(
         for row in log_res["items"]
     ]
 
-    content = build_dashboard_workbook(data, logs, view)
+    content = build_dashboard_workbook(data, logs, view, logs_total=int(log_res.get("total") or 0))
     filename = export_filename(data, view)
     logger.info(
         "Xuất Excel dashboard: user=%s role=%s scope=%s province=%s unit=%s view=%s log_rows=%s",

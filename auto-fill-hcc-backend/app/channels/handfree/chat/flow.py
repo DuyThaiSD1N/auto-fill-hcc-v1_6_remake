@@ -1764,6 +1764,12 @@ async def _handle_turn_inner(
             return await _split_submit_released(conv, current_proc)
         return Reply()
     if tpm.is_active(current_proc, conv) and tpm.auto_flow(conv):
+        if intent.kind == "event" and intent.value == "submitted" and not dossier_has_real_work(conv):
+            # Toast "Gửi hồ sơ thành công" khi hồ sơ này chưa điền/đính gì = dấu còn sót của hồ sơ TRƯỚC trên cùng
+            # trang (cổng hộ tịch mới nộp xong không chuyển trang; content script giữ dấu toast tới khi sidebar báo
+            # nhận, extension cũ không xoá dấu khi "Làm hồ sơ khác"). Bỏ qua, giữ bước hiện tại — trả state để
+            # sidebar chạy lại watcher trang.
+            return Reply()
         if intent.kind == "event" and intent.value == "submitted":
             held = split_submit.hold(conv, intent.payload)
             if held:

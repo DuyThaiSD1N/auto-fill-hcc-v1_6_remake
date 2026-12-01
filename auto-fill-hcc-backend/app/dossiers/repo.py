@@ -537,8 +537,11 @@ async def list_for_dashboard(
     limit: int = 15,
     experience: str | None = "autofill",
     submitted: bool | None = None,
+    max_limit: int = 100,
 ) -> dict:
     """Nhật ký hồ sơ cho bảng thống kê: mỗi HỒ SƠ = 1 dòng, KHÔNG PII.
+
+    `max_limit`: trần số dòng một lần lấy — 100 cho phân trang màn hình; file Excel truyền trần riêng.
 
     Khác `list_dossiers` (trang quản trị, kèm tên công dân): chỉ trả metadata tối thiểu và khoá
     theo TẬP user_id của phạm vi tài khoản đang xem — cùng lối với traces.list_dossier_log.
@@ -576,7 +579,7 @@ async def list_for_dashboard(
         })
         .sort("started_at", -1)
         .skip(max(skip, 0))
-        .limit(max(min(limit, 100), 1))
+        .limit(max(min(limit, max_limit), 1))
     )
     items = [
         {
