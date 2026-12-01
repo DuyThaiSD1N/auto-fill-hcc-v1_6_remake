@@ -127,7 +127,8 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # ho-tro-mai-tang-dan-toc-thieu-so-lai-chau (2.002862) (provinceOnly laichau).
         # 29/11: +1 mọi tỉnh Bộ Nội vụ cap-giay-xac-nhan-than-nhan-nguoi-co-cong (1.010833) (_TAT_CA, mặc định toàn quốc).
         # 30/11: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si (1.010801) (_TAT_CA, mặc định).
-        "laichau": 162, "bacninh": 166, "lamdong": 152, "danang": 155, "quangninh": 159, "ninhbinh": 155,
+        # 01/12: +1 mọi tỉnh tư pháp cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich (2.000942) (_TAT_CA, mặc định).
+        "laichau": 163, "bacninh": 167, "lamdong": 153, "danang": 156, "quangninh": 160, "ninhbinh": 156,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
@@ -145,7 +146,10 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 30/11: +1 Quảng Trị dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri (1.013833, {"quangtri"}).
         # 30/11: +1 Quảng Trị tach-thua-hop-thua-dat-quang-tri (1.012784, {"quangtri"}).
         # 30/11: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si (1.010801) (_TAT_CA).
-        "quangngai": 149, "laocai": 147, "quangtri": 162, "khanhhoa": 157, "tuyenquang": 149,
+        # 01/12: +1 mọi tỉnh tư pháp cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich (2.000942) (_TAT_CA).
+        # 01/12: +1 Quảng Trị cap-doi-gcn-quyen-su-dung-dat-quang-tri (1.012783, {"quangtri"}).
+        # 01/12: +1 Quảng Trị dinh-chinh-gcn-da-cap-quang-tri (1.012790, {"quangtri"}).
+        "quangngai": 150, "laocai": 148, "quangtri": 165, "khanhhoa": 158, "tuyenquang": 150,
     }
 
 

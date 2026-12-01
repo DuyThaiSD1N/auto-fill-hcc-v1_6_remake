@@ -71,3 +71,12 @@ test("dừng micro khi hỏi đăng xuất không được đóng offscreen và 
   assert.doesNotMatch(asrStopBranch[1], /closeOffscreen\(/);
   assert.doesNotMatch(background, /msg\.event === "state" && msg\.state === "stopped"[\s\S]*closeOffscreen\(\)/);
 });
+
+test("sang hồ sơ mới (returnToStart) xoá dấu toast nộp thành công còn sót của hồ sơ trước", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "sidebar.js"), "utf8");
+  const fn = src.slice(src.indexOf("async function returnToStart("), src.indexOf("async function returnToStart(") + 6000);
+  assert.match(fn, /await sendToContent\(\{ action: "ackSubmitToast" \}\);/);
+  assert.ok(fn.indexOf('action: "ackSubmitToast"') < fn.indexOf("await api.deleteConversation"), "xoá dấu trước khi mở hồ sơ mới");
+});

@@ -49,8 +49,8 @@ from app.locations.catalog import (
 from app.channels.handfree.notify import service as notify_service
 from app.channels.handfree.flow_profiles import FLOW_PROFILES
 from app.channels.handfree.procedure_registry import (
-    frequent_order, get_attach_pipeline, get_procedure, icon_vx, is_allowed_in_province, is_ready_in_province,
-    is_visible_in_province, portal_submit_rules, procedure_code, public_list, public_list_for,
+    display_label, frequent_order, get_attach_pipeline, get_procedure, icon_vx, is_allowed_in_province,
+    is_ready_in_province, is_visible_in_province, portal_submit_rules, procedure_code, public_list, public_list_for,
 )
 from app.channels.handfree.profiles import service as profile_service
 from app.procedures.agency_level import with_agency_level
@@ -264,6 +264,11 @@ def _account_role(conv: dict | None) -> str:
     return str(((conv or {}).get("auth_user") or {}).get("role") or "")
 
 
+def _proc_title(conv: dict | None, proc: dict) -> str:
+    """Tên thủ tục hiện cho tài khoản: tên ngắn, riêng tỉnh khai tên đầy đủ (vd Quảng Trị, thủ tục đất đai)."""
+    return display_label(proc, _account_province_slug(conv))
+
+
 def _account_procedures(conv: dict | None) -> list[dict]:
     """Thủ tục tài khoản được thấy: theo tỉnh tài khoản, rồi theo role (Bộ Công an chỉ thủ tục Bộ Công an)."""
     return for_role(public_list_for(_account_province_slug(conv)), _account_role(conv))
@@ -285,7 +290,7 @@ def _service_list_card(conv: dict | None = None) -> dict:
         order = frequent_order(p["key"], figma_home=figma_home)
         item = {
             "key": p["key"],
-            "title": p.get("shortLabel") or p["label"],
+            "title": _proc_title(conv, p),
             "subtitle": p.get("subtitle", ""),
             "icon": p.get("icon", "📄"),
             "frequent": order is not None,
@@ -409,7 +414,7 @@ def _doc_options_card() -> dict:
 
 def _proc_label(conv: dict) -> str:
     proc = get_procedure(conv.get("procedure_key") or "")
-    return (proc.get("shortLabel") or proc["label"]) if proc else ""
+    return _proc_title(conv, proc) if proc else ""
 
 
 # ── Tiếng Mông (Hmong) — conv["lang"] == "hmong" (docs mockup: song ngữ + TTS Mông) ──
@@ -1996,7 +2001,7 @@ def _procedure_unclear(conv: dict, keys: list) -> Reply:
     if not procs:
         return _procedure_not_recognized(conv)
     conv["procedure_candidates"] = [p["key"] for p in procs]
-    names = [p.get("shortLabel") or p["label"] for p in procs]
+    names = [_proc_title(conv, p) for p in procs]
     r = Reply(*_fmt(vi.PROCEDURE_UNCLEAR,
                     options_md="\n".join(f"- **{n}**" for n in names),
                     options_tts=" hay ".join(names)))
@@ -2073,7 +2078,7 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
         ) or "một số tỉnh"
         r = Reply(*_fmt(
             vi.PROCEDURE_PROVINCE_LOCKED,
-            procedure=proc.get("shortLabel") or proc["label"],
+            procedure=_proc_title(conv, proc),
             provinces=only_names,
             province=loc.get("province") or "tỉnh khác",
         ))
@@ -2084,7 +2089,7 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
     if not is_ready_in_province(proc, account_slug):
         r = Reply(*_fmt(
             vi.PROCEDURE_NOT_READY_IN_PROVINCE,
-            procedure=proc.get("shortLabel") or proc["label"],
+            procedure=_proc_title(conv, proc),
             province=(province_by_slug(account_slug) or {}).get("text") or "tỉnh của công dân",
         ))
         r.cards = [_service_list_card(conv)]
@@ -2113,7 +2118,7 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
         return _start_guide_login(conv)
     conv["state"] = "confirm_procedure"
     loc = conv.get("location") or {}
-    label = proc.get("shortLabel") or proc["label"]
+    label = _proc_title(conv, proc)
     if _procedure_first(conv):
         # Card chọn nơi xuống ĐÂY: công dân đã biết đang làm thủ tục gì rồi mới soát nơi, và
         # sửa được ngay tại chỗ trước khi bấm Đúng rồi.
@@ -2170,7 +2175,7 @@ def _answer_question(conv: dict, question: str, mentioned_key: str | None = None
     """
     proc = get_procedure(conv.get("procedure_key") or mentioned_key or "")
     folded = fold(question)
-    label = (proc.get("shortLabel") or proc["label"]) if proc else ""
+    label = _proc_title(conv, proc) if proc else ""
     if proc and any(k in folded for k in ("giay to", "can gi", "chuan bi", "ho so gom")):
         md, tts_list = _doc_list(proc)
         r = Reply(*_fmt(vi.DOC_LIST_ANSWER, procedure=label,
@@ -2179,7 +2184,7 @@ def _answer_question(conv: dict, question: str, mentioned_key: str | None = None
         r = Reply(*_fmt(vi.ANSWER_ONLY_DOCS_AND_STEPS, procedure=label))
     else:
         visible = _account_procedures(conv)
-        names = ", ".join((p.get("shortLabel") or p["label"]) for p in visible)
+        names = ", ".join(_proc_title(conv, p) for p in visible)
         r = Reply(*_fmt(vi.OFF_SCOPE, count=len(visible), procedures=names))
         r.cards = [_service_list_card(conv)]
     return r

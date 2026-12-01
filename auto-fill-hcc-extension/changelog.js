@@ -3,6 +3,33 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.15",
+    date: "1/12/2026",
+    items: [
+      "Thủ tục mới: Cấp bản sao có chứng thực từ bản chính hợp đồng, giao dịch đã được chứng thực (2.000942, Bộ Tư pháp): tự đính kèm — giấy tùy thân của người yêu cầu vào dòng 1, bản chụp hợp đồng/giao dịch và giấy khác thêm thành phần hồ sơ mới; dùng được cài đặt “Tách giấy tờ”.",
+      "Quảng Trị — thủ tục mới Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất (1.012783): điền tờ khai từ Đơn Mẫu số 18, Giấy chứng nhận và căn cước; đính kèm Giấy chứng nhận → dòng 1, Đơn → dòng 2, mảnh trích đo → dòng 3, bản phô tô căn cước và giấy ủy quyền qua “Thêm giấy tờ”.",
+      "Quảng Trị — thủ tục mới Đính chính Giấy chứng nhận đã cấp (1.012790): điền tờ khai (người sử dụng đất theo căn cước, nội dung đính chính, thửa đất theo Giấy chứng nhận); đính kèm Đơn → dòng 1, Giấy chứng nhận → dòng 2, giấy tờ chứng minh sai sót → dòng 3, ủy quyền → dòng 4, căn cước qua “Thêm giấy tờ”.",
+      "Quảng Trị: thêm link kê khai cho Đăng ký biến động chuyển mục đích sử dụng đất không phải xin phép (1.013992) và Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất (1.011442).",
+      "Xác định, xác định lại mức độ khuyết tật (1.001699): bật “Tách giấy tờ” thì tệp gộp được chia theo trang, mỗi giấy vào đúng ô (Đơn, giấy tờ liên quan, kết luận Hội đồng giám định y khoa).",
+      "Bật “Tách giấy tờ” cho 10 thủ tục cổng Bộ: an toàn thực phẩm (1.013855, 2.000591, 2.001827, 2.000535), chứng chỉ hành nghề dược, cấp mới và điều chỉnh giấy phép hoạt động khám bệnh, chữa bệnh, cấp lại giấy phép hành nghề cấp trước 01/01/2024, đăng ký hành nghề, giấy chứng nhận khả năng chuyên môn / chứng chỉ chuyên môn.",
+      "Đăng ký đất đai lần đầu (1.013978, Quảng Trị) khi tách giấy tờ: Đơn giữ đúng tên, không báo nhầm “gộp nhiều giấy”; các giấy khác vào dòng 19 mang đúng tên giấy.",
+    ],
+  },
+  {
+    version: "1.30.14",
+    date: "1/12/2026",
+    items: [
+      "Cổng Dịch vụ công quốc gia: bấm Lưu và nộp hồ sơ mà cổng còn báo ô đỏ hoặc thiếu mã captcha thì không hiện phiếu đánh giá nữa — điền nốt rồi bấm nộp lại, nộp được mới hỏi đánh giá một lần.",
+    ],
+  },
+  {
+    version: "1.30.13",
+    date: "1/12/2026",
+    items: [
+      "Đính kèm nhanh hơn: bước phân loại tài liệu gửi lên máy chủ bản đã nén (như bước điền), không phải tải lại tệp gốc nặng hàng chục MB; tệp đính lên cổng vẫn là bản gốc. Áp dụng cho các thủ tục máy chủ cho phép.",
+    ],
+  },
+  {
     version: "1.30.12",
     date: "30/11/2026",
     items: [

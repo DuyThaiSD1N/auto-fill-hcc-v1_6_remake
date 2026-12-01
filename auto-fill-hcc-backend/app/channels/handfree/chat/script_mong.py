@@ -136,6 +136,12 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Ninh Bình cùng mã ("faib los yog muab daim av ua ke"), đổi tỉnh,
     # 1.012784 (30/11/2026).
     "tach-thua-hop-thua-dat-quang-tri": "Faib los yog muab daim av ua ke (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ cấp đổi GCN Khánh Hòa / Ninh Bình cùng mã ("pauv daim ntawv av tshiab"), đổi tỉnh,
+    # 1.012783 (01/12/2026).
+    "cap-doi-gcn-quyen-su-dung-dat-quang-tri": "Pauv daim ntawv av tshiab (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ đính chính GCN đã cấp Khánh Hòa cùng mã ("kho daim ntawv av"), đổi tỉnh,
+    # 1.012790 (01/12/2026).
+    "dinh-chinh-gcn-da-cap-quang-tri": "Kho daim ntawv av (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011441 (29/11/2026).
     "dang-ky-bien-phap-bao-dam-quang-tri": "Cuv npe siv daim av ua puav pheej (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Bắc Ninh, Quảng Ninh ("faib los yog muab daim av ua ke"), đổi tỉnh.
@@ -315,6 +321,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — ghép từ chữ đã có ("cuv npe", "ua kws lij choj"); TỪ MỚI "ib leeg" (cá nhân).
     "dang-ky-hanh-nghe-luat-su-voi-tu-cach-ca-nhan": "Cuv npe ua kws lij choj ib leeg",
     "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich": "Lees paub kho, ntxiv, rho daim ntawv cog lus",
+    # BẢN NHÁP chờ anh Dư soát — ghép từ chữ đã có ("daim ntawv theej", "daim ntawv cog lus"); "uas twb lees paub lawm"
+    # (đã được chứng thực).
+    "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich": "Muab daim ntawv theej ntawm daim ntawv cog lus uas twb lees paub lawm",
     "chung-thuc-chu-ky-nguoi-dich-ctv": "Lees paub kos npe tus neeg txhais lus",
     # BẢN NHÁP chờ anh Dư soát — ghép từ chữ đã có; "tsis yog" (không phải) để tách khỏi bản CTV.
     "chung-thuc-chu-ky-nguoi-dich-khong-ctv": "Lees paub kos npe tus neeg txhais lus (tsis yog CTV)",

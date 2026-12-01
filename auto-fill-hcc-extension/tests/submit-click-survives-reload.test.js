@@ -51,6 +51,7 @@ test("cú bấm quá 10 phút không gửi lại", () => {
 
 test("cú bấm được GHI trước khi gửi (trang có thể bị huỷ ngay sau đó)", () => {
   const i = src.indexOf('const click = { action: "dossierSubmitClicked"');
-  const block = src.slice(i, i + 300);
-  assert.ok(block.indexOf("rememberPendingSubmit(click);") < block.indexOf("sendSubmitClick(click);"));
+  const block = src.slice(i, i + 1500);
+  const send = block.indexOf("sendSubmitClick(click);");
+  assert.ok(send > 0 && block.indexOf("rememberPendingSubmit(click);") < send);
 });

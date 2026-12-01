@@ -1218,6 +1218,7 @@
       if (cu) {
         cu.className = "msg bot" + botTone(d.display_md);
         cu.innerHTML = window.renderMarkdown(d.display_md);
+        gonTenThuTucTrongBong(cu, d.procedure_title);
         return;
       }
     }
@@ -1242,6 +1243,8 @@
         && (d.cards || []).some((c) => c.kind === "location_picker")) {
       $botBubble.dataset.ask = "confirm-procedure";
     }
+    // Tên thủ tục dài trong câu (in đậm) gọn 2 dòng + "Xem thêm"; lời đọc vẫn đủ tên.
+    gonTenThuTucTrongBong($botBubble, d.procedure_title);
     // Bong bóng mở đầu lời hỏi cách cung cấp giấy tờ đi liền với thẻ QR/Scan → gỡ thì gỡ cả cặp.
     if ($botBubble && (d.cards || []).some((c) => c.kind === "doc_options")) {
       $botBubble.dataset.ask = "doc-method";
@@ -3072,9 +3075,57 @@
       .normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   }
 
+  // Tên thủ tục dài (vd xã khai tên đầy đủ cho thủ tục đất đai): gọn 2 dòng + nút "Xem thêm" mở rộng / "Thu gọn".
+  // Đo ở khung hình sau (danh sách vẽ lúc màn còn ẩn): tên vừa 2 dòng thì bỏ lớp gọn, không thêm nút. Nút nằm trong
+  // dòng/bong bóng nên chặn lan sự kiện — bấm "Xem thêm" không chọn thủ tục.
+  function thuGonTen(nameEl) {
+    if (!nameEl) return;
+    nameEl.classList.add("ten-gon");
+    requestAnimationFrame(() => {
+      if (!nameEl.isConnected || nameEl.scrollHeight <= nameEl.clientHeight + 1) {
+        nameEl.classList.remove("ten-gon");
+        return;
+      }
+      const nut = document.createElement("span");
+      nut.className = "ten-xem-them";
+      nut.setAttribute("role", "button");
+      nut.tabIndex = 0;
+      nut.textContent = "Xem thêm";
+      const doi = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const mo = nameEl.classList.toggle("ten-mo");
+        nut.textContent = mo ? "Thu gọn" : "Xem thêm";
+      };
+      nut.addEventListener("click", doi);
+      nut.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") doi(e); });
+      nameEl.after(nut);
+    });
+  }
+
+  // Bong bóng trợ lý: chữ đậm trùng tên thủ tục BE gửi (d.procedure_title) → gọn 2 dòng + "Xem thêm". Chỉ đúng tên thủ
+  // tục, chữ đậm khác (giấy tờ, cảnh báo) giữ nguyên; lời đọc (tts_text) vẫn đủ tên.
+  function gonTenThuTucTrongBong(bubble, title) {
+    const ten = String(title || "").trim();
+    if (!bubble || !ten) return;
+    bubble.querySelectorAll("strong, b").forEach((node) => {
+      if (node.textContent.trim() === ten) thuGonTen(node);
+    });
+  }
+  // Bong bóng người dùng chỉ chứa tên thủ tục (bấm chọn / dựng lại phiên): bọc tên vào span riêng để gọn 2 dòng (dòng
+  // tiếng Mông giữ nguyên).
+  function gonTenNguoiDung(el, title) {
+    if (!el || !title) return;
+    const ten = document.createElement("span");
+    ten.className = "u-tn";
+    ten.textContent = title;
+    el.firstChild?.replaceWith(ten);
+    thuGonTen(ten);
+  }
+
   // Chọn 1 thủ tục — dùng chung cho ô (tile) và dòng trong sheet.
   function pickProcedure(it) {
-    addUserText(it.title, it.titleHmong);
+    gonTenNguoiDung(addUserText(it.title, it.titleHmong), it.title);
     ask(`__action:pick_procedure:${JSON.stringify({ key: it.key })}`, "chip", it.title);
   }
 
@@ -3298,6 +3349,7 @@
         <svg class="srow-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
       row.addEventListener("click", () => { closeServiceSheet(); pickProcedure(it); });
       list.appendChild(row);
+      thuGonTen(row.querySelector(".srow-tn"));
     });
   }
   // Tìm theo MÃ TTHC (vd "1.013225"): chỉ xét khi ô tìm kiếm toàn chữ số/dấu chấm và có từ 3 chữ
@@ -6021,7 +6073,7 @@
       return { report: { attached: 0, errors: [error], mode: "split", ...(files ? { files } : {}) } };
     };
 
-    const prepared = await sendToBackground({ action: "prepareSplitAttachQueue" });
+    const prepared = await sendToBackground({ action: "prepareSplitAttachQueue", originTabId: Number(TAB_ID) || null });
     if (prepared?.error) return failAll(prepared.error);
     const urlRes = await sendToContent({ action: "getDossierUrl" });
     if (!urlRes?.url) return failAll(urlRes?.error || "Không lấy được URL để mở hồ sơ mới.");
@@ -6978,6 +7030,10 @@
       // HkdOnline là WebForms full-postback và có state machine sống qua reload. Dọn nó
       // trước khi xóa conversation để phiên cũ không tự điền tiếp sau "Trò chuyện mới".
       await sendToContent({ action: "clearBusinessRegistrationState" });
+      // Cổng hộ tịch mới nộp xong không chuyển trang: content script giữ dấu toast "Gửi hồ sơ thành công" tới khi
+      // sidebar báo nhận. Hồ sơ trước được nhận qua cú bấm nộp thì dấu còn đó → hồ sơ kế tiếp trên cùng trang đọc
+      // phải và nhảy thẳng sang "Hoàn thành". Xoá dấu trước khi mở hồ sơ mới.
+      await sendToContent({ action: "ackSubmitToast" });
       resetUploadFileListState();
       // Công dân MỚI: nâng mốc watermark (chặn kéo lại giấy người trước) + ngắt máy quét để
       // chặng sau nối lại sạch.
@@ -7955,8 +8011,11 @@
           // Render lại đuôi hội thoại + reply cuối (chips/cards còn bấm được).
           (conv.history || []).slice(0, -1).forEach((h) => {
             if (restoresLogoutChoice && h.role === "bot" && isLegacyLogoutPrompt(h.text)) return;
-            if (h.role === "user") addUserText(h.text);
-            else addBotMd(h.text);
+            const tenThuTuc = conv.last_reply?.procedure_title;
+            if (h.role === "user") {
+              const u = addUserText(h.text);
+              if (tenThuTuc && String(h.text || "").trim() === tenThuTuc.trim()) gonTenNguoiDung(u, h.text);
+            } else gonTenThuTucTrongBong(addBotMd(h.text), tenThuTuc);
           });
           if (conv.last_reply) renderReply(conv.last_reply, { noTts: true });
           lastState = conv.state || lastState;

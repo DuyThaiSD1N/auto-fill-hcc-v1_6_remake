@@ -981,7 +981,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     (async () => {
       const current = await getSplitAttachQueue();
       if (current?.status === "running") {
-        if (!await isSplitQueueAbandoned(current)) {
+        // Chính tab gốc của hàng đợi cũ mở lượt tách mới: sidebar còn dấu hàng đợi (tlnd_active_split_by_tab) thì đã
+        // theo dõi tiếp chứ không gọi tới đây → sidebar đã rời lượt cũ (sang hồ sơ khác), không ai chờ báo cáo của
+        // nó, còn tab tách cũ để mở thì chặn mọi lượt tách tới 30 phút.
+        const sameOrigin = Number(msg.originTabId) > 0 && Number(current.originTabId) === Number(msg.originTabId);
+        if (!sameOrigin && !await isSplitQueueAbandoned(current)) {
           sendResponse({ error: "Đang có một lượt tách hồ sơ khác chưa hoàn tất." });
           return;
         }

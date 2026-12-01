@@ -12,7 +12,7 @@ from app.pipelines.cap_moi_giay_phep_hoat_dong_kham_benh_chua_benh.attach.dinh_k
 from app.pipelines.cong_bo_du_dk_tiem_chung.attach import planner as tiem_chung
 from app.pipelines.dieu_chinh_giay_phep_hanh_nghe_chuyen_tiep.attach import planner as gphn
 from app.pipelines.giai_quyet_che_do_khang_chien.attach import planner as khang_chien
-from app.pipelines.khuyet_tat.attach import planner as khuyet_tat
+from app.pipelines.khuyet_tat.attach.dinh_kem_khong_tach import planner as khuyet_tat
 from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.attach import planner as sua_doi
 from app.pipelines.tro_cap_tho_cung_liet_si.attach import planner as tho_cung
 from app.pipelines.uu_dai_ncc_tu_tran.attach import planner as tu_tran
@@ -274,7 +274,7 @@ def test_gphn_dieu_chinh_che_do_tach_moi_giay_mot_tep():
 def test_khuyet_tat_bien_ban_gdyk_moi_vao_dong_giay_to_lien_quan():
     """Dòng 2 "kết luận Hội đồng GĐYK" chỉ dành cho kết luận trước 01/6/2012: prompt phân theo ngày, luật dự phòng
     (không đọc được ngày) xếp về dòng 1."""
-    from app.pipelines.khuyet_tat.attach import planner as kt
+    from app.pipelines.khuyet_tat.attach.dinh_kem_khong_tach import planner as kt
 
     text = "HỘI ĐỒNG GIÁM ĐỊNH Y KHOA BIÊN BẢN GIÁM ĐỊNH Y KHOA khả năng tự phục vụ"
     items, _, _ = kt.build_plan_items([{"name": "gdyk.pdf"}], [{"name": "gdyk.pdf", "text": text}], {})

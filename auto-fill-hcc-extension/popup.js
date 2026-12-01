@@ -4395,7 +4395,9 @@ async function runBusinessAttach(cfg, options) {
 
   setStatus("Đang phân tích & phân loại tài liệu...", "info");
   if (cfg.supportsSplitDocuments) options.splitDocuments = !!attachSplitDocuments;
-  const planRes = await api.attachmentPlan({ procedure: cfg.key, options, files: payloadFiles });
+  const planRes = await api.attachmentPlan({
+    procedure: cfg.key, options, files: payloadFiles, compressUpload: cfg.attachCompress === true,
+  });
   console.log("[BE AttachmentPlan][HKD]", {
     attachments: planRes.attachments, extracted: planRes.extracted, errors: planRes.errors,
   });
@@ -4524,7 +4526,9 @@ async function runAttachmentPlanForCurrentFiles(options = {}) {
   if (cfg.key === ESTATE_SPLIT_PROCEDURE_KEY) options.splitDocuments = !!estateSplitAttachments;
 
   setStatus("Đang phân tích tài liệu đính kèm...", "info");
-  const planRes = await api.attachmentPlan({ procedure: cfg.key, options, files: payloadFiles });
+  const planRes = await api.attachmentPlan({
+    procedure: cfg.key, options, files: payloadFiles, compressUpload: cfg.attachCompress === true,
+  });
   console.log("[BE AttachmentPlan]", {
     attachments: planRes.attachments,
     extracted: planRes.extracted,
@@ -6111,7 +6115,9 @@ if (fillAllBtn) {
         setStatus("Đang phân tích & phân loại tài liệu đính kèm...", "info");
         const attachFiles = await toPdfForAttach(payloadFiles);
         const attachOptions = cfg.supportsSplitDocuments ? { splitDocuments: !!attachSplitDocuments } : {};
-        const planRes = await api.attachmentPlan({ procedure: cfg.key, options: attachOptions, files: attachFiles });
+        const planRes = await api.attachmentPlan({
+          procedure: cfg.key, options: attachOptions, files: attachFiles, compressUpload: cfg.attachCompress === true,
+        });
         console.log("[BE AttachmentPlan][HKD merged]", { attachments: planRes.attachments, errors: planRes.errors });
         const attachments = planRes.attachments || [];
         // Tệp nhiều giấy được BE chia theo trang (sourceSegments) → cắt PDF trước khi engine HkdOnline đính.

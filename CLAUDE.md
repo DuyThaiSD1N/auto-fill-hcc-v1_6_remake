@@ -3,7 +3,7 @@
 Monorepo 4 phần:
 
 - `auto-fill-hcc-backend/` — FastAPI + các pipeline thủ tục hành chính, chạy bằng Docker.
-- `auto-fill-hcc-extension/` — extension Chrome điền form, trỏ về `http://localhost:12005`.
+- `auto-fill-hcc-extension/` — extension Chrome điền form, trỏ về `http://localhost:12105` (stack riêng của repo này, xem mục Cổng).
 - `tro-ly-nguoi-dan-extension-main/` — extension trợ lý người dân.
 - `auto-test-hcc/` — web Agent tự sửa + dịch vụ agent, tách riêng khỏi backend (xem mục Web Agent tự sửa).
 
@@ -30,7 +30,7 @@ docker compose -f compose.prod.yml up -d --build --remove-orphans app
 docker compose -f compose.prod.yml ps
 
 # 5. Kiểm tra backend sống — phải trả về {"ok":true,...}
-curl.exe -s http://localhost:12005/healthz
+curl.exe -s http://localhost:12105/healthz
 ```
 
 Ghi chú từng bước:
@@ -84,14 +84,27 @@ web trace trả 502. Phần hướng dẫn Docker trong `auto-fill-hcc-backend/R
 
 ## Cổng
 
-| Dịch vụ | Cổng |
-| --- | --- |
-| Backend API | 12005 |
-| Web quản lý (fe) | 12006 |
-| Web Monitor (monitor-fe) | 12007 |
-| Web Agent tự sửa (test-fe) | 12008 |
-| Dịch vụ agent (chạy trên host, chỉ nghe 127.0.0.1) | 12009 |
-| Mongo | 12004 |
+Từ 01/12/2026, theo yêu cầu người dùng, Docker của repo này (`auto-fill-hcc-web-kiem-thu`) là một stack RIÊNG, tách khỏi
+stack của repo `auto-fill-hcc-v1_6`. Stack v1_6 giữ cổng 12004–12007 và chạy toàn bộ auto-test (12008, 12009, BE thử
+12025, stack toàn trình 12015). Cả hai repo cùng tên thư mục `auto-fill-hcc-backend`, nên thiếu cấu hình tách thì
+`docker compose` của bên này ĐÈ container app 12005 của bên kia. Cấu hình tách nằm trong `auto-fill-hcc-backend/.env`
+(gitignore): `COMPOSE_PROJECT_NAME=autofill-kiem-thu`, `IMAGE_TAG=kiem-thu`, cổng 121xx, mạng `autofill_kiem_thu_net`,
+volume `autofill_kiem_thu_mongo_data`. `compose.prod.yml` đọc các biến đó, không đặt thì giữ giá trị cũ. Mongo riêng
+được chép từ Mongo 12004 một lần (01/12/2026), sau đó hai bên không dùng chung dữ liệu.
+
+- Trước khi build, kiểm tra `docker compose -f compose.prod.yml config` ra `name: autofill-kiem-thu`. Nếu ra
+  `auto-fill-hcc-backend` (vd bản BE dán đè `compose.prod.yml` làm mất các biến `${...}`) thì DỪNG, thêm lại các biến
+  trước: build lúc đó là đè stack v1_6.
+- KHÔNG chạy lệnh `docker compose` trong thư mục `auto-fill-hcc-v1_6` khi chưa được người dùng yêu cầu.
+
+| Dịch vụ | Repo này | Stack v1_6 (auto-test dùng) |
+| --- | --- | --- |
+| Backend API (trong container vẫn nghe 12005) | 12105 | 12005 |
+| Web quản lý (fe) | 12106 | 12006 |
+| Web Monitor (monitor-fe) | 12107 | 12007 |
+| Mongo | 12104 | 12004 |
+| Web Agent tự sửa (test-fe) | — | 12008 |
+| Dịch vụ agent (chạy trên host, chỉ nghe 127.0.0.1) | — | 12009 |
 
 ## Deploy sang server khác
 
@@ -172,6 +185,12 @@ dich-benh-dong-vat`; iGate tỉnh → bản Khánh Hòa/Tuyên Quang). Các ch�
    mở cho TOÀN QUỐC — không khai `provinceOnly`, dòng `_HOAN_THIEN_THEO_TINH` ghi `_TAT_CA`, không cần hỏi lại. Chỉ
    giới hạn tỉnh khi người dùng nói rõ, hoặc thủ tục là bản riêng của một tỉnh (key / label / link mang tên tỉnh, cổng
    tỉnh, mã thủ tục địa phương).
+
+   **Tên đầy đủ theo tỉnh** (người dùng chốt 01/12/2026, ban đầu chỉ xã Hướng Phùng rồi mở cả tỉnh, bỏ cấu hình theo xã):
+   mọi tài khoản Quảng Trị thấy tên đầy đủ (`label`) của thủ tục đất đai thay cho `shortLabel` (bảng
+   `_TEN_DAY_DU_THEO_TINH` / `_DAT_DAI_QUANG_TRI`). Thêm thủ tục đất đai Quảng Trị mới thì thêm key vào
+   `_DAT_DAI_QUANG_TRI`. Extension trợ lý gọn tên dài còn 2 dòng + "Xem thêm" ở danh sách, bong bóng người dùng và chữ
+   đậm trùng `procedure_title` (BE gửi) trong bong bóng trợ lý; giọng đọc vẫn đọc đủ tên.
 2. `app/channels/handfree/chat/procedure_picker/prompt.py`: câu người dân hay nói để agent chọn đúng thủ tục, kèm
    chú thích phân biệt với thủ tục dễ nhầm.
 3. `app/channels/handfree/chat/script_mong.py`: tên tiếng Mông, ghi "BẢN NHÁP chờ anh Dư soát".
@@ -226,8 +245,21 @@ passed, 42 skipped, 13 errors`; cùng ngày bật "Tách giấy tờ" cho 10 th�
 2.000535, CCHN dược, GPHĐ KCB cấp mới + điều chỉnh, cấp lại GPHN trước 2024, đăng ký hành nghề, GCNKNCM; hàm chung
 `an_toan_thuc_pham/attach/dinh_kem_tach/planner.py::plan_tach_theo_trang`): `23 failed, 6898 passed, 42 skipped, 13 errors`; cùng ngày sửa đính kèm tách của 1.013978 Quảng Trị
 (`dang_ky_dat_dai_lan_dau_quang_tri`: tệp đã cắt là một giấy, giấy dòng 19 mang tên của bước chia trang — trợ lý và Auto Fill
-đính như nhau): `23 failed, 6900 passed, 42 skipped, 13 errors`.
-Vẫn đúng 23 đỏ như dòng dưới.
+đính như nhau): `23 failed, 6900 passed, 42 skipped, 13 errors`; cùng ngày thêm 4 link ke_khai Quảng Trị (1.012783,
+1.012790, 1.013992, 1.011442): `24 failed, 6901 passed, 42 skipped, 13 errors` — đỏ thứ 24 là
+`tests/unit/test_dashboard_xuat_danh_gia.py::test_nhat_ky_lay_qua_100_dong_khi_xuat` (commit 42ef6cffc, import
+`test_bug_reports` nên thiếu `mongomock`, cùng loại 13 lỗi collect); cùng ngày thêm pipeline đính kèm 2.000942 cấp bản
+sao có chứng thực từ bản chính hợp đồng, giao dịch (`cap_ban_sao_chung_thuc_tu_ban_chinh_hop_dong_giao_dich`, dùng lại
+planner chứng thực bản sao, giấy tùy thân vào STT1; kèm trợ lý): `24 failed, 6910 passed, 42 skipped, 13 errors`; cùng ngày
+thêm pipeline 1.012783 cấp đổi GCN Quảng Trị (`cap_doi_gcn_quyen_su_dung_dat_quang_tri`, bảng đính kèm 3 dòng GCN / Đơn Mẫu
+18 / mảnh trích đo + "Thêm giấy tờ" bản phô tô CCCD; kèm trợ lý): `24 failed, 6927 passed, 42 skipped, 13 errors`; cùng ngày
+thêm pipeline 1.012790 đính chính GCN đã cấp Quảng Trị (`dinh_chinh_gcn_da_cap_quang_tri`, bảng đính kèm 4 dòng Đơn / GCN /
+giấy chứng minh sai sót / ủy quyền + "Thêm giấy tờ" CCCD; kèm trợ lý): `24 failed, 6945 passed, 42 skipped, 13 errors`; cùng
+ngày bật "Tách giấy tờ" cho 1.001699 xác định mức độ khuyết tật (`khuyet_tat`, cổng Bộ Y tế, dùng
+`plan_tach_theo_trang`; cờ ở cả lõi và trợ lý): `24 failed, 6947 passed, 42 skipped, 13 errors`; cùng ngày thêm tên đầy
+đủ thủ tục đất đai cho tài khoản Quảng Trị (`_TEN_DAY_DU_THEO_TINH`, kèm `procedure_title` trong phản hồi trợ lý) + gọn
+tên dài 2 dòng "Xem thêm" trên extension trợ lý: `24 failed, 6950 passed, 42 skipped, 13 errors`.
+Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
 (`dang_ky_thanh_lap_ho_kinh_doanh`, máy local, plugin win_socketpair, có PYTHONUTF8=1):

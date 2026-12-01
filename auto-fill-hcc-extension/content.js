@@ -50,7 +50,7 @@
   // header hiện "1.17 · 8/9" trong khi manifest đã là 1.17.0.6. Đúng lúc cần trả
   // lời "bản vá đã tới máy này chưa?" thì nhãn lại nói sai.
   // NGÀY vẫn ghi tay (để hỗ trợ), đổi cùng mục đầu changelog.js — tests/release-version.test.js kiểm.
-  const APP_RELEASE_DATE = "30/11";
+  const APP_RELEASE_DATE = "1/12";
   const APP_VERSION_LABEL = (() => {
     let v = "?";
     try { v = chrome.runtime.getManifest().version; } catch (e) { /* context đã mất */ }
@@ -1936,8 +1936,36 @@
       try { clickId = crypto.randomUUID(); } catch (_) { clickId = "c-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
       const click = { action: "dossierSubmitClicked", host: location.hostname, ref, clickId, clickedAt: lastSubmitClickAt };
       rememberPendingSubmit(click);
+      const check = rule.blockedCheck;
+      if (check && typeof check === "object") {
+        // Cổng validate SAU cú bấm (còn ô bắt buộc trống, captcha) → chờ rồi soát; bị chặn thì hồ sơ chưa nộp: bỏ cú
+        // bấm, không ghi mốc nộp / không hỏi đánh giá. Nộp được mà trang chuyển đi trước khi soát xong thì cú bấm đã
+        // nằm trong sessionStorage, trang kế gửi lại.
+        const toastsBefore = new Set(visibleSubmitMatches(check.toastSelector));
+        setTimeout(() => {
+          if (submitLooksBlocked(check, toastsBefore)) { forgetPendingSubmit(clickId); return; }
+          sendSubmitClick(click);
+        }, Math.min(Math.max(Number(check.waitMs) || 0, 500), 8000));
+        return;
+      }
       sendSubmitClick(click);
     };
+    function visibleSubmitMatches(selector) {
+      if (typeof selector !== "string" || !selector) return [];
+      let list = [];
+      try { list = Array.from(document.querySelectorAll(selector)); } catch (_) { return []; }
+      return list.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+    }
+    // Ô lỗi đang hiện (dù có từ trước cú bấm: vẫn còn trống là vẫn bị chặn) hoặc toast MỚI không phải câu thành công.
+    function submitLooksBlocked(check, toastsBefore) {
+      if (visibleSubmitMatches(check.fieldErrorSelector).length) return true;
+      const ok = Array.isArray(check.okText) ? check.okText : [];
+      return visibleSubmitMatches(check.toastSelector).some((el) => {
+        if (toastsBefore.has(el)) return false;
+        const text = foldSubmitLabel(el.textContent);
+        return !!text && !ok.some((t) => typeof t === "string" && t && text.includes(t));
+      });
+    }
     // Popup nạp lại content.js vào trang đang mở khi trang chưa trả lời kịp (cổng chậm/treo). Mỗi lần nạp chạy lại cả
     // file → phải gỡ bộ nghe của lần nạp trước, không thì MỘT cú bấm Gửi hồ sơ thành nhiều mốc nộp. Gỡ-rồi-gắn chứ không
     // "có rồi thì thôi": sau khi extension cập nhật, bộ nghe cũ còn trên trang nhưng không gửi được gì nữa.
@@ -1967,6 +1995,12 @@
         list.push(click);
         sessionStorage.setItem(SS_PENDING_SUBMIT_KEY, JSON.stringify(list.slice(-5)));
       } catch (_) { /* sessionStorage bị chặn → vẫn còn đường gửi thẳng */ }
+    }
+    function forgetPendingSubmit(clickId) {
+      try {
+        const list = readPendingSubmits().filter((it) => it?.clickId !== clickId);
+        sessionStorage.setItem(SS_PENDING_SUBMIT_KEY, JSON.stringify(list));
+      } catch (_) { /* ignore */ }
     }
     {
       const pending = readPendingSubmits().filter((it) => it?.action === "dossierSubmitClicked" && it.clickId

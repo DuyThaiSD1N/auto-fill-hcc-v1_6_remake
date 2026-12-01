@@ -13,7 +13,7 @@ TU_PHAP_CU = [
     "dang-ky-nhan-cha-me-con", "dang-ky-giam-ho",
     "chung-thuc-giao-dich-tai-san", "chung-thuc-phan-chia-di-san", "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich",
     "chung-thuc-chu-ky-nguoi-dich-ctv", "chung-thuc-chu-ky", "khai-sinh-nuoc-ngoai", "khai-tu-nuoc-ngoai",
-    "khai-tu-luu-dong",
+    "khai-tu-luu-dong", "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich",
 ]
 TU_PHAP_MOI = ["khai-sinh-dang-ky-thuong", "trich-luc-ks", "khai-tu", "thay-doi-cai-chinh-ho-tich",
                "xac-nhan-tinh-trang-hon-nhan"]

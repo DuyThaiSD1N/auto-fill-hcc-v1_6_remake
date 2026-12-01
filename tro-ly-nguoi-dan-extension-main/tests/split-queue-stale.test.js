@@ -101,3 +101,17 @@ test("sidebar gọi abandonSplitAttachQueue ở nhánh hết hạn chờ", () =>
   assert.match(sidebar,
     /if \(Date\.now\(\) > deadline \|\| missingCount >= 10\) \{\s*setStatus\(""\);\s*await sendToBackground\(\{ action: "abandonSplitAttachQueue", queueId \}\);/);
 });
+
+test("chính tab gốc mở lượt tách mới khi lượt cũ còn treo → thay lượt cũ; tab khác vẫn bị chặn", async () => {
+  const { storage, dispatch } = loadBackground({ liveTabs: [41] });
+  storage.tro_ly_split_attach_queue = running({ originTabId: 7 });
+  const other = await dispatch({ action: "prepareSplitAttachQueue", originTabId: 8 });
+  assert.match(other.error, /lượt tách hồ sơ khác chưa hoàn tất/);
+  assert.equal(storage.tro_ly_split_attach_queue.status, "running");
+  assert.equal((await dispatch({ action: "prepareSplitAttachQueue", originTabId: 7 })).ok, true);
+  assert.equal(storage.tro_ly_split_attach_queue, undefined);
+});
+
+test("sidebar gửi tab gốc khi chuẩn bị hàng đợi tách", () => {
+  assert.match(sidebar, /action: "prepareSplitAttachQueue", originTabId: Number\(TAB_ID\) \|\| null/);
+});

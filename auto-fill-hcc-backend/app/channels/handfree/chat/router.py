@@ -428,6 +428,9 @@ def _serialize(conv: dict, reply: flow.Reply) -> dict:
         "awaiting_events": reply.awaiting_events or conv.get("awaiting_events", []),
         "progress": flow.build_progress(conv),
         "procedure_key": conv.get("procedure_key"),
+        # Tên thủ tục đúng như trong câu (tên đầy đủ với tỉnh khai _TEN_DAY_DU_THEO_TINH): sidebar tìm chữ đậm trùng tên
+        # này trong bong bóng để gọn 2 dòng + "Xem thêm"; lời đọc vẫn đủ tên.
+        "procedure_title": flow._proc_label(conv),  # noqa: SLF001
         "location": conv.get("location", {}),
         "execution_subject": conv.get("execution_subject", "self"),
         "replace_last": bool(reply.replace_last),
@@ -472,6 +475,8 @@ def _last_reply_for_restore(conv: dict) -> dict | None:
     # Cổng Lai Châu tải hẳn trang mới ở MỖI bước → sidebar dựng lại từ last_reply (không mang cờ luồng của _serialize).
     # Thiếu cờ thì watcher không báo bước mới (lcStep) ở state done → trợ lý đứng im ở trang Lệ phí (09/11).
     restored["lai_chau"] = flow.lai_chau.enabled(conv, get_procedure(conv.get("procedure_key") or ""))
+    # Dựng lại phiên cũng gọn tên thủ tục dài trong các bong bóng cũ (xem _serialize).
+    restored["procedure_title"] = flow._proc_label(conv)  # noqa: SLF001
     return restored
 
 

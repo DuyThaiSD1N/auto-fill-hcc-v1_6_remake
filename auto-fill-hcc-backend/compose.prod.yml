@@ -7,6 +7,9 @@
 # - ${MONGO_USERNAME}/${MONGO_PASSWORD}/${MONGO_DB} được nội suy từ ./.env (docker compose
 #   tự đọc ./.env cho variable substitution). Container app vẫn nhận full biến qua env_file.
 # - MONGO_HOST/PORT được override ở service app để trỏ về service `mongo` nội bộ network.
+# - Hai bản repo trên cùng một máy: đặt trong ./.env của bản thứ hai COMPOSE_PROJECT_NAME, IMAGE_TAG, APP_HOST_PORT,
+#   MONGO_HOST_PORT, FE_PORT, MONITOR_FE_PORT, AUTOFILL_NETWORK, MONGO_VOLUME khác bản kia → stack tách hẳn (project,
+#   image, cổng, mạng, Mongo). Không đặt thì giữ nguyên giá trị cũ (12004–12007, autofill_hcc_net, image :latest).
 services:
   mongo:
     image: mongo:7
@@ -19,7 +22,7 @@ services:
     volumes:
       - mongo_data:/data/db
     ports:
-      - "127.0.0.1:12004:27017"
+      - "127.0.0.1:${MONGO_HOST_PORT:-12004}:27017"
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
       interval: 10s
@@ -31,13 +34,13 @@ services:
 
   app:
     build: .
-    image: autofill-hcc-be:latest
+    image: autofill-hcc-be:${IMAGE_TAG:-latest}
     env_file: .env
     environment:
       - MONGO_HOST=mongo
       - MONGO_PORT=27017
     ports:
-      - "${PORT:-8000}:${PORT:-8000}"
+      - "${APP_HOST_PORT:-${PORT:-8000}}:${PORT:-8000}"
     volumes:
       - ./data:/app/data
     depends_on:
@@ -53,7 +56,7 @@ services:
       - autofill
 
   archiver:
-    image: autofill-hcc-be:latest
+    image: autofill-hcc-be:${IMAGE_TAG:-latest}
     command: ["python", "-m", "app.archive.worker"]
     env_file: .env
     environment:
@@ -71,11 +74,11 @@ services:
 
   fe:
     build: ./fe
-    image: autofill-hcc-fe:latest
+    image: autofill-hcc-fe:${IMAGE_TAG:-latest}
     environment:
       - BACKEND_URL=${BACKEND_URL:-http://app:8000}
     ports:
-      - "12006:12006"
+      - "${FE_PORT:-12006}:12006"
     depends_on:
       - app
     restart: always
@@ -86,11 +89,11 @@ services:
   # Không gắn link từ web quản lý cũ và có thể deploy/restart riêng service này.
   monitor-fe:
     build: ./monitor-fe
-    image: autofill-hcc-monitor-fe:latest
+    image: autofill-hcc-monitor-fe:${IMAGE_TAG:-latest}
     environment:
       - BACKEND_URL=${BACKEND_URL:-http://app:8000}
     ports:
-      - "12007:12007"
+      - "${MONITOR_FE_PORT:-12007}:12007"
     depends_on:
       - app
     restart: unless-stopped
@@ -99,8 +102,8 @@ services:
 
 networks:
   autofill:
-    name: autofill_hcc_net
+    name: ${AUTOFILL_NETWORK:-autofill_hcc_net}
 
 volumes:
   mongo_data:
-    name: autofill_hcc_mongo_data
+    name: ${MONGO_VOLUME:-autofill_hcc_mongo_data}

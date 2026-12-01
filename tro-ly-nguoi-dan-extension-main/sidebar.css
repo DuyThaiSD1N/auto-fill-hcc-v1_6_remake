@@ -935,6 +935,17 @@ body.svc-sheet-mode .tbar { display: none; }
 .srow-cd { font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .srow mark { background: #fdf0c8; color: inherit; border-radius: 3px; padding: 0 1px; }
 .srow-ch { width: 16px; height: 16px; color: var(--muted); flex: none; }
+/* Tên thủ tục dài: gọn 2 dòng, "Xem thêm" mở rộng / "Thu gọn" (sidebar.js thuGonTen). */
+.ten-gon { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.ten-gon.ten-mo { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+.ten-xem-them {
+  align-self: flex-start; width: fit-content; cursor: pointer;
+  font-size: 12px; line-height: 16px; font-weight: 600; color: var(--teal); text-decoration: underline;
+}
+.ten-xem-them:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 3px; }
+.msg.user .ten-xem-them { display: block; margin-top: 2px; color: #fff; }
+/* Bong bóng trợ lý: tên đậm thành khối 2 dòng, nút đứng đầu dòng sau, phần câu còn lại nối tiếp trên dòng đó. */
+.msg.bot .ten-xem-them { margin-right: 4px; }
 .snone {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
   padding: 40px 14px; text-align: center;

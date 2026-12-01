@@ -526,3 +526,62 @@ def test_tro_ly_cong_doi_nhan_thi_hien_danh_sach_nguyen_van(monkeypatch):
     assert flow._mae_process_facets(conv) == []
     (group,) = flow._mae_dialog_card(conv)["groups"]
     assert group["key"] == "process" and group["options"][-1]["label"] == "Trường hợp khác chưa từng có"
+
+
+# ── Trợ lý: mọi tài khoản Quảng Trị thấy tên ĐẦY ĐỦ các thủ tục đất đai (người dùng chốt 01/12/2026: ban đầu chỉ xã Hướng
+# Phùng, rồi mở cho cả tỉnh) ──
+def _qt_conv(slug="quangtri", xa="Xã Hướng Phùng"):
+    return {"auth_user": {"id": "u1", "province_slug": slug, "tinh": "Tỉnh Quảng Trị", "xa": xa},
+            "client_capabilities": {}}
+
+
+def test_tro_ly_quang_tri_hien_ten_day_du_thu_tuc_dat_dai():
+    from app.channels.handfree import procedure_registry as handfree
+    from app.channels.handfree.chat import flow
+
+    dat_dai = handfree._TEN_DAY_DU_THEO_TINH["quangtri"]
+    assert _KEY in dat_dai and "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri" not in dat_dai
+    for key in dat_dai:  # mọi key là thủ tục riêng Quảng Trị, có tên ngắn khác tên đầy đủ
+        proc = handfree.get_procedure(key)
+        assert proc["provinceOnly"] == ["quangtri"] and proc["shortLabel"] != proc["label"], key
+    for xa in ("Xã Hướng Phùng", "Phường Đông Hà", ""):  # mọi xã của tỉnh, kể cả tài khoản không ghi xã
+        items = {item["key"]: item for item in flow._service_list_card(_qt_conv(xa=xa))["items"]}
+        for key in dat_dai:
+            assert items[key]["title"] == handfree.get_procedure(key)["label"] and "label" not in items[key], (xa, key)
+        # thủ tục không phải đất đai giữ tên ngắn
+        nha_o = handfree.get_procedure("xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri")
+        assert items[nha_o["key"]]["title"] == nha_o["shortLabel"]
+        assert items["ket-hon"]["title"] == handfree.get_procedure("ket-hon")["shortLabel"]
+    assert flow._proc_label({**_qt_conv(), "procedure_key": _KEY}) == handfree.get_procedure(_KEY)["label"]
+
+
+def test_tro_ly_tinh_khac_giu_ten_ngan():
+    from app.channels.handfree import procedure_registry as handfree
+    from app.channels.handfree.chat import flow
+
+    proc = handfree.get_procedure(_KEY)
+    # Tài khoản thiếu tỉnh vẫn thấy thủ tục (không khóa tỉnh) nhưng giữ tên ngắn.
+    for conv in (_qt_conv(slug=""), {}):
+        items = {item["key"]: item for item in flow._service_list_card(conv)["items"]}
+        assert items[_KEY]["title"] == proc["shortLabel"] and items[_KEY]["label"] == proc["label"]
+    assert handfree.display_label(proc, "laichau") == proc["shortLabel"]
+    assert handfree.display_label(proc, "quangtri") == proc["label"]
+
+
+def test_tro_ly_quang_tri_cau_xac_nhan_dung_ten_day_du_va_gui_ten_cho_sidebar(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from app.channels.handfree import procedure_registry as handfree
+    from app.channels.handfree.chat import flow, router, store
+    from app.channels.handfree.chat.intents import Intent
+
+    monkeypatch.setattr(flow.conv_store, "save", AsyncMock())
+    conv = store.new_conversation()
+    conv.update(_qt_conv(xa="Phường Đông Hà"))
+    reply = asyncio.run(flow.handle_turn(conv, Intent("action", "pick_procedure", {"key": _KEY})))
+    label = handfree.get_procedure(_KEY)["label"]
+    # Chữ đậm trong câu đúng bằng tên sidebar nhận (sidebar gọn 2 dòng + "Xem thêm"); lời đọc đủ tên.
+    assert f"**{label}**" in reply.display_md and label in reply.tts_text
+    assert router._serialize(conv, reply)["procedure_title"] == label
+    conv["last_reply"] = {"display_md": reply.display_md, "cards": [], "chips": []}
+    assert router._last_reply_for_restore(conv)["procedure_title"] == label
