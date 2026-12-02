@@ -100,13 +100,14 @@ async def test_giao_dich_da_co_du_thao_thi_khong_thay_cho(monkeypatch):
     assert items[1]["target"] == "new"
 
 
-async def test_giao_dich_llm_khong_tra_truong_moi_giu_hanh_vi_cu(monkeypatch):
+async def test_giao_dich_llm_khong_chi_ra_van_ban_chung_thuc_van_lap_dong_du_thao_bat_buoc(monkeypatch):
+    # LLM không trả certificationTarget: dòng "Dự thảo giao dịch" bắt buộc vẫn không được để trống.
     items = await _plan_giao_dich(
         monkeypatch,
         ["uy-quyen.pdf"],
         [{"index": 0, "type": "authorization", "title": "Văn bản ủy quyền"}],
     )
-    assert items[0]["target"] == "new"
+    assert (items[0]["target"], items[0]["componentIndex"]) == ("existing", 2)
 
 
 _PCDS_FILES = [{"name": "uy-quyen.pdf"}]

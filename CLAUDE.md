@@ -277,7 +277,9 @@ passed, 42 skipped, 13 errors`; thêm pipeline 1.013995 đăng ký tài sản g�
 GPXD + bản vẽ → dòng 1 và 7; eForm Mẫu 18 không điền; kèm trợ lý, tên đầy đủ cho tài khoản Quảng Trị): `24 failed, 7053
 passed, 42 skipped, 13 errors`; thêm pipeline 1.000703 cấp Giấy phép kinh doanh vận tải bằng xe ô tô
 (`cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to`, cổng Bộ Xây dựng, tờ khai T_DonViKinhDoanh, hỗ trợ "Lấy người nộp theo tờ
-khai", bảng đính kèm 4 dòng; kèm trợ lý toàn quốc, Sở Xây dựng): `24 failed, 7069 passed, 42 skipped, 13 errors`.
+khai", bảng đính kèm 4 dòng; kèm trợ lý toàn quốc, Sở Xây dựng): `24 failed, 7069 passed, 42 skipped, 13 errors`; khuya
+cùng ngày kéo BE thai_dev b075f37a2 (051d05b3a thiet003 chứng thực giao dịch tệp scan chung nhiều giấy, 4 file): `24 failed,
+7071 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

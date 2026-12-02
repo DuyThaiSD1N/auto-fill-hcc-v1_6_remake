@@ -20,8 +20,15 @@ Nhiệm vụ của bạn là đọc OCR_TEXT của từng file và trả về đ
    có các điều khoản (phạm vi ủy quyền, thời hạn ủy quyền, quyền và nghĩa vụ các bên) và phần lời chứng thực.
 6. CCCD/CMND/Hộ chiếu/Giấy chứng nhận căn cước chỉ phân loại là identity_document khi OCR_TEXT thể hiện đó là
    giấy tờ tùy thân của cá nhân, không phải chỉ vì văn bản khác có số định danh cá nhân.
-7. Mỗi tài liệu trả thêm certificationTarget (true/false) theo certification_target_rules.
-8. Trả về JSON object duy nhất, không giải thích, không markdown.
+7. Mỗi phần tử (index) trong danh sách là MỘT tệp; nhãn "[Trang n]" trong ocrText là các trang của CHÍNH tệp đó →
+   trả đúng MỘT mục cho mỗi index, không tách trang thành tài liệu riêng.
+   Một tài liệu có thể là bản scan CHUNG nhiều giấy (OCR_TEXT chia theo "[Trang n]"): giấy chứng nhận, đơn, trích lục,
+   giấy tùy thân… rồi mới tới hợp đồng / văn bản giao dịch và trang lời chứng ở cuối. Phân loại theo văn bản ĐEM ĐI
+   CHỨNG THỰC trong tệp, không theo trang đầu: có BẤT KỲ trang nào là hợp đồng / văn bản giao dịch (mục 4, 5) hoặc
+   lời chứng chứng thực hợp đồng / giao dịch → cả tài liệu là transaction_draft, title theo tên hợp đồng đó. Trang
+   giấy chứng nhận, giấy tùy thân trong cùng tệp chỉ là giấy kèm theo.
+8. Mỗi tài liệu trả thêm certificationTarget (true/false) theo certification_target_rules.
+9. Trả về JSON object duy nhất, không giải thích, không markdown.
 </critical_rules>
 
 <certification_target_rules>
@@ -106,5 +113,7 @@ def build_user_prompt(documents: list[dict[str, Any]]) -> str:
     return (
         "DANH SÁCH OCR_TEXT CỦA TỪNG TÀI LIỆU:\n"
         f"{json.dumps(ocr_documents, ensure_ascii=False)}\n\n"
+        f"Có {len(ocr_documents)} tài liệu → documents có ĐÚNG {len(ocr_documents)} mục, mỗi index một mục; "
+        "\"[Trang n]\" là trang bên trong cùng một tài liệu, không phải tài liệu riêng.\n"
         "Không có tên file trong dữ liệu phân loại. Hãy phân loại từng tài liệu chỉ theo ocrText."
     )

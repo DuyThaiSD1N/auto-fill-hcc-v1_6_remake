@@ -14,7 +14,7 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared import normalize_document_name
-from app.pipelines._shared.documents import join_ocr_documents
+from app.pipelines._shared.documents import join_ocr_documents, representative_excerpt
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -46,13 +46,6 @@ _ROW_2_COMPONENT = "Dự thảo giao dịch"
 _UY_QUYEN_TRANSACTION_TITLES = ("giao dich uy quyen", "hop dong uy quyen")
 _UY_QUYEN_PARTY_MARKERS = ("ben uy quyen", "ben duoc uy quyen")
 _RETYPABLE_TO_TRANSACTION = ("authorization", "other")
-
-
-def _truncate_text(text: str, limit: int = 3000) -> str:
-    text = re.sub(r"\s+", " ", text or "").strip()
-    if len(text) <= limit:
-        return text
-    return text[:limit] + "..."
 
 
 def _canonical_type(value: str) -> str:
@@ -112,7 +105,9 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
     docs = [
         {
             "index": item["index"],
-            "text": _truncate_text(item.get("text", "")),
+            # Tệp scan chung nhiều giấy (GCN, đơn, trích lục… rồi mới tới hợp đồng + lời chứng ở các trang CUỐI):
+            # cắt N ký tự đầu thì LLM chỉ thấy trang GCN → lấy phần đầu của TỪNG trang.
+            "text": representative_excerpt(item.get("text", "")),
         }
         for item in documents
     ]
@@ -220,6 +215,13 @@ def _promoted_target(detected_types: dict[int, dict]) -> int | None:
         detected = detected_types[idx]
         if detected.get("certificationTarget") and detected.get("type") not in ("asset_ownership_proof", "identity_document"):
             return idx
+    # Dự phòng khi LLM không chỉ ra văn bản đem chứng thực (vd hồ sơ chỉ có tệp giấy chứng nhận): dòng "Dự thảo giao
+    # dịch" là dòng BẮT BUỘC của cổng, dòng giấy chứng nhận thì được để trống → một tệp không phải giấy tùy thân
+    # vào dòng dự thảo (ưu tiên giấy khác trước giấy chứng nhận), không để dòng bắt buộc trống.
+    for skip in (("asset_ownership_proof", "identity_document"), ("identity_document",)):
+        for idx in sorted(detected_types):
+            if detected_types[idx].get("type") not in skip:
+                return idx
     return None
 
 
