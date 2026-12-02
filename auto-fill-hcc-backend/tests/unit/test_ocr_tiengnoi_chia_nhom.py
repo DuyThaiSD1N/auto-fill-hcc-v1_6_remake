@@ -328,3 +328,44 @@ async def test_may_chinh_vua_chet_thi_request_sau_di_thang_may_du_phong(monkeypa
 
     _du_15_trang(await ocr_tiengnoi.ocr_per_file([_pdf_text("b.pdf", 15)]))
     assert main.call_count == before
+
+
+def _route_slow_at(base_url: str, slow: set[bytes], delay: float):
+    async def reply(request):
+        names = _names(request)
+        await asyncio.sleep(delay if slow & set(names) else 0)
+        return httpx.Response(200, json={"results": [{"ok": True, "text": f"chu {n.decode()}"} for n in names]})
+
+    return respx.post(base_url.rstrip("/") + "/v1/ocr").mock(side_effect=reply)
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_nhom_cham_bat_thuong_gui_kem_may_khac_lay_ban_ve_truoc(monkeypatch):
+    monkeypatch.setattr(settings, "fallback_ocr_tiengnoi_base_url", "https://ocr-du-phong.test")
+    monkeypatch.setattr(ocr_tiengnoi, "_HEDGE_MIN_S", 0.05)
+    monkeypatch.setattr(ocr_tiengnoi, "_HEDGE_TICK_S", 0.01)
+    primary = _route_slow_at(settings.ocr_tiengnoi_base_url, {b"t0.pdf"}, delay=30)
+    backup = _route_at("https://ocr-du-phong.test")
+    files = [_pdf(f"t{i}.pdf", 3) for i in range(10)]
+
+    result = await asyncio.wait_for(ocr_tiengnoi.ocr_per_file(files), timeout=5)
+
+    assert [r["text"] for r in result] == [f"chu t{i}.pdf" for i in range(10)]
+    assert primary.called  # bản treo bị huỷ giữa chừng nên respx có thể không đếm
+    assert backup.call_count == 1 and b"t0.pdf" in _names(backup.calls[0].request)
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_luot_mot_nhom_khong_gui_kem(monkeypatch):
+    monkeypatch.setattr(settings, "fallback_ocr_tiengnoi_base_url", "https://ocr-du-phong.test")
+    monkeypatch.setattr(ocr_tiengnoi, "_HEDGE_MIN_S", 0.0)
+    monkeypatch.setattr(ocr_tiengnoi, "_HEDGE_TICK_S", 0.01)
+    primary = _route_slow_at(settings.ocr_tiengnoi_base_url, {b"a.pdf"}, delay=0.2)
+    backup = _route_at("https://ocr-du-phong.test")
+
+    result = await ocr_tiengnoi.ocr_per_file([_pdf("a.pdf", 2), _pdf("b.pdf", 3)])
+
+    assert [r["text"] for r in result] == ["chu a.pdf", "chu b.pdf"]
+    assert primary.call_count == 1 and backup.call_count == 0

@@ -253,7 +253,8 @@ def test_registered_procedures_use_their_declared_flow_family():
                 "dieu-chinh-giay-phep-hanh-nghe-chuyen-tiep", "cap-moi-giay-phep-hanh-nghe-chuyen-tiep",
                 "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh", "cap-lai-giay-phep-hanh-nghe-truoc-2024",
                 "dieu-chinh-giay-phep-hoat-dong-kcb", "cap-chung-chi-hanh-nghe-duoc",
-                "cong-bo-co-so-du-dieu-kien-tiem-chung", "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te"):
+                "cong-bo-co-so-du-dieu-kien-tiem-chung", "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te",
+                "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc"):
         byt_so = procedures.pop(key)
         assert byt_so["flowProfile"] == "xay-dung", key
         assert byt_so["agencyProvinceOnly"] is True, key
@@ -1216,7 +1217,8 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     #    dựng.
     # +1 cổng iGate Khánh Hòa (02/12) "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa" (1.011442), luồng "xay-dung", chỉ
     #    chọn Tỉnh + thẻ Chi nhánh VPĐK theo xã.
-    assert len(procedures) == 238
+    # +1 cổng Bộ Y tế cấp Sở (02/12) "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc" (1.014203, luồng "xay-dung").
+    assert len(procedures) == 239
 
     for procedure in procedures:
         key = procedure["key"]

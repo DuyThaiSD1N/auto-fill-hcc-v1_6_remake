@@ -686,6 +686,105 @@ def test_tro_ly_quang_tri_thu_tuc_cap_tinh_mac_dinh_so_va_bam_the_chi_nhanh_theo
     assert conv["agency_so_toggle"] == ""
 
 
+def test_tro_ly_quang_tri_noi_doi_phuong_xa_hoac_so_tren_the_noi_lam(monkeypatch):
+    """Người dùng chốt 02/12/2026: ở thẻ nơi làm đất đai Quảng Trị, nói "làm ở Sở" / "làm ở phường (tên)" là trợ lý đổi
+    lại như bấm trên thẻ — đang tích Sở mà nói làm ở phường thì gạt sang Phường/ Xã; "phường khác" thì hỏi tên."""
+    import json
+    from unittest.mock import AsyncMock
+
+    from app.channels.handfree.chat import flow, intents, store
+    from app.channels.handfree.chat.intents import Intent
+    from app.channels.handfree.chat.place_picker import agent
+
+    monkeypatch.setattr(flow.conv_store, "save", AsyncMock())
+    conv = store.new_conversation()
+    conv.update(_qt_xa_conv())
+    asyncio.run(flow.handle_turn(conv, Intent("action", "pick_procedure", {"key": _TINH_KEY})))
+    prompts = []
+
+    def tra_loi(data):
+        async def _chat(messages, **_):
+            prompts.append(messages[0]["content"])
+            return json.dumps(data, ensure_ascii=False)
+        monkeypatch.setattr(agent, "llm_chat", _chat)
+
+    def noi(data, cau="x"):
+        tra_loi(data)
+        return asyncio.run(flow.handle_turn(conv, asyncio.run(intents._pick_place(cau, conv))))  # noqa: SLF001
+
+    # "Chuyển sang làm ở phường" → ô "Phường/ Xã"; prompt có khoá agency_level với lựa chọn đang có.
+    reply = noi({"ward_name": "", "agency_level": "xa"})
+    assert '"agency_level"' in prompts[-1] and "đang chọn Sở" in prompts[-1]
+    assert conv["agency_so_toggle"] == "xa"
+    assert "tại **Phường Đồng Hới, Tỉnh Quảng Trị**" in reply.display_md
+    assert next(c for c in reply.cards if c["kind"] == "location_picker")["agencySoToggle"]["current"] == "xa"
+    # "Làm ở Sở" → về ô Sở, chi nhánh theo phường đang chọn.
+    reply = noi({"agency_level": "so"})
+    assert "đang chọn Phường/ Xã" in prompts[-1] and conv["agency_so_toggle"] == "so"
+    assert "Chi nhánh Văn phòng Đăng ký đất đai khu vực VI**" in reply.display_md
+    # Đang tích Sở mà nói làm ở phường CÓ TÊN → đổi phường VÀ gạt ô Phường/ Xã, kể cả khi LLM (có lịch sử) trả rỗng.
+    reply = noi({"ward_name": "Xã Hướng Phùng", "agency_level": ""}, "tôi muốn làm ở xã Hướng Phùng")
+    assert conv["location"]["ward"] == "Xã Hướng Phùng" and conv["agency_so_toggle"] == "xa"
+    assert "tại **Xã Hướng Phùng, Tỉnh Quảng Trị**" in reply.display_md
+    # Không tên, LLM trả rỗng (ca thật req c-0379ef087cb5433b9e53: câu trước đã nêu phường) → vẫn gạt ô.
+    noi({"agency_level": "so"})
+    reply = noi({"ward_name": "", "agency_level": ""}, "tôi muốn làm ở phường")
+    assert conv["agency_so_toggle"] == "xa" and "phường/xã nào" not in reply.display_md
+    # "Làm ở phường khác" chưa nêu tên → gạt ô và hỏi phường/xã nào, giữ phường cũ.
+    noi({"agency_level": "so"})
+    reply = noi({"ward_name": "", "agency_level": ""}, "chuyển sang làm ở phuong khac")
+    assert "phường/xã nào" in reply.display_md and conv["location"]["ward"] == "Xã Hướng Phùng"
+    assert conv["agency_so_toggle"] == "xa"
+    assert next(c for c in reply.cards if c["kind"] == "location_picker")["agencySoToggle"]["current"] == "xa"
+    # Nói rõ Sở dù câu có chữ "xã" (LLM trả "so") → giữ Sở, chi nhánh theo xã nêu tên.
+    reply = noi({"ward_name": "Phường Đông Hà", "agency_level": "so"}, "làm ở Sở, chi nhánh phường Đông Hà")
+    assert conv["agency_so_toggle"] == "so" and conv["location"]["ward"] == "Phường Đông Hà"
+    assert "Chi nhánh Văn phòng Đăng ký đất đai khu vực XI**" in reply.display_md
+
+    # Thủ tục không có lựa chọn Sở: prompt không có khoá, model lỡ trả agency_level cũng bỏ qua.
+    conv2 = store.new_conversation()
+    conv2.update(_qt_xa_conv())
+    asyncio.run(flow.handle_turn(conv2, Intent("action", "pick_procedure", {"key": _KEY})))
+    tra_loi({"agency_level": "xa"})
+    intent = asyncio.run(intents._pick_place("x", conv2))  # noqa: SLF001
+    assert '"agency_level"' not in prompts[-1] and intent.payload["agency_level"] == ""
+    assert "agency_so_toggle" not in conv2 or not conv2["agency_so_toggle"]
+
+
+def test_auto_fill_lua_chon_phuong_xa_so_dat_dai_quang_tri():
+    """Người dùng chốt 02/12/2026: Auto Fill chọn văn phòng như trợ lý — link đất đai Quảng Trị cấp tỉnh khai
+    agencySoToggle, API chỉ gửi cho tài khoản cấp xã Quảng Trị kèm bảng Sở + thẻ chi nhánh theo xã (chung bảng với trợ lý)."""
+    from app.channels.handfree import procedure_registry as handfree
+    from app.procedures import router
+    from app.procedures.ke_khai_links import AGENCY_SO_TOGGLES, KE_KHAI_LINKS
+
+    # Đúng 11 thủ tục có nút gạt bên trợ lý.
+    co_nut = {key for key in handfree._DAT_DAI_QUANG_TRI if "agencySoToggle" in handfree.get_procedure(key)}
+    assert {link["key"] for link in KE_KHAI_LINKS if link.get("agencySoToggle") == "quangtri"} == co_nut
+    so = AGENCY_SO_TOGGLES["quangtri"]["so"]
+    assert so["submitCardIncludesByWard"] is handfree._QT_THE_CHI_NHANH_THEO_XA  # một bảng cho cả hai kênh
+    assert so["selectSo"] is True and so["submitCardRequired"] is True
+    assert so["soAgencyByProvince"] == {"quangtri": "Sở Nông nghiệp và Môi trường"}
+    assert handfree.get_procedure(_TINH_KEY)["agencySoToggle"]["soLabel"] == AGENCY_SO_TOGGLES["quangtri"]["soLabel"]
+
+    def goi(user):
+        res = asyncio.run(router.ke_khai_links(user))
+        return {link["key"]: link for link in res["links"]}, res.get("agencySoToggles")
+
+    links, toggles = goi({"role": "commune", "tinh": "Tỉnh Quảng Trị", "xa": "Phường Đồng Hới"})
+    assert links[_TINH_KEY]["agencySoToggle"] == "quangtri" and toggles == {"quangtri": AGENCY_SO_TOGGLES["quangtri"]}
+    assert "agencySoToggle" not in links[_KEY]  # thủ tục cấp xã không có lựa chọn
+    # Tài khoản Auto Fill role "user" gắn xã Quảng Trị (vd donghatest) cũng có lựa chọn.
+    links, toggles = goi({"role": "user", "tinh": "Tỉnh Quảng Trị", "xa": "Phường Đông Hà"})
+    assert links[_TINH_KEY]["agencySoToggle"] == "quangtri" and "quangtri" in toggles
+    # Tài khoản tỉnh, tài khoản tỉnh khác (không thấy thủ tục Quảng Trị), khách → không lựa chọn, không bảng.
+    for user in ({"role": "province", "tinh": "Tỉnh Quảng Trị"}, {"role": "commune", "tinh": "Tỉnh Khánh Hòa"}):
+        links, toggles = goi(user)
+        assert toggles == {} and not any("agencySoToggle" in link for link in links.values())
+    res = asyncio.run(router.ke_khai_links(None))
+    assert "agencySoToggles" not in res and not any("agencySoToggle" in link for link in res["links"])
+
+
 def test_tro_ly_nut_gat_so_chi_cho_tai_khoan_xa_quang_tri_ban_moi():
     from app.channels.handfree.chat import flow
 

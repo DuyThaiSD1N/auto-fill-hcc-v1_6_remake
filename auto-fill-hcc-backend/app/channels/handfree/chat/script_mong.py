@@ -399,6 +399,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — "thov" (xin, đã có ở trợ giúp pháp lý) + "ntawv lees paub khw muag tshuaj" (giấy chứng
     # nhận nhà thuốc, ghép từ dòng cấp lại / điều chỉnh ngay trên).
     "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": "Thov ntawv lees paub khw muag tshuaj",
+    # BẢN NHÁP chờ anh Dư soát — "kuaj xyuas" (kiểm tra, đánh giá) + "chaw faib tshuaj" (cơ sở phân phối thuốc, TỪ MỚI
+    # "faib" = chia, phân phối): soát kỹ hơn.
+    "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc": "Kuaj xyuas chaw faib tshuaj (GDP)",
     # BẢN NHÁP chờ anh Dư soát — "cuv npe" = đăng ký đã có; TỪ MỚI "ua haujlwm kho mob" = làm nghề
     # khám chữa bệnh: soát kỹ hơn.
     "dang-ky-hanh-nghe": "Cuv npe ua haujlwm kho mob",
@@ -805,6 +808,7 @@ VOICE_NOT_UNDERSTOOD = {
 VOICE_NOT_UNDERSTOOD_OPTIONS = VOICE_NOT_UNDERSTOOD
 PLACE_WARD_UNCLEAR = VOICE_NOT_UNDERSTOOD
 PLACE_NOT_HEARD = VOICE_NOT_UNDERSTOOD
+PLACE_ASK_WARD = VOICE_NOT_UNDERSTOOD  # "làm ở phường khác" chưa nêu tên — BẢN NHÁP chờ anh Dư soát
 
 GUIDE_LOGIN = {
     "md": (

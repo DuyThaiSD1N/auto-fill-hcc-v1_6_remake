@@ -1455,3 +1455,9 @@ input, select, textarea { font-family: inherit; }
   cursor: pointer;
 }
 .to-khai-hkd-note .link-like:hover { background: none; color: #0d3d12; }
+
+/* Lựa chọn "Phường/ Xã | Sở" dưới ô Thủ tục (link khai agencySoToggle, vd đất đai Quảng Trị cấp tỉnh). */
+.agency-so-toggle[hidden] { display: none; }
+.agency-so-toggle { display: flex; gap: 18px; margin: 6px 0 2px; }
+.agency-so-toggle label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; cursor: pointer; }
+.agency-so-toggle input { width: auto; margin: 0; }

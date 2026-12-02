@@ -9,6 +9,7 @@ from app.procedures.ke_khai_links import (
     link_province_slugs,
     procedure_province_slugs,
     visible_in_province,
+    with_agency_so_toggles,
     with_ke_khai_detect_urls,
     with_province_only,
 )
@@ -65,8 +66,11 @@ async def ke_khai_links(user: dict | None = Depends(_optional_user)):
     # submitCardIncludes cho Auto Fill bản cũ chỉ đọc các trường đó; bản mới tự chọn lại theo xã đang chọn trên popup.
     shown = without_tam_an(KE_KHAI_LINKS)
     if user is None:
-        return {"links": [with_agency_level(link, "", "") for link in shown]}
+        links, _ = with_agency_so_toggles([with_agency_level(link, "", "") for link in shown], None)
+        return {"links": links}
     by_key = {str(p.get("key") or ""): p for p in public_list()}
     links = with_province_only(shown, lambda link: link_province_slugs(link, by_key))
     links = [with_agency_level(link, user.get("role"), user.get("xa")) for link in for_role(links, user.get("role"))]
-    return {"links": visible_in_province(links, account_province_slug(user))}
+    # Lựa chọn "Phường/ Xã | Sở" (đất đai Quảng Trị cấp tỉnh): chỉ tài khoản cấp xã của đúng tỉnh; bảng đi kèm một lần.
+    links, toggles = with_agency_so_toggles(visible_in_province(links, account_province_slug(user)), user)
+    return {"links": links, "agencySoToggles": toggles}

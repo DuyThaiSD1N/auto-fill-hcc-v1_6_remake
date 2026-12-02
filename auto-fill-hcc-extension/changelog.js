@@ -3,6 +3,15 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.18",
+    date: "2/12/2026",
+    items: [
+      "Quảng Trị — 11 thủ tục đất đai cấp tỉnh: mục “Đi đến thủ tục” có thêm lựa chọn “Phường/ Xã | Sở” (mặc định Sở). Chọn Sở thì trợ lý tích “Sở”, chọn Sở Nông nghiệp và Môi trường rồi bấm “Nộp trực tuyến” đúng thẻ Chi nhánh Văn phòng Đăng ký đất đai khu vực theo phường/xã đang chọn (tự lật trang kết quả nếu thẻ ở trang sau; không thấy thẻ thì dừng để cán bộ bấm, không bấm nhầm chi nhánh khác).",
+      "Cổng iGate (Quảng Trị…): tích “Chủ hồ sơ cũng là người nộp hồ sơ” xong ô Giới tính của chủ hồ sơ không còn hiện “2” — trợ lý chọn lại đúng giá trị.",
+      "Hồ sơ nhiều tệp đọc lâu: extension chờ máy chủ tối đa 200 giây thay vì 100 giây — không còn báo lỗi kết nối giữa chừng khi máy chủ vẫn đang đọc giấy tờ.",
+    ],
+  },
+  {
     version: "1.30.17",
     date: "2/12/2026",
     items: [

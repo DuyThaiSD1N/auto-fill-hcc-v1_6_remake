@@ -10002,6 +10002,7 @@
     }
     await reapplyEmptyStandardTextFields(writable);
     await reapplyOwnerDossierCopy(writable);
+    await reselectOwnerSelectsAfterCopy(writable);
     // Trả lại khối cấm ghi trước khi tô đỏ, để ô vừa hoàn nguyên được đánh dấu đúng là đang trống.
     const reverted = restoreStandardForbidden(forbiddenSnapshot, standardWrittenValueKeys(fields));
     if (reverted.length) {
@@ -10217,6 +10218,33 @@
         refilled++;
       }
       if (!refilled) return; // không còn ô nào trống → xong
+    }
+  }
+
+  // Cổng iGate (Quảng Trị…): tích "Chủ hồ sơ cũng là người nộp hồ sơ" (tích SAU CÙNG, xem orderStandardFields, rồi
+  // reapplyOwnerDossierCopy bắn change lần nữa) làm cổng chép Phần I sang khối chủ hồ sơ, Giới tính chép thành MÃ "2" mà ô
+  // data[ownerGender] không có option mang mã đó → ô hiện "2" thay cho "Nữ" (02/12/2026, 1.012818 Quảng Trị). Sau lượt chép,
+  // chọn lại các ô select data[owner…] đang hiện khác giá trị BE gửi; ô đã khớp thì để nguyên.
+  async function reselectOwnerSelectsAfterCopy(fields) {
+    if (!fields.some((f) => isOwnerDossierCheckboxField(f) && standardCheckboxWantsTrue(f))) return;
+    const targets = fields.filter((f) => f.comp === "dom-select" && !f.clear && !f.firstOption &&
+      String(f.value ?? "").trim() && fieldCandidates(f).some((name) => /^data\[owner/i.test(name)));
+    if (!targets.length) return;
+    await sleep(300);
+    for (const f of targets) {
+      const root = standardScopeRoot(f);
+      if (!root) continue;
+      const candidates = fieldCandidates(f);
+      const occurrence = standardOccurrence(f.occurrence);
+      const el = findStandardSelect(candidates, occurrence, root);
+      if (!el || el.disabled || currentStandardSelectMatches(el, f.value)) continue;
+      console.log(`[AutoFill-STD] ${f.name}: cổng chép người nộp sang chủ hồ sơ làm ô hiện sai → chọn lại "${f.value}".`);
+      try {
+        const viaMain = await fillFormioRemoteSelectViaMain(el, f.value);
+        if (!viaMain?.handled) await fillStandardSelectAny(el, f.value, candidates, occurrence, 0, root);
+      } catch (e) {
+        console.warn(`[AutoFill-STD] Chọn lại ${f.name} lỗi:`, e);
+      }
     }
   }
 

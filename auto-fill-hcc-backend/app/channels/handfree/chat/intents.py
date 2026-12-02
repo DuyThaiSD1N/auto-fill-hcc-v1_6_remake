@@ -69,7 +69,8 @@ _STATE_INTENTS: dict[str, list[dict]] = {
         {"kind": "action", "value": "change_place",
          "desc": "muốn ĐỔI nơi làm thủ tục (tỉnh/thành phố, phường/xã) hoặc ĐỔI người/đối tượng thực "
                  "hiện (làm cho bản thân, cho người khác, được người khác ủy quyền, doanh nghiệp ủy "
-                 "quyền, đại diện cơ quan) — kể cả câu mở đầu bằng \"không phải\" rồi nêu nơi/người khác"},
+                 "quyền, đại diện cơ quan), hoặc đổi giữa làm ở Sở và làm ở cấp phường/xã — kể cả câu mở đầu bằng "
+                 "\"không phải\" rồi nêu nơi/người khác"},
     ],
     # Hộp thoại "Chọn trường hợp giải quyết" (cổng Bộ Xây dựng): nói SỐ THỨ TỰ → mae_pick_N; nói TÊN lựa chọn → nút
     # của thẻ (flow._card_voice_items). Flow chỉ áp khi đang hỏi đúng một ô (nơi xử lý HOẶC trường hợp).
@@ -483,11 +484,16 @@ async def _pick_place(text: str, conv: dict) -> Intent:
 
     proc = get_procedure(conv.get("procedure_key") or "") or {}
     subjects = flow.execution_subject_options(proc)
+    # Thẻ nơi làm có lựa chọn "Phường/ Xã | Sở" (đất đai Quảng Trị cấp tỉnh): nói "làm ở Sở" / "chuyển sang làm ở
+    # phường" cũng đổi được lựa chọn đó như bấm trên thẻ.
+    level = flow.agency_so_level(conv, proc)
+    agency = {"current": level, "soLabel": proc["agencySoToggle"].get("soLabel") or ""} if level else None
     res = await place_picker.pick(text, conv, procedure=proc.get("shortLabel") or proc.get("label") or "",
-                                  subjects=subjects)
+                                  subjects=subjects, agency=agency)
     if res.error:
         return _free_text_unknown()
     return Intent("action", "set_place", {
         "province_slug": res.province_slug, "ward": res.ward,
         "ward_candidates": list(res.ward_candidates), "subject": res.subject,
+        "agency_level": res.agency_level, "ward_unnamed": res.ward_unnamed,
     })

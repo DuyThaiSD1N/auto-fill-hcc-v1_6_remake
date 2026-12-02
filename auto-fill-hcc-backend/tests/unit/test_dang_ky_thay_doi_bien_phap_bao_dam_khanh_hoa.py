@@ -47,9 +47,9 @@ def _files(names: list[str]) -> list[dict]:
 # ĐÍNH KÈM — KHÔNG TÁCH
 # --------------------------------------------------------------------------------------
 def test_sample_five_files_like_mapping_image():
-    """Ảnh ánh xạ (hồ sơ Nguyễn Thị Tính, 5 tệp, không tách): sổ đỏ + hồ sơ kỹ thuật thửa đất → dòng 1 (1 Bản chính);
+    """Ảnh ánh xạ (hồ sơ Nguyễn Thị Hoa, 5 tệp, không tách): sổ đỏ + hồ sơ kỹ thuật thửa đất → dòng 1 (1 Bản chính);
     QĐ 865 + Phiếu 02a + CCCD → dòng 2 (đổi sang 1 Bản sao)."""
-    names = ["T_nh_so_do.pdf", "T_nh_ban_do.pdf", "T_nh_qd.pdf", "T_nh_phieu_yc_thay_doi.pdf", "T_nh_cccd.pdf"]
+    names = ["hs_so_do.pdf", "hs_ban_do.pdf", "hs_qd.pdf", "hs_phieu_yc_thay_doi.pdf", "hs_cccd.pdf"]
     types = {0: ["gcn"], 1: ["ho_so_thua_dat"], 2: ["can_cu_khac"], 3: ["phieu_yeu_cau"], 4: ["identity"]}
     attachments, warnings, classified = planner.build_plan_items(_files(names), None, types)
 
@@ -203,16 +203,16 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
 # --------------------------------------------------------------------------------------
 _NOI_DUNG = ("Thay đổi Bên nhận thế chấp từ Ngân hàng TMCP Ngoại thương Việt Nam - Chi nhánh Kinh Bắc – Phòng giao dịch Từ "
              "Sơn thành Ngân hàng TMCP Ngoại thương Việt Nam - Chi nhánh Kinh Bắc – Phòng giao dịch Nguyễn Trãi.")
-# Hồ sơ mẫu của file mapping (Nguyễn Thị Tính, Bắc Ninh): bên bảo đảm là người yêu cầu đăng ký, tự nộp.
+# Hồ sơ mẫu của file mapping (Nguyễn Thị Hoa, Bắc Ninh): bên bảo đảm là người yêu cầu đăng ký, tự nộp.
 _FACTS = dict(
-    ChuHoSo_LoaiChuThe="Cá nhân", ChuHoSo_HoTen="NGUYỄN THỊ TÍNH", ChuHoSo_NgaySinh="11/04/1956",
-    ChuHoSo_SoDinhDanh="027156001399", ChuHoSo_NgayCap="24/04/2021",
+    ChuHoSo_LoaiChuThe="Cá nhân", ChuHoSo_HoTen="NGUYỄN THỊ HOA", ChuHoSo_NgaySinh="15/06/1956",
+    ChuHoSo_SoDinhDanh="027156000123", ChuHoSo_NgayCap="24/04/2021",
     ChuHoSo_NoiCap="Cục Cảnh sát quản lý hành chính về trật tự xã hội",
     ChuHoSo_DiaChi={"quocGia": "Việt Nam", "tinh": "Bắc Ninh", "xa": "Xã Liên Bão",
                     "chiTietDuoiXa": "Xóm 2, Thôn Liên Ấp"},
-    ChuHoSo_DienThoai="0984233045", NguoiYeuCau_Vai="Bên bảo đảm", NguoiYeuCau_DienThoai="0984233045",
+    ChuHoSo_DienThoai="0984000111", NguoiYeuCau_Vai="Bên bảo đảm", NguoiYeuCau_DienThoai="0984000111",
     ThuaDat_DiaChi={"quocGia": "Việt Nam", "tinh": "Bắc Ninh", "xa": "Việt Đoàn", "chiTietDuoiXa": ""},
-    ThuaDat_DiaChiDayDu="xã Việt Đoàn, huyện Tiên Du, tỉnh Bắc Ninh", ThuaDat_SoThua="95", ThuaDat_SoTo="38",
+    ThuaDat_DiaChiDayDu="xã Việt Đoàn, huyện Tiên Du, tỉnh Bắc Ninh", ThuaDat_SoThua="195", ThuaDat_SoTo="18",
     # Phiếu ngắt dòng do khổ giấy giữa câu → nối lại bằng dấu cách.
     Phieu_NoiDungThayDoi=_NOI_DUNG.replace(" thành ", "\nthành "),
     ThayDoi_CanCu="Quyết định số 865/QĐ-VCB-TCNS ngày 21/04/2025",
@@ -230,10 +230,10 @@ def _values(fields: list[dict]) -> dict:
 def test_self_submit_fills_like_mapping():
     fields, warnings = mapper.enrich(_facts(**_FACTS))
     values = _values(fields)
-    assert values["data[fullname]"] == values["data[ownerFullname]"] == "NGUYỄN THỊ TÍNH"
-    assert values["data[phoneNumber]"] == values["data[ownerPhoneNumber]"] == "0984233045"
-    assert values["data[birthday]"] == values["data[ownerBirthday]"] == "11/04/1956"
-    assert values["data[identityNumber]"] == values["data[ownerIdentityNumber]"] == "027156001399"
+    assert values["data[fullname]"] == values["data[ownerFullname]"] == "NGUYỄN THỊ HOA"
+    assert values["data[phoneNumber]"] == values["data[ownerPhoneNumber]"] == "0984000111"
+    assert values["data[birthday]"] == values["data[ownerBirthday]"] == "15/06/1956"
+    assert values["data[identityNumber]"] == values["data[ownerIdentityNumber]"] == "027156000123"
     assert values["data[identityDate]"] == values["data[ownerIdentityDate]"] == "24/04/2021"
     assert values["data[identityAgency_text]"] == values["data[ownerIdentityAgency]"] == (
         "Cục Cảnh sát quản lý hành chính về trật tự xã hội")
@@ -242,7 +242,7 @@ def test_self_submit_fills_like_mapping():
     assert fold(values["data[province]"]).endswith("bac ninh") and values["data[province2]"] == values["data[province]"]
     assert values["data[address]"] == values["data[ownerAddress]"] == "Xóm 2, Thôn Liên Ấp"
     assert values["data[chonDoiTuong]"] == "Cá nhân"
-    assert (values["data[SoThuaDat]"], values["data[SoToBanDo]"]) == ("95", "38")
+    assert (values["data[SoThuaDat]"], values["data[SoToBanDo]"]) == ("195", "18")
     assert values["data[diaChiThuaDat]"] == "xã Việt Đoàn, huyện Tiên Du, tỉnh Bắc Ninh"
     assert values["data[noidungyeucaugiaiquyet]"] == _NOI_DUNG
     assert warnings == []

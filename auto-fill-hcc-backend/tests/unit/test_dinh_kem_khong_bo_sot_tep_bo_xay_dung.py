@@ -7,18 +7,18 @@ import fitz
 import pytest
 
 from app.attachments.schemas import AttachmentPlanResp
-from app.pipelines.cap_bo_sung_xe_tap_lai_cap_lai_giay_phep_xe_tap_lai.attach import planner as xe_tap_lai
-from app.pipelines.cap_giay_phep_chat_ha_cay_xanh.attach import planner as cay_xanh
-from app.pipelines.cap_giay_phep_lien_van_viet_lao.attach import planner as lien_van
-from app.pipelines.cap_giay_phep_xay_dung.attach import planner as gpxd
-from app.pipelines.cap_lai_phu_hieu_xe_oto.attach import planner as phu_hieu
+from app.pipelines.cap_bo_sung_xe_tap_lai_cap_lai_giay_phep_xe_tap_lai.attach.dinh_kem_khong_tach import planner as xe_tap_lai
+from app.pipelines.cap_giay_phep_chat_ha_cay_xanh.attach.dinh_kem_khong_tach import planner as cay_xanh
+from app.pipelines.cap_giay_phep_lien_van_viet_lao.attach.dinh_kem_khong_tach import planner as lien_van
+from app.pipelines.cap_giay_phep_xay_dung.attach.dinh_kem_khong_tach import planner as gpxd
+from app.pipelines.cap_lai_phu_hieu_xe_oto.attach.dinh_kem_khong_tach import planner as phu_hieu
 from app.pipelines.cap_moi_chung_chi_hanh_nghe_moi_gioi_bat_dong_san.attach import planner as moi_gioi_dieu_phoi
 from app.pipelines.cap_moi_chung_chi_hanh_nghe_moi_gioi_bat_dong_san.attach.dinh_kem_khong_tach import (
     planner as moi_gioi_khong_tach,
 )
 from app.pipelines.cap_moi_chung_chi_hanh_nghe_moi_gioi_bat_dong_san.attach.dinh_kem_tach import planner as moi_gioi
-from app.pipelines.cap_phep_long_duong_via_he.attach import planner as long_duong
-from app.pipelines.chap_thuan_dau_noi_tam.attach import planner as dau_noi
+from app.pipelines.cap_phep_long_duong_via_he.attach.dinh_kem_khong_tach import planner as long_duong
+from app.pipelines.chap_thuan_dau_noi_tam.attach.dinh_kem_khong_tach import planner as dau_noi
 from app.pipelines.dang_ky_lai_phuong_tien_chuyen_quyen_so_huu_khong_doi_co_quan.attach import (
     planner as dang_ky_lai_dieu_phoi,
 )
@@ -26,9 +26,9 @@ from app.pipelines.dang_ky_lai_phuong_tien_chuyen_quyen_so_huu_khong_doi_co_quan
     planner as dang_ky_lai_khong_tach,
 )
 from app.pipelines.dang_ky_lai_phuong_tien_chuyen_quyen_so_huu_khong_doi_co_quan.attach.dinh_kem_tach import planner as dang_ky_lai
-from app.pipelines.dieu_chinh_giay_phep_xay_dung.attach import planner as dieu_chinh
-from app.pipelines.sua_chua_cai_tao_gpxd.attach import planner as sua_chua
-from app.pipelines.tham_dinh_bcnckt.attach import planner as tham_dinh
+from app.pipelines.dieu_chinh_giay_phep_xay_dung.attach.dinh_kem_khong_tach import planner as dieu_chinh
+from app.pipelines.sua_chua_cai_tao_gpxd.attach.dinh_kem_khong_tach import planner as sua_chua
+from app.pipelines.tham_dinh_bcnckt.attach.dinh_kem_khong_tach import planner as tham_dinh
 from app.pipelines.xoa_dang_ky_phuong_tien_thuy.attach import planner as xoa_dang_ky
 from app.process.schemas import FileItem
 from app.services import ocr as ocr_service

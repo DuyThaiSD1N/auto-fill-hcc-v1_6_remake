@@ -399,7 +399,61 @@
    * Chạy được cả khi trang KHÔNG reload (gọi thẳng sau khi bấm xác nhận) lẫn khi cổng tải lại trang
    * (instance mới đọc cờ stage="submit").
    */
+  /** Nút "Sau" (title="Trang sau") của phân trang danh sách kết quả, chỉ khi còn bấm được (trang cuối cổng để disabled). */
+  function nextResultPageButton() {
+    return Array.from(document.querySelectorAll("button, a"))
+      .find((b) => visible(b) && !b.disabled && b.getAttribute("aria-disabled") !== "true"
+        && (b.getAttribute("title") === "Trang sau" || fold(b.textContent) === "sau")) || null;
+  }
+
+  const RESULT_PAGE_LIMIT = 6;
+
+  /**
+   * Thẻ BẮT BUỘC (arm.submitCardRequired, vd lựa chọn "Sở" đất đai Quảng Trị: Sở NN&MT ra 19 thẻ, 10 thẻ/trang): dò thẻ
+   * chứa arm.submitCardIncludes trên từng trang, trang này không có thì bấm "Sau" rồi dò tiếp. Không thấy → null, KHÔNG
+   * lùi về thẻ đầu (thẻ đầu là chi nhánh khu vực khác). Cùng cách với trợ lý người dân (portal-dvc.js).
+   */
+  async function findRequiredCard(arm) {
+    const want = fold(arm.submitCardIncludes);
+    for (let page = 1; page <= RESULT_PAGE_LIMIT; page += 1) {
+      if (!await waitFor(() => submitButtons()[0] || null, page === 1 ? 15000 : 7000, 300)) return null;
+      let count = submitButtons().length;
+      for (let round = 0; round < 5; round += 1) {
+        await sleep(400);
+        const now = submitButtons().length;
+        if (now === count) break;
+        count = now;
+      }
+      const hit = submitButtons().find((button) => fold(submitCard(button)?.textContent).includes(want));
+      if (hit) {
+        console.log(`[AgencySelect] chọn thẻ theo cơ quan thực hiện (trang ${page}):`, arm.submitCardIncludes);
+        return hit;
+      }
+      const next = nextResultPageButton();
+      if (!next) return null;
+      const signature = () => submitButtons().map((b) => fold(submitCard(b)?.textContent)).join("|");
+      const before = signature();
+      realClick(next);
+      if (!await waitFor(() => submitButtons().length && signature() !== before, 7000, 200)) return null;
+    }
+    return null;
+  }
+
   async function submitStage(arm) {
+    if (arm.submitCardRequired && arm.submitCardIncludes) {
+      const button = await findRequiredCard(arm);
+      if (!button) {
+        if (loginBlocked(true)) return void await parkForLogin(arm);
+        await clearArm();
+        return void toast(`Không thấy thẻ "${arm.submitCardIncludes}" — mời bấm "Nộp trực tuyến" đúng thẻ đó.`, "warning");
+      }
+      const next = arm.autoConfirm ? { ...arm, stage: "confirm", at: Date.now() } : null;
+      if (next) await setArm(next); else await clearArm();
+      notifyPopup();
+      realClick(button);
+      if (!next) return void toast(`Đã chọn ${areaLabel(arm)} và mở biểu mẫu kê khai.`, "success");
+      return void await confirmStage(next);
+    }
     const found = await waitFor(() => pickSubmitButton(arm.procedureLabel, arm.submitCardIncludes, arm.submitCardIndex), 15000, 300);
     // Danh sách kết quả là React render DẦN: thẻ đầu tiên nhìn thấy chưa chắc là thẻ đứng đầu khi
     // danh sách vẽ xong. Vì quy ước là "luôn lấy thẻ đầu", phải đợi số thẻ đứng yên rồi mới chốt —
@@ -549,15 +603,25 @@
   async function pickRadioAndFirstSo(card) {
     // Tìm radio "Sở" — nhãn có thể là "Sở", "Cấp Sở", "Sở/Ban ngành"…
     const SO_LABEL = "so";
-    const radios = Array.from(card.querySelectorAll('input[type="radio"]')).filter(visible);
+    // Radio của cổng là loại sr-only (ẩn, chỉ nhãn hiện) → KHÔNG lọc theo visible ở input, chỉ xét nhãn.
+    const radios = Array.from(card.querySelectorAll('input[type="radio"]'));
     const soRadio = radios.find((r) => {
       const label = r.closest("label") || (r.id && card.querySelector(`label[for="${CSS.escape(r.id)}"]`));
       const text = fold(label ? label.textContent : (r.parentElement?.textContent || ""));
       return text.includes(SO_LABEL) && !text.includes("phuong") && !text.includes("xa");
     });
     if (!soRadio) {
-      console.warn("[AgencySelect] không tìm thấy radio Sở trong card");
-      return false;
+      // Không có radio mang nhãn "Sở" → bấm thẳng chữ "Sở" như trợ lý người dân (portal-dvc.js: switchToSoToggle).
+      const text = Array.from(card.querySelectorAll("label, button, span, div"))
+        .find((el) => el.children.length === 0 && visible(el) && fold(el.textContent) === SO_LABEL);
+      if (!text) {
+        console.warn("[AgencySelect] không tìm thấy lựa chọn Sở trong card");
+        return false;
+      }
+      realClick(text.closest("label, button") || text);
+      await waitFor(() => comboControls(card).length >= 2, 4000, 150);
+      console.log('[AgencySelect] đã bấm chữ "Sở" trong card');
+      return true;
     }
 
     // Tick radio Sở nếu chưa được chọn — cổng tự điền sẵn Sở đầu tiên, không cần chọn thêm.

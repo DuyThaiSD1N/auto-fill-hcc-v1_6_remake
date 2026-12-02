@@ -482,6 +482,30 @@ def test_to_khai_noi_sinh_khong_phai_co_so_y_te_hoac_khac_tinh_giu_to_khai():
     assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Sắt nhị"
 
 
+def test_cung_co_so_y_te_lay_dia_chi_in_tren_giay_chung_sinh():
+    # Hồ sơ thật: BV An Phước không có trong bảng, OCR tờ khai viết tay đọc sai số nhà / đường.
+    out = _by_name({"Tk_HoTenCon": "VŨ AN",
+                    "Tk_NoiSinh": {"tinh": "Lâm Đồng", "xa": "Phan Thiết",
+                                   "diaChi": "Bệnh viện Đa khoa An Phước, số 26 số 25 Phú"},
+                    "Gcs_NoiSinh": {"tinh": "Lâm Đồng", "xa": "Phan Thiết",
+                                    "diaChi": "Bệnh viện đa khoa An Phước, 235 Trần Phú"}})
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa An Phước, 235 Trần Phú"
+    assert "Phan Thiết" in out["NsDiaChi"]["xa"]
+    # Giấy chứng sinh không có số nhà / đường → giữ đuôi của tờ khai.
+    out = _by_name({"Tk_HoTenCon": "VŨ AN",
+                    "Tk_NoiSinh": {"tinh": "Lâm Đồng", "xa": "Phan Thiết",
+                                   "diaChi": "Bệnh viện Đa khoa An Phước, 235 Trần Phú"},
+                    "Gcs_NoiSinh": {"tinh": "Lâm Đồng", "diaChi": "Bệnh viện đa khoa An Phước"}})
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Đa khoa An Phước, 235 Trần Phú"
+    # Tờ khai ghi cơ sở khác (có trong bảng) → giữ tờ khai.
+    out = _by_name({"Tk_HoTenCon": "VŨ AN",
+                    "Tk_NoiSinh": {"tinh": "Lâm Đồng", "xa": "",
+                                   "diaChi": "Bệnh viện đa khoa tỉnh Lâm Đồng, số 01 Phạm Ngọc Thạch"},
+                    "Gcs_NoiSinh": {"tinh": "Lâm Đồng", "xa": "Phan Thiết",
+                                    "diaChi": "Bệnh viện đa khoa An Phước, 235 Trần Phú"}})
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa tỉnh Lâm Đồng, số 01 Phạm Ngọc Thạch"
+
+
 def test_benh_vien_ten_cu_the_hon_thang_ten_goc():
     from app.pipelines._shared.hospital_lookup import lookup_hospital
     assert lookup_hospital("Bệnh viện Sản Nhi Bắc Ninh số 2, đường X")["xa"] == "Phường Võ Cường"

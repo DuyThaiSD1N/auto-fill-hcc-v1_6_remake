@@ -714,6 +714,8 @@ from app.pipelines.cap_lai_dieu_chinh_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.p
 )
 from app.pipelines.cap_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.attach import plan as cap_gcn_dkkd_duoc_attach
 from app.pipelines.cap_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.process import run as cap_gcn_dkkd_duoc_process
+from app.pipelines.tham_dinh_danh_gia_thuc_hanh_tot_co_so_phan_phoi_thuoc.attach import plan as tham_dinh_gdp_attach
+from app.pipelines.tham_dinh_danh_gia_thuc_hanh_tot_co_so_phan_phoi_thuoc.process import run as tham_dinh_gdp_process
 from app.pipelines.cap_van_ban_chap_thuan_tau_ca.attach import plan as cap_vb_chap_thuan_tau_ca_attach
 from app.pipelines.cap_van_ban_chap_thuan_tau_ca.process import run as cap_vb_chap_thuan_tau_ca_process
 from app.pipelines.cap_giay_phep_khai_thac_thuy_san.attach import plan as cap_gp_khai_thac_ts_attach
@@ -966,6 +968,10 @@ PROCEDURES: list[dict] = [
         # Ô tick "tách hồ sơ" (options.splitMode, đa tab): mỗi tệp là một hồ sơ, đính vào dòng
         # "Dự thảo giao dịch" (bắt buộc). Bản extension cũ bỏ qua khoá này → không có ô tick.
         "supportsSplitTabs": True,
+        # Cài đặt "Tách giấy tờ" (options.splitDocuments): BẬT → tệp scan chung nhiều giấy được chia theo trang, mỗi
+        # giấy vào đúng dòng như khi tải riêng; TẮT/bản cũ → mỗi tệp một tài liệu. Đang tick "tách hồ sơ" thì không
+        # tách giấy (mỗi tệp vẫn là nguyên một hồ sơ).
+        "supportsSplitDocuments": True,
         "uploadHint": (
             "Giấy tờ cần tải lên:\n"
             "1. Giấy chứng nhận quyền sở hữu/quyền sử dụng hoặc giấy tờ thay thế của tài sản.\n"
@@ -4016,7 +4022,7 @@ PROCEDURES: list[dict] = [
         "key": "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa",
         # Mã TTHC 1.011442 (02/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + submitCardIncludesByWard: DVCQG
         # chỉ chọn Tỉnh, bấm thẻ Chi nhánh VPĐK đất đai theo xã). Cổng iGate Khánh Hòa (quy trình 1.011442.02), bước 1 cùng
-        # template Form.io ba khối với các thủ tục đất đai Khánh Hòa (file Mapping_DangKyThayDoi_BPBD_QSDD_NguyenThiTinh_
+        # template Form.io ba khối với các thủ tục đất đai Khánh Hòa (file Mapping_DangKyThayDoi_BPBD_QSDD_NguyenThiHoa_
         # BacNinh); bảng đính kèm 2 dòng, không tick sẵn, không có "Thêm giấy tờ". 1.011442 là mã quốc gia (Quảng Trị,
         # Bắc Ninh, Lào Cai, Đà Nẵng có bản riêng) → urlScope theo tên miền tỉnh; cụm "Đăng ký thay đổi biện pháp bảo
         # đảm…" không chứa / không nằm trong cụm của 1.011441 / 1.011443 cùng cổng.
@@ -7151,6 +7157,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Đơn đề nghị cấp phép xây dựng.\n"
@@ -7191,6 +7198,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Đơn đề nghị điều chỉnh, gia hạn, cấp lại giấy phép xây dựng (Mẫu số 02) — nguồn chính điền "
@@ -7237,6 +7245,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Đơn đề nghị điều chỉnh/gia hạn/cấp lại giấy phép xây dựng (Phụ lục II - Mẫu số 02) — nguồn chính: "
@@ -7286,6 +7295,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Đơn đề nghị cấp giấy phép xây dựng (Mẫu số 01) — thông tin người nộp, chủ hộ, địa điểm, "
@@ -7335,6 +7345,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Đơn đề nghị cấp giấy phép xây dựng (Mẫu số 01) — thông tin người nộp, chủ đầu tư, địa điểm, "
@@ -10283,6 +10294,47 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc",
+        "collectFormContext": True,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach (đính nguyên tệp)
+        # Mã TTHC 1.014203, nộp tại SỞ Y tế (ke_khai_links đặt selectSo). Cổng Bộ Y tế — Form.io, engine fillFormStandard
+        # dom-* + attach attp-row 8 dòng theo 3 trường hợp A/B/C (field-key trùng 1.014076 ngay trên). URL SPA là ObjectId
+        # → detect theo cụm tên; URL DVCQG + MaTTHC do with_ke_khai_detect_urls ghép thêm. Hỗ trợ cài đặt "Lấy người nộp
+        # theo tờ khai" (options.submitterMode, xem process/mapper.py).
+        "detect": {
+            "textIncludes": [
+                "đánh giá đáp ứng thực hành tốt đối với cơ sở có hoạt động phân phối thuốc",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Thẩm định điều kiện về cơ sở vật chất kỹ thuật, nhân sự và đánh giá đáp ứng thực hành tốt đối với cơ sở "
+                 "có hoạt động phân phối thuốc, nguyên liệu làm thuốc không vì mục đích thương mại (trường hợp cơ sở có đề "
+                 "nghị); Đánh giá định kỳ, đánh giá kiểm soát thay đổi về điều kiện cơ sở vật chất, kỹ thuật, nhân sự đối "
+                 "với cơ sở bán buôn thuốc, nguyên liệu làm thuốc, cơ sở bán lẻ thuốc",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Chọn đúng quy trình (Trường hợp A / B / C) trên trang thủ tục trước khi bấm Nộp. Giấy tờ cần tải lên (có "
+            "thể gộp chung một PDF, kèm Danh mục hồ sơ):\n"
+            "A — cơ sở phân phối không vì mục đích thương mại: Văn bản đề nghị cấp GCN GDP, tài liệu pháp lý thành lập "
+            "cơ sở (Quyết định thành lập / tổ chức lại), Hồ sơ tổng thể Mẫu 05/GDP.\n"
+            "B — đánh giá định kỳ: Văn bản đề nghị cấp GCN GDP/GPP, tài liệu kỹ thuật cập nhật (Hồ sơ tổng thể), Báo "
+            "cáo hoạt động 03 năm và việc duy trì đáp ứng GDP/GPP.\n"
+            "C — kiểm soát thay đổi: Báo cáo thay đổi Mẫu 06/GDP, Tài liệu kỹ thuật tương ứng với sự thay đổi, Hồ sơ "
+            "tổng thể đã cập nhật.\n"
+            "CCCD của chủ hồ sơ (người đứng đầu / người đại diện) nếu có — để điền ngày sinh, ngày cấp, nơi thường trú.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự nhận trường hợp theo nội dung OCR.\n"
+            "Extension bỏ tích 'Người nộp hồ sơ là chủ hồ sơ', điền Thông tin chủ hồ sơ theo người đứng đầu / người đại "
+            "diện; ô Ghi chú tóm tắt cơ sở. Họ tên + CCCD người nộp giữ theo tài khoản; SĐT, email người nộp lấy theo "
+            "'Người liên hệ'.\n"
+            "Bước đính kèm: loại '1 Bản chính'; tắt tách thì mỗi tệp đính nguyên vào mọi dòng có giấy của nó (A → dòng "
+            "1–3, B → dòng 4–6, C → dòng 7–8), bật tách thì mỗi giấy vào đúng dòng của nó."
+        ),
+    },
+    {
         "key": "cap-van-ban-chap-thuan-tau-ca",
         "collectFormContext": True,
         # Cổng Nông nghiệp & Môi trường dichvucongnnmt.mae.gov.vn — Form.io, engine fillFormStandard dom-*
@@ -11576,6 +11628,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Đơn đề nghị cấp phép sử dụng tạm thời lòng đường, vỉa hè (đã ký, đóng dấu) — nội dung, vị "
@@ -11614,6 +11667,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Tờ đơn đăng ký thuê (hoặc thuê mua) nhà ở xã hội theo mẫu (đã ký) — nội dung khai: nhân "
@@ -11689,6 +11743,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Tờ trình thẩm định Báo cáo nghiên cứu khả thi (Mẫu số 01) — nguồn chính: chủ đầu tư, dự án, "
@@ -11728,6 +11783,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền (của CHỦ HỒ SƠ — người/tổ chức đề nghị cấp phép):\n"
             "1. Đơn đề nghị cấp giấy phép chặt hạ, dịch chuyển cây xanh (Mẫu số 01) có bảng kê cây xanh — "
@@ -11799,6 +11855,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Đơn/Văn bản đề nghị chấp thuận vị trí đấu nối tạm (Mẫu Mucb) — đã ký.\n"
@@ -11831,6 +11888,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Danh sách xe đề nghị cấp giấy phép xe tập lái của cơ sở đào tạo (theo mẫu NĐ 94/2026) — đã ký, "
@@ -11903,6 +11961,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên để tự động điền:\n"
             "1. Giấy đề nghị cấp (cấp lại) phù hiệu của đơn vị kinh doanh vận tải — đã ký, đóng dấu. Nguồn chính: "
@@ -11933,6 +11992,7 @@ PROCEDURES: list[dict] = [
         "hasAttachmentStep": True,
         "roles": [],
         "useDangKyBy": False,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
         "uploadHint": (
             "Giấy tờ cần tải lên:\n"
             "1. Giấy đề nghị cấp, cấp lại Giấy phép liên vận Việt Nam - Lào (Mẫu Mucb) — nguồn chính về đề nghị.\n"
@@ -12232,6 +12292,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "thuc-hien-tro-cap-xa-hoi-nhan-cham-soc-nuoi-duong-hang-thang",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.116909 (NĐ 335/2026/NĐ-CP) — key TRÙNG ke_khai_links.json. Cổng Bộ Y tế
         # dichvucongbyt.moh.gov.vn: Form.io (fillFormStandard dom-*) + bảng thành phần hồ sơ 2 dòng (attp-row).
         # URL SPA là ObjectId không mang mã → nhận theo cụm tên; textPriority để thắng rule chung của cổng.
@@ -13828,6 +13890,7 @@ _PIPELINE = {
     "cap-chung-chi-hanh-nghe-duoc": cap_cchn_duoc_process,
     "cap-lai-dieu-chinh-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": cap_lai_dieu_chinh_gcn_dkkd_duoc_process,
     "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": cap_gcn_dkkd_duoc_process,
+    "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc": tham_dinh_gdp_process,
     "cap-van-ban-chap-thuan-tau-ca": cap_vb_chap_thuan_tau_ca_process,
     "cap-giay-phep-khai-thac-thuy-san": cap_gp_khai_thac_ts_process,
     "cap-lai-chung-chi-hanh-nghe-thu-y": cap_lai_cchn_thu_y_process,
@@ -14205,6 +14268,7 @@ _ATTACH_PIPELINE = {
     "cap-chung-chi-hanh-nghe-duoc": cap_cchn_duoc_attach,
     "cap-lai-dieu-chinh-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": cap_lai_dieu_chinh_gcn_dkkd_duoc_attach,
     "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": cap_gcn_dkkd_duoc_attach,
+    "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc": tham_dinh_gdp_attach,
     "cap-van-ban-chap-thuan-tau-ca": cap_vb_chap_thuan_tau_ca_attach,
     "cap-giay-phep-khai-thac-thuy-san": cap_gp_khai_thac_ts_attach,
     "cap-lai-chung-chi-hanh-nghe-thu-y": cap_lai_cchn_thu_y_attach,

@@ -1,5 +1,7 @@
 """Đính kèm bước 2 "Thành phần hồ sơ" cho thủ tục "Thực hiện trợ cấp xã hội và nhận chăm sóc, nuôi dưỡng,
-hỗ trợ kinh phí nhận chăm sóc, nuôi dưỡng hằng tháng" (cổng Bộ Y tế — Angular table, engine FE `attp-row`).
+hỗ trợ kinh phí nhận chăm sóc, nuôi dưỡng hằng tháng" (cổng Bộ Y tế — Angular table, engine FE `attp-row`) —
+chế độ KHÔNG tách: mỗi tệp một mục, đính nguyên tệp. Chế độ tách (dinh_kem_tach) cắt PDF gộp theo trang rồi chạy lại
+chính planner này trên từng giấy đã cắt.
 
 Bảng chỉ có HAI dòng (cùng ô "Chọn/Bỏ chọn tất cả" — không tick):
   1. Tờ khai đề nghị trợ cấp xã hội, trợ cấp hưu trí xã hội (Mẫu số 01 — NĐ 335/2026/NĐ-CP)
@@ -17,7 +19,7 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines.thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang.attach import prompt
+from app.pipelines.thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services.llm import client
 

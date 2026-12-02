@@ -431,6 +431,57 @@ def test_so_ly_hon_khong_co_chu_so_thi_bo():
     assert "citizenSoBananQuyetdinhlyhon" not in v and v["citizenField46"]["value"] == "02/03/2019"
 
 
+QD_THUAN_TINH_MAT_DONG_NGAY = (
+    "TOÀ ÁN NHÂN DÂN\nHUYỆN A\nSố: 12/2014/QĐST – HNGD\nQUYẾT ĐỊNH CÔNG NHẬN\nTHUẬN TÌNH LY HÔN VÀ SỰ THỎA THUẬN CỦA "
+    "CÁC ĐƯƠNG SỰ\nCăn cứ vào biên bản ghi nhận sự tự nguyện ly hôn và hoà giải thành lập ngày 22/8/2014 về việc ... "
+    "vụ án hôn nhân và gia đình thụ lý số 9/2014/TLST - HNGD ngày 30/7/2014.\n"
+    "Việc thuận tình ly hôn ... được ghi trong biên bản ghi nhận sự tự nguyện ly hôn và hòa giải thành ngày 22/8/2014 "
+    "là hoàn toàn tự nguyện.\n"
+    "được trừ vào số tiền tạm nộp theo biên lai thu số AA/2012/0001 ngày 30/7/2014.\n"
+)
+
+
+def _enrich_ban_an(values: dict, ocr: str):
+    fields = [{"name": k, "comp": "x-input", "value": v} for k, v in values.items()]
+    out, warnings = mapper.enrich(fields, {"formContext": ACCOUNT, "_reasoning_context": _context(), "_ocr_text": ocr})
+    return {f["name"]: f for f in out}, warnings
+
+
+def test_ngay_ban_an_la_ngay_bien_ban_hoa_giai_thi_lay_ngay_tren_to_khai():
+    # OCR mất dòng "<địa danh>, ngày ..." đầu quyết định, model lấy ngày biên bản hoà giải thành.
+    ocr = _ocr(("qd.pdf", QD_THUAN_TINH_MAT_DONG_NGAY))
+    values = {**BASE, "TinhTrangHonNhan": "ly_hon", "BanAn_Number": "12/2014/QĐST – HNGD", "BanAn_Date": "22/08/2014",
+              "BanAn_Agency": "Tòa án nhân dân huyện A", "DivorceDecision_Number": "12/2014/QĐST-HNGĐ",
+              "DivorceDecision_Date": "03/09/2014", "DivorceDecision_Agency": "Tòa án nhân dân huyện A tỉnh B"}
+    v, warnings = _enrich_ban_an(values, ocr)
+    assert v["citizenField46"]["value"] == "03/09/2014" and warnings == []
+    assert v["citizenField47"]["value"] == "Tòa án nhân dân huyện A"
+    # Ngày thụ lý / biên lai cũng là ngày dẫn chiếu.
+    v, _ = _enrich_ban_an({**values, "BanAn_Date": "30/07/2014"}, ocr)
+    assert v["citizenField46"]["value"] == "03/09/2014"
+    # Tờ khai không ghi ngày → để trống ô và báo cán bộ, không điền ngày hoà giải.
+    no_declared = {k: val for k, val in values.items() if k != "DivorceDecision_Date"}
+    v, warnings = _enrich_ban_an(no_declared, ocr)
+    assert "citizenField46" not in v and any("ngày ban hành bản án" in w for w in warnings)
+
+
+def test_ngay_ban_an_o_dau_van_ban_hoac_khong_co_tren_ocr_thi_giu():
+    ocr = _ocr(("qd.pdf", "A, ngày 03 tháng 9 năm 2014\n" + QD_THUAN_TINH_MAT_DONG_NGAY.replace("22/8/2014", "03/9/2014")))
+    values = {**BASE, "TinhTrangHonNhan": "ly_hon", "BanAn_Date": "03/09/2014", "DivorceDecision_Date": "05/09/2014"}
+    v, _ = _enrich_ban_an(values, ocr)
+    assert v["citizenField46"]["value"] == "03/09/2014"
+    # Bản án xét xử: ngày tuyên án và ngày thụ lý cùng một dòng — ngày tuyên án vẫn giữ.
+    ban_an = ("Ngày 15 tháng 3 năm 2020, tại trụ sở Tòa án nhân dân huyện A xét xử sơ thẩm công khai vụ án thụ lý số "
+              "12/2020/TLST-HNGĐ ngày 02/01/2020")
+    v, _ = _enrich_ban_an({**values, "BanAn_Date": "15/03/2020"}, _ocr(("ba.pdf", ban_an)))
+    assert v["citizenField46"]["value"] == "15/03/2020"
+    v, _ = _enrich_ban_an({**values, "BanAn_Date": "02/01/2020"}, _ocr(("ba.pdf", ban_an)))
+    assert v["citizenField46"]["value"] == "05/09/2014"
+    # Ngày không có trên OCR (model chuẩn hoá từ chỗ OCR khác dạng) → giữ như cũ.
+    v, _ = _enrich_ban_an({**values, "BanAn_Date": "01/10/2014"}, ocr)
+    assert v["citizenField46"]["value"] == "01/10/2014"
+
+
 def test_giay_khai_tu_cung_gioi_hoac_llm_da_tra_thi_khong_bu():
     ocr = _ocr(("a.jpg", TRICH_LUC_KHAI_TU))
     same_gender = {**BASE, "NguoiDuocCap_GioiTinh": "Nam"}

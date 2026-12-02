@@ -4,7 +4,7 @@ import re
 import unicodedata
 from datetime import date, timedelta
 
-from app.pipelines._shared.area_remap import city_province_area, remap_area
+from app.pipelines._shared.area_remap import city_province_area, is_current_area, remap_area
 from app.pipelines._shared.compact_agent.issuer import default_issuer, normalize_issuer
 from app.pipelines._shared.ethnic_normalize import OTHER_ETHNICITY_NAMES, normalize_ethnic
 from app.pipelines._shared.foreign_id import is_foreign
@@ -324,6 +324,43 @@ def _tk_unknown_facility_use_gcs(tk, gcs):
         out = {k: v for k, v in out.items() if k not in ("dia_chi", "diachi")}
         out["diaChi"] = f"{gcs_dia}, {tail}"
     return out
+
+
+def _facility_head(text) -> str:
+    """Tên cơ sở y tế (cụm trước dấu phẩy đầu), đã fold, chỉ giữ chữ / số."""
+    return " ".join(re.findall(r"[a-z0-9]+", _fold(str(text or "").split(",")[0])))
+
+
+def _tk_birth_place_printed(tk, gcs):
+    """Dòng "Nơi sinh" của tờ khai (viết tay) và dòng "Tại:" của giấy chứng sinh (chữ in) cùng một cơ sở y tế → theo giấy
+    chứng sinh:
+    - tờ khai không còn tên cơ sở (OCR / lượt trích chỉ giữ số nhà) và tên xã không phải xã hiện hành nếu không sửa chính
+      tả (đọc lệch — sửa thì ra một xã khác của tỉnh), mà giấy chứng sinh ghi cơ sở bảng bệnh viện nhận ra, cùng tỉnh. Tờ
+      khai ghi địa chỉ có xã đọc được (sinh ở nhà) thì giữ tờ khai;
+    - hai giấy cùng tên cơ sở, giấy chứng sinh có số nhà / đường → lấy bản in (số nhà / tên đường viết tay hay bị đọc sai).
+    """
+    if not (isinstance(tk, dict) and isinstance(gcs, dict)):
+        return tk
+    tk_dia = str(tk.get("diaChi") or tk.get("dia_chi") or tk.get("diachi") or "").strip()
+    gcs_dia = str(gcs.get("diaChi") or gcs.get("dia_chi") or gcs.get("diachi") or "").strip()
+    if not gcs_dia or not any(k in _fold(gcs_dia) for k in _FACILITY_KEYS):
+        return tk
+    tk_tinh = tk.get("tinh") or tk.get("tỉnh")
+    gcs_tinh = gcs.get("tinh") or gcs.get("tỉnh")
+    tk_key, gcs_key = _province_key(tk_tinh), _province_key(gcs_tinh)
+    if tk_key and gcs_key and tk_key != gcs_key:
+        return tk
+    printed = {k: v for k, v in gcs.items() if k not in ("dia_chi", "diachi", "tỉnh")}
+    printed.update(tinh=gcs_tinh or tk_tinh, diaChi=gcs_dia)
+    if not any(k in _fold(tk_dia) for k in _FACILITY_KEYS):
+        plain = remap_area({"tinh": tk_tinh, "xa": tk.get("xa") or tk.get("xã"), "diaChi": tk_dia},
+                           huyen_hint=tk.get("huyen") or None, correct_spelling=False) or {}
+        if plain.get("xa") and is_current_area(plain.get("tinh"), plain.get("xa")):
+            return tk
+        return printed if lookup_hospital(gcs_dia, gcs_tinh or tk_tinh) else tk
+    if _facility_head(tk_dia) != _facility_head(gcs_dia) or not _street_tail(gcs_dia) or _fold(tk_dia) == _fold(gcs_dia):
+        return tk
+    return printed if printed.get("xa") or printed.get("xã") else {**tk, "diaChi": gcs_dia}
 
 
 def _is_birth_cert_serial(value) -> bool:
@@ -1195,9 +1232,9 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
     # (ngoài khối). Trước đây tính bên trong `if has_child:` nên hồ sơ KHÔNG có giấy chứng sinh
     # lẫn tờ khai — has_child = False — chạy tới phần quê quán là nổ UnboundLocalError
     # "cannot access local variable 'is_lam_dong'", công dân chỉ thấy "Xử lý giấy tờ chưa xong".
-    ns_raw = _tk_unknown_facility_use_gcs(
+    ns_raw = _tk_birth_place_printed(_tk_unknown_facility_use_gcs(
         _fix_tk_birth_province(values.get("Tk_NoiSinh"), values.get("Gcs_NoiSinh")), values.get("Gcs_NoiSinh")
-    ) or values.get("Gcs_NoiSinh")
+    ), values.get("Gcs_NoiSinh")) or values.get("Gcs_NoiSinh")
     ns_area = _area(_norm_birth_place(ns_raw, values.get("Tk_NoiSinh"))) if ns_raw else None
     birth_province = _fold(ns_area.get("tinh") or "") if ns_area else ""
     is_lam_dong = "lam dong" in birth_province
@@ -1288,8 +1325,7 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
     #  1) TỜ KHAI có ghi quê quán con riêng → ưu tiên (chính xác nhất).
     #  2) Quê quán trên CCCD cha (ThongTinBo_QueQuan) — CCCD cũ có dòng "Quê quán".
     #  3) Nơi đăng ký khai sinh trên thẻ CĂN CƯỚC mới của cha (ThongTinBo_NoiDangKyKhaiSinh).
-    #  4) Nơi cư trú của cha (ThongTinBo_NoiCuTru) — fallback cuối cùng theo tục lệ
-    #     quê quán con = quê cha.
+    #  Nơi cư trú của cha KHÔNG phải quê quán: không có nguồn quê quán thì để trống.
     #  NGOẠI LỆ LÂM ĐỒNG: nếu nơi sinh con (NsDiaChi) có tỉnh = "Lâm Đồng", lấy QUÊ QUÁN MẸ
     #     thay vì cha (theo quy định địa phương); tuyệt đối không dùng nơi cư trú mẹ thay thế.
     #  CHA NGƯỜI NƯỚC NGOÀI: cũng lấy QUÊ QUÁN MẸ — địa chỉ của cha không phải đơn vị hành chính Việt Nam.
@@ -1314,8 +1350,6 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
             que_quan_cha = (
                 _area(values.get("ThongTinBo_QueQuan"))
                 or _area(values.get("ThongTinBo_NoiDangKyKhaiSinh"))
-                or _area(values.get("Tk_NoiCuTruCha"))
-                or _area(values.get("ThongTinBo_NoiCuTru"))
             )
             if que_quan_cha:
                 add("QqMaQuocGia", "Việt Nam")

@@ -18,13 +18,13 @@ function extractFunction(name) {
   throw new Error(`không tách được ${name}`);
 }
 
-function load(role, ward) {
-  const body = ["agencyLevelFor", "withAgencyLevel", "selectSoFor", "submitCardIncludesFor"]
-    .map(extractFunction).join("\n");
+function load(role, ward, toggles = {}, choice = {}) {
+  const body = ["agencySoToggleOf", "agencySoLevelFor", "agencyLevelFor", "withAgencyLevel", "selectSoFor",
+    "soAgencyFor", "submitCardIncludesFor"].map(extractFunction).join("\n");
   // eslint-disable-next-line no-new-func
-  return new Function("currentUser", "agencyLocationFor",
-    `${body}\nreturn { selectSoFor, submitCardIncludesFor };`,
-  )({ role }, () => ({ province: "Tỉnh A", provinceSlug: "a", ward }));
+  return new Function("currentUser", "agencyLocationFor", "agencySoToggleTable", "agencySoChoice",
+    `${body}\nreturn { selectSoFor, soAgencyFor, submitCardIncludesFor, withAgencyLevel, agencySoLevelFor };`,
+  )({ role }, () => ({ province: "Tỉnh Quảng Trị", provinceSlug: "quangtri", ward }), toggles, choice);
 }
 
 const LINK = {
@@ -86,6 +86,50 @@ test("thủ tục không khai agencyLevelByAccount giữ nguyên cấu hình", (
   const link = { selectSo: true, submitCardIncludes: "Cơ quan thực hiện: Sở X" };
   assert.strictEqual(fns.selectSoFor(link), true);
   assert.strictEqual(fns.submitCardIncludesFor(link), "Cơ quan thực hiện: Sở X");
+});
+
+// Lựa chọn "Phường/ Xã | Sở" đất đai Quảng Trị cấp tỉnh (BE gửi link.agencySoToggle + bảng agencySoToggles cho tài
+// khoản Quảng Trị trừ cấp tỉnh): mặc định Sở → tick Sở, chọn Sở NN&MT, thẻ chi nhánh theo xã, bắt buộc đúng thẻ.
+const QT_TOGGLES = {
+  quangtri: {
+    soLabel: "Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị",
+    so: {
+      selectSo: true,
+      soAgencyByProvince: { quangtri: "Sở Nông nghiệp và Môi trường" },
+      submitCardIncludes: "",
+      submitCardIncludesByWard: {
+        "Phường Đồng Hới": "Chi nhánh Văn phòng Đăng ký đất đai khu vực VI - tỉnh Quảng Trị",
+        "Xã Hướng Phùng": "Chi nhánh Văn phòng Đăng ký đất đai khu vực XVII - tỉnh Quảng Trị",
+      },
+      submitCardRequired: true,
+    },
+  },
+};
+const QT_LINK = { key: "tach-thua-hop-thua-dat-quang-tri", provinceOnlyAgency: true, agencySoToggle: "quangtri" };
+
+test("Quảng Trị: mặc định Sở — Sở NN&MT + thẻ chi nhánh theo xã đang chọn", () => {
+  for (const [ward, card] of [["Phường Đồng Hới", "khu vực VI"], ["Xã Hướng Phùng", "khu vực XVII"]]) {
+    const fns = load("user", ward, QT_TOGGLES, {});
+    assert.strictEqual(fns.agencySoLevelFor(QT_LINK), "so");
+    assert.strictEqual(fns.selectSoFor(QT_LINK), true);
+    assert.strictEqual(fns.soAgencyFor(QT_LINK), "Sở Nông nghiệp và Môi trường");
+    assert.ok(fns.submitCardIncludesFor(QT_LINK).includes(card));
+    assert.strictEqual(fns.withAgencyLevel(QT_LINK).submitCardRequired, true);
+  }
+});
+
+test("Quảng Trị: tích Phường/ Xã → luồng cũ (không tick Sở, không chốt thẻ)", () => {
+  const fns = load("user", "Phường Đồng Hới", QT_TOGGLES, { [QT_LINK.key]: "xa" });
+  assert.strictEqual(fns.agencySoLevelFor(QT_LINK), "xa");
+  assert.strictEqual(fns.selectSoFor(QT_LINK), false);
+  assert.strictEqual(fns.submitCardIncludesFor(QT_LINK), "");
+  assert.ok(!fns.withAgencyLevel(QT_LINK).submitCardRequired);
+});
+
+test("Quảng Trị: BE không gửi bảng (tài khoản tỉnh / tỉnh khác) → không có lựa chọn, luồng cũ", () => {
+  const fns = load("province", "Phường Đồng Hới", {}, {});
+  assert.strictEqual(fns.agencySoLevelFor(QT_LINK), "");
+  assert.strictEqual(fns.selectSoFor(QT_LINK), false);
 });
 
 test("đi vòng chép cả agencyLevelByAccount của link cầu", () => {

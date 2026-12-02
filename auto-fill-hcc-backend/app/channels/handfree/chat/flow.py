@@ -2329,6 +2329,9 @@ def _agency_so_level(conv: dict, proc: dict | None) -> str:
     return "xa" if conv.get("agency_so_toggle") == "xa" else "so"
 
 
+agency_so_level = _agency_so_level  # agent nơi làm (intents._pick_place) đọc lựa chọn đang có
+
+
 def _agency_so_place(conv: dict, proc: dict, loc: dict) -> str:
     """Nơi làm trong câu xác nhận khi đang gạt "Sở": tên Sở + chi nhánh nhận hồ sơ theo xã (nếu xã có trong bảng)."""
     toggle = proc.get("agencySoToggle") or {}
@@ -2800,6 +2803,11 @@ def _apply_spoken_place(conv: dict, payload: dict) -> Reply:
     if subject and subject in {str(o.get("key") or "") for o in execution_subject_options(proc)}:
         conv["execution_subject"] = subject
         changed = True
+    # "Làm ở Sở" / "chuyển sang làm ở phường" (thẻ có lựa chọn "Phường/ Xã | Sở") → đổi như bấm ô tròn trên thẻ.
+    level = str(payload.get("agency_level") or "")
+    if level in ("so", "xa") and _agency_so_level(conv, proc):
+        conv["agency_so_toggle"] = level
+        changed = True
     loc = dict(conv.get("location") or {})
     slug = str(payload.get("province_slug") or loc.get("province_slug")
                or _account_province_slug(conv))
@@ -2819,8 +2827,9 @@ def _apply_spoken_place(conv: dict, payload: dict) -> Reply:
         r.chips = [{"label": w, "send": "__action:set_location:" + json.dumps(
             {"province_slug": slug, "ward": w}, ensure_ascii=False)} for w in candidates]
         return r
-    if not changed:
-        r = Reply(*_fmt(vi.PLACE_NOT_HEARD))
+    if not changed or (payload.get("ward_unnamed") and not ward):
+        # "Làm ở phường khác" mà chưa nói tên → hỏi tên phường/xã (thẻ đã gạt ô nếu có), đừng báo "chưa nghe rõ".
+        r = Reply(*_fmt(vi.PLACE_ASK_WARD if payload.get("ward_unnamed") else vi.PLACE_NOT_HEARD))
         r.cards = [_location_card(conv)]
         return r
     return _to_confirm_procedure(conv, conv["procedure_key"])

@@ -3304,6 +3304,10 @@ PLACE_WARD_UNCLEAR = {
     "md": "Dạ, phường/xã nào ạ?\n\n{options_md}",
     "tts": "Dạ, có phải {options_tts} không ạ? Công dân bấm chọn, hoặc nói lại tên xã.",
 }
+PLACE_ASK_WARD = {
+    "md": "Dạ, công dân muốn làm ở **phường/xã nào** ạ? Công dân nói tên phường/xã, hoặc chọn trên thẻ bên dưới.",
+    "tts": "Dạ, công dân muốn làm ở phường xã nào ạ? Công dân nói tên phường xã, hoặc chọn trên thẻ bên dưới.",
+}
 PLACE_NOT_HEARD = {
     "md": "Dạ tôi chưa nghe rõ ạ. Công dân nói lại **tên phường/xã** hoặc **làm cho ai**, hoặc chọn bên dưới.",
     "tts": "Dạ, tôi chưa nghe rõ. Công dân nói lại tên phường xã, hoặc làm thủ tục cho ai ạ.",

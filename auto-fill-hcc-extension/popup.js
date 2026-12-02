@@ -6876,11 +6876,33 @@ function agencyLevelFor(link) {
   return currentUser?.role === "province" || !ward ? "so" : "xa";
 }
 
-/** Cấu hình thủ tục đã gộp nhánh cấp cơ quan; thủ tục không khai `agencyLevelByAccount` giữ nguyên. */
+/**
+ * Lựa chọn "Phường/ Xã | Sở" (link khai `agencySoToggle`, vd đất đai Quảng Trị cấp tỉnh; BE chỉ gửi cho tài khoản cấp
+ * xã của đúng tỉnh, bảng ở `agencySoToggles`). Mặc định "Sở"; cán bộ tích "Phường/ Xã" thì luồng cũ. Lựa chọn nhớ theo
+ * từng thủ tục trong lượt mở panel. "" = thủ tục không có lựa chọn này.
+ */
+let agencySoToggleTable = {};
+const agencySoChoice = {};
+
+function agencySoToggleOf(link) {
+  const toggle = agencySoToggleTable[String(link?.agencySoToggle || "")];
+  return toggle && typeof toggle === "object" ? toggle : null;
+}
+
+function agencySoLevelFor(link) {
+  if (!agencySoToggleOf(link)) return "";
+  return agencySoChoice[link.key] === "xa" ? "xa" : "so";
+}
+
+/** Cấu hình thủ tục đã gộp nhánh cấp cơ quan; thủ tục không khai `agencyLevelByAccount` giữ nguyên. Đang tích "Sở" ở
+ * lựa chọn "Phường/ Xã | Sở" thì gộp thêm nhánh `so` (selectSo, soAgencyByProvince, thẻ chi nhánh theo xã). */
 function withAgencyLevel(link) {
   const branches = link?.agencyLevelByAccount;
-  if (!branches || typeof branches !== "object") return link;
-  return { ...link, ...(branches[agencyLevelFor(link)] || {}) };
+  let merged = (!branches || typeof branches !== "object")
+    ? link
+    : { ...link, ...(branches[agencyLevelFor(link)] || {}) };
+  if (agencySoLevelFor(link) === "so") merged = { ...merged, ...(agencySoToggleOf(link).so || {}) };
+  return merged;
 }
 
 /**
@@ -6906,7 +6928,7 @@ function selectSoFor(link) {
  */
 function soAgencyFor(link) {
   if (!selectSoFor(link)) return "";
-  const byProvince = link?.soAgencyByProvince || {};
+  const byProvince = withAgencyLevel(link)?.soAgencyByProvince || {};
   return String(byProvince[agencyLocationFor(link).provinceSlug] || "").trim();
 }
 
@@ -6940,7 +6962,10 @@ function agencyAreaLabel(link) {
   // Tick Sở thì cổng KHÔNG dùng tới ô Phường/Xã — in tên xã ra là báo sai việc trợ lý sắp làm.
   if (selectSoFor(link)) {
     const soAgency = soAgencyFor(link);
-    return soAgency ? `${soAgency}, ${prov}` : `Sở của ${prov}`;
+    const base = soAgency ? `${soAgency}, ${prov}` : `Sở của ${prov}`;
+    // Lựa chọn "Sở" của đất đai Quảng Trị: nói rõ chi nhánh VPĐK theo xã đang chọn ("…khu vực VI - tỉnh…" → "…khu vực VI").
+    const branch = agencySoLevelFor(link) === "so" ? submitCardIncludesFor(link).split(" - ")[0] : "";
+    return branch ? `${base} (${branch})` : base;
   }
   if (agencyProvinceOnly(link)) return prov;
   return `${area.ward}, ${prov}`;
@@ -7036,6 +7061,8 @@ async function fetchKeKhaiLinks() {
   try {
     const res = await api.keKhaiLinks();
     const tuBackend = Array.isArray(res?.links) ? res.links : [];
+    // Bảng lựa chọn "Phường/ Xã | Sở" (chỉ có với tài khoản cấp xã của tỉnh khai bảng, vd Quảng Trị).
+    agencySoToggleTable = (res?.agencySoToggles && typeof res.agencySoToggles === "object") ? res.agencySoToggles : {};
     // Thủ tục cổng tỉnh chưa liên thông DVC quốc gia đi vòng qua thủ tục cầu — cấu hình ở
     // popup-ke-khai-di-vong.js, không phụ thuộc backend.
     list = window.KeKhaiDiVong ? window.KeKhaiDiVong.apDungDiVong(tuBackend) : tuBackend;
@@ -7079,8 +7106,26 @@ function selectedKeKhaiLink() {
   return keKhaiLinks().find((item) => item.key === keKhaiSelect.value) || null;
 }
 
+/** Hiện / ẩn hai ô tròn "Phường/ Xã | Sở" theo thủ tục đang chọn và đánh dấu lựa chọn hiện tại. */
+function renderAgencySoToggle(link) {
+  const box = document.getElementById("agencySoToggle");
+  if (!box) return;
+  const level = link ? agencySoLevelFor(link) : "";
+  box.hidden = !level;
+  for (const input of box.querySelectorAll('input[name="agencySoLevel"]')) input.checked = input.value === level;
+}
+
+document.getElementById("agencySoToggle")?.addEventListener("change", (event) => {
+  const link = selectedKeKhaiLink();
+  const value = event.target?.value;
+  if (!link || !agencySoToggleOf(link) || (value !== "so" && value !== "xa")) return;
+  agencySoChoice[link.key] = value;
+  updateKeKhaiUI();
+});
+
 function updateKeKhaiUI() {
   const link = selectedKeKhaiLink();
+  renderAgencySoToggle(link);
   if (!link) {
     keKhaiStatus.textContent = '';
     keKhaiStatus.className = 'status';
@@ -7236,6 +7281,9 @@ async function openKeKhaiPage() {
         // Trang kết quả cổng QG ra nhiều thẻ khác nhau ở CƠ QUAN THỰC HIỆN -> chuỗi này chốt đúng
         // thẻ phải bấm, thay cho quy ước "lấy thẻ đầu". Chốt theo XÃ đang chọn (xem submitCardIncludesFor).
         submitCardIncludes: submitCardIncludesFor(link),
+        // Không thấy thẻ đó (kể cả sau khi lật trang "Sau") thì dừng cho cán bộ bấm, KHÔNG lùi về thẻ đầu (lựa chọn "Sở"
+        // đất đai Quảng Trị: thẻ đầu là chi nhánh khu vực khác).
+        submitCardRequired: !!withAgencyLevel(link).submitCardRequired,
         // Chốt thẻ theo VỊ TRÍ (đếm từ 1) khi không có chuỗi đủ phân biệt; 0 = theo quy ước cũ.
         submitCardIndex: Number(link.submitCardIndex) || 0,
         // Thủ tục đặc thù của tỉnh: sau "Nộp trực tuyến" cổng QG ném sang cổng tỉnh, còn ba việc

@@ -2,7 +2,7 @@
 QSDĐ, 1.011442) — cài đặt tách tắt.
 
 Bảng 2 dòng (mat-checkbox + radio "Loại bản" + "Chọn tệp tin", engine FE `attp-row`), dòng "Chọn/Bỏ chọn tất cả" ở trên,
-KHÔNG có nút "Thêm giấy tờ". Ánh xạ theo ảnh ánh xạ của người dùng (hồ sơ mẫu Nguyễn Thị Tính, 5 tệp, không tách):
+KHÔNG có nút "Thêm giấy tờ". Ánh xạ theo ảnh ánh xạ của người dùng (hồ sơ mẫu Nguyễn Thị Hoa, 5 tệp, không tách):
 
   dòng 1: "… hồ sơ đăng ký còn có thêm Giấy chứng nhận đối với quyền sử dụng đất …" (loại bản cố định "1 Bản chính")
           -> gcn (Giấy chứng nhận + trang bổ sung) + ho_so_thua_dat (hồ sơ kỹ thuật thửa đất, đính chung: cùng thửa đất

@@ -60,6 +60,12 @@ chọn cơ quan tiếp nhận. `{host, rowIncludes, rowIndex, agency}` do conten
 `rowIndex` là phương án dự phòng theo vị trí, `agency` là chi nhánh phải chọn trong modal
 "Thông tin chung". Đổi địa bàn tiếp nhận thì sửa `agency` ở đây, KHÔNG sửa engine.
 
+`agencySoToggle`: slug tỉnh của lựa chọn "Phường/ Xã | Sở" (bảng `AGENCY_SO_TOGGLES`) — vd "quangtri" cho thủ tục
+đất đai Quảng Trị cấp tỉnh. API chỉ giữ khoá này cho tài khoản cấp xã của đúng tỉnh (kèm bảng ở `agencySoToggles` của
+phản hồi); popup hiện hai ô tròn, mặc định "Sở" → gộp nhánh `so` vào cấu hình chọn cơ quan (selectSo, soAgencyByProvince,
+submitCardIncludesByWard theo xã đang chọn). Chọn "Phường/ Xã" là luồng cũ. Trợ lý người dân dùng chung bảng chi nhánh
+(procedure_registry._QT_SO_TOGGLE).
+
 Đọc một lần lúc process khởi động, giống app/locations/catalog.py.
 
 `provinceOnly` (tính lúc trả API, không khai tay): thủ tục ĐẶC THÙ của tỉnh chỉ hiện cho tài khoản
@@ -82,6 +88,84 @@ def _load() -> list[dict]:
 
 
 KE_KHAI_LINKS: list[dict] = _load()
+
+
+# ── Lựa chọn "Phường/ Xã | Sở" của thủ tục đất đai Quảng Trị cấp tỉnh (người dùng chốt 02/12/2026) ──
+# Gạt "Sở": chọn Tỉnh → tick "Sở" → chọn Sở NN&MT → Đồng ý → bấm "Nộp trực tuyến" ở thẻ Chi nhánh VPĐK đất đai của
+# khu vực chứa xã đang chọn (bảng dưới, chép từ file Khu_vuc_VPDKDD_Quang_Tri.xlsx người dùng gửi 02/12/2026; "P." =
+# phường). Xã vắng bảng (vd Đặc khu Cồn Cỏ) → không chốt thẻ, bấm thẻ đầu như luồng Sở chung.
+QT_KHU_VUC_VPDK: dict[str, tuple[str, ...]] = {
+    "I": ("Quảng Trạch", "Tân Gianh", "Trung Thuần", "Hòa Trạch", "Phú Trạch"),
+    "II": ("P. Ba Đồn", "P. Bắc Gianh", "Nam Gianh", "Nam Ba Đồn"),
+    "III": ("Đồng Lê", "Tuyên Hóa", "Tuyên Lâm", "Tuyên Sơn", "Tuyên Phú", "Tuyên Bình"),
+    "IV": ("Minh Hóa", "Dân Hóa", "Kim Điền", "Kim Phú", "Tân Thành"),
+    "V": ("Hoàn Lão", "Bố Trạch", "Bắc Trạch", "Đông Trạch", "Nam Trạch", "Phong Nha", "Thượng Trạch"),
+    "VI": ("P. Đồng Hới", "P. Đồng Thuận", "P. Đồng Sơn"),
+    "VII": ("Quảng Ninh", "Ninh Châu", "Trường Ninh", "Trường Sơn"),
+    "VIII": ("Lệ Thủy", "Cam Hồng", "Sen Ngư", "Tân Mỹ", "Trường Phú", "Lệ Ninh", "Kim Ngân"),
+    "IX": ("Vĩnh Linh", "Cửa Tùng", "Vĩnh Hoàng", "Vĩnh Thủy", "Bến Quan"),
+    "X": ("Gio Linh", "Cửa Việt", "Cồn Tiên", "Bến Hải"),
+    "XI": ("P. Đông Hà", "P. Nam Đông Hà"),
+    "XII": ("Triệu Phong", "Ái Tử", "Triệu Bình", "Triệu Cơ", "Nam Cửa Việt"),
+    "XIII": ("P. Quảng Trị",),
+    "XIV": ("Hải Lăng", "Nam Hải Lăng", "Diên Sanh", "Mỹ Thủy", "Vĩnh Định"),
+    "XV": ("Cam Lộ", "Hiếu Giang"),
+    "XVI": ("Hướng Hiệp", "Đakrông", "Ba Lòng", "Tà Rụt", "La Lay"),
+    "XVII": ("Khe Sanh", "Lao Bảo", "Tân Lập", "Hướng Lập", "Hướng Phùng", "Lìa", "A Dơi"),
+}
+
+
+def _qt_ten_xa_day_du(ten: str) -> str:
+    """Tên xã trong bảng khu vực → tên đầy đủ như danh mục / tài khoản ("P. Đồng Hới" → "Phường Đồng Hới")."""
+    return f"Phường {ten[3:]}" if ten.startswith("P. ") else f"Xã {ten}"
+
+
+# Chuỗi chốt thẻ: thẻ cổng ghi "Cơ quan thực hiện: Chi nhánh Văn phòng Đăng ký đất đai khu vực VI - tỉnh Quảng Trị". Giữ
+# " - tỉnh" sau số La Mã để "khu vực I" không khớp nhầm "khu vực II"/"khu vực XI".
+QT_THE_CHI_NHANH_THEO_XA: dict[str, str] = {
+    _qt_ten_xa_day_du(ten): f"Chi nhánh Văn phòng Đăng ký đất đai khu vực {khu_vuc} - tỉnh Quảng Trị"
+    for khu_vuc, ds_xa in QT_KHU_VUC_VPDK.items() for ten in ds_xa
+}
+
+# Bảng lựa chọn "Phường/ Xã | Sở" cho Auto Fill, theo slug tỉnh ở khoá `agencySoToggle` của link. `so` gộp đè lên link
+# khi chọn "Sở" — đúng các cờ chọn cơ quan sẵn có của popup / content/agency-select.js. `submitCardRequired`: không thấy
+# thẻ chi nhánh (kể cả sau khi lật trang "Sau") thì dừng cho cán bộ bấm, không lùi về thẻ đầu (thẻ đầu là chi nhánh khác).
+AGENCY_SO_TOGGLES: dict[str, dict] = {
+    "quangtri": {
+        "soLabel": "Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị",
+        "so": {
+            "selectSo": True,
+            "soAgencyByProvince": {"quangtri": "Sở Nông nghiệp và Môi trường"},
+            "submitCardIncludes": "",
+            "submitCardIncludesByWard": QT_THE_CHI_NHANH_THEO_XA,
+            "submitCardRequired": True,
+        },
+    },
+}
+
+
+# Tài khoản cấp tỉnh giữ luồng cũ. Auto Fill có cả role "user" / "tdp" gắn xã (vd donghatest) nên không chỉ "commune"
+# như trợ lý (người dùng thử bằng tài khoản role "user" ngày 02/12/2026).
+_SO_TOGGLE_ROLES_TINH = frozenset({"province", "province_admin"})
+
+
+def with_agency_so_toggles(links: list[dict], user: dict | None) -> tuple[list[dict], dict]:
+    """Giữ `agencySoToggle` chỉ cho tài khoản của đúng tỉnh, trừ tài khoản cấp tỉnh (luồng cũ); trả kèm bảng các lựa
+    chọn đang dùng để popup tra (một bản cho mọi link, khỏi nhân bảng 77 xã theo từng link)."""
+    role = str((user or {}).get("role") or "")
+    slug = account_province_slug(user) if user and role not in _SO_TOGGLE_ROLES_TINH else ""
+    used: dict[str, dict] = {}
+    result: list[dict] = []
+    for link in links:
+        toggle = str(link.get("agencySoToggle") or "")
+        if not toggle:
+            result.append(link)
+        elif toggle == slug and toggle in AGENCY_SO_TOGGLES:
+            used[toggle] = AGENCY_SO_TOGGLES[toggle]
+            result.append(link)
+        else:
+            result.append({k: v for k, v in link.items() if k != "agencySoToggle"})
+    return result, used
 
 
 def _code_detect_parts(code: str) -> list[str]:

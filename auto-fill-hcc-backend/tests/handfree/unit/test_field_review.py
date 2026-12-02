@@ -754,6 +754,7 @@ def test_cau_hinh_bo_sung_o_moi_thu_tuc_mot_file_rieng_va_key_co_trong_registry(
                                      "di-chuyen-ho-so-nguoi-huong-tro-cap", "tro-cap-tho-cung-liet-si",
                                      "uu-dai-ncc-tu-tran", "cap-lai-dieu-chinh-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te",
                                      "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te",
+                                     "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc",
                                      "xac-dinh-muc-do-khuyet-tat", "doi-cap-lai-giay-xac-nhan-khuyet-tat",
                                      "cap-ban-sao-van-bang-so-goc", "dang-ky-hanh-nghe", "xac-nhan-thong-tin-ho-tich",
                                      "cap-chung-chi-hanh-nghe-luat-su-mien-dao-tao-tap-su",

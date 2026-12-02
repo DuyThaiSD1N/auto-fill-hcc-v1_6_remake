@@ -109,6 +109,12 @@
             <select id="keKhaiSelect" class="combo-select-hidden" aria-hidden="true" tabindex="-1">
               <option value="">-- Chọn thủ tục --</option>
             </select>
+            <!-- Lựa chọn "Phường/ Xã | Sở" (link khai agencySoToggle, vd đất đai Quảng Trị cấp tỉnh, tài khoản cấp xã):
+                 mặc định Sở → trợ lý chọn Sở + thẻ Chi nhánh VPĐK theo xã đang chọn (popup.js: renderAgencySoToggle). -->
+            <div id="agencySoToggle" class="agency-so-toggle" role="radiogroup" aria-label="Nơi nộp hồ sơ" hidden>
+              <label><input type="radio" name="agencySoLevel" value="xa"> Phường/ Xã</label>
+              <label><input type="radio" name="agencySoLevel" value="so"> Sở</label>
+            </div>
             <p id="keKhaiStatus" class="status"></p>
           </div>
         </div>

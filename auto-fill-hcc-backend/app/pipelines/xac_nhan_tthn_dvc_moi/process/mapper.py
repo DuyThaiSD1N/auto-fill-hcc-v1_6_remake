@@ -483,6 +483,36 @@ def _court_code(value) -> str:
                   lambda match: match.group(0).replace("D", "Đ"), text)
 
 
+# Ngày đứng ngay sau các cụm này là ngày của một việc KHÁC mà quyết định / bản án ly hôn dẫn chiếu (biên bản hoà giải,
+# thụ lý vụ án, biên lai tạm ứng án phí, đơn), không phải ngày ban hành văn bản.
+_REFERENCED_EVENT_MARKERS = ("bien ban", "hoa giai", "thu ly", "bien lai", "don yeu cau", "don xin", "don khoi kien")
+_REFERENCE_WINDOW = 80
+
+
+def _ban_an_date_is_reference(ocr_text, value) -> bool:
+    """``BanAn_Date`` chỉ khớp ngày của việc được dẫn chiếu trong văn bản Tòa án (OCR mất dòng "<địa danh>, ngày ..."
+    ở đầu quyết định công nhận thuận tình ly hôn, model lấy ngày "biên bản ... hoà giải thành ngày ..."). Mỗi lần ngày đó xuất hiện trên OCR, xét đoạn chữ ngay trước nó trong cùng dòng (từ ngày đứng trước,
+    tối đa ``_REFERENCE_WINDOW`` ký tự): còn một lần không đứng sau cụm dẫn chiếu, hoặc ngày không có trên OCR → giữ."""
+    target = _full_date(value)
+    if not target:
+        return False
+    seen = False
+    for raw_line in str(ocr_text or "").splitlines():
+        line = _fold(raw_line)
+        dates = [(m.start(), m.end(), _full_date(m.group(0))) for m in _DATE_RE.finditer(line)]
+        dates += [(m.start(), m.end(), _full_date("/".join(m.groups()))) for m in _WORD_DATE_RE.finditer(line)]
+        dates.sort()
+        previous_end = 0
+        for start, end, found in dates:
+            if found == target:
+                seen = True
+                before = line[max(previous_end, start - _REFERENCE_WINDOW):start]
+                if not any(marker in before for marker in _REFERENCED_EVENT_MARKERS):
+                    return False
+            previous_end = end
+    return seen
+
+
 def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict], list[str]]:
     values = {f.get("name"): f.get("value") for f in fields or [] if isinstance(f, dict)}
     options = options or {}
@@ -599,6 +629,12 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     # Tình trạng hôn nhân: chọn option trước, vùng chi tiết chỉ hiện sau khi chọn.
     if not any(values.get(f"DeathCert_{k}") for k in ("Number", "Date", "Agency")):
         values.update(_death_cert_from_ocr(str(options.get("_ocr_text") or ""), values, death_original_number(options)))
+    if _ban_an_date_is_reference(options.get("_ocr_text"), values.get("BanAn_Date")):
+        # Ngày của biên bản hoà giải / thụ lý... không phải ngày ban hành → bỏ để ngày trên tờ khai bù.
+        values["BanAn_Date"] = None
+        if not _full_date(values.get("DivorceDecision_Date")):
+            warnings.append("Không đọc được ngày ban hành bản án / quyết định ly hôn — cán bộ nhập theo văn bản của "
+                            "Tòa án.")
     status = _marital_status(values)
     # Cờ đơn vị (Tây Nha Trang): đang có vợ/chồng → option khoảng thời gian, các ô vùng đó thiếu thì xoá trống + tô đỏ.
     married_period = status == _MARRIED and married_as_period(options)

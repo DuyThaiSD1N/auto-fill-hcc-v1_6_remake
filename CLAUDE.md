@@ -60,6 +60,9 @@ Ghi chú từng bước:
   `PYTHONUTF8=1` để test chạy node (vd `test_mobile_send_queue.py`) không vỡ vì cp1252.
 - Bước 2: so số fail với baseline ở mục "Test". Số fail tăng, hoặc có test fail thuộc pipeline vừa
   sửa, thì phải xem lại trước khi build.
+- Bước 3: Docker Compose v5 build qua bake và có thể dừng ở "additional privileges requested: pass
+  --allow=fs.read=Dockerfile" mà KHÔNG build (container cũ vẫn Up, healthz vẫn ok — dễ tưởng đã lên). Khi đó build thẳng
+  `docker build -t autofill-hcc-be:kiem-thu .` rồi `docker compose -f compose.prod.yml up -d --no-build --remove-orphans app`.
 - Bước 5: trong PowerShell phải gõ `curl.exe`. `curl` trơn là alias của `Invoke-WebRequest`.
 
 Chỉ báo "xong" khi container đã `Up` và `/healthz` trả về `{"ok":true}`. Nếu build hoặc healthz
@@ -192,8 +195,10 @@ dich-benh-dong-vat`; iGate tỉnh → bản Khánh Hòa/Tuyên Quang). Các ch�
    `_DAT_DAI_QUANG_TRI` — key đó tự có luôn lựa chọn ô tròn "Phường/ Xã | Sở" trên thẻ nơi làm nếu là thủ tục CẤP TỈNH (luồng thường chỉ chọn
    Tỉnh, `agencyProvinceOnly`; thủ tục cấp xã chọn Tỉnh + Xã thì không — người dùng chốt lại 02/12/2026, chỉ tài khoản cấp xã
    Quảng Trị, extension khai `supportsAgencySoToggle`): mặc định Sở NN&MT Quảng Trị, bấm thẻ Chi nhánh VPĐK đất đai khu vực
-   I–XVII theo phường/xã đang chọn trên thẻ (`_QT_KHU_VUC_VPDK`, từ file Khu_vuc_VPDKDD_Quang_Tri.xlsx; trang kết quả nhiều
-   trang thì lật "Sau"); tích "Phường/ Xã" là luồng cũ. Extension trợ lý gọn tên dài còn 2 dòng + "Xem thêm" ở danh sách, bong bóng người dùng và chữ
+   I–XVII theo phường/xã đang chọn trên thẻ (`QT_KHU_VUC_VPDK` trong `app/procedures/ke_khai_links.py`, từ file
+   Khu_vuc_VPDKDD_Quang_Tri.xlsx; trang kết quả nhiều trang thì lật "Sau"); tích "Phường/ Xã" là luồng cũ. Auto Fill có
+   cùng lựa chọn (link ke_khai khai `"agencySoToggle": "quangtri"` — thêm thủ tục đất đai Quảng Trị cấp tỉnh mới thì khai cả
+   khoá này, test đối chiếu hai bên). Extension trợ lý gọn tên dài còn 2 dòng + "Xem thêm" ở danh sách, bong bóng người dùng và chữ
    đậm trùng `procedure_title` (BE gửi) trong bong bóng trợ lý; giọng đọc vẫn đọc đủ tên.
 2. `app/channels/handfree/chat/procedure_picker/prompt.py`: câu người dân hay nói để agent chọn đúng thủ tục, kèm
    chú thích phân biệt với thủ tục dễ nhầm.
@@ -302,7 +307,38 @@ cấp lại Bằng TQGC, nợ dịch Mông `SURVEY_MAU01_INVITE`) — chỉ test
 2 link ke_khai (1.011442 Khánh Hòa, 1.014203 thẩm định thực hành tốt phân phối thuốc) rồi pipeline 1.011442 đăng ký thay đổi
 biện pháp bảo đảm Khánh Hòa (`dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa`, form ba khối Khánh Hòa, nội dung yêu cầu = nguyên
 văn Phiếu 02a mục 3; bảng đính kèm 2 dòng không "Thêm giấy tờ": GCN + hồ sơ kỹ thuật thửa đất → dòng 1 Bản chính, văn bản căn
-cứ + Phiếu + CCCD → dòng 2 Bản sao; kèm trợ lý): `24 failed, 7129 passed, 42 skipped, 13 errors`.
+cứ + Phiếu + CCCD → dòng 2 Bản sao; kèm trợ lý): `24 failed, 7129 passed, 42 skipped, 13 errors`; cùng tối bật "Tách giấy tờ" cho 1.116909 trợ cấp xã hội NĐ 335
+(`thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang`, cổng Bộ Y tế, dùng `plan_tach_theo_trang`; cờ ở cả lõi
+và trợ lý): `24 failed, 7131 passed, 42 skipped, 13 errors`; cùng tối thêm pipeline 1.014203 thẩm định / đánh giá định kỳ /
+kiểm soát thay đổi GDP-GPP (`tham_dinh_danh_gia_thuc_hanh_tot_co_so_phan_phoi_thuoc`, cổng Bộ Y tế cấp Sở, 3 trường hợp A/B/C →
+bảng 8 dòng; tắt tách thì một tệp đính vào mọi dòng có giấy của nó; kèm trợ lý toàn quốc): `25 failed, 7147 passed, 42
+skipped, 13 errors` — đỏ thứ 25 là `tests/integration/test_cho_thue_thue_mua_nha_o_xa_hoi_attachment_plan.py::
+test_khong_con_component_index_va_khong_con_luoi_keyword` hỏng trong pytest (`inspect.findsource` IndexError) khi chạy cả
+cây; chạy lại `tests/integration` thì 696/696 pass — chập chờn, thực chất vẫn 24 đỏ. Ngày 2026-12-02 bật "Tách giấy tờ"
+cho 12 pipeline cổng Bộ Xây dựng (13 key: GPXD mới / điều chỉnh / gia hạn / sửa chữa ×2, lòng đường vỉa hè, đấu nối tạm,
+chặt hạ cây xanh, thẩm định BCNCKT, NOXH cho thuê, phù hiệu xe, xe tập lái, liên vận Việt–Lào; planner cũ dời vào
+`attach/dinh_kem_khong_tach/`, `dinh_kem_tach/` bọc `plan_tach_theo_trang`, `build_system_prompt` thêm tham số `ghi_chu`;
+cờ ở cả lõi và trợ lý; test chung `tests/unit/test_bo_xay_dung_tach_giay_to.py`): `24 failed, 7246 passed, 42 skipped, 13
+errors` (đúng 24 đỏ cũ); tối cùng ngày thay dữ liệu thật hồ sơ mẫu 1.011442 Khánh Hòa / 1.014203 bằng số bịa rồi đẩy BE
+thai_dev 788bd5ca1: không đổi số; cùng tối sửa nơi sinh khai sinh liên thông (`khai_sinh_lien_thong`, req_ecab228d8577:
+tờ khai và giấy chứng sinh cùng cơ sở y tế → chi tiết lấy địa chỉ in trên giấy chứng sinh): `24 failed, 7247 passed, 42
+skipped, 13 errors`; cùng tối cho trợ lý đổi nơi làm bằng lời trên thẻ đất đai Quảng Trị cấp tỉnh (agent `place_picker` trả
+thêm `agency_level` so/xa khi thẻ có lựa chọn "Phường/ Xã | Sở"; người dùng chốt: đang tích Sở mà nói làm ở phường/xã — có
+tên hay không, "ủy ban" — thì gạt sang Phường/ Xã, khớp chữ tất định `_CAP_XA` vì LLM có lịch sử hay trả rỗng; chỉ giữ Sở
+khi nói rõ Sở / văn phòng đăng ký; "phường/xã khác" chưa nêu tên thì gạt ô và hỏi tên — `PLACE_ASK_WARD`): `24 failed,
+7248 passed, 42 skipped, 13 errors`; cùng tối bật "Tách giấy tờ" cho 2.001035 chứng thực giao dịch tài sản
+(`chung_thuc_giao_dich_tai_san`, planner cũ dời vào `attach/dinh_kem_khong_tach/`, `dinh_kem_tach/` bọc
+`plan_tach_theo_trang`; đang tick "tách hồ sơ" (`splitMode`) thì không tách giấy; cờ ở cả lõi và trợ lý): `24 failed, 7257
+passed, 42 skipped, 13 errors`; cùng tối sửa ngày quyết định ly hôn XNTTHN (`xac_nhan_tthn_dvc_moi` mapper: `BanAn_Date`
+chỉ khớp ngày sau cụm dẫn chiếu biên bản / hoà giải / thụ lý / biên lai / đơn trên OCR thì bỏ, lấy ngày trên tờ khai):
+`24 failed, 7259 passed, 42 skipped, 13 errors`; cùng tối đưa lựa chọn "Phường/ Xã | Sở" đất đai Quảng Trị cấp tỉnh sang
+Auto Fill (11 link khai `"agencySoToggle": "quangtri"`, bảng `AGENCY_SO_TOGGLES` + chi nhánh theo xã dùng chung với trợ lý ở
+`app/procedures/ke_khai_links.py`; API `ke-khai-links` gửi cho mọi tài khoản Quảng Trị trừ cấp tỉnh — Auto Fill có cả role `user` gắn xã như
+`donghatest`; radio "Sở" của cổng là sr-only nên agency-select không lọc visible, không thấy radio thì bấm chữ "Sở"; popup hiện hai ô tròn dưới ô
+Thủ tục, `content/agency-select.js` lật "Sau" tìm thẻ chi nhánh, `submitCardRequired` không lùi về thẻ đầu): `24 failed,
+7260 passed, 42 skipped, 13 errors`; khuya cùng ngày đẩy BE thai_dev af90381b1 và kéo về 2 commit thiet003 (c3e0e1b48 OCR
+nhóm chậm gửi máy khác, 5072dbcd8 nơi sinh khai sinh liên thông theo bản in GCS — thay bản sửa nơi sinh của mình):
+`24 failed, 7267 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

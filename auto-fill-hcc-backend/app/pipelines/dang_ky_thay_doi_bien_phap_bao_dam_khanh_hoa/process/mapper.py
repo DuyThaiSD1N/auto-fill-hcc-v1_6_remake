@@ -3,7 +3,7 @@
 Ba khối người nộp / chủ hồ sơ / thửa đất giống đăng ký tài sản Khánh Hòa nên bọc mapper đó
 (dang_ky_tai_san_gan_lien_thua_dat_da_cap_gcn_khanh_hoa.process.mapper), như đăng ký / xóa biện pháp bảo đảm Khánh Hòa: có
 ủy quyền thì Phần I là bên được ủy quyền, không thì Phần I = Phần II = bên bảo đảm; ô cổng đổ sẵn theo tài khoản mà giấy
-không có thì trả trống. Theo file mapping (hồ sơ mẫu Nguyễn Thị Tính):
+không có thì trả trống. Theo file mapping (hồ sơ mẫu Nguyễn Thị Hoa):
 - Phường/xã theo địa danh hiện hành (Phiếu "xã Liên Bão"; CCCD / Giấy chứng nhận "Việt Đoàn" tự đổi sang Xã Liên Bão);
   data[address] = phần dưới xã ("Xóm 2, Thôn Liên Ấp").
 - data[diaChiThuaDat] = địa chỉ thửa nguyên văn Giấy chứng nhận; data[SoThuaDat]/[SoToBanDo] theo Giấy chứng nhận (hồ sơ kỹ

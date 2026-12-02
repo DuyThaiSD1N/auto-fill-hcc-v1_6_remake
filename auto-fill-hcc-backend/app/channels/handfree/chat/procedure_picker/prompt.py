@@ -278,6 +278,14 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "mở quầy thuốc xin giấy chứng nhận", "công ty bán buôn thuốc xin giấy đủ điều kiện kinh doanh dược",
         "cấp giấy đủ điều kiện kinh doanh thuốc lần đầu", "xin giấy phép kinh doanh dược cho cơ sở mới",
     ],
+    # Sở Y tế ĐÁNH GIÁ đáp ứng thực hành tốt phân phối thuốc (GDP) / bán lẻ (GPP): trung tâm kiểm soát bệnh tật xin
+    # chứng nhận GDP, công ty dược đánh giá định kỳ 3 năm, báo cáo thay đổi kho / xe. KHÁC xin GCN đủ điều kiện kinh
+    # doanh dược lần đầu ("cap-gcn-…") và cấp lại / điều chỉnh GCN đó ("cap-lai-dieu-chinh-…").
+    "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc": [
+        "đánh giá định kỳ thực hành tốt phân phối thuốc", "xin giấy chứng nhận GDP",
+        "báo cáo thay đổi kho thuốc với Sở Y tế", "kiểm soát thay đổi GDP mở rộng kho, thêm xe chở thuốc",
+        "trung tâm kiểm soát bệnh tật xin đánh giá GDP", "đánh giá lại GPP nhà thuốc sau 3 năm",
+    ],
     # Cơ sở khám bệnh, chữa bệnh (phòng khám, nha khoa…) báo Sở Y tế danh sách người hành nghề. KHÁC
     # xin giấy phép / chứng chỉ hành nghề cho MỘT cá nhân và khác hành nghề luật sư, công chứng.
     "dang-ky-hanh-nghe": [

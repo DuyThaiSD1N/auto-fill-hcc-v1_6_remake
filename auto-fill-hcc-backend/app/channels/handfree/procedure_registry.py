@@ -1464,6 +1464,8 @@ PROCEDURES: list[dict] = [
         # Cài đặt "tách hồ sơ" (đa tab): mỗi tệp một hồ sơ, đính vào dòng "Dự thảo giao dịch". Chỉ
         # áp khi extension khai supportsRegistrySplitTabs — bản cũ không biết đa tab cho thủ tục này.
         "supportsSplitTabs": True,
+        # Cài đặt "Tách giấy tờ": tệp scan chung nhiều giấy chia theo trang, mỗi giấy vào đúng dòng.
+        "supportsSplitDocuments": True,
         "requiredDocs": [
             {"key": "so_huu", "name": "Giấy chứng nhận quyền sở hữu/sử dụng tài sản (sổ đỏ, đăng ký xe…)",
              "icon": "📜", "sides": 1, "repeatable": True},
@@ -2789,6 +2791,7 @@ PROCEDURES: list[dict] = [
         "agencyProvinceOnly": True,
         "agencySoFirst": True,
         "agencyDeptLabel": "Sở Xây dựng",
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don", "name": "Tờ đơn đăng ký thuê (hoặc thuê mua) nhà ở xã hội theo mẫu "
              "— đã ký", "icon": "📄", "sides": 1, "repeatable": True},
@@ -3163,6 +3166,72 @@ PROCEDURES: list[dict] = [
             "'Lấy người nộp theo tờ khai' thì phần người nộp cũng ghi theo người đại diện.\n"
             "Bước Thành phần hồ sơ: Đơn → dòng 1, Danh mục hồ sơ + Tài liệu kỹ thuật → chung một tệp ở dòng 2, giấy "
             "đăng ký doanh nghiệp → dòng 3, Mẫu 11 → dòng 4, chứng chỉ hành nghề → dòng 5."
+        ),
+    },
+    {
+        "key": "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc",
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach (đính nguyên tệp)
+        # Mã TTHC 1.014203, CÙNG khung entry dược 1.014076 ngay trên: cổng Bộ Y tế, nộp tại SỞ Y tế (ke_khai_links đặt
+        # selectSo) → agencyProvinceOnly + agencySoFirst, rồi trang nps/apply "Chọn trường hợp giải quyết" (A không vì
+        # mục đích thương mại / B đánh giá định kỳ / C kiểm soát thay đổi) → luồng chung "xay-dung". Key TRÙNG lõi →
+        # pipeline process/attach tự nối (planner tự nhận trường hợp theo giấy tờ, kể cả "Lấy người nộp theo tờ khai").
+        "flowProfile": "xay-dung",
+        "bxdFlow": {
+            "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
+        },
+        "detect": {
+            "urlScope": ["dichvucongbyt.moh.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "maThuTuc=1.014203",
+                "MaTTHC=1.014203",
+                "019d90fc-dc0b-71d1-9983-60de3967c4b7",
+            ],
+            "textIncludes": ["đánh giá đáp ứng thực hành tốt đối với cơ sở có hoạt động phân phối thuốc"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Thẩm định điều kiện về cơ sở vật chất kỹ thuật, nhân sự và đánh giá đáp ứng thực hành tốt đối với cơ sở "
+                 "có hoạt động phân phối thuốc, nguyên liệu làm thuốc không vì mục đích thương mại (trường hợp cơ sở có đề "
+                 "nghị); Đánh giá định kỳ, đánh giá kiểm soát thay đổi về điều kiện cơ sở vật chất, kỹ thuật, nhân sự đối "
+                 "với cơ sở bán buôn thuốc, nguyên liệu làm thuốc, cơ sở bán lẻ thuốc",
+        "shortLabel": "Đánh giá thực hành tốt phân phối thuốc (GDP)",
+        "subtitle": "Đánh giá đáp ứng GDP/GPP lần đầu, định kỳ hoặc khi có thay đổi kho, xe, nhân sự (Sở Y tế)",
+        "icon": "🏬",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d90fc-dc0b-71d1-9983-60de3967c4b7",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Y tế",
+        # Bảng thành phần hồ sơ 8 dòng cố định theo 3 trường hợp (planner lõi attp-row) → tắt hideRepeatableHint mà
+        # profile "xay-dung" bật sẵn.
+        "hideRepeatableHint": False,
+        "requiredDocs": [
+            {"key": "de_nghi", "name": "Văn bản đề nghị cấp Giấy chứng nhận GDP / GPP (hoặc Báo cáo thay đổi Mẫu 06/GDP "
+             "nếu kiểm soát thay đổi), kèm Danh mục hồ sơ", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "ho_so_tong_the", "name": "Hồ sơ tổng thể Mẫu 05/GDP / tài liệu kỹ thuật về cơ sở vật chất, nhân sự",
+             "icon": "📚", "sides": 1, "repeatable": True},
+            {"key": "phap_ly", "name": "Quyết định thành lập / tổ chức lại cơ sở — nếu cơ sở phân phối không vì mục đích "
+             "thương mại", "icon": "🏛️", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "bao_cao_3_nam", "name": "Báo cáo hoạt động 03 năm và việc duy trì đáp ứng GDP / GPP — nếu đánh giá "
+             "định kỳ", "icon": "📊", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "tai_lieu_thay_doi", "name": "Tài liệu kỹ thuật tương ứng với sự thay đổi — nếu kiểm soát thay đổi",
+             "icon": "🛠️", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của người đứng đầu / người đại diện theo pháp luật", "icon": "🪪",
+             "sides": 2, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp chung một PDF, kèm Danh mục hồ sơ):\n"
+            "Trường hợp A (cơ sở phân phối không vì mục đích thương mại): văn bản đề nghị cấp Giấy chứng nhận GDP, "
+            "quyết định thành lập / tổ chức lại cơ sở, Hồ sơ tổng thể Mẫu 05/GDP.\n"
+            "Trường hợp B (đánh giá định kỳ): văn bản đề nghị, tài liệu kỹ thuật cập nhật (Hồ sơ tổng thể), báo cáo "
+            "hoạt động 03 năm và việc duy trì đáp ứng GDP / GPP.\n"
+            "Trường hợp C (kiểm soát thay đổi): Báo cáo thay đổi Mẫu 06/GDP, tài liệu kỹ thuật tương ứng với sự thay "
+            "đổi, Hồ sơ tổng thể đã cập nhật.\n"
+            "Căn cước của người đứng đầu / người đại diện (nếu có) để điền ngày sinh, nơi thường trú.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự nhận trường hợp theo nội dung.\n"
+            "Chủ hồ sơ là người đứng đầu / người đại diện theo pháp luật của cơ sở; ô Ghi chú tóm tắt cơ sở. Số điện "
+            "thoại, email người nộp lấy theo 'Người liên hệ'.\n"
+            "Bước Thành phần hồ sơ: tắt tách thì mỗi tệp đính nguyên vào mọi dòng có giấy của nó (A → dòng 1–3, B → "
+            "dòng 4–6, C → dòng 7–8); bật tách thì mỗi giấy vào đúng dòng của nó."
         ),
     },
     {
@@ -4916,6 +4985,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "thuc-hien-tro-cap-xa-hoi-nhan-cham-soc-nuoi-duong-hang-thang",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
         # Mã 1.116909 (NĐ 335/2026/NĐ-CP) — bản MỚI của "tro-cap-xa-hoi-hang-thang" (1.001776) ở trên:
         # CÙNG cổng Bộ Y tế, cùng cách chọn cơ quan (Tỉnh + Xã), cùng wizard. Bảng thành phần hồ sơ 2
         # dòng (Mẫu số 01 / Mẫu số 02) → KHÔNG đặt hideRepeatableHint. URL SPA của cổng không mang mã
@@ -5129,6 +5200,7 @@ PROCEDURES: list[dict] = [
         # Trường hợp người dân chọn trên hộp thoại (nhãn đọc từ cổng) → tuỳ chọn pipeline.
         # Khớp theo cụm đã fold dấu, luật ĐẦU TIÊN khớp thắng; match rỗng = mặc định.
         "caseOptions": _GPXD_NEW_CASE_OPTIONS,
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don", "name": "Đơn đề nghị cấp giấy phép xây dựng — đã ký", "icon": "📄",
              "sides": 1, "repeatable": True},
@@ -5171,6 +5243,7 @@ PROCEDURES: list[dict] = [
         "subtitle": "Điều chỉnh giấy phép xây dựng đã được cấp (thiết kế, quy mô, công năng)",
         "icon": "📝",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfe-9097-7135-94e7-f539d8b0cc19",
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don", "name": "Đơn đề nghị điều chỉnh giấy phép xây dựng (Mẫu số 02) — đã ký",
              "icon": "📄", "sides": 1, "repeatable": True},
@@ -5225,6 +5298,7 @@ PROCEDURES: list[dict] = [
             ],
         },
         "caseOptions": _GPXD_NEW_CASE_OPTIONS,
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don", "name": "Đơn đề nghị cấp giấy phép xây dựng (Mẫu số 01) — đã ký",
              "icon": "📄", "sides": 1, "repeatable": True},
@@ -5278,6 +5352,7 @@ PROCEDURES: list[dict] = [
             ],
         },
         "caseOptions": _GPXD_NEW_CASE_OPTIONS,
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don", "name": "Đơn đề nghị cấp giấy phép xây dựng (Mẫu số 01) — đã ký",
              "icon": "📄", "sides": 1, "repeatable": True},
@@ -5354,6 +5429,7 @@ PROCEDURES: list[dict] = [
         "subtitle": "Xin phép dùng tạm lòng đường, vỉa hè (sự kiện, tập kết vật liệu...)",
         "icon": "🚧",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfe-90a2-7673-a2f5-9ba3da842499",
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don", "name": "Đơn đề nghị cấp phép sử dụng tạm thời lòng đường, vỉa hè — đã "
              "ký", "icon": "📄", "sides": 1, "repeatable": True},
@@ -5393,6 +5469,7 @@ PROCEDURES: list[dict] = [
         "agencyProvinceOnly": True,
         "agencySoFirst": True,
         "agencyDeptLabel": "Sở Xây dựng",
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don", "name": "Giấy đề nghị cấp, cấp lại Giấy phép liên vận Việt Nam - Lào "
              "— đã ký", "icon": "📄", "sides": 1, "repeatable": True},
@@ -5544,6 +5621,7 @@ PROCEDURES: list[dict] = [
             "xa": {"agencyCardIncludes": "Cơ quan thực hiện: UBND"},
             "so": {"agencyProvinceOnly": True, "agencySoFirst": True},
         },
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don", "name": "Đơn đề nghị cấp giấy phép chặt hạ, dịch chuyển cây xanh (Mẫu số 01) "
              "có bảng kê cây xanh — đã ký", "icon": "📄", "sides": 1, "repeatable": True},
@@ -5605,6 +5683,7 @@ PROCEDURES: list[dict] = [
         # Bảng thành phần hồ sơ 3 dòng cố định (planner core attp-row: HĐ thi công / chủ trương → dòng 1, Đơn →
         # dòng 2, bản vẽ → dòng 3) → tắt hideRepeatableHint mà profile "xay-dung" bật sẵn.
         "hideRepeatableHint": False,
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "hd_chu_truong", "name": "Hợp đồng thi công xây dựng hoặc văn bản chấp thuận chủ trương "
              "đầu tư (kèm công văn, hồ sơ pháp lý dự án)", "icon": "📑", "sides": 1, "repeatable": True},
@@ -12216,6 +12295,7 @@ PROCEDURES: list[dict] = [
         "subtitle": "Xin thêm thời gian khởi công khi giấy phép xây dựng sắp hết hạn",
         "icon": "🏗️",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfe-9097-700f-899f-6dfc532f0e6b",
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don", "name": "Đơn đề nghị gia hạn giấy phép xây dựng (Mẫu số 02) — đã ký", "icon": "📄",
              "sides": 1, "repeatable": True},
@@ -13004,6 +13084,7 @@ PROCEDURES: list[dict] = [
         "agencyProvinceOnly": True,
         "agencySoFirst": True,
         "agencyDeptLabel": "Sở Xây dựng",
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "to_trinh", "name": "Tờ trình thẩm định Báo cáo nghiên cứu khả thi (Mẫu số 01)", "icon": "📄",
              "sides": 1, "repeatable": True},
@@ -13048,6 +13129,7 @@ PROCEDURES: list[dict] = [
         "agencySoFirst": True,
         "agencyDeptLabel": "Sở Xây dựng",
         "hideRepeatableHint": False,
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "danh_sach", "name": "Danh sách xe đề nghị cấp giấy phép xe tập lái — đã ký, đóng dấu",
              "icon": "📄", "sides": 1, "repeatable": True},
@@ -13092,6 +13174,7 @@ PROCEDURES: list[dict] = [
         "agencySoFirst": True,
         "agencyDeptLabel": "Sở Xây dựng",
         "hideRepeatableHint": False,
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "giay_de_nghi", "name": "Giấy đề nghị cấp (cấp lại) phù hiệu — đã ký, đóng dấu", "icon": "📄",
              "sides": 1, "repeatable": True},
@@ -14087,6 +14170,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "cap-gcn-attp-nong-lam-thuy-san": _TAT_CA,
     "cap-lai-dieu-chinh-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": _TAT_CA,
     "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": _TAT_CA,
+    "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc": _TAT_CA,
     "dang-ky-hanh-nghe": _TAT_CA,
     "dieu-chinh-giay-phep-hanh-nghe-chuyen-tiep": _TAT_CA,
     "cap-moi-giay-phep-hanh-nghe-chuyen-tiep": _TAT_CA,  # STT 64
@@ -14347,40 +14431,10 @@ _TEN_DAY_DU_THEO_TINH: dict[str, frozenset[str]] = {
 # Nộp thủ tục đất đai Quảng Trị qua SỞ (người dùng chốt 02/12/2026): tài khoản cấp phường/xã CỦA QUẢNG TRỊ thấy nút gạt "Phường/Xã |
 # Sở" ở ô Phường/Xã của thẻ "Nơi làm thủ tục", mặc định "Sở" = Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị. Gạt "Phường/Xã"
 # thì luồng chọn cơ quan như cũ. Gạt "Sở": DVCQG chọn Tỉnh → gạt "Sở" → chọn Sở NN&MT → Đồng ý → bấm "Nộp trực tuyến" ở thẻ
-# Chi nhánh VPĐK đất đai của khu vực chứa xã tài khoản (bảng dưới, chép từ file Khu_vuc_VPDKDD_Quang_Tri.xlsx người dùng
-# gửi 02/12/2026; "P." = phường). Xã vắng bảng (vd Đặc khu Cồn Cỏ) → không chốt thẻ, bấm thẻ đầu như luồng Sở chung.
-_QT_KHU_VUC_VPDK: dict[str, tuple[str, ...]] = {
-    "I": ("Quảng Trạch", "Tân Gianh", "Trung Thuần", "Hòa Trạch", "Phú Trạch"),
-    "II": ("P. Ba Đồn", "P. Bắc Gianh", "Nam Gianh", "Nam Ba Đồn"),
-    "III": ("Đồng Lê", "Tuyên Hóa", "Tuyên Lâm", "Tuyên Sơn", "Tuyên Phú", "Tuyên Bình"),
-    "IV": ("Minh Hóa", "Dân Hóa", "Kim Điền", "Kim Phú", "Tân Thành"),
-    "V": ("Hoàn Lão", "Bố Trạch", "Bắc Trạch", "Đông Trạch", "Nam Trạch", "Phong Nha", "Thượng Trạch"),
-    "VI": ("P. Đồng Hới", "P. Đồng Thuận", "P. Đồng Sơn"),
-    "VII": ("Quảng Ninh", "Ninh Châu", "Trường Ninh", "Trường Sơn"),
-    "VIII": ("Lệ Thủy", "Cam Hồng", "Sen Ngư", "Tân Mỹ", "Trường Phú", "Lệ Ninh", "Kim Ngân"),
-    "IX": ("Vĩnh Linh", "Cửa Tùng", "Vĩnh Hoàng", "Vĩnh Thủy", "Bến Quan"),
-    "X": ("Gio Linh", "Cửa Việt", "Cồn Tiên", "Bến Hải"),
-    "XI": ("P. Đông Hà", "P. Nam Đông Hà"),
-    "XII": ("Triệu Phong", "Ái Tử", "Triệu Bình", "Triệu Cơ", "Nam Cửa Việt"),
-    "XIII": ("P. Quảng Trị",),
-    "XIV": ("Hải Lăng", "Nam Hải Lăng", "Diên Sanh", "Mỹ Thủy", "Vĩnh Định"),
-    "XV": ("Cam Lộ", "Hiếu Giang"),
-    "XVI": ("Hướng Hiệp", "Đakrông", "Ba Lòng", "Tà Rụt", "La Lay"),
-    "XVII": ("Khe Sanh", "Lao Bảo", "Tân Lập", "Hướng Lập", "Hướng Phùng", "Lìa", "A Dơi"),
-}
-
-
-def _qt_ten_xa_day_du(ten: str) -> str:
-    """Tên xã trong bảng khu vực → tên đầy đủ như danh mục / tài khoản ("P. Đồng Hới" → "Phường Đồng Hới")."""
-    return f"Phường {ten[3:]}" if ten.startswith("P. ") else f"Xã {ten}"
-
-
-# Chuỗi chốt thẻ: thẻ cổng ghi "Cơ quan thực hiện: Chi nhánh Văn phòng Đăng ký đất đai khu vực VI - tỉnh Quảng Trị". Giữ
-# " - tỉnh" sau số La Mã để "khu vực I" không khớp nhầm "khu vực II"/"khu vực XI".
-_QT_THE_CHI_NHANH_THEO_XA: dict[str, str] = {
-    _qt_ten_xa_day_du(ten): f"Chi nhánh Văn phòng Đăng ký đất đai khu vực {khu_vuc} - tỉnh Quảng Trị"
-    for khu_vuc, ds_xa in _QT_KHU_VUC_VPDK.items() for ten in ds_xa
-}
+# Chi nhánh VPĐK đất đai của khu vực chứa xã đang chọn. Bảng chi nhánh theo xã dùng CHUNG với Auto Fill
+# (app/procedures/ke_khai_links.py: QT_KHU_VUC_VPDK / QT_THE_CHI_NHANH_THEO_XA, link khai `agencySoToggle`).
+_QT_KHU_VUC_VPDK = core_ke_khai_links.QT_KHU_VUC_VPDK
+_QT_THE_CHI_NHANH_THEO_XA = core_ke_khai_links.QT_THE_CHI_NHANH_THEO_XA
 _QT_SO_TOGGLE = {
     # Chỉ tài khoản Quảng Trị (người dùng chốt 02/12/2026) — tài khoản tỉnh khác giữ luồng cũ.
     "accountProvince": "quangtri",

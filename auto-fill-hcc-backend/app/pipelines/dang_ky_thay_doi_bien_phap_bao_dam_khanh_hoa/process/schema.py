@@ -2,7 +2,7 @@
 (1.011442).
 
 Form Form.io bước 1 CÙNG TEMPLATE ba khối với các thủ tục đất đai Khánh Hòa (file
-Mapping_DangKyThayDoi_BPBD_QSDD_NguyenThiTinh_BacNinh, sheet "ĐK thay đổi BPBĐ - VPĐKĐĐ" trùng khít tập data[...]) nên dùng
+Mapping_DangKyThayDoi_BPBD_QSDD_NguyenThiHoa_BacNinh, sheet "ĐK thay đổi BPBĐ - VPĐKĐĐ" trùng khít tập data[...]) nên dùng
 chung UI_COMP_BY_NAME. Bộ facts người / thửa đất lấy của đăng ký biện pháp bảo đảm Khánh Hòa (1.011441), viết lại mô tả theo
 hồ sơ thay đổi, bỏ các mục của hồ sơ đăng ký mới (hợp đồng thế chấp, bên nhận bảo đảm, số Giấy chứng nhận) và người thứ
 hai (form không có khối vợ/chồng), thêm nội dung Phiếu mục 3 và vai người yêu cầu ở Phiếu mục 1.

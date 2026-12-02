@@ -5,7 +5,7 @@ import importlib
 import inspect
 
 from app.attachments.schemas import AttachmentPlanResp
-from app.pipelines.cho_thue_thue_mua_nha_o_xa_hoi.attach import planner as noxh
+from app.pipelines.cho_thue_thue_mua_nha_o_xa_hoi.attach.dinh_kem_khong_tach import planner as noxh
 from app.procedures.registry import PROCEDURES, get_attach_pipeline
 
 
@@ -19,13 +19,16 @@ def _moc_attach_planners():
 
 
 def _mode_modules(module):
-    """Thủ tục có hai chế độ đính kèm: attach/planner.py chỉ điều phối → kiểm cả planner tách lẫn không tách."""
+    """Thủ tục có hai chế độ đính kèm: attach/planner.py chỉ điều phối → kiểm cả planner tách lẫn không tách. Planner
+    tách chỉ bọc ``plan_tach_theo_trang`` quanh planner không tách thì mục đính kèm do planner không tách dựng → bỏ qua."""
     modes = []
     for name in ("dinh_kem_tach", "dinh_kem_khong_tach"):
         try:
-            modes.append(importlib.import_module(f"{module.__package__}.{name}.planner"))
+            mode = importlib.import_module(f"{module.__package__}.{name}.planner")
         except ModuleNotFoundError:
-            pass
+            continue
+        if "plan_tach_theo_trang(plan_without_split" not in inspect.getsource(mode):
+            modes.append(mode)
     return modes or [module]
 
 
@@ -49,7 +52,7 @@ def test_co_di_qua_response_model_cua_auto_fill():
 
 def test_sua_chua_cai_tao_gpxd_cung_gui_co_bo_tick():
     # Registry lõi của thủ tục này không khai urlScope (nhận diện theo chữ trên trang) nên lọt khỏi phép quét trên.
-    from app.pipelines.sua_chua_cai_tao_gpxd.attach import planner
+    from app.pipelines.sua_chua_cai_tao_gpxd.attach.dinh_kem_khong_tach import planner
 
     item = planner._build_row_item({"name": "don.pdf"}, 0, next(iter(planner._ROWS)))
     assert item["target"] == "attp-row" and item["untickUnplannedRows"] is True
