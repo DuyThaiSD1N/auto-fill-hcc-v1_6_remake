@@ -8,6 +8,7 @@ Khác tệp mẫu:
 - Bỏ "Nơi thực hiện / Đơn vị" và "Thủ tục" khỏi phiếu: hệ thống đã biết. Đơn vị lấy theo TÀI KHOẢN
   (tỉnh / xã của tài khoản quầy), thủ tục lấy theo hồ sơ vừa nộp trong phiên trợ lý.
 - Bỏ ô "Ngày": BE ghi ngày nộp phiếu theo giờ Việt Nam.
+- Thêm ô "Họ và tên người đánh giá" (02/12/2026, không bắt buộc), lưu cùng câu trả lời và ra cột riêng trong Excel.
 
 Áp dụng khi: tài khoản thuộc Ninh Bình + cài đặt `citizenSurveyMau01` bật + extension khai
 `supportsSurveyMau01`. Thiếu một điều kiện thì trợ lý hiện phiếu đánh giá nhanh 5 mức như cũ.
@@ -24,7 +25,13 @@ ACTION = "survey_mau01"  # extension gửi `__action:survey_mau01:{json câu tr�
 LEVELS = ["Rất hài lòng", "Hài lòng", "Bình thường", "Chưa hài lòng"]
 NOT_USED = "Không sử dụng"
 
+# Họ tên người đánh giá (người dùng thêm ngày 02/12/2026): ô chữ một dòng, KHÔNG bắt buộc — để trống vẫn gửi được.
+NAME_KEY = "ho_ten"
+NAME_MAX = 100
+
 META = [
+    {"k": NAME_KEY, "l": "Họ và tên người đánh giá", "type": "text", "hint": "có thể bỏ trống",
+     "placeholder": "Nhập họ và tên"},
     {"k": "do_tuoi", "l": "Độ tuổi",
      "o": ["Dưới 30", "Từ 30 đến 45", "Từ 46 đến 60", "Trên 60"],
      "show": ["Dưới 30", "30 – 45", "46 – 60", "Trên 60"]},
@@ -61,7 +68,7 @@ LOGOUT_DELAY_MS = 300_000  # hẹn tự đăng xuất khi phiếu đang mở (ph
 CARD = {
     "form": FORM,
     "title": "Phiếu đánh giá · Mẫu số 01",
-    "subtitle": "Mời Ông/Bà dành 1 phút cho biết cảm nhận khi dùng Trợ lý. Không ghi họ tên.",
+    "subtitle": "Mời Ông/Bà dành 1 phút cho biết cảm nhận khi dùng Trợ lý.",
     "rateTitle": "Mức độ hài lòng",
     "rateHint": "Tích một ô ở mỗi dòng",
     "moreTitle": "Ý kiến khác",
@@ -75,7 +82,7 @@ CARD = {
     "missingText": "Ông/Bà vui lòng chọn thêm {n} mục được tô đỏ.",
     "skipLabel": "Bỏ qua phần đánh giá",
     "submitLabel": "Gửi đánh giá",
-    "privacy": "Không ghi họ tên · không ảnh hưởng đến việc giải quyết hồ sơ",
+    "privacy": "Họ tên có thể bỏ trống · không ảnh hưởng đến việc giải quyết hồ sơ",
     "thanks": "Trân trọng cảm ơn Ông/Bà!",
     "thanksSub": "Phiếu đánh giá đã được ghi nhận.",
 }
@@ -127,6 +134,8 @@ def normalize(payload: dict | None) -> tuple[dict, list[str]]:
         value = raw.get(key)
         if q.get("type") == "area":
             answers[key] = str(value or "").strip()[:NOTE_MAX]
+        elif q.get("type") == "text":
+            answers[key] = " ".join(str(value or "").split())[:NAME_MAX]
         elif q.get("multi"):
             picked = value if isinstance(value, list) else []
             answers[key] = [opt for opt in q["o"] if opt in picked]

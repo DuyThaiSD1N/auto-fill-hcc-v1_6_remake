@@ -3,6 +3,16 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.19",
+    date: "2/12/2026",
+    items: [
+      "Chứng thực giao dịch tài sản (2.001035): bật “Tách giấy tờ” thì tệp gộp được chia theo trang, mỗi giấy vào đúng dòng (hợp đồng, giấy tờ tài sản, giấy tùy thân…); tắt thì đính nguyên tệp như cũ.",
+      "Khai sinh liên thông: tờ khai và giấy chứng sinh cùng một cơ sở y tế thì nơi sinh lấy theo địa chỉ in trên giấy chứng sinh (số nhà, tên đường viết tay hay bị đọc sai); quê quán không lấy nhầm nơi cư trú của cha.",
+      "Xác nhận tình trạng hôn nhân: ngày quyết định ly hôn không lấy nhầm ngày biên bản hoà giải, ngày thụ lý — lấy ngày ghi trên tờ khai.",
+      "Đọc giấy tờ nhanh hơn khi máy chủ OCR bận: nhóm trang đọc chậm bất thường được gửi kèm sang máy khác, lấy bản về trước.",
+    ],
+  },
+  {
     version: "1.30.18",
     date: "2/12/2026",
     items: [

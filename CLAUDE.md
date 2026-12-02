@@ -338,7 +338,9 @@ Auto Fill (11 link khai `"agencySoToggle": "quangtri"`, bảng `AGENCY_SO_TOGGLE
 Thủ tục, `content/agency-select.js` lật "Sau" tìm thẻ chi nhánh, `submitCardRequired` không lùi về thẻ đầu): `24 failed,
 7260 passed, 42 skipped, 13 errors`; khuya cùng ngày đẩy BE thai_dev af90381b1 và kéo về 2 commit thiet003 (c3e0e1b48 OCR
 nhóm chậm gửi máy khác, 5072dbcd8 nơi sinh khai sinh liên thông theo bản in GCS — thay bản sửa nơi sinh của mình):
-`24 failed, 7267 passed, 42 skipped, 13 errors`.
+`24 failed, 7267 passed, 42 skipped, 13 errors`; cùng khuya thêm ô "Họ và tên người đánh giá" (không bắt buộc) vào phiếu
+Mẫu 01 Ninh Bình (`form.META` kiểu `text`, `answers.ho_ten`, cột "Người đánh giá" sau "Ngày" ở sheet "Phiếu Mẫu 01"; extension
+trợ lý vẽ ô `type: "text"`): `24 failed, 7268 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

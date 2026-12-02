@@ -493,6 +493,14 @@ body.start-mode .bot-f { display: none; }
   color: var(--ink); font-size: 14px; font-weight: 400; cursor: pointer;
 }
 .voice-try:hover { background: #e9ebe9; }
+/* Nút hành động trong một dòng cài đặt (đứng chỗ công tắc): mở trang khác, không phải bật/tắt. */
+.settings-action {
+  flex: 0 0 auto; padding: 8px 14px;
+  border: 0; border-radius: 8px; background: var(--teal); color: #fff;
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.settings-action:hover { filter: brightness(1.06); }
+.settings-action:disabled { opacity: .55; cursor: progress; }
 .voice-try[hidden] { display: none; }
 .font-scale-sample {
   margin: 12px 0 0; padding: 8px;
@@ -1029,6 +1037,8 @@ body.svc-sheet-mode .tbar { display: none; }
   font-family: inherit; font-size: 13.5px; color: var(--navy); resize: vertical; min-height: 44px;
 }
 .rating-note:focus-visible { outline: 0; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(18, 160, 106, .14); }
+/* Ô chữ một dòng của phiếu Mẫu 01 (họ tên người đánh giá). */
+.rating-note.sm01-text { min-height: 0; resize: none; box-sizing: border-box; }
 .rating-mic {
   width: 100%; border: 2px dashed #bfe3d0; background: var(--teal-soft); color: var(--teal-d);
   border-radius: 12px; padding: 11px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all .15s;

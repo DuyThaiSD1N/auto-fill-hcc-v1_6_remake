@@ -12,10 +12,10 @@ const css = fs.readFileSync(path.join(root, "sidebar.css"), "utf8");
 const screen = html.slice(html.indexOf('<section class="settings-screen"'), html.indexOf("</section>",
   html.indexOf('<section class="settings-screen"')));
 
-test("4 nhóm theo đúng thứ tự: nhận giấy → đính kèm → điền tờ khai → hiển thị", () => {
+test("5 nhóm theo đúng thứ tự: báo cáo → nhận giấy → đính kèm → điền tờ khai → hiển thị", () => {
   const titles = [...screen.matchAll(/<h2 class="settings-group-title">([^<]+)<\/h2>/g)].map((m) => m[1]);
-  assert.deepEqual(titles, ["Nhận giấy tờ", "Đính kèm hồ sơ", "Điền tờ khai", "Hiển thị &amp; giọng đọc"]);
-  const order = ["prefer-scan-switch", "attach-split-switch", "rename-files-switch", "attach-mode-group",
+  assert.deepEqual(titles, ["Báo cáo", "Nhận giấy tờ", "Đính kèm hồ sơ", "Điền tờ khai", "Hiển thị &amp; giọng đọc"]);
+  const order = ["report-btn", "prefer-scan-switch", "attach-split-switch", "rename-files-switch", "attach-mode-group",
     "submitter-declaration-switch", "panel-mode-group", "voice-select"].map((id) => screen.indexOf(`id="${id}"`));
   assert.ok(order.every((pos, i) => pos > 0 && (i === 0 || pos > order[i - 1])));
 });
@@ -64,4 +64,15 @@ test("cài đặt tài khoản: đang tải / không tải được thì nói r�
     sidebar.indexOf("function forgetAccountSettings()"));
   assert.match(block, /if \(!accountSettingsLoaded\) \{\s*for \(const id of ACCOUNT_STATUS_IDS\) setSettingStatus\(id, "Đang tải cài đặt tài khoản…", \{ pending: true \}\);/);
   assert.match(block, /"Chưa tải được cài đặt tài khoản\.", \{ error: true, retry: refreshAccountSettings \}/);
+});
+
+test("Xem báo cáo: mở tab mới, chỉ trao access token qua fragment, không trao refresh", () => {
+  const config = fs.readFileSync(path.join(root, "api/config.js"), "utf8");
+  assert.match(config, /TLND_REPORT_URL_BY_BACKEND = \{\s*"https:\/\/trolyhoso-hcc-admin\.tiengnoi\.vn": "https:\/\/trolyhoso-hcc\.tiengnoi\.vn\/thong-ke\/dashboard",/);
+  const block = sidebar.slice(sidebar.indexOf('$reportBtn?.addEventListener("click"'),
+    sidebar.indexOf("$reportBtn.disabled = false;"));
+  assert.match(block, /window\.tlndAuth\.getAccessToken\(300\)/);
+  assert.match(block, /TLND_REPORT_URL_BY_BACKEND\[await tlndBaseUrl\(\)\]/);
+  assert.match(block, /chrome\.tabs\.create\(\{ url: url \+ "#hcc=" \+ encodeURIComponent\(token\) \}\)/);
+  assert.doesNotMatch(block.replace(/\/\/.*$/gm, ""), /refresh/i);
 });

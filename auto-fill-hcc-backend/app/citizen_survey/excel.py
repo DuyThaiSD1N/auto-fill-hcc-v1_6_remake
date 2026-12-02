@@ -6,7 +6,8 @@ nào trong phạm vi thì không thêm sheet → báo cáo các tỉnh khác gi�
 
 - "Tổng hợp Mẫu 01": số phiếu theo từng mức của 6 dòng hài lòng, tỷ lệ hài lòng, các câu chọn đáp án và
   bảng theo đơn vị (khi có từ hai đơn vị).
-- "Phiếu Mẫu 01": mỗi phiếu một dòng (ngày, đơn vị theo tài khoản, thủ tục vừa làm, mọi câu trả lời).
+- "Phiếu Mẫu 01": mỗi phiếu một dòng (ngày, họ tên người đánh giá nếu có ghi, đơn vị theo tài khoản, thủ tục vừa
+  làm, mọi câu trả lời).
 """
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -169,7 +170,7 @@ def _list_sheet(wb, docs: list[dict]) -> None:
     ws = wb.create_sheet(LIST_TITLE)
     item_heads = [f"{i}. {text}" for i, text in enumerate(form.ITEMS, start=1)]
     more_heads = [f"{q['n']}. {q['l']}" for q in form.MORE]
-    heads = ["STT", "Ngày", "Đơn vị", "Tỉnh", "Tài khoản", "Thủ tục", "Độ tuổi", "Cách sử dụng",
+    heads = ["STT", "Ngày", "Người đánh giá", "Đơn vị", "Tỉnh", "Tài khoản", "Thủ tục", "Độ tuổi", "Cách sử dụng",
              *item_heads, *more_heads]
     _header(ws, 1, heads)
     ws.row_dimensions[1].height = 75
@@ -177,7 +178,7 @@ def _list_sheet(wb, docs: list[dict]) -> None:
         answers = doc.get("answers") or {}
         rates = answers.get("r") or {}
         row = [
-            index, vn_date(doc.get("ngay")), unit_label(doc), doc.get("tinh") or "",
+            index, vn_date(doc.get("ngay")), answers.get(form.NAME_KEY) or "", unit_label(doc), doc.get("tinh") or "",
             doc.get("username") or "", doc.get("procedure_label") or "",
             answers.get("do_tuoi") or "", "; ".join(answers.get("cach") or []),
             *[form.level_text(key, rates.get(key)) for key in form.item_keys()],
@@ -185,10 +186,10 @@ def _list_sheet(wb, docs: list[dict]) -> None:
         ]
         for col, value in enumerate(row, start=1):
             _cell(ws, index + 1, col, value, align=_CENTER if col in (1, 2) else _LEFT)
-    widths = [6, 12, 24, 16, 16, 42, 14, 26] + [16] * len(form.ITEMS) + [18] * (len(form.MORE) - 1) + [48]
+    widths = [6, 12, 24, 24, 16, 16, 42, 14, 26] + [16] * len(form.ITEMS) + [18] * (len(form.MORE) - 1) + [48]
     for col, width in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(col)].width = width
-    ws.freeze_panes = "C2"
+    ws.freeze_panes = "D2"  # giữ STT, Ngày, Người đánh giá khi cuộn ngang
 
 
 def append_sheets(wb, docs: list[dict], *, scope_label: str = "", period_label: str = "") -> bool:

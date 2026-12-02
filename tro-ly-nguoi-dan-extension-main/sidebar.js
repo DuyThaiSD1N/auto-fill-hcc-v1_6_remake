@@ -3014,6 +3014,11 @@
         return `<div class="sm01-q" data-q="${esc(q.k)}"><label class="sm01-lb" for="${nameOf(q.k)}">${lead(q)}<span>${esc(q.l)}</span></label>
           <textarea class="rating-note" id="${nameOf(q.k)}" rows="2" maxlength="2000" placeholder="${esc(card.notePlaceholder || "")}"></textarea></div>`;
       }
+      // Ô chữ một dòng (vd "Họ và tên người đánh giá", không bắt buộc).
+      if (q.type === "text") {
+        return `<div class="sm01-q" data-q="${esc(q.k)}"><label class="sm01-lb" for="${nameOf(q.k)}">${lead(q)}<span>${esc(q.l)}${hint}</span></label>
+          <input type="text" class="rating-note sm01-text" id="${nameOf(q.k)}" maxlength="100" autocomplete="off" placeholder="${esc(q.placeholder || "")}"></div>`;
+      }
       return `<div class="sm01-q" data-q="${esc(q.k)}" role="${q.multi ? "group" : "radiogroup"}" aria-labelledby="${nameOf(q.k)}-l">
         <div class="sm01-lb" id="${nameOf(q.k)}-l">${lead(q)}<span>${esc(q.l)}${hint}</span></div>${optsHtml(q)}</div>`;
     };
@@ -3049,7 +3054,7 @@
       const out = { r: {} };
       const missing = [];
       for (const q of [...meta, ...more]) {
-        if (q.type === "area") { out[q.k] = (el.querySelector(`#${nameOf(q.k)}`)?.value || "").trim(); continue; }
+        if (q.type === "area" || q.type === "text") { out[q.k] = (el.querySelector(`#${nameOf(q.k)}`)?.value || "").trim(); continue; }
         const v = picked(q.k);
         out[q.k] = q.multi ? v : (v[0] || "");
       }
@@ -8707,6 +8712,35 @@
   $surveyMau01Switch?.addEventListener("click", () => {
     markActivity();
     void saveAccountSetting({ citizenSurveyMau01: !citizenSurveyMau01 }, "survey-mau01-status");
+  });
+  // Xem báo cáo: mở trang thống kê và ĐĂNG NHẬP SẴN bằng tài khoản đang dùng. Token đi qua FRAGMENT
+  // (#hcc=...) — fragment không gửi lên server nên không lọt log, trang báo cáo tự xoá khỏi thanh địa chỉ.
+  // CHỈ trao access token, KHÔNG trao refresh: /auth/refresh xoay vòng sẽ thu hồi refresh token của
+  // extension và đá cán bộ ra đăng nhập lại giữa lúc đang làm hồ sơ.
+  const $reportBtn = document.getElementById("report-btn");
+  $reportBtn?.addEventListener("click", async () => {
+    markActivity();
+    if ($reportBtn.disabled) return;
+    $reportBtn.disabled = true;
+    setSettingStatus("report-status", "");
+    try {
+      // Còn dưới 5 phút thì làm mới trước, để trang báo cáo không hết hạn ngay khi vừa mở.
+      const token = await window.tlndAuth.getAccessToken(300);
+      if (!token) {
+        setSettingStatus("report-status", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", { error: true });
+        return;
+      }
+      const url = TLND_REPORT_URL_BY_BACKEND[await tlndBaseUrl()];
+      if (!url) {
+        setSettingStatus("report-status", "Chưa cấu hình trang báo cáo cho máy chủ đang dùng.", { error: true });
+        return;
+      }
+      await chrome.tabs.create({ url: url + "#hcc=" + encodeURIComponent(token) });
+    } catch (_) {
+      setSettingStatus("report-status", "Không mở được trang báo cáo.", { error: true, retry: () => $reportBtn.click() });
+    } finally {
+      $reportBtn.disabled = false;
+    }
   });
   // Kéo: chỉ đổi chữ mẫu + %. Thả tay (change): lưu theo tài khoản, lưu xong cả khung phóng theo.
   $fontScaleRange?.addEventListener("input", () => showFontScalePreview(Number($fontScaleRange.value) || 100));

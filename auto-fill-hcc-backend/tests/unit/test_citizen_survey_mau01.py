@@ -30,6 +30,7 @@ _AUTH_NB = {"id": "u-nb", "username": "nghiahung", "name": "HCC xã Nghĩa Hưng
 
 def _answers(**over) -> dict:
     payload = {
+        "ho_ten": "  Nguyễn   Văn A ",
         "do_tuoi": "Từ 30 đến 45",
         "cach": ["Nói bằng giọng nói", "Công chức hỗ trợ"],
         "r": {"r1": 1, "r2": 0, "r3": 2, "r4": 1, "r5": 3, "r6": 2},
@@ -109,6 +110,7 @@ async def test_gui_phieu_luu_theo_tai_khoan_va_thu_tuc_roi_hien_nut_dang_xuat(sa
     assert doc["answers"]["r"] == {"r1": 1, "r2": 0, "r3": 2, "r4": 1, "r5": 3, "r6": 2}
     assert doc["answers"]["cach"] == ["Nói bằng giọng nói", "Công chức hỗ trợ"]
     assert doc["answers"]["gop_y"] == "Trợ lý dễ dùng"
+    assert doc["answers"]["ho_ten"] == "Nguyễn Văn A"   # họ tên người đánh giá, gọn khoảng trắng
 
     # Mức hài lòng chung (dòng 6: Hài lòng) chép sang phiếu nhanh → màn "Đánh giá công dân" vẫn đếm được.
     assert conv["rating"]["level"] == 4 and conv["rating"]["level_label"] == "Hài lòng"
@@ -145,6 +147,16 @@ def test_normalize_bo_dap_an_la_va_bao_dong_thieu():
     assert answers["r"] == {"r1": 1, "r2": 0, "r5": 2}   # "Không sử dụng" chỉ dòng 2; mã ngoài 1..4 bỏ
     assert missing == ["r3", "r4", "r6"]
     assert len(answers["gop_y"]) == form.NOTE_MAX and "role" not in answers
+    assert answers["ho_ten"] == ""   # không ghi tên vẫn hợp lệ (không bắt buộc), không vào danh sách thiếu
+
+
+def test_ho_ten_nguoi_danh_gia_tren_phieu_va_cat_do_dai():
+    card = form.card()
+    first = card["meta"][0]
+    assert (first["k"], first["type"]) == ("ho_ten", "text")
+    assert "Không ghi họ tên" not in card["subtitle"] + card["privacy"]
+    answers, missing = form.normalize({"ho_ten": "A" * 500, "r": {f"r{i}": 1 for i in range(1, 7)}})
+    assert len(answers["ho_ten"]) == form.NAME_MAX and missing == []
 
 
 @pytest.mark.parametrize("code,level", [(1, 5), (2, 4), (3, 3), (4, 2), (None, None)])
@@ -196,8 +208,10 @@ def test_excel_tong_hop_va_danh_sach_phieu():
     rows = [[c.value for c in row] for row in ws.iter_rows(min_row=2)]
     assert len(rows) == 3
     first = rows[0]
-    assert first[1] == "02/12/2026" and first[2] == "Xã Nghĩa Hưng" and first[5] == "Thủ tục đăng ký khai sinh"
-    assert first[8:14] == ["Rất hài lòng", "Không sử dụng", "Hài lòng", "Rất hài lòng", "Bình thường", "Rất hài lòng"]
+    assert ws.cell(row=1, column=3).value == "Người đánh giá"
+    assert first[1] == "02/12/2026" and first[2] == "Nguyễn Văn A" and first[3] == "Xã Nghĩa Hưng"
+    assert first[6] == "Thủ tục đăng ký khai sinh"
+    assert first[9:15] == ["Rất hài lòng", "Không sử dụng", "Hài lòng", "Rất hài lòng", "Bình thường", "Rất hài lòng"]
     assert first[-1] == "Trợ lý dễ dùng"
 
 

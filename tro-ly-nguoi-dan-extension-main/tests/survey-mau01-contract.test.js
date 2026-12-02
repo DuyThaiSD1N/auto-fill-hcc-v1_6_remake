@@ -47,3 +47,10 @@ test("cài đặt: công tắc phiếu Mẫu 01 lưu theo tài khoản, chỉ hi
 test("đăng xuất tài khoản thì quên cài đặt phiếu Mẫu 01", () => {
   assert.match(sidebar, /function forgetAccountSettings\(\) \{[\s\S]*citizenSurveyMau01 = false;[\s\S]*citizenSurveyMau01Available = false;/);
 });
+
+test("ô chữ một dòng (họ tên người đánh giá, card meta type 'text') vẽ input và gửi kèm câu trả lời", () => {
+  const body = sidebar.slice(sidebar.indexOf("function renderSurveyMau01Card"));
+  assert.match(body, /q\.type === "text"\)[\s\S]*<input type="text" class="rating-note sm01-text"/);
+  assert.match(body, /q\.type === "area" \|\| q\.type === "text"\) \{ out\[q\.k\] =/);
+  assert.match(css, /\.rating-note\.sm01-text\s*\{/);
+});

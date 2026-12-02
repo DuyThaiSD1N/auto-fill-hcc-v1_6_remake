@@ -35,9 +35,13 @@ test("đã chọn thủ tục (lượt không kèm thẻ chọn, state khác gre
   assert.match(render, /if \(d\.state && d\.state !== "greet" && !\(d\.cards \|\| \[\]\)\.some\(\(c\) => c\.kind === "service_list"\)\)/);
 });
 
-test("Trò chuyện mới vào thẳng màn chọn thủ tục; nút Dùng Mic đã bỏ", () => {
+test("Trò chuyện mới vào thẳng màn chọn thủ tục; nút Rảnh tay đứng đầu thanh nút (Figma)", () => {
   assert.match(sidebar, /chrome\.storage\.local\.set\(\{ \[MO_CHON_THU_TUC_KEY\]: Date\.now\(\) \}\)/);
-  assert.doesNotMatch(html, /id="handsfree-btn"/);
+  const bar = html.slice(html.indexOf('<div class="tbar">'), html.indexOf('<main class="bot-b"'));
+  const ids = [...bar.matchAll(/<button id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["handsfree-btn", "tts-btn", "reset-btn"]);
+  assert.match(bar, /<span class="tbl">Rảnh tay<\/span>/);
+  assert.match(sidebar, /\$hfBtn\?\.addEventListener\("click"/);
 });
 
 test("nút âm thanh khi tắt theo Figma: nhãn Tắt âm thanh, nền hồng, icon loa gạch đỏ", () => {

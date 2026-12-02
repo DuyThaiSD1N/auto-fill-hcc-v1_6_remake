@@ -4,7 +4,7 @@
 không mất theo khi hồ sơ cũ được dọn / lưu trữ. Mức hài lòng chung vẫn chép sang `dossiers.rating` (flow
 làm) để các màn thống kê đánh giá cũ đếm được.
 
-Ẩn danh: không ghi định danh công dân. Đơn vị = tài khoản quầy tại thời điểm nộp phiếu (chép tỉnh / xã /
+Định danh công dân: chỉ họ tên người đánh giá TỰ ghi trên phiếu (answers.ho_ten, không bắt buộc). Đơn vị = tài khoản quầy tại thời điểm nộp phiếu (chép tỉnh / xã /
 tên tài khoản vào phiếu, tài khoản đổi tên sau này cũng không làm lệch báo cáo cũ).
 """
 import logging
