@@ -774,6 +774,13 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "dang-ky-bien-phap-bao-dam-khanh-hoa": ["thế chấp sổ đỏ vay ngân hàng", "đăng ký thế chấp quyền sử dụng đất",
                                             "đăng ký biện pháp bảo đảm bằng quyền sử dụng đất",
                                             "thế chấp sổ đỏ ở khánh hòa"],
+    # Bản Khánh Hòa (provinceOnly) 1.011442: sổ đỏ ĐANG thế chấp, chỉ đổi NỘI DUNG đã đăng ký (ngân hàng nhận thế chấp đổi
+    # tên / phòng giao dịch, sửa đổi hợp đồng thế chấp) — KHÁC đăng ký thế chấp mới và xóa thế chấp (giải chấp) ngay trên.
+    "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": ["đăng ký thay đổi biện pháp bảo đảm",
+                                                     "thay đổi nội dung thế chấp sổ đỏ",
+                                                     "ngân hàng đổi tên bên nhận thế chấp",
+                                                     "sửa đổi hợp đồng thế chấp đất",
+                                                     "đổi phòng giao dịch nhận thế chấp ở khánh hòa"],
     # Bản Quảng Trị (provinceOnly) 1.011442: sổ đỏ ĐANG thế chấp, chỉ đổi NỘI DUNG đã đăng ký (ngân hàng nhận thế chấp đổi
     # tên / chi nhánh quản lý, sửa đổi hợp đồng thế chấp, bổ sung hoặc rút bớt tài sản) — KHÁC đăng ký thế chấp mới, KHÁC
     # xóa thế chấp (giải chấp) ngay trên.

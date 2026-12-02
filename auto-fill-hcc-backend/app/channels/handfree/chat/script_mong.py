@@ -156,6 +156,8 @@ PROCEDURE_HMONG = {
     "dang-ky-bien-phap-bao-dam-khanh-hoa": "Cuv npe siv daim av ua puav pheej (Khánh Hòa)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ Quảng Trị cùng mã, đổi tỉnh, 1.011443 (01/12/2026).
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": "Rho npe siv daim av ua puav pheej (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Quảng Trị cùng mã, đổi tỉnh, 1.011442 (02/12/2026).
+    "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": "Hloov npe siv daim av ua puav pheej (Khánh Hòa)",
     # BẢN NHÁP chờ anh Dư soát — "ntawv tso cai" (giấy phép), "ua lag luam" (kinh doanh), "tsheb" (xe); 1.000703.
     "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": "Ntawv tso cai ua lag luam thauj khoom tsheb",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Bắc Ninh, Quảng Ninh ("faib los yog muab daim av ua ke"), đổi tỉnh.

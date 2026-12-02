@@ -3638,36 +3638,43 @@
     })));
     provRow.appendChild(provBox.el);
     wardRow.appendChild(wardBox.el);
-    // Thủ tục có nút gạt "Phường/Xã | Sở" (BE card.agencySoToggle, vd đất đai Quảng Trị, tài khoản cấp xã): gạt "Sở" thì ô
-    // Phường/Xã thay bằng tên Sở (chỉ đọc) — BE nộp vào Sở, chọn chi nhánh theo xã tài khoản. Xã vẫn giữ trong phiên.
+    // Thủ tục cấp tỉnh có lựa chọn "Phường/ Xã | Sở" (BE card.agencySoToggle, vd đất đai Quảng Trị, tài khoản cấp xã) — hai
+    // ô tròn như khối chọn cơ quan của Cổng DVC: tích "Sở" thì ô Phường/Xã thay bằng tên Sở (chỉ đọc), BE nộp vào Sở và chọn
+    // chi nhánh theo phường/xã đã chọn trước đó (vẫn giữ trong phiên).
     const soToggle = card.agencySoToggle || null;
     if (soToggle) {
       let level = soToggle.current === "xa" ? "xa" : "so";
-      const head = document.createElement("div");
-      head.className = "sel-head";
-      head.innerHTML = `<span></span><div class="lvl-sw" role="group" aria-label="Nơi nộp">
-        <button type="button" data-lvl="xa">Phường/Xã</button><button type="button" data-lvl="so">Sở</button></div>`;
+      const radios = document.createElement("div");
+      radios.className = "lvl-radio";
+      radios.setAttribute("role", "radiogroup");
+      radios.setAttribute("aria-label", "Cơ quan thực hiện");
+      const name = `lvl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      radios.innerHTML = [["xa", "Phường/ Xã"], ["so", "Sở"]].map(([value, text]) =>
+        `<label><input type="radio" name="${name}" value="${value}"><span>${text}</span></label>`).join("");
       const soBox = document.createElement("div");
       soBox.className = "so-box";
       soBox.textContent = soToggle.soLabel || "Sở";
+      const soHint = document.createElement("div");
+      soHint.className = "so-hint";
       const apply = () => {
-        head.querySelectorAll("[data-lvl]").forEach((b) => {
-          b.classList.toggle("on", b.dataset.lvl === level);
-          b.setAttribute("aria-pressed", b.dataset.lvl === level ? "true" : "false");
-        });
-        head.querySelector("span").innerHTML = level === "so" ? label("Sở") : label("Phường/Xã", hm?.ward);
+        radios.querySelectorAll("input").forEach((input) => { input.checked = input.value === level; });
         wardBox.el.hidden = level === "so";
         soBox.hidden = level !== "so";
+        // Ô xã được điền giá trị hiện tại SAU đoạn này (cur.ward) → lấy cả hai.
+        const wardNow = wardBox.value || cur.ward || "";
+        soHint.hidden = level !== "so" || !wardNow;
+        soHint.textContent = wardNow ? `Nộp tại chi nhánh phụ trách ${wardNow}` : "";
       };
-      head.querySelectorAll("[data-lvl]").forEach((b) => b.addEventListener("click", () => {
-        if (b.dataset.lvl === level) return;
-        level = b.dataset.lvl;
+      radios.addEventListener("change", (e) => {
+        const picked = e.target?.value;
+        if (!picked || picked === level) return;
+        level = picked;
         apply();
         ask(`__action:set_agency_level:${JSON.stringify({ level })}`, "chip",
           level === "so" ? `Nộp tại: ${soToggle.soLabel || "Sở"}` : "Nộp tại: Phường/Xã", { preserveScroll: true });
-      }));
-      wardRow.querySelector("span").replaceWith(head);
-      wardRow.appendChild(soBox);
+      });
+      wardRow.querySelector("span").replaceWith(radios);
+      wardRow.append(soBox, soHint);
       apply();
     }
     subjectRow.appendChild(subjectBox.el);

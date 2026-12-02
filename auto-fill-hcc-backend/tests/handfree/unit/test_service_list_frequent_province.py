@@ -158,7 +158,8 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 01/12: +1 Quảng Trị dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri (1.013995, {"quangtri"}).
         # 01/12: +1 mọi tỉnh Bộ Xây dựng cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to (1.000703) (_TAT_CA, mặc định).
         # 02/12: -1 mọi tỉnh dang-ky-thanh-lap-ho-kinh-doanh (1.001612) TẠM ẨN (core_registry.TAM_AN_KEYS).
-        "quangngai": 150, "laocai": 148, "quangtri": 168, "khanhhoa": 160, "tuyenquang": 150,
+        # 02/12: +1 Khánh Hòa dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa (1.011442, {"khanhhoa"}).
+        "quangngai": 150, "laocai": 148, "quangtri": 168, "khanhhoa": 161, "tuyenquang": 150,
     }
 
 

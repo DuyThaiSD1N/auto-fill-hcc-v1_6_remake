@@ -9760,6 +9760,53 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa",
+        "provinceOnly": ["khanhhoa"],  # bản riêng Khánh Hòa (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.011442 (02/12/2026), cùng cách chọn cơ quan với xóa đăng ký biện pháp bảo đảm Khánh Hòa ngay trên: DVCQG
+        # chỉ chọn Tỉnh + thẻ Chi nhánh VPĐK đất đai theo xã (agencyCardIncludesByWard gắn ở cuối file). Form Form.io ba khối
+        # như các thủ tục đất đai Khánh Hòa; bảng đính kèm 2 dòng (không tick sẵn), không có "Thêm giấy tờ".
+        "detect": {
+            "urlScope": ["khanhhoa.gov.vn"],
+            "textIncludes": ["Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất",
+        # Tên hiển thị đúng tên thủ tục như bản xóa ngay trên, không dùng tên diễn giải.
+        "shortLabel": "Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất",
+        "subtitle": "Mã 1.011442 · Sổ đỏ đang thế chấp, đổi nội dung đã đăng ký (ngân hàng đổi tên…) tại Khánh Hòa",
+        "icon": "🔁",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-7e5b-760d-9c8b-955bb35491f2",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Khánh Hòa",
+        "bxdFlow": _KH_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "phieu", "name": "Phiếu yêu cầu đăng ký thay đổi nội dung biện pháp bảo đảm (Mẫu số 02a) có chữ ký, "
+             "con dấu ngân hàng", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "gcn", "name": "Giấy chứng nhận quyền sử dụng đất kèm trang bổ sung", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "can_cu", "name": "Văn bản căn cứ thay đổi (quyết định đổi tên ngân hàng, hợp đồng sửa đổi…)",
+             "icon": "📑", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của bên thế chấp", "icon": "🪪", "sides": 2, "optional": True,
+             "repeatable": True},
+            {"key": "khac", "name": "Hồ sơ kỹ thuật thửa đất, văn bản ủy quyền (nếu nộp thay)", "icon": "📎", "sides": 1,
+             "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp chung một PDF):\n"
+            "1. Phiếu yêu cầu đăng ký thay đổi nội dung biện pháp bảo đảm (Mẫu số 02a) có chữ ký bên thế chấp và chữ ký, "
+            "con dấu ngân hàng — nguồn chính điền người yêu cầu và nội dung thay đổi.\n"
+            "2. Giấy chứng nhận quyền sử dụng đất kèm trang bổ sung ghi việc thế chấp; hồ sơ kỹ thuật thửa đất (nếu có).\n"
+            "3. Văn bản căn cứ thay đổi (vd quyết định đổi tên / địa điểm phòng giao dịch ngân hàng).\n"
+            "4. Căn cước công dân (để có ngày sinh, ngày cấp đầy đủ); nếu nộp thay: văn bản ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Giấy chứng nhận + hồ sơ kỹ thuật thửa đất → dòng 1 (1 Bản chính); văn bản căn cứ, Phiếu yêu "
+            "cầu, căn cước → dòng 2 (1 Bản sao)."
+        ),
+    },
+    {
         "key": "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa",
         # Cài đặt "Có tách hồ sơ khi đính kèm" (options.splitDocuments): BẬT → PDF gộp cắt theo trang, mỗi giấy vào
         # dòng của nó (planner.plan_theo_cai_dat_tach); TẮT → đính nguyên tệp như cũ.
@@ -14176,6 +14223,8 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "dang-ky-bien-phap-bao-dam-khanh-hoa": frozenset({"khanhhoa"}),
     # 1.011443 (01/12/2026): bản riêng Khánh Hòa ("Khánh Hòa - …"), provinceOnly ["khanhhoa"] → mở cho Khánh Hòa.
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": frozenset({"khanhhoa"}),
+    # 1.011442 (02/12/2026): bản riêng Khánh Hòa ("Khánh Hòa - …"), provinceOnly ["khanhhoa"] → mở cho Khánh Hòa.
+    "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": frozenset({"khanhhoa"}),
     "dang-ky-dat-dai-lan-dau-tuyen-quang": _TAT_CA,  # STT 44 + STT 229 (mã 1.013978)
     "dinh-chinh-gcn-cap-lan-dau-sai-sot-tuyen-quang": _TAT_CA,
     "giao-thue-chuyen-muc-dich-dat-giao-rung-gia-han-tuyen-quang": _TAT_CA,
@@ -14346,10 +14395,10 @@ _QT_SO_TOGGLE = {
         "agencyCardIncludesByWard": _QT_THE_CHI_NHANH_THEO_XA,
     },
 }
-# Chỉ thủ tục luồng thường chọn Tỉnh + Phường/Xã; thủ tục luồng tỉnh (agencyProvinceOnly) không hiện nút gạt (người dùng
-# chốt 02/12/2026).
+# Chỉ thủ tục CẤP TỈNH (luồng thường chỉ chọn Tỉnh, agencyProvinceOnly); thủ tục cấp xã (chọn Tỉnh + Phường/Xã) không hiện
+# nút gạt (người dùng chốt lại 02/12/2026). Gạt "Sở" thì chi nhánh theo phường/xã đang chọn trên thẻ.
 for _key in _DAT_DAI_QUANG_TRI:
-    if not _BY_KEY[_key].get("agencyProvinceOnly"):
+    if _BY_KEY[_key].get("agencyProvinceOnly"):
         _BY_KEY[_key]["agencySoToggle"] = deepcopy(_QT_SO_TOGGLE)
 
 

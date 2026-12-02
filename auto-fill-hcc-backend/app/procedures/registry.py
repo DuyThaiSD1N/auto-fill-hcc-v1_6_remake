@@ -268,6 +268,8 @@ from app.pipelines.dang_ky_bien_phap_bao_dam_khanh_hoa.process import run as dan
 from app.pipelines.dang_ky_bien_phap_bao_dam_khanh_hoa.attach import plan as dang_ky_bien_phap_bao_dam_khanh_hoa_attach
 from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_khanh_hoa.process import run as xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_process
 from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_khanh_hoa.attach import plan as xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_attach
+from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa.process import run as dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_process
+from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa.attach import plan as dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_attach
 from app.pipelines.cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to.process import run as gpkd_van_tai_oto_process
 from app.pipelines.cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to.attach import plan as gpkd_van_tai_oto_attach
 from app.pipelines.dang_ky_tai_san_gan_lien_thua_dat_da_cap_gcn_quang_tri.process import (
@@ -4008,6 +4010,39 @@ PROCEDURES: list[dict] = [
             "→ dòng 1, ủy quyền → dòng 8, văn bản của chi nhánh ngân hàng → dòng 12, bản án / quyết định của Tòa án → dòng "
             "13; CCCD đính chung dòng 3. Không tách (mặc định): file gộp đính nguyên vào mọi dòng của các giấy trong file. "
             "Bật 'Có tách hồ sơ khi đính kèm': mỗi dòng chỉ nhận đúng trang của giấy đó. Loại bản giữ mặc định của cổng.\n"
+        ),
+    },
+    {
+        "key": "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa",
+        # Mã TTHC 1.011442 (02/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + submitCardIncludesByWard: DVCQG
+        # chỉ chọn Tỉnh, bấm thẻ Chi nhánh VPĐK đất đai theo xã). Cổng iGate Khánh Hòa (quy trình 1.011442.02), bước 1 cùng
+        # template Form.io ba khối với các thủ tục đất đai Khánh Hòa (file Mapping_DangKyThayDoi_BPBD_QSDD_NguyenThiTinh_
+        # BacNinh); bảng đính kèm 2 dòng, không tick sẵn, không có "Thêm giấy tờ". 1.011442 là mã quốc gia (Quảng Trị,
+        # Bắc Ninh, Lào Cai, Đà Nẵng có bản riêng) → urlScope theo tên miền tỉnh; cụm "Đăng ký thay đổi biện pháp bảo
+        # đảm…" không chứa / không nằm trong cụm của 1.011441 / 1.011443 cùng cổng.
+        "detect": {
+            "urlScope": ["khanhhoa.gov.vn"],
+            "textIncludes": ["Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Khánh Hòa - Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên (có thể gộp chung một PDF):\n"
+            "1. Phiếu yêu cầu đăng ký thay đổi nội dung biện pháp bảo đảm bằng quyền sử dụng đất (Mẫu số 02a) có chữ ký "
+            "bên bảo đảm và chữ ký, con dấu bên nhận bảo đảm — mục 3 là nội dung yêu cầu.\n"
+            "2. Giấy chứng nhận quyền sử dụng đất (kèm trang bổ sung ghi việc thế chấp); hồ sơ kỹ thuật thửa đất (nếu có).\n"
+            "3. Văn bản chứng minh căn cứ thay đổi (vd quyết định đổi tên / địa điểm phòng giao dịch ngân hàng).\n"
+            "4. CCCD của bên bảo đảm (ngày sinh, ngày cấp đầy đủ); nếu nộp thay: văn bản ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 2 dòng, chỉ tick dòng có tệp. Giấy chứng nhận + hồ sơ kỹ thuật thửa đất → dòng 1 (1 Bản "
+            "chính); văn bản căn cứ thay đổi, Phiếu yêu cầu, CCCD → dòng 2 (đổi sang 1 Bản sao). Không tách (mặc định): "
+            "mỗi tệp đính nguyên khối. Bật 'Có tách hồ sơ khi đính kèm': mỗi dòng chỉ nhận đúng trang của giấy đó.\n"
         ),
     },
     {
@@ -13616,6 +13651,7 @@ _PIPELINE = {
     "dang-ky-bien-phap-bao-dam-quang-tri": dang_ky_bien_phap_bao_dam_quang_tri_process,
     "dang-ky-bien-phap-bao-dam-khanh-hoa": dang_ky_bien_phap_bao_dam_khanh_hoa_process,
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_process,
+    "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_process,
     "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": gpkd_van_tai_oto_process,
     "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri": (
         dang_ky_tai_san_gan_lien_thua_dat_da_cap_gcn_quang_tri_process
@@ -13961,6 +13997,7 @@ _ATTACH_PIPELINE = {
     "dang-ky-bien-phap-bao-dam-quang-tri": dang_ky_bien_phap_bao_dam_quang_tri_attach,
     "dang-ky-bien-phap-bao-dam-khanh-hoa": dang_ky_bien_phap_bao_dam_khanh_hoa_attach,
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_attach,
+    "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_attach,
     "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": gpkd_van_tai_oto_attach,
     "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri": (
         dang_ky_tai_san_gan_lien_thua_dat_da_cap_gcn_quang_tri_attach

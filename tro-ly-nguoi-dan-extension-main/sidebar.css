@@ -1188,18 +1188,26 @@ body.svc-sheet-mode .tbar { display: none; }
   background: #fbfdfc; cursor: pointer;
 }
 .sel select:focus { border-color: var(--teal); outline: none; }
-/* Nút gạt "Phường/Xã | Sở" cạnh nhãn ô Phường/Xã (card.agencySoToggle) */
-.sel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.lvl-sw {
-  display: inline-flex; padding: 2px; gap: 2px;
-  border: 1px solid #cfdfd5; border-radius: 999px; background: #f1f6f3;
+/* Lựa chọn "Phường/ Xã | Sở" (card.agencySoToggle) — hai ô tròn như khối chọn cơ quan của Cổng DVC */
+.lvl-radio { display: flex; align-items: center; gap: 22px; padding: 2px 0 2px; }
+.lvl-radio label {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-size: 13px; font-weight: 600; color: var(--ink);
 }
-.lvl-sw button {
-  border: 0; background: transparent; border-radius: 999px;
-  padding: 3px 11px; font: inherit; font-size: 11px; font-weight: 700;
-  color: var(--muted); cursor: pointer;
+.lvl-radio input {
+  appearance: none; -webkit-appearance: none; margin: 0; flex: none;
+  width: 18px; height: 18px; border: 1.5px solid #c3cfc8; border-radius: 50%;
+  background: #fff; display: grid; place-content: center; cursor: pointer;
 }
-.lvl-sw button.on { background: var(--teal); color: #fff; }
+.lvl-radio input::before {
+  content: ""; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--teal); transform: scale(0); transition: transform .12s ease;
+}
+.lvl-radio input:checked { border-color: var(--teal); }
+.lvl-radio input:checked::before { transform: scale(1); }
+.lvl-radio input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.so-hint { color: var(--muted); font-size: 11px; }
+.so-hint[hidden] { display: none; }
 .so-box {
   min-height: 38px; border: 1px solid #cfdfd5; border-radius: 9px;
   padding: 8px 10px; font-size: 13px; font-weight: 600; color: var(--ink);

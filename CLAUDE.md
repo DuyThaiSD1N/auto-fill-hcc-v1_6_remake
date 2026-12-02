@@ -189,10 +189,11 @@ dich-benh-dong-vat`; iGate tỉnh → bản Khánh Hòa/Tuyên Quang). Các ch�
    **Tên đầy đủ theo tỉnh** (người dùng chốt 01/12/2026, ban đầu chỉ xã Hướng Phùng rồi mở cả tỉnh, bỏ cấu hình theo xã):
    mọi tài khoản Quảng Trị thấy tên đầy đủ (`label`) của thủ tục đất đai thay cho `shortLabel` (bảng
    `_TEN_DAY_DU_THEO_TINH` / `_DAT_DAI_QUANG_TRI`). Thêm thủ tục đất đai Quảng Trị mới thì thêm key vào
-   `_DAT_DAI_QUANG_TRI` — key đó tự có luôn nút gạt "Phường/Xã | Sở" nếu luồng thường chọn Tỉnh + Xã (thủ tục luồng tỉnh
-   `agencyProvinceOnly` thì không; người dùng chốt 02/12/2026, chỉ tài khoản cấp xã Quảng Trị, extension khai
-   `supportsAgencySoToggle`): mặc định Sở NN&MT Quảng Trị, bấm thẻ Chi nhánh VPĐK đất đai khu vực
-   I–XVII theo xã (`_QT_KHU_VUC_VPDK`, từ file Khu_vuc_VPDKDD_Quang_Tri.xlsx); gạt "Phường/Xã" là luồng cũ. Extension trợ lý gọn tên dài còn 2 dòng + "Xem thêm" ở danh sách, bong bóng người dùng và chữ
+   `_DAT_DAI_QUANG_TRI` — key đó tự có luôn lựa chọn ô tròn "Phường/ Xã | Sở" trên thẻ nơi làm nếu là thủ tục CẤP TỈNH (luồng thường chỉ chọn
+   Tỉnh, `agencyProvinceOnly`; thủ tục cấp xã chọn Tỉnh + Xã thì không — người dùng chốt lại 02/12/2026, chỉ tài khoản cấp xã
+   Quảng Trị, extension khai `supportsAgencySoToggle`): mặc định Sở NN&MT Quảng Trị, bấm thẻ Chi nhánh VPĐK đất đai khu vực
+   I–XVII theo phường/xã đang chọn trên thẻ (`_QT_KHU_VUC_VPDK`, từ file Khu_vuc_VPDKDD_Quang_Tri.xlsx; trang kết quả nhiều
+   trang thì lật "Sau"); tích "Phường/ Xã" là luồng cũ. Extension trợ lý gọn tên dài còn 2 dòng + "Xem thêm" ở danh sách, bong bóng người dùng và chữ
    đậm trùng `procedure_title` (BE gửi) trong bong bóng trợ lý; giọng đọc vẫn đọc đủ tên.
 2. `app/channels/handfree/chat/procedure_picker/prompt.py`: câu người dân hay nói để agent chọn đúng thủ tục, kèm
    chú thích phân biệt với thủ tục dễ nhầm.
@@ -294,10 +295,14 @@ bật mặc định, collection `citizen_surveys`, sheet "Tổng hợp Mẫu 01"
 trên đã gồm test của thay đổi này (chạy chung cây làm việc), vẫn `24 failed, 7106 passed, 42 skipped, 13 errors`; cùng
 ngày TẠM ẨN bản form mới đăng ký hộ kinh doanh (`dang-ky-thanh-lap-ho-kinh-doanh`) ở cả Auto Fill lẫn trợ lý
 (`TAM_AN_KEYS` trong `app/procedures/registry.py`; ô "hay dùng" trợ lý về lại `dang-ky-kinh-doanh` — mở lại thì xoá key và
-đổi ô về bản mới): `24 failed, 7107 passed, 42 skipped, 13 errors`; cùng ngày thêm nút gạt "Phường/Xã | Sở" trên thẻ nơi
-làm của trợ lý cho 6 thủ tục đất đai Quảng Trị luồng Tỉnh + Xã (`agencySoToggle`, bảng `_QT_KHU_VUC_VPDK`): `24 failed,
-7111 passed, 42 skipped, 13 errors`; tối cùng ngày sửa 6 test `tests/handfree/unit` CI thai_dev báo đỏ (tạm ẩn hộ kinh doanh, đảo ô
-cấp lại Bằng TQGC, nợ dịch Mông `SURVEY_MAU01_INVITE`) — chỉ test + uploadHint, cây unit/integration không đổi số.
+đổi ô về bản mới): `24 failed, 7107 passed, 42 skipped, 13 errors`; cùng ngày thêm lựa chọn "Phường/ Xã | Sở" trên thẻ nơi
+làm của trợ lý cho 11 thủ tục đất đai Quảng Trị cấp tỉnh (`agencySoToggle`, bảng `_QT_KHU_VUC_VPDK`): `24 failed,
+7111 passed, 42 skipped, 13 errors` (lượt chuyển sang thủ tục cấp tỉnh tối cùng ngày, chạy trên cây làm việc lúc đó: `24 failed, 7129 passed, 42 skipped, 13 errors`); tối cùng ngày sửa 6 test `tests/handfree/unit` CI thai_dev báo đỏ (tạm ẩn hộ kinh doanh, đảo ô
+cấp lại Bằng TQGC, nợ dịch Mông `SURVEY_MAU01_INVITE`) — chỉ test + uploadHint, cây unit/integration không đổi số; cùng tối thêm
+2 link ke_khai (1.011442 Khánh Hòa, 1.014203 thẩm định thực hành tốt phân phối thuốc) rồi pipeline 1.011442 đăng ký thay đổi
+biện pháp bảo đảm Khánh Hòa (`dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa`, form ba khối Khánh Hòa, nội dung yêu cầu = nguyên
+văn Phiếu 02a mục 3; bảng đính kèm 2 dòng không "Thêm giấy tờ": GCN + hồ sơ kỹ thuật thửa đất → dòng 1 Bản chính, văn bản căn
+cứ + Phiếu + CCCD → dòng 2 Bản sao; kèm trợ lý): `24 failed, 7129 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

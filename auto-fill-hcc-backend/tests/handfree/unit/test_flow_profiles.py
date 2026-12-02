@@ -828,7 +828,9 @@ def test_registered_procedures_use_their_declared_flow_family():
                 # 01/12: 1.011441 đăng ký biện pháp bảo đảm, Chi nhánh VPĐK đất đai theo xã.
                 "dang-ky-bien-phap-bao-dam-khanh-hoa",
                 # 01/12: 1.011443 xóa đăng ký biện pháp bảo đảm, Chi nhánh VPĐK đất đai theo xã.
-                "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa"):
+                "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa",
+                # 02/12: 1.011442 đăng ký thay đổi biện pháp bảo đảm, Chi nhánh VPĐK đất đai theo xã.
+                "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa"):
         kh = procedures.pop(key)
         assert kh["provinceOnly"] == ["khanhhoa"], key
         assert kh["flowProfile"] == "xay-dung" and kh["maePortal"] is True, key
@@ -1212,7 +1214,9 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     #    "xay-dung", chỉ chọn Tỉnh.
     # +1 cổng Bộ Xây dựng (01/12) "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to" (1.000703), luồng "xay-dung", Sở Xây
     #    dựng.
-    assert len(procedures) == 237
+    # +1 cổng iGate Khánh Hòa (02/12) "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa" (1.011442), luồng "xay-dung", chỉ
+    #    chọn Tỉnh + thẻ Chi nhánh VPĐK theo xã.
+    assert len(procedures) == 238
 
     for procedure in procedures:
         key = procedure["key"]
