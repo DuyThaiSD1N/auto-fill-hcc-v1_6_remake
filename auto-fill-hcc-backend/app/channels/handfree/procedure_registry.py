@@ -3889,8 +3889,9 @@ PROCEDURES: list[dict] = [
             "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
         },
         "hasAttachmentStep": True,
-        # Bước "Thành phần hồ sơ" có HAI ô cố định (planner core trả fixed-slot 0/1) theo đúng thứ tự
-        # dưới đây, phần còn lại đi "Thêm giấy tờ" → KHÔNG hideRepeatableHint.
+        # Bước "Thành phần hồ sơ" có HAI ô cố định (planner core trả fixed-slot 0/1): từ 02/12/2026 cổng hiện
+        # ô 1 Bằng cũ, ô 2 Đơn Mẫu 16. Danh sách tải lên giữ Đơn lên đầu (giấy chính), planner tự xếp ô theo
+        # slotKey; phần còn lại đi "Thêm giấy tờ" → KHÔNG hideRepeatableHint.
         "requiredDocs": [
             {"key": "don_de_nghi_mau16", "name": "Đơn đề nghị cấp lại Bằng \"Tổ quốc ghi công\" "
              "(Mẫu số 16, Nghị định 131/2021/NĐ-CP) — đã ký", "icon": "📄",
@@ -3917,7 +3918,7 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
             "LƯU Ý: người đề nghị (còn sống, là chủ hồ sơ) và liệt sĩ là HAI người khác nhau — "
             "không lấy thông tin liệt sĩ trên đơn hay trên Bằng cũ điền cho người đề nghị.\n"
-            "Bước Thành phần hồ sơ: Đơn Mẫu 16 vào ô 1, Bằng cũ vào ô 2; căn cước, công văn, danh "
+            "Bước Thành phần hồ sơ: Bằng cũ vào ô 1, Đơn Mẫu 16 vào ô 2; căn cước, công văn, danh "
             "sách xếp vào mục 'Thêm giấy tờ'."
         ),
     },

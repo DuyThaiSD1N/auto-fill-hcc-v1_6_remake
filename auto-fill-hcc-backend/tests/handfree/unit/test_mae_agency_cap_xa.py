@@ -173,9 +173,10 @@ def test_cap_lai_bang_tqgc_theo_dung_hai_o_co_dinh_cua_planner():
     from app.pipelines.cap_lai_to_quoc_ghi_cong.attach.planner import SLOTS
 
     docs = _proc("cap-lai-to-quoc-ghi-cong")["requiredDocs"]
-    assert [s["slotKey"] for s in SLOTS] == ["don_de_nghi_mau16", "bang_tqgc_cu"]
-    assert [d["key"] for d in docs[:2]] == [s["slotKey"] for s in SLOTS]
-    # Bằng cũ chỉ "nếu còn" (mất bằng là lý do cấp lại) → không bắt buộc, dù nằm ô 2.
+    # 02/12/2026 cổng hiện ô 1 Bằng cũ, ô 2 Đơn Mẫu 16; danh sách tải lên của trợ lý vẫn để Đơn (giấy chính) lên đầu.
+    assert [s["slotKey"] for s in SLOTS] == ["bang_tqgc_cu", "don_de_nghi_mau16"]
+    assert [d["key"] for d in docs[:2]] == ["don_de_nghi_mau16", "bang_tqgc_cu"]
+    # Bằng cũ chỉ "nếu còn" (mất bằng là lý do cấp lại) → không bắt buộc, dù nằm ô 1 của cổng.
     assert "optional" not in docs[0] and docs[1]["optional"] is True
 
 

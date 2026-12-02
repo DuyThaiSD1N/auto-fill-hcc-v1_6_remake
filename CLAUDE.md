@@ -296,7 +296,8 @@ ngày TẠM ẨN bản form mới đăng ký hộ kinh doanh (`dang-ky-thanh-lap
 (`TAM_AN_KEYS` trong `app/procedures/registry.py`; ô "hay dùng" trợ lý về lại `dang-ky-kinh-doanh` — mở lại thì xoá key và
 đổi ô về bản mới): `24 failed, 7107 passed, 42 skipped, 13 errors`; cùng ngày thêm nút gạt "Phường/Xã | Sở" trên thẻ nơi
 làm của trợ lý cho 6 thủ tục đất đai Quảng Trị luồng Tỉnh + Xã (`agencySoToggle`, bảng `_QT_KHU_VUC_VPDK`): `24 failed,
-7111 passed, 42 skipped, 13 errors`.
+7111 passed, 42 skipped, 13 errors`; tối cùng ngày sửa 6 test `tests/handfree/unit` CI thai_dev báo đỏ (tạm ẩn hộ kinh doanh, đảo ô
+cấp lại Bằng TQGC, nợ dịch Mông `SURVEY_MAU01_INVITE`) — chỉ test + uploadHint, cây unit/integration không đổi số.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
