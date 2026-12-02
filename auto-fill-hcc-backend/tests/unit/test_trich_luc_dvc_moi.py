@@ -952,6 +952,63 @@ def test_giay_ket_hon_co_to_khai_thi_giu_phan_vai():
     assert reason.labeled_value(reason.section(ctx, "nguoi_duoc_cap"), "Họ tên") == "TRAN VAN B"
 
 
+_OCR_KET_HON_MAU_MOI = (
+    "Thông tin đăng ký kết hôn\nSố: 168/2026 Ngày, tháng, năm đăng ký: 02/12/2026\n"
+    "Họ, chữ đệm, tên người vợ: TRẦN THỊ HOA\nNgày, tháng, năm sinh: 04/11/2004\nDân tộc: Kinh Quốc tịch: Việt Nam\n"
+    "Giấy tờ tùy thân: Thẻ căn cước công dân số 068304000001\nSố lần kết hôn: 1\n"
+    "Họ, chữ đệm, tên người chồng: LÊ VĂN NAM\nNgày, tháng, năm sinh: 23/10/2005\nDân tộc: Kinh Quốc tịch: Việt Nam\n"
+    "Giấy tờ tùy thân: Thẻ căn cước công dân số 068205000002\n"
+    "Nơi đăng ký kết hôn/ghi chú kết hôn trong nước: Ủy ban nhân dân xã Ka Đô, tỉnh Lâm Đồng"
+)
+_RAW_KHONG_XAC_DINH = (
+    "<nguoi_nop>\nHọ tên: Nguyễn Văn Khác\nSố định danh: 001204000009\nCó trong hồ sơ: Không\n</nguoi_nop>\n"
+    "<nguoi_duoc_cap>\nHọ tên: Không xác định\nSố định danh: Không xác định\n</nguoi_duoc_cap>\n"
+    "<giay_to_ho_tich>\nLoại ghi trên tờ khai: không có\nLoại trích lục cần cấp: không xác định\n</giay_to_ho_tich>\n"
+    "<quan_he>\nNgười yêu cầu tờ khai: không có\nKết luận: Không xác định\n</quan_he>"
+)
+
+
+def test_chi_co_giay_ket_hon_cua_nguoi_khac_thi_nguoi_duoc_cap_la_nguoi_chong():
+    # req_93c0afbb8b2a: hồ sơ chỉ có giấy kết hôn của hai người khác người nộp, phân vai bỏ "Không xác định" → khối
+    # người được cấp trống. Quy tắc c: mặc định người chồng.
+    account = {"applicantFullname": "Nguyễn Văn Khác", "applicantIdentityNumber": "001204000009"}
+    ctx = reason._render_context(_RAW_KHONG_XAC_DINH, {"formContext": account},
+                                 [{"name": "kh.jpg", "text": _OCR_KET_HON_MAU_MOI}])
+    subject = reason.section(ctx, "nguoi_duoc_cap")
+    assert reason.labeled_value(subject, "Họ tên") == "LÊ VĂN NAM"
+    assert reason.labeled_value(subject, "Ngày sinh") == "23/10/2005"
+    assert reason.labeled_value(subject, "Giới tính") == "Nam"
+    assert reason.labeled_value(reason.section(ctx, "giay_to_ho_tich"), "Loại trích lục cần cấp") == "kết hôn"
+    assert reason.labeled_value(reason.section(ctx, "quan_he"), "Kết luận") == ""  # vẫn "Không xác định"
+
+
+def test_chi_co_giay_ket_hon_nguoi_nop_la_vo_thi_ban_than():
+    account = {"applicantFullname": "Trần Thị Hoa", "applicantIdentityNumber": "068304000001"}
+    ctx = reason._render_context(_RAW_KHONG_XAC_DINH, {"formContext": account},
+                                 [{"name": "kh.jpg", "text": _OCR_KET_HON_MAU_MOI}])
+    subject = reason.section(ctx, "nguoi_duoc_cap")
+    assert reason.labeled_value(subject, "Họ tên") == "TRẦN THỊ HOA"
+    assert reason.labeled_value(subject, "Giới tính") == "Nữ"
+    assert reason.labeled_value(reason.section(ctx, "quan_he"), "Kết luận") == "Bản thân"
+
+
+@pytest.mark.parametrize("extra", [
+    "TỜ KHAI CẤP BẢN SAO TRÍCH LỤC HỘ TỊCH",
+    "GIẤY ỦY QUYỀN",
+    "GIẤY KHAI SINH\nHọ, chữ đệm, tên: LÊ VĂN CON",
+    "Họ, chữ đệm, tên người chồng: PHẠM VĂN KHÁC",  # hai giấy kết hôn → không biết của ai
+])
+def test_giay_ket_hon_kem_giay_khac_thi_khong_tu_chon(extra):
+    ctx = reason._render_context(_RAW_KHONG_XAC_DINH, {}, [{"text": _OCR_KET_HON_MAU_MOI}, {"text": extra}])
+    assert reason.labeled_value(reason.section(ctx, "nguoi_duoc_cap"), "Họ tên") == ""
+
+
+def test_phan_vai_da_co_nguoi_duoc_cap_thi_giu_nguyen():
+    raw = _RAW_KHONG_XAC_DINH.replace("Họ tên: Không xác định", "Họ tên: TRẦN THỊ HOA", 1)
+    ctx = reason._render_context(raw, {}, [{"text": _OCR_KET_HON_MAU_MOI}])
+    assert reason.labeled_value(reason.section(ctx, "nguoi_duoc_cap"), "Họ tên") == "TRẦN THỊ HOA"
+
+
 def test_so_ho_chieu_giu_chu_cai():
     assert mapper._card_number({"NguoiDuocCap_LoaiGiayTo": "Hộ chiếu", "NguoiDuocCap_SoGiayTo": "c 1234567"}) == "C1234567"
     assert mapper._card_number({"NguoiDuocCap_LoaiGiayTo": "CCCD", "NguoiDuocCap_SoGiayTo": "001 190 000001"}) == "001190000001"

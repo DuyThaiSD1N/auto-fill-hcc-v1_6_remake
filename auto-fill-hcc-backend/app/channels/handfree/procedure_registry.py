@@ -9683,7 +9683,8 @@ PROCEDURES: list[dict] = [
             "textPriority": True,
         },
         "label": "Đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất",
-        "shortLabel": "Đăng ký thế chấp quyền sử dụng đất (thế chấp sổ đỏ vay ngân hàng)",
+        # Tên hiển thị đúng tên thủ tục trong bảng theo dõi (người dùng yêu cầu 02/12/2026), không dùng tên diễn giải.
+        "shortLabel": "Đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất",
         "subtitle": "Mã 1.011441 · Đăng ký thế chấp sổ đỏ khi vay ngân hàng tại Khánh Hòa",
         "icon": "🏦",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-7e5d-7318-a451-84198f210213",
@@ -9726,7 +9727,8 @@ PROCEDURES: list[dict] = [
             "textPriority": True,
         },
         "label": "Xóa đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất",
-        "shortLabel": "Xóa đăng ký thế chấp quyền sử dụng đất (giải chấp sổ đỏ)",
+        # Tên hiển thị đúng tên thủ tục trong bảng theo dõi (người dùng yêu cầu 02/12/2026), không dùng tên diễn giải.
+        "shortLabel": "Xóa đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất",
         "subtitle": "Mã 1.011443 · Xóa thế chấp sổ đỏ sau khi đã trả xong nợ ngân hàng tại Khánh Hòa",
         "icon": "🔓",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-7e53-77ba-aa3f-086a9b9717ba",
@@ -13941,9 +13943,9 @@ _HOME_FREQUENT_KEYS = (
     "trich-luc-ks",
     "khai-sinh-dang-ky-lai",
     "xac-nhan-tinh-trang-hon-nhan",
-    # Ô hộ kinh doanh mở bản Cổng DVC quốc gia (form mới 1.001612, user chốt 28/11/2026); bản HkdOnline
-    # "dang-ky-kinh-doanh" vẫn ở sheet "Xem tất cả".
-    "dang-ky-thanh-lap-ho-kinh-doanh",
+    # Ô hộ kinh doanh: 28/11/2026 user chốt mở bản Cổng DVC quốc gia "dang-ky-thanh-lap-ho-kinh-doanh"; 02/12/2026
+    # bản đó TẠM ẨN (core_registry.TAM_AN_KEYS) nên ô quay về bản HkdOnline. Mở lại thì đổi key ở đây về bản mới.
+    "dang-ky-kinh-doanh",
 )
 # Trang chủ theo Figma (extension khai supportsHomeFigma): 5 dòng để vừa một màn không cuộn. Extension cũ trên chợ
 # giữ 8 ô ở trên.
@@ -14292,6 +14294,63 @@ _TEN_DAY_DU_THEO_TINH: dict[str, frozenset[str]] = {
     "quangtri": _DAT_DAI_QUANG_TRI,
 }
 
+# Nộp thủ tục đất đai Quảng Trị qua SỞ (người dùng chốt 02/12/2026): tài khoản cấp phường/xã CỦA QUẢNG TRỊ thấy nút gạt "Phường/Xã |
+# Sở" ở ô Phường/Xã của thẻ "Nơi làm thủ tục", mặc định "Sở" = Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị. Gạt "Phường/Xã"
+# thì luồng chọn cơ quan như cũ. Gạt "Sở": DVCQG chọn Tỉnh → gạt "Sở" → chọn Sở NN&MT → Đồng ý → bấm "Nộp trực tuyến" ở thẻ
+# Chi nhánh VPĐK đất đai của khu vực chứa xã tài khoản (bảng dưới, chép từ file Khu_vuc_VPDKDD_Quang_Tri.xlsx người dùng
+# gửi 02/12/2026; "P." = phường). Xã vắng bảng (vd Đặc khu Cồn Cỏ) → không chốt thẻ, bấm thẻ đầu như luồng Sở chung.
+_QT_KHU_VUC_VPDK: dict[str, tuple[str, ...]] = {
+    "I": ("Quảng Trạch", "Tân Gianh", "Trung Thuần", "Hòa Trạch", "Phú Trạch"),
+    "II": ("P. Ba Đồn", "P. Bắc Gianh", "Nam Gianh", "Nam Ba Đồn"),
+    "III": ("Đồng Lê", "Tuyên Hóa", "Tuyên Lâm", "Tuyên Sơn", "Tuyên Phú", "Tuyên Bình"),
+    "IV": ("Minh Hóa", "Dân Hóa", "Kim Điền", "Kim Phú", "Tân Thành"),
+    "V": ("Hoàn Lão", "Bố Trạch", "Bắc Trạch", "Đông Trạch", "Nam Trạch", "Phong Nha", "Thượng Trạch"),
+    "VI": ("P. Đồng Hới", "P. Đồng Thuận", "P. Đồng Sơn"),
+    "VII": ("Quảng Ninh", "Ninh Châu", "Trường Ninh", "Trường Sơn"),
+    "VIII": ("Lệ Thủy", "Cam Hồng", "Sen Ngư", "Tân Mỹ", "Trường Phú", "Lệ Ninh", "Kim Ngân"),
+    "IX": ("Vĩnh Linh", "Cửa Tùng", "Vĩnh Hoàng", "Vĩnh Thủy", "Bến Quan"),
+    "X": ("Gio Linh", "Cửa Việt", "Cồn Tiên", "Bến Hải"),
+    "XI": ("P. Đông Hà", "P. Nam Đông Hà"),
+    "XII": ("Triệu Phong", "Ái Tử", "Triệu Bình", "Triệu Cơ", "Nam Cửa Việt"),
+    "XIII": ("P. Quảng Trị",),
+    "XIV": ("Hải Lăng", "Nam Hải Lăng", "Diên Sanh", "Mỹ Thủy", "Vĩnh Định"),
+    "XV": ("Cam Lộ", "Hiếu Giang"),
+    "XVI": ("Hướng Hiệp", "Đakrông", "Ba Lòng", "Tà Rụt", "La Lay"),
+    "XVII": ("Khe Sanh", "Lao Bảo", "Tân Lập", "Hướng Lập", "Hướng Phùng", "Lìa", "A Dơi"),
+}
+
+
+def _qt_ten_xa_day_du(ten: str) -> str:
+    """Tên xã trong bảng khu vực → tên đầy đủ như danh mục / tài khoản ("P. Đồng Hới" → "Phường Đồng Hới")."""
+    return f"Phường {ten[3:]}" if ten.startswith("P. ") else f"Xã {ten}"
+
+
+# Chuỗi chốt thẻ: thẻ cổng ghi "Cơ quan thực hiện: Chi nhánh Văn phòng Đăng ký đất đai khu vực VI - tỉnh Quảng Trị". Giữ
+# " - tỉnh" sau số La Mã để "khu vực I" không khớp nhầm "khu vực II"/"khu vực XI".
+_QT_THE_CHI_NHANH_THEO_XA: dict[str, str] = {
+    _qt_ten_xa_day_du(ten): f"Chi nhánh Văn phòng Đăng ký đất đai khu vực {khu_vuc} - tỉnh Quảng Trị"
+    for khu_vuc, ds_xa in _QT_KHU_VUC_VPDK.items() for ten in ds_xa
+}
+_QT_SO_TOGGLE = {
+    # Chỉ tài khoản Quảng Trị (người dùng chốt 02/12/2026) — tài khoản tỉnh khác giữ luồng cũ.
+    "accountProvince": "quangtri",
+    # Nhãn hiện ở ô Phường/Xã của thẻ "Nơi làm thủ tục" khi gạt "Sở" (đúng tên trên khối chọn cơ quan của cổng).
+    "soLabel": "Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị",
+    # Gộp đè lên cấu hình thủ tục khi chọn "Sở" — đúng các cờ chọn cơ quan sẵn có (flow._agency_level_proc).
+    "so": {
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencySoByProvince": {"quangtri": "Sở Nông nghiệp và Môi trường"},
+        "agencyCardIncludes": "",
+        "agencyCardIncludesByWard": _QT_THE_CHI_NHANH_THEO_XA,
+    },
+}
+# Chỉ thủ tục luồng thường chọn Tỉnh + Phường/Xã; thủ tục luồng tỉnh (agencyProvinceOnly) không hiện nút gạt (người dùng
+# chốt 02/12/2026).
+for _key in _DAT_DAI_QUANG_TRI:
+    if not _BY_KEY[_key].get("agencyProvinceOnly"):
+        _BY_KEY[_key]["agencySoToggle"] = deepcopy(_QT_SO_TOGGLE)
+
 
 def display_label(proc: dict, province_slug: str | None = None) -> str:
     """Tên thủ tục trợ lý hiển thị cho tài khoản tỉnh `province_slug`: tên ngắn, trừ thủ tục mà tỉnh khai ở
@@ -14467,8 +14526,16 @@ def is_ready_in_province(proc: dict | None, province_slug: str | None) -> bool:
     return province_slug in _HOAN_THIEN_THEO_TINH.get(proc["key"], frozenset())
 
 
+def is_tam_an(key: str | None) -> bool:
+    """Thủ tục đang TẠM ẨN ở cả Auto Fill lẫn trợ lý (một nguồn: core_registry.TAM_AN_KEYS)."""
+    return str(key or "") in core_registry.TAM_AN_KEYS
+
+
 def is_visible_in_province(proc: dict | None, province_slug: str | None) -> bool:
-    """Tài khoản tỉnh `province_slug` thấy + gọi được thủ tục: đúng tỉnh (provinceOnly) VÀ tỉnh đã hoàn thiện."""
+    """Tài khoản tỉnh `province_slug` thấy + gọi được thủ tục: không tạm ẩn, đúng tỉnh (provinceOnly) VÀ tỉnh đã
+    hoàn thiện."""
+    if proc and is_tam_an(proc.get("key")):
+        return False
     return is_allowed_in_province(proc, province_slug) and is_ready_in_province(proc, province_slug)
 
 

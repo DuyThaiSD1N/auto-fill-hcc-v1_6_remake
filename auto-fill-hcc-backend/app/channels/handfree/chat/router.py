@@ -22,6 +22,7 @@ from app.channels.handfree.chat.hkd_tro_ly import to_khai as hkd_to_khai
 from app.channels.handfree.procedure_registry import get_procedure
 from app.procedures.registry import get_procedure as get_core_procedure
 from app.account_settings import service as account_settings
+from app.citizen_survey import form as survey_form
 from app.archive.config import archive_settings
 from app.config import settings
 from app.core.deps import require_auth
@@ -188,6 +189,8 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         # Bản extension mới hiểu card "rating" (đánh giá trước đăng xuất). Client cũ không khai
         # → BE giữ nguyên luồng cũ (hiện thẳng 2 nút đăng xuất/nộp thêm), không vỡ.
         "supportsRating": raw.get("supportsRating") is True,
+        # Bản extension dựng được card phiếu đánh giá Mẫu 01 (Ninh Bình). Client cũ không khai → vẫn phiếu nhanh 5 mức.
+        "supportsSurveyMau01": raw.get("supportsSurveyMau01") is True,
         # Cú bấm nộp mang mã tab (tab gốc + tab tách) và báo tab tách bị đóng → đính tách nhiều
         # hồ sơ chỉ mời đánh giá khi mọi tab đã nộp. Client cũ không khai → mời ngay như cũ.
         "supportsSplitSubmitTabs": raw.get("supportsSplitSubmitTabs") is True,
@@ -291,6 +294,9 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         # Biết gạt "Sở" rồi chọn đúng cơ quan theo TÊN ở ô thứ hai (soAgency, vd Chi cục ATTP Đà Nẵng). Extension cũ
         # chỉ gạt rồi giữ Sở cổng điền sẵn → không khai cờ thì BE dặn chọn tay.
         "supportsSoAgency": raw.get("supportsSoAgency") is True,
+        # Thẻ "Nơi làm thủ tục" biết vẽ nút gạt "Phường/Xã | Sở" (card.agencySoToggle, vd đất đai Quảng Trị). Client cũ
+        # không khai → không có nút, luồng chọn cơ quan như cũ.
+        "supportsAgencySoToggle": raw.get("supportsAgencySoToggle") is True,
         # Biết đi chặng CỔNG TỈNH của thủ tục đặc thù (provincePortalFlow, vd Quảng Ninh): bấm "Nộp hồ sơ" đúng dòng
         # bảng thủ tục (pick_province_row) và chọn Cơ quan thực hiện trong modal "Thông tin chung" theo TÊN ở mọi ô.
         # Client cũ không khai → BE dặn công dân bấm/chọn tay, không bấm Xác nhận hộ (dễ nộp nhầm cơ quan).
@@ -517,6 +523,9 @@ async def assistant_chat(req: ChatRequest, request: Request, user: dict = Depend
         # Giá trị tài khoản đã tự lưu (không tính mặc định) — bản extension cũ chỉ hỏi ví khi tài khoản tự bật.
         flow.wallet_reuse.SETTING_SAVED: isinstance(user.get(account_settings.FIELD), dict)
         and user[account_settings.FIELD].get(flow.wallet_reuse.SETTING) is True,
+        # Phiếu đánh giá Mẫu 01 sau khi nộp: tài khoản Ninh Bình + cài đặt đang bật (app/citizen_survey).
+        survey_form.SETTING: account_settings.survey_available(user)
+        and account_settings.resolve(user).get(survey_form.SETTING) is True,
     }
 
     # Giữ mỏ neo người yêu cầu trong conversation để lượt "Đã đưa đủ" chạy nền vẫn nhận được

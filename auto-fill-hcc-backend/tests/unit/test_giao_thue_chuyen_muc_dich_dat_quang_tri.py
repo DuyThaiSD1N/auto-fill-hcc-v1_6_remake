@@ -585,3 +585,110 @@ def test_tro_ly_quang_tri_cau_xac_nhan_dung_ten_day_du_va_gui_ten_cho_sidebar(mo
     assert router._serialize(conv, reply)["procedure_title"] == label
     conv["last_reply"] = {"display_md": reply.display_md, "cards": [], "chips": []}
     assert router._last_reply_for_restore(conv)["procedure_title"] == label
+
+
+# ── Nút gạt "Phường/Xã | Sở" trên thẻ nơi làm (người dùng chốt 02/12/2026) ──
+_SO_CAPS = {"supportsAgencySoToggle": True, "supportsAgencyCard": True, "supportsSoAgency": True,
+            "supportsReplaceLast": True, "supportsProcedureFirst": True}
+
+
+def _qt_xa_conv(xa="Phường Đồng Hới", role="commune", slug="quangtri", caps=None):
+    conv = _qt_conv(slug=slug, xa=xa)
+    conv["auth_user"]["role"] = role
+    conv["client_capabilities"] = dict(_SO_CAPS if caps is None else caps)
+    conv["location"] = {"province": "Tỉnh Quảng Trị", "province_slug": "quangtri", "ward": xa}
+    return conv
+
+
+def test_tro_ly_quang_tri_bang_khu_vuc_vpdk_khop_danh_muc_xa():
+    from app.channels.handfree import procedure_registry as handfree
+    from app.locations.catalog import WARDS_BY_SLUG
+
+    by_ward = handfree._QT_THE_CHI_NHANH_THEO_XA
+    communes = set(WARDS_BY_SLUG["quangtri"]["communes"])
+    # 77 xã/phường của file khu vực đều đúng chữ danh mục; chỉ Đặc khu Cồn Cỏ vắng (bấm thẻ đầu như luồng Sở chung).
+    assert len(by_ward) == 77 and set(by_ward) <= communes, set(by_ward) - communes
+    assert communes - set(by_ward) == {"Đặc khu Cồn Cỏ"}
+    assert len(set(by_ward.values())) == 17
+    assert by_ward["Phường Đồng Hới"] == "Chi nhánh Văn phòng Đăng ký đất đai khu vực VI - tỉnh Quảng Trị"
+    assert by_ward["Xã Nam Gianh"] == "Chi nhánh Văn phòng Đăng ký đất đai khu vực II - tỉnh Quảng Trị"
+    assert by_ward["Xã Hướng Phùng"] == "Chi nhánh Văn phòng Đăng ký đất đai khu vực XVII - tỉnh Quảng Trị"
+    assert by_ward["Phường Quảng Trị"] == "Chi nhánh Văn phòng Đăng ký đất đai khu vực XIII - tỉnh Quảng Trị"
+    # Chuỗi chốt thẻ của khu vực này không nằm trong thẻ khu vực khác (I ⊄ II, XI…).
+    for card in set(by_ward.values()):
+        assert [other for other in set(by_ward.values()) if fold(card) in fold(other)] == [card]
+    # Thủ tục đất đai Quảng Trị luồng Tỉnh + Xã có nút gạt (chỉ cho tài khoản Quảng Trị); luồng tỉnh thì không.
+    co_nut = {key for key in handfree._DAT_DAI_QUANG_TRI if "agencySoToggle" in handfree.get_procedure(key)}
+    assert co_nut == {
+        _KEY, "dang-ky-dat-dai-lan-dau-quang-tri", "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",
+        "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri", "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",
+        "tinh-tien-su-dung-dat-nd-50-2026-quang-tri",
+    }
+    for key in handfree._DAT_DAI_QUANG_TRI:
+        proc = handfree.get_procedure(key)
+        assert (key in co_nut) is not bool(proc.get("agencyProvinceOnly")), key
+        if key in co_nut:
+            toggle = proc["agencySoToggle"]
+            assert toggle["accountProvince"] == "quangtri" and toggle["so"]["agencyCardIncludesByWard"] == by_ward, key
+
+
+def test_tro_ly_quang_tri_xa_mac_dinh_so_va_bam_the_chi_nhanh_theo_khu_vuc(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from app.channels.handfree.chat import flow, store
+    from app.channels.handfree.chat.intents import Intent
+
+    monkeypatch.setattr(flow.conv_store, "save", AsyncMock())
+    conv = store.new_conversation()
+    conv.update(_qt_xa_conv())
+    reply = asyncio.run(flow.handle_turn(conv, Intent("action", "pick_procedure", {"key": _KEY})))
+    card = next(c for c in reply.cards if c["kind"] == "location_picker")
+    assert card["agencySoToggle"] == {"current": "so", "soLabel": "Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị"}
+    assert ("tại **Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị, Chi nhánh Văn phòng Đăng ký đất đai khu vực VI**"
+            in reply.display_md)
+
+    proc = flow._agency_level_proc(conv, flow.get_procedure(_KEY))  # noqa: SLF001
+    loc = conv["location"]
+    r = flow._guide_login_on_page(conv, proc, dict(loc), {"agencyBlock": True})  # noqa: SLF001
+    assert r.actions == [{"type": "select_agency", "province": r.actions[0]["province"], "ward": "",
+                          "soMode": True, "soAgency": "Sở Nông nghiệp và Môi trường",
+                          "cardIncludes": "Chi nhánh Văn phòng Đăng ký đất đai khu vực VI - tỉnh Quảng Trị"}]
+    assert "Quảng Trị" in r.actions[0]["province"]
+    # Không thấy thẻ (lệnh chọn chạy lại khi khối cơ quan còn trên trang) → chỉ dặn một lần.
+    conv["state"] = "guide_login"
+    missing = Intent("event", "agency_card_missing", {"value": "x"})
+    assert "khu vực VI - tỉnh Quảng Trị" in asyncio.run(flow.handle_turn(conv, missing)).display_md
+    assert asyncio.run(flow.handle_turn(conv, missing)).display_md == ""
+    conv["state"] = "confirm_procedure"
+
+    # Gạt về "Phường/Xã" → câu xác nhận sửa tại chỗ, luồng chọn cơ quan như cũ (Tỉnh + Xã, không gạt Sở).
+    reply = asyncio.run(flow.handle_turn(conv, Intent("action", "set_agency_level", {"level": "xa"})))
+    assert reply.replace_last and "tại **Phường Đồng Hới, Tỉnh Quảng Trị**" in reply.display_md
+    assert next(c for c in reply.cards if c["kind"] == "location_picker")["agencySoToggle"]["current"] == "xa"
+    proc = flow._agency_level_proc(conv, flow.get_procedure(_KEY))  # noqa: SLF001
+    conv["agency_dispatched_at"] = 0
+    r = flow._guide_login_on_page(conv, proc, dict(loc), {"agencyBlock": True})  # noqa: SLF001
+    action = r.actions[0]
+    assert action["ward"] and "soMode" not in action and "cardIncludes" not in action
+
+    # Chọn thủ tục khác rồi quay lại → về mặc định "Sở".
+    asyncio.run(flow.handle_turn(conv, Intent("action", "pick_procedure", {"key": "tach-thua-hop-thua-dat-quang-tri"})))
+    assert conv["agency_so_toggle"] == ""
+
+
+def test_tro_ly_nut_gat_so_chi_cho_tai_khoan_xa_quang_tri_ban_moi():
+    from app.channels.handfree.chat import flow
+
+    proc = flow.get_procedure(_KEY)
+    assert flow._agency_so_level(_qt_xa_conv(), proc) == "so"  # noqa: SLF001
+    # Tài khoản tỉnh, tài khoản tỉnh khác, extension cũ chưa có nút gạt, thủ tục không khai nút → luồng cũ.
+    assert flow._agency_so_level(_qt_xa_conv(role="province"), proc) == ""  # noqa: SLF001
+    assert flow._agency_so_level(_qt_xa_conv(slug="khanhhoa"), proc) == ""  # noqa: SLF001
+    assert flow._agency_so_level(_qt_xa_conv(caps={"supportsAgencyCard": True}), proc) == ""  # noqa: SLF001
+    assert flow._agency_so_level(_qt_xa_conv(), flow.get_procedure("ket-hon")) == ""  # noqa: SLF001
+    # Thủ tục đất đai Quảng Trị luồng tỉnh (chỉ chọn Tỉnh) không có nút gạt.
+    assert flow._agency_so_level(_qt_xa_conv(), flow.get_procedure("tach-thua-hop-thua-dat-quang-tri")) == ""  # noqa: SLF001
+    conv = {**_qt_xa_conv(role="province"), "state": "confirm_procedure", "procedure_key": _KEY}
+    assert "agencySoToggle" not in flow._location_card(conv)  # noqa: SLF001
+    assert flow._apply_agency_level(conv, {"level": "xa"}).display_md == ""  # noqa: SLF001
+    assert "agency_so_toggle" not in conv

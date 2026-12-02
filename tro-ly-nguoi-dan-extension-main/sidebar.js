@@ -89,6 +89,9 @@
   let submitterFromDeclaration = false;
   // "Dùng lại giấy tờ trong Ví cá nhân" (chứng thực bản sao) — BE đọc từ tài khoản lúc tới bước Thành phần hồ sơ.
   let reuseWalletDocuments = false;
+  // "Phiếu đánh giá Mẫu 01" sau khi nộp — chỉ tài khoản Ninh Bình (BE báo citizenSurveyMau01Available).
+  let citizenSurveyMau01 = false;
+  let citizenSurveyMau01Available = false;
   let accountSettingsLoaded = false;
   // Cỡ chữ theo tài khoản: phóng CẢ khung bằng zoom (bố cục tự co theo bề rộng còn lại, như phóng to trang).
   // 0.9–1.3 (BE chặn cùng khoảng): nhỏ hơn thì chữ phụ 10.5px còn dưới 10px; lớn hơn thì khung 400px chỉ còn
@@ -147,6 +150,8 @@
     // Hiểu card "rating" (đánh giá trải nghiệm trước đăng xuất). BE chỉ chèn bước đánh giá khi
     // client khai cờ này; extension cũ không khai → BE ra thẳng 2 nút đăng xuất như trước.
     supportsRating: true,
+    // Dựng được card phiếu đánh giá Mẫu 01 (tài khoản Ninh Bình bật cài đặt). Thiếu cờ → BE gửi phiếu nhanh 5 mức.
+    supportsSurveyMau01: true,
     // Cú bấm nộp mang mã tab + báo tab tách bị đóng: BE đếm đủ hồ sơ tách rồi mới mời đánh giá.
     // Thiếu cờ → BE mời ngay khi tab gốc nộp xong như cũ.
     supportsSplitSubmitTabs: true,
@@ -252,6 +257,9 @@
     // Gạt "Sở" xong chọn đúng cơ quan theo tên BE gửi (soAgency, portal-dvc.js::pickSoAgency) thay vì giữ Sở cổng
     // điền sẵn. Thiếu cờ → BE dặn công dân chọn tay.
     supportsSoAgency: true,
+    // Thẻ "Nơi làm thủ tục" vẽ nút gạt "Phường/Xã | Sở" (card.agencySoToggle, vd đất đai Quảng Trị) và gửi
+    // __action:set_agency_level. Thiếu cờ → BE không gửi nút gạt, chọn cơ quan như cũ.
+    supportsAgencySoToggle: true,
     // Chặng cổng tỉnh của thủ tục đặc thù (vd Quảng Ninh): bấm "Nộp hồ sơ" đúng dòng bảng thủ tục
     // (portal-dvc.js::pickProvinceRow) + chọn cơ quan theo tên ở mọi ô modal Thông tin chung. Thiếu cờ → BE dặn chọn tay.
     supportsProvincePortal: true,
@@ -2805,6 +2813,7 @@
     if (card.kind === "phone_form") return;
     if (card.kind === "consent_form") return renderConsentForm(card);
     if (card.kind === "rating") return renderRatingCard(card);
+    if (card.kind === "survey_mau01") return renderSurveyMau01Card(card);
     if (card.kind === "wallet_docs") return renderWalletDocs(card);
     console.warn("[TLND] card chưa hỗ trợ:", card.kind);
   }
@@ -2972,6 +2981,126 @@
     el.addEventListener("input", (e) => { if (e.target.classList.contains("rating-note")) note = e.target.value; });
 
     draw();
+  }
+
+  // Card phiếu đánh giá Mẫu 01 (người dân) — tài khoản Ninh Bình bật "Phiếu đánh giá Mẫu 01" trong Cài đặt.
+  // Thay phiếu nhanh 5 mức, cùng chỗ (sau nộp thành công, trước 2 nút đăng xuất). Câu chữ 100% server-driven
+  // (app/citizen_survey/form.py); đơn vị và thủ tục BE tự lấy theo tài khoản + hồ sơ vừa nộp, không hỏi trên phiếu.
+  // Gửi → `__action:survey_mau01:{json}`; Bỏ qua → `__action:rate_skip` (dùng chung phiếu nhanh).
+  let surveyMau01Seq = 0;
+  function renderSurveyMau01Card(card) {
+    const esc = window.escapeHtml;
+    const uid = `sm01-${++surveyMau01Seq}`;
+    const levels = card.levels || [];
+    const items = card.items || [];
+    const na = new Set(card.na || []);
+    const cols = levels.length + (na.size ? 1 : 0);
+    const meta = card.meta || [];
+    const more = card.more || [];
+    const notUsed = card.notUsedLabel || "Không sử dụng";
+    let thanked = false;
+
+    const el = document.createElement("div");
+    el.className = "rating-card sm01";
+    addNode(el);
+
+    const nameOf = (k) => `${uid}-${k}`;
+    const optsHtml = (q) => `<div class="sm01-opts">${(q.o || []).map((o, i) => `
+      <label class="sm01-opt"><input type="${q.multi ? "checkbox" : "radio"}" name="${nameOf(q.k)}" value="${esc(o)}"><span>${esc((q.show || [])[i] || o)}</span></label>`).join("")}</div>`;
+    const lead = (q) => (q.n ? `<span class="sm01-num">${esc(String(q.n))}</span>` : "");
+    const fieldHtml = (q) => {
+      const hint = q.hint ? `<small>${esc(q.hint)}</small>` : "";
+      if (q.type === "area") {
+        return `<div class="sm01-q" data-q="${esc(q.k)}"><label class="sm01-lb" for="${nameOf(q.k)}">${lead(q)}<span>${esc(q.l)}</span></label>
+          <textarea class="rating-note" id="${nameOf(q.k)}" rows="2" maxlength="2000" placeholder="${esc(card.notePlaceholder || "")}"></textarea></div>`;
+      }
+      return `<div class="sm01-q" data-q="${esc(q.k)}" role="${q.multi ? "group" : "radiogroup"}" aria-labelledby="${nameOf(q.k)}-l">
+        <div class="sm01-lb" id="${nameOf(q.k)}-l">${lead(q)}<span>${esc(q.l)}${hint}</span></div>${optsHtml(q)}</div>`;
+    };
+    const box = (value, label) => `<label class="sm01-fc"><input type="radio" name="__N__" value="${value}" aria-label="${esc(label)}"><span class="sm01-box"></span><em>${esc(label)}</em></label>`;
+    const rowHtml = (text, i) => {
+      const k = `r${i + 1}`;
+      const boxes = levels.map((l, j) => box(j + 1, l));
+      if (na.has(i)) boxes.push(box(0, notUsed));
+      else if (cols > levels.length) boxes.push("<span></span>");
+      return `<div class="sm01-row" data-q="${k}" role="radiogroup" aria-labelledby="${nameOf(k)}-l">
+        <div class="sm01-mt" id="${nameOf(k)}-l"><span class="sm01-num">${i + 1}</span><span>${esc(text)} <b class="sm01-req">*</b></span></div>
+        <div class="sm01-grid" style="--n:${cols}">${boxes.join("").split("__N__").join(nameOf(k))}</div></div>`;
+    };
+
+    el.innerHTML = `
+      <div class="rating-title">${esc(card.title || "")}</div>
+      <div class="rating-sub">${esc(card.subtitle || "")}</div>
+      <div class="sm01-sec">${meta.map(fieldHtml).join("")}</div>
+      <div class="sm01-h">${esc(card.rateTitle || "")} <span>${esc(card.rateHint || "")}</span></div>
+      <div class="sm01-sec">${items.map(rowHtml).join("")}</div>
+      <div class="sm01-h">${esc(card.moreTitle || "")}</div>
+      <div class="sm01-sec">${more.map(fieldHtml).join("")}</div>
+      <div class="sm01-prog" aria-live="polite"></div>
+      <div class="sm01-err" role="alert"></div>
+      <div class="rating-privacy">🔒 ${esc(card.privacy || "")}</div>
+      <div class="rating-actions">
+        <button type="button" class="rating-skip" data-skip="1">${esc(card.skipLabel || "Bỏ qua")}</button>
+        <button type="button" class="rating-submit" data-submit="1">${esc(card.submitLabel || "Gửi")} ➤</button>
+      </div>`;
+
+    const picked = (k) => [...el.querySelectorAll(`input[name="${nameOf(k)}"]:checked`)].map((x) => x.value);
+    const collect = () => {
+      const out = { r: {} };
+      const missing = [];
+      for (const q of [...meta, ...more]) {
+        if (q.type === "area") { out[q.k] = (el.querySelector(`#${nameOf(q.k)}`)?.value || "").trim(); continue; }
+        const v = picked(q.k);
+        out[q.k] = q.multi ? v : (v[0] || "");
+      }
+      items.forEach((_, i) => {
+        const k = `r${i + 1}`;
+        const v = picked(k)[0];
+        if (v === undefined) missing.push(k); else out.r[k] = Number(v);
+      });
+      return { out, missing };
+    };
+    const progress = () => {
+      const { missing } = collect();
+      const $p = el.querySelector(".sm01-prog");
+      if ($p) $p.innerHTML = missing.length ? `Còn <b>${missing.length}</b> mục cần chọn` : "<b>Đã đủ</b> — mời bấm Gửi đánh giá";
+    };
+    const finish = (action, label) => {
+      // Đổi NGAY trong card sang lời cảm ơn rồi mới gửi (như phiếu nhanh: một khối tự đổi, không bong bóng echo).
+      thanked = true;
+      el.innerHTML = `<div class="rating-thanks">
+        <span class="rating-thanks-face">${ratingFaceSvg(5)}</span>
+        <div class="rating-thanks-tt">${esc(card.thanks || "Trân trọng cảm ơn Ông/Bà!")}</div>
+        <div class="rating-thanks-sub">${esc(card.thanksSub || "")}</div></div>`;
+      requestAnimationFrame(() => { $messages.scrollTop = $messages.scrollHeight; });
+      ask(action, "chip", label);
+    };
+
+    el.addEventListener("change", (e) => {
+      if (thanked) return;
+      e.target.closest(".sm01-miss")?.classList.remove("sm01-miss");
+      progress();
+    });
+    el.addEventListener("click", (e) => {
+      if (thanked) return;
+      if (e.target.closest("[data-skip]")) { finish("__action:rate_skip", "Bỏ qua đánh giá"); return; }
+      if (!e.target.closest("[data-submit]")) return;
+      const { out, missing } = collect();
+      el.querySelectorAll(".sm01-miss").forEach((x) => x.classList.remove("sm01-miss"));
+      const $err = el.querySelector(".sm01-err");
+      if (missing.length) {
+        if ($err) $err.textContent = String(card.missingText || "Còn {n} mục chưa chọn.").replace("{n}", String(missing.length));
+        const rows = missing.map((k) => el.querySelector(`[data-q="${k}"]`)).filter(Boolean);
+        rows.forEach((x) => x.classList.add("sm01-miss"));
+        rows[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      if ($err) $err.textContent = "";
+      finish(`__action:survey_mau01:${JSON.stringify(out)}`, "Gửi phiếu đánh giá");
+    });
+
+    progress();
+    requestAnimationFrame(() => { $messages.scrollTop = $messages.scrollHeight; });
   }
 
   // Card xin phép xử lý dữ liệu cá nhân (Luật 91/2025) — chữ nghĩa 100% server-driven,
@@ -3509,6 +3638,38 @@
     })));
     provRow.appendChild(provBox.el);
     wardRow.appendChild(wardBox.el);
+    // Thủ tục có nút gạt "Phường/Xã | Sở" (BE card.agencySoToggle, vd đất đai Quảng Trị, tài khoản cấp xã): gạt "Sở" thì ô
+    // Phường/Xã thay bằng tên Sở (chỉ đọc) — BE nộp vào Sở, chọn chi nhánh theo xã tài khoản. Xã vẫn giữ trong phiên.
+    const soToggle = card.agencySoToggle || null;
+    if (soToggle) {
+      let level = soToggle.current === "xa" ? "xa" : "so";
+      const head = document.createElement("div");
+      head.className = "sel-head";
+      head.innerHTML = `<span></span><div class="lvl-sw" role="group" aria-label="Nơi nộp">
+        <button type="button" data-lvl="xa">Phường/Xã</button><button type="button" data-lvl="so">Sở</button></div>`;
+      const soBox = document.createElement("div");
+      soBox.className = "so-box";
+      soBox.textContent = soToggle.soLabel || "Sở";
+      const apply = () => {
+        head.querySelectorAll("[data-lvl]").forEach((b) => {
+          b.classList.toggle("on", b.dataset.lvl === level);
+          b.setAttribute("aria-pressed", b.dataset.lvl === level ? "true" : "false");
+        });
+        head.querySelector("span").innerHTML = level === "so" ? label("Sở") : label("Phường/Xã", hm?.ward);
+        wardBox.el.hidden = level === "so";
+        soBox.hidden = level !== "so";
+      };
+      head.querySelectorAll("[data-lvl]").forEach((b) => b.addEventListener("click", () => {
+        if (b.dataset.lvl === level) return;
+        level = b.dataset.lvl;
+        apply();
+        ask(`__action:set_agency_level:${JSON.stringify({ level })}`, "chip",
+          level === "so" ? `Nộp tại: ${soToggle.soLabel || "Sở"}` : "Nộp tại: Phường/Xã", { preserveScroll: true });
+      }));
+      wardRow.querySelector("span").replaceWith(head);
+      wardRow.appendChild(soBox);
+      apply();
+    }
     subjectRow.appendChild(subjectBox.el);
     el.append(provRow, wardRow);
     if (subjectOptions.length) el.append(subjectRow);
@@ -8083,6 +8244,8 @@
   const $renameFilesSwitch = document.getElementById("rename-files-switch");
   const $submitterDeclarationSwitch = document.getElementById("submitter-declaration-switch");
   const $walletReuseSwitch = document.getElementById("wallet-reuse-switch");
+  const $surveyMau01Row = document.getElementById("survey-mau01-row");
+  const $surveyMau01Switch = document.getElementById("survey-mau01-switch");
   const $fontScaleRange = document.getElementById("font-scale-range");
   const $fontScaleValue = document.getElementById("font-scale-value");
   const $fontScaleSample = document.getElementById("font-scale-sample");
@@ -8248,6 +8411,15 @@
     $walletReuseSwitch.disabled = !accountSettingsLoaded;
   }
 
+  function renderSurveyMau01Setting() {
+    if (!$surveyMau01Switch) return;
+    // Tài khoản ngoài Ninh Bình: giấu hẳn dòng cài đặt (BE cũng không bao giờ gửi phiếu Mẫu 01 cho họ).
+    if ($surveyMau01Row) $surveyMau01Row.hidden = !citizenSurveyMau01Available;
+    $surveyMau01Switch.classList.toggle("on", citizenSurveyMau01);
+    $surveyMau01Switch.setAttribute("aria-checked", citizenSurveyMau01 ? "true" : "false");
+    $surveyMau01Switch.disabled = !accountSettingsLoaded;
+  }
+
   function renderFontScaleSetting() {
     if (!$fontScaleRange) return;
     const percent = Math.round((fontScalePending ?? fontScale) * 100);
@@ -8266,6 +8438,7 @@
     renderRenameFilesSetting();
     renderSubmitterDeclarationSetting();
     renderWalletReuseSetting();
+    renderSurveyMau01Setting();
     renderFontScaleSetting();
     renderVoiceSettings();
   }
@@ -8276,6 +8449,9 @@
     submitterFromDeclaration = settings?.submitterFromDeclaration === true;
     // BE cũ chưa có khoá này → tắt (không hỏi Ví cá nhân, hành vi cũ).
     reuseWalletDocuments = settings?.reuseWalletDocuments === true;
+    // BE cũ chưa có hai khoá này → không có phiếu Mẫu 01 (giấu công tắc).
+    citizenSurveyMau01 = settings?.citizenSurveyMau01 === true;
+    citizenSurveyMau01Available = settings?.citizenSurveyMau01Available === true;
     // BE cũ chưa có khoá này → 100%.
     applyFontScale(settings?.fontScale ?? 1);
     applyVoiceSettings(settings);
@@ -8290,7 +8466,7 @@
   }
 
   const ACCOUNT_STATUS_IDS = ["rename-files-status", "submitter-declaration-status", "wallet-reuse-status",
-    "font-scale-status", "voice-status"];
+    "survey-mau01-status", "font-scale-status", "voice-status"];
 
   // BE lỗi → giữ bản sao đang có trong storage (content vẫn đọc được), chỉ khoá công tắc và nói rõ lý do kèm
   // Thử lại — công tắc mờ không chữ thì cán bộ tưởng hỏng.
@@ -8316,6 +8492,8 @@
     renameAttachmentFiles = true;
     submitterFromDeclaration = false;
     reuseWalletDocuments = false;
+    citizenSurveyMau01 = false;
+    citizenSurveyMau01Available = false;
     applyFontScale(1);
     applyVoiceSettings({});
     accountSettingsLoaded = false;
@@ -8518,6 +8696,10 @@
   $walletReuseSwitch?.addEventListener("click", () => {
     markActivity();
     void saveAccountSetting({ reuseWalletDocuments: !reuseWalletDocuments }, "wallet-reuse-status");
+  });
+  $surveyMau01Switch?.addEventListener("click", () => {
+    markActivity();
+    void saveAccountSetting({ citizenSurveyMau01: !citizenSurveyMau01 }, "survey-mau01-status");
   });
   // Kéo: chỉ đổi chữ mẫu + %. Thả tay (change): lưu theo tài khoản, lưu xong cả khung phóng theo.
   $fontScaleRange?.addEventListener("input", () => showFontScalePreview(Number($fontScaleRange.value) || 100));

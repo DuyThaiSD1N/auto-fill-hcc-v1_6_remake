@@ -14284,6 +14284,19 @@ def _mark_attach_compress() -> None:
             _BY_KEY[key]["attachCompress"] = True
 
 
+# TẠM ẨN (người dùng yêu cầu 02/12/2026): thủ tục vẫn nằm trong registry (pipeline, test, dashboard giữ nguyên)
+# nhưng KHÔNG trả cho extension — Auto Fill không thấy ở danh mục / "Đi đến thủ tục", không tự nhận diện trang;
+# trợ lý người dân không hiện, không chọn được (procedure_registry đọc cùng bộ này). Mở lại: xoá key khỏi đây.
+# - dang-ky-thanh-lap-ho-kinh-doanh: đăng ký hộ kinh doanh bản form mới Cổng DVC quốc gia (1.001612); bản
+#   HkdOnline "dang-ky-kinh-doanh" vẫn chạy.
+TAM_AN_KEYS: frozenset[str] = frozenset({"dang-ky-thanh-lap-ho-kinh-doanh"})
+
+
+def without_tam_an(items: list[dict]) -> list[dict]:
+    """Bỏ thủ tục / link kê khai đang tạm ẩn (TAM_AN_KEYS) khỏi danh sách trả cho extension."""
+    return [item for item in items if str(item.get("key") or "") not in TAM_AN_KEYS]
+
+
 def public_list() -> list[dict]:
     _mark_attach_compress()
     return PROCEDURES

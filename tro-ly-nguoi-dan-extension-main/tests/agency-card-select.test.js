@@ -58,7 +58,7 @@ function load(documentRoot) {
     isVisible: () => true,
     sleep: async () => {},
     waitFor: async (fn) => fn(),
-    clickLikeUser: (el) => { el.clicked = true; },
+    clickLikeUser: (el) => { el.clicked = true; el.onClick?.(); },
     document: documentRoot,
   };
   vm.createContext(ctx);
@@ -88,6 +88,34 @@ test("không thẻ nào khớp → dừng, KHÔNG lùi về thẻ đầu", async
   assert.equal(res.code, "card_not_found");
   assert.equal(so.button.clicked, false);
   assert.equal(so2.button.clicked, false);
+});
+
+test("thẻ cần bấm nằm ở trang 2 của danh sách kết quả → bấm Sau rồi bấm đúng thẻ", async () => {
+  // Sở NN&MT Quảng Trị: 19 thẻ chia 10 thẻ/trang, Chi nhánh khu vực XVII nằm ở trang 2.
+  const trang1 = ["Văn phòng Đăng ký đất đai - tỉnh Quảng Trị",
+    "Chi nhánh Văn phòng Đăng ký đất đai khu vực VI - tỉnh Quảng Trị",
+    "Chi nhánh Văn phòng Đăng ký đất đai khu vực I - tỉnh Quảng Trị"].map(card);
+  const trang2 = ["Chi nhánh Văn phòng Đăng ký đất đai khu vực XI - tỉnh Quảng Trị",
+    "Chi nhánh Văn phòng Đăng ký đất đai khu vực XVII - tỉnh Quảng Trị"].map(card);
+  const list = new Node("", trang1.map((c) => c.node));
+  const sau = new Node("Sau", [], true);
+  sau.onClick = () => {
+    list.children = trang2.map((c) => c.node);
+    list.children.forEach((c) => { c.parentElement = list; });
+    sau.disabled = true; // trang cuối: cổng khoá nút Sau
+  };
+  const pager = new Node("", [new Node("‹ Trước", [], true), sau]);
+  const { clickNopTrucTuyenByCard } = load(new Node("", [list, pager]));
+  const res = await clickNopTrucTuyenByCard("Chi nhánh Văn phòng Đăng ký đất đai khu vực XVII - tỉnh Quảng Trị");
+  assert.equal(res.ok, true);
+  assert.equal(res.page, 2);
+  assert.equal(sau.clicked, true);
+  assert.equal(trang2[1].button.clicked, true);
+  assert.ok([...trang1, trang2[0]].every((c) => !c.button.clicked), "không bấm thẻ khu vực khác");
+
+  // Không trang nào có thẻ → hết trang (Sau bị khoá) thì dừng, không bấm thẻ nào.
+  const res2 = await clickNopTrucTuyenByCard("Chi nhánh Văn phòng Đăng ký đất đai khu vực XIV - tỉnh Quảng Trị");
+  assert.equal(res2.code, "card_not_found");
 });
 
 test("dò thẻ không leo sang thẻ bên cạnh", () => {

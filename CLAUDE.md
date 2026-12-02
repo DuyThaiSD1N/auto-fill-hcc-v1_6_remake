@@ -189,7 +189,10 @@ dich-benh-dong-vat`; iGate tỉnh → bản Khánh Hòa/Tuyên Quang). Các ch�
    **Tên đầy đủ theo tỉnh** (người dùng chốt 01/12/2026, ban đầu chỉ xã Hướng Phùng rồi mở cả tỉnh, bỏ cấu hình theo xã):
    mọi tài khoản Quảng Trị thấy tên đầy đủ (`label`) của thủ tục đất đai thay cho `shortLabel` (bảng
    `_TEN_DAY_DU_THEO_TINH` / `_DAT_DAI_QUANG_TRI`). Thêm thủ tục đất đai Quảng Trị mới thì thêm key vào
-   `_DAT_DAI_QUANG_TRI`. Extension trợ lý gọn tên dài còn 2 dòng + "Xem thêm" ở danh sách, bong bóng người dùng và chữ
+   `_DAT_DAI_QUANG_TRI` — key đó tự có luôn nút gạt "Phường/Xã | Sở" nếu luồng thường chọn Tỉnh + Xã (thủ tục luồng tỉnh
+   `agencyProvinceOnly` thì không; người dùng chốt 02/12/2026, chỉ tài khoản cấp xã Quảng Trị, extension khai
+   `supportsAgencySoToggle`): mặc định Sở NN&MT Quảng Trị, bấm thẻ Chi nhánh VPĐK đất đai khu vực
+   I–XVII theo xã (`_QT_KHU_VUC_VPDK`, từ file Khu_vuc_VPDKDD_Quang_Tri.xlsx); gạt "Phường/Xã" là luồng cũ. Extension trợ lý gọn tên dài còn 2 dòng + "Xem thêm" ở danh sách, bong bóng người dùng và chữ
    đậm trùng `procedure_title` (BE gửi) trong bong bóng trợ lý; giọng đọc vẫn đọc đủ tên.
 2. `app/channels/handfree/chat/procedure_picker/prompt.py`: câu người dân hay nói để agent chọn đúng thủ tục, kèm
    chú thích phân biệt với thủ tục dễ nhầm.
@@ -279,7 +282,21 @@ passed, 42 skipped, 13 errors`; thêm pipeline 1.000703 cấp Giấy phép kinh 
 (`cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to`, cổng Bộ Xây dựng, tờ khai T_DonViKinhDoanh, hỗ trợ "Lấy người nộp theo tờ
 khai", bảng đính kèm 4 dòng; kèm trợ lý toàn quốc, Sở Xây dựng): `24 failed, 7069 passed, 42 skipped, 13 errors`; khuya
 cùng ngày kéo BE thai_dev b075f37a2 (051d05b3a thiet003 chứng thực giao dịch tệp scan chung nhiều giấy, 4 file): `24 failed,
-7071 passed, 42 skipped, 13 errors`.
+7071 passed, 42 skipped, 13 errors`; ngày 2026-12-02 sửa phân vai trích lục 2.000635 (`trich_luc_dvc_moi`: hồ sơ chỉ có
+giấy kết hôn của người khác → người được cấp là người chồng) cùng sửa chủ hộ khai sinh liên thông: `24 failed, 7083 passed,
+42 skipped, 13 errors`; cùng ngày thêm bảng tổ dân phố sáp nhập Phường Đồng Sơn, Quảng Trị (NQ 13/NQ-HĐND,
+`_TO_DAN_PHO_MOI` trong `_shared/area_remap.py`; tên bắt đầu bằng số chỉ đổi khi có tiền tố, nhận thêm tiền tố "Tổ"):
+`24 failed, 7084 passed, 42 skipped, 13 errors`; cùng ngày sửa đính kèm cấp lại Bằng Tổ quốc ghi công
+(`cap_lai_to_quoc_ghi_cong`: cổng hiện dòng 1 Bằng cũ, dòng 2 Đơn Mẫu 16 → đảo slotIndex + gửi slotKeywords):
+`24 failed, 7106 passed, 42 skipped, 13 errors`; cùng ngày thêm phiếu đánh giá Mẫu 01 người dân cho tài khoản Ninh Bình
+trên trợ lý (`app/citizen_survey`: card `survey_mau01` thay phiếu nhanh sau khi nộp, cài đặt tài khoản `citizenSurveyMau01`
+bật mặc định, collection `citizen_surveys`, sheet "Tổng hợp Mẫu 01" / "Phiếu Mẫu 01" trong các file xuất báo cáo) — số
+trên đã gồm test của thay đổi này (chạy chung cây làm việc), vẫn `24 failed, 7106 passed, 42 skipped, 13 errors`; cùng
+ngày TẠM ẨN bản form mới đăng ký hộ kinh doanh (`dang-ky-thanh-lap-ho-kinh-doanh`) ở cả Auto Fill lẫn trợ lý
+(`TAM_AN_KEYS` trong `app/procedures/registry.py`; ô "hay dùng" trợ lý về lại `dang-ky-kinh-doanh` — mở lại thì xoá key và
+đổi ô về bản mới): `24 failed, 7107 passed, 42 skipped, 13 errors`; cùng ngày thêm nút gạt "Phường/Xã | Sở" trên thẻ nơi
+làm của trợ lý cho 6 thủ tục đất đai Quảng Trị luồng Tỉnh + Xã (`agencySoToggle`, bảng `_QT_KHU_VUC_VPDK`): `24 failed,
+7111 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

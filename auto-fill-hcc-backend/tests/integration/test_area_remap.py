@@ -158,6 +158,35 @@ def test_lai_chau_muong_kim_old_ban_renamed_in_detail():
     assert dia_chi("Mường Kim", "Bản Mường, xã Mường Kim") == "Bản Mường, xã Mường Kim"
 
 
+def test_quang_tri_dong_son_to_dan_pho_moi():
+    def dia_chi(tinh, xa, chi_tiet):
+        return area_remap.remap_area({"tinh": tinh, "xa": xa, "diaChi": chi_tiet})["diaChi"]
+
+    qt = "Quảng Trị"
+    assert dia_chi(qt, "Phường Đồng Sơn", "Tổ dân phố 1 Phương Xuân") == "Tổ dân phố Phương Xuân"
+    assert dia_chi(qt, "Đồng Sơn", "TDP Mỹ Cương 2") == "TDP Mỹ Cương"
+    assert dia_chi(qt, "Đồng Sơn", "Tổ dân phố 4 Phú Vinh") == "Tổ dân phố Phú Vinh"
+    assert dia_chi(qt, "Đồng Sơn", "Tổ dân phố 8") == "Tổ dân phố Cộn"
+    assert dia_chi(qt, "Đồng Sơn", "TDP 5") == "TDP Quảng Bình"
+    assert dia_chi(qt, "Đồng Sơn", "Tổ 9") == "Tổ dân phố Đồng Lực"
+    assert dia_chi(qt, "Đồng Sơn", "Số 12, Tổ dân phố 10") == "Số 12, Tổ dân phố Đồng Sơn"
+    assert dia_chi(qt, "Đồng Sơn", "Tổ dân phố 11") == "Tổ dân phố Đồng Sơn"
+    assert dia_chi(qt, "Đồng Sơn", "Tổ dân phố Trung Nghĩa 3") == "Tổ dân phố Trung Nghĩa"
+    assert dia_chi(qt, "Đồng Sơn", "Tổ dân phố Trung Nghĩa 6") == "Tổ dân phố Nghĩa Ninh"
+    assert dia_chi(qt, "Đồng Sơn", "TDP 1 Trung Nghĩa") == "TDP Trung Nghĩa"
+    assert dia_chi(qt, "Đồng Sơn", "Thôn Rẫy Cau") == "Tổ dân phố Nghĩa Ninh"
+    assert dia_chi(qt, "Đồng Sơn", "Thôn Thuận Phong") == "Tổ dân phố Thuận Đức"
+    assert dia_chi(qt, "Đồng Sơn", "Tổ dân phố Thuận Hoà") == "Tổ dân phố Thuận Phước"
+    # Số nhà trần không bị đổi; tên trùng tên tỉnh / phường giữ nguyên.
+    assert dia_chi(qt, "Đồng Sơn", "Số 3 Lý Thường Kiệt") == "Số 3 Lý Thường Kiệt"
+    assert dia_chi(qt, "Đồng Sơn", "Tổ dân phố Quảng Bình") == "Tổ dân phố Quảng Bình"
+    # Giấy tờ cũ ghi tỉnh Quảng Bình, phường/xã cũ: ra Phường Đồng Sơn rồi mới đổi tổ dân phố.
+    assert dia_chi("Quảng Bình", "Xã Thuận Đức", "Thôn Thuận Ninh") == "Tổ dân phố Thuận Phước"
+    assert dia_chi("Quảng Bình", "Phường Đồng Sơn", "Tổ dân phố 7") == "Tổ dân phố Đồng Lực"
+    # Phường khác cùng tỉnh không bị đụng.
+    assert dia_chi(qt, "Phường Đồng Hới", "Tổ dân phố 7") == "Tổ dân phố 7"
+
+
 def test_village_rename_only_inside_its_ward():
     result = area_remap.remap_area({"tinh": "Bắc Ninh", "xa": "Trí Quả", "diaChi": "Thôn Thanh Bình"})
     assert result["xa"] == "Phường Trí Quả"

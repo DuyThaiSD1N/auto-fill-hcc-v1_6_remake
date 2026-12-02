@@ -1805,6 +1805,15 @@ RATE_INVITE = {
     "tts": "Dạ, nộp hồ sơ thành công. Công dân chạm một dòng để đánh giá giúp tôi ạ.",
 }
 
+# Lời mời điền phiếu đánh giá Mẫu 01 (tài khoản Ninh Bình, app/citizen_survey) thay cho RATE_INVITE.
+SURVEY_MAU01_INVITE = {
+    "md": (
+        "🎉 Nộp hồ sơ thành công!\n\n"
+        "Mời Ông/Bà dành **1 phút** điền phiếu đánh giá Trợ lý bên dưới ạ (không ghi họ tên)."
+    ),
+    "tts": "Dạ, nộp hồ sơ thành công. Mời Ông Bà dành một phút điền phiếu đánh giá Trợ lý bên dưới ạ.",
+}
+
 # Đính tách nhiều tab: tab gốc nộp xong mà còn tab tách chưa nộp → chưa mời đánh giá.
 SPLIT_SUBMIT_WAITING = {
     "md": (

@@ -28,6 +28,7 @@ from app.dashboard.combine import (
     merge_procedures,
 )
 from app.dashboard import procedures as dashboard_procedures
+from app.citizen_survey import store as survey_store
 from app.dashboard import ratings as dashboard_ratings
 from app.dashboard.export import (
     build_catalog_workbook,
@@ -87,6 +88,24 @@ def _resolve_user_ids(scope: dict, unit: str | None) -> tuple[list[str], list[di
         raise AppError("UNIT_OUT_OF_SCOPE", "Đơn vị không thuộc phạm vi tài khoản.", 403)
     chosen = [by_id[x] for x in wanted]
     return [u["unitId"] for u in chosen], chosen
+
+
+async def _surveys_in_scope(
+    user: dict, province: str | None, unit: str | None, dateFrom: str | None, dateTo: str | None,
+) -> list[dict]:
+    """Phiếu đánh giá Mẫu 01 của đơn vị đang lọc (cả tổ dân phố của xã) trong kỳ — gắn vào file Excel.
+
+    Best-effort: phần phiếu lỗi thì file báo cáo chính vẫn phải xuất được (chỉ thiếu hai sheet phiếu). Phạm vi
+    đơn vị đã được /summary hoặc /ratings kiểm (403) trước khi tới đây.
+    """
+    try:
+        ids, _ = _resolve_user_ids(await _resolve(user, province), unit)
+        rollup = tdp_rollup.TdpRollup(await tdp_rollup.load_tdp_parents(), ids)
+        date_from, date_to = _range(dateFrom, dateTo)
+        return await survey_store.list_for(user_ids=rollup.expand(ids), date_from=date_from, date_to=date_to)
+    except Exception:  # noqa: BLE001
+        logger.exception("Không lấy được phiếu đánh giá Mẫu 01 để xuất Excel")
+        return []
 
 
 def _selection(chosen: list[dict]) -> dict:
@@ -371,7 +390,8 @@ async def ratings_export(
 ):
     """Excel màn "Đánh giá công dân": cùng dữ liệu, phạm vi và bộ lọc với /ratings (khóa theo token)."""
     data = await ratings(user=user, dateFrom=dateFrom, dateTo=dateTo, unit=unit, province=province)
-    content = build_ratings_workbook(data)
+    surveys = await _surveys_in_scope(user, province, unit, dateFrom, dateTo)
+    content = build_ratings_workbook(data, surveys)
     logger.info(
         "Xuất Excel đánh giá: user=%s role=%s scope=%s province=%s unit=%s",
         user.get("id"), user.get("role"), data["scope"]["scopeKind"], data["scope"]["province"], unit or "all",
@@ -442,7 +462,9 @@ async def export(
         for row in log_res["items"]
     ]
 
-    content = build_dashboard_workbook(data, logs, view, logs_total=int(log_res.get("total") or 0))
+    # Phiếu Mẫu 01 đi kèm file đủ sheet và file của tab Tổng quan (tab khác chỉ xuất đúng sheet của tab).
+    surveys = await _surveys_in_scope(user, province, unit, dateFrom, dateTo) if view in (None, "overview") else []
+    content = build_dashboard_workbook(data, logs, view, logs_total=int(log_res.get("total") or 0), surveys=surveys)
     filename = export_filename(data, view)
     logger.info(
         "Xuất Excel dashboard: user=%s role=%s scope=%s province=%s unit=%s view=%s log_rows=%s",

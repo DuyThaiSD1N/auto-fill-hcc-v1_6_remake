@@ -392,3 +392,56 @@ def test_ten_co_so_in_hoa_kem_dia_chi_chi_doi_kieu_chu_cum_in_hoa():
     from app.pipelines.khai_sinh_lien_thong.process.mapper import _facility_name_case
     assert _facility_name_case("BỆNH VIỆN ĐA KHOA AN BÌNH, 12 Đường Số 3") == "Bệnh viện đa khoa An Bình, 12 Đường Số 3"
     assert _facility_name_case("BỆNH VIỆN ĐA KHOA AN BÌNH, 12 ĐƯỜNG SỐ 3") == "Bệnh viện đa khoa An Bình, 12 Đường số 3"
+
+
+# ── Chủ hộ CT01 bị OCR chép tên trẻ (mục 1) sang mục 7 → lấy lại ở khối chữ ký "Ý KIẾN CỦA CHỦ HỘ" ──
+_CT01_KY_LE_HOA = """===== CT01.pdf =====
+7. Họ, chữ đệm và tên chủ hộ: Lê MINH AN
+8. Mối quan hệ với chủ hộ: cháu nội
+9. Số định danh cá nhân của chủ hộ: 051054000123
+Ý KIẾN CỦA CHỦ HỘ(3) Ý KIẾN CỦA CHỦ SỞ HỮU CHỖ Ở HỢP PHÁP(4) Ý KIẾN CỦA CHA HOẶC MẸ HOẶC NGƯỜI GIÁM HỘ(5) NGƯỜI KÊ KHAI(6)
+Hòa Lê Hòa Hà Thị Mai Lê Văn Tùng
+Lê Hoà Lê Hoà Hà Thị Mai Lê Văn Tùng
+(7) Họ và tên: .... (7) Họ và tên: ....
+"""
+_CT01_CHU_HO_LA_TRE = {
+    "Tk_HoTenCon": "LÊ MINH AN", "Ct01_HoTen": "LÊ MINH AN", "Ct01_NgaySinh": "03/11/2026",
+    "Ct01_ChuHoHoTen": "Lê MINH AN", "Ct01_ChuHoSoDinhDanh": "051054000123", "Ct01_QuanHeVoiChuHo": "cháu nội",
+    "ThongTinBo_HoTen": "Lê Văn Tùng", "ThongTinBo_SoDinhDanh": "051097000456",
+    "ThongTinMe_HoTen": "Hà Thị Mai", "ThongTinMe_SoDinhDanh": "051300000789",
+    "Tk_NguoiYeuCau_HoTen": "Lê Văn Tùng",
+}
+
+
+def _dktt(values: dict, ocr_text: str) -> dict:
+    out = enrich([{"name": k, "value": v} for k, v in values.items()], {}, ocr_text=ocr_text)
+    return {f["name"]: f.get("value") for f in out if f["name"].startswith("Dktt")}
+
+
+def test_chu_ho_trung_ten_tre_lay_lai_o_khoi_chu_ky():
+    out = _dktt(_CT01_CHU_HO_LA_TRE, _CT01_KY_LE_HOA)  # req_4442c8e9daf3
+    assert out["DkttChuHo"] == "LÊ HÒA"
+    assert out["DkttChuhoSoGiayTo"] == "051054000123"
+    assert out["DkttMaQuanHe"] == "Cháu nội"
+
+
+def test_chu_ho_trung_ten_tre_khong_co_khoi_chu_ky_de_trong():
+    out = _dktt(_CT01_CHU_HO_LA_TRE, "")
+    assert "DkttChuHo" not in out  # không điền tên trẻ vào ô chủ hộ
+    assert out["DkttChuhoSoGiayTo"] == "051054000123"
+
+
+def test_chu_ho_trung_ten_tre_khoi_chu_ky_chi_ghi_mot_lan_de_trong():
+    # Tên lạ chỉ một lần trong khối (không có chữ ký tắt / cột chủ sở hữu xác nhận) → không đoán.
+    ocr = "Ý KIẾN CỦA CHỦ HỘ(3)\nLÂM ĐỒNG, ngày 30 tháng 11 năm 2026\nTrần Văn Lạ\n"
+    assert "DkttChuHo" not in _dktt(_CT01_CHU_HO_LA_TRE, ocr)
+
+
+def test_chu_ho_chu_ky_tat_va_ho_ten():
+    ocr = "Ý KIẾN CỦA CHỦ HỘ(4)\nĐồng ý\nSáu\nNguyễn Kim Sáu\n"
+    assert _dktt(_CT01_CHU_HO_LA_TRE, ocr)["DkttChuHo"] == "NGUYỄN KIM SÁU"
+
+
+def test_chu_ho_khac_ten_tre_giu_nguyen():
+    out = _dktt({**_CT01_CHU_HO_LA_TRE, "Ct01_ChuHoHoTen": "Lê Văn Ông"}, _CT01_KY_LE_HOA)
+    assert out["DkttChuHo"] == "LÊ VĂN ÔNG"

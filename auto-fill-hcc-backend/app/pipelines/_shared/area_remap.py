@@ -1763,10 +1763,49 @@ _TO_DAN_PHO_MOI: dict[tuple[str, str], tuple[str, dict[str, str]]] = {
         "Pá Khoang": "Pá Khoang",
         "Pá Chít Tấu": "Pá Chít Tấu",
     }),
+    # Phường Đồng Sơn (phường cũ Đồng Sơn, Bắc Nghĩa, xã cũ Nghĩa Ninh, Thuận Đức -- Đồng Hới),
+    # NQ 13/NQ-HĐND ngày 29/6/2026: 36 tổ dân phố thành 11. Tên ghép số + địa danh khai cả hai
+    # chiều ("1 Phú Vinh" / "Phú Vinh 1") để "TDP 1 Trung Nghĩa" không bị số "1" trần ăn mất thành
+    # Cộn. Tên bắt đầu bằng số chỉ đổi khi có tiền tố ("TDP 3", "Tổ 3"), "Số 3" là số nhà.
+    ("Quảng Trị", "Phường Đồng Sơn"): ("Tổ dân phố", {
+        **{f"{so} Phương Xuân": "Phương Xuân" for so in (1, 2, 3)},
+        **{f"Phương Xuân {so}": "Phương Xuân" for so in (1, 2, 3)},
+        **{f"{so} Mỹ Cương": "Mỹ Cương" for so in (1, 2, 3)},
+        **{f"Mỹ Cương {so}": "Mỹ Cương" for so in (1, 2, 3)},
+        **{f"{so} Phú Vinh": "Phú Vinh" for so in (1, 2, 3, 4)},
+        **{f"Phú Vinh {so}": "Phú Vinh" for so in (1, 2, 3, 4)},
+        "1": "Cộn",
+        "2": "Cộn",
+        "8": "Cộn",
+        "3": "Quảng Bình",
+        "4": "Quảng Bình",
+        "5": "Quảng Bình",
+        "6": "Quảng Bình",
+        "7": "Đồng Lực",
+        "9": "Đồng Lực",
+        "10": "Đồng Sơn",
+        "11": "Đồng Sơn",
+        **{f"Trung Nghĩa {so}": "Trung Nghĩa" for so in (1, 2, 3, 4)},
+        **{f"{so} Trung Nghĩa": "Trung Nghĩa" for so in (1, 2, 3, 4)},
+        **{f"Trung Nghĩa {so}": "Nghĩa Ninh" for so in (5, 6)},
+        **{f"{so} Trung Nghĩa": "Nghĩa Ninh" for so in (5, 6)},
+        "Ba Đa": "Nghĩa Ninh",
+        "Thuận Hóa": "Nghĩa Ninh",
+        "Thuận Hoá": "Nghĩa Ninh",
+        "Rẫy Cau": "Nghĩa Ninh",
+        "Thuận Hà": "Thuận Đức",
+        "Thuận Vinh": "Thuận Đức",
+        "Thuận Phong": "Thuận Đức",
+        "Thuận Hòa": "Thuận Phước",
+        "Thuận Hoà": "Thuận Phước",
+        "Thuận Phước": "Thuận Phước",
+        "Thuận Ninh": "Thuận Phước",
+    }),
 }
 
-# Tiền tố đơn vị dưới xã đứng ngay trước tên ("TDP.Ngọc Tỉnh", "Khu phố Ngọc Lâm").
-_TO_DAN_PHO_PREFIX = r"thôn|xóm|làng|bản|tổ\s+dân\s+phố|tdp|khu\s+phố|kp|khu\s+dân\s+cư|kdc"
+# Tiền tố đơn vị dưới xã đứng ngay trước tên ("TDP.Ngọc Tỉnh", "Khu phố Ngọc Lâm"). "Tổ" trần là
+# cách viết tắt tổ dân phố đánh số ("Tổ 3" ở Đồng Sơn), đặt sau "tổ dân phố" để ưu tiên khớp đủ.
+_TO_DAN_PHO_PREFIX = r"thôn|xóm|làng|bản|tổ\s+dân\s+phố|tdp|khu\s+phố|kp|khu\s+dân\s+cư|kdc|tổ"
 # Cách viết đã đúng loại đơn vị -> giữ nguyên ("TDP Ngọc Tỉnh" ra "TDP Liễu Khê").
 _TIEN_TO_CUNG_LOAI: dict[str, set[str]] = {"Tổ dân phố": {"tổ dân phố", "tdp"}, "Bản": {"bản"}}
 
@@ -1786,8 +1825,9 @@ def _build_thon_index() -> None:
         bang = {**{moi: moi for moi in bang.values()}, **bang}
         # Tên dài trước: "Mãn Xá Đông" phải khớp trọn, không để "Mãn Xá" ăn mất nửa.
         cu = sorted(bang, key=len, reverse=True)
+        # Không có tiền tố thì tên không được bắt đầu bằng số: "3" trần là số nhà, chỉ "TDP 3" mới đổi.
         pattern = re.compile(
-            r"(?<!\w)((" + _TO_DAN_PHO_PREFIX + r")(?:\s*\.\s*|\s+))?("
+            r"(?<!\w)((" + _TO_DAN_PHO_PREFIX + r")(?:\s*\.\s*|\s+))?(?(1)|(?!\d))("
             + "|".join(re.escape(unicodedata.normalize("NFC", t)) for t in cu)
             + r")(?!\w)",
             re.IGNORECASE,

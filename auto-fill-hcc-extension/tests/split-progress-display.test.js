@@ -55,8 +55,8 @@ assert.match(
 );
 assert.match(
   popup,
-  /newSessionBtn\.addEventListener\("click", async \(\) => \{[\s\S]*?await clearSession\(\);[\s\S]*?await clearSplitProgressForCurrentTab\(\);/,
-  "Tạo phiên mới phải xóa banner tiến độ cũ",
+  /newSessionBtn\.addEventListener\("click", async \(\) => \{\s*await saveSession\(\);[\s\S]*?chrome\.tabs\.update\(tabId, \{ url: DVCQG_HOME_URL \}\)/,
+  "Tạo phiên mới chỉ đưa tab về trang chủ Cổng DVC quốc gia, không xoá file",
 );
 assert.match(
   popup,

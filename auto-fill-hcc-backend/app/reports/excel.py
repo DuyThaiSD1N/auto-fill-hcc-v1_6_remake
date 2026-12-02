@@ -7,6 +7,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from app.citizen_survey import excel as survey_excel
 from app.procedures.registry import PROCEDURES
 from app.reports.integration import account_unit_key, canonical_procedure_id
 from app.reports.procedure_meta import KEY_CU, TEN_THEO_MA, cap_thu_tuc, ma_thu_tuc, pham_vi_ho_tro
@@ -233,8 +234,13 @@ def build_excel(
     handfree_stats: dict | None = None,
     date_from: datetime,
     date_to: datetime,
+    surveys: list[dict] | None = None,
+    survey_scope: str = "",
 ) -> bytes:
-    """Một tài khoản luôn tạo đúng một sheet, kể cả khi không phát sinh hồ sơ."""
+    """Một tài khoản luôn tạo đúng một sheet, kể cả khi không phát sinh hồ sơ.
+
+    `surveys`: phiếu đánh giá Mẫu 01 (Ninh Bình) của các tài khoản trong kỳ → thêm hai sheet cuối; rỗng thì không thêm.
+    """
     workbook = Workbook()
     workbook.remove(workbook.active)
     wards = {item["userId"]: item for item in stats.get("wards") or []}
@@ -259,6 +265,8 @@ def build_excel(
             date_to=date_to,
             used_titles=used_titles,
         )
+    survey_excel.append_sheets(workbook, surveys or [], scope_label=survey_scope,
+                               period_label=_display_date_range(date_from, date_to))
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
@@ -271,8 +279,10 @@ def build_daily_excel(
     handfree_daily_stats: dict | None = None,
     date_from: datetime,
     date_to: datetime,
+    surveys: list[dict] | None = None,
+    survey_scope: str = "",
 ) -> bytes:
-    """Một sheet ma trận tài khoản HCC x ngày, cộng Auto Fill và Handfree."""
+    """Một sheet ma trận tài khoản HCC x ngày, cộng Auto Fill và Handfree (+ hai sheet phiếu Mẫu 01 nếu có phiếu)."""
     workbook = Workbook()
     worksheet = workbook.active
     worksheet.title = "Tổng hợp theo ngày"
@@ -379,6 +389,8 @@ def build_daily_excel(
     worksheet.page_setup.fitToHeight = 0
     worksheet.page_orientation = "landscape"
 
+    survey_excel.append_sheets(workbook, surveys or [], scope_label=survey_scope,
+                               period_label=_display_date_range(date_from, date_to))
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()

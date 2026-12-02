@@ -35,7 +35,8 @@ b. GIẤY ỦY QUYỀN xin cấp bản sao: BÊN ỦY QUYỀN là người đư�
 c. Giấy hộ tịch trong hồ sơ: giấy khai sinh → người được khai sinh (CON, không phải cha/mẹ/người đi khai);
    trích lục khai tử → người đã chết; giấy chứng nhận kết hôn có hai chủ thể và là giấy CHUNG của hai vợ chồng
    → không có tờ khai / giấy ủy quyền nêu tên (mục a, b) thì người nộp là vợ hoặc chồng trên giấy → chọn người
-   nộp, không thì mặc định người chồng.
+   nộp, không thì mặc định người chồng. Cả hai vợ chồng đều khác người nộp vẫn chọn người chồng, KHÔNG ghi
+   "Không xác định".
    Có giấy hộ tịch thì LUÔN xác định được người được cấp theo mục này, không cần tờ khai: chỉ có giấy hộ tịch
    của người nộp (vd khai sinh của chính người nộp, kể cả kèm CCCD người nộp) → người nộp.
    Riêng khi có GIẤY KHAI SINH của người nộp kèm trích lục khai tử / kết hôn của CHA hoặc MẸ ghi trên giấy khai
@@ -329,11 +330,92 @@ def _marriage_holder_is_submitter(blocks: dict) -> dict:
     }
 
 
-def _render_context(raw: str, options: dict | None) -> str:
+# Dòng họ tên vợ / chồng trên giấy chứng nhận kết hôn mẫu hiện hành ("Họ, chữ đệm, tên người chồng: ...").
+_SPOUSE_LINE_RE = re.compile(r"^ho,? (?:chu dem,? )?(?:va )?ten (?:nguoi )?(vo|chong)\s*:")
+_DATE_RE = re.compile(r"\b\d{1,2}/\d{1,2}/\d{4}\b")
+# Hồ sơ có tờ khai, giấy ủy quyền hay giấy hộ tịch loại khác: người được cấp có thể là người khác hai vợ chồng → không
+# tự chọn theo giấy kết hôn.
+_NOT_ONLY_MARRIAGE = ("to khai", "uy quyen", "khai sinh", "khai tu", "nguoi chet")
+
+
+def _marriage_spouses(text: str) -> dict[str, list[tuple[str, str]]]:
+    """(họ tên, ngày sinh) của vợ / chồng đọc theo nhãn dòng trên giấy chứng nhận kết hôn."""
+    lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+    found: dict[str, list[tuple[str, str]]] = {"vo": [], "chong": []}
+    for index, line in enumerate(lines):
+        match = _SPOUSE_LINE_RE.match(_fold(line))
+        name = line.partition(":")[2].strip(" .,;")
+        if not match or not name:
+            continue
+        birth = ""
+        for near in lines[index + 1:index + 3]:
+            if _fold(near).startswith(("ngay, thang, nam sinh", "ngay thang nam sinh", "ngay sinh")):
+                date = _DATE_RE.search(near)
+                birth = date.group(0) if date else ""
+                break
+        found[match.group(1)].append((name, birth))
+    return found
+
+
+def _marriage_paper_holder(blocks: dict, options: dict | None, documents: list[dict] | None) -> dict:
+    """Quy tắc c: hồ sơ chỉ có giấy chứng nhận kết hôn (không tờ khai / ủy quyền / giấy hộ tịch khác) thì luôn xác
+    định được người được cấp — người nộp khi là vợ / chồng trên giấy, không thì người chồng. Phân vai hay bỏ "Không
+    xác định" khi cả hai vợ chồng đều khác người nộp, lượt trích theo đó bỏ trống cả khối người được cấp."""
+    if labeled_value(blocks["nguoi_duoc_cap"], "Họ tên") or not documents:
+        return blocks
+    papers = blocks["giay_to_ho_tich"]
+    kind = _fold(labeled_value(papers, "Loại trích lục cần cấp"))
+    if (kind and "ket hon" not in kind) or labeled_value(papers, "Loại ghi trên tờ khai"):
+        return blocks
+    text = "\n".join(str(document.get("text") or "") for document in documents)
+    folded = _fold(text)
+    if "ket hon" not in folded or any(word in folded for word in _NOT_ONLY_MARRIAGE):
+        return blocks
+    spouses = _marriage_spouses(text)
+    distinct = {side: {_fold(name): (name, birth) for name, birth in rows} for side, rows in spouses.items()}
+    if len(distinct["chong"]) != 1 or len(distinct["vo"]) > 1:
+        return blocks
+    account_name, account_id = requester_context(options)
+    side = "chong"
+    for candidate in ("vo", "chong"):
+        rows = list(distinct[candidate].values())
+        if account_name and rows and name_match(account_name, rows[0][0]) == "exact":
+            side = candidate
+            break
+    name, birth = next(iter(distinct[side].values()))
+    self_filing = bool(account_name) and name_match(account_name, name) == "exact"
+    blocks = {
+        **blocks,
+        "nguoi_duoc_cap": (
+            f"Họ tên: {name}\nSố định danh: {account_id if self_filing and account_id else 'Không xác định'}\n"
+            f"Ngày sinh: {birth or 'Không xác định'}\nGiới tính: {'Nữ' if side == 'vo' else 'Nam'}\n"
+            f"Trạng thái: còn sống\nNguồn: giấy chứng nhận kết hôn (cột {'vợ' if side == 'vo' else 'chồng'})\n"
+            "Căn cứ phân vai: hồ sơ chỉ có giấy kết hôn, không tờ khai nêu người được cấp → "
+            + ("người nộp là một bên trên giấy" if self_filing else "mặc định người chồng")
+        ),
+    }
+    kind_line = "Loại trích lục cần cấp: kết hôn"
+    if re.search(r"(?im)^[ \t]*Loại trích lục cần cấp[ \t]*:", papers or ""):
+        papers = re.sub(r"(?im)^([ \t]*Loại trích lục cần cấp[ \t]*:).*$", r"\1 kết hôn", papers, count=1)
+    else:
+        papers = f"{papers}\n{kind_line}".strip()
+    blocks["giay_to_ho_tich"] = papers
+    if self_filing:
+        quan_he = blocks["quan_he"]
+        if re.search(r"(?im)^[ \t]*Kết luận[ \t]*:", quan_he or ""):
+            quan_he = re.sub(r"(?im)^([ \t]*Kết luận[ \t]*:).*$", r"\1 Bản thân", quan_he, count=1)
+        else:
+            quan_he = f"{quan_he}\nKết luận: Bản thân".strip()
+        blocks["quan_he"] = quan_he
+    return blocks
+
+
+def _render_context(raw: str, options: dict | None, documents: list[dict] | None = None) -> str:
     blocks = {tag: section(raw, tag) for tag in ("nguoi_nop", "nguoi_duoc_cap", "giay_to_ho_tich", "quan_he")}
     if not blocks["nguoi_duoc_cap"] and not blocks["giay_to_ho_tich"]:
         return ""
     blocks = _marriage_holder_is_submitter(blocks)
+    blocks = _marriage_paper_holder(blocks, options, documents)
     name, number = requester_context(options)
     body = "\n".join(
         f"<{tag}>\n{value or 'Không xác định'}\n</{tag}>" for tag, value in blocks.items()
@@ -365,4 +447,4 @@ async def build_context(documents: list[dict], options: dict | None = None) -> s
         temperature=0,
         enable_thinking=settings.agent_reasoning,
     )
-    return _render_context(raw, options)
+    return _render_context(raw, options, documents)

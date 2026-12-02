@@ -3,6 +3,19 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.17",
+    date: "2/12/2026",
+    items: [
+      "Panel thêm hàng nút “← Quay lại” | “Bước tiếp theo”: bấm hộ nút chuyển bước của cổng (vd đang ở Thành phần hồ sơ → về trang tờ khai) mà không tải lại trang; không bao giờ bấm Gửi / Nộp hồ sơ.",
+      "“Tạo phiên mới” không xoá tệp đã tải và kết quả nữa, chỉ đưa tab về trang chủ Cổng Dịch vụ công quốc gia (giữ đăng nhập).",
+      "Cấp lại Bằng Tổ quốc ghi công: Bằng cũ vào dòng 1, Đơn Mẫu 16 vào dòng 2 đúng như cổng hiển thị.",
+      "Trích lục hộ tịch (Cổng DVC quốc gia mới): hồ sơ chỉ có giấy chứng nhận kết hôn của người khác thì người được cấp là người chồng (người nộp là vợ thì là bản thân).",
+      "Khai sinh liên thông: OCR chép tên trẻ sang ô chủ hộ của tờ CT01 thì lấy lại tên chủ hộ ở khối chữ ký “Ý kiến của chủ hộ”, không điền tên trẻ.",
+      "Quảng Trị: địa chỉ tổ dân phố ở Phường Đồng Sơn tự đổi sang tên tổ dân phố sau sáp nhập (NQ 13/NQ-HĐND).",
+      "Tạm ẩn bản form mới Đăng ký thành lập hộ kinh doanh; dùng thủ tục Đăng ký kinh doanh như trước.",
+    ],
+  },
+  {
     version: "1.30.16",
     date: "1/12/2026",
     items: [

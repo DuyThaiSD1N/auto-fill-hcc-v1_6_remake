@@ -380,6 +380,35 @@ input, select, textarea { font-family: inherit; }
 .fill-attach-btn:hover { background: #c2410c; }
 .fill-attach-btn:disabled { box-shadow: none; }
 
+/* Hàng "← Quay lại" | "Bước tiếp theo": hai nút chia đôi. Quay lại viền nhạt, Bước tiếp theo nền đặc. */
+.portal-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.portal-nav[hidden] { display: none; }
+.portal-nav button {
+  padding: 10px 6px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.portal-nav .portal-nav-back {
+  background: #fff;
+  border: 1px solid #e8b4ad;
+  color: #c0503f;
+}
+.portal-nav .portal-nav-back:hover { background: #fdf1ef; }
+.portal-nav .portal-nav-back:disabled { background: #fff; border-color: #f3d6d2; color: #ebb5ad; }
+.portal-nav .portal-nav-next {
+  background: #c67a5c;
+  border: 1px solid #c67a5c;
+  color: #fff;
+}
+.portal-nav .portal-nav-next:hover { background: #b0664a; border-color: #b0664a; }
+.portal-nav .portal-nav-next:disabled { background: #e2bfb1; border-color: #e2bfb1; color: #fff; }
+
 /* Trong luồng ba bước Bắc Ninh, nút chính nằm ngay sau nút ủy quyền nên không nhận
    margin-top của .secondary-btn. Tạo khoảng cách dưới để ba hành động không dính nhau. */
 #proxyFillBtn:not([hidden]) { margin-bottom: 6px; }

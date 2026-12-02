@@ -6,7 +6,9 @@ tài khoản cũ chưa từng lưu chạy y hành vi trước khi có cài đặ
 """
 from bson import ObjectId
 
+from app.citizen_survey import form as survey_form
 from app.db.mongo import get_db
+from app.locations.lookup import location_for
 
 FIELD = "account_settings"
 
@@ -26,14 +28,26 @@ DEFAULTS: dict[str, object] = {
     "ttsVoiceVi": "",
     "ttsVoiceHmong": "",
     "ttsTempo": None,
+    # Handfree, CHỈ tài khoản Ninh Bình: nộp xong hồ sơ thì hiện phiếu đánh giá Mẫu 01 thay phiếu nhanh 5 mức
+    # (app/citizen_survey). Bật mặc định theo yêu cầu người dùng 02/12/2026; tài khoản tự tắt trong Cài đặt.
+    survey_form.SETTING: True,
 }
+
+
+def survey_available(user: dict) -> bool:
+    """Tài khoản có được dùng phiếu Mẫu 01 không (tỉnh của tài khoản là Ninh Bình)."""
+    loc = location_for((user or {}).get("tinh"), None) or {}
+    return loc.get("province_slug") == survey_form.PROVINCE_SLUG
 
 
 def resolve(user: dict) -> dict[str, object]:
     stored = user.get(FIELD) or {}
     if not isinstance(stored, dict):
         stored = {}
-    return {key: stored.get(key, default) for key, default in DEFAULTS.items()}
+    result = {key: stored.get(key, default) for key, default in DEFAULTS.items()}
+    # Chỉ đọc, không lưu: extension chỉ hiện công tắc phiếu Mẫu 01 cho tài khoản Ninh Bình.
+    result[survey_form.AVAILABLE] = survey_available(user)
+    return result
 
 
 async def update(user: dict, changes: dict[str, object]) -> dict[str, object]:
@@ -43,7 +57,7 @@ async def update(user: dict, changes: dict[str, object]) -> dict[str, object]:
     doc = await get_db().users.find_one_and_update(
         {"_id": ObjectId(user["id"])},
         {"$set": {f"{FIELD}.{key}": value for key, value in changes.items()}},
-        projection={FIELD: 1},
+        projection={FIELD: 1, "tinh": 1},
         return_document=True,
     )
     return resolve(doc or {})

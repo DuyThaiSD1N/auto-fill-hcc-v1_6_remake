@@ -11,6 +11,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from app.citizen_survey import excel as survey_excel
 from app.users.roles import BCA_GROUP
 
 _VN_TZ = timezone.utc  # nhãn giờ để dạng UTC+7 khi hiển thị
@@ -356,6 +357,7 @@ EXPORT_VIEWS = {"overview": "Tong quan", "units": "Theo don vi", "procedures": "
 
 def build_dashboard_workbook(
     data: dict, logs: list[dict] | None = None, view: str | None = None, *, logs_total: int | None = None,
+    surveys: list[dict] | None = None,
 ) -> bytes:
     """Đủ sheet: 4 sheet cho tài khoản Tỉnh (có 'Theo đơn vị'), 3 sheet cho HCC xã/phường. Có `view`: một sheet."""
     wb = Workbook()
@@ -369,6 +371,9 @@ def build_dashboard_workbook(
         _sheet_procedures(wb, data)
     if view in (None, "logs"):
         _sheet_logs(wb, logs or [], logs_total)
+    # Phiếu đánh giá Mẫu 01 (Ninh Bình) trong phạm vi đang xuất: router chỉ truyền khi xuất đủ sheet / tab Tổng quan.
+    survey_excel.append_sheets(wb, surveys or [], scope_label=_scope_label(data.get("scope") or {}),
+                               period_label=_period_label(data.get("range") or {}))
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()
@@ -558,13 +563,18 @@ def _ratings_units(wb: Workbook, data: dict) -> None:
             cell.number_format = _PCTFMT if col == 7 else _NUMFMT
 
 
-def build_ratings_workbook(data: dict) -> bytes:
-    """Excel màn "Đánh giá công dân" từ CHÍNH dữ liệu của /ratings: Tổng hợp (+ Theo đơn vị khi xem được nhiều đơn vị)."""
+def build_ratings_workbook(data: dict, surveys: list[dict] | None = None) -> bytes:
+    """Excel màn "Đánh giá công dân" từ CHÍNH dữ liệu của /ratings: Tổng hợp (+ Theo đơn vị khi xem được nhiều đơn vị).
+
+    `surveys`: phiếu Mẫu 01 (Ninh Bình) cùng phạm vi + kỳ → thêm "Tổng hợp Mẫu 01" và "Phiếu Mẫu 01".
+    """
     wb = Workbook()
     wb.remove(wb.active)
     _ratings_overview(wb, data)
     if (data.get("scope") or {}).get("canViewUnits") and data.get("units"):
         _ratings_units(wb, data)
+    survey_excel.append_sheets(wb, surveys or [], scope_label=_scope_label(data.get("scope") or {}),
+                               period_label=_period_label(data.get("range") or {}))
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()

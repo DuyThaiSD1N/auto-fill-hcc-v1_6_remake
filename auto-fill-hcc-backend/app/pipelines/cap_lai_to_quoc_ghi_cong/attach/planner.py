@@ -1,10 +1,10 @@
 """Đính kèm cho thủ tục Cấp lại Bằng Tổ quốc ghi công.
 
-Bước "Thành phần hồ sơ" có 2 ô cố định (STT1 Đơn Mẫu 16, STT2 Bảng cũ "nếu còn") và mục
+Bước "Thành phần hồ sơ" có 2 ô cố định (dòng 1 Bằng cũ "nếu còn", dòng 2 Đơn Mẫu 16) và mục
 "Thêm giấy tờ"/"Giấy tờ khác" cho các giấy tờ còn lại. Planner phân loại từng file rồi:
-- Đơn Mẫu 16 → fixed-slot 0; Bảng TQGC cũ → fixed-slot 1.
+- Bằng TQGC cũ → fixed-slot 0; Đơn Mẫu 16 → fixed-slot 1 (kèm slotKeywords để extension khớp theo chữ).
 - CCCD, Công văn UBND, Danh sách đề nghị → target "new" (đính vào "Giấy tờ khác").
-- Giấy chưa rõ loại → ô Đơn Mẫu 16 (fixed-slot 0), giữ tên tệp gốc + cảnh báo; không bỏ tệp nào.
+- Giấy chưa rõ loại → ô Đơn Mẫu 16, giữ tên tệp gốc + cảnh báo; không bỏ tệp nào.
 """
 
 import time
@@ -25,22 +25,26 @@ _CONG_VAN = "cong_van_ubnd"
 _IDENTITY = "identity_document"
 _OTHER = "other"
 
-# 2 ô cố định trên form (đúng thứ tự hiển thị bước 3). slotName để log/khớp text; extension khớp
-# theo FIXED_SLOT_KEYWORDS (FE) rồi fallback slotIndex — thủ tục này dùng fallback slotIndex.
+# 2 ô cố định trên form, đúng thứ tự cổng đang hiển thị (attachmentContext req_495c5769d53a, 02/12/2026):
+# dòng 1 "Bằng “Tổ quốc ghi công” cũ nếu còn", dòng 2 "Đơn đề nghị theo Mẫu số 16…". Extension khớp dòng
+# theo slotKeywords trước (không phụ thuộc thứ tự), slotIndex chỉ là dự phòng — trước đây không gửi
+# slotKeywords mà slotIndex lại ghi Đơn = 0 nên Đơn và Bằng cũ bị đính ngược dòng.
 SLOTS: list[dict[str, Any]] = [
     {
-        "slotKey": _DON_MAU16,
-        "slotIndex": 0,
-        "slotName": 'Đơn đề nghị theo Mẫu số 16 Phụ lục I Nghị định số 131/2021/NĐ-CP',
-        "detectedType": "Đơn đề nghị cấp lại Bằng Tổ quốc ghi công (Mẫu số 16)",
-        "documentName": "Đơn đề nghị cấp lại Bằng Tổ quốc ghi công (Mẫu số 16)",
-    },
-    {
         "slotKey": _BANG_CU,
-        "slotIndex": 1,
-        "slotName": 'Bảng "Tổ quốc ghi công" cũ nếu còn',
+        "slotIndex": 0,
+        "slotName": 'Bằng "Tổ quốc ghi công" cũ nếu còn',
+        "slotKeywords": ["cu neu con"],
         "detectedType": 'Bằng "Tổ quốc ghi công" cũ',
         "documentName": "Bằng Tổ quốc ghi công cũ",
+    },
+    {
+        "slotKey": _DON_MAU16,
+        "slotIndex": 1,
+        "slotName": 'Đơn đề nghị theo Mẫu số 16 Phụ lục I Nghị định số 131/2021/NĐ-CP',
+        "slotKeywords": ["don de nghi theo mau so 16", "mau so 16 phu luc i"],
+        "detectedType": "Đơn đề nghị cấp lại Bằng Tổ quốc ghi công (Mẫu số 16)",
+        "documentName": "Đơn đề nghị cấp lại Bằng Tổ quốc ghi công (Mẫu số 16)",
     },
 ]
 _SLOT_BY_KEY = {s["slotKey"]: s for s in SLOTS}
@@ -164,6 +168,7 @@ def _build_fixed_item(file: dict, file_index: int, slot_key: str) -> dict:
         "slotKey": slot["slotKey"],
         "slotIndex": slot["slotIndex"],
         "slotName": slot["slotName"],
+        "slotKeywords": list(slot["slotKeywords"]),
     }
 
 

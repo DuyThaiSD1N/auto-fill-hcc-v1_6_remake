@@ -565,6 +565,97 @@ def _ct01_child(values: dict, today: date | None = None) -> dict:
     return {k: v for k, v in out.items() if v}
 
 
+_CT01_CHU_HO_SIGN_RE = re.compile(r"(?i)ki[eế]n\s+c[uủ]a\s+ch[uủ]\s+h[oộ]\b")
+_CT01_SIGN_STOP_RE = re.compile(r"(?i)^\s*(?:ch[uú]\s*th[ií]ch|\(1\))")
+_NAME_WORD_RE = re.compile(r"[^\W\d_]+")
+# Chữ của nhãn in trên khối chữ ký CT01 (so nguyên dấu, chữ thường: "họ" là nhãn, "Hồ" là họ người).
+_CT01_SIGN_LABEL_WORDS = frozenset(
+    "ý kiến của chủ hộ sở chỗ ở hợp pháp hoặc cha mẹ người giám kê khai họ và tên đồng chữ ký tôi cho".split())
+
+
+def _ct01_chu_ho_from_signature(ocr_text: str, others: list) -> str:
+    """Họ tên chủ hộ ở khối chữ ký "Ý KIẾN CỦA CHỦ HỘ" cuối tờ CT01, bỏ họ tên những người đã biết (cha, mẹ, trẻ,
+    người yêu cầu) và chữ của nhãn in. OCR dàn phẳng các cột chữ ký thành một dòng ("Lê Hoà Lê Hoà Hà Thị Mai
+    Lê Văn Tùng"): phần còn lại lặp hai lần (chủ hộ + chủ sở hữu cùng người) thì lấy một nửa; cụm chứa cụm khác (chữ
+    ký tắt dính tên, "Hòa Lê Hòa") thì nhường cụm ngắn. Tên phải được ghi ÍT NHẤT HAI lần trong khối (chủ hộ + chủ sở
+    hữu, hoặc chữ ký tắt + họ tên) và chỉ ra đúng MỘT người; không thì "" — tên người lạ / địa danh không lọt."""
+    lines = str(ocr_text or "").splitlines()
+    start = next((i for i, line in enumerate(lines) if _CT01_CHU_HO_SIGN_RE.search(line)), -1)
+    if start < 0:
+        return ""
+    window = []
+    for line in lines[start + 1:start + 7]:
+        if _CT01_SIGN_STOP_RE.search(line) or line.startswith("====="):
+            break
+        window.append(line)
+    known = sorted({tuple(_fold(o).split()) for o in others if len(_fold(o).split()) >= 2}, key=len, reverse=True)
+    runs: list[list[str]] = []
+    for line in window:
+        words = _NAME_WORD_RE.findall(line)
+        keys = [_fold(w) for w in words]
+        drop = [False] * len(words)
+        for name in known:
+            for at in range(len(words) - len(name) + 1):
+                if tuple(keys[at:at + len(name)]) == name and not any(drop[at:at + len(name)]):
+                    drop[at:at + len(name)] = [True] * len(name)
+        run: list[str] = []
+        for word, gone in zip([*words, ""], [*drop, True]):
+            if not gone and word[:1].isupper() and word.lower() not in _CT01_SIGN_LABEL_WORDS:
+                run.append(word)
+                continue
+            if run:
+                runs.append(run)
+            run = []
+    found: dict[tuple, str] = {}
+    for run in runs:
+        keys = [_fold(w) for w in run]
+        half = len(run) // 2
+        if len(run) % 2 == 0 and keys[:half] == keys[half:]:
+            run, keys = run[:half], keys[:half]
+        if 2 <= len(run) <= 4:
+            found.setdefault(tuple(keys), " ".join(run))
+
+    def inside(small: tuple, big: tuple) -> bool:
+        return small != big and any(big[i:i + len(small)] == small for i in range(len(big) - len(small) + 1))
+
+    block = [[_fold(w) for w in _NAME_WORD_RE.findall(line)] for line in window]
+
+    def times(key: tuple) -> int:
+        """Số lần họ tên có trong khối; dòng chỉ ghi tên (chữ ký tắt "Sáu" trên "Nguyễn Kim Sáu") cũng tính."""
+        n = sum(1 for keys in block for i in range(len(keys) - len(key) + 1) if tuple(keys[i:i + len(key)]) == key)
+        return n + sum(1 for keys in block if keys == [key[-1]])
+
+    best = [key for key in found if not any(inside(other, key) for other in found) and times(key) >= 2]
+    if len(best) != 1:
+        return ""
+    # Cách viết dấu theo lần ghi ĐẦU trong khối ("Lê Hòa" trước "Lê Hoà").
+    for line in window:
+        words = _NAME_WORD_RE.findall(line)
+        for i in range(len(words) - len(best[0]) + 1):
+            if tuple(_fold(w) for w in words[i:i + len(best[0])]) == best[0]:
+                return " ".join(words[i:i + len(best[0])])
+    return found[best[0]]
+
+
+def _fix_ct01_chu_ho(values: dict, ocr_text: str) -> None:
+    """Chủ hộ trùng tên TRẺ đang khai sinh = OCR chép mục 1 sang mục 7 (trẻ sơ sinh không thể là chủ hộ). Lấy lại họ tên
+    chủ hộ ở khối chữ ký "Ý KIẾN CỦA CHỦ HỘ"; không lấy được thì để trống (cán bộ tự điền) chứ không điền tên trẻ."""
+    chu_ho = _fold(values.get("Ct01_ChuHoHoTen"))
+    if not chu_ho:
+        return
+    # Tên trẻ theo giấy KHÁC CT01: chủ hộ chỉ trùng mục 1 CT01 thì có thể là LLM chép người lớn vào mục 1 (_ct01_child).
+    children = {_fold(values.get(k)) for k in ("Tk_HoTenCon", "Gcs_HoTenCon")} - {""}
+    if " ".join(chu_ho.split()) not in {" ".join(c.split()) for c in children}:
+        return
+    others = [values.get(k) for k in ("Tk_HoTenCon", "Gcs_HoTenCon", "Ct01_HoTen", "ThongTinBo_HoTen",
+                                      "ThongTinMe_HoTen", "Tk_NguoiYeuCau_HoTen", "CccdNam_HoTen", "CccdNu_HoTen")]
+    name = _ct01_chu_ho_from_signature(ocr_text, others)
+    if name:
+        values["Ct01_ChuHoHoTen"] = _upper_name(name)
+    else:
+        values.pop("Ct01_ChuHoHoTen", None)
+
+
 def _nyc_person(vai_tro: str, ten, cccd, gioi_tinh, ngay_cap, noi_cap, noi_cu_tru) -> dict:
     """Một ứng viên người yêu cầu. Nơi cấp không đọc được thì suy theo ngày cấp — CHỈ cho số định danh
     12 số (CCCD/Căn cước); CMND 9 số do công an tỉnh cấp, không suy được."""
@@ -1003,6 +1094,7 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
     ):
         if name_field in values:
             values[name_field] = _upper_name(values[name_field])
+    _fix_ct01_chu_ho(values, ocr_text)
     # Người mục 1 CT01 dưới 6 tuổi = người được khai sinh. Tên con: tờ khai > CT01 > giấy chứng sinh
     # (tên trên giấy chứng sinh chỉ là "dự định đặt", CT01 kê khai cùng lúc khai sinh nên mới hơn).
     def pick_child_name() -> str:

@@ -20,9 +20,11 @@ test("4 nhóm theo đúng thứ tự: nhận giấy → đính kèm → điền 
   assert.ok(order.every((pos, i) => pos > 0 && (i === 0 || pos > order[i - 1])));
 });
 
-test("chỉ năm mục lưu theo tài khoản mang nhãn Tài khoản", () => {
+test("chỉ sáu mục lưu theo tài khoản mang nhãn Tài khoản", () => {
   const chips = [...screen.matchAll(/class="settings-chip">Tài khoản</g)];
-  assert.equal(chips.length, 5);
+  assert.equal(chips.length, 6);
+  // Phiếu đánh giá Mẫu 01 (chỉ tài khoản Ninh Bình thấy dòng này).
+  assert.match(screen, /id="survey-mau01-label"[^>]*>[^<]*<\/label><span\s+class="settings-chip">Tài khoản/);
   assert.match(screen, /id="voice-label"[^>]*>[^<]*<\/label><span\s+class="settings-chip">Tài khoản/);
   assert.match(screen, /id="font-scale-label"[^>]*>[^<]*<\/label><span\s+class="settings-chip">Tài khoản/);
   assert.match(screen, /id="rename-files-label"[^>]*>[^<]*<\/label><span\s+class="settings-chip">Tài khoản/);

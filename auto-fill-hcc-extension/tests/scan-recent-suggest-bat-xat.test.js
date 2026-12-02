@@ -87,10 +87,11 @@ test("không còn nhánh tự thêm lô tệp có sẵn trên đĩa", () => {
   assert.ok(!/tuDong:\s*true/.test(fn), "chọn từ danh sách gợi ý phải là cán bộ bấm, không phải tự động");
 });
 
-test("gọi gợi ý ở chọn thủ tục + lúc nối máy quét; reset ở Phiên mới / đổi thủ tục / đăng xuất", () => {
+// "Tạo phiên mới" từ 02/12/2026 chỉ đưa tab về trang chủ DVCQG (popup tải lại) → còn reset ở đổi thủ tục / đăng xuất.
+test("gọi gợi ý ở chọn thủ tục + lúc nối máy quét; reset ở đổi thủ tục / đăng xuất", () => {
   assert.match(popup, /ensureScanAgentConnected\(\);\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*void attemptScanRecentSuggest\(\);/);
   assert.match(popup, /await reconcileScanAgentFiles\(helpers\);\s*await attemptScanRecentSuggest\(\);/);
-  assert.equal((popup.match(/resetScanRecentSuggestState\(\); \/\//g) || []).length, 3);
+  assert.equal((popup.match(/resetScanRecentSuggestState\(\); \/\//g) || []).length, 2);
   assert.equal((popup.match(/await restoreScanWatermark\(\);/g) || []).length, 2);
   assert.match(popupHtml, /<div id="scanRecentList" class="scan-recent-list" hidden><\/div>/);
 });

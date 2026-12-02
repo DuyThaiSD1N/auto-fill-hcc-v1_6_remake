@@ -50,6 +50,8 @@ def test_phien_moi_lay_noi_tu_acc(monkeypatch):
         "id": "u1", "username": "hcctanphong", "name": "Phường Tân Phong",
         "province_slug": "laichau", "tinh": "Tỉnh Lai Châu", "xa": "Phường Tân Phong", "role": "commune",
         "reuseWalletDocuments": False, "reuseWalletDocumentsSaved": False,
+        # Phiếu đánh giá Mẫu 01 chỉ dành cho tài khoản Ninh Bình (app/citizen_survey).
+        "citizenSurveyMau01": False,
     }
 
 

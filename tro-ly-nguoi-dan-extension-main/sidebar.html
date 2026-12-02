@@ -36,7 +36,7 @@
           <!-- Số phiên bản do sidebar.js điền từ manifest. Bản cũ ghi cứng "v1.2 · 01/09/2026" trong khi
                extension đã lên 1.8 — đúng chỗ duy nhất cán bộ nhìn để biết máy đang chạy bản nào.
                Ngày phát hành vẫn ghi tay ở data-ngay (tests/header-release-layout.test.js kiểm). -->
-          <span class="release-meta" id="release-meta" data-ngay="01/12/2026"></span>
+          <span class="release-meta" id="release-meta" data-ngay="02/12/2026"></span>
         </div>
         <div class="sp">
           <button id="acc-btn" class="ib" type="button" title="Xem thông tin tài khoản" aria-label="Tài khoản" hidden><svg class="vx" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path transform="translate(5.833 1.667)" d="M8.33333 4.16667L7.58333 4.16667C7.58333 6.05364 6.05364 7.58333 4.16667 7.58333L4.16667 8.33333L4.16667 9.08333C6.88207 9.08333 9.08333 6.88207 9.08333 4.16667L8.33333 4.16667ZM4.16667 8.33333L4.16667 7.58333C2.27969 7.58333 0.75 6.05364 0.75 4.16667L0 4.16667L-0.75 4.16667C-0.75 6.88207 1.45127 9.08333 4.16667 9.08333L4.16667 8.33333ZM0 4.16667L0.75 4.16667C0.75 2.27969 2.27969 0.75 4.16667 0.75L4.16667 0L4.16667 -0.75C1.45127 -0.75 -0.75 1.45127 -0.75 4.16667L0 4.16667ZM4.16667 0L4.16667 0.75C6.05364 0.75 7.58333 2.27969 7.58333 4.16667L8.33333 4.16667L9.08333 4.16667C9.08333 1.45127 6.88207 -0.75 4.16667 -0.75L4.16667 0Z"/><path transform="translate(2.842 12.5)" d="M13.5667 5.83333C13.5667 6.24755 13.9024 6.58333 14.3167 6.58333C14.7309 6.58333 15.0667 6.24755 15.0667 5.83333L14.3167 5.83333L13.5667 5.83333ZM-0.75 5.83333C-0.75 6.24755 -0.414214 6.58333 0 6.58333C0.414214 6.58333 0.75 6.24755 0.75 5.83333L0 5.83333L-0.75 5.83333ZM14.3167 5.83333L15.0667 5.83333C15.0667 2.05748 11.3712 -0.75 7.15833 -0.75L7.15833 0L7.15833 0.75C10.8455 0.75 13.5667 3.15919 13.5667 5.83333L14.3167 5.83333ZM7.15833 0L7.15833 -0.75C2.94546 -0.75 -0.75 2.05748 -0.75 5.83333L0 5.83333L0.75 5.83333C0.75 3.15919 3.47121 0.75 7.15833 0.75L7.15833 0Z"/></svg></button>
@@ -178,6 +178,27 @@
             </button>
           </div>
           <p class="settings-row-status" id="wallet-reuse-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <!-- Phiếu đánh giá Mẫu 01: cài đặt THEO TÀI KHOẢN, CHỈ tài khoản Ninh Bình (BE trả citizenSurveyMau01Available).
+             Tài khoản tỉnh khác thì dòng này giấu hẳn (sidebar.js renderSurveyMau01Setting). -->
+        <div class="settings-row" id="survey-mau01-row" hidden>
+          <div class="settings-row-main">
+            <div class="settings-copy">
+              <label id="survey-mau01-label" for="survey-mau01-switch">Phiếu đánh giá Mẫu 01 sau khi nộp</label><span
+                class="settings-chip">Tài khoản</span>
+              <p id="survey-mau01-description">
+                Nộp xong hồ sơ, trợ lý mời công dân điền phiếu đánh giá Mẫu số 01 thay cho phiếu chấm nhanh. Đơn vị và
+                thủ tục tự lấy theo tài khoản và hồ sơ vừa nộp; phiếu có trong file xuất báo cáo.
+              </p>
+            </div>
+            <button id="survey-mau01-switch" class="settings-switch" type="button" role="switch"
+              aria-checked="false" aria-labelledby="survey-mau01-label"
+              aria-describedby="survey-mau01-description" disabled>
+              <span class="settings-switch-knob"></span>
+            </button>
+          </div>
+          <p class="settings-row-status" id="survey-mau01-status" role="status" aria-live="polite"></p>
         </div>
       </div>
       <p class="settings-group-note">Thay đổi áp dụng từ lần đính kèm tiếp theo.</p>

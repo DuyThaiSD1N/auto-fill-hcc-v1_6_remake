@@ -48,7 +48,7 @@
     <div id="userBar" class="user-bar">
       <span id="userLabel" class="user-email"></span>
       <button id="newSessionBtn" class="user-action"
-        title="Xoá file &amp; kết quả của tab này, bắt đầu phiên mới (vẫn giữ đăng nhập)">Tạo phiên mới</button>
+        title="Về trang chủ Cổng dịch vụ công quốc gia (giữ nguyên file đã tải và đăng nhập)">Tạo phiên mới</button>
       <button id="logoutBtn" class="user-action danger" title="Đăng xuất khỏi tài khoản">Đăng xuất</button>
     </div>
 
@@ -187,6 +187,16 @@
         <button id="fillAttachBtn" class="fill-attach-btn" hidden
           title="Trang nộp hồ sơ mới của Cổng DVC quốc gia: điền biểu mẫu rồi đính kèm luôn giấy tờ vào Thành phần hồ sơ">⚡ Điền
           biểu mẫu và đính kèm hồ sơ</button>
+        <!-- Hàng nút chia đôi bấm hộ nút "Quay lại" / "Bước tiếp theo" của wizard cổng (vd đang ở Thành phần hồ sơ →
+             về trang tờ khai). Chỉ hiện khi trang đang mở có một trong hai nút; nút nào trang không có thì mờ
+             (popup.js: probePortalNav). -->
+        <div id="portalNavBar" class="portal-nav" hidden>
+          <button id="portalBackBtn" type="button" class="portal-nav-back" disabled
+            title="Bấm nút Quay lại của cổng để về bước trước, vd từ trang đính kèm về trang điền tờ khai">← Quay
+            lại</button>
+          <button id="portalNextBtn" type="button" class="portal-nav-next" disabled
+            title="Bấm nút Bước tiếp theo của cổng (không bao giờ bấm Gửi / Nộp hồ sơ)">Bước tiếp theo</button>
+        </div>
       </section>
 
       <div class="status-region">

@@ -108,10 +108,31 @@ def test_khuyet_tat_tep_la_vao_o_don_cccd_vao_dong_1():
 def test_tqgc_tep_la_vao_o_don_cccd_vao_giay_to_khac():
     items, warnings, _ = tqgc.build_plan_items(_files("la.pdf", "cccd.pdf"), _ocr(la=_LA, cccd=_CCCD), {0: "other"})
     by = _by_file(items)
-    assert by["la.pdf"]["target"] == "fixed-slot" and by["la.pdf"]["slotIndex"] == 0
+    assert by["la.pdf"]["target"] == "fixed-slot" and by["la.pdf"]["slotKey"] == "don_de_nghi_mau16"
+    assert by["la.pdf"]["slotIndex"] == 1  # cổng: dòng 1 Bằng cũ, dòng 2 Đơn Mẫu 16
     assert by["cccd.pdf"]["target"] == "new"
     assert by["la.pdf"]["documentName"] == "la.pdf" and by["la.pdf"]["detectedType"] == "other"
     assert len(warnings) == 1 and "la.pdf" in warnings[0]
+
+
+def test_tqgc_don_va_bang_cu_dung_dong_theo_cong():
+    """req_495c5769d53a: cổng hiện dòng 1 Bằng cũ, dòng 2 Đơn Mẫu 16; trước đây slotIndex ngược + không có
+    slotKeywords nên extension đính Đơn vào dòng Bằng cũ và ngược lại."""
+    from app.pipelines._shared import fold
+
+    don = ("Mẫu số 16\nĐƠN ĐỀ NGHỊ\nCấp đổi/cấp lại Bằng “Tổ quốc ghi công”\n1. Thông tin người đề nghị\n"
+           "2. Thông tin về liệt sĩ")
+    bang = "TỔ QUỐC GHI CÔNG\nLiệt sĩ Trịnh Phú Điền\nSố bằng 221"
+    items, _, _ = tqgc.build_plan_items(_files("bang.pdf", "don.pdf"), _ocr(bang=bang, don=don), {})
+    by = _by_file(items)
+    assert (by["bang.pdf"]["slotKey"], by["bang.pdf"]["slotIndex"]) == ("bang_tqgc_cu", 0)
+    assert (by["don.pdf"]["slotKey"], by["don.pdf"]["slotIndex"]) == ("don_de_nghi_mau16", 1)
+    # Tên dòng thật của cổng (attachmentContext của req) — mỗi ô chỉ khớp đúng dòng của mình.
+    rows = [fold("- Bằng “Tổ quốc ghi công” cũ nếu còn."),
+            fold("Đơn đề nghị theo Mẫu số 16 Phụ lục I Nghị định số 131/2021/NĐ-CP.")]
+    for item in (by["bang.pdf"], by["don.pdf"]):
+        hits = [i for i, row in enumerate(rows) if any(kw in row for kw in item["slotKeywords"])]
+        assert hits == [item["slotIndex"]]
 
 
 def test_sua_doi_giay_nguon_khac_va_tep_la_vao_o_don():

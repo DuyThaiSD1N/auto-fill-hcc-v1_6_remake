@@ -16,7 +16,7 @@ from app.form_snapshots.step_rules import portal_step_rules
 from app.procedures.agency_level import with_agency_level
 from app.procedures.bca import for_role
 from app.procedures.portal_submit import portal_submit_rules
-from app.procedures.registry import public_list
+from app.procedures.registry import public_list, without_tam_an
 
 router = APIRouter(prefix="/api/v1", tags=["procedures"])
 
@@ -43,7 +43,8 @@ async def procedures(user: dict = Depends(require_auth)):
     # Thủ tục riêng của tỉnh (provinceOnly) chỉ trả cho tài khoản đúng tỉnh — lọc ở đây nên
     # extension không thấy, không tự nhận diện được thủ tục tỉnh khác.
     # Tài khoản Bộ Công an chỉ nhận thủ tục Bộ Công an: không thấy, không tự nhận diện thủ tục khác.
-    listed = for_role(with_province_only(public_list(), procedure_province_slugs), user.get("role"))
+    # Thủ tục tạm ẩn (registry.TAM_AN_KEYS) không trả về: extension không thấy, không tự nhận diện trang.
+    listed = for_role(with_province_only(without_tam_an(public_list()), procedure_province_slugs), user.get("role"))
     return {
         "procedures": with_ke_khai_detect_urls(
             visible_in_province(listed, account_province_slug(user))
@@ -62,9 +63,10 @@ async def procedures(user: dict = Depends(require_auth)):
 async def ke_khai_links(user: dict | None = Depends(_optional_user)):
     # Thủ tục "Sở hoặc UBND xã" (agencyLevelByAccount): trải sẵn nhánh theo tài khoản vào selectSo /
     # submitCardIncludes cho Auto Fill bản cũ chỉ đọc các trường đó; bản mới tự chọn lại theo xã đang chọn trên popup.
+    shown = without_tam_an(KE_KHAI_LINKS)
     if user is None:
-        return {"links": [with_agency_level(link, "", "") for link in KE_KHAI_LINKS]}
+        return {"links": [with_agency_level(link, "", "") for link in shown]}
     by_key = {str(p.get("key") or ""): p for p in public_list()}
-    links = with_province_only(KE_KHAI_LINKS, lambda link: link_province_slugs(link, by_key))
+    links = with_province_only(shown, lambda link: link_province_slugs(link, by_key))
     links = [with_agency_level(link, user.get("role"), user.get("xa")) for link in for_role(links, user.get("role"))]
     return {"links": visible_in_province(links, account_province_slug(user))}

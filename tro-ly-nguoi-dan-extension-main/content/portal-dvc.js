@@ -841,32 +841,54 @@
     return card;
   }
 
+  // Nút "Sau" (title="Trang sau") của phân trang danh sách kết quả — chỉ lấy khi còn bấm được (trang cuối thì cổng
+  // để disabled).
+  const nextResultPageButton = () => Array.from(document.querySelectorAll("button, a"))
+    .find((b) => isVisible(b) && !b.disabled && b.getAttribute?.("aria-disabled") !== "true"
+      && (b.getAttribute?.("title") === "Trang sau" || fold(b.textContent) === "sau")) || null;
+  const resultPageSignature = () => nopTrucTuyenButtons().map((b) => fold(resultCard(b)?.textContent)).join("|");
+
+  // Trang kết quả có thể chia nhiều trang (vd Sở NN&MT Quảng Trị: 19 thẻ, 10 thẻ/trang) → trang này không có thẻ cần
+  // bấm thì bấm "Sau" sang trang kế rồi dò tiếp, tối đa RESULT_PAGE_LIMIT trang.
+  const RESULT_PAGE_LIMIT = 6;
+
   async function clickNopTrucTuyenByCard(cardIncludes) {
     const want = fold(cardIncludes);
-    const first = await waitFor(() => nopTrucTuyenButtons()[0] || null, 7000);
-    if (!first) return { error: 'Không thấy nút "Nộp trực tuyến" nào sau khi bấm Đồng ý.' };
-    // Danh sách kết quả React vẽ DẦN → đợi số thẻ đứng yên rồi mới chốt; chọn sớm là chọn trên
-    // danh sách chưa đủ.
-    let count = nopTrucTuyenButtons().length;
-    for (let round = 0; round < 5; round += 1) {
-      await sleep(400);
-      const now = nopTrucTuyenButtons().length;
-      if (now === count) break;
-      count = now;
+    let seen = 0;
+    for (let page = 1; page <= RESULT_PAGE_LIMIT; page += 1) {
+      const first = await waitFor(() => nopTrucTuyenButtons()[0] || null, 7000);
+      if (!first) return { error: 'Không thấy nút "Nộp trực tuyến" nào sau khi bấm Đồng ý.' };
+      // Danh sách kết quả React vẽ DẦN → đợi số thẻ đứng yên rồi mới chốt; chọn sớm là chọn trên
+      // danh sách chưa đủ.
+      let count = nopTrucTuyenButtons().length;
+      for (let round = 0; round < 5; round += 1) {
+        await sleep(400);
+        const now = nopTrucTuyenButtons().length;
+        if (now === count) break;
+        count = now;
+      }
+      const all = nopTrucTuyenButtons();
+      seen += all.length;
+      const btn = all.find((b) => fold(resultCard(b)?.textContent).includes(want));
+      if (btn) {
+        try { btn.scrollIntoView({ block: "center" }); } catch (_) {}
+        clickLikeUser(btn);
+        return { ok: true, cards: all.length, page };
+      }
+      const next = nextResultPageButton();
+      if (!next) break;
+      const before = resultPageSignature();
+      try { next.scrollIntoView({ block: "center" }); } catch (_) {}
+      clickLikeUser(next);
+      // Chờ cổng vẽ danh sách trang mới (thẻ khác trang cũ) rồi mới dò.
+      if (!await waitFor(() => nopTrucTuyenButtons().length && resultPageSignature() !== before, 7000)) break;
     }
-    const all = nopTrucTuyenButtons();
-    const btn = all.find((b) => fold(resultCard(b)?.textContent).includes(want));
     // KHÔNG lùi về thẻ đầu khi không khớp: thẻ đầu chính là thẻ sai (cấp Sở), bấm nó là nộp
     // nhầm cơ quan mà không ai hay. Dừng lại để công dân bấm đúng thẻ.
-    if (!btn) {
-      return {
-        error: `Không thấy thẻ có dòng "${cardIncludes}" trong ${all.length} thẻ kết quả.`,
-        code: "card_not_found",
-      };
-    }
-    try { btn.scrollIntoView({ block: "center" }); } catch (_) {}
-    clickLikeUser(btn);
-    return { ok: true, cards: all.length };
+    return {
+      error: `Không thấy thẻ có dòng "${cardIncludes}" trong ${seen} thẻ kết quả.`,
+      code: "card_not_found",
+    };
   }
 
   // Thủ tục "nộp thẳng" (BE agencyDirectSubmit — cùng cờ directSubmit của Auto Fill, vd 1.001194 Bộ Công an cấp tỉnh):

@@ -998,32 +998,15 @@ logoutBtn.addEventListener("click", async () => {
   showLogin();
 });
 
-// Tạo phiên mới: xoá file + kết quả + sessionId của TAB hiện tại (giữ đăng nhập, giữ thủ tục đã chọn).
+// Tạo phiên mới (đổi 02/12/2026 theo yêu cầu người dùng): KHÔNG xoá file / kết quả nữa, chỉ đưa tab hiện tại
+// về trang chủ Cổng DVC quốc gia. Chốt file xuống storage trước khi đổi URL (điều hướng phá iframe popup).
+const DVCQG_HOME_URL = "https://dichvucong.gov.vn/";
 if (newSessionBtn) {
   newSessionBtn.addEventListener("click", async () => {
-    await clearSession();
-    await clearSplitProgressForCurrentTab();
-    files.length = 0;
-    lastProcessSession = null;
-    resetScanRecentSuggestState(); // công dân tiếp theo, cùng popup đang mở → gợi ý lại từ đầu
-    // Đưa TẤT CẢ về mặc định: bỏ chọn thủ tục + mở khóa, xoá ô tìm, xoá card rà soát.
-    selectedProcedureKey = "";
-    selectedBusinessPageKey = "";
-    procedureAutoDetected = false;
-    manualProcedureOverride = false;
-    closeProcedureDropdown();   // render lại trigger về "Chưa có thủ tục nào được chọn!"
-    clearReviewCard();
-    hideSupportCode();
-    closePhoneUpload();
-    await clearConsent();   // phiên mới → phải đồng ý lại (mỗi phiên 1 lần)
-    showView("main");
-    setStatus("", "");
-    renderFiles();
-    applyFormUI();
-    refreshAttachStepUI();
-    // Nhận diện lại theo TRANG HIỆN TẠI (giống lúc mới mở): trang form → tự chọn+khóa; không → để trống.
-    await autoDetectProcedure();
-    setStatus("Đã tạo phiên mới — sẵn sàng cho hồ sơ tiếp theo.", "ok");
+    await saveSession();
+    const tabId = await getTargetTabId();
+    if (tabId) await chrome.tabs.update(tabId, { url: DVCQG_HOME_URL });
+    else await chrome.tabs.create({ url: DVCQG_HOME_URL });
   });
 }
 
@@ -2665,6 +2648,82 @@ async function probeFormKind() {
   }
 }
 setInterval(() => { void probeFormKind(); }, 2500);
+
+// ===== Hàng "← Quay lại" | "Bước tiếp theo": bấm nút chuyển bước của wizard cổng (giống trợ lý "quay lại bước trước") =====
+// Gửi THẲNG một lần (không thử lại / tiêm lại như sendToContent): frame có nút trả lời, không frame nào có thì im lặng
+// → ẩn cả hàng. Content tự chặn bấm hai lần liền (đi / lùi 2 bước), chặn form submit tải lại trang khi quay lại, và chỉ
+// bấm nút đúng chữ đi tiếp (không bao giờ bấm Gửi / Nộp hồ sơ).
+const portalNavBar = document.getElementById("portalNavBar");
+const portalBackBtn = document.getElementById("portalBackBtn");
+const portalNextBtn = document.getElementById("portalNextBtn");
+let portalNav = null; // { back: {found, disabled}, next: {found, disabled} } của lần hỏi gần nhất
+let portalNavPressing = false;
+
+async function askPortalNav(action) {
+  const tabId = await getTargetTabId();
+  if (!tabId) return null;
+  return new Promise((resolve) => {
+    try {
+      chrome.tabs.sendMessage(tabId, { action }, (res) => {
+        void chrome.runtime.lastError;
+        resolve(res && typeof res === "object" ? res : null);
+      });
+    } catch (_) { resolve(null); }
+  });
+}
+
+function portalNavUsable(side) {
+  return !!(portalNav?.[side]?.found && !portalNav[side].disabled);
+}
+
+function refreshPortalNavUI() {
+  if (!portalNavBar) return;
+  portalNavBar.hidden = !(portalNav?.back?.found || portalNav?.next?.found);
+  const busy = !!window.__AUTOFILL_HCC_POPUP_BUSY__ || portalNavPressing;
+  portalBackBtn.disabled = busy || !portalNavUsable("back");
+  portalNextBtn.disabled = busy || !portalNavUsable("next");
+}
+
+async function probePortalNav() {
+  if (!portalNavBar) return;
+  const res = await askPortalNav("findPortalNav");
+  portalNav = res?.ok ? res : null;
+  refreshPortalNavUI();
+}
+setInterval(() => { void probePortalNav(); }, 2500);
+void probePortalNav();
+
+async function pressPortalNav(goBack) {
+  if (window.__AUTOFILL_HCC_POPUP_BUSY__) {
+    setStatus("Đang xử lý — chờ xong rồi hãy chuyển bước.", "info");
+    return;
+  }
+  const name = goBack ? "Quay lại" : "Bước tiếp theo";
+  portalNavPressing = true;
+  refreshPortalNavUI();
+  try {
+    const res = await askPortalNav(goBack ? "clickPortalBack" : "clickPortalNext");
+    const side = res?.[goBack ? "back" : "next"];
+    if (res?.clicked) {
+      setStatus(goBack
+        ? "Đã quay lại bước trước trên cổng. Nếu tờ khai bị trống, bấm “Quét và nhập dữ liệu” để điền lại."
+        : "Đã bấm Bước tiếp theo trên cổng. Nếu trang chưa chuyển bước, xem thông báo của cổng trên trang.", "ok");
+    } else if (side?.found && side.disabled) {
+      setStatus(`Nút ${name} của cổng đang bị khoá — chờ trang xử lý xong rồi thử lại.`, "warn");
+    } else {
+      setStatus(`Không thấy nút ${name} của cổng trên trang này.`, "err");
+    }
+  } finally {
+    // Chờ cổng vẽ xong bước mới rồi mới hỏi lại (bước đầu không còn Quay lại, bước cuối không còn Bước tiếp theo).
+    setTimeout(() => {
+      portalNavPressing = false;
+      void probePortalNav();
+    }, 1200);
+  }
+}
+
+if (portalBackBtn) portalBackBtn.addEventListener("click", () => { void pressPortalNav(true); });
+if (portalNextBtn) portalNextBtn.addEventListener("click", () => { void pressPortalNav(false); });
 
 if (fillAttachBtn) {
   fillAttachBtn.addEventListener("click", async () => {

@@ -23,6 +23,8 @@ class AccountSettingsUpdate(BaseModel):
     ttsVoiceVi: str | None = Field(default=None, max_length=80, pattern=r"^[A-Za-z0-9._-]*$")
     ttsVoiceHmong: str | None = Field(default=None, max_length=80, pattern=r"^[A-Za-z0-9._-]*$")
     ttsTempo: float | None = Field(default=None, ge=0.5, le=2.0)
+    # Phiếu đánh giá Mẫu 01 sau khi nộp (chỉ có tác dụng với tài khoản Ninh Bình).
+    citizenSurveyMau01: bool | None = None
 
 
 @router.get("")

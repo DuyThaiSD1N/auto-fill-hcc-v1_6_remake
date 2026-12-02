@@ -320,3 +320,13 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_chon_tinh():
     assert not handfree.is_allowed_in_province(procedure, "quangtri")
     assert handfree.get_pipeline(_KEY) is get_pipeline(_KEY)
     assert PROCEDURE_HMONG[_KEY] and PROCEDURE_HINTS[_KEY]
+
+
+def test_tro_ly_hien_ten_dung_ten_thu_tuc():
+    # Trợ lý hiện shortLabel ở danh sách và câu xác nhận: phải là tên thủ tục, không phải tên diễn giải.
+    from app.channels.handfree import procedure_registry as handfree
+
+    procedure = handfree.get_procedure(_KEY)
+    ten = "Xóa đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất"
+    assert procedure["shortLabel"] == ten == procedure["label"]
+    assert "sổ đỏ" not in procedure["shortLabel"]
