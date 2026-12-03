@@ -1,4 +1,5 @@
-"""Điều phối hai chế độ đính kèm thông báo phát triển nguồn điện mặt trời mái nhà tự sản xuất, tự tiêu thụ (1.115377) theo cài đặt "Có tách hồ sơ khi đính kèm"."""
+"""Điều phối hai chế độ đính kèm thông báo phát triển nguồn điện mặt trời mái nhà tự sản xuất, tự tiêu thụ (1.115377)
+theo cài đặt "Có tách hồ sơ khi đính kèm"."""
 
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import split_requested
 from app.process.schemas import FileItem

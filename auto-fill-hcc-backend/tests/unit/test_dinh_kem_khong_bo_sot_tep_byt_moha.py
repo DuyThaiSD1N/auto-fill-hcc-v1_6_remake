@@ -7,13 +7,13 @@ import json
 from app.pipelines.cap_chung_chi_hanh_nghe_duoc.attach.dinh_kem_khong_tach import planner as cchn_duoc
 from app.pipelines.cap_lai_dieu_chinh_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.attach import planner as gcn_duoc_attach
 from app.pipelines.cap_lai_dieu_chinh_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.attach.dinh_kem_tach import planner as gcn_duoc
-from app.pipelines.cap_lai_to_quoc_ghi_cong.attach import planner as tqgc
+from app.pipelines.cap_lai_to_quoc_ghi_cong.attach.dinh_kem_khong_tach import planner as tqgc
 from app.pipelines.cap_moi_giay_phep_hoat_dong_kham_benh_chua_benh.attach.dinh_kem_khong_tach import planner as kcb
 from app.pipelines.cong_bo_du_dk_tiem_chung.attach.dinh_kem_khong_tach import planner as tiem_chung
 from app.pipelines.dieu_chinh_giay_phep_hanh_nghe_chuyen_tiep.attach import planner as gphn
-from app.pipelines.giai_quyet_che_do_khang_chien.attach import planner as khang_chien
+from app.pipelines.giai_quyet_che_do_khang_chien.attach.dinh_kem_khong_tach import planner as khang_chien
 from app.pipelines.khuyet_tat.attach.dinh_kem_khong_tach import planner as khuyet_tat
-from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.attach import planner as sua_doi
+from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.attach.dinh_kem_khong_tach import planner as sua_doi
 from app.pipelines.tro_cap_tho_cung_liet_si.attach import planner as tho_cung
 from app.pipelines.uu_dai_ncc_tu_tran.attach import planner as tu_tran
 from app.process.schemas import FileItem

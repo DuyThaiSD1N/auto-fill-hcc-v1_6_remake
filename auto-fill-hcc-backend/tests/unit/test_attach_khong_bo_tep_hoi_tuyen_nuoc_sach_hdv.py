@@ -18,12 +18,12 @@ from app.pipelines.cap_lai_the_huong_dan_vien_du_lich_da_nang.attach.dinh_kem_ta
 from app.pipelines.cap_nuoc_sach.attach import planner as cap_nuoc_sach
 from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_tach import planner as chia_tach_hoi
 from app.pipelines.doi_ten_nuoc_sach.attach import planner as doi_ten_nuoc_sach
-from app.pipelines.thi_tuyen_cong_chuc.attach import planner as thi_tuyen
-from app.pipelines.thi_tuyen_cong_chuc_mot_cua_moha.attach import planner as thi_tuyen_moha
+from app.pipelines.thi_tuyen_cong_chuc.attach.dinh_kem_khong_tach import planner as thi_tuyen
+from app.pipelines.thi_tuyen_cong_chuc_mot_cua_moha.attach.dinh_kem_khong_tach import planner as thi_tuyen_moha
 from app.pipelines.thong_bao_ket_qua_dai_hoi_phe_duyet_dieu_le_hoi_cap_tinh.attach import planner as thong_bao_dieu_phoi
 from app.pipelines.thong_bao_ket_qua_dai_hoi_phe_duyet_dieu_le_hoi_cap_tinh.attach.dinh_kem_tach import planner as thong_bao_dai_hoi
-from app.pipelines.xet_tuyen_cong_chuc.attach import planner as xet_tuyen_cc
-from app.pipelines.xet_tuyen_vien_chuc.attach import planner as xet_tuyen_vc
+from app.pipelines.xet_tuyen_cong_chuc.attach.dinh_kem_khong_tach import planner as xet_tuyen_cc
+from app.pipelines.xet_tuyen_vien_chuc.attach.dinh_kem_khong_tach import planner as xet_tuyen_vc
 from app.process.schemas import FileItem
 
 _CCCD = "CĂN CƯỚC CÔNG DÂN\nSố / No.: 001000000001\nHọ và tên: NGUYEN VAN A"

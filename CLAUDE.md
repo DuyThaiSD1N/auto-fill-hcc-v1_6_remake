@@ -194,8 +194,12 @@ dich-benh-dong-vat`; iGate tỉnh → bản Khánh Hòa/Tuyên Quang). Các ch�
    `_TEN_DAY_DU_THEO_TINH` / `_DAT_DAI_QUANG_TRI`). Thêm thủ tục đất đai Quảng Trị mới thì thêm key vào
    `_DAT_DAI_QUANG_TRI` — key đó tự có luôn lựa chọn ô tròn "Phường/ Xã | Sở" trên thẻ nơi làm nếu là thủ tục CẤP TỈNH (luồng thường chỉ chọn
    Tỉnh, `agencyProvinceOnly`; thủ tục cấp xã chọn Tỉnh + Xã thì không — người dùng chốt lại 02/12/2026, chỉ tài khoản cấp xã
-   Quảng Trị, extension khai `supportsAgencySoToggle`): mặc định Sở NN&MT Quảng Trị, bấm thẻ Chi nhánh VPĐK đất đai khu vực
-   I–XVII theo phường/xã đang chọn trên thẻ (`QT_KHU_VUC_VPDK` trong `app/procedures/ke_khai_links.py`, từ file
+   Quảng Trị, extension khai `supportsAgencySoToggle`; ô thứ hai đổi chữ thành "Văn phòng đất đai" ngày 03/12/2026, khoá `soText`):
+   mặc định "Văn phòng đất đai" — trên cổng tick "Sở", ô thứ hai LUÔN chọn Sở NN&MT (người dùng chốt 03/12/2026: KHÔNG điền
+   chi nhánh vào ô này), Đồng ý, rồi bấm thẻ "Nộp trực tuyến" của Chi nhánh VPĐK đất đai khu vực I–XVII. Tích ô này thì hiện
+   LIST 17 chi nhánh để chọn (`soOptions` = `QT_VPDK_OPTIONS`, không khoá theo xã; popup Auto Fill: list thay chỗ ô Phường/Xã,
+   không chèn thêm dòng), mặc định chi nhánh của xã; chọn văn phòng khác thì cổng bấm thẻ của văn phòng đó (trợ lý
+   `agency_so_office`, Auto Fill `agencySoOfficeChoice`, nhớ kèm xã lúc chọn — đổi xã là về mặc định) (`QT_KHU_VUC_VPDK` trong `app/procedures/ke_khai_links.py`, từ file
    Khu_vuc_VPDKDD_Quang_Tri.xlsx; trang kết quả nhiều trang thì lật "Sau"); tích "Phường/ Xã" là luồng cũ. Auto Fill có
    cùng lựa chọn (link ke_khai khai `"agencySoToggle": "quangtri"` — thêm thủ tục đất đai Quảng Trị cấp tỉnh mới thì khai cả
    khoá này, test đối chiếu hai bên). Extension trợ lý gọn tên dài còn 2 dòng + "Xem thêm" ở danh sách, bong bóng người dùng và chữ
@@ -350,7 +354,15 @@ táng, mai táng DTTS Lai Châu, người cao tuổi Bắc Ninh), 6 thủ tục 
 Bắc Ninh, xóa đăng ký phương tiện thủy, số nhà Đà Nẵng ×2) và 3 thủ tục Bộ Công Thương (điện mặt trời mái nhà, sửa đổi CTKM,
 khuyến mại may rủi): planner cũ dời vào `attach/dinh_kem_khong_tach/`, `dinh_kem_tach/` bọc `plan_tach_theo_trang`; cờ ở
 cả lõi và trợ lý; test chung `tests/unit/test_bo_y_te_tach_giay_to.py` (hàm `kiem_*` dùng lại ở
-`test_xay_dung_cong_thuong_tach_giay_to.py`): `24 failed, 7457 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ).
+`test_xay_dung_cong_thuong_tach_giay_to.py`): `24 failed, 7457 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ); ngày
+2026-12-03 bật "Tách giấy tờ" cho 1.012812 hòa giải tranh chấp đất đai (`hoa_giai_tranh_chap_dat_dai`, planner cũ dời vào
+`attach/dinh_kem_khong_tach/`, `dinh_kem_tach/` bọc `plan_tach_theo_trang`, dòng 1 nhiều giấy lấy tên giấy của bước chia
+trang; cờ ở cả lõi và trợ lý): `24 failed, 7462 passed, 42 skipped, 13 errors`; cùng ngày bật "Tách giấy tờ" cho 13 thủ
+tục Bộ Nội vụ (người có công cấp bổ sung / cấp lại GCN, trích lục hồ sơ, sửa đổi thông tin; bổ sung thân nhân liệt sĩ, thăm
+viếng mộ, cấp lại Bằng TQGC, chế độ kháng chiến, mai táng dân công hỏa tuyến; thi tuyển / xét tuyển công chức, viên chức
+kể cả Lai Châu — Lai Châu mỗi giấy đã cắt mang tên giấy của bước chia trang), cùng khuôn `dinh_kem_khong_tach/` +
+`dinh_kem_tach/` bọc `plan_tach_theo_trang`, test `tests/unit/test_bo_noi_vu_tach_giay_to.py`: `24 failed, 7570 passed,
+42 skipped, 13 errors` (đúng 24 đỏ cũ).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

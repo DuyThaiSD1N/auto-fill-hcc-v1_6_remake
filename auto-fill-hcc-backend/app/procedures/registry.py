@@ -9345,6 +9345,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "mai-tang-dan-cong-hoa-tuyen",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         "detect": {
             "textIncludes": [
@@ -9432,6 +9433,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xet-tuyen-vien-chuc",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         "detect": {"textIncludes": ["Thủ tục xét tuyển Viên chức (85/2023/NĐ-CP)"], "headingDisabled": True},
         "label": "Thủ tục xét tuyển Viên chức (85/2023/NĐ-CP)",
@@ -9448,6 +9450,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xet-tuyen-vien-chuc-lai-chau",
+        "supportsSplitDocuments": True,
         # Cổng dichvucong.laichau.gov.vn — eForm chuẩn Lai Châu (CongDan_*, _fc*), engine fillFormStandard.
         # KHÁC "xet-tuyen-vien-chuc" (Form.io data[...]). SPA dùng chung domain → detect theo VĂN BẢN tên
         # thủ tục + "lai châu" (đặc trưng, không đụng bản Form.io do cụm "(Nghị định số 85..." khác).
@@ -9477,6 +9480,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xet-tuyen-cong-chuc",
+        "supportsSplitDocuments": True,
         "detect": {"textIncludes": ["Xét tuyển công chức"], "headingDisabled": True, "textPriority": True},
         "label": "Xét tuyển công chức",
         "mode": "agent",
@@ -9496,6 +9500,7 @@ PROCEDURES: list[dict] = [
         # textPriority bằng nhau → so sánh `>` strict cho entry ĐỨNG TRƯỚC thắng ⇒ bản scoped này thắng.
         # urlScope khóa cổng nên KHÔNG rò rỉ sang cổng khác (bản gốc vẫn thắng ở mọi nơi ≠ motcua).
         "key": "thi-tuyen-cong-chuc-mot-cua-moha",
+        "supportsSplitDocuments": True,
         "detect": {
             "urlScope": ["motcua.moha.gov.vn"],
             "textIncludes": ["Thi tuyển công chức"],
@@ -9516,6 +9521,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "thi-tuyen-cong-chuc",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         "detect": {"textIncludes": ["Thi tuyển công chức"], "headingDisabled": True, "textPriority": True},
         "label": "Thi tuyển công chức",
@@ -9532,6 +9538,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-to-quoc-ghi-cong",
+        "supportsSplitDocuments": True,
         "detect": {
             "textIncludes": ["Cấp lại Bằng", "Tổ quốc ghi công"],
             "headingDisabled": True,
@@ -9552,6 +9559,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-bo-sung-cap-lai-giay-chung-nhan-nguoi-co-cong",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.010814 — key TRÙNG ke_khai_links.json. Cổng Form.io "Quy trình liên thông Xã - Sở Nội vụ"
         # (cùng họ field data[...] với Cấp lại Bằng TQGC): Phần I người nộp khoá họ tên/ngày sinh/CCCD theo tài
         # khoản, Phần II chủ hồ sơ, Phần III mẫu khai Đơn M25 dùng lại tên field Phần I (occurrence 1). Bảng thành
@@ -9585,6 +9593,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "bo-sung-than-nhan-liet-si",
+        "supportsSplitDocuments": True,
         "detect": {
             "urlIncludes": ["maThuTuc=1.010825"],
             "textIncludes": ["Bổ sung tình hình thân nhân trong hồ sơ liệt sĩ"],
@@ -9609,6 +9618,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "tham-vieng-mo-liet-si",
+        "supportsSplitDocuments": True,
         "detect": {
             "textIncludes": ["Thăm viếng mộ liệt sĩ"],
             "headingDisabled": True,
@@ -9683,6 +9693,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "giai-quyet-che-do-khang-chien",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng Bộ Nội vụ dichvucongbnv.moha.gov.vn — Form.io, engine fillFormStandard dom-* + attach MOHA
         # ("Chọn tệp"). URL SPA khác nhau theo ObjectId và process ID → detect theo urlIncludes + text.
@@ -9862,6 +9873,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "sua-doi-thong-tin-ho-so-nguoi-co-cong",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng Bộ Nội vụ dichvucongbnv.moha.gov.vn — Form.io, engine fillFormStandard dom-* + attach MOHA
         # ("Chọn tệp"). URL SPA không có MaTTHC trong DOM → detect theo cụm tên thủ tục (như MOHA khác).
@@ -9923,6 +9935,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-trich-luc-sao-ho-so-nguoi-co-cong",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 1.010828, nộp tại SỞ Nội vụ (ke_khai_links đặt selectSo) — key TRÙNG ke_khai_links. Cổng Bộ Nội vụ
         # dichvucongbnv.moha.gov.vn, Form.io cùng họ field với 1.010814 nhưng KHÔNG có mẫu khai đơn: Phần I người
@@ -12304,10 +12317,12 @@ PROCEDURES: list[dict] = [
         "label": "Hòa giải tranh chấp đất đai",
         "mode": "agent",
         "hasAttachmentStep": True,
+        # Bật "Tách giấy tờ": PDF gộp Đơn + giấy tờ đất được chia theo trang (attach/planner.py điều phối).
+        "supportsSplitDocuments": True,
         "roles": [],
         "useDangKyBy": False,
         "uploadHint": (
-            "Giấy tờ cần tải lên (mỗi bộ giấy có thể là một PDF gộp, hệ thống KHÔNG tách trang):\n"
+            "Giấy tờ cần tải lên (mỗi bộ giấy có thể là một PDF gộp):\n"
             "1. Đơn yêu cầu hòa giải tranh chấp đất đai đã ký — nguồn chính: họ tên, ngày sinh, số căn cước, ngày "
             "cấp, địa chỉ, số điện thoại người yêu cầu; nội dung đơn được chép vào ô Ghi chú.\n"
             "2. Các giấy tờ liên quan đến việc sử dụng đất (hợp đồng ủy quyền, giấy chuyển nhượng, thông báo thuế "
@@ -12319,7 +12334,9 @@ PROCEDURES: list[dict] = [
             "cài đặt 'Lấy người nộp theo tờ khai' thì Phần I luôn ghi theo người viết đơn (cả họ tên, ngày sinh, số "
             "CC/CCCD mà cổng khoá theo tài khoản).\n"
             "Bước đính kèm: giấy tờ liên quan đến việc sử dụng đất → dòng 1 (1 Bản sao); Đơn yêu cầu hòa giải → "
-            "dòng 2 (1 Bản chính). Mỗi file đính nguyên khối; file gộp cả Đơn và giấy tờ thì đính vào dòng 2.\n"
+            "dòng 2 (1 Bản chính). Tắt 'Tách giấy tờ': mỗi file đính nguyên khối, file gộp cả Đơn và giấy tờ thì đính "
+            "vào dòng 2. Bật 'Tách giấy tờ': PDF gộp được chia theo trang, Đơn vào dòng 2, từng giấy tờ đất vào dòng "
+            "1 với tên riêng.\n"
             "Lưu ý: kiểm tra cơ quan tiếp nhận trên cổng trùng UBND phường/xã ghi ở 'Kính gửi' của Đơn."
         ),
     },

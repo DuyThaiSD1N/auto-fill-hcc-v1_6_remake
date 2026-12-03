@@ -3532,7 +3532,8 @@
     function render(q) {
       const ql = fold(q).trim();
       list.innerHTML = "";
-      const subset = options.filter((o) => !ql || fold(o.label).includes(ql));
+      // o.keywords: chữ tìm thêm (vd tên các xã của một chi nhánh VPĐK) — gõ tên xã cũng ra văn phòng.
+      const subset = options.filter((o) => !ql || fold(`${o.label} ${o.keywords || ""}`).includes(ql));
       if (!subset.length) {
         const d = document.createElement("div");
         d.className = "ssel-empty";
@@ -3544,7 +3545,7 @@
         const it = document.createElement("div");
         it.className = "ssel-item" + (o.label === value ? " on" : "");
         it.textContent = o.label;
-        if (o.sub) { // dòng phụ tiếng Mông (chế độ song ngữ) — chỉ hiển thị, không tham gia lọc
+        if (o.sub) { // dòng phụ (tiếng Mông ở chế độ song ngữ / các xã của chi nhánh VPĐK) — chỉ hiển thị
           const sub = document.createElement("div");
           sub.className = "ssel-sub";
           sub.textContent = o.sub;
@@ -3643,9 +3644,9 @@
     })));
     provRow.appendChild(provBox.el);
     wardRow.appendChild(wardBox.el);
-    // Thủ tục cấp tỉnh có lựa chọn "Phường/ Xã | Sở" (BE card.agencySoToggle, vd đất đai Quảng Trị, tài khoản cấp xã) — hai
-    // ô tròn như khối chọn cơ quan của Cổng DVC: tích "Sở" thì ô Phường/Xã thay bằng tên Sở (chỉ đọc), BE nộp vào Sở và chọn
-    // chi nhánh theo phường/xã đã chọn trước đó (vẫn giữ trong phiên).
+    // Thủ tục cấp tỉnh có lựa chọn "Phường/ Xã | Văn phòng đất đai" (BE card.agencySoToggle, vd đất đai Quảng Trị, tài khoản
+    // cấp xã; chữ ô thứ hai ở soText, BE cũ chưa gửi thì "Sở") — hai ô tròn: tích ô thứ hai thì ô Phường/Xã thay bằng tên
+    // văn phòng (chọn trong list); trên cổng bot gạt "Sở", ô thứ hai giữ Sở NN&MT, rồi bấm thẻ của văn phòng đã chọn.
     const soToggle = card.agencySoToggle || null;
     if (soToggle) {
       let level = soToggle.current === "xa" ? "xa" : "so";
@@ -3654,11 +3655,32 @@
       radios.setAttribute("role", "radiogroup");
       radios.setAttribute("aria-label", "Cơ quan thực hiện");
       const name = `lvl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      radios.innerHTML = [["xa", "Phường/ Xã"], ["so", "Sở"]].map(([value, text]) =>
-        `<label><input type="radio" name="${name}" value="${value}"><span>${text}</span></label>`).join("");
-      const soBox = document.createElement("div");
-      soBox.className = "so-box";
-      soBox.textContent = soToggle.soLabel || "Sở";
+      const soText = soToggle.soText || "Sở";
+      radios.innerHTML = [["xa", "Phường/ Xã"], ["so", soText]].map(([value, text]) =>
+        `<label><input type="radio" name="${name}" value="${value}"><span>${window.escapeHtml(text)}</span></label>`).join("");
+      // BE gửi danh sách văn phòng (soToggle.options, người dùng chốt 03/12/2026) → ô CHỌN văn phòng, mặc định chi nhánh
+      // của xã đang chọn (wardOffice), chọn văn phòng khác thì BE bấm thẻ của văn phòng đó trên cổng. BE cũ → ô chỉ đọc.
+      const offices = Array.isArray(soToggle.options) ? soToggle.options.filter((o) => o && o.name) : [];
+      let soBox;
+      if (offices.length) {
+        const officeBox = makeSearchSelect({
+          placeholder: "Gõ tên văn phòng hoặc phường/xã…",
+          onPick: (o) => {
+            ask(`__action:set_agency_level:${JSON.stringify({ level: "so", office: o.label })}`, "chip",
+              `Nộp tại: ${o.label}`, { preserveScroll: true });
+          },
+        });
+        officeBox.setOptions(offices.map((o) => {
+          const wards = Array.isArray(o.wards) ? o.wards.join(", ") : "";
+          return { label: o.name, sub: wards, keywords: wards };
+        }));
+        officeBox.setValue(soToggle.office || soToggle.wardOffice || "");
+        soBox = officeBox.el;
+      } else {
+        soBox = document.createElement("div");
+        soBox.className = "so-box";
+        soBox.textContent = soToggle.soLabel || soText;
+      }
       const soHint = document.createElement("div");
       soHint.className = "so-hint";
       const apply = () => {
@@ -3667,8 +3689,12 @@
         soBox.hidden = level !== "so";
         // Ô xã được điền giá trị hiện tại SAU đoạn này (cur.ward) → lấy cả hai.
         const wardNow = wardBox.value || cur.ward || "";
-        soHint.hidden = level !== "so" || !wardNow;
-        soHint.textContent = wardNow ? `Nộp tại chi nhánh phụ trách ${wardNow}` : "";
+        // Có list: chỉ nhắc khi đang để mặc định theo xã; chọn văn phòng khác thì thôi.
+        const byWard = !offices.length || !soToggle.office || soToggle.office === soToggle.wardOffice;
+        soHint.hidden = level !== "so" || !wardNow || !byWard;
+        soHint.textContent = wardNow
+          ? (offices.length ? `Mặc định theo ${wardNow}, có thể chọn văn phòng khác` : `Nộp tại chi nhánh phụ trách ${wardNow}`)
+          : "";
       };
       radios.addEventListener("change", (e) => {
         const picked = e.target?.value;
@@ -3676,7 +3702,8 @@
         level = picked;
         apply();
         ask(`__action:set_agency_level:${JSON.stringify({ level })}`, "chip",
-          level === "so" ? `Nộp tại: ${soToggle.soLabel || "Sở"}` : "Nộp tại: Phường/Xã", { preserveScroll: true });
+          level === "so" ? `Nộp tại: ${soToggle.office || soToggle.soLabel || soText}` : "Nộp tại: Phường/Xã",
+          { preserveScroll: true });
       });
       wardRow.querySelector("span").replaceWith(radios);
       wardRow.append(soBox, soHint);

@@ -1461,3 +1461,6 @@ input, select, textarea { font-family: inherit; }
 .agency-so-toggle { display: flex; gap: 18px; margin: 6px 0 2px; }
 .agency-so-toggle label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; cursor: pointer; }
 .agency-so-toggle input { width: auto; margin: 0; }
+/* Ô chọn văn phòng đất đai thay chỗ ô Phường/Xã (khi tích "Văn phòng đất đai"): `label { display: block }` đè thuộc
+   tính hidden nên phải ẩn tường minh. */
+#locationSection label[hidden], #locationSection .combo[hidden], #locationSection .status[hidden] { display: none; }

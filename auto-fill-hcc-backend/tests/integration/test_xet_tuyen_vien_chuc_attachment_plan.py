@@ -1,6 +1,6 @@
 import json
 
-from app.pipelines.xet_tuyen_vien_chuc.attach import planner as xet_tuyen_attach
+from app.pipelines.xet_tuyen_vien_chuc.attach.dinh_kem_khong_tach import planner as xet_tuyen_attach
 from app.process.schemas import FileItem
 from app.services import ocr  # planner import ocr cục bộ trong plan()
 

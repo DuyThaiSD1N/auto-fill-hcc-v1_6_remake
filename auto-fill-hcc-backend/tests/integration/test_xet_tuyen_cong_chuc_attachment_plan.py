@@ -1,6 +1,6 @@
 import json
 
-from app.pipelines.xet_tuyen_cong_chuc.attach import planner as xet_tuyen_attach
+from app.pipelines.xet_tuyen_cong_chuc.attach.dinh_kem_khong_tach import planner as xet_tuyen_attach
 from app.process.schemas import FileItem
 
 

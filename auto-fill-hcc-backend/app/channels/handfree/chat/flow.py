@@ -387,7 +387,17 @@ def _location_card(conv: dict) -> dict:
     proc = get_procedure(conv.get("procedure_key") or "") if conv.get("state") == "confirm_procedure" else None
     level = _agency_so_level(conv, proc)
     if level:
-        card["agencySoToggle"] = {"current": level, "soLabel": proc["agencySoToggle"]["soLabel"]}
+        toggle = proc["agencySoToggle"]
+        card["agencySoToggle"] = {"current": level, "soLabel": toggle["soLabel"], "soText": toggle.get("soText") or "Sở"}
+        if toggle.get("soOptions"):
+            # Ô chọn văn phòng (người dùng chốt 03/12/2026: chọn trong list, không khoá): mặc định chi nhánh của xã đang
+            # chọn (wardOffice), công dân chọn văn phòng khác thì `office` là văn phòng đó.
+            ward_office = _agency_card({**proc, **(toggle.get("so") or {})}, loc)
+            card["agencySoToggle"].update({
+                "options": [dict(option) for option in toggle["soOptions"]],
+                "office": _agency_so_office(conv, proc) or ward_office,
+                "wardOffice": ward_office,
+            })
     # Đọc conv.lang (không ContextVar): router khôi phục phiên rebuild card này NGOÀI handle_turn.
     if (conv.get("lang") or "vi") == "hmong":
         card["hmong"] = dict(mong.LOCATION_CARD_HMONG)
@@ -2008,6 +2018,11 @@ def _apply_agency_level(conv: dict, payload: dict) -> Reply:
     if level not in ("so", "xa") or not _agency_so_level(conv, proc):
         return Reply()
     conv["agency_so_toggle"] = level
+    # Chọn văn phòng trong list (payload.office): nhớ kèm xã lúc chọn — đổi xã sau đó thì về chi nhánh của xã mới.
+    office = str((payload or {}).get("office") or "")
+    names = {str(o.get("name") or "") for o in (proc.get("agencySoToggle") or {}).get("soOptions") or []}
+    if level == "so" and office in names:
+        conv["agency_so_office"] = {"name": office, "ward": (conv.get("location") or {}).get("ward") or ""}
     if conv.get("state") == "confirm_procedure" and conv.get("procedure_key"):
         return _confirm_procedure_refresh(conv)
     return Reply()
@@ -2154,6 +2169,7 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
         split_submit.clear(conv)
         conv["procedure_variant"] = ""  # trường hợp giải quyết gắn với TỪNG thủ tục
         conv["agency_so_toggle"] = ""  # nút gạt Phường/Xã | Sở cũng gắn với từng thủ tục (mặc định Sở)
+        conv["agency_so_office"] = {}  # văn phòng đất đai chọn trong list cũng gắn với từng thủ tục
         conv["bca_case"] = ""
         conv["mae_dialog_options"] = {}
         conv["mae_dialog_choice"] = {}
@@ -2312,7 +2328,10 @@ def _agency_level_proc(conv: dict, proc: dict) -> dict:
         if found and by_province.get(found["slug"]):
             proc = {**proc, **by_province[found["slug"]]}
     if _agency_so_level(conv, proc) == "so":
+        office = _agency_so_office(conv, proc)
         proc = {**proc, **proc["agencySoToggle"]["so"]}
+        if office:
+            proc["agencySoOffice"] = office  # văn phòng chọn trong list đè chi nhánh theo xã ở THẺ "Nộp trực tuyến"
     return proc
 
 
@@ -2332,11 +2351,25 @@ def _agency_so_level(conv: dict, proc: dict | None) -> str:
 agency_so_level = _agency_so_level  # agent nơi làm (intents._pick_place) đọc lựa chọn đang có
 
 
+def _agency_so_office(conv: dict, proc: dict | None) -> str:
+    """Văn phòng đất đai công dân chọn trong list của thẻ nơi làm (`agency_so_office`), chỉ khi đang tích ô đó, tên có
+    trong danh sách và xã chưa đổi kể từ lúc chọn. Rỗng = theo chi nhánh của xã đang chọn."""
+    chosen = conv.get("agency_so_office") or {}
+    name = str(chosen.get("name") or "")
+    if not name or _agency_so_level(conv, proc) != "so":
+        return ""
+    if fold(chosen.get("ward") or "") != fold((conv.get("location") or {}).get("ward") or ""):
+        return ""
+    names = {str(o.get("name") or "") for o in ((proc or {}).get("agencySoToggle") or {}).get("soOptions") or []}
+    return name if name in names else ""
+
+
 def _agency_so_place(conv: dict, proc: dict, loc: dict) -> str:
-    """Nơi làm trong câu xác nhận khi đang gạt "Sở": tên Sở + chi nhánh nhận hồ sơ theo xã (nếu xã có trong bảng)."""
+    """Nơi làm trong câu xác nhận khi đang tích "Văn phòng đất đai": tên chi nhánh VPĐK nhận hồ sơ theo xã (đúng tên
+    chọn trên cổng); xã vắng bảng thì nhãn chung của lựa chọn."""
     toggle = proc.get("agencySoToggle") or {}
-    branch = _agency_card({**proc, **(toggle.get("so") or {})}, loc).split(" - ")[0]
-    return f"{toggle.get('soLabel')}, {branch}" if branch else str(toggle.get("soLabel") or "")
+    branch = _agency_so_office(conv, proc) or _agency_card({**proc, **(toggle.get("so") or {})}, loc)
+    return branch or str(toggle.get("soLabel") or "")
 
 
 def _agency_ward_display(proc: dict, loc: dict) -> str:
@@ -2349,7 +2382,8 @@ def _agency_ward_display(proc: dict, loc: dict) -> str:
 
 def _so_agency(proc: dict, loc: dict) -> str:
     """Cơ quan chọn ở ô thứ hai sau khi gạt "Sở", theo TỈNH chọn ở khối cơ quan (agencySoByProvince — cùng bảng
-    soAgencyByProvince của Auto Fill). Rỗng = giữ Sở cổng điền sẵn như cũ."""
+    soAgencyByProvince của Auto Fill). Rỗng = giữ Sở cổng điền sẵn như cũ. Văn phòng đất đai Quảng Trị chọn trong list
+    (agencySoOffice) KHÔNG vào ô này — ô này vẫn là Sở NN&MT (người dùng chốt 03/12/2026), văn phòng chỉ chốt thẻ."""
     by_province = proc.get("agencySoByProvince") or {}
     if not by_province or not proc.get("agencySoFirst"):
         return ""
@@ -2360,7 +2394,9 @@ def _so_agency(proc: dict, loc: dict) -> str:
 def _agency_card(proc: dict, loc: dict) -> str:
     """Chuỗi chốt thẻ "Nộp trực tuyến" cho XÃ của tài khoản (agencyCardIncludesByWard — cùng bảng
     submitCardIncludesByWard của Auto Fill), xã vắng trong bảng thì theo agencyCardIncludes. So tên đã fold dấu
-    nên "Ninh Hoà" (dấu cũ) vẫn khớp "Ninh Hòa"."""
+    nên "Ninh Hoà" (dấu cũ) vẫn khớp "Ninh Hòa". Văn phòng đất đai chọn trong list (agencySoOffice) thì chốt thẻ đó."""
+    if proc.get("agencySoOffice"):
+        return str(proc["agencySoOffice"])
     ward = fold(loc.get("ward") or "")
     if ward:
         for name, card in (proc.get("agencyCardIncludesByWard") or {}).items():

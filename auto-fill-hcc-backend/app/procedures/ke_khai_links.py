@@ -60,10 +60,12 @@ chọn cơ quan tiếp nhận. `{host, rowIncludes, rowIndex, agency}` do conten
 `rowIndex` là phương án dự phòng theo vị trí, `agency` là chi nhánh phải chọn trong modal
 "Thông tin chung". Đổi địa bàn tiếp nhận thì sửa `agency` ở đây, KHÔNG sửa engine.
 
-`agencySoToggle`: slug tỉnh của lựa chọn "Phường/ Xã | Sở" (bảng `AGENCY_SO_TOGGLES`) — vd "quangtri" cho thủ tục
-đất đai Quảng Trị cấp tỉnh. API chỉ giữ khoá này cho tài khoản cấp xã của đúng tỉnh (kèm bảng ở `agencySoToggles` của
-phản hồi); popup hiện hai ô tròn, mặc định "Sở" → gộp nhánh `so` vào cấu hình chọn cơ quan (selectSo, soAgencyByProvince,
-submitCardIncludesByWard theo xã đang chọn). Chọn "Phường/ Xã" là luồng cũ. Trợ lý người dân dùng chung bảng chi nhánh
+`agencySoToggle`: slug tỉnh của lựa chọn "Phường/ Xã | Văn phòng đất đai" (bảng `AGENCY_SO_TOGGLES`, chữ ô thứ hai ở
+`soText`) — vd "quangtri" cho thủ tục đất đai Quảng Trị cấp tỉnh. API chỉ giữ khoá này cho tài khoản cấp xã của đúng tỉnh
+(kèm bảng ở `agencySoToggles` của phản hồi); popup hiện hai ô tròn, mặc định "Văn phòng đất đai" → gộp nhánh `so` vào cấu
+hình chọn cơ quan (selectSo, soAgencyByProvince = Sở NN&MT ở ô thứ hai, submitCardIncludesByWard theo xã đang chọn hoặc văn
+phòng cán bộ chọn trong list `soOptions`). Chọn
+"Phường/ Xã" là luồng cũ. Trợ lý người dân dùng chung bảng chi nhánh
 (procedure_registry._QT_SO_TOGGLE).
 
 Đọc một lần lúc process khởi động, giống app/locations/catalog.py.
@@ -90,10 +92,13 @@ def _load() -> list[dict]:
 KE_KHAI_LINKS: list[dict] = _load()
 
 
-# ── Lựa chọn "Phường/ Xã | Sở" của thủ tục đất đai Quảng Trị cấp tỉnh (người dùng chốt 02/12/2026) ──
-# Gạt "Sở": chọn Tỉnh → tick "Sở" → chọn Sở NN&MT → Đồng ý → bấm "Nộp trực tuyến" ở thẻ Chi nhánh VPĐK đất đai của
-# khu vực chứa xã đang chọn (bảng dưới, chép từ file Khu_vuc_VPDKDD_Quang_Tri.xlsx người dùng gửi 02/12/2026; "P." =
-# phường). Xã vắng bảng (vd Đặc khu Cồn Cỏ) → không chốt thẻ, bấm thẻ đầu như luồng Sở chung.
+# ── Lựa chọn "Phường/ Xã | Văn phòng đất đai" của thủ tục đất đai Quảng Trị cấp tỉnh (người dùng chốt 02/12/2026; ô
+# thứ hai đổi chữ "Sở" → "Văn phòng đất đai" ngày 03/12/2026) ──
+# Tích "Văn phòng đất đai": chọn Tỉnh → tick "Sở" trên cổng → ô thứ hai chọn Sở NN&MT (người dùng chốt 03/12/2026: ô thứ
+# hai trên cổng LUÔN là Sở NN&MT, không phải chi nhánh) → Đồng ý → bấm "Nộp trực tuyến" ở thẻ Chi nhánh VPĐK đất đai đã chọn
+# trong list (mặc định chi nhánh của khu vực chứa xã đang chọn — bảng dưới, chép từ file Khu_vuc_VPDKDD_Quang_Tri.xlsx người
+# dùng gửi 02/12/2026; "P." = phường). Xã vắng bảng (vd Đặc khu Cồn Cỏ) và chưa chọn văn phòng → không chốt thẻ, bấm thẻ
+# đầu như luồng Sở chung.
 QT_KHU_VUC_VPDK: dict[str, tuple[str, ...]] = {
     "I": ("Quảng Trạch", "Tân Gianh", "Trung Thuần", "Hòa Trạch", "Phú Trạch"),
     "II": ("P. Ba Đồn", "P. Bắc Gianh", "Nam Gianh", "Nam Ba Đồn"),
@@ -127,12 +132,27 @@ QT_THE_CHI_NHANH_THEO_XA: dict[str, str] = {
     for khu_vuc, ds_xa in QT_KHU_VUC_VPDK.items() for ten in ds_xa
 }
 
-# Bảng lựa chọn "Phường/ Xã | Sở" cho Auto Fill, theo slug tỉnh ở khoá `agencySoToggle` của link. `so` gộp đè lên link
-# khi chọn "Sở" — đúng các cờ chọn cơ quan sẵn có của popup / content/agency-select.js. `submitCardRequired`: không thấy
-# thẻ chi nhánh (kể cả sau khi lật trang "Sau") thì dừng cho cán bộ bấm, không lùi về thẻ đầu (thẻ đầu là chi nhánh khác).
+# Danh sách văn phòng cho ô chọn khi tích "Văn phòng đất đai" (người dùng chốt 03/12/2026: chọn trong list, không khoá
+# theo xã) — mặc định chi nhánh của xã đang chọn, cán bộ / công dân đổi được sang chi nhánh khác. `wards` để hiện dòng
+# phụ và tìm theo tên xã.
+QT_VPDK_OPTIONS: list[dict] = [
+    {"name": f"Chi nhánh Văn phòng Đăng ký đất đai khu vực {khu_vuc} - tỉnh Quảng Trị",
+     "wards": [_qt_ten_xa_day_du(ten) for ten in ds_xa]}
+    for khu_vuc, ds_xa in QT_KHU_VUC_VPDK.items()
+]
+
+# Bảng lựa chọn "Phường/ Xã | Văn phòng đất đai" cho Auto Fill, theo slug tỉnh ở khoá `agencySoToggle` của link. `soText`
+# là chữ ô tròn thứ hai (người dùng đổi "Sở" → "Văn phòng đất đai" ngày 03/12/2026). `so` gộp đè lên link khi tích ô đó —
+# đúng các cờ chọn cơ quan sẵn có của popup / content/agency-select.js: tick "Sở" trên cổng, ô thứ hai chọn Sở NN&MT
+# (`soAgencyByProvince`), rồi bấm thẻ Chi nhánh VPĐK của xã đang chọn (`submitCardIncludesByWard`) hoặc văn phòng cán bộ chọn
+# trong list `soOptions`. `submitCardRequired`: không thấy thẻ chi nhánh (kể cả sau khi lật trang "Sau") thì dừng cho cán
+# bộ bấm, không lùi về thẻ đầu (thẻ đầu là chi nhánh khác).
 AGENCY_SO_TOGGLES: dict[str, dict] = {
     "quangtri": {
-        "soLabel": "Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị",
+        "soText": "Văn phòng đất đai",
+        "soLabel": "Văn phòng Đăng ký đất đai - tỉnh Quảng Trị",
+        # Ô chọn văn phòng (thay chỗ ô Phường/Xã của popup); chọn văn phòng khác chi nhánh của xã thì popup đè THẺ bằng tên đó.
+        "soOptions": QT_VPDK_OPTIONS,
         "so": {
             "selectSo": True,
             "soAgencyByProvince": {"quangtri": "Sở Nông nghiệp và Môi trường"},

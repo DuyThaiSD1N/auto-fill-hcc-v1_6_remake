@@ -1,9 +1,11 @@
-"""Đính kèm tiếp nhận đối tượng bảo trợ xã hội có hoàn cảnh đặc biệt khó khăn vào cơ sở trợ giúp xã hội (1.116907) — chế độ TÁCH giấy tờ theo cài đặt "Có tách hồ sơ khi đính kèm".
+"""Đính kèm tiếp nhận đối tượng bảo trợ xã hội có hoàn cảnh đặc biệt khó khăn vào cơ sở trợ giúp xã hội (1.116907) — chế
+độ TÁCH giấy tờ theo cài đặt "Có tách hồ sơ khi đính kèm".
 
-Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc,
-LLM chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con
-rồi chạy planner không tách của thủ tục trên các giấy đã cắt → chỉ các trang Tờ khai Mẫu 04 vào dòng duy nhất; biên bản, CCCD không có dòng nên không đính. Kế hoạch đổi về tệp gốc bằng
-``sourceSegments``. OCR / LLM chia giấy lỗi → chạy chế độ không tách trên tệp gốc.
+Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc, LLM
+chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con rồi chạy
+planner không tách của thủ tục trên các giấy đã cắt → chỉ các trang Tờ khai Mẫu 04 vào dòng duy nhất; biên bản, CCCD
+không có dòng nên không đính. Kế hoạch đổi về tệp gốc bằng ``sourceSegments``. OCR / LLM chia giấy lỗi → chạy chế độ
+không tách trên tệp gốc.
 """
 
 from app.pipelines.an_toan_thuc_pham.attach.dinh_kem_tach.planner import plan_tach_theo_trang

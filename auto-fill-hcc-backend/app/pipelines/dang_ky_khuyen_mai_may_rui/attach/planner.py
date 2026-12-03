@@ -1,4 +1,5 @@
-"""Điều phối hai chế độ đính kèm đăng ký hoạt động khuyến mại mang tính may rủi trên địa bàn 01 tỉnh (2.000004) theo cài đặt "Có tách hồ sơ khi đính kèm"."""
+"""Điều phối hai chế độ đính kèm đăng ký hoạt động khuyến mại mang tính may rủi trên địa bàn 01 tỉnh (2.000004) theo cài
+đặt "Có tách hồ sơ khi đính kèm"."""
 
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import split_requested
 from app.process.schemas import FileItem

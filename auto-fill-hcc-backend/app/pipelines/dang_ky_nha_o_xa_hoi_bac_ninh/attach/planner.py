@@ -1,4 +1,5 @@
-"""Điều phối hai chế độ đính kèm đăng ký mua, thuê mua, thuê nhà ở xã hội Bắc Ninh (1.014632) theo cài đặt "Có tách hồ sơ khi đính kèm"."""
+"""Điều phối hai chế độ đính kèm đăng ký mua, thuê mua, thuê nhà ở xã hội Bắc Ninh (1.014632) theo cài đặt "Có tách hồ
+sơ khi đính kèm"."""
 
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import split_requested
 from app.process.schemas import FileItem

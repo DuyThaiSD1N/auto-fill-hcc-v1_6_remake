@@ -27,7 +27,7 @@ class PlaceResult:
     ward: str = ""                 # xã đã chắc chắn
     ward_candidates: list[str] = field(default_factory=list)
     subject: str = ""              # key đối tượng thực hiện
-    agency_level: str = ""         # lựa chọn "Phường/ Xã | Sở" mới: "so" / "xa" (rỗng = giữ)
+    agency_level: str = ""         # lựa chọn "Phường/ Xã | Văn phòng đất đai" mới: "so" / "xa" (rỗng = giữ)
     ward_unnamed: bool = False     # muốn đổi phường/xã khác mà chưa nói tên
     error: bool = False
 
@@ -48,9 +48,10 @@ def _agency_parts(agency: dict | None) -> tuple[str, str]:
     """(khoá JSON, luật) của lựa chọn "Phường/ Xã | Sở"; thủ tục không có lựa chọn này → rỗng cả hai."""
     if not agency or agency.get("current") not in ("so", "xa"):
         return "", ""
-    current = "Sở" if agency["current"] == "so" else "Phường/ Xã"
+    so_text = agency.get("soText") or "Sở"
+    current = so_text if agency["current"] == "so" else "Phường/ Xã"
     return prompt.AGENCY_JSON, prompt.AGENCY_RULES.format(
-        agency_current=current, so_label=agency.get("soLabel") or "Sở")
+        agency_current=current, so_text=so_text, so_label=agency.get("soLabel") or "Sở")
 
 
 async def _ask(message: str, conv: dict, *, procedure: str, slug: str, subjects: list[dict],
@@ -86,6 +87,8 @@ async def _ask(message: str, conv: dict, *, procedure: str, slug: str, subjects:
 _WARD_PREFIX = re.compile(r"^(phuong|xa|dac khu|thi tran)\s+")
 _WARD_OTHER = re.compile(r"\b(phuong|xa)\s+khac\b")
 _CAP_XA = re.compile(r"\b(phuong|xa|uy ban|ubnd)\b")
+# Ô "Văn phòng đất đai" (người dùng đổi chữ từ "Sở" ngày 03/12/2026): nói tên văn phòng thì tích ô đó dù LLM trả rỗng.
+_VAN_PHONG_DAT_DAI = re.compile(r"\bvan phong (dang ky )?dat dai\b|\bvan phong dang ky\b")
 
 
 def _bare(name: str) -> str:
@@ -114,7 +117,8 @@ def _match_ward(name: str, wards: list[str]) -> tuple[str, list[str]]:
 
 async def pick(message: str, conv: dict, *, procedure: str, subjects: list[dict],
                agency: dict | None = None) -> PlaceResult:
-    """`agency`: {"current": "so"|"xa", "soLabel"} khi thẻ nơi làm có lựa chọn "Phường/ Xã | Sở" (đất đai Quảng Trị)."""
+    """`agency`: {"current": "so"|"xa", "soLabel", "soText"} khi thẻ nơi làm có lựa chọn "Phường/ Xã | Văn phòng đất đai"
+    (đất đai Quảng Trị)."""
     loc = conv.get("location") or {}
     account_slug = str(((conv.get("auth_user") or {}).get("province_slug")) or "")
     current_slug = str(loc.get("province_slug") or account_slug)
@@ -142,6 +146,8 @@ async def pick(message: str, conv: dict, *, procedure: str, subjects: list[dict]
     # Người dùng chốt 02/12/2026: đang tích "Sở" mà nói làm ở phường/xã (có tên hay không, "ủy ban") thì gạt sang ô
     # "Phường/ Xã". Khớp chữ tất định: LLM có lịch sử hội thoại hay bỏ sót (câu trước đã nêu phường → trả rỗng). Câu
     # nói rõ Sở / văn phòng đăng ký (LLM trả "so") thì giữ Sở.
+    if agency and not level and _VAN_PHONG_DAT_DAI.search(folded):
+        level = "so"
     if agency and level != "so" and _CAP_XA.search(folded):
         level = "xa"
     return PlaceResult(province_slug=new_slug, ward=ward, ward_candidates=candidates,

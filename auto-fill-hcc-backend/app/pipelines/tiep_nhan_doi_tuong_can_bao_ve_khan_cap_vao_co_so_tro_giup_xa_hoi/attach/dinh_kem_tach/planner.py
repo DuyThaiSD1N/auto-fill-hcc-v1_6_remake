@@ -1,8 +1,10 @@
-"""Đính kèm tiếp nhận đối tượng cần bảo vệ khẩn cấp vào cơ sở trợ giúp xã hội (1.116908) — chế độ TÁCH giấy tờ theo cài đặt "Có tách hồ sơ khi đính kèm".
+"""Đính kèm tiếp nhận đối tượng cần bảo vệ khẩn cấp vào cơ sở trợ giúp xã hội (1.116908) — chế độ TÁCH giấy tờ theo cài
+đặt "Có tách hồ sơ khi đính kèm".
 
-Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc,
-LLM chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con
-rồi chạy planner không tách của thủ tục trên các giấy đã cắt → Tờ khai Mẫu 04 vào dòng 1, Biên bản tiếp nhận vào dòng 2 (tệp scan chung không còn phải đính ở cả hai dòng); CCCD không có dòng, không đính. Kế hoạch đổi về tệp gốc bằng
+Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc, LLM
+chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con rồi chạy
+planner không tách của thủ tục trên các giấy đã cắt → Tờ khai Mẫu 04 vào dòng 1, Biên bản tiếp nhận vào dòng 2 (tệp scan
+chung không còn phải đính ở cả hai dòng); CCCD không có dòng, không đính. Kế hoạch đổi về tệp gốc bằng
 ``sourceSegments``. OCR / LLM chia giấy lỗi → chạy chế độ không tách trên tệp gốc.
 """
 

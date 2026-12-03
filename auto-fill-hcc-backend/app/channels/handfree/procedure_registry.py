@@ -2611,6 +2611,7 @@ PROCEDURES: list[dict] = [
             "capability": "supportsBxdFlowMae",
         },
         "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,  # cùng planner lõi: bật "Tách giấy tờ" → chia trang theo giấy
         "requiredDocs": [
             {"key": "don_yeu_cau", "name": "Đơn yêu cầu hòa giải tranh chấp đất đai — đã ký", "icon": "📄",
              "sides": 1, "repeatable": True},
@@ -2628,7 +2629,7 @@ PROCEDURES: list[dict] = [
         "roles": [],
         "useDangKyBy": False,
         "uploadHint": (
-            "Giấy tờ cần tải lên (mỗi bộ giấy có thể là một PDF gộp — hệ thống KHÔNG tách trang):\n"
+            "Giấy tờ cần tải lên (mỗi bộ giấy có thể là một PDF gộp):\n"
             "1. Đơn yêu cầu hòa giải tranh chấp đất đai, đã ký — nguồn chính về người yêu cầu (họ tên, ngày sinh, "
             "số căn cước, địa chỉ, số điện thoại); nội dung đơn được chép vào ô Ghi chú.\n"
             "2. Các giấy tờ liên quan đến việc sử dụng đất: giấy chuyển nhượng, hợp đồng ủy quyền, thông báo thuế "
@@ -2639,7 +2640,8 @@ PROCEDURES: list[dict] = [
             "phần người nộp theo tài khoản, điền người viết đơn ở phần chủ hồ sơ. Bật cài đặt 'Lấy người nộp theo tờ "
             "khai' thì phần người nộp luôn ghi theo người viết đơn.\n"
             "Bước Thành phần hồ sơ: giấy tờ sử dụng đất → dòng 1 (Bản sao); Đơn yêu cầu hòa giải → dòng 2 (Bản "
-            "chính). Mỗi file đính nguyên khối."
+            "chính). Tắt 'Tách giấy tờ' thì mỗi file đính nguyên khối; bật thì PDF gộp được chia theo trang, từng "
+            "giấy vào đúng dòng."
         ),
     },
     {
@@ -2819,6 +2821,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dieu-chinh-huu-tri-xa-hoi",
+        # Cùng planner lõi: bật "Tách giấy tờ" → PDF gộp chia trang theo giấy, mọi giấy vẫn vào dòng 1.
+        "supportsSplitDocuments": True,
         # Cổng Bộ Y tế dichvucongbyt.moh.gov.vn — CÙNG nền iGate/Form.io với MAE/moet/moc:
         # wizard 1 "Thông tin hồ sơ" (kê khai dom-*) → 2 "Thành phần hồ sơ" (đính kèm) →
         # 3 phí/lệ phí + captcha (NÚT NỘP nằm ở đây) → 4 màn báo kết quả.
@@ -3929,6 +3933,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-to-quoc-ghi-cong",
+        "supportsSplitDocuments": True,
         # Cổng Bộ Nội vụ, CÙNG cách chọn cơ quan CẤP XÃ với "tro-cap-tho-cung-liet-si" ngay trên
         # (ke_khai_links không có selectSo; đơn nộp qua UBND cấp xã rồi xã gửi công văn lên Sở).
         "detect": {
@@ -3994,6 +3999,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-bo-sung-cap-lai-giay-chung-nhan-nguoi-co-cong",
+        "supportsSplitDocuments": True,
         # Cổng Bộ Nội vụ, chọn cơ quan CẤP XÃ như "tro-cap-tho-cung-liet-si": registry lõi ghi cổng chạy
         # "Quy trình liên thông Xã - Sở Nội vụ" (xã nhận hồ sơ rồi chuyển Sở).
         "detect": {
@@ -4057,6 +4063,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "bo-sung-than-nhan-liet-si",
+        "supportsSplitDocuments": True,
         # Cổng Bộ Nội vụ, chọn cơ quan CẤP XÃ như "tro-cap-tho-cung-liet-si": hồ sơ kèm công văn đề nghị
         # của UBND cấp xã (xã nhận đơn rồi chuyển Sở).
         "detect": {
@@ -4121,6 +4128,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "tham-vieng-mo-liet-si",
+        "supportsSplitDocuments": True,
         # Cổng Bộ Nội vụ, chọn cơ quan CẤP XÃ như "tro-cap-tho-cung-liet-si": thân nhân đề nghị UBND cấp xã
         # nơi cư trú cấp giấy giới thiệu đi thăm viếng.
         "detect": {
@@ -4182,6 +4190,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "giai-quyet-che-do-khang-chien",
+        "supportsSplitDocuments": True,
         # Cổng Bộ Nội vụ, chọn cơ quan CẤP XÃ như "tro-cap-tho-cung-liet-si": Bản khai Mẫu 11 nộp ở UBND cấp
         # xã nơi thường trú (xã xác nhận rồi chuyển Sở).
         "detect": {
@@ -4314,6 +4323,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "sua-doi-thong-tin-ho-so-nguoi-co-cong",
+        "supportsSplitDocuments": True,
         # Cổng Bộ Nội vụ, chọn cơ quan CẤP SỞ như "di-chuyen-ho-so-nguoi-huong-tro-cap": đơn Mẫu 26 gửi Sở nơi
         # quản lý hồ sơ gốc người có công (Điều 174 NĐ 131/2021) → agencyProvinceOnly + agencySoFirst.
         "detect": {
@@ -4375,6 +4385,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "mai-tang-dan-cong-hoa-tuyen",
+        "supportsSplitDocuments": True,
         # Cổng Bộ Nội vụ, chọn cơ quan CẤP XÃ như "tro-cap-tho-cung-liet-si": thân nhân lập bản khai Mẫu
         # 02-MTP có xác nhận UBND cấp xã (QĐ 49/2015/QĐ-TTg). ke_khai_links ghi key khác
         # ("giai-quyet-che-do-mai-tang-dan-cong-hoa-tuyen", mã 1.014359) nên uuid + mã phải khai tay ở đây.
@@ -12685,6 +12696,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xet-tuyen-vien-chuc",
+        "supportsSplitDocuments": True,
         # Mã 3.000601. Bước đính kèm chỉ có ô Phiếu đăng ký dự tuyển (slot 0); căn cước chỉ để đối chiếu người nộp.
         "detect": {
             "urlIncludes": ["019f1834-0004-71bd-abd7-6c634065e005"],
@@ -12721,6 +12733,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xet-tuyen-cong-chuc",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.014113. Bảng đính kèm ô cố định, planner chỉ đính Phiếu đăng ký dự tuyển.
         "detect": {
             "urlIncludes": ["019d2bfb-2326-7367-83e6-f242eef7cbc5"],
@@ -12756,6 +12769,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "thi-tuyen-cong-chuc",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.014111. KHÁC "thi-tuyen-cong-chuc-mot-cua-moha" của Auto Fill (cổng Một cửa Bộ Nội vụ).
         "detect": {
             "urlIncludes": ["019d90b5-0f50-773c-88d5-07d6ef77b613"],
@@ -14502,8 +14516,9 @@ _TEN_DAY_DU_THEO_TINH: dict[str, frozenset[str]] = {
 # Nộp thủ tục đất đai Quảng Trị qua VĂN PHÒNG ĐĂNG KÝ ĐẤT ĐAI (người dùng chốt 02/12/2026, ô thứ hai đổi chữ "Sở" →
 # "Văn phòng đất đai" ngày 03/12/2026): tài khoản cấp phường/xã CỦA QUẢNG TRỊ thấy nút gạt "Phường/ Xã | Văn phòng đất đai"
 # ở ô Phường/Xã của thẻ "Nơi làm thủ tục", mặc định "Văn phòng đất đai". Gạt "Phường/Xã" thì luồng chọn cơ quan như cũ. Gạt
-# "Văn phòng đất đai": DVCQG chọn Tỉnh → gạt "Sở" → tìm và chọn ở ô thứ hai Chi nhánh VPĐK đất đai của khu vực chứa xã
-# đang chọn (xã vắng bảng giữ Sở NN&MT) → Đồng ý → bấm "Nộp trực tuyến" ở thẻ chi nhánh đó. Bảng chi nhánh theo xã dùng
+# "Văn phòng đất đai": DVCQG chọn Tỉnh → gạt "Sở" → ô thứ hai chọn Sở NN&MT (người dùng chốt 03/12/2026, không chọn chi
+# nhánh ở ô này) → Đồng ý → bấm "Nộp trực tuyến" ở thẻ Chi nhánh VPĐK đất đai công dân chọn trong list (mặc định chi nhánh
+# của khu vực chứa xã đang chọn). Bảng chi nhánh theo xã dùng
 # CHUNG với Auto Fill (app/procedures/ke_khai_links.py: QT_KHU_VUC_VPDK / QT_THE_CHI_NHANH_THEO_XA, link khai
 # `agencySoToggle`).
 _QT_KHU_VUC_VPDK = core_ke_khai_links.QT_KHU_VUC_VPDK
@@ -14511,9 +14526,13 @@ _QT_THE_CHI_NHANH_THEO_XA = core_ke_khai_links.QT_THE_CHI_NHANH_THEO_XA
 _QT_SO_TOGGLE = {
     # Chỉ tài khoản Quảng Trị (người dùng chốt 02/12/2026) — tài khoản tỉnh khác giữ luồng cũ.
     "accountProvince": "quangtri",
-    # Nhãn hiện ở ô Phường/Xã của thẻ "Nơi làm thủ tục" khi gạt "Sở" (đúng tên trên khối chọn cơ quan của cổng).
-    "soLabel": "Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị",
-    # Gộp đè lên cấu hình thủ tục khi chọn "Sở" — đúng các cờ chọn cơ quan sẵn có (flow._agency_level_proc).
+    # Chữ ô tròn thứ hai và nhãn hiện ở ô Phường/Xã của thẻ "Nơi làm thủ tục" khi tích ô đó — chung bảng với Auto Fill.
+    "soText": core_ke_khai_links.AGENCY_SO_TOGGLES["quangtri"]["soText"],
+    "soLabel": core_ke_khai_links.AGENCY_SO_TOGGLES["quangtri"]["soLabel"],
+    # Ô chọn văn phòng trên thẻ (mặc định chi nhánh của xã đang chọn, đổi được) — chung danh sách với Auto Fill.
+    "soOptions": core_ke_khai_links.QT_VPDK_OPTIONS,
+    # Gộp đè lên cấu hình thủ tục khi tích "Văn phòng đất đai" — đúng các cờ chọn cơ quan sẵn có (flow._agency_level_proc):
+    # gạt "Sở" trên cổng, ô thứ hai chọn Sở NN&MT, rồi bấm thẻ Chi nhánh VPĐK theo xã (hoặc văn phòng chọn trong list).
     "so": {
         "agencyProvinceOnly": True,
         "agencySoFirst": True,

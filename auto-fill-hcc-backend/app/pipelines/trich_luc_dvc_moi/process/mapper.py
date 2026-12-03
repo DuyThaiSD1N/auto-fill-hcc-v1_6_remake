@@ -226,6 +226,34 @@ def _split_book_no(value) -> tuple[str, str]:
     return text[:match.start()].strip(" ,;/"), match.group(1).strip(" .,;")
 
 
+# Nhãn quyển số trên giấy: "Quyển số: 01", hay chỉ "Quyển: 01"; OCR hay đọc sai dấu thành "Quyền" / "Quyến" (req_d80eef96706f:
+# "Số ...388" rồi dòng dưới "Quyền: 01") → lượt trích theo đúng chữ "Quyển số" nên bỏ trống.
+_BOOK_LABEL_RE = re.compile(
+    r"(?<![^\W\d_])quy[eêềểếễệ]n\s*(?:s[ốôo]\s*[:.]?|[:.])\s*(\d[\w/-]{0,14})(?![\w/-])", re.IGNORECASE)
+_BOOK_LOOKBACK_LINES = 2
+
+
+def _book_number_near(registration_no, ocr_text: str) -> str:
+    """Quyển số tất định khi lượt trích bỏ trống: nhãn quyển số nằm cùng dòng hoặc ngay dưới dòng có đúng số đăng ký
+    đã chọn (ô "Số" góc trên giấy mẫu cũ, "số <N> Quyển số <Q>" trên tờ khai). Bỏ dòng sổ chứng thực. Nhiều giá trị
+    khác nhau thì không biết của giấy nào → để trống."""
+    number = re.match(r"\d+", " ".join(str(registration_no or "").split()))
+    if not number:
+        return ""
+    number_re = re.compile(rf"(?<!\d)0*{number.group(0).lstrip('0') or '0'}(?!\d)")
+    lines = [unicodedata.normalize("NFC", line) for line in str(ocr_text or "").splitlines() if line.strip()]
+    found = set()
+    for index, line in enumerate(lines):
+        folded = _fold(line)
+        if "chung thuc" in folded or re.search(r"\bsct\b", folded):
+            continue
+        for match in _BOOK_LABEL_RE.finditer(line):
+            before = [line[:match.start()]] + lines[max(0, index - _BOOK_LOOKBACK_LINES):index]
+            if any(number_re.search(text) for text in before):
+                found.add(match.group(1).strip(" .,;"))
+    return found.pop() if len(found) == 1 else ""
+
+
 def _registration_number(event: str, value, ocr_text: str) -> str:
     """Số đăng ký gốc thay cho số lượt trích khi lượt trích bỏ trống, lấy số của bản trích lục ("-BS"), hoặc chép
     lẫn cả chữ "ngày ..." của dòng gốc. Số khác (kể cả cách ghi "<số>/<năm>" quen dùng) thì giữ."""
@@ -742,7 +770,7 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
                         "theo dòng \"Số:\" ở đầu giấy hộ tịch.")
         registration_no = ""
     add("citizencauhoi3", registration_no)
-    add("citizencauhoi4", values.get("GiayTo_QuyenSo") or book_no)
+    add("citizencauhoi4", values.get("GiayTo_QuyenSo") or book_no or _book_number_near(registration_no, ocr_text))
     add("citizencauhoi5", values.get("GiayTo_NgayDangKy"))
     quantity = _digits(values.get("SoLuongBanSao"))
     add("citizenSoLuongBanSao", str(int(quantity)) if quantity and int(quantity) > 0 else "")

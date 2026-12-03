@@ -41,7 +41,8 @@ Trang CHỨNG THỰC ("Số chứng thực: ... quyển số ... SCT", ngày ch�
   "Giấy CMND / Giấy tờ hợp lệ thay thế" / "Giấy tờ tùy thân" trong thân giấy là số thẻ của vợ / chồng / người
   đi khai. Ô đọc ra không phải chữ số → null, không lấy dòng "Số:" khác thay vào.
 - Quyển số: chỉ khi nhãn "Quyển số" có giá trị thật ngay sau nhãn. "Số bộ", "sổ bộ", "số hiệu", "Trang số"
-  không phải quyển số.
+  không phải quyển số. Dòng "Quyển: <Q>" / OCR đọc sai dấu "Quyền: <Q>" ngay dưới ô "Số" góc trên giấy mẫu cũ
+  cũng là quyển số.
 - Ngày đăng ký: dd/mm/yyyy. Trên tờ khai là ngày theo mẫu "ngày D tháng M năm Y" ngay trước "số ... Quyển số"
   trong mục "Đã đăng ký tại"; trên giấy hộ tịch là "Ngày, tháng, năm đăng ký" / "Ngày đăng ký" / ngày ở nơi ký.
   TRÍCH LỤC: ngày đăng ký là ngày in CÙNG DÒNG với SỐ ĐĂNG KÝ của giấy ("Số: <N> ... ngày ... tháng ... năm ...").

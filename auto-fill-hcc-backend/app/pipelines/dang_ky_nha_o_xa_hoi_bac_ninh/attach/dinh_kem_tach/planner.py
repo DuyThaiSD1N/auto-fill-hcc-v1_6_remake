@@ -1,8 +1,10 @@
-"""Đính kèm đăng ký mua, thuê mua, thuê nhà ở xã hội Bắc Ninh (1.014632) — chế độ TÁCH giấy tờ theo cài đặt "Có tách hồ sơ khi đính kèm".
+"""Đính kèm đăng ký mua, thuê mua, thuê nhà ở xã hội Bắc Ninh (1.014632) — chế độ TÁCH giấy tờ theo cài đặt "Có tách hồ
+sơ khi đính kèm".
 
-Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc,
-LLM chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con
-rồi chạy planner không tách của thủ tục trên các giấy đã cắt → Mẫu 02 vào Bản chính, CCCD + Giấy chứng nhận kết hôn vào Bản sao của thành phần điều kiện nhà ở; giấy chứng minh đối tượng vào ô đính kèm bổ sung. Kế hoạch đổi về tệp gốc bằng
+Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc, LLM
+chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con rồi chạy
+planner không tách của thủ tục trên các giấy đã cắt → Mẫu 02 vào Bản chính, CCCD + Giấy chứng nhận kết hôn vào Bản sao
+của thành phần điều kiện nhà ở; giấy chứng minh đối tượng vào ô đính kèm bổ sung. Kế hoạch đổi về tệp gốc bằng
 ``sourceSegments``. OCR / LLM chia giấy lỗi → chạy chế độ không tách trên tệp gốc.
 """
 

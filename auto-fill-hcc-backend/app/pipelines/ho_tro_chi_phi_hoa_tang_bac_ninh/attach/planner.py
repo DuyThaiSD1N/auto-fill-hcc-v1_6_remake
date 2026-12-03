@@ -1,4 +1,6 @@
-"""Điều phối hai chế độ đính kèm hỗ trợ chi phí hỏa táng Bắc Ninh (1.014582) theo cài đặt "Có tách hồ sơ khi đính kèm"."""
+"""Điều phối hai chế độ đính kèm hỗ trợ chi phí hỏa táng Bắc Ninh (1.014582)
+theo cài đặt "Có tách hồ sơ khi đính kèm".
+"""
 
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import split_requested
 from app.process.schemas import FileItem

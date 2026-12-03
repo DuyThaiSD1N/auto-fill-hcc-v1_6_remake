@@ -1,7 +1,7 @@
 """Thăm viếng mộ liệt sĩ: cổng không phải lúc nào cũng có "Thêm giấy tờ" → CCCD, Bằng TQGC, giấy chưa rõ loại
 đính chung ô Đơn (fixed-slot), không dùng target "new". Dữ liệu giả."""
 
-from app.pipelines.tham_vieng_mo_liet_si.attach import planner
+from app.pipelines.tham_vieng_mo_liet_si.attach.dinh_kem_khong_tach import planner
 
 _FILES = [{"name": f"tep{i}.pdf", "type": "application/pdf"} for i in range(4)]
 
@@ -34,7 +34,7 @@ def test_tu_khoa_dong_di_qua_response_model():
 
 
 def test_ba_thu_tuc_nguoi_co_cong_cung_dinh_giay_kem_theo_vao_o_don():
-    from app.pipelines.bo_sung_than_nhan_liet_si.attach import planner as bo_sung
+    from app.pipelines.bo_sung_than_nhan_liet_si.attach.dinh_kem_khong_tach import planner as bo_sung
     from app.pipelines.tro_cap_tho_cung_liet_si.attach import planner as tho_cung
     from app.pipelines.uu_dai_ncc_tu_tran.attach import planner as tu_tran
 

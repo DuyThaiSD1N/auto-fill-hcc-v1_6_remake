@@ -1,4 +1,5 @@
-"""Điều phối hai chế độ đính kèm đổi, cấp lại Giấy xác nhận khuyết tật (1.001653) theo cài đặt "Có tách hồ sơ khi đính kèm"."""
+"""Điều phối hai chế độ đính kèm đổi, cấp lại Giấy xác nhận khuyết tật (1.001653) theo cài đặt "Có tách hồ sơ khi đính
+kèm"."""
 
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import split_requested
 from app.process.schemas import FileItem

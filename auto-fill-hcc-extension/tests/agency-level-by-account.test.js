@@ -18,13 +18,13 @@ function extractFunction(name) {
   throw new Error(`không tách được ${name}`);
 }
 
-function load(role, ward, toggles = {}, choice = {}) {
-  const body = ["agencySoToggleOf", "agencySoLevelFor", "agencyLevelFor", "withAgencyLevel", "selectSoFor",
-    "soAgencyFor", "submitCardIncludesFor"].map(extractFunction).join("\n");
+function load(role, ward, toggles = {}, choice = {}, office = {}) {
+  const body = ["agencySoToggleOf", "agencySoLevelFor", "agencySoOfficeFor", "agencyLevelFor", "withAgencyLevel",
+    "selectSoFor", "soAgencyFor", "submitCardIncludesFor"].map(extractFunction).join("\n");
   // eslint-disable-next-line no-new-func
-  return new Function("currentUser", "agencyLocationFor", "agencySoToggleTable", "agencySoChoice",
+  return new Function("currentUser", "agencyLocationFor", "agencySoToggleTable", "agencySoChoice", "agencySoOfficeChoice",
     `${body}\nreturn { selectSoFor, soAgencyFor, submitCardIncludesFor, withAgencyLevel, agencySoLevelFor };`,
-  )({ role }, () => ({ province: "Tỉnh Quảng Trị", provinceSlug: "quangtri", ward }), toggles, choice);
+  )({ role }, () => ({ province: "Tỉnh Quảng Trị", provinceSlug: "quangtri", ward }), toggles, choice, office);
 }
 
 const LINK = {
@@ -88,11 +88,18 @@ test("thủ tục không khai agencyLevelByAccount giữ nguyên cấu hình", (
   assert.strictEqual(fns.submitCardIncludesFor(link), "Cơ quan thực hiện: Sở X");
 });
 
-// Lựa chọn "Phường/ Xã | Sở" đất đai Quảng Trị cấp tỉnh (BE gửi link.agencySoToggle + bảng agencySoToggles cho tài
-// khoản Quảng Trị trừ cấp tỉnh): mặc định Sở → tick Sở, chọn Sở NN&MT, thẻ chi nhánh theo xã, bắt buộc đúng thẻ.
+// Lựa chọn "Phường/ Xã | Văn phòng đất đai" đất đai Quảng Trị cấp tỉnh (BE gửi link.agencySoToggle + bảng agencySoToggles
+// cho tài khoản Quảng Trị trừ cấp tỉnh): mặc định Văn phòng đất đai → tick Sở trên cổng, ô thứ hai LUÔN Sở NN&MT (người
+// dùng chốt 03/12/2026), thẻ chi nhánh VPĐK theo xã hoặc theo văn phòng chọn trong list, bắt buộc đúng thẻ.
+const QT_BRANCH = {
+  "Phường Đồng Hới": "Chi nhánh Văn phòng Đăng ký đất đai khu vực VI - tỉnh Quảng Trị",
+  "Xã Hướng Phùng": "Chi nhánh Văn phòng Đăng ký đất đai khu vực XVII - tỉnh Quảng Trị",
+};
 const QT_TOGGLES = {
   quangtri: {
-    soLabel: "Sở Nông nghiệp và Môi trường - tỉnh Quảng Trị",
+    soText: "Văn phòng đất đai",
+    soLabel: "Văn phòng Đăng ký đất đai - tỉnh Quảng Trị",
+    soOptions: Object.entries(QT_BRANCH).map(([ward, name]) => ({ name, wards: [ward] })),
     so: {
       selectSo: true,
       soAgencyByProvince: { quangtri: "Sở Nông nghiệp và Môi trường" },
@@ -107,7 +114,7 @@ const QT_TOGGLES = {
 };
 const QT_LINK = { key: "tach-thua-hop-thua-dat-quang-tri", provinceOnlyAgency: true, agencySoToggle: "quangtri" };
 
-test("Quảng Trị: mặc định Sở — Sở NN&MT + thẻ chi nhánh theo xã đang chọn", () => {
+test("Quảng Trị: mặc định Văn phòng đất đai — ô thứ hai Sở NN&MT + thẻ chi nhánh theo xã đang chọn", () => {
   for (const [ward, card] of [["Phường Đồng Hới", "khu vực VI"], ["Xã Hướng Phùng", "khu vực XVII"]]) {
     const fns = load("user", ward, QT_TOGGLES, {});
     assert.strictEqual(fns.agencySoLevelFor(QT_LINK), "so");
@@ -116,6 +123,34 @@ test("Quảng Trị: mặc định Sở — Sở NN&MT + thẻ chi nhánh theo x
     assert.ok(fns.submitCardIncludesFor(QT_LINK).includes(card));
     assert.strictEqual(fns.withAgencyLevel(QT_LINK).submitCardRequired, true);
   }
+});
+
+test("Quảng Trị: chọn văn phòng khác trong list → thẻ theo văn phòng đó (ô thứ hai vẫn Sở NN&MT); đổi xã thì về mặc định", () => {
+  const xvii = QT_BRANCH["Xã Hướng Phùng"];
+  const chosen = { [QT_LINK.key]: { name: xvii, ward: "Phường Đồng Hới" } };
+  let fns = load("user", "Phường Đồng Hới", QT_TOGGLES, {}, chosen);
+  assert.strictEqual(fns.soAgencyFor(QT_LINK), "Sở Nông nghiệp và Môi trường");
+  assert.strictEqual(fns.submitCardIncludesFor(QT_LINK), xvii);
+  // Xã đổi sau khi chọn → về chi nhánh của xã mới.
+  fns = load("user", "Xã Hướng Phùng", QT_TOGGLES, {},
+    { [QT_LINK.key]: { name: QT_BRANCH["Phường Đồng Hới"], ward: "Phường Đồng Hới" } });
+  assert.strictEqual(fns.submitCardIncludesFor(QT_LINK), xvii);
+  // Tên lạ → bỏ qua; đang tích Phường/ Xã → luồng cũ.
+  fns = load("user", "Phường Đồng Hới", QT_TOGGLES, {},
+    { [QT_LINK.key]: { name: "Văn phòng bịa", ward: "Phường Đồng Hới" } });
+  assert.strictEqual(fns.submitCardIncludesFor(QT_LINK), QT_BRANCH["Phường Đồng Hới"]);
+  fns = load("user", "Phường Đồng Hới", QT_TOGGLES, { [QT_LINK.key]: "xa" }, chosen);
+  assert.strictEqual(fns.submitCardIncludesFor(QT_LINK), "");
+});
+
+test("Quảng Trị: xã vắng bảng chi nhánh → không chốt thẻ trừ khi chọn văn phòng trong list", () => {
+  const fns = load("user", "Đặc khu Cồn Cỏ", QT_TOGGLES, {});
+  assert.strictEqual(fns.soAgencyFor(QT_LINK), "Sở Nông nghiệp và Môi trường");
+  assert.strictEqual(fns.submitCardIncludesFor(QT_LINK), "");
+  const picked = load("user", "Đặc khu Cồn Cỏ", QT_TOGGLES, {},
+    { [QT_LINK.key]: { name: QT_BRANCH["Phường Đồng Hới"], ward: "Đặc khu Cồn Cỏ" } });
+  assert.strictEqual(picked.soAgencyFor(QT_LINK), "Sở Nông nghiệp và Môi trường");
+  assert.strictEqual(picked.submitCardIncludesFor(QT_LINK), QT_BRANCH["Phường Đồng Hới"]);
 });
 
 test("Quảng Trị: tích Phường/ Xã → luồng cũ (không tick Sở, không chốt thẻ)", () => {

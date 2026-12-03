@@ -1,8 +1,10 @@
-"""Đính kèm thông báo phát triển nguồn điện mặt trời mái nhà tự sản xuất, tự tiêu thụ (1.115377) — chế độ TÁCH giấy tờ theo cài đặt "Có tách hồ sơ khi đính kèm".
+"""Đính kèm thông báo phát triển nguồn điện mặt trời mái nhà tự sản xuất, tự tiêu thụ (1.115377) — chế độ TÁCH giấy tờ
+theo cài đặt "Có tách hồ sơ khi đính kèm".
 
-Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc,
-LLM chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con
-rồi chạy planner không tách của thủ tục trên các giấy đã cắt → Thông báo vào dòng Mẫu số 01; Bản vẽ thiết kế và tài liệu công trình có mái nhà thêm dòng qua "+ Thêm giấy tờ"; giấy khác đính chung dòng Thông báo. Kế hoạch đổi về tệp gốc bằng
+Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc, LLM
+chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con rồi chạy
+planner không tách của thủ tục trên các giấy đã cắt → Thông báo vào dòng Mẫu số 01; Bản vẽ thiết kế và tài liệu công
+trình có mái nhà thêm dòng qua "+ Thêm giấy tờ"; giấy khác đính chung dòng Thông báo. Kế hoạch đổi về tệp gốc bằng
 ``sourceSegments``. OCR / LLM chia giấy lỗi → chạy chế độ không tách trên tệp gốc.
 """
 

@@ -38,10 +38,11 @@ DANH SÁCH ĐỐI TƯỢNG:
 # agency_level. Thủ tục khác không có khoá này trong prompt để model khỏi bịa.
 AGENCY_JSON = ', "agency_level": "<so|xa|rỗng>"'
 AGENCY_RULES = """
-- agency_level: thẻ nơi làm có lựa chọn "Phường/ Xã | Sở" (Sở = {so_label}), đang chọn {agency_current}. Công dân
-  muốn làm / nộp ở Sở, Văn phòng đăng ký đất đai, chi nhánh văn phòng đăng ký → "so". Muốn làm / nộp ở phường, xã,
-  ủy ban phường/xã, có nêu tên hay không ("chuyển sang làm ở phường", "làm ở phường Đông Hà", "nộp ở ủy ban xã") →
-  "xa" (nêu tên thì ghi cả ward_name). Không nói gì về Sở hay cấp phường/xã → ""."""
+- agency_level: thẻ nơi làm có lựa chọn "Phường/ Xã | {so_text}" ({so_text} = {so_label}), đang chọn {agency_current}.
+  Công dân muốn làm / nộp ở văn phòng đất đai, Văn phòng đăng ký đất đai, chi nhánh văn phòng đăng ký, Sở → "so". Muốn
+  làm / nộp ở phường, xã, ủy ban phường/xã, có nêu tên hay không ("chuyển sang làm ở phường", "làm ở phường Đông Hà",
+  "nộp ở ủy ban xã") → "xa" (nêu tên thì ghi cả ward_name). Không nói gì về văn phòng đất đai / Sở hay cấp phường/xã
+  → ""."""
 
 
 def numbered(items: list[str]) -> str:

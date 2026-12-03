@@ -1,6 +1,6 @@
 """Cấp bổ sung hoặc cấp lại giấy chứng nhận người có công / thân nhân liệt sĩ (1.010814, Mẫu số 25)."""
 
-from app.pipelines.cap_bo_sung_cap_lai_giay_chung_nhan_nguoi_co_cong.attach import planner
+from app.pipelines.cap_bo_sung_cap_lai_giay_chung_nhan_nguoi_co_cong.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_bo_sung_cap_lai_giay_chung_nhan_nguoi_co_cong.process import mapper
 from app.procedures import registry
 from app.procedures.ke_khai_links import KE_KHAI_LINKS

@@ -888,6 +888,44 @@ def test_so_dang_ky_dinh_quyen_so_thi_tach(llm_value, number, book):
     assert by.get("citizencauhoi3") == number and by.get("citizencauhoi4", "") == book
 
 
+# req_d80eef96706f: giấy khai sinh mẫu cũ, OCR đọc nhãn "Quyển" thành "Quyền" ngay dưới ô "Số".
+_OCR_KHAI_SINH_MAU_CU = """ỦY BAN NHÂN DÂN    CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM    TP/HT
+Xã phường ....    Độc lập - Tự do - Hạnh phúc    Số ...388
+Huyện, Quận ....    Quyền: 01
+Tỉnh, Thành phố ....
+GIẤY KHAI SINH
+Họ và tên: Nguyễn Thị A Nam, nữ: Nữ
+Đăng ký ngày 19 tháng 9 năm 1995"""
+
+
+def _quyen_so(values: dict, ocr: str) -> dict:
+    fields = [{"name": k, "comp": "x-input", "value": v} for k, v in values.items()]
+    out, _ = mapper.enrich(fields, {"formContext": ACCOUNT, "_ocr_text": ocr,
+                                    "_reasoning_context": _context("Không xác định", event="khai sinh")})
+    return {f["name"]: f["value"] for f in out}
+
+
+@pytest.mark.parametrize("ocr,expected", [
+    (_OCR_KHAI_SINH_MAU_CU, "01"),
+    ("Số: 388\nQuyển số: 02", "02"),
+    ("TỜ KHAI\nĐã đăng ký tại: UBND xã X ngày 19 tháng 9 năm 1995 số 388 Quyển số 03", "03"),
+    # Quyển số không đứng cạnh số đăng ký đã chọn, hoặc là sổ chứng thực → không lấy.
+    ("Số: 999\nQuyển số: 05", ""),
+    ("Số chứng thực: 388 Quyển số: 07 SCT/BS", ""),
+    # Hai giấy ghi hai quyển số khác nhau cho cùng số → không biết của giấy nào.
+    ("Số: 388\nQuyển số: 01\n---\nSố: 388\nQuyển số: 09", ""),
+])
+def test_quyen_so_lay_theo_nhan_ngay_duoi_so_dang_ky_khi_luot_trich_bo_trong(ocr, expected):
+    by = _quyen_so({**SUBJECT, "GiayTo_So": "388", "GiayTo_NgayDangKy": "19/09/1995"}, ocr)
+    assert by.get("citizencauhoi3") == "388"
+    assert by.get("citizencauhoi4", "") == expected
+
+
+def test_quyen_so_luot_trich_co_san_thi_giu():
+    by = _quyen_so({**SUBJECT, "GiayTo_So": "388", "GiayTo_QuyenSo": "04"}, _OCR_KHAI_SINH_MAU_CU)
+    assert by["citizencauhoi4"] == "04"
+
+
 def test_dan_toc_chuan_hoa_theo_danh_muc():
     fields = [{"name": k, "comp": "x-input", "value": v} for k, v in {**SUBJECT, "NguoiDuocCap_DanToc": "Churu"}.items()]
     out, _ = mapper.enrich(fields, {"formContext": ACCOUNT, "_ocr_text": "",

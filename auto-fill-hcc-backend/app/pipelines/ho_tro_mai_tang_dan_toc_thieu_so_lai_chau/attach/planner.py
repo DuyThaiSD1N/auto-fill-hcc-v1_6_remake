@@ -1,4 +1,5 @@
-"""Điều phối hai chế độ đính kèm hỗ trợ chi phí mai táng người dân tộc thiểu số Lai Châu (2.002862) theo cài đặt "Có tách hồ sơ khi đính kèm"."""
+"""Điều phối hai chế độ đính kèm hỗ trợ chi phí mai táng người dân tộc thiểu số Lai Châu (2.002862) theo cài đặt "Có
+tách hồ sơ khi đính kèm"."""
 
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import split_requested
 from app.process.schemas import FileItem

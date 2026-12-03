@@ -487,7 +487,9 @@ async def _pick_place(text: str, conv: dict) -> Intent:
     # Thẻ nơi làm có lựa chọn "Phường/ Xã | Sở" (đất đai Quảng Trị cấp tỉnh): nói "làm ở Sở" / "chuyển sang làm ở
     # phường" cũng đổi được lựa chọn đó như bấm trên thẻ.
     level = flow.agency_so_level(conv, proc)
-    agency = {"current": level, "soLabel": proc["agencySoToggle"].get("soLabel") or ""} if level else None
+    toggle = proc.get("agencySoToggle") or {}
+    agency = ({"current": level, "soLabel": toggle.get("soLabel") or "", "soText": toggle.get("soText") or "Sở"}
+              if level else None)
     res = await place_picker.pick(text, conv, procedure=proc.get("shortLabel") or proc.get("label") or "",
                                   subjects=subjects, agency=agency)
     if res.error:

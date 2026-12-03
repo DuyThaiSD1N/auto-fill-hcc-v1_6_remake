@@ -102,6 +102,12 @@
             <select id="wardSelect" class="combo-select-hidden" aria-hidden="true" tabindex="-1" disabled>
               <option value="">-- Chọn phường/xã --</option>
             </select>
+            <!-- Ô chọn văn phòng đất đai (soOptions, đất đai Quảng Trị cấp tỉnh): tích "Văn phòng đất đai" dưới ô Thủ tục thì
+                 ô này THAY CHỖ ô Phường/Xã, mặc định chi nhánh của xã đang lưu, đổi được (popup.js: renderAgencySoOffice). -->
+            <label for="agencySoOffice" hidden>Văn phòng đất đai</label>
+            <select id="agencySoOffice" class="combo-select-hidden" aria-hidden="true" tabindex="-1">
+              <option value="">-- Chọn văn phòng đất đai --</option>
+            </select>
             <p id="locationStatus" class="status"></p>
           </div>
           <div id="keKhaiSection">
@@ -109,11 +115,13 @@
             <select id="keKhaiSelect" class="combo-select-hidden" aria-hidden="true" tabindex="-1">
               <option value="">-- Chọn thủ tục --</option>
             </select>
-            <!-- Lựa chọn "Phường/ Xã | Sở" (link khai agencySoToggle, vd đất đai Quảng Trị cấp tỉnh, tài khoản cấp xã):
-                 mặc định Sở → trợ lý chọn Sở + thẻ Chi nhánh VPĐK theo xã đang chọn (popup.js: renderAgencySoToggle). -->
+            <!-- Lựa chọn "Phường/ Xã | Văn phòng đất đai" (link khai agencySoToggle, vd đất đai Quảng Trị cấp tỉnh, tài khoản
+                 cấp xã; chữ ô thứ hai theo soText của BE): mặc định Văn phòng đất đai → ô Phường/Xã phía trên đổi thành ô chọn
+                 văn phòng; trợ lý tick "Sở" trên cổng, ô thứ hai chọn Sở NN&MT, rồi bấm thẻ của văn phòng đã chọn
+                 (popup.js: renderAgencySoToggle / renderAgencySoOffice). -->
             <div id="agencySoToggle" class="agency-so-toggle" role="radiogroup" aria-label="Nơi nộp hồ sơ" hidden>
               <label><input type="radio" name="agencySoLevel" value="xa"> Phường/ Xã</label>
-              <label><input type="radio" name="agencySoLevel" value="so"> Sở</label>
+              <label><input type="radio" name="agencySoLevel" value="so"> <span data-so-text>Văn phòng đất đai</span></label>
             </div>
             <p id="keKhaiStatus" class="status"></p>
           </div>

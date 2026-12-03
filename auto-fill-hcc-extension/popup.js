@@ -6883,6 +6883,9 @@ function agencyLevelFor(link) {
  */
 let agencySoToggleTable = {};
 const agencySoChoice = {};
+// Văn phòng đất đai cán bộ chọn trong ô chọn dưới hai ô tròn ({link.key: {name, ward}}, người dùng chốt 03/12/2026: chọn
+// trong list, không khoá theo xã). Nhớ kèm xã lúc chọn — đổi xã thì về chi nhánh của xã mới.
+const agencySoOfficeChoice = {};
 
 function agencySoToggleOf(link) {
   const toggle = agencySoToggleTable[String(link?.agencySoToggle || "")];
@@ -6894,6 +6897,17 @@ function agencySoLevelFor(link) {
   return agencySoChoice[link.key] === "xa" ? "xa" : "so";
 }
 
+/** Văn phòng đã chọn trong list (đang tích ô thứ hai, tên có trong danh sách, xã chưa đổi); "" = theo chi nhánh của xã. */
+function agencySoOfficeFor(link) {
+  if (agencySoLevelFor(link) !== "so") return "";
+  const chosen = agencySoOfficeChoice[link.key];
+  if (!chosen?.name) return "";
+  const norm = (s) => String(s || "").normalize("NFC").trim().toLowerCase();
+  if (norm(chosen.ward) !== norm(agencyLocationFor(link).ward)) return "";
+  const names = (agencySoToggleOf(link)?.soOptions || []).map((o) => o?.name);
+  return names.includes(chosen.name) ? chosen.name : "";
+}
+
 /** Cấu hình thủ tục đã gộp nhánh cấp cơ quan; thủ tục không khai `agencyLevelByAccount` giữ nguyên. Đang tích "Sở" ở
  * lựa chọn "Phường/ Xã | Sở" thì gộp thêm nhánh `so` (selectSo, soAgencyByProvince, thẻ chi nhánh theo xã). */
 function withAgencyLevel(link) {
@@ -6901,7 +6915,12 @@ function withAgencyLevel(link) {
   let merged = (!branches || typeof branches !== "object")
     ? link
     : { ...link, ...(branches[agencyLevelFor(link)] || {}) };
-  if (agencySoLevelFor(link) === "so") merged = { ...merged, ...(agencySoToggleOf(link).so || {}) };
+  if (agencySoLevelFor(link) === "so") {
+    merged = { ...merged, ...(agencySoToggleOf(link).so || {}) };
+    // Văn phòng chọn trong list đè chi nhánh theo xã ở thẻ "Nộp trực tuyến" (ô thứ hai trên cổng vẫn Sở NN&MT).
+    const office = agencySoOfficeFor(link);
+    if (office) merged = { ...merged, soOffice: office };
+  }
   return merged;
 }
 
@@ -6926,6 +6945,11 @@ function selectSoFor(link) {
  * `soAgencyByProvince` = {slug tỉnh: tên cơ quan} — vd Đà Nẵng 2.000591 nộp ở "Chi cục An toàn thực
  * phẩm thành phố", không phải Sở cổng tự điền sẵn. Tỉnh vắng trong bảng trả "" = giữ Sở điền sẵn như cũ.
  */
+/**
+ * Cơ quan chọn ở ô thứ hai sau khi tick "Sở", theo tỉnh (`soAgencyByProvince`). Văn phòng đất đai Quảng Trị chọn trong
+ * list (soOffice) KHÔNG vào ô này — ô thứ hai vẫn là Sở NN&MT (người dùng chốt 03/12/2026), văn phòng chỉ chốt thẻ
+ * "Nộp trực tuyến" (submitCardIncludesFor).
+ */
 function soAgencyFor(link) {
   if (!selectSoFor(link)) return "";
   const byProvince = withAgencyLevel(link)?.soAgencyByProvince || {};
@@ -6940,6 +6964,7 @@ function soAgencyFor(link) {
  */
 function submitCardIncludesFor(link) {
   link = withAgencyLevel(link);
+  if (link?.soOffice) return link.soOffice;
   const byWard = link?.submitCardIncludesByWard;
   const ward = String(agencyLocationFor(link).ward || "").normalize("NFC").trim().toLowerCase();
   if (byWard && ward) {
@@ -7112,8 +7137,52 @@ function renderAgencySoToggle(link) {
   if (!box) return;
   const level = link ? agencySoLevelFor(link) : "";
   box.hidden = !level;
+  // Chữ ô thứ hai theo bảng BE (soText, vd "Văn phòng đất đai"); BE cũ chưa gửi thì "Sở".
+  const soText = box.querySelector("[data-so-text]");
+  if (soText && level) soText.textContent = agencySoToggleOf(link)?.soText || "Sở";
   for (const input of box.querySelectorAll('input[name="agencySoLevel"]')) input.checked = input.value === level;
+  renderAgencySoOffice(link, level);
 }
+
+/**
+ * Ô chọn văn phòng đất đai (BE gửi soOptions): tích "Văn phòng đất đai" thì ô này THAY CHỖ ô Phường/Xã ở khối địa chỉ
+ * (người dùng chốt 03/12/2026: thay thế, không chèn thêm dòng), tích "Phường/ Xã" thì trả lại ô Phường/Xã. Mặc định chi
+ * nhánh của xã đang lưu (submitCardIncludesFor), cán bộ chọn văn phòng khác thì trợ lý chọn đúng văn phòng đó trên cổng.
+ */
+function renderAgencySoOffice(link, level) {
+  const select = document.getElementById("agencySoOffice");
+  if (!select) return;
+  const options = (link && agencySoToggleOf(link)?.soOptions) || [];
+  const on = level === "so" && options.length > 0;
+  // Ô chọn dạng combobox (enhanceSelectWithSearch) nằm ngay sau <select> gốc.
+  const comboOf = (el) => (el?.nextElementSibling?.classList.contains("combo") ? el.nextElementSibling : null);
+  const setHidden = (el, hidden) => { if (el) el.hidden = hidden; };
+  setHidden(document.querySelector('label[for="wardSelect"]'), on);
+  setHidden(comboOf(wardSelect), on);
+  setHidden(document.querySelector('label[for="agencySoOffice"]'), !on);
+  setHidden(comboOf(select), !on);
+  // Dòng "✓ Xã …, Tỉnh …" nói về ô Phường/Xã đang ẩn → ẩn theo; nơi nộp đã in ở dòng trạng thái dưới ô Thủ tục.
+  setHidden(locationStatus, on);
+  if (!on) return;
+  const current = submitCardIncludesFor(link);
+  select.replaceChildren(...[{ name: "", wards: [] }, ...options].map((o) => {
+    const opt = document.createElement("option");
+    opt.value = o.name || "";
+    opt.textContent = o.name || "-- Chọn văn phòng đất đai --";
+    if (Array.isArray(o.wards) && o.wards.length) opt.title = o.wards.join(", ");
+    return opt;
+  }));
+  select.value = options.some((o) => o.name === current) ? current : "";
+  destCombos.office?.syncTrigger();
+}
+
+document.getElementById("agencySoOffice")?.addEventListener("change", (event) => {
+  const link = selectedKeKhaiLink();
+  if (!link || agencySoLevelFor(link) !== "so") return;
+  const name = String(event.target?.value || "");
+  agencySoOfficeChoice[link.key] = name ? { name, ward: agencyLocationFor(link).ward || "" } : null;
+  updateKeKhaiUI();
+});
 
 document.getElementById("agencySoToggle")?.addEventListener("change", (event) => {
   const link = selectedKeKhaiLink();
@@ -7625,6 +7694,10 @@ async function initDestSection() {
   if (!destSection || !destGoBtn) return;
   destCombos.province = enhanceSelectWithSearch(provinceSelect, { searchPlaceholder: "Tìm tỉnh/thành phố..." });
   destCombos.ward = enhanceSelectWithSearch(wardSelect, { searchPlaceholder: "Tìm phường/xã..." });
+  // Ô văn phòng đất đai thay chỗ ô Phường/Xã khi tích "Văn phòng đất đai" (renderAgencySoOffice bật / tắt).
+  destCombos.office = enhanceSelectWithSearch(document.getElementById("agencySoOffice"),
+    { searchPlaceholder: "Tìm văn phòng (vd khu vực XI)..." });
+  renderAgencySoOffice(selectedKeKhaiLink(), selectedKeKhaiLink() ? agencySoLevelFor(selectedKeKhaiLink()) : "");
   destCombos.keKhai = enhanceSelectWithSearch(keKhaiSelect, { searchPlaceholder: "Tìm theo tên hoặc mã (vd 2.000815)..." });
 
   destGoBtn.addEventListener("click", () => void onDestGoClick());

@@ -1,6 +1,6 @@
 """Regression phân loại đính kèm LLM-first và ưu tiên Bản khai."""
 
-from app.pipelines.giai_quyet_che_do_khang_chien.attach import planner, prompt
+from app.pipelines.giai_quyet_che_do_khang_chien.attach.dinh_kem_khong_tach import planner, prompt
 from app.process.schemas import FileItem
 from app.services import ocr
 
