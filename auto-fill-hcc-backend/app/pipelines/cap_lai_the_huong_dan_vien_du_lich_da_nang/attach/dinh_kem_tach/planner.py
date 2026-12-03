@@ -29,7 +29,7 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines.cap_the_huong_dan_vien_du_lich_noi_dia.attach.planner import (
+from app.pipelines.cap_the_huong_dan_vien_du_lich_noi_dia.attach.dinh_kem_khong_tach.planner import (
     _PHOTO_MAX_TEXT_CHARS,
     _canon,
     _looks_like_photo,

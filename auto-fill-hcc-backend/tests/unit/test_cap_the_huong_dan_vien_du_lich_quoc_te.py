@@ -14,7 +14,7 @@ from app.channels.handfree.chat.procedure_picker.prompt import PROCEDURE_HINTS
 from app.channels.handfree.chat.script_mong import PROCEDURE_HMONG
 from app.channels.handfree.procedure_registry import PROCEDURES as HANDFREE_PROCEDURES
 from app.channels.handfree.procedure_registry import _HOAN_THIEN_THEO_TINH
-from app.pipelines.cap_the_huong_dan_vien_du_lich_quoc_te.attach import planner
+from app.pipelines.cap_the_huong_dan_vien_du_lich_quoc_te.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_the_huong_dan_vien_du_lich_quoc_te.process import mapper
 from app.pipelines.cap_the_huong_dan_vien_du_lich_quoc_te.process.schema import (
     LABEL_CHUYEN_MON,

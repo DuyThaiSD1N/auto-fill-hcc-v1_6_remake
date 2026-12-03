@@ -430,6 +430,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-giam-ho",
+        "supportsSplitDocuments": True,
         "detect": {"textIncludes": ["Thủ tục đăng ký giám hộ"], "headingDisabled": True},
         "label": "Thủ tục đăng ký giám hộ",
         "shortLabel": "Đăng ký Giám hộ",
@@ -470,6 +471,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-cham-dut-giam-ho",
+        "supportsSplitDocuments": True,
         "detect": {"textIncludes": ["Thủ tục đăng ký chấm dứt giám hộ"], "headingDisabled": True},
         "label": "Thủ tục đăng ký chấm dứt giám hộ",
         "shortLabel": "Chấm dứt Giám hộ",
@@ -3318,6 +3320,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dieu-chinh-giay-phep-hanh-nghe-chuyen-tiep",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012292, CÙNG khung entry "dang-ky-hanh-nghe" ngay trên: cổng Bộ Y tế, nộp tại SỞ Y
         # tế (ke_khai_links đặt selectSo) → agencyProvinceOnly + agencySoFirst, rồi trang nps/apply "Chọn
         # trường hợp giải quyết" nếu cổng mở → luồng chung "xay-dung". Key TRÙNG lõi → pipeline
@@ -3392,6 +3395,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-moi-giay-phep-hanh-nghe-chuyen-tiep",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012289, CÙNG cổng + CÙNG form với entry "điều chỉnh" ngay trên (bản đó thêm ô Ghi
         # chú) → chép khung: nộp tại SỞ Y tế → agencyProvinceOnly + agencySoFirst, luồng chung
         # "xay-dung". ke_khai_links của mã này CHƯA có selectSo (bản điều chỉnh có) — mở trang DVCQG
@@ -6962,6 +6966,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-doi-gcn-bac-ninh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["bacninh"],  # đặc thù Bắc Ninh: chỉ account tỉnh này thấy + gọi được
         # Cổng dichvucong.bacninh.gov.vn (Liferay eForm Mẫu 18) — cùng nền 2 tab CÙNG TRANG với
         # biện pháp bảo đảm → samePageAttach + agencyProvince cố định Bắc Ninh. Key TRÙNG auto-fill
@@ -8921,6 +8926,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-diem-tro-choi-dien-tu-cong-cong",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.013792, cổng Bộ VHTTDL dichvucong.bvhttdl.gov.vn — Angular Material bọc custom element liz-* (DOM
         # bỏ formcontrolname) → engine content/fill-liz.js của extension trợ lý (từ 1.13.6) khớp ô theo (.group-header,
         # mat-label). Đính kèm 3 ô cố định (fixed-slot: Đơn 51a / CCCD chủ điểm / GCN hộ kinh doanh) trong
@@ -10206,6 +10212,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dinh-chinh-gcn-cap-lan-dau-sai-sot-tuyen-quang",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["tuyenquang"],  # đặc thù Tuyên Quang: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.012796. Hai quy trình: quy trình thường (form gốc) và "iLis cấp xã" (form người nộp / thửa đất / chủ
         # hồ sơ / Giấy chứng nhận). Bảng đính kèm 8 dòng chung, dòng 5/6/7 lặp dòng 1/2/3.
@@ -10262,6 +10269,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "giao-thue-chuyen-muc-dich-dat-giao-rung-gia-han-tuyen-quang",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["tuyenquang"],  # đặc thù Tuyên Quang: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.013949. Hai quy trình: quy trình thường (form gốc) và "VBDLIS 25 ngày" (form thông tin chung + địa chỉ
         # thửa đất). Bảng đính kèm 14 dòng chung, dòng 11 trùng dòng 8.
@@ -11790,6 +11798,7 @@ PROCEDURES: list[dict] = [
     # thử trên cổng thật — kiểm khi chạy thử.
     {
         "key": "thong-bao-san-pham-quang-cao-bang-ron",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.004650, cổng Bộ VHTTDL (liz-*, engine content/fill-liz.js như điểm trò chơi điện tử).
         # ke_khai_links ghi key khác ("thong-bao-san-pham-quang-cao-bang-quang-cao-bang-ron") → khai tay uuid + mã.
         "detect": {
@@ -11844,6 +11853,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.003868, cổng Bộ VHTTDL (liz-*). Khối 'Thông tin doanh nghiệp' là của CƠ SỞ IN, không phải tổ chức
         # đề nghị cấp phép — mapper lõi điền tách hai bên. Bảng đính kèm 4 dòng, không có dòng 'Giấy tờ khác'.
         "detect": {
@@ -11892,6 +11902,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-the-huong-dan-vien-du-lich-noi-dia",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.004623, cổng Bộ VHTTDL (liz-*). Auto Fill chạy điền + đính kèm một lượt (fillWithAttach); trợ lý
         # đi hai bước như thường, cùng pipeline process/attach.
         "detect": {
@@ -11952,6 +11963,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-the-huong-dan-vien-du-lich-quoc-te",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.004628 (QT-120), cùng cổng Bộ VHTTDL (liz-*) và cùng cơ chế 2 trang với thẻ HDV nội địa ở trên: nhận
         # diện CẢ trang chi tiết DVCQG (uuid) lẫn trang nộp /nop-ho-so?MaTTHC=1.004628. ke_khai_links đặt selectSo →
         # DVCQG chọn Tỉnh rồi gạt "Sở". Key TRÙNG lõi → process/attach tự nối qua core_registry. Cổng bộ dùng chung cả
@@ -12010,6 +12022,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.001822 (QT-09), cổng Bộ VHTTDL (liz-*) như thủ tục quảng cáo băng-rôn: nhận diện CẢ trang chi tiết
         # DVCQG (uuid) lẫn trang nộp /nop-ho-so?MaTTHC=1.001822 sau khi bấm "Nộp trực tuyến". ke_khai_links đặt selectSo
         # → DVCQG chọn Tỉnh rồi gạt "Sở". Key TRÙNG lõi → process/attach tự nối qua core_registry.
@@ -12067,6 +12080,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.002003 (QT-10), cùng cổng Bộ VHTTDL (liz-*) và cùng cơ chế 2 trang với bản cấp mới 1.001822 ngay
         # trên: nhận diện CẢ trang chi tiết DVCQG (uuid) lẫn trang nộp /nop-ho-so?MaTTHC=1.002003. ke_khai_links đặt
         # selectSo → DVCQG chọn Tỉnh rồi gạt "Sở". Key TRÙNG lõi → process/attach tự nối qua core_registry.
@@ -12120,6 +12134,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "to-chuc-bieu-dien-nghe-thuat",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.009397 (NĐ 144/2020/NĐ-CP), cùng cổng Bộ VHTTDL (liz-*) và cùng cơ chế 2 trang với CCHN di tích
         # ngay trên: nhận diện CẢ trang chi tiết DVCQG (uuid) lẫn trang nộp /nop-ho-so?MaTTHC=1.009397. ke_khai_links
         # đặt selectSo → DVCQG chọn Tỉnh rồi gạt "Sở". Key TRÙNG lõi → process/attach tự nối qua core_registry.
@@ -12169,6 +12184,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-giay-chung-nhan-khoa-cap-nhat-kien-thuc-huong-dan-vien-du-lich",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.004605 (QT-123), cùng cổng Bộ VHTTDL (liz-*) và cùng cơ chế 2 trang với thẻ HDV nội địa / CCHN di
         # tích ở trên: nhận diện CẢ trang chi tiết DVCQG (uuid) lẫn trang nộp /nop-ho-so?MaTTHC=1.004605. ke_khai_links
         # đặt selectSo → DVCQG chọn Tỉnh rồi gạt "Sở". Key TRÙNG lõi → process/attach tự nối qua core_registry.
@@ -12220,6 +12236,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-the-huong-dan-vien-du-lich-tai-diem-da-nang",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.001440 (QT-115), cùng cổng Bộ VHTTDL (liz-*) và cùng cơ chế 2 trang với thẻ HDV nội địa 1.004623:
         # nhận diện CẢ trang chi tiết DVCQG (uuid) lẫn trang nộp /nop-ho-so?MaTTHC=1.001440. ke_khai_links đặt selectSo
         # → DVCQG chọn Tỉnh rồi gạt "Sở". Key TRÙNG lõi → process/attach tự nối qua core_registry. Nhãn không gắn tỉnh
@@ -12270,6 +12287,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-doi-the-huong-dan-vien-du-lich-da-nang",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.001432 (QT-113), cùng cổng Bộ VHTTDL (liz-*) và cùng cơ chế 2 trang với thẻ HDV nội địa ở trên.
         # ke_khai_links đặt selectSo → DVCQG chọn Tỉnh rồi gạt "Sở". Key TRÙNG lõi → process/attach tự nối.
         "detect": {

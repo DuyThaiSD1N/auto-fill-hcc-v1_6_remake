@@ -7,7 +7,7 @@ và TÍCH ô "Thông tin người ủy quyền" trước; 7 dòng đính kèm th
 import re
 from pathlib import Path
 
-from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.attach import planner
+from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.attach.dinh_kem_khong_tach import planner
 from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.process import mapper
 from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.process.schema import S_TB, S_UQ, UI_FIELDS
 from app.procedures.registry import public_list

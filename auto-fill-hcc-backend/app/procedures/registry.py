@@ -2556,6 +2556,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-diem-tro-choi-dien-tu-cong-cong",
+        "supportsSplitDocuments": True,
         # Cổng Bộ VHTTDL dichvucong.bvhttdl.gov.vn — Angular Material `liz-*`, DOM strip formcontrolname.
         # Engine RIÊNG content/fill-liz.js khớp ô theo (section .group-header, nhãn <mat-label>).
         # URL có MaTTHC riêng → detect theo mã thủ tục.
@@ -2584,6 +2585,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "thong-bao-san-pham-quang-cao-bang-ron",
+        "supportsSplitDocuments": True,
         # Cổng Bộ VHTTDL (liz, engine content/fill-liz.js), form + bảng thành phần hồ sơ CHUNG trang
         # /nop-ho-so như thủ tục GPXB bên dưới. Không điền khối người nộp (cổng đổ từ tài khoản định danh);
         # khối "Thông tin người ủy quyền" = doanh nghiệp, phải tích ô cùng tên thì cổng mới ghi nhận.
@@ -2609,6 +2611,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh",
+        "supportsSplitDocuments": True,
         # Cùng cổng Bộ VHTTDL với thủ tục trò chơi điện tử ở trên (Angular Material `liz-*`, engine
         # content/fill-liz.js khớp theo (.group-header, <mat-label>)). Form VÀ bảng thành phần hồ sơ
         # nằm CHUNG trang /nop-ho-so nên một lượt fill + một lượt đính kèm là xong.
@@ -2637,6 +2640,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-the-huong-dan-vien-du-lich-noi-dia",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cùng cổng Bộ VHTTDL với hai thủ tục ở trên (Angular Material `liz-*`, engine content/fill-liz.js
         # khớp theo (.group-header, <mat-label>)); hồ sơ nộp về Sở VHTTDL tỉnh (mã quy trình QT-121).
@@ -2682,6 +2686,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-the-huong-dan-vien-du-lich-quoc-te",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 1.004628 (QT-120), cùng cổng Bộ VHTTDL và CÙNG giao diện với thẻ HDV nội địa ở trên (liz-*, engine
         # content/fill-liz.js), nộp về Sở VHTTDL tỉnh — dùng chung cả nước. Key TRÙNG ke_khai_links (selectSo); nhận diện
@@ -2724,6 +2729,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-the-huong-dan-vien-du-lich-tai-diem-da-nang",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cùng cổng Bộ VHTTDL và CÙNG giao diện với thẻ HDV nội địa ở trên (liz-*, engine content/fill-liz.js),
         # nộp về Sở VHTTDL TP Đà Nẵng (mã quy trình QT-115). matthc=1.001440 được ghép tự động từ
@@ -2767,6 +2773,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-doi-the-huong-dan-vien-du-lich-da-nang",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cùng cổng Bộ VHTTDL và CÙNG giao diện với thẻ HDV nội địa/tại điểm ở trên (liz-*, engine
         # content/fill-liz.js), nộp về Sở VHTTDL TP Đà Nẵng (mã quy trình QT-113). matthc=1.001432 được ghép
@@ -12744,6 +12751,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 1.001822 (QT-09), nộp tại Sở VHTTDL tỉnh. Key TRÙNG ke_khai_links (selectSo) nên URL trang chi
         # tiết DVCQG + matthc=/madvc=1.001822 được ghép tự động; khai lại ở đây như thủ tục quảng cáo băng-rôn để
@@ -12782,6 +12790,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 1.002003 (QT-10), nộp tại Sở VHTTDL tỉnh — cùng cổng, cùng trang liz với bản cấp mới 1.001822 ngay
         # trên. Key TRÙNG ke_khai_links (selectSo); nhận diện CẢ trang chi tiết DVCQG (uuid) lẫn trang nộp
@@ -12818,6 +12827,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "to-chuc-bieu-dien-nghe-thuat",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 1.009397 (NĐ 144/2020/NĐ-CP), nộp tại Sở VHTTDL tỉnh — cùng cổng Bộ VHTTDL (liz-*, engine
         # content/fill-liz.js) với CCHN di tích ngay trên. Key TRÙNG ke_khai_links (selectSo); nhận diện CẢ trang chi
@@ -12835,7 +12845,8 @@ PROCEDURES: list[dict] = [
         "roles": [],
         "useDangKyBy": False,
         "uploadHint": (
-            "Giấy tờ cần tải lên để tự động điền và đính kèm (mỗi giấy tờ một file, hệ thống KHÔNG tách trang):\n"
+            "Giấy tờ cần tải lên để tự động điền và đính kèm (mỗi giấy tờ một file; bật \"Tách giấy tờ\" thì tệp "
+            "scan gộp được tách theo trang):\n"
             "1. Văn bản đề nghị tổ chức biểu diễn nghệ thuật (Mẫu số 02, NĐ 144/2020/NĐ-CP) — nguồn chính để điền.\n"
             "2. Kịch bản, danh mục tác phẩm gắn với tác giả, người chịu trách nhiệm chính về nội dung chương trình "
             "(tác phẩm nước ngoài kèm bản dịch tiếng Việt có chứng thực).\n"
@@ -12853,6 +12864,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-giay-chung-nhan-khoa-cap-nhat-kien-thuc-huong-dan-vien-du-lich",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 1.004605 (QT-123), nộp tại Sở VHTTDL tỉnh — cùng cổng Bộ VHTTDL (liz-*, engine content/fill-liz.js)
         # với thẻ HDV nội địa 1.004623. Key TRÙNG ke_khai_links (selectSo); nhận diện CẢ trang chi tiết DVCQG (uuid) lẫn

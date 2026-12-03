@@ -13,7 +13,7 @@ from app.channels.handfree.chat.field_review import registry as field_review_reg
 from app.channels.handfree.chat.procedure_picker.prompt import PROCEDURE_HINTS
 from app.channels.handfree.chat.script_mong import PROCEDURE_HMONG
 from app.channels.handfree.procedure_registry import PROCEDURES as HANDFREE_PROCEDURES
-from app.pipelines.cap_giay_chung_nhan_khoa_cap_nhat_kien_thuc_huong_dan_vien_du_lich.attach import planner
+from app.pipelines.cap_giay_chung_nhan_khoa_cap_nhat_kien_thuc_huong_dan_vien_du_lich.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_giay_chung_nhan_khoa_cap_nhat_kien_thuc_huong_dan_vien_du_lich.process import mapper
 from app.pipelines.cap_giay_chung_nhan_khoa_cap_nhat_kien_thuc_huong_dan_vien_du_lich.process.schema import (
     LABEL_GIOI_TINH,

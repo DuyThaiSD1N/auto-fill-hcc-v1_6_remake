@@ -6,7 +6,7 @@ from app.attachments.schemas import AttachmentPlanResp
 from app.pipelines.bau_to_truong_to_hoa_giai.attach.dinh_kem_khong_tach import planner as to_hoa_giai
 from app.pipelines.cap_gcn_attp_cong_thuong.attach.dinh_kem_khong_tach import planner as attp_cong_thuong
 from app.pipelines.cap_gcn_dang_ky_tau_ca.attach.dinh_kem_khong_tach import planner as dang_ky_tau_ca
-from app.pipelines.cap_gcn_diem_tro_choi_dien_tu.attach import planner as tro_choi
+from app.pipelines.cap_gcn_diem_tro_choi_dien_tu.attach.dinh_kem_khong_tach import planner as tro_choi
 from app.pipelines.cap_lai_an_toan_thuc_pham.attach.dinh_kem_khong_tach import planner as cap_lai_attp
 from app.pipelines.cap_lai_CCHN_thu_y.attach.dinh_kem_khong_tach import planner as cap_lai_cchn
 from app.pipelines.chung_thuc_di_chuc.attach.dinh_kem_khong_tach import planner as di_chuc

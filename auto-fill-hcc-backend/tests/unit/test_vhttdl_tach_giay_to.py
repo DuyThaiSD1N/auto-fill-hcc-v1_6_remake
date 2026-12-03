@@ -1,0 +1,167 @@
+"""Cài đặt "Tách giấy tờ" cho 11 thủ tục Bộ VHTTDL (quảng cáo băng rôn, biểu diễn nghệ thuật, thẻ hướng dẫn viên du lịch
+×5, chứng chỉ hành nghề tu bổ di tích ×2, điểm trò chơi điện tử, xuất bản tài liệu không kinh doanh) — dùng chung
+``plan_tach_theo_trang``.
+
+Hợp đồng như test_bo_y_te_tach_giay_to.py (dùng lại các hàm ``kiem_*`` ở đó): BẬT tách thì PDF gộp chia theo trang, mỗi
+giấy vào ĐÚNG dòng như khi tải riêng, không sót trang; TẮT tách đính nguyên tệp; LLM chia giấy lỗi quay về không tách.
+"""
+
+import pytest
+
+from tests.unit import test_bo_y_te_tach_giay_to as chung
+from tests.unit.test_bo_y_te_tach_giay_to import (
+    kiem_bat_tach,
+    kiem_chia_loi,
+    kiem_dieu_phoi,
+    kiem_khai_bao,
+    kiem_tat_tach,
+    modules,
+)
+
+_CCCD = "CĂN CƯỚC CÔNG DÂN Số định danh cá nhân 001090000001"
+_BANG = "BẰNG TỐT NGHIỆP ĐẠI HỌC Hiệu trưởng Trường Đại học A cấp bằng cử nhân"
+
+# pipeline → (các key registry, tiêu đề trang đầu của 3 giấy trong tệp gộp, các giấy phải vào HAI dòng khác nhau)
+CASES = {
+    "thong_bao_san_pham_quang_cao_bang_ron": (
+        ("thong-bao-san-pham-quang-cao-bang-ron",),
+        ["THÔNG BÁO SẢN PHẨM QUẢNG CÁO TRÊN BẢNG QUẢNG CÁO, BĂNG-RÔN (Mẫu số 01)",
+         "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP Mã số doanh nghiệp 0100000001", "MA-KÉT SẢN PHẨM QUẢNG CÁO"],
+        (0, 1),
+    ),
+    "to_chuc_bieu_dien_nghe_thuat": (
+        ("to-chuc-bieu-dien-nghe-thuat",),
+        ["VĂN BẢN ĐỀ NGHỊ TỔ CHỨC BIỂU DIỄN NGHỆ THUẬT (Mẫu số 02)", "KỊCH BẢN CHƯƠNG TRÌNH BIỂU DIỄN",
+         "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP Mã số doanh nghiệp 0100000001"],
+        (0, 1),
+    ),
+    "cap_the_huong_dan_vien_du_lich_noi_dia": (
+        ("cap-the-huong-dan-vien-du-lich-noi-dia",),
+        ["ĐƠN ĐỀ NGHỊ CẤP THẺ HƯỚNG DẪN VIÊN DU LỊCH NỘI ĐỊA (Mẫu số 04)", _BANG,
+         "CHỨNG CHỈ NGHIỆP VỤ HƯỚNG DẪN DU LỊCH NỘI ĐỊA"],
+        (0, 1),
+    ),
+    "cap_the_huong_dan_vien_du_lich_quoc_te": (
+        ("cap-the-huong-dan-vien-du-lich-quoc-te",),
+        ["ĐƠN ĐỀ NGHỊ CẤP THẺ HƯỚNG DẪN VIÊN DU LỊCH QUỐC TẾ (Mẫu số 04)", "IELTS TEST REPORT FORM Overall Band 7.0",
+         _BANG],
+        (0, 1),
+    ),
+    "cap_doi_the_huong_dan_vien_du_lich_da_nang": (
+        ("cap-doi-the-huong-dan-vien-du-lich-da-nang",),
+        ["ĐƠN ĐỀ NGHỊ CẤP ĐỔI THẺ HƯỚNG DẪN VIÊN DU LỊCH (Mẫu số 05)", "THẺ HƯỚNG DẪN VIÊN DU LỊCH Số thẻ 148000001",
+         "GIẤY CHỨNG NHẬN ĐÃ QUA KHÓA CẬP NHẬT KIẾN THỨC CHO HƯỚNG DẪN VIÊN DU LỊCH"],
+        (0, 1),
+    ),
+    "cap_chung_chi_hanh_nghe_bao_quan_tu_bo_phuc_hoi_di_tich": (
+        ("cap-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich",),
+        ["ĐƠN ĐỀ NGHỊ CẤP CHỨNG CHỈ HÀNH NGHỀ BẢO QUẢN, TU BỔ, PHỤC HỒI DI TÍCH (Mẫu số 51)",
+         "CHỨNG CHỈ HÀNH NGHỀ HOẠT ĐỘNG XÂY DỰNG", _BANG],
+        (0, 1),
+    ),
+    "cap_giay_chung_nhan_khoa_cap_nhat_kien_thuc_huong_dan_vien_du_lich": (
+        ("cap-giay-chung-nhan-khoa-cap-nhat-kien-thuc-huong-dan-vien-du-lich",),
+        ["ĐĂNG KÝ THAM DỰ KHÓA CẬP NHẬT KIẾN THỨC CHO HƯỚNG DẪN VIÊN DU LỊCH (Mẫu số 06)", _CCCD,
+         "THẺ HƯỚNG DẪN VIÊN DU LỊCH Số thẻ 148000001"],
+        None,
+    ),
+    "cap_the_huong_dan_vien_du_lich_tai_diem_da_nang": (
+        ("cap-the-huong-dan-vien-du-lich-tai-diem-da-nang",),
+        ["ĐƠN ĐỀ NGHỊ CẤP THẺ HƯỚNG DẪN VIÊN DU LỊCH TẠI ĐIỂM (Mẫu số 06)",
+         "GIẤY CHỨNG NHẬN NGHIỆP VỤ HƯỚNG DẪN DU LỊCH TẠI ĐIỂM", _CCCD],
+        None,  # cổng chỉ có dòng Đơn + dòng Ảnh: chứng chỉ, văn bằng đính chung dòng Đơn
+    ),
+    "cap_lai_chung_chi_hanh_nghe_bao_quan_tu_bo_phuc_hoi_di_tich": (
+        ("cap-lai-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich",),
+        ["ĐƠN ĐỀ NGHỊ CẤP LẠI CHỨNG CHỈ HÀNH NGHỀ BẢO QUẢN, TU BỔ, PHỤC HỒI DI TÍCH (Mẫu số 51)",
+         "CHỨNG CHỈ HÀNH NGHỀ BẢO QUẢN, TU BỔ, PHỤC HỒI DI TÍCH", _BANG],
+        (0, 1),
+    ),
+    "cap_gcn_diem_tro_choi_dien_tu": (
+        ("cap-gcn-diem-tro-choi-dien-tu-cong-cong",),
+        ["ĐƠN ĐỀ NGHỊ CẤP GIẤY CHỨNG NHẬN ĐỦ ĐIỀU KIỆN HOẠT ĐỘNG ĐIỂM CUNG CẤP DỊCH VỤ TRÒ CHƠI ĐIỆN TỬ CÔNG CỘNG "
+         "(Mẫu số 51a)", _CCCD, "GIẤY CHỨNG NHẬN ĐĂNG KÝ HỘ KINH DOANH"],
+        (0, 1),
+    ),
+    "cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh": (
+        ("cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh",),
+        ["ĐƠN ĐỀ NGHỊ CẤP GIẤY PHÉP XUẤT BẢN TÀI LIỆU KHÔNG KINH DOANH (Mẫu số 04)", "BẢN THẢO TÀI LIỆU",
+         "GIẤY PHÉP HOẠT ĐỘNG IN"],
+        (0, 1),
+    ),
+}
+
+# Planner chỉ phân loại bằng LLM: hàm phân loại giả (cơ chế ``LLM_GIA`` của file Bộ Y tế).
+# Trên giấy (theo thứ tự kiểm) → giá trị hàm trả cho giấy đó. Thẻ hướng dẫn viên / xuất bản trả (loại, loại phụ).
+LLM_GIA: dict[str, tuple[str, dict[str, object]]] = {
+    "thong_bao_san_pham_quang_cao_bang_ron": ("_classify_with_llm", {
+        "THÔNG BÁO SẢN PHẨM": "thong_bao_mau_01", "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP": "gcn_dang_ky_doanh_nghiep",
+        "MA-KÉT": "maket"}),
+    "to_chuc_bieu_dien_nghe_thuat": ("_classify_with_llm", {
+        "VĂN BẢN ĐỀ NGHỊ": "van_ban_de_nghi", "KỊCH BẢN": "kich_ban",
+        "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP": "gcn_dkdn"}),
+    "cap_the_huong_dan_vien_du_lich_noi_dia": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "BẰNG TỐT NGHIỆP": ("van_bang", []),
+        "CHỨNG CHỈ NGHIỆP VỤ": ("chung_chi_nghiep_vu", [])}),
+    "cap_the_huong_dan_vien_du_lich_quoc_te": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "IELTS": ("chung_chi_ngoai_ngu", []), "BẰNG TỐT NGHIỆP": ("van_bang", [])}),
+    "cap_doi_the_huong_dan_vien_du_lich_da_nang": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ CẤP ĐỔI": ("don_cap_doi", []), "GIẤY CHỨNG NHẬN ĐÃ QUA KHÓA": ("gcn_cap_nhat_kien_thuc", []),
+        "THẺ HƯỚNG DẪN VIÊN": ("the_hdv", [])}),
+    "cap_chung_chi_hanh_nghe_bao_quan_tu_bo_phuc_hoi_di_tich": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ": "don_de_nghi", "CHỨNG CHỈ HÀNH NGHỀ HOẠT ĐỘNG XÂY DỰNG": "cchn_xay_dung",
+        "BẰNG TỐT NGHIỆP": "van_bang"}),
+    "cap_giay_chung_nhan_khoa_cap_nhat_kien_thuc_huong_dan_vien_du_lich": ("_classify_with_llm", {
+        "ĐĂNG KÝ THAM DỰ": "don_dang_ky", "CĂN CƯỚC": "cccd", "THẺ HƯỚNG DẪN VIÊN": "the_hdv"}),
+    "cap_the_huong_dan_vien_du_lich_tai_diem_da_nang": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "GIẤY CHỨNG NHẬN NGHIỆP VỤ": ("chung_chi_nghiep_vu", [])}),
+    "cap_lai_chung_chi_hanh_nghe_bao_quan_tu_bo_phuc_hoi_di_tich": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ": "don_de_nghi", "CHỨNG CHỈ HÀNH NGHỀ BẢO QUẢN": "chung_chi_da_cap", "BẰNG TỐT NGHIỆP": "van_bang"}),
+    "cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "BẢN THẢO": ("ban_thao", [])}),
+}
+
+_PIPELINES = sorted(CASES)
+_KEYS = [key for p in _PIPELINES for key in CASES[p][0]]
+
+
+@pytest.fixture(autouse=True)
+def _llm_gia(monkeypatch):
+    monkeypatch.setattr(chung, "LLM_GIA", {**chung.LLM_GIA, **LLM_GIA})
+
+
+@pytest.mark.parametrize("key", _KEYS)
+def test_khai_co_tach_o_ca_loi_va_tro_ly(key):
+    kiem_khai_bao(key)
+
+
+@pytest.mark.parametrize("pipeline", _PIPELINES)
+def test_prompt_chia_trang_rieng_tung_thu_tuc(pipeline):
+    _, _, tach = modules(pipeline)
+    assert "theo TỪNG TRANG" in tach.SYSTEM_PROMPT and "hồ sơ" in tach.SYSTEM_PROMPT
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pipeline", _PIPELINES)
+async def test_dieu_phoi_chi_tach_khi_bat_va_client_cat_duoc_trang(monkeypatch, pipeline):
+    await kiem_dieu_phoi(monkeypatch, pipeline)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pipeline", _PIPELINES)
+async def test_bat_tach_moi_giay_vao_dung_dong_nhu_tai_rieng_khong_sot_trang(monkeypatch, pipeline):
+    _, titles, khac_dong = CASES[pipeline]
+    await kiem_bat_tach(monkeypatch, pipeline, titles, khac_dong)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pipeline", _PIPELINES)
+@pytest.mark.parametrize("options", [{}, None, {"splitDocuments": False}])
+async def test_tat_tach_dinh_nguyen_tep(monkeypatch, pipeline, options):
+    await kiem_tat_tach(monkeypatch, pipeline, CASES[pipeline][1], options)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pipeline", _PIPELINES)
+async def test_chia_giay_loi_quay_ve_khong_tach(monkeypatch, pipeline):
+    await kiem_chia_loi(monkeypatch, pipeline, CASES[pipeline][1])

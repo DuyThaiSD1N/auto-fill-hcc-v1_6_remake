@@ -392,7 +392,12 @@ vào `attach/dinh_kem_khong_tach/`, `dinh_kem_tach/` bọc `_shared/lao_cai_tach
 cờ khai trong vòng `_IGATE_LAO_CAI` sinh mục "<key>-test" (cả 23 mục test), bản chính thức chưa khai cờ nên extension
 không gửi `splitDocuments`, vẫn đính nguyên tệp; test `tests/unit/test_lao_cai_igate_test_tach_giay_to.py`: `24 failed,
 7933 passed, 42 skipped, 13 errors`; chiều cùng ngày kéo BE thai_dev 6ed54b19 (550fdd12: thẻ danh sách thủ tục trợ lý gắn
-loại quầy, 4 file) + trợ lý ead672ab5 (1.20.29: attach-core.js, sidebar.html): không đổi số.
+loại quầy, 4 file) + trợ lý ead672ab5 (1.20.29: attach-core.js, sidebar.html): không đổi số; cùng chiều khai cờ
+`supportsSplitDocuments` bên trợ lý cho 7 thủ tục lõi đã tách mà trợ lý còn thiếu (giám hộ ×2, 2 thủ tục Tuyên Quang, cấp đổi
+GCN Bắc Ninh, giấy phép hành nghề chuyển tiếp ×2) và bật "Tách giấy tờ" cho 11 thủ tục Bộ VHTTDL (quảng cáo băng rôn, biểu
+diễn nghệ thuật, thẻ hướng dẫn viên ×5, CCHN tu bổ di tích ×2, điểm trò chơi điện tử, xuất bản tài liệu không kinh doanh;
+khuôn `dinh_kem_khong_tach/` + `dinh_kem_tach/` bọc `plan_tach_theo_trang`, cờ ở cả lõi và trợ lý), test
+`tests/unit/test_vhttdl_tach_giay_to.py`: `24 failed, 8021 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
