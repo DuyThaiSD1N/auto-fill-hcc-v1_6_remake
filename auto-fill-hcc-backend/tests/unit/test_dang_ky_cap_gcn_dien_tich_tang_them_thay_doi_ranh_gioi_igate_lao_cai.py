@@ -6,7 +6,7 @@ Dữ liệu trong file đều là ví dụ bịa.
 import asyncio
 import base64
 
-from app.pipelines.dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_igate_lao_cai.attach import planner
+from app.pipelines.dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_igate_lao_cai.attach.dinh_kem_khong_tach import planner
 from app.pipelines.dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_igate_lao_cai.process import mapper
 from app.process.schemas import FileItem
 from app.procedures.registry import _ATTACH_PIPELINE, _PIPELINE, PROCEDURES

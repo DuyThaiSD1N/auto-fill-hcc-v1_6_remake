@@ -13699,11 +13699,15 @@ for _key, _cu in [*_IGATE_LAO_CAI.items(), *((_k, None) for _k in _IGATE_LAO_CAI
         _goc["detect"] = {**_goc["detect"], "textPriority": True}
     # Bản CỔNG TEST: chép nguyên mục cổng chính thức (cùng pipeline, cùng hướng dẫn), chỉ đổi host nhận diện sang
     # dichvucongtest.laocai.gov.vn và thêm " - test" cuối nhãn để cán bộ thấy đang ở cổng thử.
+    # Bản cổng test luôn bật "Tách giấy tờ" (người dùng chốt 03/12/2026: thử tách trên cổng test trước): mọi pipeline iGate
+    # Lào Cai có attach/planner.py điều phối tách / không tách; bản chính thức chưa khai cờ nên extension không gửi
+    # splitDocuments, vẫn đính nguyên tệp như cũ.
     PROCEDURES.insert(PROCEDURES.index(_goc) + 1, {
         **_goc,
         "key": f"{_key}-test",
         "detect": {**_goc["detect"], "urlScope": ["dichvucongtest.laocai.gov.vn/vi/"]},
         "label": f"{_goc['label']} - test",
+        "supportsSplitDocuments": True,
     })
 del _key, _cu, _cu_detect, _goc
 

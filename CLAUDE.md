@@ -386,7 +386,12 @@ phiếu Mẫu 01 Ninh Bình đã điền (`app/citizen_survey/image.py` vẽ PNG
 `/info`; nút "Xuất ảnh phiếu" ở màn Đánh giá công dân của `tro-ly-nhan-dan-thong-ke/`): `24 failed, 7788 passed, 42
 skipped, 13 errors`; trưa cùng ngày kéo BE thai_dev 46cd718a (thiet003: eec2f01e archive gửi thông tin nhẹ trước tệp,
 0ae5bde1 mai táng BTXH / hưu trí xã hội tên giấy ngoài 3 loại, dd12eb69 loại thủ tục 6 nhóm quầy `app/dashboard/categories.py`;
-`app/dashboard/router.py` ghép 3 bên với API ảnh phiếu): `24 failed, 7795 passed, 42 skipped, 13 errors`.
+`app/dashboard/router.py` ghép 3 bên với API ảnh phiếu): `24 failed, 7795 passed, 42 skipped, 13 errors`; cùng ngày bật
+"Tách giấy tờ" cho bản CỔNG TEST Lào Cai iGate (người dùng chốt: chỉ bản test): 17 pipeline `*_igate_lao_cai` dời planner
+vào `attach/dinh_kem_khong_tach/`, `dinh_kem_tach/` bọc `_shared/lao_cai_tach_giay_to.plan_with_split` (khuôn 1.115684);
+cờ khai trong vòng `_IGATE_LAO_CAI` sinh mục "<key>-test" (cả 23 mục test), bản chính thức chưa khai cờ nên extension
+không gửi `splitDocuments`, vẫn đính nguyên tệp; test `tests/unit/test_lao_cai_igate_test_tach_giay_to.py`: `24 failed,
+7933 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

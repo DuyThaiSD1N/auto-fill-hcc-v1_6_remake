@@ -19,7 +19,7 @@ import time
 
 from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
-from app.pipelines.cho_thue_dat_thue_rung_igate_lao_cai.attach import planner as _igate
+from app.pipelines.cho_thue_dat_thue_rung_igate_lao_cai.attach.dinh_kem_khong_tach import planner as _igate
 from app.pipelines.dang_ky_quyen_su_dung_dat_lao_cai.attach import catalog
 from app.pipelines.dang_ky_quyen_su_dung_dat_lao_cai.attach import planner as _goc
 from app.process.schemas import FileItem
