@@ -2206,9 +2206,16 @@ function normalizeAttachmentPlan(attachments, procedure = "") {
 
 async function rowForPlanItem(planItem) {
   const componentName = planItem?.componentName || "Tài liệu chứng thực";
-  const emptyExistingRow = findEmptyAttachmentRowByComponent(componentName);
+  const wantsNewComponent = planItem?.target === "new" || planItem?.needsAddComponent;
+  // Thành phần thêm mới: dòng trống phải TRÙNG KHÍT tên. So chứa nhau thì "X 2" (BE đánh số tài liệu cùng loại) lấy
+  // mất dòng trống "X" của tài liệu đang chờ đính lại → tài liệu đó thêm dòng "X" thứ hai, cổng chặn chuyển bước
+  // "Tên hồ sơ không được trùng nhau".
+  const emptyExistingRow = wantsNewComponent
+    ? findAttachmentRows().find((row) =>
+      !rowHasAttachedFile(row) && attachmentKeyEquals(attachmentComponentName(row), componentName)) || null
+    : findEmptyAttachmentRowByComponent(componentName);
   if (emptyExistingRow) return emptyExistingRow;
-  if (planItem?.target === "new" || planItem?.needsAddComponent) {
+  if (wantsNewComponent) {
     return await addAttachmentComponent(componentName);
   }
   return findAttachmentRowByComponent(componentName, planItem?.componentIndex) ||

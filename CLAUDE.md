@@ -391,7 +391,8 @@ skipped, 13 errors`; trưa cùng ngày kéo BE thai_dev 46cd718a (thiet003: eec2
 vào `attach/dinh_kem_khong_tach/`, `dinh_kem_tach/` bọc `_shared/lao_cai_tach_giay_to.plan_with_split` (khuôn 1.115684);
 cờ khai trong vòng `_IGATE_LAO_CAI` sinh mục "<key>-test" (cả 23 mục test), bản chính thức chưa khai cờ nên extension
 không gửi `splitDocuments`, vẫn đính nguyên tệp; test `tests/unit/test_lao_cai_igate_test_tach_giay_to.py`: `24 failed,
-7933 passed, 42 skipped, 13 errors`.
+7933 passed, 42 skipped, 13 errors`; chiều cùng ngày kéo BE thai_dev 6ed54b19 (550fdd12: thẻ danh sách thủ tục trợ lý gắn
+loại quầy, 4 file) + trợ lý ead672ab5 (1.20.29: attach-core.js, sidebar.html): không đổi số.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

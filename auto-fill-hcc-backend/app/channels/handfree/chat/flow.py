@@ -53,6 +53,8 @@ from app.channels.handfree.procedure_registry import (
     is_ready_in_province, is_tam_an, is_visible_in_province, portal_submit_rules, procedure_code, public_list, public_list_for,
 )
 from app.channels.handfree.profiles import service as profile_service
+from app.dashboard.categories import CATEGORIES as COUNTER_CATEGORIES
+from app.dashboard.procedures import procedure_category
 from app.procedures.agency_level import with_agency_level
 from app.procedures.bca import allowed_for_role, for_role
 from app.procedures.portal_submit import needs_submit_click
@@ -310,6 +312,9 @@ def _service_list_card(conv: dict | None = None) -> dict:
             item["label"] = p["label"]
         if order is not None:
             item["frequentOrder"] = order
+        category = procedure_category(p)
+        if category:
+            item["category"] = category  # loại quầy — bảng ghim dịch vụ theo máy lọc theo lĩnh vực quầy
         if figma_home and icon_vx(p["key"]):
             item["iconVx"] = icon_vx(p["key"])
         if hmong:
@@ -317,7 +322,7 @@ def _service_list_card(conv: dict | None = None) -> dict:
             if title_hmong:
                 item["titleHmong"] = title_hmong
         items.append(item)
-    card = {"kind": "service_list", "items": items}
+    card = {"kind": "service_list", "items": items, "categories": COUNTER_CATEGORIES}
     if hmong:
         card["greetingHmong"] = mong.GREET_HELLO
     # Giấy tờ soạn tại quầy (không phải thủ tục DVC): chỉ extension biết mở tab công cụ mới thấy;

@@ -47,6 +47,11 @@ def _codes(proc: dict) -> list[str]:
     return []
 
 
+def procedure_category(proc: dict) -> str | None:
+    """Loại quầy của một entry registry — cùng cách lấy mã với trang Danh mục (thẻ danh sách thủ tục handfree dùng)."""
+    return category_of_procedure(str(proc.get("key") or ""), _codes(proc))
+
+
 def _support(proc: dict) -> str:
     """Trợ lý làm gì trên cổng: `attach` chỉ đính kèm (không có tờ khai), `fill_attach` điền tờ khai + đính kèm,
     `fill` chỉ điền (cổng không có bước đính kèm, vd nhóm căn cước/cư trú của BCA)."""

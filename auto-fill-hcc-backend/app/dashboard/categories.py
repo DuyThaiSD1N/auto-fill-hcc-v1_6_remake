@@ -2,7 +2,7 @@
 
 Gắn theo MÃ TTHC (dòng thống kê gộp hai kênh theo mã, `tthc:<mã>`) và theo KEY cho thủ tục chưa có mã (`key:<key>`).
 Danh mục để riêng ở đây thay vì thêm trường vào từng entry registry: registry dùng chung cho extension, còn loại chỉ
-phục vụ thống kê. Thủ tục mới phải được xếp loại ở đây — test `test_dashboard_loai_thu_tuc.py` báo đỏ khi sót.
+phục vụ thống kê và bảng ghim dịch vụ theo máy của handfree (thẻ danh sách thủ tục gắn `category`). Thủ tục mới phải được xếp loại ở đây — test `test_dashboard_loai_thu_tuc.py` báo đỏ khi sót.
 
 Thủ tục ngoài 6 nhóm xếp theo nhóm gần nhất: y tế, giáo dục, nội vụ, lao động → Văn hóa – Xã hội; giao thông,
 đăng ký xe, phương tiện → Xây dựng; căn cước, cư trú, hộ chiếu → Hộ tịch; luật sư, công chứng, lý lịch tư pháp →
