@@ -244,6 +244,8 @@ from app.pipelines.dang_ky_dat_dai_lan_dau_to_chuc_quang_tri.process import run 
 from app.pipelines.dang_ky_dat_dai_lan_dau_to_chuc_quang_tri.attach import plan as dang_ky_dat_dai_lan_dau_to_chuc_quang_tri_attach
 from app.pipelines.thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri.process import run as thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_process
 from app.pipelines.thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri.attach import plan as thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_attach
+from app.pipelines.thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri.process import run as thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_process
+from app.pipelines.thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri.attach import plan as thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_attach
 from app.pipelines.giao_dat_o_khong_dau_gia_quang_tri.process import run as giao_dat_o_khong_dau_gia_quang_tri_process
 from app.pipelines.giao_dat_o_khong_dau_gia_quang_tri.attach import plan as giao_dat_o_khong_dau_gia_quang_tri_attach
 from app.pipelines.dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri.process import run as dang_ky_bien_dong_chuyen_nhuong_quang_tri_process
@@ -272,6 +274,8 @@ from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_khanh_hoa.process import run as
 from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_khanh_hoa.attach import plan as xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_attach
 from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa.process import run as dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_process
 from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa.attach import plan as dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_attach
+from app.pipelines.tach_thua_hop_thua_dat_khanh_hoa.process import run as tach_thua_hop_thua_dat_khanh_hoa_process
+from app.pipelines.tach_thua_hop_thua_dat_khanh_hoa.attach import plan as tach_thua_hop_thua_dat_khanh_hoa_attach
 from app.pipelines.cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to.process import run as gpkd_van_tai_oto_process
 from app.pipelines.cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to.attach import plan as gpkd_van_tai_oto_attach
 from app.pipelines.cap_moi_chung_chi_hanh_nghe_xay_dung.process import run as cap_moi_cchn_xay_dung_process
@@ -3677,6 +3681,45 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri",
+        # Mã TTHC 1.012791 (03/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + agencySoToggle: Chi nhánh VPĐK
+        # đất đai khu vực, thủ tục cấp tỉnh). Cổng iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục đất đai
+        # Quảng Trị (file Mapping_ThuHoiGCN_KienNghi_NhamDacDat_DVC_QuangTri_KV6); bảng đính kèm 2 dòng, thứ tự ngược bản
+        # 1.012818 cấp xã: Giấy chứng nhận → dòng 1, Văn bản kiến nghị + tài liệu chứng cứ → dòng 2. Tên không có "lần đầu"
+        # nên không khớp trang 1.012818 (và ngược lại); urlScope theo tên miền tỉnh chặn tráo với bản tỉnh khác cùng tên.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": [
+                "Thu hồi Giấy chứng nhận đã cấp không đúng quy định của pháp luật đất đai",
+                "do người sử dụng đất, chủ sở hữu tài sản gắn liền với đất phát hiện",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Quảng Trị - Thu hồi Giấy chứng nhận đã cấp không đúng quy định của pháp luật đất đai do người sử dụng đất, "
+            "chủ sở hữu tài sản gắn liền với đất phát hiện và cấp lại Giấy chứng nhận sau khi thu hồi"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Văn bản kiến nghị việc cấp Giấy chứng nhận không đúng quy định (Đơn đề nghị thu hồi) đã ký — người kiến "
+            "nghị, CCCD, địa chỉ, số điện thoại, đoạn đề nghị thu hồi và cấp lại; kèm tài liệu chứng cứ (mảnh trích đo địa "
+            "chính, biên bản xác định ranh giới, mốc giới).\n"
+            "2. Giấy chứng nhận đã cấp (bản gốc chụp đủ các trang) — số thửa, số tờ, người cùng đứng tên.\n"
+            "3. CCCD (nếu có, không bắt buộc); nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 2 dòng — Giấy chứng nhận → dòng 1, Văn bản kiến nghị cùng mảnh trích đo, biên bản ranh giới → "
+            "dòng 2 (đều 1 Bản chính); CCCD, giấy ủy quyền để riêng → nút '+ Thêm giấy tờ'. Không tách (mặc định): mỗi "
+            "file đính nguyên vào chỗ của các giấy trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp "
+            "riêng.\n"
+        ),
+    },
+    {
         "key": "giao-dat-o-khong-dau-gia-quang-tri",
         # Mã TTHC 1.013962 (03/12/2026), key trùng ke_khai_links.json, cấp UBND phường/xã (DVCQG chọn Tỉnh + Xã). Cổng
         # iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục đất đai Quảng Trị (file
@@ -4163,6 +4206,42 @@ PROCEDURES: list[dict] = [
             "Đính kèm: bảng 2 dòng, chỉ tick dòng có tệp. Giấy chứng nhận + hồ sơ kỹ thuật thửa đất → dòng 1 (1 Bản "
             "chính); văn bản căn cứ thay đổi, Phiếu yêu cầu, CCCD → dòng 2 (đổi sang 1 Bản sao). Không tách (mặc định): "
             "mỗi tệp đính nguyên khối. Bật 'Có tách hồ sơ khi đính kèm': mỗi dòng chỉ nhận đúng trang của giấy đó.\n"
+        ),
+    },
+    {
+        "key": "tach-thua-hop-thua-dat-khanh-hoa",
+        # Mã TTHC 1.012784 (03/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + selectSo +
+        # submitCardIncludesByWard: DVCQG chọn Tỉnh, tick "Sở", bấm thẻ Chi nhánh VPĐK đất đai theo xã; cùng link DVCQG với
+        # bản Quảng Trị / Ninh Bình / Lâm Đồng). Cổng iGate Khánh Hòa (quy trình 1.012784-1.x), bước 1 cùng template
+        # Form.io ba khối với các thủ tục đất đai Khánh Hòa (file Mapping_TachThua_KhanhHoa); bảng đính
+        # kèm 4 dòng (Bản vẽ / Đơn Mẫu 21 / văn bản cơ quan có thẩm quyền / Giấy chứng nhận), cổng tick sẵn dòng 1–2, không
+        # có "Thêm giấy tờ". Tên thủ tục trùng bản Quảng Trị / Ninh Bình / Đà Nẵng nên urlScope theo tên miền tỉnh là chốt
+        # chặn chống tráo.
+        "detect": {
+            "urlScope": ["khanhhoa.gov.vn"],
+            "textIncludes": ["Tách thửa hoặc hợp thửa đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Khánh Hòa - Tách thửa hoặc hợp thửa đất",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên (cả bộ có thể là một PDF scan gộp):\n"
+            "1. Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký — người sử dụng đất, số điện thoại, thửa đất "
+            "gốc, các thửa sau tách, đề nghị cấp Giấy chứng nhận.\n"
+            "2. Giấy chứng nhận đã cấp (cả 2 trang).\n"
+            "3. Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22).\n"
+            "4. CCCD (để điền ngày cấp, nơi cấp); văn bản của cơ quan có thẩm quyền về tách/hợp thửa nếu có; nộp thay: giấy "
+            "ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 4 dòng, chỉ tick dòng có tệp. Bản vẽ → dòng 1 (1 Bản sao), Đơn Mẫu 21 → dòng 2 (1 Bản chính), "
+            "văn bản cơ quan có thẩm quyền → dòng 3 (không có thì bỏ tích), Giấy chứng nhận → dòng 4 (1 Bản sao); CCCD, ủy "
+            "quyền đính chung dòng 2. Không tách (mặc định): file gộp đính nguyên vào mỗi dòng của giấy nó chứa. Bật 'Có "
+            "tách hồ sơ khi đính kèm': mỗi dòng chỉ nhận đúng trang của giấy đó.\n"
         ),
     },
     {
@@ -13926,6 +14005,7 @@ _PIPELINE = {
     "dang-ky-dat-dai-lan-dau-quang-tri": dang_ky_dat_dai_lan_dau_quang_tri_process,
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": dang_ky_dat_dai_lan_dau_to_chuc_quang_tri_process,
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_process,
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_process,
     "giao-dat-o-khong-dau-gia-quang-tri": giao_dat_o_khong_dau_gia_quang_tri_process,
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": dang_ky_bien_dong_chuyen_nhuong_quang_tri_process,
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": xoa_dang_ky_bien_phap_bao_dam_quang_tri_process,
@@ -13942,6 +14022,7 @@ _PIPELINE = {
     "dang-ky-bien-phap-bao-dam-khanh-hoa": dang_ky_bien_phap_bao_dam_khanh_hoa_process,
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_process,
     "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_process,
+    "tach-thua-hop-thua-dat-khanh-hoa": tach_thua_hop_thua_dat_khanh_hoa_process,
     "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": gpkd_van_tai_oto_process,
     "cap-moi-chung-chi-hanh-nghe-xay-dung": cap_moi_cchn_xay_dung_process,
     "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri": (
@@ -14275,6 +14356,7 @@ _ATTACH_PIPELINE = {
     "dang-ky-dat-dai-lan-dau-quang-tri": dang_ky_dat_dai_lan_dau_quang_tri_attach,
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": dang_ky_dat_dai_lan_dau_to_chuc_quang_tri_attach,
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_attach,
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_attach,
     "giao-dat-o-khong-dau-gia-quang-tri": giao_dat_o_khong_dau_gia_quang_tri_attach,
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": dang_ky_bien_dong_chuyen_nhuong_quang_tri_attach,
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": xoa_dang_ky_bien_phap_bao_dam_quang_tri_attach,
@@ -14291,6 +14373,7 @@ _ATTACH_PIPELINE = {
     "dang-ky-bien-phap-bao-dam-khanh-hoa": dang_ky_bien_phap_bao_dam_khanh_hoa_attach,
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_attach,
     "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_attach,
+    "tach-thua-hop-thua-dat-khanh-hoa": tach_thua_hop_thua_dat_khanh_hoa_attach,
     "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": gpkd_van_tai_oto_attach,
     "cap-moi-chung-chi-hanh-nghe-xay-dung": cap_moi_cchn_xay_dung_attach,
     "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri": (

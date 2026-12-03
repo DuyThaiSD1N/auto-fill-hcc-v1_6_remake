@@ -735,6 +735,15 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                                               "đề nghị thu hồi giấy chứng nhận quyền sử dụng đất",
                                                               "sổ đỏ bị cấp trùng với nhà khác",
                                                               "thu hồi sổ đỏ cấp không đúng ở quảng trị"],
+    # Bản Quảng Trị (provinceOnly) 1.012791, nộp ở VĂN PHÒNG ĐĂNG KÝ ĐẤT ĐAI (cấp tỉnh): sổ đỏ ĐÃ CẤP (thường là sổ cấp
+    # đổi, cấp lại, cấp khi đăng ký biến động) bị cấp sai quy định — chồng lấn ranh giới sang thửa nhà bên, diện tích trên
+    # sổ lớn hơn thực tế — chính người dân phát hiện, viết văn bản kiến nghị xin thu hồi và cấp lại sổ đúng. KHÁC 1.012818
+    # (sổ cấp LẦN ĐẦU, nộp ở UBND phường/xã), KHÁC đính chính (giữ sổ cũ, chỉ sửa chữ), KHÁC cấp lại do mất sổ.
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": ["sổ đỏ cấp chồng lấn sang đất nhà bên",
+                                                         "kiến nghị thu hồi sổ đỏ đã cấp sai và cấp lại sổ mới",
+                                                         "diện tích trên sổ đỏ lớn hơn thực tế, xin thu hồi cấp lại",
+                                                         "thu hồi giấy chứng nhận đã cấp không đúng quy định",
+                                                         "thu hồi sổ đỏ cấp sai ở văn phòng đăng ký đất đai quảng trị"],
     # Bản Quảng Trị: CÁ NHÂN xin được Nhà nước GIAO ĐẤT Ở có thu tiền, không qua đấu giá — giao lô tái định cư khi bị thu
     # hồi đất, cán bộ / giáo viên / nhân viên y tế chưa có đất ở, người thường trú chưa có đất ở. KHÁC thẻ giao / thuê /
     # chuyển mục đích (giao-thue-chuyen-muc-dich-dat-quang-tri: đổi loại đất đang dùng, thuê đất, gia hạn).
@@ -796,6 +805,11 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                                      "ngân hàng đổi tên bên nhận thế chấp",
                                                      "sửa đổi hợp đồng thế chấp đất",
                                                      "đổi phòng giao dịch nhận thế chấp ở khánh hòa"],
+    # Bản Khánh Hòa (provinceOnly) 1.012784: chia một thửa thành nhiều thửa (chia sổ đỏ cho con) hoặc gộp các thửa liền kề
+    # — KHÁC cấp đổi GCN (đổi sổ cũ sang sổ mới, cùng thửa), KHÁC đăng ký biến động chuyển nhượng / tặng cho (đổi người).
+    "tach-thua-hop-thua-dat-khanh-hoa": ["tách thửa đất", "hợp thửa đất", "chia sổ đỏ cho các con",
+                                         "tách sổ đỏ thành nhiều sổ", "gộp hai thửa đất thành một sổ",
+                                         "đơn đề nghị tách thửa mẫu 21", "tách thửa đất ở khánh hòa"],
     # Bản Quảng Trị (provinceOnly) 1.011442: sổ đỏ ĐANG thế chấp, chỉ đổi NỘI DUNG đã đăng ký (ngân hàng nhận thế chấp đổi
     # tên / chi nhánh quản lý, sửa đổi hợp đồng thế chấp, bổ sung hoặc rút bớt tài sản) — KHÁC đăng ký thế chấp mới, KHÁC
     # xóa thế chấp (giải chấp) ngay trên.

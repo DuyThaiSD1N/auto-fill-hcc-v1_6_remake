@@ -164,7 +164,9 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 02/12: +1 mọi tỉnh Bộ Y tế tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc (1.014203) (_TAT_CA, mặc định).
         # 02/12: +1 mọi tỉnh Bộ Xây dựng cap-moi-chung-chi-hanh-nghe-xay-dung (1.013237) (_TAT_CA, mở toàn quốc).
         # 03/12: +1 Quảng Trị giao-dat-o-khong-dau-gia-quang-tri (1.013962, {"quangtri"}).
-        "quangngai": 152, "laocai": 150, "quangtri": 171, "khanhhoa": 163, "tuyenquang": 152,
+        # 03/12: +1 Quảng Trị thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri (1.012791, {"quangtri"}).
+        # 03/12: +1 Khánh Hòa tach-thua-hop-thua-dat-khanh-hoa (1.012784, {"khanhhoa"}).
+        "quangngai": 152, "laocai": 150, "quangtri": 172, "khanhhoa": 164, "tuyenquang": 152,
     }
 
 

@@ -437,7 +437,16 @@ Mẫu 13-HSB, `authorization_letter/linh_luong.py`, endpoint `/render-linh-luong
 `authorization-letter.js` theo `data-mau`), tỉnh khác giữ "Tạo giấy ủy quyền"; test ở
 `tests/handfree/unit/test_giay_uy_quyen.py` (38 pass) nên cây unit/integration không đổi số; tối cùng ngày kéo BE
 thai_dev 81556ad6 (e5135882 ke-khai-links gắn lĩnh vực quầy `category`; f1775756 thiet003 trợ lý đánh giá hồ sơ trên Cổng
-DVC quốc gia cho tài khoản Bắc Ninh, `chat/dvc_rating.py`; 13 file): `24 failed, 8205 passed, 42 skipped, 13 errors`.
+DVC quốc gia cho tài khoản Bắc Ninh, `chat/dvc_rating.py`; 13 file): `24 failed, 8205 passed, 42 skipped, 13 errors`; cùng tối thêm pipeline 1.012791 thu hồi
+GCN đã cấp không đúng quy định Quảng Trị cấp tỉnh (`thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri`, bảng đính kèm 2 dòng
+NGƯỢC bản 1.012818: Giấy chứng nhận → dòng 1, Văn bản kiến nghị + mảnh trích đo + biên bản ranh giới → dòng 2; địa chỉ thửa
+theo địa danh mới của văn bản kiến nghị; kèm trợ lý, thêm vào `_DAT_DAI_QUANG_TRI` nên có lựa chọn "Phường/ Xã | Văn phòng đất
+đai" — 12 thủ tục): `24 failed, 8227 passed, 42 skipped, 13 errors`; cùng tối thêm link + pipeline 1.012784 tách thửa
+hoặc hợp thửa đất Khánh Hòa (`tach_thua_hop_thua_dat_khanh_hoa`, link khai `selectSo` (DVCQG tích "Sở") + thẻ chi nhánh VPĐK
+theo xã, trợ lý `agencySoFirst`; nội dung yêu cầu = nguyên văn Đơn Mẫu 21 mục 2, ô diện tích thửa gốc Đơn để trống thì lấy
+theo Giấy chứng nhận, + mục 3 / 5; bảng đính kèm 4 dòng thứ tự khác số in trong tên: Bản vẽ → dòng 1, Đơn → dòng 2 (kèm
+CCCD / ủy quyền, không có "Thêm giấy tờ"), văn bản cơ quan có thẩm quyền → dòng 3, Giấy chứng nhận → dòng 4; kèm trợ lý):
+`24 failed, 8251 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

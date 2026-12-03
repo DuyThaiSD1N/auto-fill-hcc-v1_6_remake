@@ -10009,6 +10009,53 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "tach-thua-hop-thua-dat-khanh-hoa",
+        "provinceOnly": ["khanhhoa"],  # bản riêng Khánh Hòa (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.012784 (03/12/2026), ke_khai_links: provinceOnlyAgency + selectSo + submitCardIncludesByWard → DVCQG
+        # chọn Tỉnh, gạt "Sở" (agencySoFirst), bấm thẻ Chi nhánh VPĐK đất đai theo xã (agencyCardIncludesByWard gắn ở cuối
+        # file). Form Form.io ba khối như các thủ tục đất đai Khánh Hòa; bảng đính kèm 4 dòng (Bản vẽ / Đơn Mẫu 21 / văn
+        # bản cơ quan có thẩm quyền / Giấy chứng nhận), không có "Thêm giấy tờ".
+        "detect": {
+            "urlScope": ["khanhhoa.gov.vn"],
+            "textIncludes": ["Tách thửa hoặc hợp thửa đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Tách thửa hoặc hợp thửa đất",
+        # Tên hiển thị đúng tên thủ tục như các thủ tục đất đai Khánh Hòa ngay trên, không dùng tên diễn giải.
+        "shortLabel": "Tách thửa hoặc hợp thửa đất",
+        "subtitle": "Mã 1.012784 · Chia một thửa đất thành nhiều thửa hoặc gộp các thửa đất liền kề tại Khánh Hòa",
+        "icon": "✂️",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f5d-72e6-9a68-ab8e3ba11c8b",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Khánh Hòa",
+        "bxdFlow": _KH_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "gcn", "name": "Giấy chứng nhận quyền sử dụng đất đã cấp", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "ban_ve", "name": "Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22)", "icon": "📐", "sides": 1,
+             "repeatable": True},
+            {"key": "khac", "name": "Căn cước, văn bản của cơ quan có thẩm quyền, giấy ủy quyền (nếu có)", "icon": "📎",
+             "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp chung một PDF):\n"
+            "1. Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký — nguồn chính điền người sử dụng đất, số điện "
+            "thoại, thửa đất gốc và các thửa sau tách.\n"
+            "2. Giấy chứng nhận quyền sử dụng đất đã cấp (cả 2 trang) và Bản vẽ tách thửa đất (Mẫu số 22).\n"
+            "3. Nếu có: căn cước (để điền ngày cấp, nơi cấp), văn bản của cơ quan có thẩm quyền về tách/hợp thửa, giấy ủy "
+            "quyền khi nộp thay.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Bản vẽ → dòng 1, Đơn Mẫu 21 → dòng 2, văn bản cơ quan có thẩm quyền → dòng 3 (không có thì bỏ "
+            "tích), Giấy chứng nhận → dòng 4; căn cước, ủy quyền đính chung dòng 2."
+        ),
+    },
+    {
         "key": "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa",
         # Cài đặt "Có tách hồ sơ khi đính kèm" (options.splitDocuments): BẬT → PDF gộp cắt theo trang, mỗi giấy vào
         # dòng của nó (planner.plan_theo_cai_dat_tach); TẮT → đính nguyên tệp như cũ.
@@ -10854,6 +10901,54 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
             "Bước đính kèm: Đơn → dòng 1 'Văn bản kiến nghị', Giấy chứng nhận → dòng 2; căn cước, giấy ủy quyền → nút "
             "'+ Thêm giấy tờ'."
+        ),
+    },
+    {
+        "key": "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.012791 (03/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly), có lựa
+        # chọn "Phường/ Xã | Văn phòng đất đai" (_DAT_DAI_QUANG_TRI). Cùng template Form.io với các thủ tục đất đai Quảng
+        # Trị; bảng đính kèm 2 dòng: Giấy chứng nhận → 1, Văn bản kiến nghị + tài liệu chứng cứ → 2 (ngược bản 1.012818).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": [
+                "Thu hồi Giấy chứng nhận đã cấp không đúng quy định của pháp luật đất đai",
+                "do người sử dụng đất, chủ sở hữu tài sản gắn liền với đất phát hiện",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Thu hồi Giấy chứng nhận đã cấp không đúng quy định của pháp luật đất đai do người sử dụng đất, chủ sở hữu "
+            "tài sản gắn liền với đất phát hiện và cấp lại Giấy chứng nhận sau khi thu hồi"
+        ),
+        "shortLabel": "Thu hồi sổ đỏ đã cấp sai (cấp đổi, cấp lại, biến động), cấp lại sổ mới",
+        "subtitle": "Mã 1.012791 · Sổ đỏ đã cấp sai quy định (chồng lấn ranh giới, sai diện tích), xin thu hồi và cấp lại "
+        "tại Văn phòng đăng ký đất đai Quảng Trị",
+        "icon": "📜",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-76ca-737a-845d-335f0de1a543",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Văn bản kiến nghị (Đơn đề nghị thu hồi Giấy chứng nhận) đã ký, kèm mảnh trích đo, "
+             "biên bản ranh giới nếu có", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận quyền sử dụng đất đã cấp (chụp đủ các trang)", "icon": "📜",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của người kiến nghị (nếu có); giấy ủy quyền nếu nộp thay",
+             "icon": "🪪", "sides": 2, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản kiến nghị việc cấp Giấy chứng nhận không đúng quy định đã ký — nguồn chính điền người kiến nghị, "
+            "căn cước, địa chỉ, số điện thoại, nội dung đề nghị; kèm mảnh trích đo, biên bản xác định ranh giới nếu có.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang) — số thửa, số tờ, người cùng đứng tên.\n"
+            "3. Căn cước công dân của người kiến nghị (nếu có); nếu nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Giấy chứng nhận → dòng 1, Văn bản kiến nghị cùng mảnh trích đo, biên bản ranh giới → dòng 2; "
+            "căn cước, giấy ủy quyền để riêng → nút '+ Thêm giấy tờ'."
         ),
     },
     {
@@ -14514,6 +14609,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": frozenset({"khanhhoa"}),
     # 1.011442 (02/12/2026): bản riêng Khánh Hòa ("Khánh Hòa - …"), provinceOnly ["khanhhoa"] → mở cho Khánh Hòa.
     "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": frozenset({"khanhhoa"}),
+    "tach-thua-hop-thua-dat-khanh-hoa": frozenset({"khanhhoa"}),  # 1.012784 (03/12/2026)
     "dang-ky-dat-dai-lan-dau-tuyen-quang": _TAT_CA,  # STT 44 + STT 229 (mã 1.013978)
     "dinh-chinh-gcn-cap-lan-dau-sai-sot-tuyen-quang": _TAT_CA,
     "giao-thue-chuyen-muc-dich-dat-giao-rung-gia-han-tuyen-quang": _TAT_CA,
@@ -14537,6 +14633,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "dang-ky-dat-dai-lan-dau-quang-tri": frozenset({"quangtri"}),
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": frozenset({"quangtri"}),  # 1.012753 (29/11/2026)
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012818 (29/11/2026)
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012791 (03/12/2026)
     "giao-dat-o-khong-dau-gia-quang-tri": frozenset({"quangtri"}),  # 1.013962 (03/12/2026)
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": frozenset({"quangtri"}),  # 1.013831 (29/11/2026)
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": frozenset({"quangtri"}),  # 1.011443 (29/11/2026)
@@ -14616,6 +14713,7 @@ _DAT_DAI_QUANG_TRI = frozenset({
     "dang-ky-dat-dai-lan-dau-quang-tri",  # 1.013978
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",  # 1.012753
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",  # 1.012818
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri",  # 1.012791
     "giao-dat-o-khong-dau-gia-quang-tri",  # 1.013962 (cấp xã: không có lựa chọn "Văn phòng đất đai")
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",  # 1.013831
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri",  # 1.011443
