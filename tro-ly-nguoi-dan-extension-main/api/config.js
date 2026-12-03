@@ -20,8 +20,15 @@ const TLND_LEGACY_BASE_URLS = new Set([
 // tại (cán bộ bị đá ra màn đăng nhập) và hồ sơ ghi lệch sang database kia. Chỉ bật lại khi server
 // phụ dùng CHUNG database + JWT secret với server chính. Quyền host trong manifest giữ nguyên.
 const TLND_FALLBACK_BASE_URL = "";
-const TLND_API_TIMEOUT_MS = 100000;        // đủ dài cho chat/OCR+LLM; chỉ cắt server TREO thật rồi mới failover
+const TLND_API_TIMEOUT_MS = 200000;        // đủ dài cho chat/OCR+LLM; chỉ cắt server TREO thật rồi mới failover
 const TLND_FAILOVER_COOLDOWN_MS = 30000;   // chính vừa lỗi thì ưu tiên phụ trong khoảng này rồi thử lại chính
+
+// Trang báo cáo (Cài đặt → "Xem báo cáo"). Mỗi backend có số liệu riêng nên phải mở đúng trang của
+// backend đang chạy. URL KHÔNG có "/" cuối: nginx khai `location = /thong-ke/dashboard` (exact match),
+// thêm "/" sẽ rơi về SPA quản trị.
+const TLND_REPORT_URL_BY_BACKEND = {
+  "https://trolyhoso-hcc-admin.tiengnoi.vn": "https://trolyhoso-hcc.tiengnoi.vn/thong-ke/dashboard",
+};
 
 // Đọc base URL (ưu tiên override trong storage). Dùng: const base = await tlndBaseUrl();
 function tlndBaseUrl() {

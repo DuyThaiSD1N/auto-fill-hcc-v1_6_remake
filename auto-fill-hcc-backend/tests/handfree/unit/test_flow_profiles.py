@@ -208,7 +208,8 @@ def test_registered_procedures_use_their_declared_flow_family():
                 "dang-ky-lai-phuong-tien-chuyen-quyen-so-huu-khong-doi-co-quan", "xoa-dang-ky-phuong-tien-thuy",
                 "cap-moi-chung-chi-hanh-nghe-moi-gioi-bat-dong-san", "gia-han-giay-phep-xay-dung",
                 "tham-dinh-bcnckt", "cap-bo-sung-xe-tap-lai-cap-lai-giay-phep-xe-tap-lai",
-                "cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai"):
+                "cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai", "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to",
+                "cap-moi-chung-chi-hanh-nghe-xay-dung"):
         moc_other = moc_by_key[key] = procedures.pop(key)
         assert moc_other["flowProfile"] == "xay-dung", key
         assert moc_other["maePortal"] is True, key
@@ -218,7 +219,8 @@ def test_registered_procedures_use_their_declared_flow_family():
     for key in ("gia-han-luu-hanh-phuong-tien-lao", "dang-ky-lai-phuong-tien-chuyen-quyen-so-huu-khong-doi-co-quan",
                 "cap-moi-chung-chi-hanh-nghe-moi-gioi-bat-dong-san", "tham-dinh-bcnckt",
                 "cap-bo-sung-xe-tap-lai-cap-lai-giay-phep-xe-tap-lai", "cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai",
-                "cap-giay-phep-lien-van-viet-lao-campuchia"):
+                "cap-giay-phep-lien-van-viet-lao-campuchia", "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to",
+                "cap-moi-chung-chi-hanh-nghe-xay-dung"):
         moc_so = moc_by_key[key]
         assert moc_so["agencyProvinceOnly"] is True and moc_so["agencySoFirst"] is True, key
         assert moc_so["agencyDeptLabel"] == "Sở Xây dựng", key
@@ -253,7 +255,8 @@ def test_registered_procedures_use_their_declared_flow_family():
                 "dieu-chinh-giay-phep-hanh-nghe-chuyen-tiep", "cap-moi-giay-phep-hanh-nghe-chuyen-tiep",
                 "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh", "cap-lai-giay-phep-hanh-nghe-truoc-2024",
                 "dieu-chinh-giay-phep-hoat-dong-kcb", "cap-chung-chi-hanh-nghe-duoc",
-                "cong-bo-co-so-du-dieu-kien-tiem-chung", "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te"):
+                "cong-bo-co-so-du-dieu-kien-tiem-chung", "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te",
+                "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc"):
         byt_so = procedures.pop(key)
         assert byt_so["flowProfile"] == "xay-dung", key
         assert byt_so["agencyProvinceOnly"] is True, key
@@ -809,9 +812,9 @@ def test_registered_procedures_use_their_declared_flow_family():
         assert is_allowed_in_province(tuyen_quang, "tuyenquang"), key
         assert not is_allowed_in_province(tuyen_quang, "khanhhoa"), key
 
-    # Cổng iGate Khánh Hòa: cả 8 thủ tục đi luồng chung "xay-dung" như Tuyên Quang (trang "Chọn trường hợp giải quyết"
+    # Cổng iGate Khánh Hòa: cả 10 thủ tục đi luồng chung "xay-dung" như Tuyên Quang (trang "Chọn trường hợp giải quyết"
     # đọc từ cổng + stepper 4 bước), cùng một form mọi quy trình. 1.013978 / 1.013949 / 1.115148 (24/11, UBND phường
-    # xã): DVCQG chọn đủ Tỉnh + Xã; 5 thủ tục còn lại: DVCQG chỉ chọn Tỉnh (ke_khai_links provinceOnlyAgency) + thẻ Chi
+    # xã): DVCQG chọn đủ Tỉnh + Xã; 7 thủ tục còn lại: DVCQG chỉ chọn Tỉnh (ke_khai_links provinceOnlyAgency) + thẻ Chi
     # nhánh VPĐK theo xã.
     kh_ward_level = ("dang-ky-dat-dai-lan-dau-khanh-hoa", "giao-thue-chuyen-muc-dich-dat-khanh-hoa",
                      "tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa",
@@ -824,7 +827,13 @@ def test_registered_procedures_use_their_declared_flow_family():
                 "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa",
                 "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-khanh-hoa",
                 "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa",
-                "dinh-chinh-gcn-da-cap-khanh-hoa"):
+                "dinh-chinh-gcn-da-cap-khanh-hoa",
+                # 01/12: 1.011441 đăng ký biện pháp bảo đảm, Chi nhánh VPĐK đất đai theo xã.
+                "dang-ky-bien-phap-bao-dam-khanh-hoa",
+                # 01/12: 1.011443 xóa đăng ký biện pháp bảo đảm, Chi nhánh VPĐK đất đai theo xã.
+                "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa",
+                # 02/12: 1.011442 đăng ký thay đổi biện pháp bảo đảm, Chi nhánh VPĐK đất đai theo xã.
+                "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa"):
         kh = procedures.pop(key)
         assert kh["provinceOnly"] == ["khanhhoa"], key
         assert kh["flowProfile"] == "xay-dung" and kh["maePortal"] is True, key
@@ -888,7 +897,8 @@ def test_registered_procedures_use_their_declared_flow_family():
     for key in ("giao-thue-chuyen-muc-dich-dat-quang-tri", "dang-ky-dat-dai-lan-dau-quang-tri",
                 "tinh-tien-su-dung-dat-nd-50-2026-quang-tri", "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri",
                 "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri",
-                "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri", "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri"):
+                "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri", "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",
+                "giao-dat-o-khong-dau-gia-quang-tri"):
         qt = procedures.pop(key)
         assert qt["provinceOnly"] == ["quangtri"], key
         assert qt["flowProfile"] == "xay-dung" and qt["maePortal"] is True, key
@@ -906,7 +916,10 @@ def test_registered_procedures_use_their_declared_flow_family():
     for qt_key in ("dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri", "xoa-dang-ky-bien-phap-bao-dam-quang-tri",
                    "dang-ky-bien-phap-bao-dam-quang-tri", "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",
                    "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri", "tach-thua-hop-thua-dat-quang-tri",
-                   "cap-doi-gcn-quyen-su-dung-dat-quang-tri", "dinh-chinh-gcn-da-cap-quang-tri"):
+                   "cap-doi-gcn-quyen-su-dung-dat-quang-tri", "dinh-chinh-gcn-da-cap-quang-tri",
+                   "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri",
+                   "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri",
+                   "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri"):
         qt_province = procedures.pop(qt_key)
         assert qt_province["provinceOnly"] == ["quangtri"] and qt_province["flowProfile"] == "xay-dung"
         assert qt_province["needsAgencySelect"] is True and qt_province["agencyProvinceOnly"] is True
@@ -1193,7 +1206,24 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     # +1 cổng Bộ Tư pháp (01/12) "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich" (2.000942), attach-only tư pháp.
     # +1 cổng iGate Quảng Trị (01/12) "cap-doi-gcn-quyen-su-dung-dat-quang-tri" (1.012783), luồng "xay-dung", chỉ chọn Tỉnh.
     # +1 cổng iGate Quảng Trị (01/12) "dinh-chinh-gcn-da-cap-quang-tri" (1.012790), luồng "xay-dung", chỉ chọn Tỉnh.
-    assert len(procedures) == 231
+    # +1 cổng iGate Quảng Trị (01/12) "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri" (1.013992), luồng
+    #    "xay-dung", chỉ chọn Tỉnh.
+    # +1 cổng iGate Quảng Trị (01/12) "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri" (1.011442), luồng "xay-dung", chỉ chọn
+    #    Tỉnh.
+    # +1 cổng iGate Khánh Hòa (01/12) "dang-ky-bien-phap-bao-dam-khanh-hoa" (1.011441), luồng "xay-dung", chỉ chọn Tỉnh +
+    #    thẻ Chi nhánh VPĐK theo xã.
+    # +1 cổng iGate Khánh Hòa (01/12) "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa" (1.011443), luồng "xay-dung", chỉ chọn
+    #    Tỉnh + thẻ Chi nhánh VPĐK theo xã.
+    # +1 cổng iGate Quảng Trị (01/12) "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri" (1.013995), luồng
+    #    "xay-dung", chỉ chọn Tỉnh.
+    # +1 cổng Bộ Xây dựng (01/12) "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to" (1.000703), luồng "xay-dung", Sở Xây
+    #    dựng.
+    # +1 cổng iGate Khánh Hòa (02/12) "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa" (1.011442), luồng "xay-dung", chỉ
+    #    chọn Tỉnh + thẻ Chi nhánh VPĐK theo xã.
+    # +1 cổng Bộ Y tế cấp Sở (02/12) "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc" (1.014203, luồng "xay-dung").
+    # +1 cổng Bộ Xây dựng (02/12) "cap-moi-chung-chi-hanh-nghe-xay-dung" (1.013237), luồng "xay-dung", Sở Xây dựng.
+    # +1 cổng iGate Quảng Trị (03/12) "giao-dat-o-khong-dau-gia-quang-tri" (1.013962), luồng "xay-dung", chọn Tỉnh + Xã.
+    assert len(procedures) == 241
 
     for procedure in procedures:
         key = procedure["key"]

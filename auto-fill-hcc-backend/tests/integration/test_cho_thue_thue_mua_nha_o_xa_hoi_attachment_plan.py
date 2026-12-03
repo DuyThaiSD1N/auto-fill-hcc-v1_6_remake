@@ -8,7 +8,7 @@ import inspect
 import re
 import unicodedata
 
-from app.pipelines.cho_thue_thue_mua_nha_o_xa_hoi.attach import planner
+from app.pipelines.cho_thue_thue_mua_nha_o_xa_hoi.attach.dinh_kem_khong_tach import planner
 
 # Text VERBATIM của các dòng dễ lẫn trên cổng.
 _ROW_DOI_TUONG_DAI = (
@@ -143,7 +143,7 @@ def test_khong_con_component_index_va_khong_con_luoi_keyword():
 
 
 def test_prompt_nhan_dien_the_hoi_vien_va_rang_buoc_du_phan_tu():
-    from app.pipelines.cho_thue_thue_mua_nha_o_xa_hoi.attach.prompt import (
+    from app.pipelines.cho_thue_thue_mua_nha_o_xa_hoi.attach.dinh_kem_khong_tach.prompt import (
         SYSTEM_PROMPT,
         build_user_prompt,
     )

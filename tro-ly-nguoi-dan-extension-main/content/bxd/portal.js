@@ -1,7 +1,8 @@
 // Cổng Bộ Xây dựng (dvc.moc.gov.vn, iGate: stepper 4 bước mat-horizontal-stepper) — phần trang CHUNG của luồng do BE
 // điều phối (auto-fill-hcc-backend chat/bxd):
 //   - bấm "Tiếp tục" của bước đang mở rồi đọc lời cổng báo nếu bị chặn (popup / snackbar / lỗi dưới ô);
-//   - bước 3: đọc / đổi ô chọn "Hình thức nhận kết quả", liệt kê ô bắt buộc vừa hiện ra sau khi đổi;
+//   - bước 3: đọc / đổi ô chọn "Hình thức nhận kết quả" (mat-select, hoặc nhóm radio dưới tiêu đề như cổng Quảng Trị),
+//     liệt kê ô bắt buộc vừa hiện ra sau khi đổi;
 //   - bấm "Nộp hồ sơ" sau khi soát ô "Tôi chắc chắn…" + mã xác nhận, chờ cổng sang bước 4 hoặc báo lỗi.
 // Bước đang mở do content.js đọc (wizardStep theo mat-step-header aria-selected); sidebar đối chiếu để biết đã qua.
 (() => {
@@ -74,6 +75,96 @@
   // Chọn đúng một lựa chọn của mat-select theo NGUYÊN VĂN. Không dùng engine điền chung: engine coi ô đã đúng khi chữ
   // đang chọn CHỨA / NẰM TRONG chữ cần chọn ("Nhận trực tiếp" ⊂ "Nhận trực tiếp tại nhà qua bưu điện") nên không đổi.
   const sameText = (a, b) => fold(a).replace(/[.\s]+$/, "") === fold(b).replace(/[.\s]+$/, "");
+  // Nhãn radio dài (tên cơ quan) mà BE gửi bị cắt → không khớp nguyên văn thì nhận nhãn BẮT ĐẦU bằng chữ BE gửi, chỉ khi
+  // đủ dài và duy nhất.
+  function matchLabel(items, labelOf, value) {
+    const exact = items.find((x) => sameText(labelOf(x), value));
+    if (exact) return exact;
+    const head = fold(value).replace(/[.\s…]+$/, "");
+    const starts = head.length >= 20 ? items.filter((x) => fold(labelOf(x)).startsWith(head)) : [];
+    return starts.length === 1 ? starts[0] : null;
+  }
+
+  // Cổng Quảng Trị (cấu hình qbhFormOnlineFee kế thừa cổng Quảng Bình cũ): bước 3 tên "Đăng ký nhận kết quả và thanh
+  // toán phí, lệ phí", cách nhận là các mat-radio-button ĐỨNG RIÊNG (không mat-radio-group, không formcontrolname; giá
+  // trị 0 nhận trực tiếp / 1 bưu chính / 2 trực tuyến) ngay dưới tiêu đề ".s_head" "Hình thức nhận kết quả" → không có ô
+  // chọn theo tên thì đọc nhóm radio đầu tiên dưới tiêu đề trùng nhãn nhóm khai trong registry.
+  const radioLabel = (b) => textOf(b.querySelector(".mat-radio-label-content, .mdc-label") || b);
+  const radioChecked = (b) => b.classList.contains("mat-radio-checked") || b.classList.contains("mat-mdc-radio-checked")
+    || !!b.querySelector('input[type="radio"]')?.checked;
+  const radioDisabled = (b) => b.classList.contains("mat-radio-disabled")
+    || !!b.querySelector('input[type="radio"]')?.disabled;
+  const headText = (el) => fold(textOf(el)).replace(/[(*):\s]+$/, "");
+
+  // Nhóm ô đầu tiên (radio / ô tích) ngay dưới tiêu đề .s_head trùng nhãn nhóm, dừng ở tiêu đề kế tiếp.
+  function controlsUnder(label, tag) {
+    const want = headText({ textContent: label });
+    const head = Array.from(openPanel().querySelectorAll(".s_head")).find((el) => shown(el) && headText(el) === want);
+    for (let el = head?.nextElementSibling; el && !el.matches(".s_head"); el = el.nextElementSibling) {
+      const found = el.matches(tag) ? [el] : Array.from(el.querySelectorAll(tag));
+      if (found.length) return found.filter(shown);
+    }
+    return [];
+  }
+  const radiosOf = (group) => controlsUnder(group?.label || "Hình thức nhận kết quả", "mat-radio-button");
+
+  // Quảng Trị: "Đăng ký nhận thông báo về việc giải quyết hồ sơ" = ba mat-checkbox SMS / Zalo / Gmail (rcSendSMS,
+  // rcReceiveZalo, rcReceiveGmail) dưới tiêu đề .s_head — nhóm khai multi trong registry, bấm là tích / bỏ tích.
+  const checksOf = (group) => controlsUnder(group?.label || "", "mat-checkbox");
+  const checkLabel = (b) => textOf(b.querySelector(".mat-checkbox-label, .mdc-label") || b);
+  const checkTicked = (b) => b.classList.contains("mat-checkbox-checked")
+    || b.classList.contains("mat-mdc-checkbox-checked") || !!b.querySelector('input[type="checkbox"]')?.checked;
+
+  function readChecks(group) {
+    const boxes = checksOf(group);
+    if (!boxes.length) return null;
+    const values = boxes.filter(checkTicked).map(checkLabel).filter(Boolean);
+    const options = [...new Set(boxes.filter((b) => !b.classList.contains("mat-checkbox-disabled"))
+      .map(checkLabel).filter(Boolean))];
+    return { name: group.name, present: true, multi: true, value: values.join("; "), values, options,
+             fixed: !options.length, place: "" };
+  }
+
+  async function toggleCheck(group, value) {
+    const hit = matchLabel(checksOf(group), checkLabel, value);
+    if (!hit) return false;
+    const was = checkTicked(hit);
+    (hit.querySelector("label") || hit).click();
+    for (let waited = 0; waited < 1500; waited += 150) {
+      await sleep(150);
+      const now = matchLabel(checksOf(group), checkLabel, value);
+      if (now && checkTicked(now) !== was) return true;
+    }
+    return false;
+  }
+
+  function readRadios(group) {
+    const radios = radiosOf(group);
+    if (!radios.length) return null;
+    const picked = radios.find(radioChecked);
+    const options = [...new Set(radios.filter((b) => !radioDisabled(b)).map(radioLabel).filter(Boolean))];
+    return { name: group.name, present: true, radio: true, value: picked ? radioLabel(picked) : "", options,
+             fixed: !options.length, place: "" };
+  }
+
+  // Bấm nhãn như người dùng (cổng chạy onRadioFeePaymentChange, hiện ô địa chỉ khi chọn bưu chính); cổng vẽ lại radio
+  // theo selectedLevel → tìm lại theo nhãn rồi mới kiểm.
+  async function pickRadio(group, value) {
+    const hit = matchLabel(radiosOf(group), radioLabel, value);
+    if (!hit) return false;
+    if (radioChecked(hit)) return true;
+    (hit.querySelector("label") || hit).click();
+    for (let waited = 0; waited < 1500; waited += 150) {
+      await sleep(150);
+      const now = matchLabel(radiosOf(group), radioLabel, value);
+      if (now && radioChecked(now)) return true;
+    }
+    const again = matchLabel(radiosOf(group), radioLabel, value);
+    again?.querySelector('input[type="radio"]')?.click();
+    await sleep(300);
+    const now = matchLabel(radiosOf(group), radioLabel, value);
+    return !!now && radioChecked(now);
+  }
 
   // Đổi lựa chọn là cổng VẼ LẠI ô chọn (phần tử cũ bị gỡ khỏi trang, vẫn mang giá trị cũ) → bấm xong tìm lại ô theo
   // tên rồi mới kiểm.
@@ -116,7 +207,9 @@
 
   async function readGroup(group) {
     const host = byName(group.name);
-    if (!host || !shown(host)) return { name: group.name, present: false };
+    if (!host || !shown(host)) {
+      return (group.multi ? readChecks(group) : readRadios(group)) || { name: group.name, present: false };
+    }
     const select = host.matches("mat-select") ? host : host.querySelector("mat-select");
     const place = group.place ? valueOf(byName(group.place)) : "";
     if (!select) return { name: group.name, present: true, value: valueOf(host), fixed: true, place };
@@ -134,32 +227,41 @@
   const REQUIRED_MARK = ".mat-form-field-required-marker, .mat-placeholder-required, [required]";
   // Ô bắt buộc còn trống ở bước đang mở (vd địa chỉ nhận khi chọn bưu chính) — trừ mã xác nhận (nhắc lúc nộp) và
   // chính các ô chọn cách nhận. Khoá "nhãn" để so trước / sau một lần đổi.
-  function missingFields(groups) {
+  // all: lấy MỌI ô trống, cả ô không bắt buộc / đang khoá (cổng Quảng Trị chọn bưu chính hiện Tên, Số điện thoại, Email,
+  // Tỉnh/TP, Phường/xã — khoá tới khi chọn tỉnh —, Địa chỉ chi tiết; chỉ Tỉnh/TP có dấu *) → ô bắt buộc ghi "(bắt buộc)".
+  function missingFields(groups, all = false) {
     const skip = new Set((groups || []).map((g) => g.name));
     const out = new Map();
     for (const box of openPanel().querySelectorAll("mat-form-field")) {
-      if (!shown(box) || !box.querySelector(REQUIRED_MARK) || valueOf(box)) continue;
+      const required = !!box.querySelector(REQUIRED_MARK);
+      if (!shown(box) || (!required && !all) || valueOf(box)) continue;
       const control = box.querySelector("[formcontrolname]");
       const name = control?.getAttribute("formcontrolname") || "";
       if (name === "captcha" || skip.has(name)) continue;
       const input = box.querySelector("input");
-      if (input && (input.disabled || input.readOnly)) continue;
+      if (!all && input && (input.disabled || input.readOnly)) continue;
       const label = textOf(box.querySelector("mat-label, label")).replace(/\*/g, "").trim();
-      if (label) out.set(`${name}|${label}`, label);
+      if (label) out.set(`${name}|${label}`, all && required ? `${label} (bắt buộc)` : label);
     }
     return out;
   }
 
   async function setGroup(msg) {
     let ok = false;
-    const before = missingFields(msg.groups);
+    const group = (msg.groups || []).find((g) => g?.name === msg.name) || { name: msg.name };
+    const host = byName(msg.name);
+    const select = !!host && shown(host);
+    // Bản radio / ô tích (Quảng Trị): báo đủ mọi ô vừa hiện ra để công dân tự điền, không chỉ ô có dấu *.
+    const before = missingFields(msg.groups, !select);
     try {
-      ok = await pickMatOption(msg.name, msg.value);
+      if (select) ok = await pickMatOption(msg.name, msg.value);
+      else if (group.multi) ok = await toggleCheck(group, msg.value); // ô tích nhận thông báo (Quảng Trị)
+      else ok = await pickRadio(group, msg.value); // radio đứng riêng (Quảng Trị)
       await sleep(900); // ô địa chỉ / người nhận hiện ra sau khi đổi
     } catch (e) {
       console.warn("[TLND] đổi hình thức nhận kết quả lỗi:", e);
     }
-    const fresh = [...missingFields(msg.groups)].filter(([key]) => !before.has(key)).map(([, label]) => label);
+    const fresh = [...missingFields(msg.groups, !select)].filter(([key]) => !before.has(key)).map(([, label]) => label);
     return { ok, groups: await readGroups(msg.groups), missing: [...new Set(fresh)] };
   }
 
@@ -168,12 +270,22 @@
   async function submit() {
     const panel = openPanel();
     const missing = [];
-    const agree = panel.querySelector(".chkAgree mat-checkbox") || panel.querySelector("mat-checkbox");
+    // Cổng Quảng Trị có ô "Đăng ký nhận thông báo qua SMS / Zalo / Gmail" TRƯỚC ô cam đoan, khung của chúng CŨNG mang
+    // class chkAgree → tìm ô cam đoan theo chữ trước, rồi mới theo khung chkAgree / chkAgreeNew (giao diện mới).
+    const boxes = Array.from(panel.querySelectorAll("mat-checkbox"));
+    const agree = boxes.find((b) => /toi chac chan|cam doan/.test(fold(textOf(b))))
+      || panel.querySelector(".chkAgree mat-checkbox, .chkAgreeNew mat-checkbox") || boxes[0];
+    // Bản radio (Quảng Trị) mở bước 3 khi CHƯA chọn cách nhận nào → nhắc chọn trước khi nộp; chọn bưu chính mà còn
+    // trống ô bắt buộc (Tỉnh/TP) → nhắc điền.
+    const radios = radiosOf({ label: "Hình thức nhận kết quả" });
+    if (radios.length && !radios.some(radioChecked)) missing.push("nhanKetQua");
+    const fields = radios.length ? [...new Set(missingFields([]).values())] : [];
+    if (fields.length) missing.push("oTrong");
     const ticked = !!(agree?.classList.contains("mat-checkbox-checked") || agree?.querySelector("input")?.checked);
     if (agree && !ticked) missing.push("camDoan");
     const captcha = panel.querySelector('input[formcontrolname="captcha"]');
     if (captcha && !String(captcha.value || "").trim()) missing.push("captcha");
-    if (missing.length) return { clicked: false, missing };
+    if (missing.length) return { clicked: false, missing, fields };
     const button = Array.from(panel.querySelectorAll('button[form="captchaForm"]')).find((b) => shown(b) && !b.disabled)
       || buttonIn(panel, ["nop ho so"]);
     if (!button) return { clicked: false, missing: [], message: "Không thấy nút Nộp hồ sơ trên trang" };

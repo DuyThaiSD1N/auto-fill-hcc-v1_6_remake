@@ -1970,14 +1970,28 @@
         }
         if (found < 2) wizardStep = 0; // không phải trang wizard
       }
+      // Wizard tư pháp: tên thủ tục ở đầu thanh bước + bước theo NÚT ĐI TIẾP đang hiện (mỗi bước một id riêng). BE đối
+      // chiếu với wizardStep để nhận ra hồ sơ công dân đã mở sẵn (chat/page_resume.py). So nguyên id: id ủy quyền
+      // "nop-thu-tuc-b-3-uy-quyen" trùng tiền tố id bước 3.
+      const procedureTitle = wizardStep
+        ? String(document.querySelector("div.step h2")?.textContent || "").replace(/\s+/g, " ").trim()
+        : "";
+      const WIZARD_NEXT_IDS = [
+        ["kt_buoc-tiep-theo-cho-ban-than", 1], ["nop-thu-tuc-b-3-uy-quyen", 1], ["xem-truoc-to-khai", 2],
+        ["nop-thu-tuc-b-3", 3], ["kt_gui-ho-so", 4],
+      ];
+      const wizardButtonStep = wizardStep
+        ? (WIZARD_NEXT_IDS.find(([id]) => isPageVisible(document.getElementById(id))) || [null, 0])[1]
+        : 0;
       // Wizard MAE (mat-horizontal-stepper, nhãn KHÁC cổng tư pháp): 1 Thông tin hồ sơ →
       // 2 Thành phần hồ sơ → 3 Thông tin phí → 4 Nộp hồ sơ. Cả 4 step CÙNG tồn tại trong
       // DOM (chỉ đổi visibility) → tin header aria-selected, không quét nội dung panel.
       // Cổng Bộ Y tế, Bộ Xây dựng (dvc.moc) đặt tên bước 3 là "Hình thức nhận kết quả", cổng Bộ Nội vụ là "Thông tin bổ
-      // sung" (cùng nội dung: hình thức nhận kết quả + cam đoan + mã xác nhận) → mỗi bước khai các tên.
+      // sung" (cùng nội dung: hình thức nhận kết quả + cam đoan + mã xác nhận), cổng Quảng Trị là "Đăng ký nhận kết quả và
+      // thanh toán phí, lệ phí" → mỗi bước khai các tên.
       if (maeHost && !maeAgencyBlock && !wizardStep) {
         const maeLabels = [["thong tin ho so"], ["thanh phan ho so"],
-        ["thong tin phi", "hinh thuc nhan ket qua", "thong tin bo sung"], ["nop ho so"]];
+        ["thong tin phi", "hinh thuc nhan ket qua", "thong tin bo sung", "dang ky nhan ket qua"], ["nop ho so"]];
         const stepOf = (h) => maeLabels.findIndex((names) => names.some((l) => foldTxt(h?.textContent || "").includes(l)));
         const headers = Array.from(document.querySelectorAll("mat-step-header"));
         const matched = headers.filter((h) => stepOf(h) >= 0);
@@ -2051,6 +2065,8 @@
         loginQrMissing,
         infoModal,
         wizardStep,
+        procedureTitle,
+        wizardButtonStep,
         // Cổng liên thông (6 bước): bước đang mở trên thanh bước — trường RIÊNG, không đụng wizardStep 4 bước của
         // cổng tư pháp (BE hiểu wizardStep 3 là bước đính kèm).
         lienThongStep: (window.__TLND__ && typeof window.__TLND__.lienThongStep === "function")

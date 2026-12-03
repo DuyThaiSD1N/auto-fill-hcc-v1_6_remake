@@ -55,9 +55,13 @@ assert.match(
 );
 assert.match(
   popup,
-  /newSessionBtn\.addEventListener\("click", async \(\) => \{[\s\S]*?await clearSession\(\);[\s\S]*?await clearSplitProgressForCurrentTab\(\);/,
-  "Tạo phiên mới phải xóa banner tiến độ cũ",
+  /newSessionBtn\.addEventListener\("click", async \(\) => \{[\s\S]*?resetProcedureWorkState\(\);[\s\S]*?await clearSession\(\);[\s\S]*?await clearSplitProgressForCurrentTab\(\);[\s\S]*?chrome\.tabs\.update\(tabId, \{ url: DVCQG_HOME_URL \}\)/,
+  "Tạo phiên mới phải xoá file + banner tiến độ cũ TRƯỚC rồi mới đưa tab về trang chủ Cổng DVC quốc gia",
 );
+{
+  const handler = popup.slice(popup.indexOf('newSessionBtn.addEventListener("click"'), popup.indexOf("// ===== Thủ tục + cấu hình form"));
+  assert.doesNotMatch(handler, /saveSession\(/, "Tạo phiên mới không được ghi lại file của phiên cũ xuống storage");
+}
 assert.match(
   popup,
   /if \(shouldResetProcedureWork\(next\.key\)\) \{[\s\S]*?resetProcedureWorkState\(\);[\s\S]*?await clearSplitProgressForCurrentTab\(\);/,

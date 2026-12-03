@@ -99,6 +99,9 @@ async def ensure_indexes() -> None:
 
     await _ensure_capped_collection(db, EVENTS_COLLECTION, EVENTS_CAPPED_BYTES)
     await db.users.create_index("username", unique=True)
+    # Phiếu đánh giá Mẫu 01 (app/citizen_survey): báo cáo lọc theo tài khoản + thời gian.
+    await db.citizen_surveys.create_index([("form", 1), ("user_id", 1), ("created_at", 1)])
+    await db.citizen_surveys.create_index([("form", 1), ("created_at", 1)])
     await db.refresh_tokens.create_index("token_hash")
     await db.refresh_tokens.create_index("user_id")
     # TTL: tự xoá refresh token hết hạn.

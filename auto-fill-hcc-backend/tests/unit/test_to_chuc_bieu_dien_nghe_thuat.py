@@ -10,7 +10,7 @@ from pathlib import Path
 from app.channels.handfree.chat.field_review import registry as field_review_registry
 from app.channels.handfree.chat.script_mong import PROCEDURE_HMONG
 from app.channels.handfree.procedure_registry import PROCEDURES as HANDFREE_PROCEDURES
-from app.pipelines.to_chuc_bieu_dien_nghe_thuat.attach import planner
+from app.pipelines.to_chuc_bieu_dien_nghe_thuat.attach.dinh_kem_khong_tach import planner
 from app.pipelines.to_chuc_bieu_dien_nghe_thuat.process import mapper
 from app.pipelines.to_chuc_bieu_dien_nghe_thuat.process.schema import (
     LABEL_DIA_DIEM,

@@ -1796,11 +1796,12 @@
         "| ép Người có thẩm quyền ký:", forceSelfSubmitter(st));
     }
 
-    // Nhân thân người nộp = CCCD của CHÍNH NGƯỜI ĐANG ĐĂNG NHẬP trong hồ sơ. Chỉ xác định được sau
-    // bước "Sao chép thông tin đăng ký tài khoản" (lúc đó form mới có tên/số định danh của tài khoản).
+    // Nhân thân người nộp = CCCD của CHÍNH NGƯỜI ĐANG ĐĂNG NHẬP trong hồ sơ (người nộp là chủ hộ thì
+    // tờ khai bù chỗ thẻ thiếu). Chỉ xác định được sau bước "Sao chép thông tin đăng ký tài khoản"
+    // (lúc đó form mới có tên/số định danh của tài khoản).
     let submitterOverride = null;
-    // Chỉ dùng để lấy ĐỊA CHỈ (không ghi đè nhân thân) ở nhánh ép vai trò Đà Nẵng.
-    let submitterAddressCard = null;
+    // Hồ sơ thay đổi chỉ có tờ đơn + người nộp thay: hồ sơ không có nhân thân nào của họ → không ghi.
+    let keepAccountIdentity = false;
     // null = chưa đối chiếu → bước 3 cứ bám radio thật như cũ.
     let submitterIsOwnerAccount = null;
 
@@ -1848,18 +1849,14 @@
     if (targetKey === "nguoi-nop-ho-so" && forceSelfSubmitter(st)) {
       await tickSubmitterSelfRadio();
       // Ép vai trò CHỈ ép cái radio. NGƯỜI NỘP vẫn là người đang đăng nhập, nên khi tài khoản KHÔNG
-      // phải chủ hộ thì tuyệt đối không được kéo nhân thân/địa chỉ chủ hộ sang khối người nộp:
-      //  - Nhân thân: giữ nguyên dữ liệu nút "Sao chép tài khoản" vừa đổ vào (submitterOverride để
-      //    null nên bước 2d/4 không ghi đè).
-      //  - Địa chỉ: lấy trên CCCD của chính người đăng nhập; không khớp thẻ nào thì để TRỐNG.
+      // phải chủ hộ thì tuyệt đối không được kéo nhân thân/địa chỉ chủ hộ sang khối người nộp: bước 2d
+      // chỉ ghi CCCD khớp tài khoản (tờ khai của chủ hộ không khớp tài khoản nên không dùng), địa chỉ
+      // cũng lấy trên thẻ đó; không khớp thẻ nào thì giữ dữ liệu tài khoản, để TRỐNG địa chỉ.
       const ownerMatch = matchAccountWithOwner(st);
       submitterIsOwnerAccount = ownerMatch.isOwner || ownerMatch.ownerUnknown;
       if (!submitterIsOwnerAccount) {
-        submitterAddressCard = matchSubmitterIdentityCandidate(st, fields);
         console.log("[FillAll] tài khoản Đà Nẵng nhưng KHÁC chủ hộ → giữ tick Người có thẩm quyền ký,",
-          submitterAddressCard
-            ? `địa chỉ lấy trên CCCD của ${submitterAddressCard.hoTen}`
-            : "không có CCCD nào khớp tài khoản → để trống địa chỉ");
+          "nhân thân + địa chỉ theo CCCD của chính tài khoản");
       }
     } else if (targetKey === "nguoi-nop-ho-so") {
       // Hồ sơ thay đổi chỉ có tờ đơn: chốt vai trò bằng HỌ TÊN chủ hộ ghi trong đơn (xem
@@ -1898,29 +1895,35 @@
         await waitForPanelSettle("ctl00_C_PERSCtl_FULL_NAMEFld");
       }
 
-      // 2d. Người đăng nhập KHÔNG phải chủ hộ ⇒ chính họ là người nộp. Tìm đúng CCCD của họ trong hồ
-      // sơ (khớp số định danh HOẶC họ tên với dữ liệu vừa sao chép) rồi ghi nhân thân + địa chỉ của
-      // thẻ đó vào khối người nộp. Không khớp thẻ nào → giữ nguyên dữ liệu tài khoản, không đoán bừa.
-      // Xét theo radio THẬT đang tick (đã chốt ở 2c) để không ghi đè khi form đang ở nhánh chủ hộ.
       // Hồ sơ chỉ có tờ đơn thì trong hồ sơ KHÔNG có nhân thân nào của người nộp thay (không CCCD,
       // không Giấy ủy quyền) → chỉ tick vai trò, giữ nguyên nhân thân + để trống địa chỉ do nút
       // "Sao chép thông tin đăng ký tài khoản" đổ vào. Ghi nhân thân chủ hộ vào đây là chắc chắn sai.
       if (formOnly && submitterIsAuthorized()) {
         console.log("[FillAll] chỉ có tờ đơn → tick Người được ủy quyền, giữ nguyên nhân thân tài khoản");
-      } else if (submitterIsAuthorized()) {
-        submitterOverride = buildSubmitterOverride(st, fields);
-        if (submitterOverride && submitterNeedsRewrite(submitterOverride)) {
-          if (await enableSubmitterEdit(st)) return; // cổng reload → lần chạy kế điền tiếp
-          applySubmitterOverride(submitterOverride);
-        }
+        keepAccountIdentity = true;
       }
+    }
+
+    // 2d. Nhân thân người nộp theo CCCD (hoặc tờ khai) của CHÍNH người đang đăng nhập, ở CẢ hai vai
+    // trò: nút "Sao chép tài khoản" không đổ giới tính / nơi ở, nên chủ hộ tự nộp cũng phải ghi từ hồ
+    // sơ. Tìm đúng thẻ của họ (khớp số định danh HOẶC họ tên với dữ liệu vừa sao chép); người nộp là
+    // chủ hộ (radio THẬT đang tick, đã chốt ở 2c) thì tờ khai bù chỗ thẻ thiếu. Không khớp ai → giữ
+    // nguyên dữ liệu tài khoản, không đoán bừa.
+    if (targetKey === "nguoi-nop-ho-so" && !keepAccountIdentity) {
+      const declared = submitterIsAuthorized() ? null : declaredSubmitterIdentity(st, fields);
+      submitterOverride = buildSubmitterOverride(st, fields, declared);
     }
 
     // 3. Điền ĐỊA CHỈ từ backend — cascade inline (quốc gia→tỉnh→xã→số nhà).
     let addrFields = fields.filter((f) => cfg.addrMatch.test(f.name || ""));
     if (targetKey === "nguoi-nop-ho-so") {
-      addrFields = submitterAddressFields(st, fields, addrFields,
-        submitterOverride || submitterAddressCard, submitterIsOwnerAccount);
+      addrFields = submitterAddressFields(st, fields, addrFields, submitterOverride, submitterIsOwnerAccount);
+      // Khối người nộp chỉ sửa được khi đã tích "Sửa đổi dữ liệu" (khối đã Lưu thì nơi ở chỉ còn là
+      // chữ): kiểm ô này TRƯỚC khi ghi bất cứ gì vào khối, chưa tích thì tích.
+      if (submitterOverride || addrFields.length) {
+        if (await enableSubmitterEdit(st)) return; // cổng reload → lần chạy kế điền tiếp
+      }
+      if (submitterOverride) applySubmitterOverride(submitterOverride);
     }
     try { await fillAddressCascade(addrFields); } catch (e) { /* ignore */ }
 
@@ -1928,7 +1931,7 @@
     // render lại khối người nộp theo dữ liệu tài khoản nên bản ghi ở bước 2d có thể đã bị đè.
     // Máy yếu: postback cuối của cascade có thể còn đang bay → chờ form yên rồi mới ghi lại.
     await waitBusinessFormQuiet();
-    if (submitterOverride && submitterNeedsRewrite(submitterOverride)) {
+    if (submitterOverride) {
       if (await enableSubmitterEdit(st)) return;
       applySubmitterOverride(submitterOverride);
     }
@@ -2092,9 +2095,9 @@
     return true;
   }
 
-  // Nhân thân người nộp lấy từ GIẤY ỦY QUYỀN, ghi đè lên dữ liệu tài khoản mà nút "Sao chép thông tin
-  // đăng ký tài khoản" vừa đổ vào. KHÔNG đụng tới sđt/email: hồ sơ vẫn nhận thông báo qua liên hệ
-  // của tài khoản đang nộp.
+  // Nhân thân người nộp lấy từ CCCD / Giấy ủy quyền / tờ khai, ghi đè lên dữ liệu tài khoản mà nút
+  // "Sao chép thông tin đăng ký tài khoản" vừa đổ vào. KHÔNG đụng tới sđt/email: hồ sơ vẫn nhận thông
+  // báo qua liên hệ của tài khoản đang nộp.
   const SUBMITTER_OVERRIDE_FIELDS = [
     { key: "hoTen", id: "ctl00_C_PERSCtl_FULL_NAMEFld" },
     { key: "gioiTinh", radioName: "ctl00$C$PERSCtl$GENDER_IDFld" },
@@ -2111,7 +2114,8 @@
   }
 
   /**
-   * Bật "Sửa đổi dữ liệu" ở khối người nộp — điều kiện để nhập được người được ủy quyền.
+   * Kiểm "Sửa đổi dữ liệu" ở khối người nộp, chưa tích thì tích — điều kiện để ghi nhân thân / nơi ở
+   * theo CCCD hoặc tờ khai (cả chủ hộ tự nộp lẫn người được ủy quyền).
    * Cổng khóa nhân thân đã "Khớp với CSDLQG về dân cư"; BỎ tích thì cổng nạp lại ngay dữ liệu tài
    * khoản (đã xem trực tiếp trên cổng) nên tích xong phải GIỮ NGUYÊN tới lúc Lưu.
    * Trả true nếu cổng reload cả trang → lần chạy kế của state machine điền tiếp.
@@ -2128,7 +2132,7 @@
     if ((st.submitterEditTries || 0) >= 3) return false;
     st.submitterEditTries = (st.submitterEditTries || 0) + 1;
     await setFillAllState(st); // persist TRƯỚC: ô này AutoPostBack, có thể reload cả trang
-    console.log("[FillAll] bật 'Sửa đổi dữ liệu' để nhập người được ủy quyền");
+    console.log("[FillAll] khối người nộp chưa tích 'Sửa đổi dữ liệu' → tích để điền theo CCCD / tờ khai");
     if (await clickSaveDetectReload(box)) return true;
     await waitForPanelSettle("ctl00_C_PERSCtl_FULL_NAMEFld");
     return false;
@@ -2152,13 +2156,13 @@
   }
 
   /**
-   * Ghi nhân thân người ĐƯỢC ủy quyền đè lên dữ liệu tài khoản ở khối người nộp hồ sơ.
-   * Giống cách trang chủ hộ ghi đè: set thẳng value (KHÔNG bấm "Xóa"), sau khi enableSubmitterEdit()
-   * đã bật "Sửa đổi dữ liệu". Ô của trang này có thể là input (kể cả đang disabled) hoặc span hiển
-   * thị `..._Vw` — ghi cả hai nếu có để giá trị vừa hiện đúng vừa được submit.
+   * Ghi nhân thân người nộp (chủ hộ tự nộp hoặc người được ủy quyền) đè lên dữ liệu tài khoản ở khối
+   * người nộp hồ sơ. Giống cách trang chủ hộ ghi đè: set thẳng value (KHÔNG bấm "Xóa"), sau khi
+   * enableSubmitterEdit() đã bật "Sửa đổi dữ liệu". Ô của trang này có thể là input (kể cả đang
+   * disabled) hoặc span hiển thị `..._Vw` — ghi cả hai nếu có để giá trị vừa hiện đúng vừa được submit.
    */
   function applySubmitterOverride(override) {
-    if (!override || override.role !== "authorized") return;
+    if (!override) return;
     const missing = [];
     for (const { key, id, radioName } of SUBMITTER_OVERRIDE_FIELDS) {
       const value = String(override[key] || "").trim(); // norm() hạ chữ thường → chỉ dùng để SO SÁNH
@@ -2179,10 +2183,10 @@
         if (norm(el.value) !== norm(value)) setNativeValue(el, value, { typing: false, commit: true });
       }
       if (view) view.textContent = value;
-      console.log("[FillAll] người được ủy quyền:", key, "=", value, `(${state})`);
+      console.log("[FillAll] người nộp:", key, "=", value, `(${state})`);
     }
     if (missing.length) {
-      console.warn("[FillAll] người được ủy quyền — không thấy ô:", missing.join(", "));
+      console.warn("[FillAll] người nộp — không thấy ô:", missing.join(", "));
     }
   }
 
@@ -2376,41 +2380,82 @@
     return null;
   }
 
-  /** Nhân thân người nộp lấy từ CCCD của chính người đăng nhập; không khớp thẻ nào thì trả null. */
-  function buildSubmitterOverride(st, fields) {
-    const person = matchSubmitterIdentityCandidate(st, fields);
+  /**
+   * Nhân thân người nộp theo TỜ KHAI, dùng khi người nộp là chủ hộ (radio "Người có thẩm quyền ký"):
+   * BE gửi họ tên / ngày sinh / số định danh của khối người nộp (mặc định là chủ hộ), giới tính lấy ở
+   * trang chủ hộ khi đúng là cùng người. Chỉ nhận khi khớp người đang đăng nhập — cùng số định danh,
+   * hoặc cùng họ tên mà số không mâu thuẫn — vì khối người nộp chỉ nhận nhân thân của chính tài khoản.
+   * Họ tên / số định danh đã có từ tài khoản (CSDLQG) nên tờ khai chỉ cấp giới tính, và ngày sinh khi
+   * ô đang trống. Không có gì để ghi thì trả null.
+   */
+  function declaredSubmitterIdentity(st, fields) {
+    const hoTen = ownerFieldValue(fields, /\$C\$PERSCtl\$FULL_NAMEFld$/).trim();
+    const soDinhDanh = onlyDigits(ownerFieldValue(fields, /\$C\$PERSCtl\$PERS_DOC_NOFld$/));
+    const accountName = foldBusinessPageText(readPersonControl("ctl00_C_PERSCtl_FULL_NAMEFld"));
+    const accountId = onlyDigits(readPersonControl("ctl00_C_PERSCtl_PERS_DOC_NOFld"));
+    // Số viết thừa/thiếu chữ số không dùng để so (như copiedOwnerConflicts).
+    const idComparable = soDinhDanh.length === 12 && !!accountId;
+    const sameId = idComparable && soDinhDanh === accountId;
+    const sameName = !!hoTen && !!accountName && foldBusinessPageText(hoTen) === accountName;
+    if (!sameId && !(sameName && !idComparable)) return null;
+
+    let gioiTinh = ownerFieldValue(fields, /\$C\$PERSCtl\$GENDER_IDFld$/).trim();
+    if (!gioiTinh) {
+      const ownerFields = (st.pages && st.pages["chu-ho-kinh-doanh"]) || [];
+      const ownerName = foldBusinessPageText(ownerFieldValue(ownerFields, /OWN_PCtl\$PERSCtl\$FULL_NAMEFld$/));
+      const ownerId = onlyDigits(ownerFieldValue(ownerFields, /OWN_PCtl\$PERSCtl\$PERS_DOC_NOFld$/));
+      const idsConflict = soDinhDanh.length === 12 && ownerId.length === 12 && soDinhDanh !== ownerId;
+      const sameOwner = (!!soDinhDanh && soDinhDanh === ownerId)
+        || (!idsConflict && !!hoTen && !!ownerName && foldBusinessPageText(hoTen) === ownerName);
+      if (sameOwner) gioiTinh = ownerFieldValue(ownerFields, /OWN_PCtl\$PERSCtl\$GENDER_IDFld$/).trim();
+    }
+    const formDob = onlyDigits(readPersonControl("ctl00_C_PERSCtl_DATE_OF_BIRTHFld"));
+    const ngaySinh = formDob ? "" : ownerFieldValue(fields, /\$C\$PERSCtl\$DATE_OF_BIRTHFld$/).trim();
+    if (!gioiTinh && !ngaySinh) return null;
+    return { hoTen, soDinhDanh: sameId ? soDinhDanh : "", gioiTinh, ngaySinh, nguon: "to-khai" };
+  }
+
+  /**
+   * Nhân thân người nộp: CCCD (hoặc Giấy ủy quyền) của chính người đăng nhập; `declared` (tờ khai, chỉ
+   * khi người nộp là chủ hộ) bù ô thẻ đọc thiếu, hoặc thay thẻ khi hồ sơ không có thẻ khớp. Không có
+   * nguồn nào khớp tài khoản thì trả null.
+   */
+  function buildSubmitterOverride(st, fields, declared = null) {
+    const card = matchSubmitterIdentityCandidate(st, fields);
+    let person = card;
+    if (card && declared) {
+      person = { ...card };
+      for (const key of ["gioiTinh", "ngaySinh"]) {
+        if (!person[key] && declared[key]) person[key] = declared[key];
+      }
+    } else if (declared) {
+      person = declared;
+    }
     if (!person) {
-      console.warn("[FillAll] hồ sơ không có CCCD nào khớp người đăng nhập → giữ nguyên dữ liệu tài khoản");
+      console.warn("[FillAll] hồ sơ không có CCCD / tờ khai nào khớp người đăng nhập → giữ nguyên dữ liệu tài khoản");
       return null;
     }
-    console.log("[FillAll] người nộp = CCCD khớp tài khoản:", person.hoTen, person.soDinhDanh);
+    console.log("[FillAll] người nộp =", card ? "CCCD khớp tài khoản:" : "tờ khai khớp tài khoản:",
+      person.hoTen, person.soDinhDanh);
     // HỌ TÊN luôn lấy theo TÀI KHOẢN đang đăng nhập, không lấy tên OCR được từ hồ sơ. Khối người nộp
     // trên cổng chỉ nhận nhân thân của chính tài khoản; tên lệch một dấu (giấy ủy quyền viết tay rất
     // hay sai dấu) là sau khi Lưu bị đẩy ngược về dữ liệu tài khoản. Lưu ý phép so tên ở trên BỎ DẤU
     // nên "Thiệt" vẫn khớp "Thiết" — không thể dựa vào nó để phát hiện sai dấu. Hồ sơ chỉ còn nhiệm vụ
     // cấp ngày sinh / giới tính / địa chỉ, những thứ nút "Sao chép tài khoản" không đổ vào.
     const accountName = readPersonControlRaw("ctl00_C_PERSCtl_FULL_NAMEFld");
-    if (!accountName) return { role: "authorized", ...person };
+    if (!accountName) return { ...person };
     if (foldBusinessPageText(person.hoTen || "") !== foldBusinessPageText(accountName)) {
       console.warn("[FillAll] tên trong hồ sơ khác hẳn tên tài khoản:",
         `"${person.hoTen}"`, "≠", `"${accountName}"`, "→ ghi theo tài khoản");
     }
-    return { role: "authorized", ...person, hoTen: accountName };
-  }
-
-  /** Nhân thân trên form đã đúng người nộp chưa — đỡ phải bật "Sửa đổi dữ liệu" một cách vô ích. */
-  function submitterNeedsRewrite(override) {
-    const currentId = readPersonControl("ctl00_C_PERSCtl_PERS_DOC_NOFld").replace(/\D/g, "");
-    const currentName = foldBusinessPageText(readPersonControl("ctl00_C_PERSCtl_FULL_NAMEFld"));
-    const wantedId = String(override.soDinhDanh || "").replace(/\D/g, "");
-    const wantedName = foldBusinessPageText(override.hoTen || "");
-    return (!!wantedId && wantedId !== currentId) || (!!wantedName && wantedName !== currentName);
+    return { ...person, hoTen: accountName };
   }
 
   /**
    * Địa chỉ người nộp hồ sơ theo ĐÚNG người đang nộp:
    *  - Tài khoản CHÍNH LÀ chủ hộ → địa chỉ cá nhân ghi trong ĐƠN (Giấy đề nghị), backend gửi sẵn
-   *    trong __applicantAddress.self.
+   *    trong __applicantAddress.self; đơn không ghi (vd hồ sơ chỉ có CCCD) thì lấy trên CCCD khớp
+   *    tài khoản (identityCard).
    *  - Tài khoản KHÁC chủ hộ → địa chỉ trên CCCD của chính người đăng nhập (identityCard). Không
    *    khớp được thẻ nào thì KHÔNG điền gì (thà để trống còn hơn ghi địa chỉ chủ hộ vào người nộp).
    *
@@ -2429,7 +2474,13 @@
         console.log("[FillAll] người nộp là chủ hộ → địa chỉ trong đơn:", JSON.stringify(plan.self));
         return own;
       }
-      return backendAddrFields;
+      if (backendAddrFields.length) return backendAddrFields;
+      const ownCard = applicantAddressFields(identityCard?.diaChi);
+      if (ownCard.length) {
+        console.log("[FillAll] người nộp là chủ hộ, đơn không ghi nơi ở → địa chỉ trên CCCD:",
+          JSON.stringify(identityCard.diaChi));
+      }
+      return ownCard;
     }
 
     // Luồng hỏi đáp (không tờ khai): nơi ở người nộp thay do công dân trả lời, BE gửi ở plan.other.
@@ -3672,6 +3723,7 @@
   H.applySubmitterOverride = applySubmitterOverride;
   H.submitterAddressFields = submitterAddressFields;
   H.buildSubmitterOverride = buildSubmitterOverride;
+  H.declaredSubmitterIdentity = declaredSubmitterIdentity;
   H.matchSubmitterIdentityCandidate = matchSubmitterIdentityCandidate;
   H.forceSelfSubmitter = forceSelfSubmitter;
   H.matchAccountWithOwner = matchAccountWithOwner;

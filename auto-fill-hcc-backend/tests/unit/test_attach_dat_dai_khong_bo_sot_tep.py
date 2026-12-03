@@ -25,11 +25,15 @@ _SIMPLE = [
 
 
 def _planner(pkg: str):
-    # Thủ tục có hai chế độ đính kèm: hàm/bảng nằm ở dinh_kem_tach, attach/planner.py chỉ điều phối.
+    # Thủ tục có hai chế độ đính kèm thì attach/planner.py chỉ điều phối: hàm/bảng nằm ở dinh_kem_tach (planner tự chia
+    # trang) hoặc ở dinh_kem_khong_tach (dinh_kem_tach chỉ bọc plan_tach_theo_trang).
     try:
-        return importlib.import_module(f"app.pipelines.{pkg}.attach.dinh_kem_tach.planner")
+        module = importlib.import_module(f"app.pipelines.{pkg}.attach.dinh_kem_tach.planner")
     except ModuleNotFoundError:
         return importlib.import_module(f"app.pipelines.{pkg}.attach.planner")
+    if hasattr(module, "plan_tach_theo_trang"):  # chỉ bọc khung chia trang chung → bảng dòng ở planner không tách
+        return importlib.import_module(f"app.pipelines.{pkg}.attach.dinh_kem_khong_tach.planner")
+    return module
 
 
 @pytest.mark.parametrize("pkg,main", _SIMPLE)

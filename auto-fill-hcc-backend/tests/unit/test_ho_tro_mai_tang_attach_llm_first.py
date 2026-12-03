@@ -1,6 +1,6 @@
 """Đính kèm mai táng bảo trợ xã hội (ho-tro-mai-tang, ho-tro-mai-tang-1116910): LLM quyết định loại giấy, luật dò chữ chỉ
 dự phòng khi LLM không trả lời cho file đó — không bao giờ đè LLM."""
-from app.pipelines.ho_tro_mai_tang.attach.planner import build_plan_items
+from app.pipelines.ho_tro_mai_tang.attach.dinh_kem_khong_tach.planner import build_plan_items
 
 
 def _plan(texts, llm_slots):
@@ -20,12 +20,20 @@ def test_trich_luc_khai_tu_co_mau_so_04_vao_dong_chung_tu_theo_llm():
     assert [i["detectedType"] for i in items] == ["Giấy chứng tử/Trích lục khai tử"]
 
 
-def test_llm_noi_giay_khac_thi_dinh_chung_o_to_khai_va_canh_bao():
+def test_llm_noi_giay_khac_thi_dinh_chung_o_to_khai_khong_canh_bao():
     items, warnings = _plan(["CĂN CƯỚC CÔNG DÂN"], {0: ""})
+    # LLM không trả tiêu đề → tên tệp bỏ đuôi; mọi tệp cùng một dòng nên không cảnh báo.
     assert [(i["slotKey"], i["documentName"], i["detectedType"]) for i in items] == [
-        ("to_khai_mai_tang", "f0.pdf", "other")
+        ("to_khai_mai_tang", "f0", "other")
     ]
-    assert "đã đính chung dòng" in warnings[0] and "f0.pdf" in warnings[0]
+    assert warnings == []
+
+
+def test_giay_ngoai_3_loai_lay_tieu_de_llm():
+    files = [{"name": "scan_0001_trang_5-6.pdf"}]
+    items, _ = build_plan_items(files, [{"name": "scan_0001_trang_5-6.pdf", "text": "GIẤY ỦY QUYỀN"}],
+                                {0: ""}, {0: "Giấy ủy quyền"})
+    assert items[0]["documentName"] == "Giấy ủy quyền" and items[0]["slotIndex"] == 0
 
 
 def test_giay_la_va_cccd_deu_co_item_o_to_khai():
@@ -34,7 +42,7 @@ def test_giay_la_va_cccd_deu_co_item_o_to_khai():
     assert [(i["fileIndex"], i["slotIndex"], i["target"]) for i in items] == [
         (0, 0, "fixed-slot"), (1, 0, "fixed-slot"), (2, 0, "fixed-slot")
     ]
-    assert len(warnings) == 1 and "f0.pdf, f1.pdf, f2.pdf" in warnings[0]
+    assert warnings == []
 
 
 def test_llm_khong_tra_loi_thi_moi_dung_luat_du_phong():

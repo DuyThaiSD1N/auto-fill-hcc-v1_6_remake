@@ -9,11 +9,12 @@ kênh đúng cho tỉnh đang xem.
   - tài khoản còn lại   → thủ tục áp dụng cho tỉnh mình. Không xác định được tỉnh → chỉ thủ tục dùng chung
     (trang tra cứu: hiện thủ tục riêng tỉnh khác dễ hiểu nhầm là đơn vị mình dùng được).
 
-Chỉ trả tên, mã TTHC, tỉnh áp dụng, kênh và Trợ lý điền/đính kèm; không trả cấu hình nội bộ (detect, wizard...).
+Chỉ trả tên, mã TTHC, loại (app/dashboard/categories.py), tỉnh áp dụng, kênh và Trợ lý điền/đính kèm; không trả cấu hình nội bộ (detect, wizard...).
 """
 import re
 
 from app.channels.handfree.procedure_registry import is_visible_in_province, public_list
+from app.dashboard.categories import CATEGORIES, category_of_procedure
 from app.procedures.bca import allowed_for_role
 from app.locations.catalog import find_province, province_by_slug
 from app.procedures.ke_khai_links import KE_KHAI_LINKS, procedure_province_slugs
@@ -44,6 +45,11 @@ def _codes(proc: dict) -> list[str]:
         if codes:
             return codes
     return []
+
+
+def procedure_category(proc: dict) -> str | None:
+    """Loại quầy của một entry registry — cùng cách lấy mã với trang Danh mục (thẻ danh sách thủ tục handfree dùng)."""
+    return category_of_procedure(str(proc.get("key") or ""), _codes(proc))
 
 
 def _support(proc: dict) -> str:
@@ -105,11 +111,13 @@ def catalog(scope: dict) -> dict:
                 continue
         for item_slug in only:
             counts[item_slug] = counts.get(item_slug, 0) + 1
+        codes = _codes(proc)
         items.append({
             "key": key,
             "label": proc.get("label") or key,
             "shortLabel": proc.get("shortLabel") or None,
-            "codes": _codes(proc),
+            "codes": codes,
+            "category": category_of_procedure(key, codes),
             "support": _support(proc),
             "provinces": [{"slug": s, "name": _province_name(s)} for s in only],
             # Kênh theo tỉnh (web tự ghép): Auto Fill chạy ở mọi tỉnh khi `autofillProvinces` rỗng, ngược lại chỉ
@@ -130,6 +138,7 @@ def catalog(scope: dict) -> dict:
         "scopeKind": scope["scopeKind"],
         "province": {"slug": slug, "name": _province_name(slug)} if slug else None,
         "items": items,
+        "categories": CATEGORIES,
         # Admin: mọi tỉnh đã có đơn vị + tỉnh có thủ tục riêng (ô lọc), `count` = số thủ tục riêng của tỉnh.
         "provinces": provinces if see_all else (
             [{"slug": slug, "name": _province_name(slug), "count": counts.get(slug, 0)}] if slug and counts.get(slug) else []

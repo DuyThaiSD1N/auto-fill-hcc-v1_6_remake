@@ -13,3 +13,10 @@ def test_registry_uses_dieu_chinh_huu_tri_pipeline():
     assert proc["label"] == "Thực hiện trợ cấp hưu trí xã hội"
     assert proc["detect"]["textIncludes"] == [proc["label"]]
     assert "người đề nghị" in proc["uploadHint"]
+
+
+def test_tro_ly_tach_giay_cung_co_voi_loi():
+    from app.channels.handfree.procedure_registry import get_procedure as get_tro_ly
+
+    assert get_procedure("dieu-chinh-huu-tri-xa-hoi")["supportsSplitDocuments"] is True
+    assert get_tro_ly("dieu-chinh-huu-tri-xa-hoi")["supportsSplitDocuments"] is True

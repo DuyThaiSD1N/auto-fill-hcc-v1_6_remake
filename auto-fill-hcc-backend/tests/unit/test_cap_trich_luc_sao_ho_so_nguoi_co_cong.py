@@ -1,6 +1,6 @@
 """Cấp trích lục hoặc sao hồ sơ người có công với cách mạng (1.010828, Sở Nội vụ — cổng Bộ Nội vụ Form.io)."""
 
-from app.pipelines.cap_trich_luc_sao_ho_so_nguoi_co_cong.attach import planner
+from app.pipelines.cap_trich_luc_sao_ho_so_nguoi_co_cong.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_trich_luc_sao_ho_so_nguoi_co_cong.process import mapper
 from app.procedures import registry
 from app.procedures.ke_khai_links import KE_KHAI_LINKS

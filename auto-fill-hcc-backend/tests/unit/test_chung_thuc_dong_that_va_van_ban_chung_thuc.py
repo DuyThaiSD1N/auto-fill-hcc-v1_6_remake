@@ -4,8 +4,8 @@ import json
 import sys
 from types import SimpleNamespace
 
-from app.pipelines.chung_thuc_giao_dich_tai_san.attach import planner as giao_dich
-from app.pipelines.chung_thuc_phan_chia_di_san.attach.planner import (
+from app.pipelines.chung_thuc_giao_dich_tai_san.attach.dinh_kem_khong_tach import planner as giao_dich
+from app.pipelines.chung_thuc_phan_chia_di_san.attach.dinh_kem_khong_tach.planner import (
     _ROW_1_COMPONENT as PCDS_ROW_1,
     _ROW_2_COMPONENT as PCDS_ROW_2,
     build_plan_items,
@@ -100,13 +100,14 @@ async def test_giao_dich_da_co_du_thao_thi_khong_thay_cho(monkeypatch):
     assert items[1]["target"] == "new"
 
 
-async def test_giao_dich_llm_khong_tra_truong_moi_giu_hanh_vi_cu(monkeypatch):
+async def test_giao_dich_llm_khong_chi_ra_van_ban_chung_thuc_van_lap_dong_du_thao_bat_buoc(monkeypatch):
+    # LLM không trả certificationTarget: dòng "Dự thảo giao dịch" bắt buộc vẫn không được để trống.
     items = await _plan_giao_dich(
         monkeypatch,
         ["uy-quyen.pdf"],
         [{"index": 0, "type": "authorization", "title": "Văn bản ủy quyền"}],
     )
-    assert items[0]["target"] == "new"
+    assert (items[0]["target"], items[0]["componentIndex"]) == ("existing", 2)
 
 
 _PCDS_FILES = [{"name": "uy-quyen.pdf"}]
@@ -161,8 +162,8 @@ def test_phan_chia_chon_hang_theo_bang_that_khi_cong_dao_thu_tu():
 
 
 def test_prompt_hai_thu_tuc_yeu_cau_certification_target():
-    from app.pipelines.chung_thuc_giao_dich_tai_san.attach.prompt import SYSTEM_PROMPT as gd_prompt
-    from app.pipelines.chung_thuc_phan_chia_di_san.attach.prompt import SYSTEM_PROMPT as pcds_prompt
+    from app.pipelines.chung_thuc_giao_dich_tai_san.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT as gd_prompt
+    from app.pipelines.chung_thuc_phan_chia_di_san.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT as pcds_prompt
 
     for text in (gd_prompt, pcds_prompt):
         assert "<certification_target_rules>" in text

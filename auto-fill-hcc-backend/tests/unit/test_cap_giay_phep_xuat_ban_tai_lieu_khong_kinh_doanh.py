@@ -7,7 +7,7 @@ Khoá 3 điều dễ vỡ: mọi (section, mat-label) khai trong schema phải c
 import re
 from pathlib import Path
 
-from app.pipelines.cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh.attach import planner
+from app.pipelines.cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh.process import mapper
 from app.pipelines.cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh.process.schema import (
     S_DN,
@@ -199,7 +199,7 @@ def test_engine_liz_dien_duoc_o_textarea():
 
 
 def test_prompt_chan_giay_to_nha_in_thanh_y_kien_xac_nhan():
-    from app.pipelines.cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh.attach.prompt import SYSTEM_PROMPT
+    from app.pipelines.cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 
     assert "GIẤY TỜ CỦA NHÀ IN KHÔNG PHẢI THÀNH PHẦN HỒ SƠ" in SYSTEM_PROMPT
     assert "TUYỆT ĐỐI KHÔNG BỎ SÓT" in SYSTEM_PROMPT

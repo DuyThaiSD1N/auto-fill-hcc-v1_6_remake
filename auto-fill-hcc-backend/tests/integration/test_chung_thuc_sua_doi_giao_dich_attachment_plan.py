@@ -1,8 +1,8 @@
 import base64
 import json
 
-from app.pipelines.chung_thuc_sua_doi_giao_dich.attach import planner
-from app.pipelines.chung_thuc_sua_doi_giao_dich.attach.prompt import SYSTEM_PROMPT, build_user_prompt
+from app.pipelines.chung_thuc_sua_doi_giao_dich.attach.dinh_kem_khong_tach import planner
+from app.pipelines.chung_thuc_sua_doi_giao_dich.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT, build_user_prompt
 from app.process.schemas import FileItem
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure
 

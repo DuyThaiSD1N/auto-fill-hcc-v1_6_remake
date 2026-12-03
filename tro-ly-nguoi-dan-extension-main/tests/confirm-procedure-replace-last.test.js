@@ -75,3 +75,30 @@ test("ô tìm thủ tục (Xem tất cả): gõ vài từ không liền nhau tro
   assert.deepEqual(filter(items, "khai sinh lần đầu"), []);
   assert.deepEqual(filter(items, ""), ["tq", "ks"]);
 });
+
+test("tên thủ tục dài (xã khai tên đầy đủ): gọn 2 dòng + Xem thêm / Thu gọn, bấm nút không chọn thủ tục", () => {
+  const fn = sidebar.match(/function thuGonTen\(nameEl\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /nameEl\.classList\.add\("ten-gon"\)/);
+  assert.match(fn, /requestAnimationFrame\(/);
+  assert.match(fn, /nameEl\.scrollHeight <= nameEl\.clientHeight \+ 1/);
+  assert.match(fn, /e\.stopPropagation\(\)/);
+  assert.match(fn, /mo \? "Thu gọn" : "Xem thêm"/);
+  // Dòng trong danh sách "Tất cả thủ tục" và bong bóng tên vừa chọn đều gọn.
+  const list = sidebar.slice(sidebar.indexOf("function renderServiceSheetList(query)"));
+  assert.match(list.slice(0, list.indexOf("function codeMatches")), /thuGonTen\(row\.querySelector\("\.srow-tn"\)\)/);
+  const pick = sidebar.match(/function pickProcedure\(it\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(pick, /gonTenNguoiDung\(addUserText\(it\.title, it\.titleHmong\), it\.title\)/);
+  const user = sidebar.match(/function gonTenNguoiDung\(el, title\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(user, /ten\.className = "u-tn"[\s\S]*thuGonTen\(ten\)/);
+  // Bong bóng trợ lý: chỉ chữ đậm TRÙNG tên thủ tục BE gửi (procedure_title) — lượt mới, sửa tại chỗ, dựng lại phiên.
+  const bot = sidebar.match(/function gonTenThuTucTrongBong\(bubble, title\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(bot, /querySelectorAll\("strong, b"\)/);
+  assert.match(bot, /node\.textContent\.trim\(\) === ten\) thuGonTen\(node\)/);
+  assert.match(render, /cu\.innerHTML = window\.renderMarkdown\(d\.display_md\);\s*gonTenThuTucTrongBong\(cu, d\.procedure_title\)/);
+  assert.match(render, /gonTenThuTucTrongBong\(\$botBubble, d\.procedure_title\)/);
+  assert.match(sidebar, /const tenThuTuc = conv\.last_reply\?\.procedure_title;/);
+  assert.match(sidebar, /else gonTenThuTucTrongBong\(addBotMd\(h\.text\), tenThuTuc\)/);
+  const css = fs.readFileSync(path.join(__dirname, "..", "sidebar.css"), "utf8");
+  assert.match(css, /\.ten-gon \{[^}]*-webkit-line-clamp: 2/);
+  assert.match(css, /\.ten-gon\.ten-mo \{[^}]*-webkit-line-clamp: unset/);
+});

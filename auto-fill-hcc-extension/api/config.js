@@ -9,8 +9,8 @@ const BACKEND_URL = "http://localhost:12005";     // Backend CHÍNH (LOCAL — d
 const BACKEND_URL_FALLBACK = "";
 // Timeout mỗi request. PHẢI đủ dài cho request nặng (OCR+LLM có thể ~25s+, nhiều file lâu hơn) —
 // đặt ngắn sẽ abort NHẦM khi server vẫn đang xử lý → báo "không kết nối" oan. Chỉ dùng để cắt
-// server TREO thật (không phản hồi trong 100s) rồi mới chuyển sang phụ.
-const BACKEND_TIMEOUT_MS = 100000;
+// server TREO thật (không phản hồi trong 200s) rồi mới chuyển sang phụ.
+const BACKEND_TIMEOUT_MS = 200000;
 // Sau khi backend chính lỗi, trong khoảng này ưu tiên gọi PHỤ trước (khỏi chờ chết lại mỗi lần);
 // quá hạn thì thử lại CHÍNH → tự phục hồi khi chính sống lại.
 const BACKEND_FAILOVER_COOLDOWN_MS = 30000;

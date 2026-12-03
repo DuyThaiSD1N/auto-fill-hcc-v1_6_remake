@@ -89,6 +89,9 @@
   let submitterFromDeclaration = false;
   // "Dùng lại giấy tờ trong Ví cá nhân" (chứng thực bản sao) — BE đọc từ tài khoản lúc tới bước Thành phần hồ sơ.
   let reuseWalletDocuments = false;
+  // "Phiếu đánh giá Mẫu 01" sau khi nộp — chỉ tài khoản Ninh Bình (BE báo citizenSurveyMau01Available).
+  let citizenSurveyMau01 = false;
+  let citizenSurveyMau01Available = false;
   let accountSettingsLoaded = false;
   // Cỡ chữ theo tài khoản: phóng CẢ khung bằng zoom (bố cục tự co theo bề rộng còn lại, như phóng to trang).
   // 0.9–1.3 (BE chặn cùng khoảng): nhỏ hơn thì chữ phụ 10.5px còn dưới 10px; lớn hơn thì khung 400px chỉ còn
@@ -147,6 +150,8 @@
     // Hiểu card "rating" (đánh giá trải nghiệm trước đăng xuất). BE chỉ chèn bước đánh giá khi
     // client khai cờ này; extension cũ không khai → BE ra thẳng 2 nút đăng xuất như trước.
     supportsRating: true,
+    // Dựng được card phiếu đánh giá Mẫu 01 (tài khoản Ninh Bình bật cài đặt). Thiếu cờ → BE gửi phiếu nhanh 5 mức.
+    supportsSurveyMau01: true,
     // Cú bấm nộp mang mã tab + báo tab tách bị đóng: BE đếm đủ hồ sơ tách rồi mới mời đánh giá.
     // Thiếu cờ → BE mời ngay khi tab gốc nộp xong như cũ.
     supportsSplitSubmitTabs: true,
@@ -216,6 +221,9 @@
     // Màn chào thứ tự mới: chọn thủ tục trước, chọn nơi làm thủ tục ở lượt xác nhận.
     // BE chỉ đổi thứ tự cho client khai cờ này; bản trên chợ giữ nguyên màn chào cũ.
     supportsProcedureFirst: true,
+    // Gửi tên thủ tục (đầu thanh bước) + bước theo nút đi tiếp của wizard tư pháp trong page_context → BE đi tiếp từ hồ
+    // sơ công dân đã mở sẵn thay vì mở lại trang thủ tục. Thiếu cờ → BE mở trang như cũ.
+    supportsPageResume: true,
     // Có engine gạt công tắc "cách nhận kết quả" (portal-dvc.js::selectResultMethod). BE chỉ
     // chọn sẵn hộ khi thấy cờ này; thiếu cờ → giữ câu hướng dẫn ba cách để công dân tự gạt.
     supportsResultMethod: true,
@@ -252,6 +260,9 @@
     // Gạt "Sở" xong chọn đúng cơ quan theo tên BE gửi (soAgency, portal-dvc.js::pickSoAgency) thay vì giữ Sở cổng
     // điền sẵn. Thiếu cờ → BE dặn công dân chọn tay.
     supportsSoAgency: true,
+    // Thẻ "Nơi làm thủ tục" vẽ nút gạt "Phường/Xã | Sở" (card.agencySoToggle, vd đất đai Quảng Trị) và gửi
+    // __action:set_agency_level. Thiếu cờ → BE không gửi nút gạt, chọn cơ quan như cũ.
+    supportsAgencySoToggle: true,
     // Chặng cổng tỉnh của thủ tục đặc thù (vd Quảng Ninh): bấm "Nộp hồ sơ" đúng dòng bảng thủ tục
     // (portal-dvc.js::pickProvinceRow) + chọn cơ quan theo tên ở mọi ô modal Thông tin chung. Thiếu cờ → BE dặn chọn tay.
     supportsProvincePortal: true,
@@ -929,6 +940,9 @@
           attachmentComponentCount: Array.isArray(
             attachmentResult?.attachmentContext?.components
           ) ? attachmentResult.attachmentContext.components.length : 0,
+          // Nhận ra hồ sơ mở sẵn (BE chat/page_resume.py): tên thủ tục trên trang + bước theo nút đi tiếp đang hiện.
+          procedureTitle: String(effectivePageResult?.procedureTitle || "").slice(0, 400),
+          wizardButtonStep: Number(effectivePageResult?.wizardButtonStep) || 0,
         },
         form_context: formResult?.formContext || {},
         attachment_context: attachmentResult?.attachmentContext || {},
@@ -1218,6 +1232,7 @@
       if (cu) {
         cu.className = "msg bot" + botTone(d.display_md);
         cu.innerHTML = window.renderMarkdown(d.display_md);
+        gonTenThuTucTrongBong(cu, d.procedure_title);
         return;
       }
     }
@@ -1242,6 +1257,8 @@
         && (d.cards || []).some((c) => c.kind === "location_picker")) {
       $botBubble.dataset.ask = "confirm-procedure";
     }
+    // Tên thủ tục dài trong câu (in đậm) gọn 2 dòng + "Xem thêm"; lời đọc vẫn đủ tên.
+    gonTenThuTucTrongBong($botBubble, d.procedure_title);
     // Bong bóng mở đầu lời hỏi cách cung cấp giấy tờ đi liền với thẻ QR/Scan → gỡ thì gỡ cả cặp.
     if ($botBubble && (d.cards || []).some((c) => c.kind === "doc_options")) {
       $botBubble.dataset.ask = "doc-method";
@@ -2471,6 +2488,8 @@
     setStatus("");
     await ask(`__action:bxd_submit_report:${JSON.stringify({
       clicked: !!res?.clicked, missing: res?.missing || [], message: res?.message || res?.error || "",
+      // Ô bắt buộc còn trống ở bước nhận kết quả (Quảng Trị chọn bưu chính: Tỉnh/TP) — BE nêu tên ô.
+      fields: res?.fields || [],
     })}`, "system");
   }
 
@@ -2800,6 +2819,7 @@
     if (card.kind === "phone_form") return;
     if (card.kind === "consent_form") return renderConsentForm(card);
     if (card.kind === "rating") return renderRatingCard(card);
+    if (card.kind === "survey_mau01") return renderSurveyMau01Card(card);
     if (card.kind === "wallet_docs") return renderWalletDocs(card);
     console.warn("[TLND] card chưa hỗ trợ:", card.kind);
   }
@@ -2969,6 +2989,143 @@
     draw();
   }
 
+  // Card phiếu đánh giá Mẫu 01 (người dân) — tài khoản Ninh Bình bật "Phiếu đánh giá Mẫu 01" trong Cài đặt.
+  // Thay phiếu nhanh 5 mức, cùng chỗ (sau nộp thành công, trước 2 nút đăng xuất). Câu chữ 100% server-driven
+  // (app/citizen_survey/form.py); đơn vị và thủ tục BE tự lấy theo tài khoản + hồ sơ vừa nộp, không hỏi trên phiếu.
+  // Gửi → `__action:survey_mau01:{json}`; Bỏ qua → `__action:rate_skip` (dùng chung phiếu nhanh).
+  let surveyMau01Seq = 0;
+  function renderSurveyMau01Card(card) {
+    const esc = window.escapeHtml;
+    const uid = `sm01-${++surveyMau01Seq}`;
+    const levels = card.levels || [];
+    const items = card.items || [];
+    const na = new Set(card.na || []);
+    const cols = levels.length + (na.size ? 1 : 0);
+    const meta = card.meta || [];
+    const more = card.more || [];
+    const notUsed = card.notUsedLabel || "Không sử dụng";
+    let thanked = false;
+
+    const el = document.createElement("div");
+    el.className = "rating-card sm01";
+    addNode(el);
+
+    const nameOf = (k) => `${uid}-${k}`;
+    const optsHtml = (q) => `<div class="sm01-opts">${(q.o || []).map((o, i) => `
+      <label class="sm01-opt"><input type="${q.multi ? "checkbox" : "radio"}" name="${nameOf(q.k)}" value="${esc(o)}"><span>${esc((q.show || [])[i] || o)}</span></label>`).join("")}</div>`;
+    const lead = (q) => (q.n ? `<span class="sm01-num">${esc(String(q.n))}</span>` : "");
+    const fieldHtml = (q) => {
+      const hint = q.hint ? `<small>${esc(q.hint)}</small>` : "";
+      if (q.type === "area") {
+        return `<div class="sm01-q" data-q="${esc(q.k)}"><label class="sm01-lb" for="${nameOf(q.k)}">${lead(q)}<span>${esc(q.l)}</span></label>
+          <textarea class="rating-note" id="${nameOf(q.k)}" rows="2" maxlength="2000" placeholder="${esc(card.notePlaceholder || "")}"></textarea></div>`;
+      }
+      // Ô chữ một dòng (vd "Họ và tên người đánh giá"). `q.required` (BE bật cho họ tên từ 03/12/2026): có dấu *,
+      // để trống thì tô đỏ và không gửi như các dòng hài lòng.
+      if (q.type === "text") {
+        const req = q.required ? ` <b class="sm01-req">*</b>` : "";
+        return `<div class="sm01-q" data-q="${esc(q.k)}"><label class="sm01-lb" for="${nameOf(q.k)}">${lead(q)}<span>${esc(q.l)}${req}${hint}</span></label>
+          <input type="text" class="rating-note sm01-text" id="${nameOf(q.k)}" maxlength="100" autocomplete="off"${q.required ? ` aria-required="true"` : ""} placeholder="${esc(q.placeholder || "")}"></div>`;
+      }
+      return `<div class="sm01-q" data-q="${esc(q.k)}" role="${q.multi ? "group" : "radiogroup"}" aria-labelledby="${nameOf(q.k)}-l">
+        <div class="sm01-lb" id="${nameOf(q.k)}-l">${lead(q)}<span>${esc(q.l)}${hint}</span></div>${optsHtml(q)}</div>`;
+    };
+    const box = (value, label) => `<label class="sm01-fc"><input type="radio" name="__N__" value="${value}" aria-label="${esc(label)}"><span class="sm01-box"></span><em>${esc(label)}</em></label>`;
+    const rowHtml = (text, i) => {
+      const k = `r${i + 1}`;
+      const boxes = levels.map((l, j) => box(j + 1, l));
+      if (na.has(i)) boxes.push(box(0, notUsed));
+      else if (cols > levels.length) boxes.push("<span></span>");
+      return `<div class="sm01-row" data-q="${k}" role="radiogroup" aria-labelledby="${nameOf(k)}-l">
+        <div class="sm01-mt" id="${nameOf(k)}-l"><span class="sm01-num">${i + 1}</span><span>${esc(text)} <b class="sm01-req">*</b></span></div>
+        <div class="sm01-grid" style="--n:${cols}">${boxes.join("").split("__N__").join(nameOf(k))}</div></div>`;
+    };
+
+    el.innerHTML = `
+      <div class="rating-title">${esc(card.title || "")}</div>
+      <div class="rating-sub">${esc(card.subtitle || "")}</div>
+      <div class="sm01-sec">${meta.map(fieldHtml).join("")}</div>
+      <div class="sm01-h">${esc(card.rateTitle || "")} <span>${esc(card.rateHint || "")}</span></div>
+      <div class="sm01-sec">${items.map(rowHtml).join("")}</div>
+      <div class="sm01-h">${esc(card.moreTitle || "")}</div>
+      <div class="sm01-sec">${more.map(fieldHtml).join("")}</div>
+      <div class="sm01-prog" aria-live="polite"></div>
+      <div class="sm01-err" role="alert"></div>
+      <div class="rating-privacy">🔒 ${esc(card.privacy || "")}</div>
+      <div class="rating-actions">
+        <button type="button" class="rating-skip" data-skip="1">${esc(card.skipLabel || "Bỏ qua")}</button>
+        <button type="button" class="rating-submit" data-submit="1">${esc(card.submitLabel || "Gửi")} ➤</button>
+      </div>`;
+
+    const picked = (k) => [...el.querySelectorAll(`input[name="${nameOf(k)}"]:checked`)].map((x) => x.value);
+    const collect = () => {
+      const out = { r: {} };
+      const missing = [];
+      for (const q of [...meta, ...more]) {
+        if (q.type === "area" || q.type === "text") {
+          out[q.k] = (el.querySelector(`#${nameOf(q.k)}`)?.value || "").trim();
+          if (q.required && !out[q.k]) missing.push(q.k);
+          continue;
+        }
+        const v = picked(q.k);
+        out[q.k] = q.multi ? v : (v[0] || "");
+      }
+      items.forEach((_, i) => {
+        const k = `r${i + 1}`;
+        const v = picked(k)[0];
+        if (v === undefined) missing.push(k); else out.r[k] = Number(v);
+      });
+      return { out, missing };
+    };
+    const progress = () => {
+      const { missing } = collect();
+      const $p = el.querySelector(".sm01-prog");
+      if ($p) $p.innerHTML = missing.length ? `Còn <b>${missing.length}</b> mục cần điền / chọn` : "<b>Đã đủ</b> — mời bấm Gửi đánh giá";
+    };
+    const finish = (action, label) => {
+      // Đổi NGAY trong card sang lời cảm ơn rồi mới gửi (như phiếu nhanh: một khối tự đổi, không bong bóng echo).
+      thanked = true;
+      el.innerHTML = `<div class="rating-thanks">
+        <span class="rating-thanks-face">${ratingFaceSvg(5)}</span>
+        <div class="rating-thanks-tt">${esc(card.thanks || "Trân trọng cảm ơn Ông/Bà!")}</div>
+        <div class="rating-thanks-sub">${esc(card.thanksSub || "")}</div></div>`;
+      requestAnimationFrame(() => { $messages.scrollTop = $messages.scrollHeight; });
+      ask(action, "chip", label);
+    };
+
+    el.addEventListener("change", (e) => {
+      if (thanked) return;
+      e.target.closest(".sm01-miss")?.classList.remove("sm01-miss");
+      progress();
+    });
+    // Ô chữ: "change" chỉ bắn khi rời ô → theo dõi từng phím để bỏ tô đỏ / cập nhật số mục còn thiếu ngay.
+    el.addEventListener("input", (e) => {
+      if (thanked || !e.target.classList.contains("sm01-text")) return;
+      if (e.target.value.trim()) e.target.closest(".sm01-miss")?.classList.remove("sm01-miss");
+      progress();
+    });
+    el.addEventListener("click", (e) => {
+      if (thanked) return;
+      if (e.target.closest("[data-skip]")) { finish("__action:rate_skip", "Bỏ qua đánh giá"); return; }
+      if (!e.target.closest("[data-submit]")) return;
+      const { out, missing } = collect();
+      el.querySelectorAll(".sm01-miss").forEach((x) => x.classList.remove("sm01-miss"));
+      const $err = el.querySelector(".sm01-err");
+      if (missing.length) {
+        if ($err) $err.textContent = String(card.missingText || "Còn {n} mục chưa chọn.").replace("{n}", String(missing.length));
+        const rows = missing.map((k) => el.querySelector(`[data-q="${k}"]`)).filter(Boolean);
+        rows.forEach((x) => x.classList.add("sm01-miss"));
+        rows[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      if ($err) $err.textContent = "";
+      finish(`__action:survey_mau01:${JSON.stringify(out)}`, "Gửi phiếu đánh giá");
+    });
+
+    progress();
+    requestAnimationFrame(() => { $messages.scrollTop = $messages.scrollHeight; });
+  }
+
   // Card xin phép xử lý dữ liệu cá nhân (Luật 91/2025) — chữ nghĩa 100% server-driven,
   // FE chỉ dựng checkbox + nút. Tích đủ 2 ô mới mở nút Đồng ý; toàn văn luật nằm trong
   // khối mở rộng (sidebar 400px không dùng modal).
@@ -3072,10 +3229,182 @@
       .normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   }
 
+  // Tên thủ tục dài (vd xã khai tên đầy đủ cho thủ tục đất đai): gọn 2 dòng + nút "Xem thêm" mở rộng / "Thu gọn".
+  // Đo ở khung hình sau (danh sách vẽ lúc màn còn ẩn): tên vừa 2 dòng thì bỏ lớp gọn, không thêm nút. Nút nằm trong
+  // dòng/bong bóng nên chặn lan sự kiện — bấm "Xem thêm" không chọn thủ tục.
+  function thuGonTen(nameEl) {
+    if (!nameEl) return;
+    nameEl.classList.add("ten-gon");
+    requestAnimationFrame(() => {
+      if (!nameEl.isConnected || nameEl.scrollHeight <= nameEl.clientHeight + 1) {
+        nameEl.classList.remove("ten-gon");
+        return;
+      }
+      const nut = document.createElement("span");
+      nut.className = "ten-xem-them";
+      nut.setAttribute("role", "button");
+      nut.tabIndex = 0;
+      nut.textContent = "Xem thêm";
+      const doi = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const mo = nameEl.classList.toggle("ten-mo");
+        nut.textContent = mo ? "Thu gọn" : "Xem thêm";
+      };
+      nut.addEventListener("click", doi);
+      nut.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") doi(e); });
+      nameEl.after(nut);
+    });
+  }
+
+  // Bong bóng trợ lý: chữ đậm trùng tên thủ tục BE gửi (d.procedure_title) → gọn 2 dòng + "Xem thêm". Chỉ đúng tên thủ
+  // tục, chữ đậm khác (giấy tờ, cảnh báo) giữ nguyên; lời đọc (tts_text) vẫn đủ tên.
+  function gonTenThuTucTrongBong(bubble, title) {
+    const ten = String(title || "").trim();
+    if (!bubble || !ten) return;
+    bubble.querySelectorAll("strong, b").forEach((node) => {
+      if (node.textContent.trim() === ten) thuGonTen(node);
+    });
+  }
+  // Bong bóng người dùng chỉ chứa tên thủ tục (bấm chọn / dựng lại phiên): bọc tên vào span riêng để gọn 2 dòng (dòng
+  // tiếng Mông giữ nguyên).
+  function gonTenNguoiDung(el, title) {
+    if (!el || !title) return;
+    const ten = document.createElement("span");
+    ten.className = "u-tn";
+    ten.textContent = title;
+    el.firstChild?.replaceWith(ten);
+    thuGonTen(ten);
+  }
+
   // Chọn 1 thủ tục — dùng chung cho ô (tile) và dòng trong sheet.
   function pickProcedure(it) {
-    addUserText(it.title, it.titleHmong);
+    gonTenNguoiDung(addUserText(it.title, it.titleHmong), it.title);
     ask(`__action:pick_procedure:${JSON.stringify({ key: it.key })}`, "chip", it.title);
+  }
+
+  // ── Dịch vụ ghim THEO MÁY ──
+  // Lưu ở chrome.storage.local (KHÔNG storage.sync): một tài khoản dùng ở nhiều quầy, mỗi máy ghim khác nhau. Chỉ lưu
+  // key thủ tục; tên/mã/biểu tượng lấy từ danh sách BE gửi nên key không có trong danh sách của tài khoản đang đăng nhập
+  // (máy đổi sang tài khoản tỉnh khác) thì ẩn chứ không xoá. Bản sao danh sách thủ tục gần nhất lưu kèm để mở bảng
+  // ghim từ màn chờ (chưa có phiên, chưa có thẻ danh sách) vẫn tìm được thủ tục.
+  const MACHINE_PINS_KEY = "tlnd_machine_pins";
+  const MACHINE_PIN_CATALOG_KEY = "tlnd_machine_pin_catalog";
+  const PIN_MAX = 8;
+  let machinePins = { on: false, name: "", field: "", pins: [] };
+  let pinCatalog = { items: [], categories: [] };
+  let homeServiceList = null; // { box, items, categories, hmongMode } của màn chọn thủ tục đang hiện
+
+  function cleanMachinePins(v) {
+    const pins = Array.isArray(v?.pins) ? v.pins.filter((k) => typeof k === "string" && k) : [];
+    return {
+      on: v?.on === true,
+      name: String(v?.name || "").slice(0, 60),
+      field: typeof v?.field === "string" ? v.field.slice(0, 40) : "",
+      pins: [...new Set(pins)].slice(0, PIN_MAX),
+    };
+  }
+  function saveMachinePins() {
+    try {
+      chrome.storage.local.set({ [MACHINE_PINS_KEY]: machinePins }, () => void chrome.runtime.lastError);
+    } catch (_) { /* storage lỗi: giữ trong bộ nhớ phiên này */ }
+  }
+  // categories: 6 loại quầy BE gửi kèm thẻ (mỗi thủ tục có `category`); BE cũ không gửi → bảng ghim không lọc lĩnh vực.
+  function rememberPinCatalog(items, categories) {
+    pinCatalog = {
+      items: items.map((it) => ({
+        key: it.key, title: it.title, subtitle: it.subtitle || "", label: it.label || "", code: it.code || "",
+        icon: it.icon || "", iconVx: it.iconVx || "", category: it.category || "",
+      })),
+      categories: Array.isArray(categories) ? categories.filter((c) => c?.id && c?.label) : [],
+    };
+    try {
+      chrome.storage.local.set({ [MACHINE_PIN_CATALOG_KEY]: pinCatalog }, () => void chrome.runtime.lastError);
+    } catch (_) { /* không lưu được bản sao: bảng ghim vẫn dùng danh sách trong bộ nhớ */ }
+    if (!$pinsScreen?.hidden) renderPinsScreen();
+  }
+  // Thủ tục đã ghim còn có trong danh sách của tài khoản, đúng thứ tự cán bộ xếp.
+  function pinnedItems(items) {
+    const byKey = new Map((items || []).map((it) => [it.key, it]));
+    return machinePins.pins.map((k) => byKey.get(k)).filter(Boolean);
+  }
+
+  // Cấu hình ghim đổi (bảng ghim, công tắc, nạp xong từ storage) → vẽ lại màn chọn thủ tục nếu nó còn trên màn.
+  function refreshHomePins() {
+    if (homeServiceList?.box?.isConnected) fillHomeServiceList();
+  }
+  function fillHomeServiceList() {
+    if (!homeServiceList) return;
+    const { box, items: all, hmongMode } = homeServiceList;
+    box.innerHTML = "";
+    const pinned = machinePins.on ? pinnedItems(all) : [];
+    // Chế độ tiếng Mông: khung ghim chưa có chữ Mông → máy chưa ghim gì thì giữ các thủ tục hay dùng như cũ.
+    if (machinePins.on && (pinned.length || !hmongMode)) {
+      box.appendChild(renderPinBox(pinned, hmongMode));
+      return;
+    }
+    // Ô hay dùng: theo frequentOrder BE trả; nếu BE cũ chưa gắn frequent → lấy tối đa 8 đầu.
+    let tiles = all.filter((it) => it.frequent)
+      .sort((a, b) => (a.frequentOrder ?? 99) - (b.frequentOrder ?? 99));
+    if (!tiles.length) tiles = all.slice(0, 8);
+    const ask = document.createElement("div");
+    ask.className = "svc-ask";
+    ask.textContent = "Bạn có thể hỏi tôi:";
+    if (!hmongMode) box.appendChild(ask);
+    box.appendChild(renderServiceTiles(tiles));
+  }
+  function renderServiceTiles(tiles, { numbered = false, showCode = false } = {}) {
+    const grid = document.createElement("div");
+    grid.className = "svc-grid";
+    tiles.forEach((it, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = numbered ? "tl tl-pin" : "tl";
+      // Chế độ tiếng Mông: BE gắn titleHmong → dòng nghiêng dưới tên tiếng Việt (mockup).
+      const hmongLine = it.titleHmong
+        ? `<span class="tl-hm">${window.escapeHtml(it.titleHmong)}</span>` : "";
+      const no = numbered ? `<span class="tl-no" aria-hidden="true">${i + 1}</span>` : "";
+      const code = showCode && it.code ? `<span class="tl-cd">Mã ${window.escapeHtml(it.code)}</span>` : "";
+      b.innerHTML = `${no}<span class="tl-ic">${bieuTuongThuTuc(it)}</span>
+        <span class="tl-tx"><span class="tl-tn">${window.escapeHtml(it.title)}</span>${hmongLine}${code}</span>`;
+      b.addEventListener("click", () => pickProcedure(it));
+      grid.appendChild(b);
+    });
+    return grid;
+  }
+  function renderPinBox(pinned, hmongMode) {
+    const box = document.createElement("div");
+    box.className = "pin-box";
+    if (!hmongMode) {
+      const head = document.createElement("div");
+      head.className = "pin-head";
+      const name = machinePins.name
+        ? `<span class="pin-name">${window.escapeHtml(machinePins.name)}</span>` : "";
+      head.innerHTML = `<div class="pin-head-tx"><span class="pin-tt">Dịch vụ ghim của máy này</span>${name}</div>`;
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "pin-edit";
+      edit.textContent = "Sửa ghim";
+      edit.addEventListener("click", () => openPinsScreen({ backToChat: true }));
+      head.appendChild(edit);
+      box.appendChild(head);
+    }
+    if (pinned.length) {
+      box.appendChild(renderServiceTiles(pinned, { numbered: true, showCode: !hmongMode }));
+      return box;
+    }
+    const empty = document.createElement("div");
+    empty.className = "pin-empty";
+    empty.innerHTML = `<b>Máy này chưa ghim dịch vụ nào.</b>
+      <span>Ghim tối đa ${PIN_MAX} thủ tục quầy hay làm. Trong lúc chưa ghim, công dân gõ hoặc nói tên, mã thủ tục.</span>`;
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "pin-empty-go";
+    go.textContent = "＋ Ghim dịch vụ cho máy này";
+    go.addEventListener("click", () => openPinsScreen({ backToChat: true }));
+    empty.appendChild(go);
+    box.appendChild(empty);
+    return box;
   }
 
   // Màn chọn thủ tục (thiết kế Figma "Trang chủ"): lời chào + robot, các thủ tục "hay dùng" dạng dòng, nút NÓI,
@@ -3086,10 +3415,7 @@
   function renderServiceList(card) {
     const all = card.items || [];
     if (!all.length) return;
-    // Ô hay dùng: theo frequentOrder BE trả; nếu BE cũ chưa gắn frequent → lấy tối đa 8 đầu.
-    let tiles = all.filter((it) => it.frequent)
-      .sort((a, b) => (a.frequentOrder ?? 99) - (b.frequentOrder ?? 99));
-    if (!tiles.length) tiles = all.slice(0, 8);
+    rememberPinCatalog(all, card.categories);
 
     const el = document.createElement("div");
     el.className = "svc-block";
@@ -3107,26 +3433,13 @@
     hero.innerHTML = `${say}${UI_IMG("robot.png", 76, 100, "svc-hero-bot")}`;
     el.appendChild(hero);
 
-    const ask = document.createElement("div");
-    ask.className = "svc-ask";
-    ask.textContent = "Bạn có thể hỏi tôi:";
-    if (!hmongMode) el.appendChild(ask);
-
-    const grid = document.createElement("div");
-    grid.className = "svc-grid";
-    tiles.forEach((it) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "tl";
-      // Chế độ tiếng Mông: BE gắn titleHmong → dòng nghiêng dưới tên tiếng Việt (mockup).
-      const hmongLine = it.titleHmong
-        ? `<span class="tl-hm">${window.escapeHtml(it.titleHmong)}</span>` : "";
-      b.innerHTML = `<span class="tl-ic">${bieuTuongThuTuc(it)}</span>
-        <span class="tl-tx"><span class="tl-tn">${window.escapeHtml(it.title)}</span>${hmongLine}</span>`;
-      b.addEventListener("click", () => pickProcedure(it));
-      grid.appendChild(b);
-    });
-    el.appendChild(grid);
+    // Khối thủ tục (hay dùng hoặc dịch vụ ghim của máy) vẽ trong một ô riêng: đổi cấu hình ghim / nạp xong cấu hình từ
+    // storage thì vẽ lại đúng ô này, không dựng lại cả màn.
+    const list = document.createElement("div");
+    list.className = "svc-list";
+    homeServiceList = { box: list, items: all, categories: pinCatalog.categories, hmongMode };
+    fillHomeServiceList();
+    el.appendChild(list);
 
     // Nút NÓI to, hiện ngay bước chọn thủ tục cho người dân dễ thấy (mockup). Bấm = chọn nói cả phiên: bật rảnh tay
     // rồi mở nghe ngay (không đọc lại câu chào như nút Rảnh tay). Đang nghe thì giữ nguyên, không tắt mic.
@@ -3177,7 +3490,11 @@
 
   // Giấy tờ soạn tại quầy (không phải thủ tục DVC) — BE chỉ gửi khi extension khai
   // supportsAuthorizationLetter. Bấm là mở TAB RIÊNG: form + bản xem trước A4 không vừa khung 400px.
-  const COUNTER_TOOL_PAGES = { "giay-uy-quyen": "authorization-letter.html" };
+  // Danh sách theo tỉnh tài khoản do BE quyết (Bắc Ninh có thêm "Uỷ quyền lĩnh lương" Mẫu 13-HSB).
+  const COUNTER_TOOL_PAGES = {
+    "giay-uy-quyen": "authorization-letter.html",
+    "uy-quyen-linh-luong": "uy-quyen-linh-luong.html",
+  };
   function renderCounterTools(section) {
     const items = (section?.items || []).filter((it) => COUNTER_TOOL_PAGES[it.key]);
     if (!items.length) return null;
@@ -3194,13 +3511,15 @@
         <span class="ctool-tx"><span class="ctool-tn">${window.escapeHtml(it.title)}${badge}</span>
           <span class="ctool-ss">${window.escapeHtml(it.subtitle || "")}</span></span>
         <span class="ctool-ch">›</span>`;
-      b.addEventListener("click", () => openCounterTool(it.key));
+      b.addEventListener("click", () => openCounterTool(it.key, it.title));
       box.appendChild(b);
     });
     return box;
   }
-  function openCounterTool(key) {
-    const url = chrome.runtime.getURL(COUNTER_TOOL_PAGES[key]);
+  function openCounterTool(key, title) {
+    // Tab hiện đúng tên nút tài khoản thấy (vd Bắc Ninh: "Uỷ quyền làm thủ tục hành chính").
+    const query = title ? `?title=${encodeURIComponent(title)}` : "";
+    const url = chrome.runtime.getURL(COUNTER_TOOL_PAGES[key]) + query;
     try {
       chrome.tabs.create({ url }, () => { if (chrome.runtime.lastError) window.open(url, "_blank"); });
     } catch (_) { window.open(url, "_blank"); }
@@ -3298,6 +3617,7 @@
         <svg class="srow-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
       row.addEventListener("click", () => { closeServiceSheet(); pickProcedure(it); });
       list.appendChild(row);
+      thuGonTen(row.querySelector(".srow-tn"));
     });
   }
   // Tìm theo MÃ TTHC (vd "1.013225"): chỉ xét khi ô tìm kiếm toàn chữ số/dấu chấm và có từ 3 chữ
@@ -3344,7 +3664,8 @@
     function render(q) {
       const ql = fold(q).trim();
       list.innerHTML = "";
-      const subset = options.filter((o) => !ql || fold(o.label).includes(ql));
+      // o.keywords: chữ tìm thêm (vd tên các xã của một chi nhánh VPĐK) — gõ tên xã cũng ra văn phòng.
+      const subset = options.filter((o) => !ql || fold(`${o.label} ${o.keywords || ""}`).includes(ql));
       if (!subset.length) {
         const d = document.createElement("div");
         d.className = "ssel-empty";
@@ -3356,7 +3677,7 @@
         const it = document.createElement("div");
         it.className = "ssel-item" + (o.label === value ? " on" : "");
         it.textContent = o.label;
-        if (o.sub) { // dòng phụ tiếng Mông (chế độ song ngữ) — chỉ hiển thị, không tham gia lọc
+        if (o.sub) { // dòng phụ (tiếng Mông ở chế độ song ngữ / các xã của chi nhánh VPĐK) — chỉ hiển thị
           const sub = document.createElement("div");
           sub.className = "ssel-sub";
           sub.textContent = o.sub;
@@ -3455,6 +3776,71 @@
     })));
     provRow.appendChild(provBox.el);
     wardRow.appendChild(wardBox.el);
+    // Thủ tục cấp tỉnh có lựa chọn "Phường/ Xã | Văn phòng đất đai" (BE card.agencySoToggle, vd đất đai Quảng Trị, tài khoản
+    // cấp xã; chữ ô thứ hai ở soText, BE cũ chưa gửi thì "Sở") — hai ô tròn: tích ô thứ hai thì ô Phường/Xã thay bằng tên
+    // văn phòng (chọn trong list); trên cổng bot gạt "Sở", ô thứ hai giữ Sở NN&MT, rồi bấm thẻ của văn phòng đã chọn.
+    const soToggle = card.agencySoToggle || null;
+    if (soToggle) {
+      let level = soToggle.current === "xa" ? "xa" : "so";
+      const radios = document.createElement("div");
+      radios.className = "lvl-radio";
+      radios.setAttribute("role", "radiogroup");
+      radios.setAttribute("aria-label", "Cơ quan thực hiện");
+      const name = `lvl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const soText = soToggle.soText || "Sở";
+      radios.innerHTML = [["xa", "Phường/ Xã"], ["so", soText]].map(([value, text]) =>
+        `<label><input type="radio" name="${name}" value="${value}"><span>${window.escapeHtml(text)}</span></label>`).join("");
+      // BE gửi danh sách văn phòng (soToggle.options, người dùng chốt 03/12/2026) → ô CHỌN văn phòng, mặc định chi nhánh
+      // của xã đang chọn (wardOffice), chọn văn phòng khác thì BE bấm thẻ của văn phòng đó trên cổng. BE cũ → ô chỉ đọc.
+      const offices = Array.isArray(soToggle.options) ? soToggle.options.filter((o) => o && o.name) : [];
+      let soBox;
+      if (offices.length) {
+        const officeBox = makeSearchSelect({
+          placeholder: "Gõ tên văn phòng hoặc phường/xã…",
+          onPick: (o) => {
+            ask(`__action:set_agency_level:${JSON.stringify({ level: "so", office: o.label })}`, "chip",
+              `Nộp tại: ${o.label}`, { preserveScroll: true });
+          },
+        });
+        officeBox.setOptions(offices.map((o) => {
+          const wards = Array.isArray(o.wards) ? o.wards.join(", ") : "";
+          return { label: o.name, sub: wards, keywords: wards };
+        }));
+        officeBox.setValue(soToggle.office || soToggle.wardOffice || "");
+        soBox = officeBox.el;
+      } else {
+        soBox = document.createElement("div");
+        soBox.className = "so-box";
+        soBox.textContent = soToggle.soLabel || soText;
+      }
+      const soHint = document.createElement("div");
+      soHint.className = "so-hint";
+      const apply = () => {
+        radios.querySelectorAll("input").forEach((input) => { input.checked = input.value === level; });
+        wardBox.el.hidden = level === "so";
+        soBox.hidden = level !== "so";
+        // Ô xã được điền giá trị hiện tại SAU đoạn này (cur.ward) → lấy cả hai.
+        const wardNow = wardBox.value || cur.ward || "";
+        // Có list: chỉ nhắc khi đang để mặc định theo xã; chọn văn phòng khác thì thôi.
+        const byWard = !offices.length || !soToggle.office || soToggle.office === soToggle.wardOffice;
+        soHint.hidden = level !== "so" || !wardNow || !byWard;
+        soHint.textContent = wardNow
+          ? (offices.length ? `Mặc định theo ${wardNow}, có thể chọn văn phòng khác` : `Nộp tại chi nhánh phụ trách ${wardNow}`)
+          : "";
+      };
+      radios.addEventListener("change", (e) => {
+        const picked = e.target?.value;
+        if (!picked || picked === level) return;
+        level = picked;
+        apply();
+        ask(`__action:set_agency_level:${JSON.stringify({ level })}`, "chip",
+          level === "so" ? `Nộp tại: ${soToggle.office || soToggle.soLabel || soText}` : "Nộp tại: Phường/Xã",
+          { preserveScroll: true });
+      });
+      wardRow.querySelector("span").replaceWith(radios);
+      wardRow.append(soBox, soHint);
+      apply();
+    }
     subjectRow.appendChild(subjectBox.el);
     el.append(provRow, wardRow);
     if (subjectOptions.length) el.append(subjectRow);
@@ -3589,7 +3975,8 @@
           btn.textContent = opt.label || "";
           btn.setAttribute("aria-pressed", opt.selected ? "true" : "false");
           btn.addEventListener("click", () => {
-            if (opt.selected) return;
+            // Dòng chọn nhiều (ô tích nhận thông báo SMS / Zalo / Gmail, Quảng Trị): bấm lại ô đã tích là bỏ tích.
+            if (opt.selected && !row.multi) return;
             opts.querySelectorAll("button").forEach((b) => { b.disabled = true; });
             addUserText(`${row.label || ""}: ${opt.label || ""}`);
             ask(String(opt.send || ""), "chip", opt.label || "");
@@ -6021,7 +6408,7 @@
       return { report: { attached: 0, errors: [error], mode: "split", ...(files ? { files } : {}) } };
     };
 
-    const prepared = await sendToBackground({ action: "prepareSplitAttachQueue" });
+    const prepared = await sendToBackground({ action: "prepareSplitAttachQueue", originTabId: Number(TAB_ID) || null });
     if (prepared?.error) return failAll(prepared.error);
     const urlRes = await sendToContent({ action: "getDossierUrl" });
     if (!urlRes?.url) return failAll(urlRes?.error || "Không lấy được URL để mở hồ sơ mới.");
@@ -6978,6 +7365,10 @@
       // HkdOnline là WebForms full-postback và có state machine sống qua reload. Dọn nó
       // trước khi xóa conversation để phiên cũ không tự điền tiếp sau "Trò chuyện mới".
       await sendToContent({ action: "clearBusinessRegistrationState" });
+      // Cổng hộ tịch mới nộp xong không chuyển trang: content script giữ dấu toast "Gửi hồ sơ thành công" tới khi
+      // sidebar báo nhận. Hồ sơ trước được nhận qua cú bấm nộp thì dấu còn đó → hồ sơ kế tiếp trên cùng trang đọc
+      // phải và nhảy thẳng sang "Hoàn thành". Xoá dấu trước khi mở hồ sơ mới.
+      await sendToContent({ action: "ackSubmitToast" });
       resetUploadFileListState();
       // Công dân MỚI: nâng mốc watermark (chặn kéo lại giấy người trước) + ngắt máy quét để
       // chặng sau nối lại sạch.
@@ -7955,8 +8346,11 @@
           // Render lại đuôi hội thoại + reply cuối (chips/cards còn bấm được).
           (conv.history || []).slice(0, -1).forEach((h) => {
             if (restoresLogoutChoice && h.role === "bot" && isLegacyLogoutPrompt(h.text)) return;
-            if (h.role === "user") addUserText(h.text);
-            else addBotMd(h.text);
+            const tenThuTuc = conv.last_reply?.procedure_title;
+            if (h.role === "user") {
+              const u = addUserText(h.text);
+              if (tenThuTuc && String(h.text || "").trim() === tenThuTuc.trim()) gonTenNguoiDung(u, h.text);
+            } else gonTenThuTucTrongBong(addBotMd(h.text), tenThuTuc);
           });
           if (conv.last_reply) renderReply(conv.last_reply, { noTts: true });
           lastState = conv.state || lastState;
@@ -8016,11 +8410,31 @@
   const $settingsBtn = document.getElementById("settings-btn");
   const $settingsScreen = document.getElementById("settings-screen");
   const $settingsBackBtn = document.getElementById("settings-back-btn");
+  const $pinsScreen = document.getElementById("pins-screen");
+  const $pinsBackBtn = document.getElementById("pins-back-btn");
+  const $pinsSetSwitch = document.getElementById("pins-set-switch");
+  const $pinsOnSwitch = document.getElementById("pins-on-switch");
+  const $pinsOnDescription = document.getElementById("pins-on-description");
+  const $pinsOpenBtn = document.getElementById("pins-open-btn");
+  const $pinsOpenCount = document.getElementById("pins-open-count");
+  const $pinsNameRow = document.getElementById("pins-name-row");
+  const $pinsNameInput = document.getElementById("pins-name-input");
+  const $pinsConfig = document.getElementById("pins-config");
+  const $pinsCount = document.getElementById("pins-count");
+  const $pinsList = document.getElementById("pins-list");
+  const $pinsSearch = document.getElementById("pins-search");
+  const $pinsFilters = document.getElementById("pins-filters");
+  const $pinsFieldRow = document.getElementById("pins-field-row");
+  const $pinsFieldSelect = document.getElementById("pins-field-select");
+  const $pinsResults = document.getElementById("pins-results");
+  const $startPins = document.getElementById("start-pins");
   const $attachSplitSwitch = document.getElementById("attach-split-switch");
   const $preferScanSwitch = document.getElementById("prefer-scan-switch");
   const $renameFilesSwitch = document.getElementById("rename-files-switch");
   const $submitterDeclarationSwitch = document.getElementById("submitter-declaration-switch");
   const $walletReuseSwitch = document.getElementById("wallet-reuse-switch");
+  const $surveyMau01Row = document.getElementById("survey-mau01-row");
+  const $surveyMau01Switch = document.getElementById("survey-mau01-switch");
   const $fontScaleRange = document.getElementById("font-scale-range");
   const $fontScaleValue = document.getElementById("font-scale-value");
   const $fontScaleSample = document.getElementById("font-scale-sample");
@@ -8186,6 +8600,15 @@
     $walletReuseSwitch.disabled = !accountSettingsLoaded;
   }
 
+  function renderSurveyMau01Setting() {
+    if (!$surveyMau01Switch) return;
+    // Tài khoản ngoài Ninh Bình: giấu hẳn dòng cài đặt (BE cũng không bao giờ gửi phiếu Mẫu 01 cho họ).
+    if ($surveyMau01Row) $surveyMau01Row.hidden = !citizenSurveyMau01Available;
+    $surveyMau01Switch.classList.toggle("on", citizenSurveyMau01);
+    $surveyMau01Switch.setAttribute("aria-checked", citizenSurveyMau01 ? "true" : "false");
+    $surveyMau01Switch.disabled = !accountSettingsLoaded;
+  }
+
   function renderFontScaleSetting() {
     if (!$fontScaleRange) return;
     const percent = Math.round((fontScalePending ?? fontScale) * 100);
@@ -8204,6 +8627,7 @@
     renderRenameFilesSetting();
     renderSubmitterDeclarationSetting();
     renderWalletReuseSetting();
+    renderSurveyMau01Setting();
     renderFontScaleSetting();
     renderVoiceSettings();
   }
@@ -8214,6 +8638,9 @@
     submitterFromDeclaration = settings?.submitterFromDeclaration === true;
     // BE cũ chưa có khoá này → tắt (không hỏi Ví cá nhân, hành vi cũ).
     reuseWalletDocuments = settings?.reuseWalletDocuments === true;
+    // BE cũ chưa có hai khoá này → không có phiếu Mẫu 01 (giấu công tắc).
+    citizenSurveyMau01 = settings?.citizenSurveyMau01 === true;
+    citizenSurveyMau01Available = settings?.citizenSurveyMau01Available === true;
     // BE cũ chưa có khoá này → 100%.
     applyFontScale(settings?.fontScale ?? 1);
     applyVoiceSettings(settings);
@@ -8228,7 +8655,7 @@
   }
 
   const ACCOUNT_STATUS_IDS = ["rename-files-status", "submitter-declaration-status", "wallet-reuse-status",
-    "font-scale-status", "voice-status"];
+    "survey-mau01-status", "font-scale-status", "voice-status"];
 
   // BE lỗi → giữ bản sao đang có trong storage (content vẫn đọc được), chỉ khoá công tắc và nói rõ lý do kèm
   // Thử lại — công tắc mờ không chữ thì cán bộ tưởng hỏng.
@@ -8254,6 +8681,8 @@
     renameAttachmentFiles = true;
     submitterFromDeclaration = false;
     reuseWalletDocuments = false;
+    citizenSurveyMau01 = false;
+    citizenSurveyMau01Available = false;
     applyFontScale(1);
     applyVoiceSettings({});
     accountSettingsLoaded = false;
@@ -8403,6 +8832,7 @@
 
   function openSettingsScreen() {
     if (!$settingsScreen || !$scrim?.hidden) return;
+    if ($pinsScreen) $pinsScreen.hidden = true;
     settingsReturnScrollTop = $messages.scrollTop;
     settingsPreviousSubtitle = $subtitle.textContent;
     settingsResumeHandsfree = handsfree;
@@ -8421,8 +8851,9 @@
   }
 
   function closeSettingsScreen({ resumeVoice = true, restoreFocus = true } = {}) {
-    if (!$settingsScreen || $settingsScreen.hidden) return;
+    if (!$settingsScreen || !document.body.classList.contains("settings-mode")) return;
     $settingsScreen.hidden = true;
+    if ($pinsScreen) $pinsScreen.hidden = true;
     document.body.classList.remove("settings-mode");
     $settingsBtn.classList.remove("active");
     $settingsBtn.setAttribute("aria-label", "Mở cài đặt");
@@ -8438,10 +8869,280 @@
   }
 
   $settingsBtn?.addEventListener("click", () => {
-    if ($settingsScreen?.hidden) openSettingsScreen();
+    if (!document.body.classList.contains("settings-mode")) openSettingsScreen();
     else closeSettingsScreen();
   });
   $settingsBackBtn?.addEventListener("click", () => closeSettingsScreen());
+
+  // ── Bảng dịch vụ ghim của máy (màn con của Cài đặt) ──
+  // Mở từ Cài đặt thì ← quay về Cài đặt; mở từ khung ghim / menu tài khoản thì ← về thẳng hội thoại.
+  let pinsBackToChat = false;
+  function openPinsScreen({ backToChat = false } = {}) {
+    if (!$pinsScreen) return;
+    if (!document.body.classList.contains("settings-mode")) openSettingsScreen();
+    if (!document.body.classList.contains("settings-mode")) return; // đang ở màn đăng nhập
+    pinsBackToChat = backToChat;
+    $settingsScreen.hidden = true;
+    $pinsScreen.hidden = false;
+    $pinsScreen.scrollTop = 0;
+    $subtitle.textContent = "Dịch vụ ghim";
+    if ($pinsSearch) $pinsSearch.value = "";
+    // Lọc sẵn theo lĩnh vực của quầy (nếu đã chọn).
+    pinFilter = pinCategories().some((c) => c.id === machinePins.field) ? machinePins.field : "";
+    setSettingStatus("pins-status", "");
+    renderPinsScreen();
+    markActivity();
+    requestAnimationFrame(() => $pinsBackBtn?.focus());
+  }
+  function closePinsScreen() {
+    if (pinsBackToChat) { closeSettingsScreen(); return; }
+    $pinsScreen.hidden = true;
+    $settingsScreen.hidden = false;
+    $subtitle.textContent = "Cài đặt";
+    requestAnimationFrame(() => $pinsOpenBtn?.focus());
+  }
+  function pinStatus(text, error = false) {
+    setSettingStatus("pins-status", text, { error });
+    if (!error && text) settingsStatusTimers.set("pins-status", setTimeout(() => setSettingStatus("pins-status", ""), 2800));
+  }
+  // Danh sách để tìm/ghim: thẻ danh sách đang hiện, không có thì bản sao gần nhất lưu trên máy.
+  function pinSource() {
+    return homeServiceList?.items?.length ? homeServiceList.items : pinCatalog.items;
+  }
+  function pinCategories() {
+    return homeServiceList?.items?.length ? homeServiceList.categories || [] : pinCatalog.categories;
+  }
+  let pinFilter = ""; // "" = tất cả, còn lại = id loại quầy
+  function renderPinsUi() {
+    const on = machinePins.on;
+    for (const sw of [$pinsSetSwitch, $pinsOnSwitch]) {
+      sw?.classList.toggle("on", on);
+      sw?.setAttribute("aria-checked", String(on));
+    }
+    const count = `${machinePins.pins.length}/${PIN_MAX}`;
+    if ($pinsOpenBtn) $pinsOpenBtn.hidden = !on;
+    if ($pinsOpenCount) $pinsOpenCount.textContent = count;
+    if ($pinsOnDescription) {
+      $pinsOnDescription.textContent = on
+        ? "Đang bật — bấm Bắt đầu là hiện ngay khung dịch vụ ghim."
+        : "Đang tắt — trợ lý hiện các thủ tục hay dùng như bình thường. Danh sách đã ghim vẫn được giữ.";
+    }
+    renderStartPins();
+  }
+  function renderStartPins() {
+    if (!$startPins) return;
+    const n = machinePins.pins.length;
+    $startPins.hidden = !machinePins.on;
+    const where = machinePins.name ? `${machinePins.name} · ` : "";
+    $startPins.textContent = !machinePins.on ? ""
+      : n ? `📌 ${where}Đã ghim sẵn ${n} dịch vụ hay làm — bấm Bắt đầu là chọn được ngay.`
+        : `📌 ${where}Đã bật ghim nhưng chưa ghim dịch vụ nào.`;
+  }
+  function renderPinsScreen() {
+    renderPinsUi();
+    if (!$pinsScreen || $pinsScreen.hidden) return;
+    if ($pinsNameInput && document.activeElement !== $pinsNameInput) $pinsNameInput.value = machinePins.name;
+    if ($pinsNameRow) $pinsNameRow.hidden = !machinePins.on;
+    if ($pinsConfig) $pinsConfig.hidden = !machinePins.on;
+    renderPinField();
+    if (!machinePins.on) return;
+    renderPinnedRows();
+    renderPinResults();
+  }
+  function pinRowHtml(it) {
+    const code = it.code ? `<span class="pins-cd">Mã ${window.escapeHtml(it.code)}</span>` : "";
+    return `<span class="tl-ic">${bieuTuongThuTuc(it)}</span>
+      <span class="pins-tx"><span class="pins-tn">${window.escapeHtml(it.title)}</span>${code}</span>`;
+  }
+  function renderPinnedRows() {
+    if (!$pinsList) return;
+    const byKey = new Map(pinSource().map((it) => [it.key, it]));
+    const keys = machinePins.pins;
+    if ($pinsCount) $pinsCount.textContent = `${keys.length}/${PIN_MAX}`;
+    $pinsList.innerHTML = "";
+    if (!keys.length) {
+      $pinsList.innerHTML = `<p class="pins-empty">Chưa ghim dịch vụ nào. Tìm và bấm <b>Ghim</b> ở danh sách bên dưới.</p>`;
+      return;
+    }
+    keys.forEach((key, i) => {
+      // Key không có trong danh sách của tài khoản đang đăng nhập: vẫn hiện để cán bộ bỏ ghim được.
+      const it = byKey.get(key) || { key, title: "Thủ tục không có trong danh sách của tài khoản này", icon: "📄" };
+      const row = document.createElement("div");
+      row.className = "pins-row";
+      row.innerHTML = `<span class="pins-no" aria-hidden="true">${i + 1}</span>${pinRowHtml(it)}`;
+      const acts = document.createElement("span");
+      acts.className = "pins-acts";
+      const act = (label, text, disabled, fn, cls = "") => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = cls;
+        b.textContent = text;
+        b.setAttribute("aria-label", label);
+        b.disabled = disabled;
+        b.addEventListener("click", () => { markActivity(); fn(); });
+        acts.appendChild(b);
+      };
+      act(`Đưa lên: ${it.title}`, "↑", i === 0, () => movePin(i, -1));
+      act(`Đưa xuống: ${it.title}`, "↓", i === keys.length - 1, () => movePin(i, 1));
+      act(`Bỏ ghim: ${it.title}`, "✕", false, () => togglePin(key, it.title), "del");
+      row.appendChild(acts);
+      $pinsList.appendChild(row);
+    });
+  }
+  function renderPinResults() {
+    if (!$pinsResults) return;
+    const items = pinSource();
+    $pinsResults.innerHTML = "";
+    if (!items.length) {
+      $pinsResults.innerHTML = `<p class="pins-empty">Máy này chưa có danh sách thủ tục. Quay lại, bấm
+        <b>Bắt đầu làm thủ tục</b> một lần để trợ lý tải danh sách rồi mở lại bảng này.</p>`;
+      return;
+    }
+    // Cùng cách tìm với màn "Danh sách thủ tục": bỏ dấu, đủ mọi từ, hoặc theo mã TTHC.
+    const query = $pinsSearch?.value || "";
+    const ql = foldVi(query).trim();
+    const words = ql.split(/\s+/).filter(Boolean);
+    const match = (it) => !ql || codeMatches(it.code, query)
+      || words.every((w) => [it.title, it.subtitle, it.label].map(foldVi).join(" ").includes(w));
+    const cats = pinCategories();
+    if (pinFilter && !cats.some((c) => c.id === pinFilter)) pinFilter = "";
+    renderPinFilters(items, cats);
+    let found = items.filter((it) => (!pinFilter || it.category === pinFilter) && match(it));
+    let note = "";
+    // Gõ tìm mà lĩnh vực đang lọc không có → tìm trên mọi thủ tục, báo rõ để cán bộ không tưởng thủ tục không có.
+    if (!found.length && ql && pinFilter) {
+      found = items.filter(match);
+      if (found.length) note = "Không có trong lĩnh vực đang lọc — hiện kết quả từ tất cả thủ tục.";
+    }
+    if (note) {
+      const p = document.createElement("p");
+      p.className = "pins-empty";
+      p.textContent = note;
+      $pinsResults.appendChild(p);
+    }
+    if (!found.length) {
+      $pinsResults.innerHTML = `<p class="pins-empty">Không tìm thấy thủ tục phù hợp. Thử tên ngắn hơn hoặc mã thủ tục.</p>`;
+      return;
+    }
+    const LIMIT = 40;
+    found.slice(0, LIMIT).forEach((it) => {
+      const pinned = machinePins.pins.includes(it.key);
+      const row = document.createElement("div");
+      row.className = "pins-row";
+      row.innerHTML = pinRowHtml(it);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = pinned ? "pins-tg on" : "pins-tg";
+      b.textContent = pinned ? "✓ Đã ghim" : "Ghim";
+      b.setAttribute("aria-pressed", String(pinned));
+      b.setAttribute("aria-label", `${pinned ? "Bỏ ghim" : "Ghim"}: ${it.title}`);
+      b.addEventListener("click", () => { markActivity(); togglePin(it.key, it.title); });
+      row.appendChild(b);
+      $pinsResults.appendChild(row);
+    });
+    if (found.length > LIMIT) {
+      const more = document.createElement("p");
+      more.className = "pins-empty";
+      more.textContent = `Đang hiện ${LIMIT}/${found.length} thủ tục — gõ thêm tên hoặc mã để lọc.`;
+      $pinsResults.appendChild(more);
+    }
+  }
+  function renderPinFilters(items, cats) {
+    if (!$pinsFilters) return;
+    $pinsFilters.hidden = !cats.length;
+    $pinsFilters.innerHTML = "";
+    if (!cats.length) return;
+    const chip = (id, label) => {
+      const n = id ? items.filter((it) => it.category === id).length : items.length;
+      if (!n && id !== pinFilter) return; // lĩnh vực tài khoản này không có thủ tục nào
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = pinFilter === id ? "on" : "";
+      b.setAttribute("aria-pressed", String(pinFilter === id));
+      b.innerHTML = `${window.escapeHtml(label)} <i>${n}</i>`;
+      b.addEventListener("click", () => { markActivity(); pinFilter = id; renderPinResults(); });
+      $pinsFilters.appendChild(b);
+    };
+    chip("", "Tất cả");
+    cats.forEach((c) => chip(c.id, c.label));
+  }
+  function renderPinField() {
+    if (!$pinsFieldRow || !$pinsFieldSelect) return;
+    const cats = pinCategories();
+    $pinsFieldRow.hidden = !machinePins.on || !cats.length;
+    if ($pinsFieldRow.hidden) return;
+    const opts = [["", "Chưa chọn"], ...cats.map((c) => [c.id, c.label])];
+    $pinsFieldSelect.innerHTML = opts
+      .map(([id, label]) => `<option value="${window.escapeHtml(id)}">${window.escapeHtml(label)}</option>`).join("");
+    $pinsFieldSelect.value = cats.some((c) => c.id === machinePins.field) ? machinePins.field : "";
+  }
+  function pinsChanged() {
+    saveMachinePins();
+    renderPinsScreen();
+    refreshHomePins();
+  }
+  function togglePin(key, title) {
+    const i = machinePins.pins.indexOf(key);
+    if (i >= 0) {
+      machinePins.pins.splice(i, 1);
+      pinStatus(`Đã bỏ ghim: ${title}`);
+    } else if (machinePins.pins.length >= PIN_MAX) {
+      pinStatus(`Tối đa ${PIN_MAX} dịch vụ — bỏ bớt trước khi ghim thêm.`, true);
+      return;
+    } else {
+      machinePins.pins.push(key);
+      pinStatus(`Đã ghim: ${title} (số ${machinePins.pins.length})`);
+    }
+    pinsChanged();
+  }
+  function movePin(i, delta) {
+    const j = i + delta;
+    if (j < 0 || j >= machinePins.pins.length) return;
+    const pins = machinePins.pins;
+    [pins[i], pins[j]] = [pins[j], pins[i]];
+    pinsChanged();
+    // Giữ tiêu điểm trên nút vừa bấm ở dòng mới để bấm tiếp nhiều lần.
+    const btn = $pinsList?.children[j]?.querySelectorAll(".pins-acts button")[delta < 0 ? 0 : 1];
+    if (btn && !btn.disabled) btn.focus();
+  }
+  function setMachinePinsOn(on) {
+    machinePins.on = on;
+    pinsChanged();
+  }
+  $pinsSetSwitch?.addEventListener("click", () => { markActivity(); setMachinePinsOn(!machinePins.on); });
+  $pinsOnSwitch?.addEventListener("click", () => { markActivity(); setMachinePinsOn(!machinePins.on); });
+  $pinsOpenBtn?.addEventListener("click", () => openPinsScreen());
+  $pinsBackBtn?.addEventListener("click", () => closePinsScreen());
+  $pinsSearch?.addEventListener("input", () => { markActivity(); renderPinResults(); });
+  $pinsFieldSelect?.addEventListener("change", () => {
+    markActivity();
+    machinePins.field = $pinsFieldSelect.value;
+    pinFilter = machinePins.field;
+    saveMachinePins();
+    renderPinResults();
+  });
+  $pinsNameInput?.addEventListener("input", () => {
+    machinePins.name = $pinsNameInput.value.trim().slice(0, 60);
+    saveMachinePins();
+    renderStartPins();
+    refreshHomePins();
+  });
+  document.getElementById("acc-pins-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openPinsScreen({ backToChat: true });
+  });
+  try {
+    chrome.storage.local.get([MACHINE_PINS_KEY, MACHINE_PIN_CATALOG_KEY], (res) => {
+      if (chrome.runtime.lastError) return;
+      machinePins = cleanMachinePins(res?.[MACHINE_PINS_KEY]);
+      const saved = res?.[MACHINE_PIN_CATALOG_KEY];
+      if (!pinCatalog.items.length && Array.isArray(saved?.items)) {
+        pinCatalog = { items: saved.items, categories: Array.isArray(saved.categories) ? saved.categories : [] };
+      }
+      renderPinsScreen();
+      refreshHomePins();
+    });
+  } catch (_) { /* không đọc được storage: chạy như máy chưa ghim */ }
   $preferScanSwitch?.addEventListener("click", () => {
     savePreferScan(!preferScan);
   });
@@ -8456,6 +9157,39 @@
   $walletReuseSwitch?.addEventListener("click", () => {
     markActivity();
     void saveAccountSetting({ reuseWalletDocuments: !reuseWalletDocuments }, "wallet-reuse-status");
+  });
+  $surveyMau01Switch?.addEventListener("click", () => {
+    markActivity();
+    void saveAccountSetting({ citizenSurveyMau01: !citizenSurveyMau01 }, "survey-mau01-status");
+  });
+  // Xem báo cáo: mở trang thống kê và ĐĂNG NHẬP SẴN bằng tài khoản đang dùng. Token đi qua FRAGMENT
+  // (#hcc=...) — fragment không gửi lên server nên không lọt log, trang báo cáo tự xoá khỏi thanh địa chỉ.
+  // CHỈ trao access token, KHÔNG trao refresh: /auth/refresh xoay vòng sẽ thu hồi refresh token của
+  // extension và đá cán bộ ra đăng nhập lại giữa lúc đang làm hồ sơ.
+  const $reportBtn = document.getElementById("report-btn");
+  $reportBtn?.addEventListener("click", async () => {
+    markActivity();
+    if ($reportBtn.disabled) return;
+    $reportBtn.disabled = true;
+    setSettingStatus("report-status", "");
+    try {
+      // Còn dưới 5 phút thì làm mới trước, để trang báo cáo không hết hạn ngay khi vừa mở.
+      const token = await window.tlndAuth.getAccessToken(300);
+      if (!token) {
+        setSettingStatus("report-status", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", { error: true });
+        return;
+      }
+      const url = TLND_REPORT_URL_BY_BACKEND[await tlndBaseUrl()];
+      if (!url) {
+        setSettingStatus("report-status", "Chưa cấu hình trang báo cáo cho máy chủ đang dùng.", { error: true });
+        return;
+      }
+      await chrome.tabs.create({ url: url + "#hcc=" + encodeURIComponent(token) });
+    } catch (_) {
+      setSettingStatus("report-status", "Không mở được trang báo cáo.", { error: true, retry: () => $reportBtn.click() });
+    } finally {
+      $reportBtn.disabled = false;
+    }
   });
   // Kéo: chỉ đổi chữ mẫu + %. Thả tay (change): lưu theo tài khoản, lưu xong cả khung phóng theo.
   $fontScaleRange?.addEventListener("input", () => showFontScalePreview(Number($fontScaleRange.value) || 100));

@@ -27,11 +27,13 @@ class PlaceResult:
     ward: str = ""                 # xã đã chắc chắn
     ward_candidates: list[str] = field(default_factory=list)
     subject: str = ""              # key đối tượng thực hiện
+    agency_level: str = ""         # lựa chọn "Phường/ Xã | Văn phòng đất đai" mới: "so" / "xa" (rỗng = giữ)
+    ward_unnamed: bool = False     # muốn đổi phường/xã khác mà chưa nói tên
     error: bool = False
 
     @property
     def empty(self) -> bool:
-        return not (self.province_slug or self.ward or self.ward_candidates or self.subject)
+        return not (self.province_slug or self.ward or self.ward_candidates or self.subject or self.agency_level)
 
 
 def _at(value, items: list):
@@ -42,12 +44,26 @@ def _at(value, items: list):
     return items[n - 1] if 1 <= n <= len(items) else None
 
 
-async def _ask(message: str, conv: dict, *, procedure: str, slug: str, subjects: list[dict]) -> dict:
+def _agency_parts(agency: dict | None) -> tuple[str, str]:
+    """(khoá JSON, luật) của lựa chọn "Phường/ Xã | Sở"; thủ tục không có lựa chọn này → rỗng cả hai."""
+    if not agency or agency.get("current") not in ("so", "xa"):
+        return "", ""
+    so_text = agency.get("soText") or "Sở"
+    current = so_text if agency["current"] == "so" else "Phường/ Xã"
+    return prompt.AGENCY_JSON, prompt.AGENCY_RULES.format(
+        agency_current=current, so_text=so_text, so_label=agency.get("soLabel") or "Sở")
+
+
+async def _ask(message: str, conv: dict, *, procedure: str, slug: str, subjects: list[dict],
+               agency: dict | None = None) -> dict:
     loc = conv.get("location") or {}
     wards = (WARDS_BY_SLUG.get(slug) or {}).get("communes") or []
     current_subject = next((s for s in subjects if s.get("key") == conv.get("execution_subject")),
                            subjects[0] if subjects else {})
+    agency_json, agency_rules = _agency_parts(agency)
     system = prompt.SYSTEM.format(
+        agency_json=agency_json,
+        agency_rules=agency_rules,
         procedure=procedure,
         province=loc.get("province") or "(chưa chọn)",
         ward=loc.get("ward") or "(chưa chọn)",
@@ -61,7 +77,7 @@ async def _ask(message: str, conv: dict, *, procedure: str, slug: str, subjects:
         [{"role": "system", "content": system},
          *store.recent_dialogue(conv, _HISTORY_TURNS),
          {"role": "user", "content": str(message or "")[:500]}],
-        temperature=0.0, max_tokens=80, purpose="place_picker",
+        temperature=0.0, max_tokens=120, purpose="place_picker",
     )
     m = re.search(r"\{[\s\S]*\}", raw or "")
     data = json.loads(m.group(0)) if m else {}
@@ -69,6 +85,10 @@ async def _ask(message: str, conv: dict, *, procedure: str, slug: str, subjects:
 
 
 _WARD_PREFIX = re.compile(r"^(phuong|xa|dac khu|thi tran)\s+")
+_WARD_OTHER = re.compile(r"\b(phuong|xa)\s+khac\b")
+_CAP_XA = re.compile(r"\b(phuong|xa|uy ban|ubnd)\b")
+# Ô "Văn phòng đất đai" (người dùng đổi chữ từ "Sở" ngày 03/12/2026): nói tên văn phòng thì tích ô đó dù LLM trả rỗng.
+_VAN_PHONG_DAT_DAI = re.compile(r"\bvan phong (dang ky )?dat dai\b|\bvan phong dang ky\b")
 
 
 def _bare(name: str) -> str:
@@ -95,19 +115,23 @@ def _match_ward(name: str, wards: list[str]) -> tuple[str, list[str]]:
     return "", [bare_map[c] for c in close]
 
 
-async def pick(message: str, conv: dict, *, procedure: str, subjects: list[dict]) -> PlaceResult:
+async def pick(message: str, conv: dict, *, procedure: str, subjects: list[dict],
+               agency: dict | None = None) -> PlaceResult:
+    """`agency`: {"current": "so"|"xa", "soLabel", "soText"} khi thẻ nơi làm có lựa chọn "Phường/ Xã | Văn phòng đất đai"
+    (đất đai Quảng Trị)."""
     loc = conv.get("location") or {}
     account_slug = str(((conv.get("auth_user") or {}).get("province_slug")) or "")
     current_slug = str(loc.get("province_slug") or account_slug)
     try:
-        out = await _ask(message, conv, procedure=procedure, slug=current_slug, subjects=subjects)
+        out = await _ask(message, conv, procedure=procedure, slug=current_slug, subjects=subjects, agency=agency)
         data = out["data"]
+        level = str(data.get("agency_level") or "").strip().lower() if agency else ""
         province = find_province(str(data.get("province_name") or "").strip()) if data.get("province_name") else None
         new_slug = province["slug"] if province and province["slug"] != current_slug else ""
         subject = _at(data.get("subject"), subjects) or {}
         if new_slug:
             # Xã nêu kèm thuộc tỉnh MỚI → hỏi lại với danh sách xã của tỉnh đó.
-            out = await _ask(message, conv, procedure=procedure, slug=new_slug, subjects=subjects)
+            out = await _ask(message, conv, procedure=procedure, slug=new_slug, subjects=subjects, agency=agency)
         ward_name = str(out["data"].get("ward_name") or "")
         if not ward_name and data.get("province_name") and not province:
             # Tên tỉnh cũ đã sáp nhập (vd "Bắc Giang") nay là tên một phường của tỉnh đang chọn.
@@ -116,5 +140,17 @@ async def pick(message: str, conv: dict, *, procedure: str, subjects: list[dict]
     except Exception as e:  # noqa: BLE001 — LLM là best-effort, flow phải sống tiếp
         logger.warning("[place_picker] LLM lỗi: %s", e)
         return PlaceResult(error=True)
+    folded = fold(message)
+    # "Làm ở phường khác" chưa nêu tên → hỏi tên phường/xã (khớp chữ tất định).
+    ward_unnamed = bool(_WARD_OTHER.search(folded)) and not (ward or candidates)
+    # Người dùng chốt 02/12/2026: đang tích "Sở" mà nói làm ở phường/xã (có tên hay không, "ủy ban") thì gạt sang ô
+    # "Phường/ Xã". Khớp chữ tất định: LLM có lịch sử hội thoại hay bỏ sót (câu trước đã nêu phường → trả rỗng). Câu
+    # nói rõ Sở / văn phòng đăng ký (LLM trả "so") thì giữ Sở.
+    if agency and not level and _VAN_PHONG_DAT_DAI.search(folded):
+        level = "so"
+    if agency and level != "so" and _CAP_XA.search(folded):
+        level = "xa"
     return PlaceResult(province_slug=new_slug, ward=ward, ward_candidates=candidates,
-                       subject=str(subject.get("key") or ""))
+                       subject=str(subject.get("key") or ""),
+                       agency_level=level if level in ("so", "xa") else "",
+                       ward_unnamed=ward_unnamed)

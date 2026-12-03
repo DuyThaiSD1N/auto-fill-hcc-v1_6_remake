@@ -170,12 +170,13 @@ def test_tho_cung_liet_si_theo_dung_ba_o_co_dinh_cua_planner():
 
 
 def test_cap_lai_bang_tqgc_theo_dung_hai_o_co_dinh_cua_planner():
-    from app.pipelines.cap_lai_to_quoc_ghi_cong.attach.planner import SLOTS
+    from app.pipelines.cap_lai_to_quoc_ghi_cong.attach.dinh_kem_khong_tach.planner import SLOTS
 
     docs = _proc("cap-lai-to-quoc-ghi-cong")["requiredDocs"]
-    assert [s["slotKey"] for s in SLOTS] == ["don_de_nghi_mau16", "bang_tqgc_cu"]
-    assert [d["key"] for d in docs[:2]] == [s["slotKey"] for s in SLOTS]
-    # Bằng cũ chỉ "nếu còn" (mất bằng là lý do cấp lại) → không bắt buộc, dù nằm ô 2.
+    # 02/12/2026 cổng hiện ô 1 Bằng cũ, ô 2 Đơn Mẫu 16; danh sách tải lên của trợ lý vẫn để Đơn (giấy chính) lên đầu.
+    assert [s["slotKey"] for s in SLOTS] == ["bang_tqgc_cu", "don_de_nghi_mau16"]
+    assert [d["key"] for d in docs[:2]] == ["don_de_nghi_mau16", "bang_tqgc_cu"]
+    # Bằng cũ chỉ "nếu còn" (mất bằng là lý do cấp lại) → không bắt buộc, dù nằm ô 1 của cổng.
     assert "optional" not in docs[0] and docs[1]["optional"] is True
 
 
@@ -189,7 +190,8 @@ def test_cap_lai_bang_tqgc_theo_dung_hai_o_co_dinh_cua_planner():
 def test_giay_to_nguoi_co_cong_dung_thu_tu_o_co_dinh_cua_planner(key, pipeline):
     from importlib import import_module
 
-    slots = import_module(f"app.pipelines.{pipeline}.attach.planner").SLOTS
+    # attach/planner.py chỉ điều phối tách / không tách; bảng ô cố định nằm ở planner không tách.
+    slots = import_module(f"app.pipelines.{pipeline}.attach.dinh_kem_khong_tach.planner").SLOTS
     docs = _proc(key)["requiredDocs"]
     assert [d["key"] for d in docs[:len(slots)]] == [s["slotKey"] for s in slots]
     assert docs[-1]["key"] == "khac"
@@ -197,7 +199,7 @@ def test_giay_to_nguoi_co_cong_dung_thu_tu_o_co_dinh_cua_planner(key, pipeline):
 
 def test_mai_tang_dan_cong_tach_rieng_o_giay_chung_tu():
     """Planner dồn mọi tệp vào ô 1, riêng trích lục khai tử vào ô 2 (cổng không có "Thêm giấy tờ")."""
-    from app.pipelines.mai_tang_dan_cong.attach.planner import SLOTS
+    from app.pipelines.mai_tang_dan_cong.attach.dinh_kem_khong_tach.planner import SLOTS
 
     docs = _proc("mai-tang-dan-cong-hoa-tuyen")["requiredDocs"]
     assert [s["slotIndex"] for s in SLOTS] == [0, 1]

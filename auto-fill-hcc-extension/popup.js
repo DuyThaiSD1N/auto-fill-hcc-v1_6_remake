@@ -998,32 +998,33 @@ logoutBtn.addEventListener("click", async () => {
   showLogin();
 });
 
-// Tạo phiên mới: xoá file + kết quả + sessionId của TAB hiện tại (giữ đăng nhập, giữ thủ tục đã chọn).
+// Tạo phiên mới (người dùng chốt 03/12/2026): XOÁ file + kết quả + tiến độ tách + QR điện thoại + đồng ý theo phiên
+// của TAB hiện tại (giữ đăng nhập) RỒI đưa tab về trang chủ Cổng DVC quốc gia. Phải xoá storage TRƯỚC khi đổi URL:
+// điều hướng phá iframe panel, panel dựng lại ở trang chủ đọc storage — còn bản lưu là khôi phục tệp của người trước.
+const DVCQG_HOME_URL = "https://dichvucong.gov.vn/";
 if (newSessionBtn) {
   newSessionBtn.addEventListener("click", async () => {
-    await clearSession();
-    await clearSplitProgressForCurrentTab();
-    files.length = 0;
-    lastProcessSession = null;
-    resetScanRecentSuggestState(); // công dân tiếp theo, cùng popup đang mở → gợi ý lại từ đầu
-    // Đưa TẤT CẢ về mặc định: bỏ chọn thủ tục + mở khóa, xoá ô tìm, xoá card rà soát.
-    selectedProcedureKey = "";
-    selectedBusinessPageKey = "";
-    procedureAutoDetected = false;
-    manualProcedureOverride = false;
-    closeProcedureDropdown();   // render lại trigger về "Chưa có thủ tục nào được chọn!"
-    clearReviewCard();
-    hideSupportCode();
-    closePhoneUpload();
-    await clearConsent();   // phiên mới → phải đồng ý lại (mỗi phiên 1 lần)
-    showView("main");
-    setStatus("", "");
-    renderFiles();
-    applyFormUI();
-    refreshAttachStepUI();
-    // Nhận diện lại theo TRANG HIỆN TẠI (giống lúc mới mở): trang form → tự chọn+khóa; không → để trống.
-    await autoDetectProcedure();
-    setStatus("Đã tạo phiên mới — sẵn sàng cho hồ sơ tiếp theo.", "ok");
+    newSessionBtn.disabled = true;
+    try {
+      // files[], kết quả, khoá hồ sơ, QR điện thoại, gợi ý tệp quét (watermark người trước), card rà soát.
+      resetProcedureWorkState();
+      selectedProcedureKey = "";
+      selectedBusinessPageKey = "";
+      procedureAutoDetected = false;
+      manualProcedureOverride = false;
+      closeProcedureDropdown();   // render lại trigger về "Chưa có thủ tục nào được chọn!"
+      await clearSession();
+      await clearSplitProgressForCurrentTab();
+      await clearConsent();       // phiên mới → phải đồng ý lại (mỗi phiên 1 lần)
+      renderFiles();
+      applyFormUI();
+      refreshAttachStepUI();
+      const tabId = await getTargetTabId();
+      if (tabId) await chrome.tabs.update(tabId, { url: DVCQG_HOME_URL });
+      else await chrome.tabs.create({ url: DVCQG_HOME_URL });
+    } finally {
+      newSessionBtn.disabled = false;
+    }
   });
 }
 
@@ -2665,6 +2666,82 @@ async function probeFormKind() {
   }
 }
 setInterval(() => { void probeFormKind(); }, 2500);
+
+// ===== Hàng "← Quay lại" | "Bước tiếp theo": bấm nút chuyển bước của wizard cổng (giống trợ lý "quay lại bước trước") =====
+// Gửi THẲNG một lần (không thử lại / tiêm lại như sendToContent): frame có nút trả lời, không frame nào có thì im lặng
+// → ẩn cả hàng. Content tự chặn bấm hai lần liền (đi / lùi 2 bước), chặn form submit tải lại trang khi quay lại, và chỉ
+// bấm nút đúng chữ đi tiếp (không bao giờ bấm Gửi / Nộp hồ sơ).
+const portalNavBar = document.getElementById("portalNavBar");
+const portalBackBtn = document.getElementById("portalBackBtn");
+const portalNextBtn = document.getElementById("portalNextBtn");
+let portalNav = null; // { back: {found, disabled}, next: {found, disabled} } của lần hỏi gần nhất
+let portalNavPressing = false;
+
+async function askPortalNav(action) {
+  const tabId = await getTargetTabId();
+  if (!tabId) return null;
+  return new Promise((resolve) => {
+    try {
+      chrome.tabs.sendMessage(tabId, { action }, (res) => {
+        void chrome.runtime.lastError;
+        resolve(res && typeof res === "object" ? res : null);
+      });
+    } catch (_) { resolve(null); }
+  });
+}
+
+function portalNavUsable(side) {
+  return !!(portalNav?.[side]?.found && !portalNav[side].disabled);
+}
+
+function refreshPortalNavUI() {
+  if (!portalNavBar) return;
+  portalNavBar.hidden = !(portalNav?.back?.found || portalNav?.next?.found);
+  const busy = !!window.__AUTOFILL_HCC_POPUP_BUSY__ || portalNavPressing;
+  portalBackBtn.disabled = busy || !portalNavUsable("back");
+  portalNextBtn.disabled = busy || !portalNavUsable("next");
+}
+
+async function probePortalNav() {
+  if (!portalNavBar) return;
+  const res = await askPortalNav("findPortalNav");
+  portalNav = res?.ok ? res : null;
+  refreshPortalNavUI();
+}
+setInterval(() => { void probePortalNav(); }, 2500);
+void probePortalNav();
+
+async function pressPortalNav(goBack) {
+  if (window.__AUTOFILL_HCC_POPUP_BUSY__) {
+    setStatus("Đang xử lý — chờ xong rồi hãy chuyển bước.", "info");
+    return;
+  }
+  const name = goBack ? "Quay lại" : "Bước tiếp theo";
+  portalNavPressing = true;
+  refreshPortalNavUI();
+  try {
+    const res = await askPortalNav(goBack ? "clickPortalBack" : "clickPortalNext");
+    const side = res?.[goBack ? "back" : "next"];
+    if (res?.clicked) {
+      setStatus(goBack
+        ? "Đã quay lại bước trước trên cổng. Nếu tờ khai bị trống, bấm “Quét và nhập dữ liệu” để điền lại."
+        : "Đã bấm Bước tiếp theo trên cổng. Nếu trang chưa chuyển bước, xem thông báo của cổng trên trang.", "ok");
+    } else if (side?.found && side.disabled) {
+      setStatus(`Nút ${name} của cổng đang bị khoá — chờ trang xử lý xong rồi thử lại.`, "warn");
+    } else {
+      setStatus(`Không thấy nút ${name} của cổng trên trang này.`, "err");
+    }
+  } finally {
+    // Chờ cổng vẽ xong bước mới rồi mới hỏi lại (bước đầu không còn Quay lại, bước cuối không còn Bước tiếp theo).
+    setTimeout(() => {
+      portalNavPressing = false;
+      void probePortalNav();
+    }, 1200);
+  }
+}
+
+if (portalBackBtn) portalBackBtn.addEventListener("click", () => { void pressPortalNav(true); });
+if (portalNextBtn) portalNextBtn.addEventListener("click", () => { void pressPortalNav(false); });
 
 if (fillAttachBtn) {
   fillAttachBtn.addEventListener("click", async () => {
@@ -4395,7 +4472,9 @@ async function runBusinessAttach(cfg, options) {
 
   setStatus("Đang phân tích & phân loại tài liệu...", "info");
   if (cfg.supportsSplitDocuments) options.splitDocuments = !!attachSplitDocuments;
-  const planRes = await api.attachmentPlan({ procedure: cfg.key, options, files: payloadFiles });
+  const planRes = await api.attachmentPlan({
+    procedure: cfg.key, options, files: payloadFiles, compressUpload: cfg.attachCompress === true,
+  });
   console.log("[BE AttachmentPlan][HKD]", {
     attachments: planRes.attachments, extracted: planRes.extracted, errors: planRes.errors,
   });
@@ -4524,7 +4603,9 @@ async function runAttachmentPlanForCurrentFiles(options = {}) {
   if (cfg.key === ESTATE_SPLIT_PROCEDURE_KEY) options.splitDocuments = !!estateSplitAttachments;
 
   setStatus("Đang phân tích tài liệu đính kèm...", "info");
-  const planRes = await api.attachmentPlan({ procedure: cfg.key, options, files: payloadFiles });
+  const planRes = await api.attachmentPlan({
+    procedure: cfg.key, options, files: payloadFiles, compressUpload: cfg.attachCompress === true,
+  });
   console.log("[BE AttachmentPlan]", {
     attachments: planRes.attachments,
     extracted: planRes.extracted,
@@ -6111,7 +6192,9 @@ if (fillAllBtn) {
         setStatus("Đang phân tích & phân loại tài liệu đính kèm...", "info");
         const attachFiles = await toPdfForAttach(payloadFiles);
         const attachOptions = cfg.supportsSplitDocuments ? { splitDocuments: !!attachSplitDocuments } : {};
-        const planRes = await api.attachmentPlan({ procedure: cfg.key, options: attachOptions, files: attachFiles });
+        const planRes = await api.attachmentPlan({
+          procedure: cfg.key, options: attachOptions, files: attachFiles, compressUpload: cfg.attachCompress === true,
+        });
         console.log("[BE AttachmentPlan][HKD merged]", { attachments: planRes.attachments, errors: planRes.errors });
         const attachments = planRes.attachments || [];
         // Tệp nhiều giấy được BE chia theo trang (sourceSegments) → cắt PDF trước khi engine HkdOnline đính.
@@ -6811,11 +6894,52 @@ function agencyLevelFor(link) {
   return currentUser?.role === "province" || !ward ? "so" : "xa";
 }
 
-/** Cấu hình thủ tục đã gộp nhánh cấp cơ quan; thủ tục không khai `agencyLevelByAccount` giữ nguyên. */
+/**
+ * Lựa chọn "Phường/ Xã | Sở" (link khai `agencySoToggle`, vd đất đai Quảng Trị cấp tỉnh; BE chỉ gửi cho tài khoản cấp
+ * xã của đúng tỉnh, bảng ở `agencySoToggles`). Mặc định "Sở"; cán bộ tích "Phường/ Xã" thì luồng cũ. Lựa chọn nhớ theo
+ * từng thủ tục trong lượt mở panel. "" = thủ tục không có lựa chọn này.
+ */
+let agencySoToggleTable = {};
+const agencySoChoice = {};
+// Văn phòng đất đai cán bộ chọn trong ô chọn dưới hai ô tròn ({link.key: {name, ward}}, người dùng chốt 03/12/2026: chọn
+// trong list, không khoá theo xã). Nhớ kèm xã lúc chọn — đổi xã thì về chi nhánh của xã mới.
+const agencySoOfficeChoice = {};
+
+function agencySoToggleOf(link) {
+  const toggle = agencySoToggleTable[String(link?.agencySoToggle || "")];
+  return toggle && typeof toggle === "object" ? toggle : null;
+}
+
+function agencySoLevelFor(link) {
+  if (!agencySoToggleOf(link)) return "";
+  return agencySoChoice[link.key] === "xa" ? "xa" : "so";
+}
+
+/** Văn phòng đã chọn trong list (đang tích ô thứ hai, tên có trong danh sách, xã chưa đổi); "" = theo chi nhánh của xã. */
+function agencySoOfficeFor(link) {
+  if (agencySoLevelFor(link) !== "so") return "";
+  const chosen = agencySoOfficeChoice[link.key];
+  if (!chosen?.name) return "";
+  const norm = (s) => String(s || "").normalize("NFC").trim().toLowerCase();
+  if (norm(chosen.ward) !== norm(agencyLocationFor(link).ward)) return "";
+  const names = (agencySoToggleOf(link)?.soOptions || []).map((o) => o?.name);
+  return names.includes(chosen.name) ? chosen.name : "";
+}
+
+/** Cấu hình thủ tục đã gộp nhánh cấp cơ quan; thủ tục không khai `agencyLevelByAccount` giữ nguyên. Đang tích "Sở" ở
+ * lựa chọn "Phường/ Xã | Sở" thì gộp thêm nhánh `so` (selectSo, soAgencyByProvince, thẻ chi nhánh theo xã). */
 function withAgencyLevel(link) {
   const branches = link?.agencyLevelByAccount;
-  if (!branches || typeof branches !== "object") return link;
-  return { ...link, ...(branches[agencyLevelFor(link)] || {}) };
+  let merged = (!branches || typeof branches !== "object")
+    ? link
+    : { ...link, ...(branches[agencyLevelFor(link)] || {}) };
+  if (agencySoLevelFor(link) === "so") {
+    merged = { ...merged, ...(agencySoToggleOf(link).so || {}) };
+    // Văn phòng chọn trong list đè chi nhánh theo xã ở thẻ "Nộp trực tuyến" (ô thứ hai trên cổng vẫn Sở NN&MT).
+    const office = agencySoOfficeFor(link);
+    if (office) merged = { ...merged, soOffice: office };
+  }
+  return merged;
 }
 
 /**
@@ -6839,9 +6963,14 @@ function selectSoFor(link) {
  * `soAgencyByProvince` = {slug tỉnh: tên cơ quan} — vd Đà Nẵng 2.000591 nộp ở "Chi cục An toàn thực
  * phẩm thành phố", không phải Sở cổng tự điền sẵn. Tỉnh vắng trong bảng trả "" = giữ Sở điền sẵn như cũ.
  */
+/**
+ * Cơ quan chọn ở ô thứ hai sau khi tick "Sở", theo tỉnh (`soAgencyByProvince`). Văn phòng đất đai Quảng Trị chọn trong
+ * list (soOffice) KHÔNG vào ô này — ô thứ hai vẫn là Sở NN&MT (người dùng chốt 03/12/2026), văn phòng chỉ chốt thẻ
+ * "Nộp trực tuyến" (submitCardIncludesFor).
+ */
 function soAgencyFor(link) {
   if (!selectSoFor(link)) return "";
-  const byProvince = link?.soAgencyByProvince || {};
+  const byProvince = withAgencyLevel(link)?.soAgencyByProvince || {};
   return String(byProvince[agencyLocationFor(link).provinceSlug] || "").trim();
 }
 
@@ -6853,6 +6982,7 @@ function soAgencyFor(link) {
  */
 function submitCardIncludesFor(link) {
   link = withAgencyLevel(link);
+  if (link?.soOffice) return link.soOffice;
   const byWard = link?.submitCardIncludesByWard;
   const ward = String(agencyLocationFor(link).ward || "").normalize("NFC").trim().toLowerCase();
   if (byWard && ward) {
@@ -6875,7 +7005,10 @@ function agencyAreaLabel(link) {
   // Tick Sở thì cổng KHÔNG dùng tới ô Phường/Xã — in tên xã ra là báo sai việc trợ lý sắp làm.
   if (selectSoFor(link)) {
     const soAgency = soAgencyFor(link);
-    return soAgency ? `${soAgency}, ${prov}` : `Sở của ${prov}`;
+    const base = soAgency ? `${soAgency}, ${prov}` : `Sở của ${prov}`;
+    // Lựa chọn "Sở" của đất đai Quảng Trị: nói rõ chi nhánh VPĐK theo xã đang chọn ("…khu vực VI - tỉnh…" → "…khu vực VI").
+    const branch = agencySoLevelFor(link) === "so" ? submitCardIncludesFor(link).split(" - ")[0] : "";
+    return branch ? `${base} (${branch})` : base;
   }
   if (agencyProvinceOnly(link)) return prov;
   return `${area.ward}, ${prov}`;
@@ -6971,6 +7104,10 @@ async function fetchKeKhaiLinks() {
   try {
     const res = await api.keKhaiLinks();
     const tuBackend = Array.isArray(res?.links) ? res.links : [];
+    // Bảng lựa chọn "Phường/ Xã | Sở" (chỉ có với tài khoản cấp xã của tỉnh khai bảng, vd Quảng Trị).
+    agencySoToggleTable = (res?.agencySoToggles && typeof res.agencySoToggles === "object") ? res.agencySoToggles : {};
+    // Lĩnh vực quầy (BE bản mới): bảng ghim dịch vụ lọc theo lĩnh vực. BE cũ không trả → không lọc được, vẫn ghim được.
+    pinCategories = Array.isArray(res?.categories) ? res.categories : [];
     // Thủ tục cổng tỉnh chưa liên thông DVC quốc gia đi vòng qua thủ tục cầu — cấu hình ở
     // popup-ke-khai-di-vong.js, không phụ thuộc backend.
     list = window.KeKhaiDiVong ? window.KeKhaiDiVong.apDungDiVong(tuBackend) : tuBackend;
@@ -6980,6 +7117,7 @@ async function fetchKeKhaiLinks() {
   }
   if (run !== keKhaiLoadRun) return false;
   keKhaiLinkList = list;
+  savePinCatalog();
   return true;
 }
 
@@ -6987,15 +7125,17 @@ function renderKeKhaiOptions() {
   for (const option of Array.from(keKhaiSelect.options)) {
     if (option.value !== '') option.remove();
   }
-  for (const item of keKhaiLinks()) {
+  for (const item of pinnedFirst(keKhaiLinks())) {
     const option = document.createElement('option');
     option.value = item.key;
-    option.textContent = item.label;
+    option.textContent = (isPinned(item.key) ? "📌 " : "") + item.label;
     // Mã TTHC (backend khai ở data/ke_khai_links.json) để cán bộ tra bằng mã in trên giấy.
     // Để ở data-* chứ KHÔNG ghép vào textContent — ghép vào thì gõ "2" trong tên khớp mọi mã.
     if (item.code) option.dataset.code = item.code;
     keKhaiSelect.appendChild(option);
   }
+  // Danh mục nạp xong SAU lần vẽ khối ghim đầu tiên → vẽ lại để có tên thủ tục ghim.
+  renderPinBlock();
 }
 
 /** Đổi tài khoản ngay trong panel -> nạp lại danh mục theo tỉnh của tài khoản mới. */
@@ -7014,8 +7154,70 @@ function selectedKeKhaiLink() {
   return keKhaiLinks().find((item) => item.key === keKhaiSelect.value) || null;
 }
 
+/** Hiện / ẩn hai ô tròn "Phường/ Xã | Sở" theo thủ tục đang chọn và đánh dấu lựa chọn hiện tại. */
+function renderAgencySoToggle(link) {
+  const box = document.getElementById("agencySoToggle");
+  if (!box) return;
+  const level = link ? agencySoLevelFor(link) : "";
+  box.hidden = !level;
+  // Chữ ô thứ hai theo bảng BE (soText, vd "Văn phòng đất đai"); BE cũ chưa gửi thì "Sở".
+  const soText = box.querySelector("[data-so-text]");
+  if (soText && level) soText.textContent = agencySoToggleOf(link)?.soText || "Sở";
+  for (const input of box.querySelectorAll('input[name="agencySoLevel"]')) input.checked = input.value === level;
+  renderAgencySoOffice(link, level);
+}
+
+/**
+ * Ô chọn văn phòng đất đai (BE gửi soOptions): tích "Văn phòng đất đai" thì ô này THAY CHỖ ô Phường/Xã ở khối địa chỉ
+ * (người dùng chốt 03/12/2026: thay thế, không chèn thêm dòng), tích "Phường/ Xã" thì trả lại ô Phường/Xã. Mặc định chi
+ * nhánh của xã đang lưu (submitCardIncludesFor), cán bộ chọn văn phòng khác thì trợ lý chọn đúng văn phòng đó trên cổng.
+ */
+function renderAgencySoOffice(link, level) {
+  const select = document.getElementById("agencySoOffice");
+  if (!select) return;
+  const options = (link && agencySoToggleOf(link)?.soOptions) || [];
+  const on = level === "so" && options.length > 0;
+  // Ô chọn dạng combobox (enhanceSelectWithSearch) nằm ngay sau <select> gốc.
+  const comboOf = (el) => (el?.nextElementSibling?.classList.contains("combo") ? el.nextElementSibling : null);
+  const setHidden = (el, hidden) => { if (el) el.hidden = hidden; };
+  setHidden(document.querySelector('label[for="wardSelect"]'), on);
+  setHidden(comboOf(wardSelect), on);
+  setHidden(document.querySelector('label[for="agencySoOffice"]'), !on);
+  setHidden(comboOf(select), !on);
+  // Dòng "✓ Xã …, Tỉnh …" nói về ô Phường/Xã đang ẩn → ẩn theo; nơi nộp đã in ở dòng trạng thái dưới ô Thủ tục.
+  setHidden(locationStatus, on);
+  if (!on) return;
+  const current = submitCardIncludesFor(link);
+  select.replaceChildren(...[{ name: "", wards: [] }, ...options].map((o) => {
+    const opt = document.createElement("option");
+    opt.value = o.name || "";
+    opt.textContent = o.name || "-- Chọn văn phòng đất đai --";
+    if (Array.isArray(o.wards) && o.wards.length) opt.title = o.wards.join(", ");
+    return opt;
+  }));
+  select.value = options.some((o) => o.name === current) ? current : "";
+  destCombos.office?.syncTrigger();
+}
+
+document.getElementById("agencySoOffice")?.addEventListener("change", (event) => {
+  const link = selectedKeKhaiLink();
+  if (!link || agencySoLevelFor(link) !== "so") return;
+  const name = String(event.target?.value || "");
+  agencySoOfficeChoice[link.key] = name ? { name, ward: agencyLocationFor(link).ward || "" } : null;
+  updateKeKhaiUI();
+});
+
+document.getElementById("agencySoToggle")?.addEventListener("change", (event) => {
+  const link = selectedKeKhaiLink();
+  const value = event.target?.value;
+  if (!link || !agencySoToggleOf(link) || (value !== "so" && value !== "xa")) return;
+  agencySoChoice[link.key] = value;
+  updateKeKhaiUI();
+});
+
 function updateKeKhaiUI() {
   const link = selectedKeKhaiLink();
+  renderAgencySoToggle(link);
   if (!link) {
     keKhaiStatus.textContent = '';
     keKhaiStatus.className = 'status';
@@ -7171,6 +7373,9 @@ async function openKeKhaiPage() {
         // Trang kết quả cổng QG ra nhiều thẻ khác nhau ở CƠ QUAN THỰC HIỆN -> chuỗi này chốt đúng
         // thẻ phải bấm, thay cho quy ước "lấy thẻ đầu". Chốt theo XÃ đang chọn (xem submitCardIncludesFor).
         submitCardIncludes: submitCardIncludesFor(link),
+        // Không thấy thẻ đó (kể cả sau khi lật trang "Sau") thì dừng cho cán bộ bấm, KHÔNG lùi về thẻ đầu (lựa chọn "Sở"
+        // đất đai Quảng Trị: thẻ đầu là chi nhánh khu vực khác).
+        submitCardRequired: !!withAgencyLevel(link).submitCardRequired,
         // Chốt thẻ theo VỊ TRÍ (đếm từ 1) khi không có chuỗi đủ phân biệt; 0 = theo quy ước cũ.
         submitCardIndex: Number(link.submitCardIndex) || 0,
         // Thủ tục đặc thù của tỉnh: sau "Nộp trực tuyến" cổng QG ném sang cổng tỉnh, còn ba việc
@@ -7384,6 +7589,7 @@ function applyDestOpen(open) {
   if (docsSection) docsSection.hidden = showDest;
   // Panel tự mở vì đang ở trang chủ cổng thì KHÔNG có màn nào để quay về -> chỉ hiện nút khi mở tay.
   if (destBackBtn) destBackBtn.hidden = !(showDest && destManualOpen);
+  renderPinBlock(showDest);
   refreshSwitchProcBtn();
   if (showDest) refreshKeKhaiHint();
   postPanelHeight();
@@ -7396,6 +7602,212 @@ async function refreshDestVisibility() {
   if (atPortalHome) destManualOpen = false;
   applyDestOpen(atPortalHome || destManualOpen);
 }
+
+// ===== DỊCH VỤ GHIM CỦA MÁY =====
+// Máy quầy thường chỉ làm vài thủ tục của một lĩnh vực: ghim sẵn (tối đa 8) để bấm 1 lần là mở trang thủ tục.
+// Lưu THEO MÁY (chrome.storage.local, không theo tài khoản, đăng xuất vẫn giữ); bật + cấu hình ở trang Cài đặt
+// (settings.js đọc danh mục panel lưu sẵn vì trang đó không giữ token). Nơi làm thủ tục = Tỉnh/Xã đang chọn như cũ.
+const MACHINE_PINS_KEY = "autofill_machine_pins";
+const MACHINE_PIN_CATALOG_KEY = "autofill_machine_pin_catalog";
+const PIN_MAX = 8;
+const pinBlock = document.getElementById("pinBlock");
+const pinMoreBtn = document.getElementById("pinMoreBtn");
+let machinePins = { on: false, name: "", field: "", pins: [] };
+let pinCategories = [];
+// Cán bộ mở ô chọn tay (Tỉnh/Xã/Thủ tục) dưới khối ghim; về lại thu gọn khi vào trang thủ tục.
+let pinPickersOpen = false;
+
+function cleanMachinePins(raw) {
+  const v = raw && typeof raw === "object" ? raw : {};
+  const pins = Array.isArray(v.pins) ? v.pins.map(String).filter(Boolean) : [];
+  return {
+    on: v.on === true,
+    name: String(v.name || "").slice(0, 60),
+    field: String(v.field || ""),
+    pins: [...new Set(pins)].slice(0, PIN_MAX),
+  };
+}
+
+function isPinned(key) {
+  return machinePins.on && machinePins.pins.includes(key);
+}
+
+/** Danh mục với dịch vụ ghim lên đầu theo thứ tự ghim; phần còn lại giữ thứ tự BE. */
+function pinnedFirst(links) {
+  if (!machinePins.on || !machinePins.pins.length) return links;
+  const rank = new Map(machinePins.pins.map((key, i) => [key, i]));
+  const pinned = links.filter((l) => rank.has(l.key)).sort((a, b) => rank.get(a.key) - rank.get(b.key));
+  return [...pinned, ...links.filter((l) => !rank.has(l.key))];
+}
+
+function savePinCatalog() {
+  const links = keKhaiLinks().map((l) => ({
+    key: l.key, label: l.label, code: l.code || "", category: l.category || "",
+  }));
+  if (!links.length) return;
+  chrome.storage.local.set({ [MACHINE_PIN_CATALOG_KEY]: { links, categories: pinCategories } },
+    () => void chrome.runtime.lastError);
+}
+
+/** Tên đầy đủ bỏ chữ "Thủ tục" đầu câu (viết hoa lại chữ đầu) — dòng ghim hẹp, chữ đó không thêm thông tin. */
+function pinDisplayName(link) {
+  const name = String(link?.label || "").replace(/^Thủ tục\s+/i, "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function pinCategoryLabel(id) {
+  return pinCategories.find((c) => c.id === id)?.label || "";
+}
+
+function openPinSettings() {
+  chrome.tabs.create({ url: chrome.runtime.getURL("settings.html#ghim") });
+}
+
+function selectedLocationText() {
+  const pick = (sel) => (sel && sel.value ? String(sel.selectedOptions[0]?.textContent || "").trim() : "");
+  return [pick(wardSelect), pick(provinceSelect)].filter(Boolean).join(", ");
+}
+
+function renderPinBlock(showDest = !destSection?.hidden) {
+  if (!pinBlock || !pinMoreBtn) return;
+  const on = showDest && machinePins.on;
+  pinBlock.hidden = !on;
+  const byKey = new Map(keKhaiLinks().map((l) => [l.key, l]));
+  const pins = machinePins.pins.map((key) => byKey.get(key)).filter(Boolean);
+  const collapse = on && pins.length > 0 && !pinPickersOpen;
+  pinMoreBtn.hidden = !(on && pins.length);
+  pinMoreBtn.textContent = `${collapse ? "▸" : "▾"} Chọn thủ tục khác (tỉnh, phường, thủ tục)`;
+  pinMoreBtn.setAttribute("aria-expanded", String(!collapse));
+  if (showDest && destPickers) destPickers.hidden = collapse;
+  if (destGoBtn) destGoBtn.hidden = collapse;
+  if (!on) { postPanelHeight(); return; }
+  pinBlock.replaceChildren();
+
+  const head = document.createElement("div");
+  head.className = "pin-head";
+  const title = document.createElement("span");
+  title.className = "pin-title";
+  title.textContent = `📌 Dịch vụ ghim (${pins.length})`;
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "pin-edit";
+  edit.textContent = "✎ Sửa ghim";
+  edit.addEventListener("click", openPinSettings);
+  head.append(title, edit);
+  pinBlock.appendChild(head);
+  if (machinePins.name) {
+    const name = document.createElement("div");
+    name.className = "pin-machine";
+    name.textContent = `🖥 ${machinePins.name}`;
+    pinBlock.appendChild(name);
+  }
+
+  if (!pins.length) {
+    const empty = document.createElement("div");
+    empty.className = "pin-empty";
+    empty.textContent = "Máy này chưa ghim dịch vụ nào. Ghim vài thủ tục quầy hay làm để lần sau bấm 1 lần là mở được trang thủ tục.";
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "secondary-btn";
+    add.textContent = "＋ Ghim dịch vụ cho máy này";
+    add.addEventListener("click", openPinSettings);
+    empty.appendChild(add);
+    pinBlock.appendChild(empty);
+    postPanelHeight();
+    return;
+  }
+
+  const loc = document.createElement("div");
+  loc.className = "pin-loc";
+  const locText = document.createElement("span");
+  locText.textContent = `📍 ${selectedLocationText() || "Chưa chọn nơi làm thủ tục"}`;
+  const change = document.createElement("button");
+  change.type = "button";
+  change.className = "pin-link";
+  change.textContent = "Đổi";
+  change.addEventListener("click", () => { pinPickersOpen = true; renderPinBlock(); provinceSelect?.focus(); });
+  loc.append(locText, change);
+  pinBlock.appendChild(loc);
+
+  const list = document.createElement("div");
+  list.className = "pin-list";
+  pins.forEach((link, i) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "pin-row";
+    row.title = link.code ? `${link.code} — ${link.label}` : link.label;
+    const n = document.createElement("span");
+    n.className = "pin-n";
+    n.textContent = String(i + 1);
+    const t = document.createElement("span");
+    t.className = "pin-t";
+    const b = document.createElement("b");
+    b.textContent = pinDisplayName(link);
+    const small = document.createElement("small");
+    small.textContent = [link.code ? `Mã ${link.code}` : "", pinCategoryLabel(link.category)].filter(Boolean).join(" · ");
+    t.append(b, small);
+    const go = document.createElement("span");
+    go.className = "pin-go";
+    go.textContent = "Mở ›";
+    row.append(n, t, go);
+    row.addEventListener("click", () => void openPinned(link.key, row));
+    list.appendChild(row);
+  });
+  pinBlock.appendChild(list);
+  postPanelHeight();
+}
+
+/** Bấm 1 dòng ghim = chọn thủ tục đó rồi đi đúng luồng "Mở trang thủ tục" như chọn tay. */
+async function openPinned(key, row) {
+  if (destGoBtn?.disabled) return;
+  keKhaiSelect.value = key;
+  syncDestCombos();
+  updateKeKhaiUI();
+  const link = selectedKeKhaiLink();
+  if (!link) return;
+  if (link.needsAgencySelect && !locationIsCompleteFor(link)) {
+    pinPickersOpen = true;
+    renderPinBlock();
+    locationStatus.textContent = "Chưa chọn Tỉnh/Thành phố.";
+    locationStatus.className = "status err";
+    return;
+  }
+  const rows = pinBlock.querySelectorAll(".pin-row");
+  rows.forEach((r) => { r.disabled = true; });
+  if (row) row.querySelector(".pin-go").textContent = "Đang mở…";
+  try {
+    await onDestGoClick();
+  } finally {
+    rows.forEach((r) => { r.disabled = false; });
+    if (row) row.querySelector(".pin-go").textContent = "Mở ›";
+  }
+  // Mở trang lỗi thì thông báo nằm ở ô chọn tay đang thu → đưa ra dòng trạng thái chính.
+  if (keKhaiStatus.classList.contains("err")) setStatus(keKhaiStatus.textContent, "err");
+}
+
+function applyMachinePins(raw) {
+  machinePins = cleanMachinePins(raw);
+  if (keKhaiLinks().length) {
+    const current = keKhaiSelect.value;
+    renderKeKhaiOptions();
+    keKhaiSelect.value = current;
+    syncDestCombos();
+  }
+  renderPinBlock();
+}
+
+pinMoreBtn?.addEventListener("click", () => { pinPickersOpen = !pinPickersOpen; renderPinBlock(); });
+// Dòng "📍 nơi làm thủ tục" của khối ghim theo Tỉnh/Xã đang chọn.
+provinceSelect?.addEventListener("change", () => renderPinBlock());
+wardSelect?.addEventListener("change", () => renderPinBlock());
+chrome.storage.local.get(MACHINE_PINS_KEY, (res) => {
+  void chrome.runtime.lastError;
+  applyMachinePins(res?.[MACHINE_PINS_KEY]);
+});
+// Trang Cài đặt sửa ghim ở tab khác → panel đang mở cập nhật ngay.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes[MACHINE_PINS_KEY]) applyMachinePins(changes[MACHINE_PINS_KEY].newValue);
+});
 
 // ===== "Chuyển thủ tục khác": picker thả xuống ngay dưới nút =====
 // Chỉ chọn THỦ TỤC — Tỉnh/Xã dùng luôn địa chỉ đang lưu. Chọn xong là mở trang thủ tục đó ngay.
@@ -7410,7 +7822,7 @@ function renderSwitchProcList(query) {
   const digits = needle.replace(/\D+/g, "");
   const codeNeedle = digits.length >= 4 ? digits : "";
   switchProcList.innerHTML = "";
-  const matched = keKhaiLinks().filter((link) => {
+  const matched = pinnedFirst(keKhaiLinks()).filter((link) => {
     if (!needle) return true;
     if (normalizeProcedureSearch(link.label).includes(needle)) return true;
     return !!codeNeedle && String(link.code || "").replace(/\D+/g, "").includes(codeNeedle);
@@ -7427,7 +7839,7 @@ function renderSwitchProcList(query) {
     item.type = "button";
     item.className = "combo-option" + (link.key === selectedProcedureKey ? " active" : "");
     item.setAttribute("role", "option");
-    item.textContent = link.label;
+    item.textContent = (isPinned(link.key) ? "📌 " : "") + link.label;
     if (link.code) item.title = `${link.code} — ${link.label}`;
     item.addEventListener("click", () => void onSwitchProcedurePicked(link.key));
     switchProcList.appendChild(item);
@@ -7489,6 +7901,7 @@ async function onDestGoClick() {
   try {
     await openKeKhaiPage();
     destManualOpen = false;   // đã đi tới thủ tục mới -> lần sau lại theo trạng thái trang
+    pinPickersOpen = false;
     keKhaiStatus.textContent = "Đang mở trang thủ tục…";
     keKhaiStatus.className = "status ok";
   } catch (error) {
@@ -7512,6 +7925,10 @@ async function initDestSection() {
   if (!destSection || !destGoBtn) return;
   destCombos.province = enhanceSelectWithSearch(provinceSelect, { searchPlaceholder: "Tìm tỉnh/thành phố..." });
   destCombos.ward = enhanceSelectWithSearch(wardSelect, { searchPlaceholder: "Tìm phường/xã..." });
+  // Ô văn phòng đất đai thay chỗ ô Phường/Xã khi tích "Văn phòng đất đai" (renderAgencySoOffice bật / tắt).
+  destCombos.office = enhanceSelectWithSearch(document.getElementById("agencySoOffice"),
+    { searchPlaceholder: "Tìm văn phòng (vd khu vực XI)..." });
+  renderAgencySoOffice(selectedKeKhaiLink(), selectedKeKhaiLink() ? agencySoLevelFor(selectedKeKhaiLink()) : "");
   destCombos.keKhai = enhanceSelectWithSearch(keKhaiSelect, { searchPlaceholder: "Tìm theo tên hoặc mã (vd 2.000815)..." });
 
   destGoBtn.addEventListener("click", () => void onDestGoClick());

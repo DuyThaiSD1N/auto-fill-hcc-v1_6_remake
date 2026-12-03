@@ -10,7 +10,7 @@ from pathlib import Path
 
 from app.channels.handfree.chat.field_review import registry as field_review_registry
 from app.channels.handfree.procedure_registry import PROCEDURES as HANDFREE_PROCEDURES
-from app.pipelines.cap_lai_chung_chi_hanh_nghe_bao_quan_tu_bo_phuc_hoi_di_tich.attach import planner
+from app.pipelines.cap_lai_chung_chi_hanh_nghe_bao_quan_tu_bo_phuc_hoi_di_tich.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_lai_chung_chi_hanh_nghe_bao_quan_tu_bo_phuc_hoi_di_tich.process import mapper
 from app.pipelines.cap_lai_chung_chi_hanh_nghe_bao_quan_tu_bo_phuc_hoi_di_tich.process.schema import (
     LABEL_BI_HONG,

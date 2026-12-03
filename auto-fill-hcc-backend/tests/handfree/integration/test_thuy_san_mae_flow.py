@@ -131,7 +131,7 @@ def test_attach_plan_mang_attach_step_theo_thu_tuc():
 
 
 def test_planner_giay_phep_cu_va_cccd_di_kem_dong_don_khong_canh_bao():
-    from app.pipelines.cap_giay_phep_khai_thac_thuy_san.attach import planner
+    from app.pipelines.cap_giay_phep_khai_thac_thuy_san.attach.dinh_kem_khong_tach import planner
 
     files = [{"name": "don.jpg"}, {"name": "gp-cu.jpg"}, {"name": "cccd.jpg"}]
     ocr = [

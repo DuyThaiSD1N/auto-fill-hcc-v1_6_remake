@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 from app.pipelines._shared import fold
 from app.pipelines._shared.compact_agent.issuer import ISSUER_BO_CONG_AN, ISSUER_CUC
-from app.pipelines.hoa_giai_tranh_chap_dat_dai.attach import planner
-from app.pipelines.hoa_giai_tranh_chap_dat_dai.attach.prompt import SYSTEM_PROMPT
+from app.pipelines.hoa_giai_tranh_chap_dat_dai.attach.dinh_kem_khong_tach import planner
+from app.pipelines.hoa_giai_tranh_chap_dat_dai.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 from app.pipelines.hoa_giai_tranh_chap_dat_dai.process import mapper
 from app.pipelines.hoa_giai_tranh_chap_dat_dai.process.prompt import EXTRA_RULES
 from app.pipelines.hoa_giai_tranh_chap_dat_dai.process.schema import ALLOWED, UI_COMP_BY_NAME
@@ -374,3 +374,56 @@ def test_ke_khai_link_shares_registry_key_and_picks_ward():
     assert link["code"] == "1.012812"
     assert link["needsAgencySelect"] is True
     assert not link.get("provinceOnlyAgency") and not link.get("selectSo")
+
+
+# --------------------------------------------------------------------------------------
+# TÁCH GIẤY TỜ (cài đặt "Tách giấy tờ", dùng chung plan_tach_theo_trang)
+# --------------------------------------------------------------------------------------
+_PIPELINE = "hoa_giai_tranh_chap_dat_dai"
+# Bộ scan chung: Đơn (2 trang) + hợp đồng chuyển nhượng + phiếu đo đạc → Đơn dòng 2, hai giấy đất dòng 1.
+_TACH_TITLES = [
+    "ĐƠN YÊU CẦU HÒA GIẢI TRANH CHẤP ĐẤT ĐAI\nKính gửi: Ủy ban nhân dân xã A",
+    "HỢP ĐỒNG CHUYỂN NHƯỢNG QUYỀN SỬ DỤNG ĐẤT",
+    "PHIẾU XÁC NHẬN KẾT QUẢ ĐO ĐẠC HIỆN TRẠNG THỬA ĐẤT",
+]
+
+
+def test_tach_khai_co_o_ca_loi_va_tro_ly():
+    from tests.unit.test_bo_y_te_tach_giay_to import kiem_khai_bao, modules
+
+    kiem_khai_bao(_KEY)
+    tach = modules(_PIPELINE)[2]
+    assert "theo TỪNG TRANG" in tach.SYSTEM_PROMPT and "hòa giải tranh chấp đất đai" in tach.SYSTEM_PROMPT
+    assert "Người viết đơn" in tach.SYSTEM_PROMPT
+
+
+def test_tach_dieu_phoi_chi_tach_khi_bat(monkeypatch):
+    from tests.unit.test_bo_y_te_tach_giay_to import kiem_dieu_phoi
+
+    asyncio.run(kiem_dieu_phoi(monkeypatch, _PIPELINE))
+
+
+def test_tach_don_vao_dong_2_giay_to_dat_vao_dong_1_khong_sot_trang(monkeypatch):
+    from tests.unit.test_bo_y_te_tach_giay_to import kiem_bat_tach
+
+    items = asyncio.run(kiem_bat_tach(monkeypatch, _PIPELINE, _TACH_TITLES, (0, 1)))
+    theo_trang = {tuple(i["sourceSegments"][0]["pageIndexes"]): i for i in items}
+    assert set(theo_trang) == {(0, 1), (2,), (3,)}
+    assert theo_trang[(0, 1)]["componentIndex"] == 2 and theo_trang[(0, 1)]["loaiBan"] == "Bản chính"
+    assert theo_trang[(0, 1)]["documentName"] == "Đơn yêu cầu hòa giải tranh chấp đất đai"
+    assert [theo_trang[(p,)]["componentIndex"] for p in (2, 3)] == [1, 1]
+    # Dòng 1 có hai giấy: tên theo giấy (bước chia trang), không theo tên đoạn cắt "bo_trang_3".
+    assert [theo_trang[(p,)]["documentName"] for p in (2, 3)] == ["Giấy 2", "Giấy 3"]
+
+
+def test_tach_tat_tach_dinh_nguyen_tep(monkeypatch):
+    from tests.unit.test_bo_y_te_tach_giay_to import kiem_tat_tach
+
+    for options in ({}, None, {"splitDocuments": False}):
+        asyncio.run(kiem_tat_tach(monkeypatch, _PIPELINE, _TACH_TITLES, options))
+
+
+def test_tach_chia_giay_loi_quay_ve_khong_tach(monkeypatch):
+    from tests.unit.test_bo_y_te_tach_giay_to import kiem_chia_loi
+
+    asyncio.run(kiem_chia_loi(monkeypatch, _PIPELINE, _TACH_TITLES))

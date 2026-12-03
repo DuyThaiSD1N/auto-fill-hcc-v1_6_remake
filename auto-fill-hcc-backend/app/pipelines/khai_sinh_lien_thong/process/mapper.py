@@ -4,7 +4,7 @@ import re
 import unicodedata
 from datetime import date, timedelta
 
-from app.pipelines._shared.area_remap import city_province_area, remap_area
+from app.pipelines._shared.area_remap import city_province_area, is_current_area, remap_area
 from app.pipelines._shared.compact_agent.issuer import default_issuer, normalize_issuer
 from app.pipelines._shared.ethnic_normalize import OTHER_ETHNICITY_NAMES, normalize_ethnic
 from app.pipelines._shared.foreign_id import is_foreign
@@ -326,6 +326,43 @@ def _tk_unknown_facility_use_gcs(tk, gcs):
     return out
 
 
+def _facility_head(text) -> str:
+    """Tên cơ sở y tế (cụm trước dấu phẩy đầu), đã fold, chỉ giữ chữ / số."""
+    return " ".join(re.findall(r"[a-z0-9]+", _fold(str(text or "").split(",")[0])))
+
+
+def _tk_birth_place_printed(tk, gcs):
+    """Dòng "Nơi sinh" của tờ khai (viết tay) và dòng "Tại:" của giấy chứng sinh (chữ in) cùng một cơ sở y tế → theo giấy
+    chứng sinh:
+    - tờ khai không còn tên cơ sở (OCR / lượt trích chỉ giữ số nhà) và tên xã không phải xã hiện hành nếu không sửa chính
+      tả (đọc lệch — sửa thì ra một xã khác của tỉnh), mà giấy chứng sinh ghi cơ sở bảng bệnh viện nhận ra, cùng tỉnh. Tờ
+      khai ghi địa chỉ có xã đọc được (sinh ở nhà) thì giữ tờ khai;
+    - hai giấy cùng tên cơ sở, giấy chứng sinh có số nhà / đường → lấy bản in (số nhà / tên đường viết tay hay bị đọc sai).
+    """
+    if not (isinstance(tk, dict) and isinstance(gcs, dict)):
+        return tk
+    tk_dia = str(tk.get("diaChi") or tk.get("dia_chi") or tk.get("diachi") or "").strip()
+    gcs_dia = str(gcs.get("diaChi") or gcs.get("dia_chi") or gcs.get("diachi") or "").strip()
+    if not gcs_dia or not any(k in _fold(gcs_dia) for k in _FACILITY_KEYS):
+        return tk
+    tk_tinh = tk.get("tinh") or tk.get("tỉnh")
+    gcs_tinh = gcs.get("tinh") or gcs.get("tỉnh")
+    tk_key, gcs_key = _province_key(tk_tinh), _province_key(gcs_tinh)
+    if tk_key and gcs_key and tk_key != gcs_key:
+        return tk
+    printed = {k: v for k, v in gcs.items() if k not in ("dia_chi", "diachi", "tỉnh")}
+    printed.update(tinh=gcs_tinh or tk_tinh, diaChi=gcs_dia)
+    if not any(k in _fold(tk_dia) for k in _FACILITY_KEYS):
+        plain = remap_area({"tinh": tk_tinh, "xa": tk.get("xa") or tk.get("xã"), "diaChi": tk_dia},
+                           huyen_hint=tk.get("huyen") or None, correct_spelling=False) or {}
+        if plain.get("xa") and is_current_area(plain.get("tinh"), plain.get("xa")):
+            return tk
+        return printed if lookup_hospital(gcs_dia, gcs_tinh or tk_tinh) else tk
+    if _facility_head(tk_dia) != _facility_head(gcs_dia) or not _street_tail(gcs_dia) or _fold(tk_dia) == _fold(gcs_dia):
+        return tk
+    return printed if printed.get("xa") or printed.get("xã") else {**tk, "diaChi": gcs_dia}
+
+
 def _is_birth_cert_serial(value) -> bool:
     """Số giấy chứng sinh (vd "01327.GCS.12096.25") — KHÔNG phải số giấy CN kết hôn."""
     text = str(value or "").upper()
@@ -563,6 +600,97 @@ def _ct01_child(values: dict, today: date | None = None) -> dict:
         name = ""
     out = {"HoTen": name, "NgaySinh": birth.strftime("%d/%m/%Y"), "GioiTinh": _gender(values.get("Ct01_GioiTinh"))}
     return {k: v for k, v in out.items() if v}
+
+
+_CT01_CHU_HO_SIGN_RE = re.compile(r"(?i)ki[eế]n\s+c[uủ]a\s+ch[uủ]\s+h[oộ]\b")
+_CT01_SIGN_STOP_RE = re.compile(r"(?i)^\s*(?:ch[uú]\s*th[ií]ch|\(1\))")
+_NAME_WORD_RE = re.compile(r"[^\W\d_]+")
+# Chữ của nhãn in trên khối chữ ký CT01 (so nguyên dấu, chữ thường: "họ" là nhãn, "Hồ" là họ người).
+_CT01_SIGN_LABEL_WORDS = frozenset(
+    "ý kiến của chủ hộ sở chỗ ở hợp pháp hoặc cha mẹ người giám kê khai họ và tên đồng chữ ký tôi cho".split())
+
+
+def _ct01_chu_ho_from_signature(ocr_text: str, others: list) -> str:
+    """Họ tên chủ hộ ở khối chữ ký "Ý KIẾN CỦA CHỦ HỘ" cuối tờ CT01, bỏ họ tên những người đã biết (cha, mẹ, trẻ,
+    người yêu cầu) và chữ của nhãn in. OCR dàn phẳng các cột chữ ký thành một dòng ("Lê Hoà Lê Hoà Hà Thị Mai
+    Lê Văn Tùng"): phần còn lại lặp hai lần (chủ hộ + chủ sở hữu cùng người) thì lấy một nửa; cụm chứa cụm khác (chữ
+    ký tắt dính tên, "Hòa Lê Hòa") thì nhường cụm ngắn. Tên phải được ghi ÍT NHẤT HAI lần trong khối (chủ hộ + chủ sở
+    hữu, hoặc chữ ký tắt + họ tên) và chỉ ra đúng MỘT người; không thì "" — tên người lạ / địa danh không lọt."""
+    lines = str(ocr_text or "").splitlines()
+    start = next((i for i, line in enumerate(lines) if _CT01_CHU_HO_SIGN_RE.search(line)), -1)
+    if start < 0:
+        return ""
+    window = []
+    for line in lines[start + 1:start + 7]:
+        if _CT01_SIGN_STOP_RE.search(line) or line.startswith("====="):
+            break
+        window.append(line)
+    known = sorted({tuple(_fold(o).split()) for o in others if len(_fold(o).split()) >= 2}, key=len, reverse=True)
+    runs: list[list[str]] = []
+    for line in window:
+        words = _NAME_WORD_RE.findall(line)
+        keys = [_fold(w) for w in words]
+        drop = [False] * len(words)
+        for name in known:
+            for at in range(len(words) - len(name) + 1):
+                if tuple(keys[at:at + len(name)]) == name and not any(drop[at:at + len(name)]):
+                    drop[at:at + len(name)] = [True] * len(name)
+        run: list[str] = []
+        for word, gone in zip([*words, ""], [*drop, True]):
+            if not gone and word[:1].isupper() and word.lower() not in _CT01_SIGN_LABEL_WORDS:
+                run.append(word)
+                continue
+            if run:
+                runs.append(run)
+            run = []
+    found: dict[tuple, str] = {}
+    for run in runs:
+        keys = [_fold(w) for w in run]
+        half = len(run) // 2
+        if len(run) % 2 == 0 and keys[:half] == keys[half:]:
+            run, keys = run[:half], keys[:half]
+        if 2 <= len(run) <= 4:
+            found.setdefault(tuple(keys), " ".join(run))
+
+    def inside(small: tuple, big: tuple) -> bool:
+        return small != big and any(big[i:i + len(small)] == small for i in range(len(big) - len(small) + 1))
+
+    block = [[_fold(w) for w in _NAME_WORD_RE.findall(line)] for line in window]
+
+    def times(key: tuple) -> int:
+        """Số lần họ tên có trong khối; dòng chỉ ghi tên (chữ ký tắt "Sáu" trên "Nguyễn Kim Sáu") cũng tính."""
+        n = sum(1 for keys in block for i in range(len(keys) - len(key) + 1) if tuple(keys[i:i + len(key)]) == key)
+        return n + sum(1 for keys in block if keys == [key[-1]])
+
+    best = [key for key in found if not any(inside(other, key) for other in found) and times(key) >= 2]
+    if len(best) != 1:
+        return ""
+    # Cách viết dấu theo lần ghi ĐẦU trong khối ("Lê Hòa" trước "Lê Hoà").
+    for line in window:
+        words = _NAME_WORD_RE.findall(line)
+        for i in range(len(words) - len(best[0]) + 1):
+            if tuple(_fold(w) for w in words[i:i + len(best[0])]) == best[0]:
+                return " ".join(words[i:i + len(best[0])])
+    return found[best[0]]
+
+
+def _fix_ct01_chu_ho(values: dict, ocr_text: str) -> None:
+    """Chủ hộ trùng tên TRẺ đang khai sinh = OCR chép mục 1 sang mục 7 (trẻ sơ sinh không thể là chủ hộ). Lấy lại họ tên
+    chủ hộ ở khối chữ ký "Ý KIẾN CỦA CHỦ HỘ"; không lấy được thì để trống (cán bộ tự điền) chứ không điền tên trẻ."""
+    chu_ho = _fold(values.get("Ct01_ChuHoHoTen"))
+    if not chu_ho:
+        return
+    # Tên trẻ theo giấy KHÁC CT01: chủ hộ chỉ trùng mục 1 CT01 thì có thể là LLM chép người lớn vào mục 1 (_ct01_child).
+    children = {_fold(values.get(k)) for k in ("Tk_HoTenCon", "Gcs_HoTenCon")} - {""}
+    if " ".join(chu_ho.split()) not in {" ".join(c.split()) for c in children}:
+        return
+    others = [values.get(k) for k in ("Tk_HoTenCon", "Gcs_HoTenCon", "Ct01_HoTen", "ThongTinBo_HoTen",
+                                      "ThongTinMe_HoTen", "Tk_NguoiYeuCau_HoTen", "CccdNam_HoTen", "CccdNu_HoTen")]
+    name = _ct01_chu_ho_from_signature(ocr_text, others)
+    if name:
+        values["Ct01_ChuHoHoTen"] = _upper_name(name)
+    else:
+        values.pop("Ct01_ChuHoHoTen", None)
 
 
 def _nyc_person(vai_tro: str, ten, cccd, gioi_tinh, ngay_cap, noi_cap, noi_cu_tru) -> dict:
@@ -1003,6 +1131,7 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
     ):
         if name_field in values:
             values[name_field] = _upper_name(values[name_field])
+    _fix_ct01_chu_ho(values, ocr_text)
     # Người mục 1 CT01 dưới 6 tuổi = người được khai sinh. Tên con: tờ khai > CT01 > giấy chứng sinh
     # (tên trên giấy chứng sinh chỉ là "dự định đặt", CT01 kê khai cùng lúc khai sinh nên mới hơn).
     def pick_child_name() -> str:
@@ -1103,9 +1232,9 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
     # (ngoài khối). Trước đây tính bên trong `if has_child:` nên hồ sơ KHÔNG có giấy chứng sinh
     # lẫn tờ khai — has_child = False — chạy tới phần quê quán là nổ UnboundLocalError
     # "cannot access local variable 'is_lam_dong'", công dân chỉ thấy "Xử lý giấy tờ chưa xong".
-    ns_raw = _tk_unknown_facility_use_gcs(
+    ns_raw = _tk_birth_place_printed(_tk_unknown_facility_use_gcs(
         _fix_tk_birth_province(values.get("Tk_NoiSinh"), values.get("Gcs_NoiSinh")), values.get("Gcs_NoiSinh")
-    ) or values.get("Gcs_NoiSinh")
+    ), values.get("Gcs_NoiSinh")) or values.get("Gcs_NoiSinh")
     ns_area = _area(_norm_birth_place(ns_raw, values.get("Tk_NoiSinh"))) if ns_raw else None
     birth_province = _fold(ns_area.get("tinh") or "") if ns_area else ""
     is_lam_dong = "lam dong" in birth_province
@@ -1196,8 +1325,7 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
     #  1) TỜ KHAI có ghi quê quán con riêng → ưu tiên (chính xác nhất).
     #  2) Quê quán trên CCCD cha (ThongTinBo_QueQuan) — CCCD cũ có dòng "Quê quán".
     #  3) Nơi đăng ký khai sinh trên thẻ CĂN CƯỚC mới của cha (ThongTinBo_NoiDangKyKhaiSinh).
-    #  4) Nơi cư trú của cha (ThongTinBo_NoiCuTru) — fallback cuối cùng theo tục lệ
-    #     quê quán con = quê cha.
+    #  Nơi cư trú của cha KHÔNG phải quê quán: không có nguồn quê quán thì để trống.
     #  NGOẠI LỆ LÂM ĐỒNG: nếu nơi sinh con (NsDiaChi) có tỉnh = "Lâm Đồng", lấy QUÊ QUÁN MẸ
     #     thay vì cha (theo quy định địa phương); tuyệt đối không dùng nơi cư trú mẹ thay thế.
     #  CHA NGƯỜI NƯỚC NGOÀI: cũng lấy QUÊ QUÁN MẸ — địa chỉ của cha không phải đơn vị hành chính Việt Nam.
@@ -1222,8 +1350,6 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
             que_quan_cha = (
                 _area(values.get("ThongTinBo_QueQuan"))
                 or _area(values.get("ThongTinBo_NoiDangKyKhaiSinh"))
-                or _area(values.get("Tk_NoiCuTruCha"))
-                or _area(values.get("ThongTinBo_NoiCuTru"))
             )
             if que_quan_cha:
                 add("QqMaQuocGia", "Việt Nam")

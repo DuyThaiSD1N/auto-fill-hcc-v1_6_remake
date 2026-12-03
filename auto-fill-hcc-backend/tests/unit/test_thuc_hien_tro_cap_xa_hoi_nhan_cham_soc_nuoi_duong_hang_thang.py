@@ -2,7 +2,8 @@
 dưỡng hằng tháng" (1.116909, NĐ 335/2026/NĐ-CP): người nộp/chủ hồ sơ và đính kèm 2 dòng tờ khai."""
 
 from app.pipelines._shared.compact_agent import prompt as compact_prompt
-from app.pipelines.thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang.attach import planner as ap
+from app.pipelines.thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang.attach import plan as attach_plan
+from app.pipelines.thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang.attach.dinh_kem_khong_tach import planner as ap
 from app.pipelines.thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang.process import mapper
 from app.pipelines.thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang.process import runner as process_runner
 from app.pipelines.thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang.process.prompt import EXTRA_RULES
@@ -352,7 +353,7 @@ def test_registry_va_nhan_dien_khong_trung_thu_tuc_cu():
     from app.procedures import registry
 
     assert registry._PIPELINE[_KEY] is process_runner.run
-    assert registry._ATTACH_PIPELINE[_KEY] is ap.plan
+    assert registry._ATTACH_PIPELINE[_KEY] is attach_plan
     phrase = registry._BY_KEY[_KEY]["detect"]["textIncludes"][0].lower()
     old = registry._BY_KEY["tro-cap-xa-hoi-hang-thang"]
     assert phrase not in old["label"].lower()
@@ -374,3 +375,29 @@ def test_giay_uy_quyen_chi_tra_co_ten_chuan_khong_canh_bao():
     ]
     assert {i["componentName"] for i in items} == {"Tờ khai đề nghị trợ cấp xã hội"}
     assert "uy_quyen_chi_tra" in ap.prompt.SYSTEM_PROMPT
+
+
+async def test_tach_giay_vao_dung_dong(monkeypatch):
+    """Bật "Tách giấy tờ" → PDF gộp chia theo trang, Tờ khai Mẫu 01 + CCCD vào dòng Mẫu số 01, Tờ khai Mẫu 02 vào
+    dòng Mẫu số 02, không sót trang; tắt tách đính nguyên tệp; LLM chia giấy lỗi quay về không tách."""
+    from tests.integration.test_an_toan_thuc_pham_attachment_plan import kiem_ba_ca_tach
+
+    theo_giay = await kiem_ba_ca_tach(monkeypatch, attach_plan, ap, {
+        "A": "to_khai_mau_01",
+        "B": "can_cuoc",
+        "C": "to_khai_mau_02",
+    })
+    assert {m: (i["componentName"], i["documentName"]) for m, i in theo_giay.items()} == {
+        "A": ("Tờ khai đề nghị trợ cấp xã hội", "Tờ khai đề nghị trợ cấp xã hội (Mẫu số 01)"),
+        "B": ("Tờ khai đề nghị trợ cấp xã hội", "Căn cước"),
+        "C": ("Tờ khai nhận chăm sóc, nuôi dưỡng", "Tờ khai nhận chăm sóc, nuôi dưỡng (Mẫu số 02)"),
+    }
+    assert all(i["target"] == "attp-row" for i in theo_giay.values())
+
+
+def test_khai_co_tach_giay_to_ca_loi_va_tro_ly():
+    from app.channels.handfree.procedure_registry import PROCEDURES as TRO_LY
+    from app.procedures.registry import get_procedure
+
+    assert get_procedure(_KEY)["supportsSplitDocuments"] is True
+    assert {p["key"]: p for p in TRO_LY}[_KEY]["supportsSplitDocuments"] is True

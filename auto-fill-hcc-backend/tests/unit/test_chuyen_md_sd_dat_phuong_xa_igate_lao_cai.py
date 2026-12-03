@@ -4,7 +4,7 @@ dùng chung bảng 13 dòng của 1.115651.
 Dữ liệu trong file đều là ví dụ bịa.
 """
 
-from app.pipelines.chuyen_doi_md_sd_dat_igate_lao_cai.attach import planner
+from app.pipelines.chuyen_doi_md_sd_dat_igate_lao_cai.attach.dinh_kem_khong_tach import planner
 from app.pipelines.chuyen_md_sd_dat_phuong_xa_igate_lao_cai.process import mapper
 from app.procedures.registry import _ATTACH_PIPELINE, _PIPELINE, PROCEDURES
 

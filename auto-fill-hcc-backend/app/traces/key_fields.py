@@ -76,6 +76,14 @@ _THAY_DOI_HO_TICH = [
     "citizenTTNoidangkyhosogoc", "citizenTTNoidungdk", "citizenLydothaydoi",
 ]  # 12
 
+_THAY_DOI_HO_TICH_EFORM = [
+    # eForm Bộ Tư pháp bản cũ (package thay_doi_ho_tich, key thay-doi-cai-chinh-ho-tich-eform).
+    "SoGiayToTuyThanC",
+    "ntdHoTen", "ntdNgaySinh", "ntdGioiTinh", "ntdDanToc", "ntdSoDDCN",
+    "ntdNgayCapGiayToTuyThan", "ntdNoiCapGiayToTuyThan", "ntdNoiCuTru_TrongNuoc",
+    "soDangKyHSGoc", "quyenDangKyHSGoc", "ngayDangKyHSGoc", "noiDangKyHSGoc",
+]  # 13
+
 _TRICH_LUC = [
     # Biểu mẫu SurveyJS Cổng DVC quốc gia mới (package trich_luc_dvc_moi).
     "citizenQuanhe",
@@ -193,6 +201,7 @@ KEY_FIELDS_BY_PROCEDURE: dict[str, list] = {
     "ket-hon": _KET_HON,
     "khai-tu": _KHAI_TU,
     "thay-doi-cai-chinh-ho-tich": _THAY_DOI_HO_TICH,
+    "thay-doi-cai-chinh-ho-tich-eform": _THAY_DOI_HO_TICH_EFORM,
     "trich-luc-ks": _TRICH_LUC,
     "trich-luc-ks-eform": _TRICH_LUC_EFORM,
     "xac-nhan-tinh-trang-hon-nhan": _TTHN,

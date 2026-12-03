@@ -13,7 +13,7 @@ tệp nguyên vẹn).
 
 from app.pipelines._shared.lao_cai_tach_giay_to import always_split
 from app.pipelines._shared.lao_cai_tach_giay_to import plan_with_split as _chia_trang
-from app.pipelines.cho_thue_dat_thue_rung_igate_lao_cai.attach import planner as _igate
+from app.pipelines.cho_thue_dat_thue_rung_igate_lao_cai.attach.dinh_kem_khong_tach import planner as _igate
 from app.process.schemas import FileItem
 
 from ..dinh_kem_khong_tach import planner as _khong_tach

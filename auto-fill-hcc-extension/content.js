@@ -50,7 +50,7 @@
   // header hiện "1.17 · 8/9" trong khi manifest đã là 1.17.0.6. Đúng lúc cần trả
   // lời "bản vá đã tới máy này chưa?" thì nhãn lại nói sai.
   // NGÀY vẫn ghi tay (để hỗ trợ), đổi cùng mục đầu changelog.js — tests/release-version.test.js kiểm.
-  const APP_RELEASE_DATE = "30/11";
+  const APP_RELEASE_DATE = "3/12";
   const APP_VERSION_LABEL = (() => {
     let v = "?";
     try { v = chrome.runtime.getManifest().version; } catch (e) { /* context đã mất */ }
@@ -1797,6 +1797,42 @@
         });
       return true;
     }
+    // Hàng nút "← Quay lại" | "Bước tiếp theo" trên panel: panel hỏi định kỳ (findPortalNav) để biết nút nào bấm được,
+    // bấm thì clickPortalBack / clickPortalNext bấm nút tương ứng của wizard cổng. Frame không có nút nào thì IM để
+    // frame đúng trả lời.
+    if (msg?.action === "findPortalNav" || msg?.action === "clickPortalBack" || msg?.action === "clickPortalNext") {
+      const back = findPortalBackButton();
+      const next = findPortalNextButton();
+      if (!back && !next) return;
+      const state = (button) => ({
+        found: !!button,
+        disabled: !button || !!button.disabled || button.getAttribute("aria-disabled") === "true",
+      });
+      const nav = { ok: true, back: state(back), next: state(next), clicked: false };
+      if (msg.action === "findPortalNav") {
+        sendResponse(nav);
+        return;
+      }
+      const goBack = msg.action === "clickPortalBack";
+      const button = goBack ? back : next;
+      if (!button || (goBack ? nav.back : nav.next).disabled) {
+        sendResponse(nav);
+        return;
+      }
+      // Cổng vẽ bước mới ngay trong lúc xử lý cú bấm → bấm thêm lần nữa sẽ trúng nút của bước đó, đi / lùi 2 bước.
+      if (Date.now() - portalNavClickedAt < PORTAL_NAV_COOLDOWN_MS) {
+        sendResponse({ ...nav, clicked: true });
+        return;
+      }
+      portalNavClickedAt = Date.now();
+      if (goBack) clickPortalBackWithoutReload(button);
+      else {
+        button.scrollIntoView?.({ block: "center", inline: "center" });
+        button.click(); // một click logic như lượt tự qua bước Chủ hồ sơ; cổng tự validate, thiếu ô thì báo trên trang
+      }
+      sendResponse({ ...nav, clicked: true });
+      return;
+    }
     if (msg.action !== "fillFields") return;
     H.formSnapshot?.arm?.(msg.formSnapshot);
     // Content script chạy trên mọi frame; chỉ frame thật sự chứa form mới xử lý.
@@ -1862,6 +1898,82 @@
         sendResponse({ error: "Không điền được dữ liệu lên trang. Vui lòng thử lại." });
       });
     return true; // giữ kênh để phản hồi bất đồng bộ (cascade địa danh cần chờ)
+  }
+
+  // ===== Quay lại bước trước của wizard cổng (Chủ hồ sơ → Kê khai → Thành phần hồ sơ → Nhận kết quả) =====
+  // Cùng cách trợ lý người dân bấm (tro-ly content/guided-steps.js): trang có thể có nhiều nút quay lại (nút của khung
+  // trang đưa về đầu hồ sơ / danh sách thủ tục) → chỉ lấy nút nằm CẠNH nút đi tiếp của bước đang mở: leo dần từ nút đi
+  // tiếp, khối cha gần nhất có nút quay lại là thanh nút của bước đó. Không có nút đi tiếp thì chỉ nhận nút
+  // data-e2e="btn-back" (cổng tư pháp mới) — không bấm bừa một nút "Quay lại" bất kỳ. Bỏ nút trong hộp thoại (ví giấy
+  // tờ, bản xem trước có nút "Quay lại" riêng).
+  const PORTAL_STEP_NEXT_SELECTORS = ["#nop-thu-tuc-b-3", "#nop-thu-tuc-b-3-uy-quyen", 'button[id^="kt_buoc-tiep-theo"]',
+    "#xem-truoc-to-khai", "#kt_gui-ho-so", 'button[data-e2e="btn-next"]'];
+  const PORTAL_STEP_NEXT_TEXTS = ["buoc tiep theo", "chuyen buoc tiep theo", "tiep tuc", "tiep theo", "buoc tiep"];
+  const PORTAL_BACK_TEXTS = ["quay lai", "quay lai buoc truoc", "tro lai", "tro lai buoc truoc", "buoc truoc"];
+  const PORTAL_BUTTON_SELECTOR = 'button, a.btn, [role="button"], input[type="button"]';
+  const PORTAL_NAV_COOLDOWN_MS = 3000;
+  let portalNavClickedAt = 0;
+
+  function portalButtonText(el) {
+    const raw = el?.tagName === "INPUT" ? el.value : nodeText(el);
+    return foldChoiceText(raw).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function portalButtonUsable(el) {
+    return isVisible(el) && !el.closest('[role="dialog"], dialog, .modal, .ant-modal, .mat-dialog-container, .cdk-overlay-pane');
+  }
+
+  function isPortalBackButton(el) {
+    return portalButtonUsable(el)
+      && (el.getAttribute("data-e2e") === "btn-back" || PORTAL_BACK_TEXTS.includes(portalButtonText(el)));
+  }
+
+  function portalStepNextButton() {
+    for (const selector of PORTAL_STEP_NEXT_SELECTORS) {
+      const hit = Array.from(document.querySelectorAll(selector)).find(portalButtonUsable);
+      if (hit) return hit;
+    }
+    return Array.from(document.querySelectorAll(PORTAL_BUTTON_SELECTOR))
+      .find((el) => portalButtonUsable(el) && PORTAL_STEP_NEXT_TEXTS.includes(portalButtonText(el))) || null;
+  }
+
+  function findPortalBackButton() {
+    const anchor = portalStepNextButton();
+    for (let box = anchor?.parentElement; box && box !== document.body; box = box.parentElement) {
+      const back = Array.from(box.querySelectorAll(PORTAL_BUTTON_SELECTOR)).find(isPortalBackButton);
+      if (back) return back;
+    }
+    return Array.from(document.querySelectorAll('button[data-e2e="btn-back"]')).find(portalButtonUsable) || null;
+  }
+
+  // Nút đi tiếp để BẤM: phải khớp NGUYÊN chữ đi tiếp ("Bước tiếp theo", "Tiếp tục"…). data-e2e="btn-next" của bước cuối
+  // là "Gửi hồ sơ", #kt_gui-ho-so / #xem-truoc-to-khai cũng nằm trong danh sách neo → kiểm chữ để KHÔNG BAO GIỜ bấm nộp
+  // hay mở xem trước. Ưu tiên nút theo id / data-e2e của cổng, rồi mới tới nút bất kỳ đúng chữ.
+  function isPortalNextButton(el) {
+    return portalButtonUsable(el) && PORTAL_STEP_NEXT_TEXTS.includes(portalButtonText(el));
+  }
+
+  function findPortalNextButton() {
+    for (const selector of PORTAL_STEP_NEXT_SELECTORS) {
+      const hit = Array.from(document.querySelectorAll(selector)).find(isPortalNextButton);
+      if (hit) return hit;
+    }
+    return Array.from(document.querySelectorAll(PORTAL_BUTTON_SELECTOR)).find(isPortalNextButton) || null;
+  }
+
+  // Nút "Quay lại" là <button> mặc định type=submit nằm trong form: cú click kéo theo submit, form không bị chặn thì
+  // trình duyệt gửi form = tải lại trang → cổng mở lại từ bước Chủ hồ sơ. Chặn mặc định của đúng lần submit đó (submit
+  // phát đồng bộ trong click(); handler của trang vẫn chạy như cú bấm thật). Một sự kiện click duy nhất: chuỗi
+  // pointer/mouse giả có thể để cổng xử lý chuyển bước hai lần.
+  function clickPortalBackWithoutReload(button) {
+    const form = button.form;
+    const block = (e) => { if (e.target === form) e.preventDefault(); };
+    if (form) window.addEventListener("submit", block, true);
+    try {
+      button.click();
+    } finally {
+      if (form) window.removeEventListener("submit", block, true);
+    }
   }
 
   window.__AUTOFILL_HCC_MESSAGE_HANDLER__ = handleAutofillMessage;
@@ -1936,8 +2048,36 @@
       try { clickId = crypto.randomUUID(); } catch (_) { clickId = "c-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
       const click = { action: "dossierSubmitClicked", host: location.hostname, ref, clickId, clickedAt: lastSubmitClickAt };
       rememberPendingSubmit(click);
+      const check = rule.blockedCheck;
+      if (check && typeof check === "object") {
+        // Cổng validate SAU cú bấm (còn ô bắt buộc trống, captcha) → chờ rồi soát; bị chặn thì hồ sơ chưa nộp: bỏ cú
+        // bấm, không ghi mốc nộp / không hỏi đánh giá. Nộp được mà trang chuyển đi trước khi soát xong thì cú bấm đã
+        // nằm trong sessionStorage, trang kế gửi lại.
+        const toastsBefore = new Set(visibleSubmitMatches(check.toastSelector));
+        setTimeout(() => {
+          if (submitLooksBlocked(check, toastsBefore)) { forgetPendingSubmit(clickId); return; }
+          sendSubmitClick(click);
+        }, Math.min(Math.max(Number(check.waitMs) || 0, 500), 8000));
+        return;
+      }
       sendSubmitClick(click);
     };
+    function visibleSubmitMatches(selector) {
+      if (typeof selector !== "string" || !selector) return [];
+      let list = [];
+      try { list = Array.from(document.querySelectorAll(selector)); } catch (_) { return []; }
+      return list.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+    }
+    // Ô lỗi đang hiện (dù có từ trước cú bấm: vẫn còn trống là vẫn bị chặn) hoặc toast MỚI không phải câu thành công.
+    function submitLooksBlocked(check, toastsBefore) {
+      if (visibleSubmitMatches(check.fieldErrorSelector).length) return true;
+      const ok = Array.isArray(check.okText) ? check.okText : [];
+      return visibleSubmitMatches(check.toastSelector).some((el) => {
+        if (toastsBefore.has(el)) return false;
+        const text = foldSubmitLabel(el.textContent);
+        return !!text && !ok.some((t) => typeof t === "string" && t && text.includes(t));
+      });
+    }
     // Popup nạp lại content.js vào trang đang mở khi trang chưa trả lời kịp (cổng chậm/treo). Mỗi lần nạp chạy lại cả
     // file → phải gỡ bộ nghe của lần nạp trước, không thì MỘT cú bấm Gửi hồ sơ thành nhiều mốc nộp. Gỡ-rồi-gắn chứ không
     // "có rồi thì thôi": sau khi extension cập nhật, bộ nghe cũ còn trên trang nhưng không gửi được gì nữa.
@@ -1967,6 +2107,12 @@
         list.push(click);
         sessionStorage.setItem(SS_PENDING_SUBMIT_KEY, JSON.stringify(list.slice(-5)));
       } catch (_) { /* sessionStorage bị chặn → vẫn còn đường gửi thẳng */ }
+    }
+    function forgetPendingSubmit(clickId) {
+      try {
+        const list = readPendingSubmits().filter((it) => it?.clickId !== clickId);
+        sessionStorage.setItem(SS_PENDING_SUBMIT_KEY, JSON.stringify(list));
+      } catch (_) { /* ignore */ }
     }
     {
       const pending = readPendingSubmits().filter((it) => it?.action === "dossierSubmitClicked" && it.clickId
@@ -3606,10 +3752,16 @@
     }) || null;
   }
 
-  function findEmptyAttachmentRowByComponent(componentName) {
-    return findAttachmentRows().find((row) =>
-      componentTextMatches(row, componentName) && !rowHasAttachedFile(row)
-    ) || null;
+  // reservedNames: tên thành phần mới của các tệp KHÁC còn chờ đính. Dòng trống mang đúng tên đó là dòng engine đã thêm
+  // cho tệp kia; so chứa nhau thì "X 2" lấy mất dòng "X" → tệp "X" thêm dòng "X" thứ hai, cổng chặn "Tên hồ sơ không
+  // được trùng nhau". Dòng form tự thêm sẵn (bản dịch CTV) vẫn khớp chứa nhau như cũ.
+  function findEmptyAttachmentRowByComponent(componentName, reservedNames = []) {
+    return findAttachmentRows().find((row) => {
+      if (!componentTextMatches(row, componentName) || rowHasAttachedFile(row)) return false;
+      const rowName = attachmentComponentName(row);
+      return attachmentKeyEquals(rowName, componentName) ||
+        !reservedNames.some((name) => attachmentKeyEquals(rowName, name));
+    }) || null;
   }
 
   function attachmentFileCell(row) {
@@ -4414,9 +4566,9 @@
     return { ok: !failed, total, failed };
   }
 
-  async function rowForPlanItem(planItem) {
+  async function rowForPlanItem(planItem, reservedNames = []) {
     const componentName = planItem?.componentName || "Tài liệu chứng thực";
-    const emptyExistingRow = findEmptyAttachmentRowByComponent(componentName);
+    const emptyExistingRow = findEmptyAttachmentRowByComponent(componentName, reservedNames);
     if (emptyExistingRow) {
       await ensureUniqueEmptyRowName(emptyExistingRow, componentName);
       return emptyExistingRow;
@@ -6062,7 +6214,11 @@
 
           let row;
           try {
-            row = await rowForPlanItem(item);
+            row = await rowForPlanItem(item, plannedAttachments
+              .map((other, otherIndex) => ({ other, otherIndex }))
+              .filter(({ other }) => other && other !== item && (other.target === "new" || other.needsAddComponent) &&
+                !findExistingAttachedRowForPlanItem(other, payloadForPlanItem(payloadFiles, other, otherIndex)))
+              .map(({ other }) => other.componentName));
           } catch (e) {
             console.warn("[AutoFill-Attach] Tìm dòng hồ sơ lỗi:", e);
             lastErrorByIndex.set(i, `Không mở được dòng hồ sơ "${item.componentName || ""}".`);
@@ -9856,6 +10012,7 @@
     }
     await reapplyEmptyStandardTextFields(writable);
     await reapplyOwnerDossierCopy(writable);
+    await reselectOwnerSelectsAfterCopy(writable);
     // Trả lại khối cấm ghi trước khi tô đỏ, để ô vừa hoàn nguyên được đánh dấu đúng là đang trống.
     const reverted = restoreStandardForbidden(forbiddenSnapshot, standardWrittenValueKeys(fields));
     if (reverted.length) {
@@ -10071,6 +10228,33 @@
         refilled++;
       }
       if (!refilled) return; // không còn ô nào trống → xong
+    }
+  }
+
+  // Cổng iGate (Quảng Trị…): tích "Chủ hồ sơ cũng là người nộp hồ sơ" (tích SAU CÙNG, xem orderStandardFields, rồi
+  // reapplyOwnerDossierCopy bắn change lần nữa) làm cổng chép Phần I sang khối chủ hồ sơ, Giới tính chép thành MÃ "2" mà ô
+  // data[ownerGender] không có option mang mã đó → ô hiện "2" thay cho "Nữ" (02/12/2026, 1.012818 Quảng Trị). Sau lượt chép,
+  // chọn lại các ô select data[owner…] đang hiện khác giá trị BE gửi; ô đã khớp thì để nguyên.
+  async function reselectOwnerSelectsAfterCopy(fields) {
+    if (!fields.some((f) => isOwnerDossierCheckboxField(f) && standardCheckboxWantsTrue(f))) return;
+    const targets = fields.filter((f) => f.comp === "dom-select" && !f.clear && !f.firstOption &&
+      String(f.value ?? "").trim() && fieldCandidates(f).some((name) => /^data\[owner/i.test(name)));
+    if (!targets.length) return;
+    await sleep(300);
+    for (const f of targets) {
+      const root = standardScopeRoot(f);
+      if (!root) continue;
+      const candidates = fieldCandidates(f);
+      const occurrence = standardOccurrence(f.occurrence);
+      const el = findStandardSelect(candidates, occurrence, root);
+      if (!el || el.disabled || currentStandardSelectMatches(el, f.value)) continue;
+      console.log(`[AutoFill-STD] ${f.name}: cổng chép người nộp sang chủ hồ sơ làm ô hiện sai → chọn lại "${f.value}".`);
+      try {
+        const viaMain = await fillFormioRemoteSelectViaMain(el, f.value);
+        if (!viaMain?.handled) await fillStandardSelectAny(el, f.value, candidates, occurrence, 0, root);
+      } catch (e) {
+        console.warn(`[AutoFill-STD] Chọn lại ${f.name} lỗi:`, e);
+      }
     }
   }
 

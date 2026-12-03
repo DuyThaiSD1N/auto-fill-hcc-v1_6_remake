@@ -1,6 +1,6 @@
 """Planner đính kèm CTV (kênh Handfree) — thuần tất định, không OCR/LLM."""
 from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach import plan
-from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach.planner import COMPONENT_NAME
+from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach.dinh_kem_khong_tach.planner import COMPONENT_NAME
 from app.process.schemas import FileItem
 
 PROCEDURE = "chung-thuc-chu-ky-nguoi-dich-ctv"

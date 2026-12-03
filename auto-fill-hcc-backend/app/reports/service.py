@@ -4,6 +4,7 @@ import re
 import unicodedata
 from datetime import datetime
 
+from app.citizen_survey import store as survey_store
 from app.core.errors import AppError
 from app.db.mongo import get_db
 from app.locations.catalog import canonical_location
@@ -205,6 +206,9 @@ async def export_excel(body: ExcelExportRequest) -> tuple[bytes, str]:
         raise AppError("REPORT_DATE_REQUIRED", "Vui lòng nhập đầy đủ từ ngày và đến ngày.", 400)
     accounts = select_accounts(await _all_accounts(), body)
     account_ids = [str(account["_id"]) for account in accounts]
+    # Phiếu đánh giá Mẫu 01 (Ninh Bình) của chính các tài khoản đang xuất → hai sheet cuối file (không có thì thôi).
+    surveys = await survey_store.list_for(user_ids=account_ids, date_from=date_from, date_to=date_to)
+    survey_scope = _filename_scope(body, accounts)
     if body.reportLayout == "daily_summary":
         daily_counts, handfree_daily_stats = await asyncio.gather(
             cutover.daily_dossier_counts(
@@ -224,6 +228,8 @@ async def export_excel(body: ExcelExportRequest) -> tuple[bytes, str]:
             handfree_daily_stats=handfree_daily_stats,
             date_from=date_from,
             date_to=date_to,
+            surveys=surveys,
+            survey_scope=survey_scope,
         )
         return data, _filename(body, accounts)
 
@@ -248,6 +254,8 @@ async def export_excel(body: ExcelExportRequest) -> tuple[bytes, str]:
         handfree_stats=handfree_stats,
         date_from=date_from,
         date_to=date_to,
+        surveys=surveys,
+        survey_scope=survey_scope,
     )
     filename = _filename(body, accounts)
     return data, filename

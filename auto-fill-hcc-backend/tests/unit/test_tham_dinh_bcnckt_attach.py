@@ -6,7 +6,7 @@ Cuối file: địa chỉ/SĐT của nhà thầu (mục "Hồ sơ năng lực c�
 import pytest
 
 from app.pipelines._shared import fold
-from app.pipelines.tham_dinh_bcnckt.attach import planner
+from app.pipelines.tham_dinh_bcnckt.attach.dinh_kem_khong_tach import planner
 from app.pipelines.tham_dinh_bcnckt.process import mapper
 from app.pipelines.tham_dinh_bcnckt.process import runner as process_runner
 

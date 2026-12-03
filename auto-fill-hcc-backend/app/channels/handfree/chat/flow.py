@@ -18,6 +18,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from app.channels.handfree.chat import attach_files
 from app.channels.handfree.chat import consent as consent_log
+from app.channels.handfree.chat import dvc_rating
 from app.channels.handfree.chat import field_review
 from app.channels.handfree.chat import bac_ninh
 from app.channels.handfree.chat import bxd
@@ -26,6 +27,7 @@ from app.channels.handfree.chat import hkd_tro_ly
 from app.channels.handfree.chat import lai_chau
 from app.channels.handfree.chat import lien_thong
 from app.channels.handfree.chat import owner_review
+from app.channels.handfree.chat import page_resume
 from app.channels.handfree.chat import resume
 from app.channels.handfree.chat import portal_alert
 from app.channels.handfree.chat import step_back
@@ -50,9 +52,11 @@ from app.channels.handfree.notify import service as notify_service
 from app.channels.handfree.flow_profiles import FLOW_PROFILES
 from app.channels.handfree.procedure_registry import (
     display_label, frequent_order, get_attach_pipeline, get_procedure, icon_vx, is_allowed_in_province,
-    is_ready_in_province, is_visible_in_province, portal_submit_rules, procedure_code, public_list, public_list_for,
+    is_ready_in_province, is_tam_an, is_visible_in_province, portal_submit_rules, procedure_code, public_list, public_list_for,
 )
 from app.channels.handfree.profiles import service as profile_service
+from app.dashboard.categories import CATEGORIES as COUNTER_CATEGORIES
+from app.dashboard.procedures import procedure_category
 from app.procedures.agency_level import with_agency_level
 from app.procedures.bca import allowed_for_role, for_role
 from app.procedures.portal_submit import needs_submit_click
@@ -60,8 +64,10 @@ from app.form_snapshots.step_rules import form_snapshot_config
 from app.channels.handfree.documents import service as upload_service
 from app.channels.handfree.documents.router import _qr_png_base64
 from app.dossiers import rating_card
+from app.citizen_survey import form as survey_form
+from app.citizen_survey import store as survey_store
 from app.dossiers import repo as dossiers_repo
-from app.channels.handfree.authorization_letter.card import AUTHORIZATION_LETTER_TOOL, COUNTER_TOOLS_SECTION
+from app.channels.handfree.authorization_letter.card import COUNTER_TOOLS_SECTION, counter_tool_items
 from app.upload_session import store as up_store
 
 logger = logging.getLogger(__name__)
@@ -308,6 +314,9 @@ def _service_list_card(conv: dict | None = None) -> dict:
             item["label"] = p["label"]
         if order is not None:
             item["frequentOrder"] = order
+        category = procedure_category(p)
+        if category:
+            item["category"] = category  # loại quầy — bảng ghim dịch vụ theo máy lọc theo lĩnh vực quầy
         if figma_home and icon_vx(p["key"]):
             item["iconVx"] = icon_vx(p["key"])
         if hmong:
@@ -315,13 +324,16 @@ def _service_list_card(conv: dict | None = None) -> dict:
             if title_hmong:
                 item["titleHmong"] = title_hmong
         items.append(item)
-    card = {"kind": "service_list", "items": items}
+    card = {"kind": "service_list", "items": items, "categories": COUNTER_CATEGORIES}
     if hmong:
         card["greetingHmong"] = mong.GREET_HELLO
     # Giấy tờ soạn tại quầy (không phải thủ tục DVC): chỉ extension biết mở tab công cụ mới thấy;
     # bản cũ trên chợ không khai cờ → card y như cũ. Chế độ tiếng Mông ẩn (công cụ chỉ có tiếng Việt).
+    # Danh sách công cụ theo tỉnh tài khoản (Bắc Ninh thêm "Uỷ quyền lĩnh lương"); extension chỉ vẽ
+    # công cụ nó biết mở, nên bản extension chưa có trang lĩnh lương vẫn chỉ thấy giấy ủy quyền.
     if caps.get("supportsAuthorizationLetter") is True and not hmong:
-        card["counterTools"] = {**COUNTER_TOOLS_SECTION, "items": [dict(AUTHORIZATION_LETTER_TOOL)]}
+        card["counterTools"] = {**COUNTER_TOOLS_SECTION,
+                                "items": counter_tool_items(_account_province_slug(conv))}
     return card
 
 
@@ -381,6 +393,21 @@ def _location_card(conv: dict) -> dict:
             "options": [dict(option) for option in subject_config.get("options", [])],
         },
     }
+    # Thủ tục có nút gạt "Phường/Xã | Sở" (đất đai Quảng Trị): chỉ ở màn xác nhận thủ tục, khi đã biết thủ tục.
+    proc = get_procedure(conv.get("procedure_key") or "") if conv.get("state") == "confirm_procedure" else None
+    level = _agency_so_level(conv, proc)
+    if level:
+        toggle = proc["agencySoToggle"]
+        card["agencySoToggle"] = {"current": level, "soLabel": toggle["soLabel"], "soText": toggle.get("soText") or "Sở"}
+        if toggle.get("soOptions"):
+            # Ô chọn văn phòng (người dùng chốt 03/12/2026: chọn trong list, không khoá): mặc định chi nhánh của xã đang
+            # chọn (wardOffice), công dân chọn văn phòng khác thì `office` là văn phòng đó.
+            ward_office = _agency_card({**proc, **(toggle.get("so") or {})}, loc)
+            card["agencySoToggle"].update({
+                "options": [dict(option) for option in toggle["soOptions"]],
+                "office": _agency_so_office(conv, proc) or ward_office,
+                "wardOffice": ward_office,
+            })
     # Đọc conv.lang (không ContextVar): router khôi phục phiên rebuild card này NGOÀI handle_turn.
     if (conv.get("lang") or "vi") == "hmong":
         card["hmong"] = dict(mong.LOCATION_CARD_HMONG)
@@ -1211,15 +1238,19 @@ async def _continue_adjustment_on_attachment_page(
     return await _docs_complete(conv, current)
 
 
-def first_greet(conv: dict) -> Reply:
+def first_greet(conv: dict, page_context: dict | None = None) -> Reply:
     """Câu chào LƯỢT ĐẦU của conversation (router gọi thay vì _handle_greet trần).
 
     Trước đây router gọi thẳng _handle_greet → bỏ qua bọc ngôn ngữ của handle_turn
     (_TURN_LANG không set, không tts_lang, không labelHmong) → phiên đã bật tiếng Mông
-    (reload / phiên mới với preferred_lang) vẫn chào bằng tiếng Việt."""
+    (reload / phiên mới với preferred_lang) vẫn chào bằng tiếng Việt.
+
+    Tab đang mở sẵn hồ sơ của một thủ tục (page_resume) → vào thẳng lượt xác nhận thủ tục đó thay cho câu chào."""
     _TURN_LANG.set(conv.get("lang") or "vi")
     _TURN_HMONG_TTS.set(False)
-    reply = _handle_greet(conv, Intent("unknown"))
+    conv["page_seen"] = page_resume.read(page_context)
+    hit = page_resume.target(conv, conv["page_seen"])
+    reply = _to_confirm_procedure(conv, hit["key"]) if hit else _handle_greet(conv, Intent("unknown"))
     if _TURN_HMONG_TTS.get() and reply.tts_text:
         reply.tts_lang = "hmong"
     if (conv.get("lang") or "vi") == "hmong":
@@ -1296,8 +1327,10 @@ async def handle_turn(
         return r
     # Bảng chính sách theo (bước × cách nói): câu không hiểu / ngoài luồng / đi tiếp / quay lại / làm lại / xác nhận trống.
     # Riêng lúc trợ lý đang hỏi ô VNPost của cổng Bộ VHTTDL: "có" / "không đồng ý" là câu trả lời, để chặng đó xử lý.
-    reply = None
-    if not (intent.kind in {"confirm", "deny", "unknown"}
+    # Đánh giá hồ sơ trên Cổng DVC quốc gia (tài khoản Bắc Ninh): lượt của luồng này xử lý trước bảng chính sách — trang
+    # "Dịch vụ công của tôi" do trợ lý mở không được coi là đổi bước / nộp xong của thủ tục.
+    reply = await dvc_rating.handle(conv, intent)
+    if reply is None and not (intent.kind in {"confirm", "deny", "unknown"}
             and tpm.liz_postal_waiting(conv, get_procedure(conv.get("procedure_key") or ""))):
         reply = await cn_policy.intercept(conv, intent, client_page_context)
     if reply is None:
@@ -1389,6 +1422,8 @@ def _card_voice_items(card: dict) -> list[dict]:
         return [{"label": f"{row.get('label') or ''}: {o.get('label') or ''}", "send": str(o.get("send") or "")}
                 for row in card.get("rows") or [] if isinstance(row, dict)
                 for o in row.get("options") or [] if isinstance(o, dict) and o.get("send")]
+    if kind == "dvc_rating":
+        return dvc_rating.voice_items(card)
     if kind == "rating":
         return [{"label": str(item.get("label") or ""),
                  "send": "__action:rate:" + json.dumps({"level": item.get("value")})}
@@ -1553,6 +1588,8 @@ async def _handle_turn_inner(
         _, docs_target_changed = _remember_docs_target(
             conv, current_proc, client_page_context,
         )
+        # Lượt chọn / xác nhận thủ tục đọc trang của CHÍNH lượt đó để biết hồ sơ có đang mở sẵn không.
+        conv["page_seen"] = page_resume.read(client_page_context)
     if state == "attaching":
         # Mọi request mới là một cơ hội thu hồi action mà sidebar đã làm mất. Action đang chạy
         # thật được extension gia hạn mỗi 10 giây nên không bị phát trùng dù xử lý lâu.
@@ -1677,7 +1714,8 @@ async def _handle_turn_inner(
         # Hộp thoại "Chọn trường hợp giải quyết" mở lại sau khi đã qua — xét TRƯỚC nhánh đổi bước
         # giấy tờ bên dưới (nhánh đó trả lời sớm và nuốt mất page_status này).
         if (current_proc or {}).get("maePortal"):
-            dialog_reply = _mae_dialog_reappeared(conv, current_proc, event_page_context)
+            dialog_reply = _mae_dialog_reappeared(conv, _agency_level_proc(conv, current_proc),
+                                                  event_page_context)
             if dialog_reply is not None:
                 return dialog_reply
         continued = await _continue_adjustment_on_attachment_page(
@@ -1743,6 +1781,8 @@ async def _handle_turn_inner(
         return _apply_location(conv, intent.payload)
     if intent.kind == "action" and intent.value == "set_execution_subject":
         return _apply_execution_subject(conv, intent.payload)
+    if intent.kind == "action" and intent.value == "set_agency_level":
+        return _apply_agency_level(conv, intent.payload)
     if intent.kind == "action" and intent.value == "pick_procedure":
         # Bấm thẻ trong card service_list — key tường minh, không qua khớp text.
         return _to_confirm_procedure(conv, str(intent.payload.get("key") or intent.payload.get("value", "")))
@@ -1822,11 +1862,39 @@ async def _handle_turn_inner(
         return r
 
     # Gửi/bỏ qua đánh giá → lưu (bền, ẩn danh) rồi mới hiện 2 nút đăng xuất.
-    if intent.kind == "action" and intent.value in ("rate", "rate_skip"):
+    # survey_mau01: phiếu Mẫu 01 của tài khoản Ninh Bình (app/citizen_survey) — lưu phiếu đầy đủ vào
+    # citizen_surveys, chép mức hài lòng chung sang dossiers.rating, rồi đi tiếp y như phiếu nhanh.
+    if intent.kind == "action" and intent.value in ("rate", "rate_skip", survey_form.ACTION):
         now = datetime.now(timezone.utc)
         if intent.value == "rate_skip":
             rating = {"level": None, "level_label": "", "reasons": [], "note": "",
                       "skipped": True, "at": now}
+        elif intent.value == survey_form.ACTION:
+            answers, missing = survey_form.normalize(intent.payload or {})
+            if survey_form.NAME_KEY in missing:
+                # Họ tên bắt buộc (03/12/2026). Extension mới chặn ngay trên card; bản cũ chưa biết cờ `required`
+                # gửi lên thiếu tên → không lưu, nhắc nhập tên và hiện lại phiếu. Vẫn chờ đánh giá; đồng hồ tự
+                # đăng xuất đang chạy giữ nguyên (không gửi lại action).
+                r = Reply(*_fmt(vi.SURVEY_MAU01_NEED_NAME))
+                r.cards = [_rating_card(conv)]
+                return r
+            survey_proc = get_procedure(conv.get("procedure_key") or "") or {}
+            await survey_store.save(survey_store.build_doc(
+                dossier_id=str(conv["_id"]),
+                auth_user=conv.get("auth_user") or {},
+                procedure_key=str(conv.get("procedure_key") or ""),
+                # Tên đầy đủ (kèm mã thủ tục) cho báo cáo; thiếu thì tên đang hiện cho tài khoản.
+                procedure_label=str(survey_proc.get("label") or "") or (
+                    _proc_title(conv, survey_proc) if survey_proc else ""),
+                answers=answers, at=now,
+            ))
+            level = survey_form.overall_rating_level(answers)
+            note = answers.get("gop_y") or ""
+            rating = {
+                "level": level, "level_label": _rating_level_label(level),
+                "reasons": [], "note": note, "form": survey_form.FORM,
+                "skipped": level is None and not note, "at": now,
+            }
         else:
             payload = intent.payload or {}
             try:
@@ -1855,10 +1923,7 @@ async def _handle_turn_inner(
         conv["submitted_logout_decision"] = "pending"
         # Luồng tự động trang hộ tịch mới: bấm nộp = đã nộp, đồng hồ tự đăng xuất là bước nối
         # ngay sau đánh giá, không chờ cổng xác nhận.
-        return _logout_choice_reply(arm_timer=bool(
-            conv.get("submitted_completed")
-            or (tpm.is_active(current_proc, conv) and tpm.auto_flow(conv))
-        ))
+        return _logout_choice_reply(arm_timer=logout_timer_armed(conv), conv=conv)
 
     # Chọn "đăng xuất" / "nộp thêm hồ sơ" — Ở TẦNG TOÀN CỤC (như rate/rate_skip). 2 nút này hiện
     # ngay sau khi đánh giá xong, lúc đó state có thể VẪN là "attaching" (cổng chưa phát event
@@ -1970,6 +2035,23 @@ def _apply_execution_subject(conv: dict, payload: dict) -> Reply:
     return Reply()
 
 
+def _apply_agency_level(conv: dict, payload: dict) -> Reply:
+    """Công dân gạt "Phường/Xã | Sở" trên thẻ nơi làm (agencySoToggle) → ghi lựa chọn, sửa câu xác nhận theo nơi mới."""
+    level = str((payload or {}).get("level") or (payload or {}).get("value") or "")
+    proc = get_procedure(conv.get("procedure_key") or "")
+    if level not in ("so", "xa") or not _agency_so_level(conv, proc):
+        return Reply()
+    conv["agency_so_toggle"] = level
+    # Chọn văn phòng trong list (payload.office): nhớ kèm xã lúc chọn — đổi xã sau đó thì về chi nhánh của xã mới.
+    office = str((payload or {}).get("office") or "")
+    names = {str(o.get("name") or "") for o in (proc.get("agencySoToggle") or {}).get("soOptions") or []}
+    if level == "so" and office in names:
+        conv["agency_so_office"] = {"name": office, "ward": (conv.get("location") or {}).get("ward") or ""}
+    if conv.get("state") == "confirm_procedure" and conv.get("procedure_key"):
+        return _confirm_procedure_refresh(conv)
+    return Reply()
+
+
 def _supports_replace_last(conv: dict) -> bool:
     return (conv.get("client_capabilities") or {}).get("supportsReplaceLast") is True
 
@@ -2076,6 +2158,9 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
     # tài khoản (cùng choke point nên bấm ô / gọi tên / detect trang đều chặn như nhau).
     if not allowed_for_role(key, _account_role(conv)):
         return _procedure_not_recognized(conv)
+    # Thủ tục tạm ẩn (core_registry.TAM_AN_KEYS): coi như không có trong danh mục, kể cả khi extension detect trang.
+    if is_tam_an(key):
+        return _procedure_not_recognized(conv)
     # Khóa theo tỉnh: choke point DUY NHẤT cho mọi lối chọn (bấm ô, gọi tên, detect). Account
     # khác tỉnh → không mở, giữ state greet, mời chọn thủ tục khác.
     if not is_allowed_in_province(proc, account_slug):
@@ -2107,6 +2192,8 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
         conv["attach_has_files"] = False  # hồ sơ mới: lượt đầu không gỡ tệp nào
         split_submit.clear(conv)
         conv["procedure_variant"] = ""  # trường hợp giải quyết gắn với TỪNG thủ tục
+        conv["agency_so_toggle"] = ""  # nút gạt Phường/Xã | Sở cũng gắn với từng thủ tục (mặc định Sở)
+        conv["agency_so_office"] = {}  # văn phòng đất đai chọn trong list cũng gắn với từng thủ tục
         conv["bca_case"] = ""
         conv["mae_dialog_options"] = {}
         conv["mae_dialog_choice"] = {}
@@ -2127,14 +2214,26 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
     conv["state"] = "confirm_procedure"
     loc = conv.get("location") or {}
     label = _proc_title(conv, proc)
-    if _procedure_first(conv):
+    hit = page_resume.target(conv, conv.get("page_seen"))
+    conv["page_resume"] = {"key": key, "location": dict(loc)} if hit and hit["key"] == key else None
+    if conv["page_resume"]:
+        # Hồ sơ đã mở sẵn trên cổng: cơ quan và đối tượng thực hiện đã chọn trên cổng, trợ lý không đổi được → không
+        # hiện thẻ chọn nơi. Chế độ Mông chưa có bản dịch câu "đang mở sẵn" → hỏi xác nhận như cũ, không kèm thẻ.
+        if _TURN_LANG.get() == "hmong":
+            r = Reply(*_fmt(vi.CONFIRM_PROCEDURE, procedure=label, place=_confirm_place(loc)))
+        else:
+            r = Reply(*_fmt(vi.PAGE_RESUME_CONFIRM, procedure=label, step=page_resume.STEP_LABELS[hit["step"]]))
+        guide = _procedure_guide_action(proc)
+        if guide:
+            r.actions = [guide]
+    elif _procedure_first(conv):
         # Card chọn nơi xuống ĐÂY: công dân đã biết đang làm thủ tục gì rồi mới soát nơi, và
         # sửa được ngay tại chỗ trước khi bấm Đúng rồi.
         subject = _execution_subject_selection(conv, proc) or {}
         r = Reply(*_fmt(
             vi.CONFIRM_PROCEDURE_WITH_LOCATION,
             procedure=label,
-            place=_confirm_place(loc),
+            place=_agency_so_place(conv, proc, loc) if _agency_so_level(conv, proc) == "so" else _confirm_place(loc),
             # Dạng ngắn để ghép vào câu; thủ tục không bật chọn đối tượng thì nói "cho bản
             # thân" — đó cũng là mặc định của cổng.
             subject=subject.get("shortLabel") or subject.get("label") or "cho bản thân",
@@ -2264,7 +2363,49 @@ def _agency_level_proc(conv: dict, proc: dict) -> dict:
         found = find_province(_agency_province(proc, loc)) or province_by_slug(str(loc.get("province_slug") or ""))
         if found and by_province.get(found["slug"]):
             proc = {**proc, **by_province[found["slug"]]}
+    if _agency_so_level(conv, proc) == "so":
+        office = _agency_so_office(conv, proc)
+        proc = {**proc, **proc["agencySoToggle"]["so"]}
+        if office:
+            proc["agencySoOffice"] = office  # văn phòng chọn trong list đè chi nhánh theo xã ở THẺ "Nộp trực tuyến"
     return proc
+
+
+def _agency_so_level(conv: dict, proc: dict | None) -> str:
+    """Nút gạt "Phường/Xã | Sở" ở thẻ nơi làm (registry agencySoToggle, vd đất đai Quảng Trị): "so" / "xa"; "" = thủ
+    tục không có nút gạt, tài khoản không phải cấp xã của đúng tỉnh, hoặc extension cũ chưa vẽ được nút (giữ luồng cũ).
+    Chưa gạt lần nào thì mặc định "so"."""
+    toggle = (proc or {}).get("agencySoToggle") or {}
+    user = conv.get("auth_user") or {}
+    if (not toggle or str(user.get("role") or "") != "commune"
+            or str(user.get("province_slug") or "") != str(toggle.get("accountProvince") or "")
+            or (conv.get("client_capabilities") or {}).get("supportsAgencySoToggle") is not True):
+        return ""
+    return "xa" if conv.get("agency_so_toggle") == "xa" else "so"
+
+
+agency_so_level = _agency_so_level  # agent nơi làm (intents._pick_place) đọc lựa chọn đang có
+
+
+def _agency_so_office(conv: dict, proc: dict | None) -> str:
+    """Văn phòng đất đai công dân chọn trong list của thẻ nơi làm (`agency_so_office`), chỉ khi đang tích ô đó, tên có
+    trong danh sách và xã chưa đổi kể từ lúc chọn. Rỗng = theo chi nhánh của xã đang chọn."""
+    chosen = conv.get("agency_so_office") or {}
+    name = str(chosen.get("name") or "")
+    if not name or _agency_so_level(conv, proc) != "so":
+        return ""
+    if fold(chosen.get("ward") or "") != fold((conv.get("location") or {}).get("ward") or ""):
+        return ""
+    names = {str(o.get("name") or "") for o in ((proc or {}).get("agencySoToggle") or {}).get("soOptions") or []}
+    return name if name in names else ""
+
+
+def _agency_so_place(conv: dict, proc: dict, loc: dict) -> str:
+    """Nơi làm trong câu xác nhận khi đang tích "Văn phòng đất đai": tên chi nhánh VPĐK nhận hồ sơ theo xã (đúng tên
+    chọn trên cổng); xã vắng bảng thì nhãn chung của lựa chọn."""
+    toggle = proc.get("agencySoToggle") or {}
+    branch = _agency_so_office(conv, proc) or _agency_card({**proc, **(toggle.get("so") or {})}, loc)
+    return branch or str(toggle.get("soLabel") or "")
 
 
 def _agency_ward_display(proc: dict, loc: dict) -> str:
@@ -2277,7 +2418,8 @@ def _agency_ward_display(proc: dict, loc: dict) -> str:
 
 def _so_agency(proc: dict, loc: dict) -> str:
     """Cơ quan chọn ở ô thứ hai sau khi gạt "Sở", theo TỈNH chọn ở khối cơ quan (agencySoByProvince — cùng bảng
-    soAgencyByProvince của Auto Fill). Rỗng = giữ Sở cổng điền sẵn như cũ."""
+    soAgencyByProvince của Auto Fill). Rỗng = giữ Sở cổng điền sẵn như cũ. Văn phòng đất đai Quảng Trị chọn trong list
+    (agencySoOffice) KHÔNG vào ô này — ô này vẫn là Sở NN&MT (người dùng chốt 03/12/2026), văn phòng chỉ chốt thẻ."""
     by_province = proc.get("agencySoByProvince") or {}
     if not by_province or not proc.get("agencySoFirst"):
         return ""
@@ -2288,7 +2430,9 @@ def _so_agency(proc: dict, loc: dict) -> str:
 def _agency_card(proc: dict, loc: dict) -> str:
     """Chuỗi chốt thẻ "Nộp trực tuyến" cho XÃ của tài khoản (agencyCardIncludesByWard — cùng bảng
     submitCardIncludesByWard của Auto Fill), xã vắng trong bảng thì theo agencyCardIncludes. So tên đã fold dấu
-    nên "Ninh Hoà" (dấu cũ) vẫn khớp "Ninh Hòa"."""
+    nên "Ninh Hoà" (dấu cũ) vẫn khớp "Ninh Hòa". Văn phòng đất đai chọn trong list (agencySoOffice) thì chốt thẻ đó."""
+    if proc.get("agencySoOffice"):
+        return str(proc["agencySoOffice"])
     ward = fold(loc.get("ward") or "")
     if ward:
         for name, card in (proc.get("agencyCardIncludesByWard") or {}).items():
@@ -2395,7 +2539,16 @@ def _start_guide_login(conv: dict) -> Reply:
     proc = _agency_level_proc(conv, get_procedure(conv["procedure_key"]) or {})
     url = proc.get("keKhaiUrl", "")
     loc = conv.get("location") or {}
-    if url and proc.get("bcaPortal"):
+    resume_step = _page_resume_step(conv)
+    if resume_step:
+        # Hồ sơ đang mở sẵn: mở lại trang thủ tục là tạo hồ sơ mới. Đã qua chọn cơ quan + đăng nhập → nhờ extension đọc
+        # đủ trang (page_status) để _guide_login_on_page đi tiếp đúng bước đang mở.
+        conv["agency_done"] = True
+        conv["needed_login"] = False
+        r = Reply() if _TURN_LANG.get() == "hmong" else Reply(*_fmt(
+            vi.PAGE_RESUME_GO, procedure=_proc_label(conv), step=page_resume.STEP_LABELS[resume_step]))
+        r.actions = [{"type": "verify_portal_state"}]
+    elif url and proc.get("bcaPortal"):
         # Hướng dẫn chọn cơ quan nói lúc trang đã hiện khối đó (_bca_portal_on_page), không nói trước ở đây.
         r = Reply(*_fmt(vi.BCA_PORTAL_OPEN, procedure=_proc_label(conv)))
         r.actions = [{"type": "navigate", "url": url}]
@@ -2431,6 +2584,19 @@ def _start_guide_login(conv: dict) -> Reply:
     # bản cũ trên chợ bỏ qua action lạ (runActions là chuỗi if/else) nên gửi kèm là an toàn.
     r.actions = [*r.actions, _arm_submit_watch_action()]
     return r
+
+
+def _page_resume_step(conv: dict) -> int:
+    """Bước để đi tiếp khi lượt xác nhận thấy hồ sơ mở sẵn VÀ trang của chính lượt Đồng ý vẫn là hồ sơ đó (công dân có
+    thể đã tự đổi bước trên cổng trong lúc chờ → lấy bước mới). Đổi nơi làm sau lượt xác nhận = không đi tiếp. Dùng một
+    lần: lần mở trang sau của hồ sơ này đi luồng thường."""
+    pending = conv.pop("page_resume", None)
+    if not pending or pending.get("key") != conv.get("procedure_key"):
+        return 0
+    if pending.get("location") != dict(conv.get("location") or {}):
+        return 0
+    hit = page_resume.target(conv, conv.get("page_seen"))
+    return hit["step"] if hit and hit["key"] == pending["key"] else 0
 
 
 def dossier_has_real_work(conv: dict) -> bool:
@@ -2731,6 +2897,11 @@ def _apply_spoken_place(conv: dict, payload: dict) -> Reply:
     if subject and subject in {str(o.get("key") or "") for o in execution_subject_options(proc)}:
         conv["execution_subject"] = subject
         changed = True
+    # "Làm ở Sở" / "chuyển sang làm ở phường" (thẻ có lựa chọn "Phường/ Xã | Sở") → đổi như bấm ô tròn trên thẻ.
+    level = str(payload.get("agency_level") or "")
+    if level in ("so", "xa") and _agency_so_level(conv, proc):
+        conv["agency_so_toggle"] = level
+        changed = True
     loc = dict(conv.get("location") or {})
     slug = str(payload.get("province_slug") or loc.get("province_slug")
                or _account_province_slug(conv))
@@ -2750,8 +2921,9 @@ def _apply_spoken_place(conv: dict, payload: dict) -> Reply:
         r.chips = [{"label": w, "send": "__action:set_location:" + json.dumps(
             {"province_slug": slug, "ward": w}, ensure_ascii=False)} for w in candidates]
         return r
-    if not changed:
-        r = Reply(*_fmt(vi.PLACE_NOT_HEARD))
+    if not changed or (payload.get("ward_unnamed") and not ward):
+        # "Làm ở phường khác" mà chưa nói tên → hỏi tên phường/xã (thẻ đã gạt ô nếu có), đừng báo "chưa nghe rõ".
+        r = Reply(*_fmt(vi.PLACE_ASK_WARD if payload.get("ward_unnamed") else vi.PLACE_NOT_HEARD))
         r.cards = [_location_card(conv)]
         return r
     return _to_confirm_procedure(conv, conv["procedure_key"])
@@ -3969,7 +4141,10 @@ def _handle_guide_login(conv: dict, intent: Intent) -> Reply:
         return Reply()
     if intent.kind == "event" and intent.value == "agency_card_missing":
         # Tỉnh/xã + Đồng ý đã xong, chỉ không thấy thẻ đúng cơ quan để bấm "Nộp trực tuyến".
-        # KHÔNG lùi về thẻ đầu (thẻ đầu là cấp Sở) — dặn công dân bấm đúng thẻ.
+        # KHÔNG lùi về thẻ đầu (thẻ đầu là cấp Sở) — dặn công dân bấm đúng thẻ. Khối chọn cơ quan còn trên trang nên lệnh
+        # chọn có thể chạy lại và báo lại lần nữa → chỉ dặn một lần mỗi hồ sơ.
+        if not _say_once(conv, "agency_card_missing"):
+            return Reply()
         return Reply(*_fmt(vi.AGENCY_CARD_MISSING,
                            card=_agency_card(proc, loc) or "cơ quan đúng"))
     if intent.kind == "event" and intent.value == "province_row_failed":
@@ -6400,9 +6575,25 @@ def _supports_rating(conv: dict) -> bool:
     return bool((conv.get("client_capabilities") or {}).get("supportsRating"))
 
 
-def _rating_card() -> dict:
-    """Card đánh giá trải nghiệm (server-driven text) — FE dựng UI 5 mức + lý do + nói."""
+def _rating_card(conv: dict | None = None) -> dict:
+    """Card đánh giá trải nghiệm (server-driven text) — FE dựng UI 5 mức + lý do + nói.
+
+    Tài khoản Ninh Bình bật cài đặt phiếu Mẫu 01 (và extension hiểu card đó) → card phiếu Mẫu 01 thay thế.
+    """
+    if survey_form.applies(conv):
+        return survey_form.card()
     return {"kind": "rating", **vi.RATING_CARD}
+
+
+def _rating_logout_delay_ms(conv: dict | None = None) -> int:
+    """Hẹn tự đăng xuất trong lúc card đánh giá đang mở: phiếu Mẫu 01 dài hơn phiếu nhanh nên chờ 5 phút
+    (đồng hồ FE không gia hạn khi đã chạy — 2 phút dễ đăng xuất công dân giữa lúc đang điền)."""
+    return survey_form.LOGOUT_DELAY_MS if survey_form.applies(conv) else 120_000
+
+
+def _rating_invite_tts(conv: dict | None = None) -> str:
+    _, tts = _fmt(vi.SURVEY_MAU01_INVITE if survey_form.applies(conv) else vi.RATE_INVITE)
+    return tts
 
 
 def _rating_level_label(level) -> str:
@@ -6424,17 +6615,23 @@ async def _split_submit_released(conv: dict, proc: dict | None) -> Reply:
     return await _handle_done(conv, Intent(kind="event", value="submitted"))
 
 
-def _rating_card_reply() -> Reply:
+def _rating_card_reply(conv: dict | None = None) -> Reply:
     """Hiện card đánh giá NHƯ MỘT KHỐI — KHÔNG bong bóng (title card đã là câu mời), chỉ đọc tts.
     Card tự morph (mời→chọn mức→lý do→cảm ơn) ở FE nên không đẻ thêm bong bóng nào."""
-    _, tts = _fmt(vi.RATE_INVITE)
-    r = Reply("", tts)
-    r.cards = [_rating_card()]
-    r.actions = [{"type": "await_logout_choice", "delay_ms": 120_000}]
+    r = Reply("", _rating_invite_tts(conv))
+    r.cards = [_rating_card(conv)]
+    r.actions = [{"type": "await_logout_choice", "delay_ms": _rating_logout_delay_ms(conv)}]
     return r
 
 
-def _logout_choice_reply(arm_timer: bool = True) -> Reply:
+def logout_timer_armed(conv: dict) -> bool:
+    """Đồng hồ tự đăng xuất 2 phút chỉ chạy khi cổng đã xác nhận nộp xong (hoặc luồng tự động trang hộ tịch mới: bấm
+    nộp = đã nộp)."""
+    proc = get_procedure(conv.get("procedure_key") or "") or {}
+    return bool(conv.get("submitted_completed") or (tpm.is_active(proc, conv) and tpm.auto_flow(conv)))
+
+
+def _logout_choice_reply(arm_timer: bool = True, conv: dict | None = None) -> Reply:
     """Câu hỏi đăng xuất + 2 chip (+ hẹn tự đăng xuất) — dùng lại sau khi đánh giá xong.
 
     arm_timer=False: CHỈ hiện 2 nút, KHÔNG khởi động đồng hồ tự đăng xuất 2 phút. Dùng khi công
@@ -6448,6 +6645,9 @@ def _logout_choice_reply(arm_timer: bool = True) -> Reply:
         {"label": "Có, hãy đăng xuất", "send": "__action:logout_citizen", "solid": True},
         {"label": "Không, nộp thêm hồ sơ", "send": "__action:continue_dossiers"},
     ]
+    if conv is not None and dvc_rating.enabled(conv):
+        # Tài khoản Bắc Ninh: thêm lựa chọn đánh giá hồ sơ trên Cổng DVC quốc gia (chat/dvc_rating.py).
+        r.chips.append(dvc_rating.offer_chip())
     if arm_timer:
         r.actions = [{"type": "await_logout_choice", "delay_ms": 120_000}]
     return r
@@ -6541,7 +6741,7 @@ async def _handle_done(conv: dict, intent: Intent) -> Reply:
             # mức ở bước 1 nhưng chưa chốt); còn chờ chọn đăng xuất thì chỉ khôi phục bộ đếm;
             # đã xong thì im (không phát trùng).
             if conv.get("awaiting_rating"):
-                return _rating_card_reply()
+                return _rating_card_reply(conv)
             if conv.get("submitted_logout_decision") == "pending":
                 r = Reply()
                 r.actions = [{"type": "await_logout_choice", "delay_ms": 120_000}]
@@ -6585,11 +6785,11 @@ async def _handle_done(conv: dict, intent: Intent) -> Reply:
                 # Dựng thêm card thứ hai là hai khối chồng nhau; chỉ khởi động đồng hồ tự đăng xuất
                 # (giờ mới đúng lúc, vì cổng đã xác nhận nộp xong).
                 r = Reply()
-                r.actions = [{"type": "await_logout_choice", "delay_ms": 120_000}]
+                r.actions = [{"type": "await_logout_choice", "delay_ms": _rating_logout_delay_ms(conv)}]
                 return r
             conv["awaiting_rating"] = True
-            return _rating_card_reply()
-        return _logout_choice_reply()
+            return _rating_card_reply(conv)
+        return _logout_choice_reply(conv=conv)
 
     if intent.kind == "action" and intent.value == "logout_citizen":
         conv["submitted_logout_decision"] = "logout"

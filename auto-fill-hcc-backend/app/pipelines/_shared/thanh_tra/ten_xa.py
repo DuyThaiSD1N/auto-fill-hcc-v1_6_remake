@@ -20,7 +20,7 @@ from typing import Callable
 from app.locations.catalog import PROVINCES, WARDS_BY_SLUG
 from app.pipelines._shared import area_remap
 from app.pipelines._shared.thanh_tra import engine
-from app.pipelines._shared.thanh_tra.ho_so import fold, quote_in_documents
+from app.pipelines._shared.thanh_tra.ho_so import alnum, fold, quote_in_documents
 from app.services.llm import client
 
 _MAX_TOKENS = 600
@@ -171,7 +171,7 @@ async def _ask(slot: Slot, value: dict, province: str, wards: tuple[str, ...], d
         return "", "", ""
     for line in (str(answer.get("dong_dia_chi") or ""), str(answer.get("dong_phu") or "")):
         if line.strip() and quote_in_documents(line, documents) and _mentions(line, ward) and _grounded(
-                slot, value, line, ward):
+                slot, value, line, ward, _source_line(line, documents)):
             return ward, line.strip(), str(answer.get("ly_do") or "").strip()[:200]
     return "", "", ""
 
@@ -179,7 +179,18 @@ async def _ask(slot: Slot, value: dict, province: str, wards: tuple[str, ...], d
 _WARD_MARK = ("xa", "phuong", "tran", "khu", "te")  # xã / phường / thị trấn / đặc khu / trạm y tế
 
 
-def _grounded(slot: Slot, value: dict, line: str, ward: str) -> bool:
+def _source_line(quote: str, documents: list[dict]) -> str:
+    """Dòng OCR chứa đoạn trích: model hay chỉ trích phần sau nhãn ("Tổ 2, xã A, tỉnh B" của dòng "Nơi cư trú: …"), nhãn
+    của dòng nằm ở dòng gốc."""
+    needle = alnum(quote)
+    for document in documents:
+        for raw in str(document.get("text") or "").splitlines():
+            if needle and needle in alnum(raw):
+                return raw.strip()
+    return quote
+
+
+def _grounded(slot: Slot, value: dict, line: str, ward: str, source: str = "") -> bool:
     """Tên xã model chọn đứng trên dòng ĐÚNG ở vai cấp xã: ngay sau chữ "xã / phường / thị trấn / đặc khu / trạm y tế",
     hoặc là chữ lượt trích đọc lệch (gần tên đó). Tên không có chữ cấp xã đứng trước thường là tên HUYỆN cũ (nhiều huyện
     cũ nay là tên xã mới: "Thôn A, Bát Xát, Lào Cai") hay tên bệnh viện huyện. Dòng "Kính gửi: UBND …" là nơi nộp hồ sơ —
@@ -192,9 +203,11 @@ def _grounded(slot: Slot, value: dict, line: str, ward: str) -> bool:
     near_read = any(_edit(w, key) <= 3 for w in _windows(read_xa.split(), size)) if read_xa else False
     if detail and not near_read:
         near_read = any(0 < _edit(w, key) <= 3 for w in _windows(detail.split(), size))
-    if any(other.search(line) for other in (RESIDENCE_RE, BIRTH_PLACE_RE, HOMETOWN_RE)) and not slot.label_re.search(line):
+    labelled = source or line  # nhãn xét trên cả dòng OCR gốc, không chỉ đoạn model trích
+    if (any(other.search(labelled) for other in (RESIDENCE_RE, BIRTH_PLACE_RE, HOMETOWN_RE))
+            and not slot.label_re.search(labelled)):
         return False  # dòng mang nhãn của ô khác (nơi cư trú cho ô quê quán...)
-    if "kinh gui" in _plain(line) and slot.label_re.pattern != RESIDENCE_RE.pattern and not near_read:
+    if "kinh gui" in _plain(labelled) and slot.label_re.pattern != RESIDENCE_RE.pattern and not near_read:
         return False
     if near_read:
         return True

@@ -236,7 +236,7 @@ async def test_runner_does_not_pass_submitter_context_builder(monkeypatch):
 
 # ── Đính kèm (attp-row): form KHÔNG có dòng "Giấy tờ khác" nên file chưa nhận diện được PHẢI
 # route về dòng Tờ khai (Mẫu 1a-1d), tuyệt đối KHÔNG trả plan rỗng (FE báo "chưa có kế hoạch"). ──
-from app.pipelines.tro_cap_xa_hoi_hang_thang.attach import planner as attach_planner
+from app.pipelines.tro_cap_xa_hoi_hang_thang.attach.dinh_kem_khong_tach import planner as attach_planner
 
 
 def test_attach_unknown_file_routes_to_declaration_row_not_empty():
@@ -267,7 +267,7 @@ def test_attach_known_file_still_routes_to_its_own_row():
 async def test_attach_uy_quyen_file_routes_to_declaration_row(monkeypatch):
     """1 PDF gộp mà trang đầu là Giấy ủy quyền → cả file bị xếp uy_quyen (không có dòng riêng) → vẫn đính
     vào dòng Tờ khai, plan không rỗng."""
-    from app.pipelines.tro_cap_xa_hoi_hang_thang.attach import planner as ap
+    from app.pipelines.tro_cap_xa_hoi_hang_thang.attach.dinh_kem_khong_tach import planner as ap
     from app.process.schemas import FileItem
     from app.services import ocr as ocr_service
 

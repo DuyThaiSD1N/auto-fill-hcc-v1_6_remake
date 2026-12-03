@@ -227,26 +227,38 @@ def _html_doc(d: Letter, size: float) -> str:
 
 
 def _pdf_at(d: Letter, size: float) -> fitz.Document:
-    story = fitz.Story(html=_html_doc(d, size))
+    left, right = next(v for k, v in _blocks(d) if k == "sign")
+    return pdf_with_sign(_html_doc(d, size), _sign_html(left or [""], right or [""], size))
+
+
+def pdf_with_sign(body_html: str, sign: str, where: fitz.Rect | None = None,
+                  sign_where: fitz.Rect | None = None) -> fitz.Document:
+    """Phần nội dung chảy qua Story (dài thì sang trang), khối chữ ký đặt sau, không bị cắt.
+
+    Dùng chung cho mọi giấy soạn tại quầy (giấy ủy quyền, văn bản ủy quyền lĩnh lương Mẫu 13-HSB).
+    where: khung nội dung (mặc định lề của giấy ủy quyền); sign_where: bề ngang khối chữ ký nếu khác
+    khung nội dung (Mẫu 13-HSB ba cột ký rộng hơn lề chữ, như hộp chữ ký của mẫu gốc).
+    """
+    where = where or _WHERE
+    sign_where = sign_where or where
+    story = fitz.Story(html=body_html)
     buf = io.BytesIO()
     writer = fitz.DocumentWriter(buf)
-    more, filled = 1, _WHERE
+    more, filled = 1, where
     while more:
         device = writer.begin_page(_PAGE)
-        more, filled = story.place(_WHERE)
+        more, filled = story.place(where)
         filled = fitz.Rect(filled)
         story.draw(device)
         writer.end_page()
     writer.close()
 
     doc = fitz.open(stream=buf.getvalue(), filetype="pdf")
-    left, right = next(v for k, v in _blocks(d) if k == "sign")
-    sign = _sign_html(left or [""], right or [""], size)
-    box = fitz.Rect(_WHERE.x0, filled.y1 + 14, _WHERE.x1, _WHERE.y1)
+    box = fitz.Rect(sign_where.x0, filled.y1 + 14, sign_where.x1, where.y1)
     spare, _ = doc[-1].insert_htmlbox(box, sign, scale_low=1) if box.height > 40 else (-1, 1)
     if spare < 0:
         page = doc.new_page(width=_PAGE.width, height=_PAGE.height)
-        page.insert_htmlbox(_WHERE, sign, scale_low=1)
+        page.insert_htmlbox(fitz.Rect(sign_where.x0, where.y0, sign_where.x1, where.y1), sign, scale_low=1)
     return doc
 
 

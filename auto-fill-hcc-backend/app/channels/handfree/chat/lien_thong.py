@@ -295,19 +295,20 @@ def _pick_send(action: str, name: str, value: str) -> str:
     return f"__action:{action}:" + json.dumps({"name": name, "value": value}, ensure_ascii=False)
 
 
-def result_rows(configs: list[dict], groups) -> list[dict]:
-    """Dòng của thẻ chọn cách nhận: theo thứ tự registry, chỉ ô có trên trang; ô khoá / không có lựa chọn = cố định."""
+def result_rows(configs: list[dict], groups, *, label_limit: int = 80) -> list[dict]:
+    """Dòng của thẻ chọn cách nhận: theo thứ tự registry, chỉ ô có trên trang; ô khoá / không có lựa chọn = cố định.
+    label_limit: độ dài tối đa nhãn lựa chọn (luồng iGate 4 bước truyền dài hơn cho nhãn radio Quảng Trị)."""
     read = {str(g.get("name")): g for g in groups or [] if isinstance(g, dict)}
     rows = []
     for cfg in configs:
         got = read.get(cfg["name"])
         if not got or got.get("present") is False:
             continue
-        options = [_clean(o, 80) for o in got.get("options") or [] if _clean(o, 80)][:_MAX_OPTIONS]
+        options = [_clean(o, label_limit) for o in got.get("options") or [] if _clean(o, label_limit)][:_MAX_OPTIONS]
         # cfg.fixed: ô chọn nhiều giá trị (bấm là cộng thêm, không thay) → chỉ hiển thị.
         fixed = bool(got.get("fixed")) or bool(cfg.get("fixed")) or not options
         rows.append({"name": cfg["name"], "label": str(cfg.get("label") or cfg["name"]),
-                     "value": _clean(got.get("value"), 80), "place": _clean(got.get("place"), 120),
+                     "value": _clean(got.get("value"), label_limit), "place": _clean(got.get("place"), 120),
                      "fixed": fixed, "options": [] if fixed else options})
     return rows
 

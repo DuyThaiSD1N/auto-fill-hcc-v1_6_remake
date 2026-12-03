@@ -7,13 +7,13 @@ import json
 from app.pipelines.cap_chung_chi_hanh_nghe_duoc.attach.dinh_kem_khong_tach import planner as cchn_duoc
 from app.pipelines.cap_lai_dieu_chinh_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.attach import planner as gcn_duoc_attach
 from app.pipelines.cap_lai_dieu_chinh_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.attach.dinh_kem_tach import planner as gcn_duoc
-from app.pipelines.cap_lai_to_quoc_ghi_cong.attach import planner as tqgc
+from app.pipelines.cap_lai_to_quoc_ghi_cong.attach.dinh_kem_khong_tach import planner as tqgc
 from app.pipelines.cap_moi_giay_phep_hoat_dong_kham_benh_chua_benh.attach.dinh_kem_khong_tach import planner as kcb
-from app.pipelines.cong_bo_du_dk_tiem_chung.attach import planner as tiem_chung
+from app.pipelines.cong_bo_du_dk_tiem_chung.attach.dinh_kem_khong_tach import planner as tiem_chung
 from app.pipelines.dieu_chinh_giay_phep_hanh_nghe_chuyen_tiep.attach import planner as gphn
-from app.pipelines.giai_quyet_che_do_khang_chien.attach import planner as khang_chien
+from app.pipelines.giai_quyet_che_do_khang_chien.attach.dinh_kem_khong_tach import planner as khang_chien
 from app.pipelines.khuyet_tat.attach.dinh_kem_khong_tach import planner as khuyet_tat
-from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.attach import planner as sua_doi
+from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.attach.dinh_kem_khong_tach import planner as sua_doi
 from app.pipelines.tro_cap_tho_cung_liet_si.attach import planner as tho_cung
 from app.pipelines.uu_dai_ncc_tu_tran.attach import planner as tu_tran
 from app.process.schemas import FileItem
@@ -108,10 +108,102 @@ def test_khuyet_tat_tep_la_vao_o_don_cccd_vao_dong_1():
 def test_tqgc_tep_la_vao_o_don_cccd_vao_giay_to_khac():
     items, warnings, _ = tqgc.build_plan_items(_files("la.pdf", "cccd.pdf"), _ocr(la=_LA, cccd=_CCCD), {0: "other"})
     by = _by_file(items)
-    assert by["la.pdf"]["target"] == "fixed-slot" and by["la.pdf"]["slotIndex"] == 0
+    assert by["la.pdf"]["target"] == "fixed-slot" and by["la.pdf"]["slotKey"] == "don_de_nghi_mau16"
+    assert by["la.pdf"]["slotIndex"] == 1  # cổng: dòng 1 Bằng cũ, dòng 2 Đơn Mẫu 16
     assert by["cccd.pdf"]["target"] == "new"
     assert by["la.pdf"]["documentName"] == "la.pdf" and by["la.pdf"]["detectedType"] == "other"
     assert len(warnings) == 1 and "la.pdf" in warnings[0]
+
+
+def test_tqgc_don_va_bang_cu_dung_dong_theo_cong():
+    """req_495c5769d53a: cổng hiện dòng 1 Bằng cũ, dòng 2 Đơn Mẫu 16; trước đây slotIndex ngược + không có
+    slotKeywords nên extension đính Đơn vào dòng Bằng cũ và ngược lại."""
+    from app.pipelines._shared import fold
+
+    don = ("Mẫu số 16\nĐƠN ĐỀ NGHỊ\nCấp đổi/cấp lại Bằng “Tổ quốc ghi công”\n1. Thông tin người đề nghị\n"
+           "2. Thông tin về liệt sĩ")
+    bang = "TỔ QUỐC GHI CÔNG\nLiệt sĩ Trịnh Phú Điền\nSố bằng 221"
+    items, _, _ = tqgc.build_plan_items(_files("bang.pdf", "don.pdf"), _ocr(bang=bang, don=don), {})
+    by = _by_file(items)
+    assert (by["bang.pdf"]["slotKey"], by["bang.pdf"]["slotIndex"]) == ("bang_tqgc_cu", 0)
+    assert (by["don.pdf"]["slotKey"], by["don.pdf"]["slotIndex"]) == ("don_de_nghi_mau16", 1)
+    # Tên dòng thật của cổng (attachmentContext của req) — mỗi ô chỉ khớp đúng dòng của mình.
+    rows = [fold("- Bằng “Tổ quốc ghi công” cũ nếu còn."),
+            fold("Đơn đề nghị theo Mẫu số 16 Phụ lục I Nghị định số 131/2021/NĐ-CP.")]
+    for item in (by["bang.pdf"], by["don.pdf"]):
+        hits = [i for i, row in enumerate(rows) if any(kw in row for kw in item["slotKeywords"])]
+        assert hits == [item["slotIndex"]]
+
+
+# Đơn Mẫu 16 như OCR thật của req_ac33a59ce268 (tên người bịa) và chữ ảo OCR đọc trên tấm bằng trang trí.
+_TQGC_DON = ("Mẫu số 16\nĐƠN ĐỀ NGHỊ\nCấp lại Bằng “Tổ quốc ghi công”\nKính gửi: Sở Nội vụ tỉnh Quảng Trị.\n"
+             "1. Thông tin người đề nghị\nHọ và tên: NGUYỄN VĂN A\n2. Thông tin về liệt sĩ\nHọ và tên: NGUYỄN VĂN B")
+_TQGC_BANG_OCR_AO = "Trưởng phòng\nNội dung:\nSố: 5002 cấp ngày 11 tháng 11 năm 1986\n" + (
+    "Chủ tịch\nCục trưởng Cục Cảnh sát Quản lý hành chính về trật tự xã hội\n" * 40)
+
+
+def test_tqgc_da_co_don_thi_giay_chua_ro_loai_vao_dong_bang_cu():
+    """req_ac33a59ce268: OCR tấm Bằng TQGC ra chữ ảo lặp → LLM trả other → trước đây đính vào dòng 2 Đơn Mẫu 16.
+    Hồ sơ đã có Đơn mà chưa có Bằng cũ thì giấy chưa rõ loại vào dòng 1 Bằng cũ."""
+    items, warnings, classified = tqgc.build_plan_items(
+        _files("don.pdf", "bang.pdf"), _ocr(don=_TQGC_DON, bang=_TQGC_BANG_OCR_AO), {1: "other"})
+    by = _by_file(items)
+    assert (by["don.pdf"]["slotKey"], by["don.pdf"]["slotIndex"]) == ("don_de_nghi_mau16", 1)
+    assert (by["bang.pdf"]["slotKey"], by["bang.pdf"]["slotIndex"]) == ("bang_tqgc_cu", 0)
+    assert by["bang.pdf"]["slotKeywords"] == ["cu neu con"]
+    assert by["bang.pdf"]["documentName"] == "bang.pdf" and by["bang.pdf"]["detectedType"] == "other"
+    assert classified[1]["routedTo"] == "bang_tqgc_cu"
+    assert len(warnings) == 1 and "bang.pdf" in warnings[0] and "cũ nếu còn" in warnings[0]
+
+
+def test_tqgc_da_co_ca_don_va_bang_cu_thi_giay_chua_ro_loai_van_vao_dong_don():
+    bang = "TỔ QUỐC GHI CÔNG\nLiệt sĩ Nguyễn Văn B\nSố bằng 221"
+    items, warnings, _ = tqgc.build_plan_items(
+        _files("don.pdf", "bang.pdf", "la.pdf"), _ocr(don=_TQGC_DON, bang=bang, la=_LA), {2: "other"})
+    by = _by_file(items)
+    assert by["bang.pdf"]["slotKey"] == "bang_tqgc_cu"
+    assert (by["la.pdf"]["slotKey"], by["la.pdf"]["slotIndex"]) == ("don_de_nghi_mau16", 1)
+    assert len(warnings) == 1 and "la.pdf" in warnings[0] and "Mẫu số 16" in warnings[0]
+
+
+def test_tqgc_bat_tach_bang_ocr_ao_vao_dong_bang_cu(monkeypatch):
+    """Chạy đúng đường của req (Auto Fill bật "Tách giấy tờ"): bước chia trang gọi trang bằng là trang trắng, LLM phân
+    loại trả other → Bằng vẫn vào dòng 1 Bằng cũ, Đơn vào dòng 2; mỗi tệp đính nguyên tệp."""
+    import base64
+
+    import fitz
+
+    from app.pipelines.cap_lai_to_quoc_ghi_cong.attach import planner as tqgc_attach
+
+    def pdf(name, width):
+        with fitz.open() as doc:
+            doc.new_page(width=width)
+            data = base64.b64encode(doc.tobytes()).decode()
+        return FileItem(name=name, type="application/pdf", dataUrl=f"data:application/pdf;base64,{data}",
+                        role="doc")
+
+    files = [pdf("cấp lại bằng TQGC_0001.pdf", 595), pdf("Bằng TQGC.pdf", 842)]
+    assert files[0].dataUrl != files[1].dataUrl
+    texts = {files[0].dataUrl: _TQGC_DON, files[1].dataUrl: _TQGC_BANG_OCR_AO}
+
+    async def fake_ocr(items, **_):
+        return [{"name": f["name"], "type": f.get("type"), "provider": "tiengnoi",
+                 "text": ocr.preset_text(f.get("dataUrl") or "") or texts[f["dataUrl"]]} for f in items]
+
+    async def fake_chat(messages, **_):
+        if "theo TỪNG TRANG" in messages[0]["content"]:
+            return json.dumps({"tep": [], "documents": [
+                {"fileIndex": 0, "pages": [1], "docType": "giay_to",
+                 "documentName": "ĐƠN ĐỀ NGHỊ Cấp lại Bằng “Tổ quốc ghi công”"},
+                {"fileIndex": 1, "pages": [1], "docType": "blank_page"}]}, ensure_ascii=False)
+        return '{"documents":[{"index":1,"docType":"other","title":"Tài liệu không xác định"}]}'
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(llm_client, "chat", fake_chat)
+    result = asyncio.run(tqgc_attach.plan(files, {"splitDocuments": True}, None))
+    assert result["extracted"]["attachmentMode"] == "split"
+    rows = [(i["fileIndex"], i["slotKey"], i["slotIndex"], "sourceSegments" in i) for i in result["attachments"]]
+    assert rows == [(0, "don_de_nghi_mau16", 1, False), (1, "bang_tqgc_cu", 0, False)]
 
 
 def test_sua_doi_giay_nguon_khac_va_tep_la_vao_o_don():

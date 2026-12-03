@@ -1,7 +1,7 @@
 """Unit test "Đề nghị miễn, giảm học phí trong cơ sở GDNN, GDĐH tư thục…" (mã 1.014335, cổng Bộ GD&ĐT): registry,
 mapper, đính kèm."""
 
-from app.pipelines.mien_giam_hoc_phi_gdnn_dai_hoc_tu_thuc.attach import planner
+from app.pipelines.mien_giam_hoc_phi_gdnn_dai_hoc_tu_thuc.attach.dinh_kem_khong_tach import planner
 from app.pipelines.mien_giam_hoc_phi_gdnn_dai_hoc_tu_thuc.process import mapper
 from app.pipelines.mien_giam_hoc_phi_gdnn_dai_hoc_tu_thuc.process.prompt import EXTRA_RULES
 from app.pipelines.mien_giam_hoc_phi_gdnn_dai_hoc_tu_thuc.process.schema import ALLOWED, UI_COMP_BY_NAME

@@ -2,7 +2,7 @@
 import base64
 import json
 
-from app.pipelines.cap_ban_sao_so_goc.attach import planner
+from app.pipelines.cap_ban_sao_so_goc.attach.dinh_kem_khong_tach import planner
 from app.process.schemas import FileItem
 from app.services import ocr
 

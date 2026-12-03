@@ -20,7 +20,7 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines.dang_ky_thuong_tru.attach.planner import _clean_name
+from app.pipelines.dang_ky_thuong_tru.attach.dinh_kem_khong_tach.planner import _clean_name
 from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_tach.planner import _OCR_TYPES, _pages
 from app.process.schemas import FileItem
 from app.services.llm import client

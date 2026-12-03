@@ -19,7 +19,6 @@
   const EDIT_IDLE_MS = 3000;
   const STEP_DEDUPE_MS = 3000;
   const PENDING_KEY = "__form_snapshot_pending";
-  const PENDING_MAX_AGE_MS = 24 * 60 * 60 * 1000;
   const MAX_FIELDS = 600;
   const EXT_VERSION = (() => {
     try { return String(chrome.runtime.getManifest().version || ""); } catch (_) { return ""; }
@@ -126,5 +125,6 @@
     if (msg?.action === "formSnapshotCapture") onStep(String(msg.trigger || ""));
   });
 
-  readPending().filter((s) => Date.now() - Number(s?.at || 0) < PENDING_MAX_AGE_MS).forEach(send);
+  // sessionStorage tự mất khi đóng tab; còn phiên đăng nhập hay không do hàng đợi ở background quyết.
+  readPending().forEach(send);
 })();

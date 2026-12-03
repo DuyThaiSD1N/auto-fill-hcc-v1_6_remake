@@ -1,6 +1,6 @@
 """Pipeline "Thủ tục yêu cầu trợ giúp pháp lý" (2.000829): mapper eForm id 1899 + planner bước 3."""
 
-from app.pipelines.yeu_cau_tro_giup_phap_ly.attach.planner import build_plan_items
+from app.pipelines.yeu_cau_tro_giup_phap_ly.attach.dinh_kem_khong_tach.planner import build_plan_items
 from app.pipelines.yeu_cau_tro_giup_phap_ly.process.mapper import enrich
 from app.pipelines.yeu_cau_tro_giup_phap_ly.process.schema import UI_COMP_BY_NAME
 from app.procedures import registry

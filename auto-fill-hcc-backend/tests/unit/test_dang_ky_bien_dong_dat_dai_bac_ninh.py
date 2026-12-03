@@ -5,7 +5,7 @@ Khối "được ủy quyền" (doiTuongKhac*) = NGƯỜI ỦY QUYỀN = CHỦ H
 Đính kèm 16 mã TP-H05 + File đính kèm khác. Phân loại LLM-first.
 """
 
-from app.pipelines.dang_ky_bien_dong_dat_dai_bac_ninh.attach import catalog, planner
+from app.pipelines.dang_ky_bien_dong_dat_dai_bac_ninh.attach.dinh_kem_khong_tach import catalog, planner
 from app.pipelines.dang_ky_bien_dong_dat_dai_bac_ninh.process import mapper, schema
 from app.procedures.registry import get_attach_pipeline, get_procedure
 
@@ -269,7 +269,7 @@ def test_tro_ly_co_the_rieng_ma_1_115476():
 def test_dinh_chinh_gcn_da_cap_dinh_kem_theo_form_moi():
     # Crawl 13/10/2026 (eformId 2892): nhóm GCN đổi mã TP-H05.000040 → TP-H05.000165.S. Đơn đăng ký
     # đất đai Mẫu 13 có cụm "Giấy chứng nhận" + "quyền sử dụng đất" nhưng phải vào nhóm Đơn.
-    from app.pipelines.dinh_chinh_gcn_da_cap_bac_ninh.attach import planner as dc_planner
+    from app.pipelines.dinh_chinh_gcn_da_cap_bac_ninh.attach.dinh_kem_khong_tach import planner as dc_planner
 
     don_m13 = (
         "Mẫu số 13. Đơn đăng ký đất đai, tài sản gắn liền với đất\n"
@@ -454,7 +454,7 @@ _DC_OCR = {
 
 
 async def _dc_plan(monkeypatch, names, llm_types=None):
-    from app.pipelines.dinh_chinh_sai_sot_bac_ninh.attach import planner as dc_planner
+    from app.pipelines.dinh_chinh_sai_sot_bac_ninh.attach.dinh_kem_khong_tach import planner as dc_planner
     from app.process.schemas import FileItem
     from app.services import ocr as ocr_mod
 

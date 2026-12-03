@@ -1,6 +1,6 @@
 import json
 
-from app.pipelines.cap_nuoc_sach.attach import planner as cap_nuoc_sach_attach
+from app.pipelines.cap_nuoc_sach.attach.dinh_kem_khong_tach import planner as cap_nuoc_sach_attach
 from app.procedures.registry import get_attach_pipeline, get_procedure
 from app.process.schemas import FileItem
 

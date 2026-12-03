@@ -48,7 +48,7 @@
     <div id="userBar" class="user-bar">
       <span id="userLabel" class="user-email"></span>
       <button id="newSessionBtn" class="user-action"
-        title="Xoá file &amp; kết quả của tab này, bắt đầu phiên mới (vẫn giữ đăng nhập)">Tạo phiên mới</button>
+        title="Xoá file &amp; kết quả của tab này rồi về trang chủ Cổng dịch vụ công quốc gia (vẫn giữ đăng nhập)">Tạo phiên mới</button>
       <button id="logoutBtn" class="user-action danger" title="Đăng xuất khỏi tài khoản">Đăng xuất</button>
     </div>
 
@@ -89,6 +89,10 @@
       <!-- ===== Đi đến thủ tục: TỰ hiện khi đang ở trang chủ/tra cứu DVC, vào trang thủ tục thì ẩn ===== -->
       <section class="block" id="destSection" hidden>
         <div class="block-title">Đi đến thủ tục</div>
+        <!-- Dịch vụ ghim của máy (bật + cấu hình ở trang Cài đặt): bấm 1 dòng là mở thẳng trang thủ tục theo nơi
+             đang chọn bên dưới. Có ghim thì ô chọn tay thu lại sau nút "Chọn thủ tục khác" (popup.js: renderPinBlock). -->
+        <div id="pinBlock" class="pin-block" hidden></div>
+        <button id="pinMoreBtn" type="button" class="pin-more" aria-controls="destPickers" aria-expanded="false" hidden></button>
         <div id="destPickers" hidden>
           <div id="locationSection">
             <!-- 34 tỉnh / 3321 xã: <select> gốc giữ nguyên làm NGUỒN DỮ LIỆU (JS cũ vẫn đọc .value,
@@ -102,6 +106,12 @@
             <select id="wardSelect" class="combo-select-hidden" aria-hidden="true" tabindex="-1" disabled>
               <option value="">-- Chọn phường/xã --</option>
             </select>
+            <!-- Ô chọn văn phòng đất đai (soOptions, đất đai Quảng Trị cấp tỉnh): tích "Văn phòng đất đai" dưới ô Thủ tục thì
+                 ô này THAY CHỖ ô Phường/Xã, mặc định chi nhánh của xã đang lưu, đổi được (popup.js: renderAgencySoOffice). -->
+            <label for="agencySoOffice" hidden>Văn phòng đất đai</label>
+            <select id="agencySoOffice" class="combo-select-hidden" aria-hidden="true" tabindex="-1">
+              <option value="">-- Chọn văn phòng đất đai --</option>
+            </select>
             <p id="locationStatus" class="status"></p>
           </div>
           <div id="keKhaiSection">
@@ -109,6 +119,14 @@
             <select id="keKhaiSelect" class="combo-select-hidden" aria-hidden="true" tabindex="-1">
               <option value="">-- Chọn thủ tục --</option>
             </select>
+            <!-- Lựa chọn "Phường/ Xã | Văn phòng đất đai" (link khai agencySoToggle, vd đất đai Quảng Trị cấp tỉnh, tài khoản
+                 cấp xã; chữ ô thứ hai theo soText của BE): mặc định Văn phòng đất đai → ô Phường/Xã phía trên đổi thành ô chọn
+                 văn phòng; trợ lý tick "Sở" trên cổng, ô thứ hai chọn Sở NN&MT, rồi bấm thẻ của văn phòng đã chọn
+                 (popup.js: renderAgencySoToggle / renderAgencySoOffice). -->
+            <div id="agencySoToggle" class="agency-so-toggle" role="radiogroup" aria-label="Nơi nộp hồ sơ" hidden>
+              <label><input type="radio" name="agencySoLevel" value="xa"> Phường/ Xã</label>
+              <label><input type="radio" name="agencySoLevel" value="so"> <span data-so-text>Văn phòng đất đai</span></label>
+            </div>
             <p id="keKhaiStatus" class="status"></p>
           </div>
         </div>
@@ -187,6 +205,16 @@
         <button id="fillAttachBtn" class="fill-attach-btn" hidden
           title="Trang nộp hồ sơ mới của Cổng DVC quốc gia: điền biểu mẫu rồi đính kèm luôn giấy tờ vào Thành phần hồ sơ">⚡ Điền
           biểu mẫu và đính kèm hồ sơ</button>
+        <!-- Hàng nút chia đôi bấm hộ nút "Quay lại" / "Bước tiếp theo" của wizard cổng (vd đang ở Thành phần hồ sơ →
+             về trang tờ khai). Chỉ hiện khi trang đang mở có một trong hai nút; nút nào trang không có thì mờ
+             (popup.js: probePortalNav). -->
+        <div id="portalNavBar" class="portal-nav" hidden>
+          <button id="portalBackBtn" type="button" class="portal-nav-back" disabled
+            title="Bấm nút Quay lại của cổng để về bước trước, vd từ trang đính kèm về trang điền tờ khai">← Quay
+            lại</button>
+          <button id="portalNextBtn" type="button" class="portal-nav-next" disabled
+            title="Bấm nút Bước tiếp theo của cổng (không bao giờ bấm Gửi / Nộp hồ sơ)">Bước tiếp theo</button>
+        </div>
       </section>
 
       <div class="status-region">

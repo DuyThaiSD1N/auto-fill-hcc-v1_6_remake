@@ -132,11 +132,15 @@ async def _post(
     timeout_s: float | None = None,
     avoid: frozenset[str] = frozenset(),
     units: int | None = None,
+    progress: dict | None = None,
 ) -> dict:
     """POST OCR theo POOL.order: máy lỗi thì seek(0) rồi thử máy kế. ``avoid`` = máy vừa trả trang lỗi (xếp cuối);
-    ``units`` = số trang của lượt để đo tốc độ máy (mặc định số tệp). Kết quả mang ``_served`` = máy đã trả lời."""
+    ``units`` = số trang của lượt để đo tốc độ máy (mặc định số tệp). Kết quả mang ``_served`` = máy đã trả lời.
+    ``progress["url"]`` = máy đang chờ, để bản gửi kèm khi nhóm treo né đúng máy đó."""
     last_exc: Exception | None = None
     for idx, target in enumerate(POOL.order(_ocr_targets(), avoid=avoid)):
+        if progress is not None:
+            progress["url"] = target.url
         if idx > 0:
             _rewind(decoded)
         try:
@@ -305,6 +309,83 @@ def _merge_parts(parts: list[tuple[int, dict | None]]) -> dict | None:
     }
 
 
+# Một nhóm rơi vào máy đang tắc (LB chia lần lượt không né máy bận) phải chờ hết trần (72–108 s với hồ
+# sơ 14–26 trang) mới sang máy khác, trong khi các nhóm cùng lượt xong sau 2–20 s → cả hồ sơ chờ theo nó.
+# Nhóm chờ quá _HEDGE_FACTOR lần nhóm chậm nhất đã xong (và quá _HEDGE_MIN_S) thì gửi thêm một bản sang máy
+# khác, lấy bản về trước, huỷ bản kia. Chỉ áp khi có nhóm đã xong để so — lượt một nhóm giữ nguyên.
+_HEDGE_FACTOR = 2.5
+_HEDGE_MIN_S = 15.0
+_HEDGE_TICK_S = 1.0
+
+
+def _own_bytes(items: list[tuple[str, bytes | BinaryIO, str]]) -> list[tuple[str, bytes, str]]:
+    """Bản gửi kèm đọc tệp riêng: bản gốc có thể đang seek/đọc lại handle khi chuyển máy."""
+    return [(name, data if isinstance(data, (bytes, bytearray)) else Path(data.name).read_bytes(), mime)
+            for name, data, mime in items]
+
+
+async def _gather_hedged(
+    decoded: list[tuple[str, bytes | BinaryIO, str]],
+    groups: list[list[int]],
+    max_tokens: int | None,
+    *,
+    include_tokens: bool,
+    timeout_s: float,
+    pages: list[int],
+) -> list[dict | BaseException]:
+    """Như ``gather(_post(nhóm)…, return_exceptions=True)`` nhưng nhóm chậm bất thường được gửi kèm sang máy khác."""
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+
+    def send(items, group, progress=None, avoid=frozenset()):
+        return asyncio.ensure_future(_post(
+            items, max_tokens, include_tokens=include_tokens, timeout_s=timeout_s,
+            units=sum(pages[i] for i in group), progress=progress, avoid=avoid,
+        ))
+
+    progress: list[dict] = [{} for _ in groups]
+    tasks: list[list[asyncio.Future]] = [
+        [send([decoded[i] for i in group], group, progress[k])] for k, group in enumerate(groups)
+    ]
+    out: list[dict | BaseException | None] = [None] * len(groups)
+    done_s: list[float] = []
+    pending = set(range(len(groups)))
+    try:
+        while pending:
+            await asyncio.wait([t for k in pending for t in tasks[k]], timeout=_HEDGE_TICK_S,
+                               return_when=asyncio.FIRST_COMPLETED)
+            elapsed = loop.time() - started
+            for k in list(pending):
+                ok = next((t for t in tasks[k] if t.done() and not t.cancelled() and t.exception() is None), None)
+                if ok is not None:
+                    out[k] = ok.result()
+                    done_s.append(elapsed)
+                elif all(t.done() for t in tasks[k]):
+                    out[k] = tasks[k][0].exception() or tasks[k][-1].exception()
+                else:
+                    continue
+                pending.discard(k)
+                for t in tasks[k]:
+                    t.cancel()
+            if not done_s or len(groups) < 2 or elapsed < max(_HEDGE_MIN_S, _HEDGE_FACTOR * max(done_s)):
+                continue
+            for k in pending:
+                if len(tasks[k]) == 1:
+                    items = await asyncio.to_thread(_own_bytes, [decoded[i] for i in groups[k]])
+                    busy = progress[k].get("url")
+                    tasks[k].append(send(items, groups[k], avoid=frozenset({busy} if busy else ())))
+                    mon.flag("ocr_hedge")
+                    logger.warning("OCR nhóm %d tệp chờ %.0f s (nhóm khác xong sau %.0f s) → gửi kèm máy khác",
+                                   len(groups[k]), elapsed, max(done_s))
+    finally:
+        for group_tasks in tasks:
+            for t in group_tasks:
+                if t.done() and not t.cancelled():
+                    t.exception()  # bản thua đã lỗi xong: đánh dấu đã đọc, khỏi log "never retrieved"
+                t.cancel()
+    return out
+
+
 async def _post_groups(
     decoded: list[tuple[str, bytes | BinaryIO, str]],
     groups: list[list[int]],
@@ -320,11 +401,8 @@ async def _post_groups(
     Chỉ khi mọi nhóm hỏng mới ném lỗi như gửi một request.
     """
     timeout_s = _timeout_for(sum(pages))
-    datas = await asyncio.gather(*(
-        _post([decoded[i] for i in group], max_tokens, include_tokens=include_tokens, timeout_s=timeout_s,
-              units=sum(pages[i] for i in group))
-        for group in groups
-    ), return_exceptions=True)
+    datas = await _gather_hedged(decoded, groups, max_tokens, include_tokens=include_tokens,
+                                 timeout_s=timeout_s, pages=pages)
     if all(isinstance(data, BaseException) for data in datas):
         raise datas[0]
     results: list[dict | None] = [None] * len(decoded)

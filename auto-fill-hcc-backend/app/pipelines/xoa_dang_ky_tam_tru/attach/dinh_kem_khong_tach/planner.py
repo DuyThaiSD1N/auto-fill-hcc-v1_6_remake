@@ -28,7 +28,7 @@ import time
 
 from app.config import settings
 from app.pipelines._shared.naming import fold
-from app.pipelines.dang_ky_thuong_tru.attach.planner import _clean_name
+from app.pipelines.dang_ky_thuong_tru.attach.dinh_kem_khong_tach.planner import _clean_name
 from app.pipelines.dieu_chinh_thong_tin_ve_cu_tru.attach.dinh_kem_khong_tach.planner import _page_numbers, ocr_pages
 from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_tach.planner import _OCR_TYPES
 from app.pipelines.tach_ho.attach.dinh_kem_khong_tach.planner import _shared_note, finalize_rows

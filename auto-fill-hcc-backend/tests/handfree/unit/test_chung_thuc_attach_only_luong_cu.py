@@ -5,7 +5,8 @@
 - Chứng thực văn bản từ chối nhận di sản (2.001016)
 - Chứng thực di chúc (2.001019)
 
-Chung cho mọi bản extension: không consent, không hỏi gộp/tách nhiều hồ sơ, planner core chạy mặc định. Luồng cũ (bản
+Chung cho mọi bản extension: không consent, không hỏi gộp/tách nhiều hồ sơ; planner core chạy mặc định trừ khi
+máy quầy bật "Tách giấy tờ" và extension cắt được trang (planner tách từ 03/12/2026). Luồng cũ (bản
 chưa khai supportsGuidedSteps/supportsOwnerScan): không bước chủ hồ sơ, không dẫn từng bước.
 
 Mỗi thủ tục phải có BỘ PHÂN LOẠI lúc tải lên: thiếu nó thì bộ phân loại chung (chỉ biết giấy
@@ -78,10 +79,15 @@ def test_khong_hoi_gop_tach_nhieu_ho_so(key):
 
 
 @pytest.mark.parametrize("key", KEYS)
-def test_planner_chay_mac_dinh_ke_ca_khi_may_quay_bat_khong_gop(key):
-    """Không bật supportsSplitDocuments → option splitDocuments KHÔNG tới planner."""
+def test_cai_dat_tach_giay_to_toi_planner_khi_extension_cat_duoc_trang(key):
+    """Từ 03/12/2026 bốn thủ tục có planner tách (supportsSplitDocuments): cài đặt "Tách giấy tờ" của máy quầy tới
+    planner khi extension cắt được trang; extension không khai supportsSourceSegments thì không gửi (planner chạy
+    mặc định). Ô "tách hồ sơ" vẫn không áp (test_khong_hoi_gop_tach_nhieu_ho_so)."""
+    assert get_procedure(key)["supportsSplitDocuments"] is True
     conv = _conv(key, attachment_preferences={"splitDocuments": True})
-    assert "splitDocuments" not in flow._attachment_options(conv)
+    assert flow._attachment_options(conv)["splitDocuments"] is True
+    old = _conv(key, attachment_preferences={"splitDocuments": True}, client_capabilities={"supportsGuidedSteps": True})
+    assert "splitDocuments" not in flow._attachment_options(old)
 
 
 @pytest.mark.parametrize("key", KEYS)

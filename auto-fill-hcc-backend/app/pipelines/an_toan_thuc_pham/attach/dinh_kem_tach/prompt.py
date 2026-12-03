@@ -12,9 +12,12 @@ GIAY_TO = "giay_to"
 TRANG_TRANG = "blank_page"
 
 
-def build_system_prompt(ho_so: str, tieu_de: tuple[str, ...]) -> str:
-    """``ho_so``: tên hồ sơ ("hồ sơ đề nghị cấp …"); ``tieu_de``: tiêu đề IN HOA các giấy thường có trong hồ sơ."""
+def build_system_prompt(ho_so: str, tieu_de: tuple[str, ...], ghi_chu: str = "") -> str:
+    """``ho_so``: tên hồ sơ ("hồ sơ đề nghị cấp …"); ``tieu_de``: tiêu đề IN HOA các giấy thường có trong hồ sơ;
+    ``ghi_chu``: luật gộp trang riêng của thủ tục (vd bộ bản vẽ nhiều tờ là một giấy), thêm cuối luật 2. Bỏ trống thì
+    prompt giữ y như các thủ tục đã chạy."""
     vi_du = ", ".join(f'"{t}"' for t in tieu_de)
+    them = f"\n   {ghi_chu}" if ghi_chu else ""
     return f"""
 <persona>
 Bạn đọc các tài liệu đính kèm của {ho_so} theo TỪNG TRANG và chia chúng thành từng giấy tờ.
@@ -28,7 +31,7 @@ Bạn đọc các tài liệu đính kèm của {ho_so} theo TỪNG TRANG và ch
    ký tự rác → docType "{TRANG_TRANG}".
    Trang mở đầu bằng QUỐC HIỆU / TÊN CƠ QUAN + TIÊU ĐỀ của một giấy khác LUÔN bắt đầu giấy MỚI. Hồ sơ này hay có:
    {vi_du}; ngoài ra có thể có CCCD, giấy ủy quyền và giấy tờ khác.
-   Cùng loại giấy nhưng khác người hoặc khác số hiệu (CCCD của hai người, hai văn bằng) là HAI giấy.
+   Cùng loại giấy nhưng khác người hoặc khác số hiệu (CCCD của hai người, hai văn bằng) là HAI giấy.{them}
 3. MỌI trang của MỌI tệp nằm trong đúng MỘT phần tử, kể cả trang trắng. "pages" đánh số theo trang trong tệp (từ 1).
 4. docType: "{GIAY_TO}" cho mọi giấy tờ, "{TRANG_TRANG}" cho trang trắng / ký tự rác. KHÔNG phân loại giấy — xếp
    dòng làm ở bước sau.

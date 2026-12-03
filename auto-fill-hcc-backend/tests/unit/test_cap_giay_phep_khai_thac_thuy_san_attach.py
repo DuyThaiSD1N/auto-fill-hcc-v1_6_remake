@@ -2,7 +2,7 @@
 
 import json
 
-from app.pipelines.cap_giay_phep_khai_thac_thuy_san.attach import planner, prompt
+from app.pipelines.cap_giay_phep_khai_thac_thuy_san.attach.dinh_kem_khong_tach import planner, prompt
 
 
 def _files(*names):

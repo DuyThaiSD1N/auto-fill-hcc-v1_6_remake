@@ -211,7 +211,8 @@
       await sleep(250); // danh sách có thể nạp dần → đọc lại một nhịp cho đủ
       options = read();
     }
-    const labels = Array.from(new Set(options.map(textOf))).slice(0, 40);
+    // Quảng Trị 1.013949 có ~44 trường hợp → chặn 40 là mất trường hợp cuối (BE _MAE_DIALOG_MAX_OPTIONS cùng mức).
+    const labels = Array.from(new Set(options.map(textOf))).slice(0, 80);
     await closeMatPanel(current);
     return { options: labels, current };
   }

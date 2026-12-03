@@ -63,7 +63,7 @@ from app.pipelines.khai_sinh_dang_ky_lai.process.mapper import (
     with_account_process_options as with_khai_sinh_dang_ky_lai_account_process_options,
 )
 from app.pipelines.khai_sinh_lien_thong.attach.planner import with_khai_sinh_attach_options
-from app.pipelines.cap_giay_phep_xay_dung.attach.planner import (
+from app.pipelines.cap_giay_phep_xay_dung.attach.dinh_kem_khong_tach.planner import (
     with_account_attach_options as with_gpxd_attach_options,
 )
 from app.pipelines.khai_sinh_lien_thong.process.mapper import (

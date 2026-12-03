@@ -610,6 +610,37 @@ def test_tro_ly_cung_key_trang_mot_trang_chon_tinh_xa_toan_quoc():
     # Bản HkdOnline của trợ lý giữ nguyên.
     old = handfree.get_procedure("dang-ky-kinh-doanh")
     assert old["businessWorkflow"] == "create" and old["keKhaiUrl"].startswith("https://hokinhdoanh.dkkd.gov.vn")
-    # Ô hộ kinh doanh trên màn chào mở form mới (Cổng DVC quốc gia); bản HkdOnline chỉ còn trong "Xem tất cả".
-    assert handfree.frequent_order(KEY) == len(handfree._HOME_FREQUENT_KEYS) - 1
-    assert handfree.frequent_order("dang-ky-kinh-doanh") is None and not old.get("hiddenFromList")
+    # 02/12/2026 form mới tạm ẩn → ô hộ kinh doanh trên màn chào quay về bản HkdOnline.
+    assert handfree.frequent_order(KEY) is None
+    assert handfree.frequent_order("dang-ky-kinh-doanh") == len(handfree._HOME_FREQUENT_KEYS) - 1
+    assert not old.get("hiddenFromList")
+
+
+def test_tam_an_form_moi_ca_auto_fill_va_tro_ly():
+    """02/12/2026: tạm ẩn bản form mới ở cả Auto Fill lẫn trợ lý; pipeline vẫn trong registry, bản HkdOnline vẫn hiện."""
+    from app.channels.handfree import procedure_registry as handfree
+    from app.channels.handfree.chat import flow
+    from app.procedures.registry import TAM_AN_KEYS
+    from app.procedures.router import ke_khai_links, procedures
+
+    assert KEY in TAM_AN_KEYS
+    assert _entry(KEY) and get_pipeline(KEY) and get_attach_pipeline(KEY)  # chỉ ẩn, không gỡ
+
+    # Auto Fill: không trả trong /procedures và "Đi đến thủ tục" (cả khách lẫn tài khoản), bản HkdOnline giữ.
+    user = {"tinh": "Tỉnh Ninh Bình", "role": "commune"}
+    core = {p["key"] for p in asyncio.run(procedures(user))["procedures"]}
+    assert KEY not in core and "dang-ky-kinh-doanh" in core
+    for who in (None, user):
+        links = {link["key"] for link in asyncio.run(ke_khai_links(who))["links"]}
+        assert KEY not in links
+
+    # Trợ lý: không hiện ở danh sách, không chọn được kể cả khi detect trang / gọi đúng key.
+    proc = handfree.get_procedure(KEY)
+    assert proc is not None and handfree.is_tam_an(KEY)
+    for slug in ("", "ninhbinh", "quangtri"):
+        assert not handfree.is_visible_in_province(proc, slug)
+        assert KEY not in {p["key"] for p in handfree.public_list_for(slug)}
+        assert handfree.is_visible_in_province(handfree.get_procedure("dang-ky-kinh-doanh"), slug)
+    conv = {"state": "greet", "procedure_key": None, "location": {}}
+    flow._to_confirm_procedure(conv, KEY)
+    assert conv.get("procedure_key") != KEY and conv.get("state") != "confirm_procedure"

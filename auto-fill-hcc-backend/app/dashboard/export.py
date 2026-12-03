@@ -11,9 +11,12 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from app.citizen_survey import excel as survey_excel
+from app.dashboard.categories import CATEGORIES
 from app.users.roles import BCA_GROUP
 
 _VN_TZ = timezone.utc  # nhãn giờ để dạng UTC+7 khi hiển thị
+_CATEGORY_LABELS = {c["id"]: c["label"] for c in CATEGORIES}
 _BLUE = "1256C7"
 _BLUE_LIGHT = "EAF1FD"
 _TOTAL_FILL = PatternFill("solid", fgColor="DDEBF7")
@@ -236,7 +239,7 @@ def _sheet_procedures(wb: Workbook, data: dict) -> None:
     show_units = bool((data.get("scope") or {}).get("canViewUnits")) and not (
         data.get("selected") or data.get("selectedUnits")
     )
-    headers = [("Hạng", "c", 6), ("Tên thủ tục", "l", 52), ("Số hồ sơ", "r", 13)]
+    headers = [("Hạng", "c", 6), ("Tên thủ tục", "l", 52), ("Loại", "l", 22), ("Số hồ sơ", "r", 13)]
     if show_units:
         headers.append(("Đơn vị phát sinh", "r", 16))
     headers.append(("Tỷ trọng", "r", 12))
@@ -248,8 +251,9 @@ def _sheet_procedures(wb: Workbook, data: dict) -> None:
         count = int(p.get("count") or 0)
         _body_cell(ws, r, 1, idx, "c")
         _body_cell(ws, r, 2, p.get("label") or "—", "l")
-        _body_cell(ws, r, 3, count, "r", num=True, bold=True)
-        col = 4
+        _body_cell(ws, r, 3, _CATEGORY_LABELS.get(p.get("category") or "", ""), "l")
+        _body_cell(ws, r, 4, count, "r", num=True, bold=True)
+        col = 5
         if show_units:
             _body_cell(ws, r, col, int(p.get("units") or 0), "r", num=True)
             col += 1
@@ -257,9 +261,9 @@ def _sheet_procedures(wb: Workbook, data: dict) -> None:
         pc = _body_cell(ws, r, col, pct / 100, "r")
         pc.number_format = "0.0%"
         r += 1
-    last_col = 5 if show_units else 4
-    _total_row(ws, r, total, span_label=f"A{{0}}:B{{0}}", value_col=3,
-               extra_cols=[c for c in range(4, last_col + 1)])
+    last_col = 6 if show_units else 5
+    _total_row(ws, r, total, span_label=f"A{{0}}:C{{0}}", value_col=4,
+               extra_cols=[c for c in range(5, last_col + 1)])
 
 
 def _total_row(ws, row: int, total: int, *, span_label: str, value_col: int, extra_cols: list[int]) -> None:
@@ -356,6 +360,7 @@ EXPORT_VIEWS = {"overview": "Tong quan", "units": "Theo don vi", "procedures": "
 
 def build_dashboard_workbook(
     data: dict, logs: list[dict] | None = None, view: str | None = None, *, logs_total: int | None = None,
+    surveys: list[dict] | None = None,
 ) -> bytes:
     """Đủ sheet: 4 sheet cho tài khoản Tỉnh (có 'Theo đơn vị'), 3 sheet cho HCC xã/phường. Có `view`: một sheet."""
     wb = Workbook()
@@ -369,6 +374,9 @@ def build_dashboard_workbook(
         _sheet_procedures(wb, data)
     if view in (None, "logs"):
         _sheet_logs(wb, logs or [], logs_total)
+    # Phiếu đánh giá Mẫu 01 (Ninh Bình) trong phạm vi đang xuất: router chỉ truyền khi xuất đủ sheet / tab Tổng quan.
+    survey_excel.append_sheets(wb, surveys or [], scope_label=_scope_label(data.get("scope") or {}),
+                               period_label=_period_label(data.get("range") or {}))
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()
@@ -396,17 +404,18 @@ def build_catalog_workbook(items: list[dict], note: str, now: datetime, province
     ws.cell(row=1, column=1, value="Danh mục thủ tục Trợ lý đang hỗ trợ").font = _TITLE_FONT
     meta = f"{note} · {len(items)} thủ tục · Xuất lúc {_fmt_now(now)}" if note else f"{len(items)} thủ tục · Xuất lúc {_fmt_now(now)}"
     ws.cell(row=2, column=1, value=meta).font = _META_VALUE
-    _write_header(ws, 4, [("STT", "c", 7), ("Tên thủ tục", "l", 100), ("Mã TTHC", "c", 16), ("Trợ lý hỗ trợ", "l", 18),
-                       ("Kênh", "l", 28), ("Áp dụng", "l", 30)])
+    _write_header(ws, 4, [("STT", "c", 7), ("Tên thủ tục", "l", 100), ("Mã TTHC", "c", 16), ("Loại", "l", 22),
+                       ("Trợ lý hỗ trợ", "l", 18), ("Kênh", "l", 28), ("Áp dụng", "l", 30)])
     for i, item in enumerate(items, start=1):
         row = 4 + i
         _body_cell(ws, row, 1, i, "c")
         _body_cell(ws, row, 2, item.get("label") or item.get("key"), "l")
         _body_cell(ws, row, 3, ", ".join(item.get("codes") or []), "c")
-        _body_cell(ws, row, 4, _SUPPORT_LABELS.get(item.get("support") or "", ""), "l")
-        _body_cell(ws, row, 5, catalog_channel(item, province_slug), "l")
+        _body_cell(ws, row, 4, _CATEGORY_LABELS.get(item.get("category") or "", ""), "l")
+        _body_cell(ws, row, 5, _SUPPORT_LABELS.get(item.get("support") or "", ""), "l")
+        _body_cell(ws, row, 6, catalog_channel(item, province_slug), "l")
         provinces = [p["name"] for p in item.get("provinces") or []]
-        _body_cell(ws, row, 6, f"Riêng · {', '.join(provinces)}" if provinces else "Dùng chung", "l")
+        _body_cell(ws, row, 7, f"Riêng · {', '.join(provinces)}" if provinces else "Dùng chung", "l")
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()
@@ -558,13 +567,18 @@ def _ratings_units(wb: Workbook, data: dict) -> None:
             cell.number_format = _PCTFMT if col == 7 else _NUMFMT
 
 
-def build_ratings_workbook(data: dict) -> bytes:
-    """Excel màn "Đánh giá công dân" từ CHÍNH dữ liệu của /ratings: Tổng hợp (+ Theo đơn vị khi xem được nhiều đơn vị)."""
+def build_ratings_workbook(data: dict, surveys: list[dict] | None = None) -> bytes:
+    """Excel màn "Đánh giá công dân" từ CHÍNH dữ liệu của /ratings: Tổng hợp (+ Theo đơn vị khi xem được nhiều đơn vị).
+
+    `surveys`: phiếu Mẫu 01 (Ninh Bình) cùng phạm vi + kỳ → thêm "Tổng hợp Mẫu 01" và "Phiếu Mẫu 01".
+    """
     wb = Workbook()
     wb.remove(wb.active)
     _ratings_overview(wb, data)
     if (data.get("scope") or {}).get("canViewUnits") and data.get("units"):
         _ratings_units(wb, data)
+    survey_excel.append_sheets(wb, surveys or [], scope_label=_scope_label(data.get("scope") or {}),
+                               period_label=_period_label(data.get("range") or {}))
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()

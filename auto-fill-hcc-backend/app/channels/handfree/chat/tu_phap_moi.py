@@ -1111,8 +1111,7 @@ def on_submitted(conv: dict):
     conv["submitted_logout_decision"] = "pending"
     if flow._supports_rating(conv) and flow.dossier_has_real_work(conv):
         conv["awaiting_rating"] = True
-        _, tts = flow._fmt(vi.RATE_INVITE)
-        r = flow.Reply("", tts)
-        r.cards = [flow._rating_card()]  # không kèm đồng hồ: nó chạy khi đánh giá xong
+        r = flow.Reply("", flow._rating_invite_tts(conv))
+        r.cards = [flow._rating_card(conv)]  # không kèm đồng hồ: nó chạy khi đánh giá xong
         return r
-    return flow._logout_choice_reply()
+    return flow._logout_choice_reply(conv=conv)

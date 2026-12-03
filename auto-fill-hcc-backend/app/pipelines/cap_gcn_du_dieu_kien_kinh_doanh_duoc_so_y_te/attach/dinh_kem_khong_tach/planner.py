@@ -27,7 +27,7 @@ from app.pipelines._shared import fold
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.identity_merge import _looks_like_cccd
 from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_tach.planner import _OCR_TYPES, _pages
-from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.planner import _coerce_int, _unique_document_name
+from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import _coerce_int, _unique_document_name
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client

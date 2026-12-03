@@ -18,8 +18,8 @@ import unicodedata
 from app.pipelines.chuyen_muc_dich_su_dung_dat_lam_dong.process.schema import (
     UI_COMP_BY_NAME as UI_1_116365,
 )
-from app.pipelines.dang_ky_dien_tich_tang_them_lam_dong.attach import planner
-from app.pipelines.dang_ky_dien_tich_tang_them_lam_dong.attach.prompt import SYSTEM_PROMPT
+from app.pipelines.dang_ky_dien_tich_tang_them_lam_dong.attach.dinh_kem_khong_tach import planner
+from app.pipelines.dang_ky_dien_tich_tang_them_lam_dong.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 from app.pipelines.dang_ky_dien_tich_tang_them_lam_dong.process import mapper
 from app.pipelines.dang_ky_dien_tich_tang_them_lam_dong.process.prompt import EXTRA_RULES
 from app.pipelines.dang_ky_dien_tich_tang_them_lam_dong.process.schema import FIELDS, UI_COMP_BY_NAME

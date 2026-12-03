@@ -345,7 +345,10 @@ def mapped(name: str, value: dict):
 
 async def find(inspector: Inspector, case: Case, title: str) -> list[Finding]:
     slots = {name: slot for name, (slot, _) in SLOTS.items()}
-    wards = await ten_xa.fixes(case.values, slots, case.documents, case.options, title=TITLE, mapped=mapped)
+    # guessed: soát cả ô xã chỉ có giá trị nhờ mapper sửa chính tả — tên viết tay đọc lệch hay bị sửa thành một xã khác
+    # của tỉnh (ô xã không trống nhưng sai).
+    wards = await ten_xa.fixes(case.values, slots, case.documents, case.options, title=TITLE, mapped=mapped,
+                               guessed=True)
     page_list = trang.pages(case.documents)
     out = []
     # Địa giới mới thay TRỌN địa chỉ (thôn + xã + tỉnh) theo giấy mới hơn; sửa tên xã chỉ đổi ô xã, giữ thôn cũ của CCCD

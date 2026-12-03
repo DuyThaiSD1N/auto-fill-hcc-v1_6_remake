@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from app.pipelines.chu_truong_dau_tu_lao_cai.attach import planner
+from app.pipelines.chu_truong_dau_tu_lao_cai.attach.dinh_kem_khong_tach import planner
 from app.pipelines.chu_truong_dau_tu_lao_cai.process import mapper
 from app.pipelines.chu_truong_dau_tu_lao_cai.process.schema import UI_COMP_BY_NAME
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure

@@ -88,8 +88,8 @@ def test_ma_tthc_lay_tu_url_ke_khai_va_nhan_dien_khong_trung():
 
 def test_khong_tra_cau_hinh_noi_bo():
     item = dashboard_procedures.catalog(_scope("all"))["items"][0]
-    assert set(item) == {"key", "label", "shortLabel", "codes", "support", "provinces", "autofill", "autofillProvinces",
-                         "handfree", "handfreeOff"}
+    assert set(item) == {"key", "label", "shortLabel", "codes", "category", "support", "provinces", "autofill",
+                         "autofillProvinces", "handfree", "handfreeOff"}
 
 
 def test_tro_ly_ho_tro_dien_hay_chi_dinh_kem():
@@ -147,14 +147,14 @@ def test_xuat_excel_dung_dong_dang_loc_va_trong_pham_vi():
     raw = build_catalog_workbook(picked, "Dùng chung", datetime(2026, 11, 13, tzinfo=timezone.utc))
     ws = load_workbook(io.BytesIO(raw)).active
     rows = [r for r in ws.iter_rows(min_row=4, values_only=True)]
-    assert rows[0] == ("STT", "Tên thủ tục", "Mã TTHC", "Trợ lý hỗ trợ", "Kênh", "Áp dụng")
+    assert rows[0] == ("STT", "Tên thủ tục", "Mã TTHC", "Loại", "Trợ lý hỗ trợ", "Kênh", "Áp dụng")
     assert rows[1:] == [
-        (1, "Liên thông", "2.000987", "Điền + đính kèm", "Auto Fill + Trợ lý người dân", "Dùng chung"),
-        (2, "Thủ tục chung", "1.004772", "Điền + đính kèm", "Auto Fill + Trợ lý người dân", "Dùng chung"),
-        (3, "Riêng Lai Châu", None, "Chỉ đính kèm", "Auto Fill + Trợ lý người dân", "Riêng · Lai Châu"),
+        (1, "Liên thông", "2.000987", "Hộ tịch", "Điền + đính kèm", "Auto Fill + Trợ lý người dân", "Dùng chung"),
+        (2, "Thủ tục chung", "1.004772", "Hộ tịch", "Điền + đính kèm", "Auto Fill + Trợ lý người dân", "Dùng chung"),
+        (3, "Riêng Lai Châu", None, None, "Chỉ đính kèm", "Auto Fill + Trợ lý người dân", "Riêng · Lai Châu"),
     ]
     # Xuất cho Lai Châu: liên thông chưa chạy trên Trợ lý người dân ở tỉnh này.
     raw = build_catalog_workbook(picked, "", datetime(2026, 11, 13, tzinfo=timezone.utc), "laichau")
-    assert load_workbook(io.BytesIO(raw)).active.cell(row=5, column=5).value == "Chỉ Auto Fill"
+    assert load_workbook(io.BytesIO(raw)).active.cell(row=5, column=6).value == "Chỉ Auto Fill"
     assert "Dùng chung" in ws["A2"].value and "3 thủ tục" in ws["A2"].value
 

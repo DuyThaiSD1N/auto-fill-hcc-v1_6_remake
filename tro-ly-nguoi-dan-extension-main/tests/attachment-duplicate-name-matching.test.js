@@ -88,3 +88,14 @@ if (fs.existsSync(noHandfreePath)) {
 }
 
 console.log("Handfree attachment duplicate names: exact matching on both fixed and dynamic rows passed");
+
+// LỖI THẬT (chứng thực giao dịch, tách giấy tờ có 2 căn cước): tệp "Căn cước công dân 2" lấy mất dòng trống
+// "Căn cước công dân" của tệp đang chờ đính lại (so chứa nhau), tệp kia thêm dòng "Căn cước công dân" thứ hai →
+// cổng chặn chuyển bước "Tên hồ sơ không được trùng nhau". Thành phần thêm mới chỉ nhận dòng trống TRÙNG KHÍT tên.
+const rowForPlanStart = attachCore.indexOf("async function rowForPlanItem");
+const rowForPlanSource = attachCore.slice(rowForPlanStart, attachCore.indexOf("\n}\n", rowForPlanStart));
+assert.match(
+  rowForPlanSource,
+  /wantsNewComponent\s*\?\s*findAttachmentRows\(\)\.find\(\(row\) =>\s*!rowHasAttachedFile\(row\) && attachmentKeyEquals\(attachmentComponentName\(row\), componentName\)\)/,
+  "Thành phần thêm mới phải lấy dòng trống trùng khít tên, không so chứa nhau",
+);

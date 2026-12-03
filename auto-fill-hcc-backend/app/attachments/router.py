@@ -25,7 +25,7 @@ from app.pipelines.chung_thuc_ban_sao.attach.stt1_virtual import (
     apply_stt1_virtual_copy,
 )
 from app.pipelines.khai_sinh_lien_thong.attach.planner import with_khai_sinh_attach_options
-from app.pipelines.cap_giay_phep_xay_dung.attach.planner import (
+from app.pipelines.cap_giay_phep_xay_dung.attach.dinh_kem_khong_tach.planner import (
     with_account_attach_options as with_gpxd_attach_options,
 )
 from app.pipelines.xac_nhan_tthn_dvc_moi.attach.nghia_hung import with_account_attach_options

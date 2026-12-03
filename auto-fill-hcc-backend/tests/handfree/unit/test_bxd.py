@@ -112,6 +112,7 @@ def test_cau_hinh_bo_sung_o_doc_dau_bat_buoc_cua_form_io():
     ("cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh", ("ghiChu",)), ("dieu-chinh-giay-phep-hoat-dong-kcb", ("ghiChu",)),
     ("cap-chung-chi-hanh-nghe-duoc", ("ghiChu",)), ("cong-bo-co-so-du-dieu-kien-tiem-chung", ("ghiChu",)),
     ("cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te", ("ghiChu",)),
+    ("tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc", ("ghiChu",)),
     # Cổng Bộ GD&ĐT (dvc.moet.gov.vn), cùng nền iGate.
     ("cap-ban-sao-van-bang-so-goc", ("tenHoSo",)), ("mien-giam-hoc-phi-gdnn-dai-hoc-tu-thuc", ("tenHoSo",)),
     # Cổng Bộ Xây dựng, nộp tại Sở Xây dựng / UBND xã.
@@ -119,6 +120,9 @@ def test_cau_hinh_bo_sung_o_doc_dau_bat_buoc_cua_form_io():
     ("tham-dinh-bcnckt", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
     ("cap-bo-sung-xe-tap-lai-cap-lai-giay-phep-xe-tap-lai", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
     ("cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
+    ("cap-moi-chung-chi-hanh-nghe-xay-dung", ("tenHoSo", "AuthorityApplicantPhoneNumber", "note",
+                                               "noidungyeucaugiaiquyet", "ownerFullname", "kinhGui",
+                                               "soThongBao", "ngayCapThongBao", "noiCapThongBao")),
     ("gia-han-luu-hanh-phuong-tien-lao", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
     # Bảng phương tiện chọn từ hồ sơ xe của tài khoản: không hỏi từng cột.
     ("cap-giay-phep-lien-van-viet-lao", ("tenHoSo", "AuthorityApplicantPhoneNumber", "LoaiPhuongTien", "BienSoXe",
@@ -601,12 +605,15 @@ def test_dong_dinh_kem_so_0_noi_ten_dong_khong_noi_stt_0():
                                  "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri",
                                  "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",
                                  "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",
+                                 "giao-dat-o-khong-dau-gia-quang-tri",
                                  "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",
                                  "xoa-dang-ky-bien-phap-bao-dam-quang-tri", "dang-ky-bien-phap-bao-dam-quang-tri",
                                  "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",
                                  "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri",
                                  "tach-thua-hop-thua-dat-quang-tri", "cap-doi-gcn-quyen-su-dung-dat-quang-tri",
-                                 "dinh-chinh-gcn-da-cap-quang-tri"])
+                                 "dinh-chinh-gcn-da-cap-quang-tri",
+                                 "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri",
+                                 "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri"])
 def test_cong_quang_tri_can_co_rieng_ban_cu_giu_luong_cu(key):
     """Cổng tỉnh Quảng Trị (dichvucong.quangtri.gov.vn, nền iGate): thiếu supportsBxdFlowQuangTri thì không bật luồng 4
     bước, không bổ sung ô (cờ các tỉnh khác không mở)."""
@@ -614,7 +621,9 @@ def test_cong_quang_tri_can_co_rieng_ban_cu_giu_luong_cu(key):
     from app.channels.handfree.chat.field_review import registry
 
     proc = flow.get_procedure(key)
-    assert proc["bxdFlow"]["resultGroups"] == _proc()["bxdFlow"]["resultGroups"]
+    # Cùng ô cách nhận như các cổng iGate khác + mục ô tích "Đăng ký nhận thông báo…" (SMS / Zalo / Gmail) của Quảng
+    # Trị.
+    assert proc["bxdFlow"]["resultGroups"] == [*_proc()["bxdFlow"]["resultGroups"], QT_NOTIFY_GROUP]
     old_caps = {**_LD_CAPS, "supportsBxdFlowNinhBinh": True}
     old = _conv("filling", caps=old_caps, procedure_key=key)
     assert not bxd.enabled(old, proc) and not field_review.active(old, proc) and not tu_phap_v2.enabled(old, proc)
@@ -628,3 +637,120 @@ def test_cong_quang_tri_can_co_rieng_ban_cu_giu_luong_cu(key):
         config["noAsk"])
     assert flow._resolve_page_docs_target(proc, {"wizardStep": 1}) == "declaration"
     assert flow._resolve_page_docs_target(proc, {"wizardStep": 2}) == "attachment"
+
+
+QT_KEY = "giao-thue-chuyen-muc-dich-dat-quang-tri"
+QT_CAPS = {**_LD_CAPS, "supportsBxdFlowNinhBinh": True, "supportsBxdFlowQuangTri": True}
+# Cổng Quảng Trị (cấu hình qbhFormOnlineFee): bước 3 "Đăng ký nhận kết quả và thanh toán phí, lệ phí", cách nhận là ba
+# nút radio dưới tiêu đề "Hình thức nhận kết quả", mở trang chưa chọn nút nào; nhãn nhận trực tiếp mang nguyên tên cơ
+# quan. Dưới đó là mục ô tích "Đăng ký nhận thông báo về việc giải quyết hồ sơ" (SMS / Zalo / Gmail).
+QT_DIRECT = "Nhận trực tiếp tại Trung tâm hành chính công hoặc Bộ phận một cửa của UBND phường Đồng Thuận"
+QT_POST = "Đăng ký nhận hồ sơ tại nhà qua dịch vụ bưu chính(cá nhân, tổ chức thanh toán cước phí khi nhận kết quả)"
+QT_NOTIFY_GROUP = {"name": "notify", "label": "Đăng ký nhận thông báo về việc giải quyết hồ sơ", "multi": True}
+QT_SMS, QT_ZALO, QT_GMAIL = (f"Đăng ký nhận thông báo qua {x}" for x in ("SMS", "Zalo", "Gmail"))
+
+
+def _qt_groups(value="", ticked=()):
+    return [{"name": "receivingKind", "present": True, "radio": True, "value": value, "fixed": False, "place": "",
+             "options": [QT_DIRECT, QT_POST, "Nhận trực tuyến"]},
+            {"name": "notify", "present": True, "multi": True, "value": "; ".join(ticked), "values": list(ticked),
+             "fixed": False, "place": "", "options": [QT_SMS, QT_ZALO, QT_GMAIL]}]
+
+
+async def test_quang_tri_radio_chua_chon_thi_moi_chon_nhan_du_chu_va_nhac_nut_nop_trong_khung_chat():
+    conv = _conv("done", caps=QT_CAPS, procedure_key=QT_KEY, bxd={"at": 2})
+    assert bxd.enabled(conv, flow.get_procedure(QT_KEY))
+    reply = await _page(conv, 3)
+    scan = next(a for a in reply.actions if a["type"] == "bxd_result_scan")
+    assert scan["groups"][1] == QT_NOTIFY_GROUP
+    report = await _turn(conv, "action", "bxd_result_report", {"groups": _qt_groups()})
+    assert report.display_md.startswith(vi.BXD_RESULT_EMPTY["md"])
+    assert "Muốn đổi" not in report.display_md
+    # Mục nhận thông báo: chưa tích ô nào → mời tích, nêu gọn SMS / Zalo / Gmail (bỏ phần chữ đầu chung).
+    assert ("🔔 **Đăng ký nhận thông báo về việc giải quyết hồ sơ**: chưa tích ô nào. Công dân muốn nhận tin báo qua "
+            "**SMS / Zalo / Gmail**") in report.display_md
+    assert "qua SMS, Zalo, Gmail" in report.tts_text
+    (card,) = report.cards
+    receive, notify = card["rows"]
+    # Nhãn ~100 ký tự giữ nguyên văn (không cắt ở 80) → bấm chọn gửi đúng chữ cho extension khớp radio.
+    assert [o["label"] for o in receive["options"]] == [QT_DIRECT, QT_POST, "Nhận trực tuyến"]
+    assert not any(o["selected"] for o in receive["options"])
+    assert notify["multi"] and [o["label"] for o in notify["options"]] == [QT_SMS, QT_ZALO, QT_GMAIL]
+    assert _trails(report) == [vi.BXD_SUBMIT_GUIDE_RADIO["md"]]
+    assert "trên trang" not in vi.BXD_SUBMIT_GUIDE_RADIO["md"].split("rồi bấm")[-1]
+    assert _sends(report) == [bxd.SUBMIT_SEND]
+    pick = await _turn(conv, "action", "bxd_result_pick", {"name": "receivingKind", "value": QT_DIRECT})
+    assert pick.actions[0] == {"type": "bxd_result_set", "name": "receivingKind", "value": QT_DIRECT,
+                               "groups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"},
+                                          QT_NOTIFY_GROUP]}
+    changed = await _turn(conv, "action", "bxd_result_report",
+                          {"groups": _qt_groups(QT_DIRECT), "changed": {"name": "receivingKind", "value": QT_DIRECT,
+                                                                       "ok": True}})
+    assert changed.display_md.startswith(f"✓ Đã đổi **Hình thức nhận kết quả** sang **{QT_DIRECT}**.")
+    assert _trails(changed) == [vi.BXD_SUBMIT_GUIDE_RADIO["md"]]
+    again = await _turn(conv, "action", "bxd_result_report", {"groups": _qt_groups(QT_DIRECT)})
+    assert f"đang chọn: **{QT_DIRECT}**" in again.display_md
+
+
+async def test_quang_tri_chon_buu_chinh_thi_bao_dien_du_cac_o_vua_hien_ra():
+    conv = _conv("done", caps=QT_CAPS, procedure_key=QT_KEY, bxd={"at": 3})
+    await _turn(conv, "action", "bxd_result_report", {"groups": _qt_groups()})
+    fields = ["Tên", "Số điện thoại", "Email", "Tỉnh/TP (bắt buộc)", "Phường/xã", "Địa chỉ chi tiết"]
+    changed = await _turn(conv, "action", "bxd_result_report",
+                          {"groups": _qt_groups(QT_POST), "missing": fields,
+                           "changed": {"name": "receivingKind", "value": QT_POST, "ok": True}})
+    assert changed.display_md.startswith(f"✓ Đã đổi **Hình thức nhận kết quả** sang **{QT_POST}**.")
+    assert ("✍️ Công dân tự điền thêm ở mục **Hình thức nhận kết quả** trên trang: **Tên, Số điện thoại, Email, "
+            "Tỉnh/TP (bắt buộc), Phường/xã, Địa chỉ chi tiết** ạ.") in changed.display_md
+
+
+async def test_quang_tri_bam_o_nhan_thong_bao_la_tich_bam_lai_la_bo_tich():
+    conv = _conv("done", caps=QT_CAPS, procedure_key=QT_KEY, bxd={"at": 3})
+    await _turn(conv, "action", "bxd_result_report", {"groups": _qt_groups(QT_DIRECT)})
+    pick = await _turn(conv, "action", "bxd_result_pick", {"name": "notify", "value": QT_SMS})
+    assert pick.actions[0]["type"] == "bxd_result_set" and pick.actions[0]["value"] == QT_SMS
+    on = await _turn(conv, "action", "bxd_result_report",
+                     {"groups": _qt_groups(QT_DIRECT, [QT_SMS]), "changed": {"name": "notify", "value": QT_SMS,
+                                                                            "ok": True}})
+    assert on.display_md.startswith(f"✓ Đã tích **{QT_SMS}**.")
+    (card,) = on.cards
+    assert [o["selected"] for o in card["rows"][1]["options"]] == [True, False, False]
+    assert [o["selected"] for o in card["rows"][0]["options"]] == [True, False, False]
+    # Thẻ chọn nhiều vẫn cho bấm lại ô đã tích (bỏ tích) → BE vẫn gửi lệnh cho extension.
+    again = await _turn(conv, "action", "bxd_result_pick", {"name": "notify", "value": QT_SMS})
+    assert again.actions[0]["value"] == QT_SMS
+    off = await _turn(conv, "action", "bxd_result_report",
+                      {"groups": _qt_groups(QT_DIRECT), "changed": {"name": "notify", "value": QT_SMS, "ok": True}})
+    assert off.display_md.startswith(f"✓ Đã bỏ tích **{QT_SMS}**.")
+    failed = await _turn(conv, "action", "bxd_result_report",
+                         {"groups": _qt_groups(QT_DIRECT),
+                          "changed": {"name": "notify", "value": QT_ZALO, "ok": False}})
+    assert failed.display_md.startswith(f"⚠️ Tôi chưa tích được **{QT_ZALO}**")
+    summary = await _turn(conv, "action", "bxd_result_report", {"groups": _qt_groups(QT_DIRECT, [QT_SMS, QT_GMAIL])})
+    assert "🔔 **Đăng ký nhận thông báo về việc giải quyết hồ sơ**: đang tích **SMS, Gmail**" in summary.display_md
+
+
+async def test_quang_tri_ban_extension_cu_khong_doc_muc_thong_bao_thi_the_chi_con_cach_nhan():
+    conv = _conv("done", caps=QT_CAPS, procedure_key=QT_KEY, bxd={"at": 3})
+    old = [_qt_groups()[0], {"name": "notify", "present": False}]
+    report = await _turn(conv, "action", "bxd_result_report", {"groups": old})
+    assert report.display_md == vi.BXD_RESULT_EMPTY["md"]
+    assert [row["name"] for row in report.cards[0]["rows"]] == ["receivingKind"]
+
+
+async def test_quang_tri_nop_khi_chua_chon_cach_nhan_hoac_thieu_o_buu_chinh_thi_nhac():
+    conv = _conv("done", caps=QT_CAPS, procedure_key=QT_KEY, bxd={"at": 3})
+    missing = await _turn(conv, "action", "bxd_submit_report",
+                          {"clicked": False, "missing": ["nhanKetQua", "camDoan", "captcha"]})
+    assert ("**chọn hình thức nhận kết quả, tích ô Tôi chắc chắn… và nhập mã xác nhận**"
+            in missing.display_md)
+    assert _sends(missing) == [bxd.SUBMIT_SEND]
+    post = await _turn(conv, "action", "bxd_submit_report",
+                       {"clicked": False, "missing": ["oTrong", "captcha"], "fields": ["Tỉnh/TP"]})
+    assert "**điền Tỉnh/TP ở mục Hình thức nhận kết quả và nhập mã xác nhận**" in post.display_md
+
+
+async def test_o_chon_mat_select_van_nhac_nut_nop_hoso_tren_trang():
+    conv = _conv("done", bxd={"at": 3})
+    report = await _turn(conv, "action", "bxd_result_report", {"groups": RECEIVING})
+    assert _trails(report) == [vi.BXD_SUBMIT_GUIDE["md"]]

@@ -1,5 +1,8 @@
 // Tab "Tạo giấy ủy quyền" — giấy tự soạn tại quầy, KHÔNG phải thủ tục DVC (mở từ mục vàng trên
 // màn chọn thủ tục của sidebar). BE: các endpoint dưới /api/v1/assistant/authorization-letter.
+// Cùng script chạy tab "Uỷ quyền lĩnh lương" (uy-quyen-linh-luong.html, <body data-mau="linh-luong">,
+// văn bản ủy quyền Mẫu 13-HSB — BE chỉ gửi mục này cho tài khoản Bắc Ninh): chung bước tải ảnh + đọc
+// căn cước, khác ô ở bước 2–3 và endpoint dựng file; mỗi bên đúng MỘT người như mẫu gốc.
 //
 // Ảnh vào MỘT phiên tải ảnh dùng chung (/api/v1/upload-sessions) từ ba nguồn: chọn tệp, QR điện
 // thoại, máy quét tại quầy (lib/scanAgent.js). Bản xem trước là CHÍNH file PDF BE dựng để in —
@@ -8,14 +11,28 @@
   "use strict";
 
   const API = "/api/v1/assistant/authorization-letter";
+  const LUONG = document.body.dataset.mau === "linh-luong";
+  const RENDER_PATH = LUONG ? `${API}/render-linh-luong` : `${API}/render`;
   const POLL_MS = 2500;
   // Tab đang soạn dở thì giữ extension không tự nạp lại trong ngần này kể từ thao tác cuối.
   const BUSY_KEEP_MS = 30 * 60 * 1000;
   const PREVIEW_DEBOUNCE_MS = 700;
   const FIELDS = [
     ["hoTen", "Họ và tên"], ["ngaySinh", "Ngày sinh"], ["soDinhDanh", "Số căn cước"],
-    ["ngayCap", "Ngày cấp"], ["noiCap", "Nơi cấp"], ["noiThuongTru", "Nơi thường trú"],
+    ["ngayCap", "Ngày cấp"], ["noiCap", "Nơi cấp"], ["noiThuongTru", LUONG ? "Nơi cư trú" : "Nơi thường trú"],
   ];
+  // Mẫu 13-HSB thêm ô không có trên căn cước — cán bộ hỏi công dân rồi nhập.
+  const SIDE_FIELDS = LUONG
+    ? {
+      A: [...FIELDS, ["soDienThoai", "Số điện thoại liên hệ"], ["maSoBhxh", "Mã số BHXH"],
+        ["loaiCheDo", "Loại chế độ được hưởng"]],
+      B: [...FIELDS, ["soDienThoai", "Số điện thoại"]],
+    }
+    : { A: FIELDS, B: FIELDS };
+  const WIDE_FIELDS = new Set(["hoTen", "noiThuongTru", "loaiCheDo"]);
+  const FIELD_ATTRS = {
+    soDienThoai: ' inputmode="tel"', maSoBhxh: ' inputmode="numeric"', loaiCheDo: ' list="regimeList"',
+  };
   // ── Kiểm tra dữ liệu bước 2 ──
   // Ô để TRỐNG là hợp lệ (giấy in dòng chấm để viết tay) — trừ họ tên. Ô CÓ chữ thì phải đúng dạng:
   // giấy ủy quyền in ra là giấy tờ pháp lý, sai ngày/số căn cước là phải làm lại.
@@ -51,6 +68,9 @@
     },
     noiCap: (v) => v && REPEAT_RE.test(v) ? "Có vẻ gõ nhầm — kiểm tra lại" : "",
     noiThuongTru: (v) => v && REPEAT_RE.test(v) ? "Có vẻ gõ nhầm — kiểm tra lại" : "",
+    soDienThoai: (v) => v && !/^0\d{9}$/.test(v) ? "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0" : "",
+    maSoBhxh: (v) => v && !/^\d{10}$/.test(v) ? "Mã số BHXH gồm 10 chữ số" : "",
+    loaiCheDo: (v) => v && REPEAT_RE.test(v) ? "Có vẻ gõ nhầm — kiểm tra lại" : "",
   };
   // Chuẩn hoá lúc rời ô: "5/9/1990", "05-09-1990", "05.09.1990" → "05/09/1990"; số căn cước bỏ cách/chấm.
   function normalizeField(key, v) {
@@ -60,6 +80,8 @@
       return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : t;
     }
     if (key === "soDinhDanh") return t.replace(/[\s.-]/g, "").toUpperCase();
+    if (key === "maSoBhxh") return t.replace(/[\s.-]/g, "");
+    if (key === "soDienThoai") return t.replace(/[\s.-]/g, "").replace(/^\+?84(?=\d{9}$)/, "0");
     return t;
   }
   const fieldError = (key, data) => VALIDATORS[key]?.(String(data[key] || "").trim(), data) || "";
@@ -119,6 +141,11 @@
       chip.disabled = k > state.reached;
     });
     document.querySelector(".ws-form").scrollTop = 0;
+    // Lĩnh lương vào tài khoản: tiền vào tài khoản của người được ủy quyền là trường hợp thường gặp
+    // → ô chủ tài khoản còn trống thì điền sẵn tên người đó, cán bộ sửa nếu khác.
+    if (n === 3 && LUONG && !$("accName").value.trim()) {
+      $("accName").value = state.sides.B[0]?.data.hoTen.trim() || "";
+    }
     if (n > 1) schedulePreview(0);
   }
   function reach(n) { state.reached = Math.max(state.reached, n); goStep(n); }
@@ -286,7 +313,10 @@
   }
 
   // ── Chọn bên cho từng người: mỗi bên MỘT hoặc NHIỀU người (đồng ủy quyền / ủy quyền cho nhiều người) ──
-  const SIDE_LABEL = { A: "Bên ủy quyền", B: "Bên được ủy quyền" };
+  // Lĩnh lương (Mẫu 13-HSB): mỗi bên đúng một người — chọn người khác vào một bên là bỏ người cũ ra.
+  const SIDE_LABEL = LUONG
+    ? { A: "Người ủy quyền", B: "Người được ủy quyền" }
+    : { A: "Bên ủy quyền", B: "Bên được ủy quyền" };
   function showRolePick() {
     $("rolePick").hidden = false;
     $("uploadActions").hidden = true;
@@ -319,6 +349,9 @@
   }
   function pickSide(i, side) {
     state.assign[i] = state.assign[i] === side ? "" : side;
+    if (LUONG && state.assign[i]) {
+      state.assign = state.assign.map((s, j) => (j !== i && s === side ? "" : s));
+    }
     // Hai người: chọn bên cho một người là người còn lại hiển nhiên ở bên kia — đỡ một lần chạm.
     if (state.people.length === 2 && state.assign[i]) {
       const other = 1 - i;
@@ -341,7 +374,10 @@
     $("roleNext").disabled = !state.assign.some(Boolean);
   }
 
-  const blankData = () => ({ hoTen: "", ngaySinh: "", soDinhDanh: "", ngayCap: "", noiCap: "", noiThuongTru: "" });
+  const blankData = () => ({
+    hoTen: "", ngaySinh: "", soDinhDanh: "", ngayCap: "", noiCap: "", noiThuongTru: "",
+    soDienThoai: "", maSoBhxh: "", loaiCheDo: "",
+  });
   function entryFromPerson(i) {
     const p = state.people[i];
     const data = blankData();
@@ -358,7 +394,11 @@
       if (side) next[side].push(old.find((e) => e.src === i) || entryFromPerson(i));
     });
     for (const side of ["A", "B"]) {
-      next[side].push(...state.sides[side].filter((e) => e.src < 0 && Object.values(e.data).some(Boolean)));
+      // Lĩnh lương một người mỗi bên: người tự nhập tay chỉ giữ khi bên đó chưa có người đọc từ ảnh.
+      if (!LUONG || !next[side].length) {
+        next[side].push(...state.sides[side].filter((e) => e.src < 0 && Object.values(e.data).some(Boolean)));
+      }
+      if (LUONG) next[side] = next[side].slice(0, 1);
       if (!next[side].length) next[side].push({ src: -1, data: blankData(), unsure: new Set() });
     }
     state.sides = next;
@@ -383,15 +423,16 @@
         <div class="person" data-side="${side}" data-idx="${idx}">
           ${list.length > 1 ? `<div class="person-hd"><b>Người ${idx + 1}</b>
             <button class="link-btn person-rm" type="button">Bỏ người này</button></div>` : ""}
-          <div class="fields">${FIELDS.map(([key, label]) => {
-            const read = entry.src >= 0;
+          <div class="fields">${SIDE_FIELDS[side].map(([key, label]) => {
+            // Ô đọc từ căn cước mới có nhãn "Đọc rõ / Cần kiểm tra"; ô cán bộ tự nhập (SĐT, mã BHXH…) thì không.
+            const read = entry.src >= 0 && FIELDS.some(([k]) => k === key);
             const low = read && entry.unsure.has(key);
             const badge = read ? `<span class="conf ${low ? "conf-low" : "conf-ok"}">${low ? "Cần kiểm tra" : "Đọc rõ"}</span>` : "";
             const id = `${side}_${idx}_${key}`;
-            const wide = key === "hoTen" || key === "noiThuongTru" ? " wide" : "";
+            const wide = WIDE_FIELDS.has(key) ? " wide" : "";
             const err = entry.shown?.has(key) ? fieldError(key, entry.data) : "";
             return `<div class="field${wide}${low ? " check" : ""}${err ? " invalid" : ""}"><label for="${id}">${label} ${badge}</label>
-              <input id="${id}" data-key="${key}" autocomplete="off" value="${esc(entry.data[key])}"
+              <input id="${id}" data-key="${key}" autocomplete="off" value="${esc(entry.data[key])}"${FIELD_ATTRS[key] || ""}
                 aria-invalid="${err ? "true" : "false"}" aria-describedby="${id}_err">
               <small class="err" id="${id}_err">${esc(err)}</small></div>`;
           }).join("")}</div>
@@ -435,8 +476,8 @@
     let first = null;
     for (const side of ["A", "B"]) {
       state.sides[side].forEach((entry, idx) => {
-        entry.shown = new Set(FIELDS.map(([k]) => k));
-        for (const [key] of FIELDS) {
+        entry.shown = new Set(SIDE_FIELDS[side].map(([k]) => k));
+        for (const [key] of SIDE_FIELDS[side]) {
           const input = $(`${side}_${idx}_${key}`);
           if (!input) continue;
           showFieldError(input, entry);
@@ -485,6 +526,12 @@
   }
   function swapSides() {
     state.sides = { A: state.sides.B, B: state.sides.A };
+    // Lĩnh lương: mã BHXH, loại chế độ là của người hưởng lương — ở lại bên ủy quyền khi đổi người.
+    const a = state.sides.A[0]?.data;
+    const b = state.sides.B[0]?.data;
+    if (LUONG && a && b) {
+      for (const key of ["maSoBhxh", "loaiCheDo"]) [a[key], b[key]] = [b[key], a[key]];
+    }
     state.assign = state.assign.map((s) => (s === "A" ? "B" : s === "B" ? "A" : ""));
     renderSides();
     toast("Đã đổi hai bên.");
@@ -495,11 +542,47 @@
     const [d, m, y] = String(state.config.today || "").split("/");
     return y ? `${y}-${m}-${d}` : new Date().toISOString().slice(0, 10);
   }
+  // "2026-12-03" (ô type=date) → "03/12/2026"; trống → "".
+  function vnDate(iso) {
+    const [y, m, d] = String(iso || "").split("-");
+    return y && m && d ? `${d}/${m}/${y}` : "";
+  }
+  // Thời hạn ủy quyền mặc định một năm: từ hôm nay đến hôm trước của ngày này năm sau.
+  function isoYearLater(iso) {
+    const [y, m, d] = String(iso || "").split("-").map(Number);
+    if (!y) return "";
+    const t = new Date(y + 1, m - 1, d - 1);
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  }
   const partyOf = (d) => ({
     hoTen: d.hoTen.trim(), ngaySinh: d.ngaySinh.trim(), diaChi: d.noiThuongTru.trim(),
     soDinhDanh: d.soDinhDanh.trim(), ngayCap: d.ngayCap.trim(), noiCap: d.noiCap.trim(),
   });
+  const salaryPersonOf = (d = blankData()) => ({
+    hoTen: d.hoTen.trim(), ngaySinh: d.ngaySinh.trim(), soDinhDanh: d.soDinhDanh.trim(),
+    ngayCap: d.ngayCap.trim(), noiCap: d.noiCap.trim(), noiCuTru: d.noiThuongTru.trim(),
+    soDienThoai: d.soDienThoai.trim(),
+  });
+  function salaryPayload(format) {
+    const a = state.sides.A[0]?.data || blankData();
+    return {
+      format,
+      nguoiUyQuyen: salaryPersonOf(a),
+      nguoiDuocUyQuyen: salaryPersonOf(state.sides.B[0]?.data),
+      maSoBhxh: a.maSoBhxh.trim(),
+      loaiCheDo: a.loaiCheDo.trim(),
+      noiDung: $("content").value.trim(),
+      soTaiKhoan: $("accNo").value.trim(),
+      chuTaiKhoan: $("accName").value.trim(),
+      nganHang: $("bank").value.trim(),
+      tuNgay: vnDate($("fromDate").value),
+      denNgay: vnDate($("toDate").value),
+      diaDanh: $("place").value.trim(),
+      ngayKy: vnDate($("madeDate").value),
+    };
+  }
   function letterPayload(format) {
+    if (LUONG) return salaryPayload(format);
     const [y, m, d] = ($("madeDate").value || "").split("-");
     return {
       format,
@@ -514,9 +597,10 @@
     };
   }
   async function renderFile(format) {
-    const res = await api(`${API}/render`, jsonInit("POST", letterPayload(format)));
+    const res = await api(RENDER_PATH, jsonInit("POST", letterPayload(format)));
     if (!res.ok) throw new Error(`Máy chủ báo lỗi (HTTP ${res.status})`);
-    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") || "")?.[1] || `Giay_uy_quyen.${format}`;
+    const fallback = `${LUONG ? "Uy_quyen_linh_luong" : "Giay_uy_quyen"}.${format}`;
+    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") || "")?.[1] || fallback;
     return { blob: await res.blob(), name };
   }
 
@@ -546,6 +630,7 @@
       return false;
     }
     if (!validateSides()) return false;
+    if (LUONG) return salaryStep3Ready();
     const copies = Number($("copies").value);
     const each = Number($("copiesEach").value);
     if (!Number.isInteger(copies) || copies < 1 || copies > 20) {
@@ -558,6 +643,22 @@
       $("copiesEach").focus();
       return false;
     }
+    return true;
+  }
+  // Bước 3 của văn bản lĩnh lương: ô để trống vẫn in dòng chấm; ô có chữ thì phải đúng dạng.
+  function salaryStep3Ready() {
+    const fail = (id, msg) => {
+      if (state.step !== 3) goStep(3);
+      toast(msg);
+      $(id).focus();
+      return false;
+    };
+    const acc = $("accNo").value.replace(/[\s.-]/g, "");
+    $("accNo").value = acc;
+    if (acc && !/^\d{6,20}$/.test(acc)) return fail("accNo", "Số tài khoản chỉ gồm chữ số (6–20 số).");
+    const from = $("fromDate").value;
+    const to = $("toDate").value;
+    if (from && to && to <= from) return fail("toDate", "Ngày kết thúc ủy quyền phải sau ngày bắt đầu.");
     return true;
   }
   async function downloadWord() {
@@ -621,7 +722,7 @@
     $("rolePick").hidden = true;
     $("uploadActions").hidden = false;
     $("rolesBar").hidden = true;
-    $("showBBirth").checked = false;
+    if ($("showBBirth")) $("showBBirth").checked = false;
     goStep(1);
   }
   async function replaceSession() {
@@ -637,6 +738,7 @@
     if (!confirm("Xóa hết ảnh và thông tin đã nhập, làm lại từ đầu?")) return;
     resetReadResult();
     $("content").value = "";
+    if (LUONG) ["accNo", "accName", "bank"].forEach((id) => { $(id).value = ""; });
     await replaceSession();
     schedulePreview(0);
   }
@@ -680,12 +782,14 @@
     document.querySelector(".ws-form").addEventListener("input", (e) => {
       if (e.target.closest(".step[data-step='2'], .step[data-step='3']")) schedulePreview();
     });
-    $("showBBirth").addEventListener("change", () => schedulePreview(0));
+    $("showBBirth")?.addEventListener("change", () => schedulePreview(0));
     $("contentChips").addEventListener("click", (e) => {
       const chip = e.target.closest(".chip");
       if (!chip) return;
       const place = $("place").value.trim();
-      $("content").value = `Thay mặt tôi ${chip.textContent.trim().toLowerCase()}${place ? ` tại ${place}` : ""}.`;
+      // Lĩnh lương: chip là phần đi sau "Uỷ quyền nhận tiền" in sẵn trên mẫu.
+      $("content").value = LUONG ? chip.textContent.trim()
+        : `Thay mặt tôi ${chip.textContent.trim().toLowerCase()}${place ? ` tại ${place}` : ""}.`;
       $("content").focus();
       schedulePreview(0);
     });
@@ -711,7 +815,16 @@
     document.querySelectorAll(".step-chip, #resetAll").forEach((el) => { el.disabled = true; });
   }
 
+  // Sidebar mở tab kèm tên nút theo tài khoản (vd Bắc Ninh: "Uỷ quyền làm thủ tục hành chính").
+  function applyToolTitle() {
+    const title = (new URLSearchParams(location.search).get("title") || "").trim().slice(0, 80);
+    if (!title) return;
+    document.title = title;
+    document.querySelectorAll("[data-tool-title]").forEach((el) => { el.textContent = title; });
+  }
+
   async function init() {
+    applyToolTitle();
     wire();
     goStep(1);
     await window.tlndAuth.load();
@@ -722,9 +835,17 @@
       if (e.status === 401) return showAuthGate();
       toast(`Không tải được cấu hình: ${e.message}`);
     }
-    $("place").value = state.config.place || "";
     $("madeDate").value = isoToday();
-    $("contentChips").innerHTML = (state.config.suggestions || [])
+    if (LUONG) {
+      $("place").value = state.config.placeName || "";
+      $("fromDate").value = isoToday();
+      $("toDate").value = isoYearLater(isoToday());
+      $("regimeList").innerHTML = (state.config.salaryRegimes || [])
+        .map((s) => `<option value="${esc(s)}"></option>`).join("");
+    } else {
+      $("place").value = state.config.place || "";
+    }
+    $("contentChips").innerHTML = ((LUONG ? state.config.salarySuggestions : state.config.suggestions) || [])
       .map((s) => `<button class="chip" type="button">${esc(s)}</button>`).join("");
     try {
       await openSession();

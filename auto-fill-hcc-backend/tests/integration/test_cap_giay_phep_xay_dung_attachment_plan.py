@@ -1,7 +1,7 @@
 import json
 
-from app.pipelines.cap_giay_phep_xay_dung.attach import planner
-from app.pipelines.cap_giay_phep_xay_dung.attach.prompt import SYSTEM_PROMPT, build_user_prompt
+from app.pipelines.cap_giay_phep_xay_dung.attach.dinh_kem_khong_tach import planner
+from app.pipelines.cap_giay_phep_xay_dung.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT, build_user_prompt
 from app.process.schemas import FileItem
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure
 
@@ -310,7 +310,7 @@ def test_du_ca_ba_nhom_thi_khong_canh_bao_thua():
 
 
 def test_prompt_chot_thu_tu_uu_tien_khi_tep_quet_gop():
-    from app.pipelines.cap_giay_phep_xay_dung.attach.prompt import SYSTEM_PROMPT
+    from app.pipelines.cap_giay_phep_xay_dung.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 
     assert "CÓ ĐƠN/TỜ KHAI trong tệp" in SYSTEM_PROMPT
     assert "dù nó chỉ chiếm 1 trang" in SYSTEM_PROMPT

@@ -99,7 +99,7 @@ def test_luat_bat_nut_nop_trang_thuong_tru():
 
 
 # ── Đính kèm ──
-from app.pipelines.dang_ky_thuong_tru.attach import planner  # noqa: E402
+from app.pipelines.dang_ky_thuong_tru.attach.dinh_kem_khong_tach import planner  # noqa: E402
 
 FILES = [{"name": n} for n in ("to-khai.pdf", "ket-hon.pdf", "khai-sinh.pdf", "cccd.jpg")]
 

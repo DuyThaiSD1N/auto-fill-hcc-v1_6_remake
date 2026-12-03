@@ -33,8 +33,9 @@ def test_extension_khai_supportsHomeFigma_thi_5_o_theo_figma():
 
 
 def test_public_list_for_khong_khoa_khi_thieu_tinh():
-    # Account thiếu tỉnh → KHÔNG lọc (tránh ẩn nhầm hết).
-    assert len(registry.public_list_for("")) == len(registry.public_list())
+    # Account thiếu tỉnh → KHÔNG lọc theo tỉnh (tránh ẩn nhầm hết); chỉ bỏ thủ tục tạm ẩn (TAM_AN_KEYS).
+    assert len(registry.public_list_for("")) == len(
+        [p for p in registry.public_list() if not registry.is_tam_an(p["key"])])
 
 
 def test_khoa_tinh_an_va_chan_goi_ten(monkeypatch):
@@ -128,7 +129,10 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 29/11: +1 mọi tỉnh Bộ Nội vụ cap-giay-xac-nhan-than-nhan-nguoi-co-cong (1.010833) (_TAT_CA, mặc định toàn quốc).
         # 30/11: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si (1.010801) (_TAT_CA, mặc định).
         # 01/12: +1 mọi tỉnh tư pháp cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich (2.000942) (_TAT_CA, mặc định).
-        "laichau": 163, "bacninh": 167, "lamdong": 153, "danang": 156, "quangninh": 160, "ninhbinh": 156,
+        # 02/12: -1 mọi tỉnh dang-ky-thanh-lap-ho-kinh-doanh (1.001612) TẠM ẨN (core_registry.TAM_AN_KEYS).
+        # 02/12: +1 mọi tỉnh Bộ Y tế tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc (1.014203) (_TAT_CA, mặc định).
+        # 02/12: +1 mọi tỉnh Bộ Xây dựng cap-moi-chung-chi-hanh-nghe-xay-dung (1.013237) (_TAT_CA, mở toàn quốc).
+        "laichau": 165, "bacninh": 169, "lamdong": 155, "danang": 158, "quangninh": 162, "ninhbinh": 158,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
@@ -149,7 +153,18 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 01/12: +1 mọi tỉnh tư pháp cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich (2.000942) (_TAT_CA).
         # 01/12: +1 Quảng Trị cap-doi-gcn-quyen-su-dung-dat-quang-tri (1.012783, {"quangtri"}).
         # 01/12: +1 Quảng Trị dinh-chinh-gcn-da-cap-quang-tri (1.012790, {"quangtri"}).
-        "quangngai": 150, "laocai": 148, "quangtri": 165, "khanhhoa": 158, "tuyenquang": 150,
+        # 01/12: +1 Quảng Trị dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri (1.013992, {"quangtri"}).
+        # 01/12: +1 Quảng Trị dang-ky-thay-doi-bien-phap-bao-dam-quang-tri (1.011442, {"quangtri"}).
+        # 01/12: +1 Khánh Hòa dang-ky-bien-phap-bao-dam-khanh-hoa (1.011441, {"khanhhoa"}).
+        # 01/12: +1 Khánh Hòa xoa-dang-ky-bien-phap-bao-dam-khanh-hoa (1.011443, {"khanhhoa"}).
+        # 01/12: +1 Quảng Trị dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri (1.013995, {"quangtri"}).
+        # 01/12: +1 mọi tỉnh Bộ Xây dựng cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to (1.000703) (_TAT_CA, mặc định).
+        # 02/12: -1 mọi tỉnh dang-ky-thanh-lap-ho-kinh-doanh (1.001612) TẠM ẨN (core_registry.TAM_AN_KEYS).
+        # 02/12: +1 Khánh Hòa dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa (1.011442, {"khanhhoa"}).
+        # 02/12: +1 mọi tỉnh Bộ Y tế tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc (1.014203) (_TAT_CA, mặc định).
+        # 02/12: +1 mọi tỉnh Bộ Xây dựng cap-moi-chung-chi-hanh-nghe-xay-dung (1.013237) (_TAT_CA, mở toàn quốc).
+        # 03/12: +1 Quảng Trị giao-dat-o-khong-dau-gia-quang-tri (1.013962, {"quangtri"}).
+        "quangngai": 152, "laocai": 150, "quangtri": 171, "khanhhoa": 163, "tuyenquang": 152,
     }
 
 
@@ -193,7 +208,9 @@ def test_tinh_chi_thay_thu_tuc_da_hoan_thien():
 def test_tinh_ngoai_bang_theo_doi_khong_loc_them():
     keys = _card_keys("gialai")
     assert {"hoa-giai-tranh-chap-dat-dai", "khai-tu-lien-thong", "cap-phep-long-duong-via-he"} <= keys
-    expected = [p["key"] for p in registry.public_list() if registry.is_allowed_in_province(p, "gialai")]
+    # Tỉnh ngoài bảng theo dõi: chỉ lọc provinceOnly + thủ tục tạm ẩn (TAM_AN_KEYS), không lọc gì thêm.
+    expected = [p["key"] for p in registry.public_list()
+                if registry.is_allowed_in_province(p, "gialai") and not registry.is_tam_an(p["key"])]
     assert [p["key"] for p in registry.public_list_for("gialai")] == expected
 
 
@@ -221,6 +238,6 @@ def test_supportsHomeFigma_kem_ten_icon_vuesax_theo_figma_ban_cu_khong_co():
     icons = {i["key"]: i["iconVx"] for i in flow._service_list_card(conv)["items"] if i.get("iconVx")}
     assert icons == {"chung-thuc-ban-sao": "shield-security", "trich-luc-ks": "document-copy", "ket-hon": "lovely",
                      "xac-nhan-tinh-trang-hon-nhan": "profile-tick", "khai-sinh-dang-ky": "profile-add",
-                     "khai-sinh-dang-ky-lai": "user-edit", "dang-ky-kinh-doanh": "shop",
-                     "dang-ky-thanh-lap-ho-kinh-doanh": "shop"}
+                     "khai-sinh-dang-ky-lai": "user-edit", "dang-ky-kinh-doanh": "shop"}
+    # dang-ky-thanh-lap-ho-kinh-doanh vẫn khai iconVx "shop" nhưng đang TẠM ẨN (TAM_AN_KEYS) nên không lên danh sách.
     assert all("iconVx" not in i for i in flow._service_list_card(_HANOI)["items"])

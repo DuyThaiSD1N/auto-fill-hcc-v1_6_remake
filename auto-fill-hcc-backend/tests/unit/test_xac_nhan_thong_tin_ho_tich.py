@@ -6,7 +6,7 @@ Phần 1 người nộp = người con (tờ khai + CCCD), Phần 2 chủ hồ s
 
 from app.pipelines.xac_nhan_thong_tin_ho_tich import process as agent
 from app.pipelines.xac_nhan_thong_tin_ho_tich.attach import plan as attach_plan
-from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.planner import build_plan_items
+from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import build_plan_items
 from app.pipelines.xac_nhan_thong_tin_ho_tich.process import mapper
 from app.procedures.ke_khai_links import KE_KHAI_LINKS
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure

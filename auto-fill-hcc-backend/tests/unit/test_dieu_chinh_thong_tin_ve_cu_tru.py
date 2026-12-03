@@ -207,7 +207,7 @@ def test_ke_hoach_bca_row_qua_duoc_response_model_va_giu_du_truong(monkeypatch):
     # Chạy thật 16/11/2026: AttachmentPlanResp chưa nhận target "bca-row" → /process 500; thiếu khai trường thì
     # response_model lược mất rowKey / groupIndex… → extension không tìm được dòng.
     from app.attachments.schemas import AttachmentPlanResp
-    from app.pipelines.dang_ky_thuong_tru.attach import planner as thuong_tru
+    from app.pipelines.dang_ky_thuong_tru.attach.dinh_kem_khong_tach import planner as thuong_tru
 
     _patch(monkeypatch, _DOCS)
     res = asyncio.run(attach.plan(_files("hoso.pdf"), {}))

@@ -1,6 +1,6 @@
 """GPXD đính kèm: Lào Cai đính khối 1–5 (STT 1/2/4); tên Đơn kèm họ tên chủ đầu tư. Dữ liệu giả."""
 
-from app.pipelines.cap_giay_phep_xay_dung.attach import planner
+from app.pipelines.cap_giay_phep_xay_dung.attach.dinh_kem_khong_tach import planner
 
 _FILES = [{"name": n, "type": "application/pdf"} for n in ("don.pdf", "gcn.pdf", "banve.pdf", "camket.pdf")]
 _OCR = [{"name": f["name"], "text": "ocr"} for f in _FILES]

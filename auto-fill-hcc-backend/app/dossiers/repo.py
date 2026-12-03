@@ -362,7 +362,8 @@ async def mark_closed(dossier_id: str, reason: str = "") -> None:
         return
 
 
-EVENT_TYPES = ("logout_choice", "logout_timeout", "logout_manual", "logout_result")
+# dvc_rating: trợ lý handfree bấm đánh giá MỘT hồ sơ trên Cổng DVC quốc gia (chỉ mức, không mã hồ sơ — chat/dvc_rating.py).
+EVENT_TYPES = ("logout_choice", "logout_timeout", "logout_manual", "logout_result", "dvc_rating")
 
 
 async def add_event(dossier_id: str, event_type: str, data: dict | None = None, *,

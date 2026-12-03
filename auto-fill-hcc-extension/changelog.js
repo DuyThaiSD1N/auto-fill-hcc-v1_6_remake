@@ -3,6 +3,119 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.24",
+    date: "3/12/2026",
+    items: [
+      "Quảng Trị — thêm thủ tục Giao đất ở có thu tiền sử dụng đất không thông qua đấu giá (1.013962, cấp xã): điền tờ khai theo Đơn Mẫu số 01, quyết định giao đất và trích lục (nội dung yêu cầu ghép từ thửa được giao, diện tích, loại đất, thời hạn, quyết định căn cứ); Đơn vào dòng “Đơn theo Mẫu số 01”, quyết định, trích lục, bản vẽ vào “Thêm giấy tờ”.",
+      "Bật “Tách giấy tờ” cho thêm: 12 thủ tục đất đai Bắc Ninh, 4 thủ tục đất đai Lâm Đồng (đăng ký lần đầu, diện tích tăng thêm, chuyển mục đích / gia hạn, đính chính sai sót), cấp bản sao văn bằng từ sổ gốc, miễn giảm học phí GDNN / đại học tư thục, 11 thủ tục Văn hóa – Thể thao – Du lịch (quảng cáo băng rôn, biểu diễn nghệ thuật, thẻ hướng dẫn viên…), đăng ký tạm trú, đăng ký thường trú.",
+      "Thay đổi, cải chính hộ tịch: xã còn nộp trên eForm Bộ Tư pháp (vd Xuân Hương, Lâm Đồng) dùng lại form cũ.",
+      "Quảng Trị: địa chỉ thôn ở Xã Quảng Trạch tự đổi sang tên thôn sau sáp nhập (Đông Dương, Tô Xá → Quảng Phương; Tú Loan 1–3 → Tú Loan; Đông Tiến → Hòa Bình).",
+    ],
+  },
+  {
+    version: "1.30.23",
+    date: "3/12/2026",
+    items: [
+      "Dữ liệu tờ khai lưu tạm trên máy chỉ giữ trong phiên đăng nhập — đăng xuất hoặc hết phiên là tự xoá.",
+    ],
+  },
+  {
+    version: "1.30.22",
+    date: "3/12/2026",
+    items: [
+      "Dịch vụ ghim theo máy: bật ở Cài đặt (⚙), ghim tối đa 8 thủ tục quầy hay làm (tìm theo tên/mã, lọc theo lĩnh vực quầy). Ở trang chủ Cổng DVC, mục “Đi đến thủ tục” hiện danh sách ghim — bấm 1 lần là mở trang thủ tục theo nơi đang chọn; ô chọn tỉnh, phường, thủ tục thu gọn dưới “Chọn thủ tục khác”.",
+    ],
+  },
+  {
+    version: "1.30.21",
+    date: "3/12/2026",
+    items: [
+      "Tách giấy tờ có 2 giấy cùng loại (vd 2 căn cước): dòng thứ hai mang tên riêng (“… 2”), không còn trùng tên hồ sơ khiến cổng chặn chuyển tiếp.",
+    ],
+  },
+  {
+    version: "1.30.20",
+    date: "3/12/2026",
+    items: [
+      "Quảng Trị — đất đai cấp tỉnh: lựa chọn nơi làm đổi thành “Phường/ Xã | Văn phòng đất đai”. Chọn Văn phòng đất đai thì danh sách 17 chi nhánh hiện thay chỗ ô Phường/Xã (mặc định chi nhánh của xã); trên cổng ô thứ hai luôn là Sở Nông nghiệp và Môi trường, chi nhánh đã chọn chỉ dùng để bấm đúng thẻ “Nộp trực tuyến”.",
+      "“Tạo phiên mới” xoá tệp, kết quả, tiến độ tách và mã QR điện thoại của tab hiện tại rồi mới đưa tab về trang chủ Cổng Dịch vụ công quốc gia (vẫn giữ đăng nhập) — không còn mang tệp của người trước sang hồ sơ sau.",
+      "Cổng DVC quốc gia mới: trang mở trước khi extension nạp lại vẫn điền được ô ngày và ô chọn tròn (extension tự nạp lại phần kết nối với form), ô bắt buộc còn trống được tô đỏ đúng.",
+      "Đăng ký hộ kinh doanh: khối Người nộp hồ sơ tự tích “Sửa đổi dữ liệu” rồi ghi giới tính, ngày sinh, nơi ở theo CCCD hoặc tờ khai của chính người nộp — kể cả khi người nộp là chủ hộ.",
+      "Bật “Tách giấy tờ” cho thêm nhiều thủ tục: 13 thủ tục Bộ Nội vụ (người có công, thi tuyển / xét tuyển công chức, viên chức…), hòa giải tranh chấp đất đai, 6 thủ tục Nông nghiệp và Môi trường (chứng chỉ hành nghề thú y, khai thác thủy sản, tàu cá), 13 thủ tục Bộ Tư pháp (chứng thực di chúc, phân chia di sản, trợ giúp pháp lý, khai tử liên thông…), thành lập công ty TNHH 2 thành viên / công ty cổ phần, chủ trương đầu tư Lào Cai, nước sạch.",
+    ],
+  },
+  {
+    version: "1.30.19",
+    date: "2/12/2026",
+    items: [
+      "Chứng thực giao dịch tài sản (2.001035): bật “Tách giấy tờ” thì tệp gộp được chia theo trang, mỗi giấy vào đúng dòng (hợp đồng, giấy tờ tài sản, giấy tùy thân…); tắt thì đính nguyên tệp như cũ.",
+      "Khai sinh liên thông: tờ khai và giấy chứng sinh cùng một cơ sở y tế thì nơi sinh lấy theo địa chỉ in trên giấy chứng sinh (số nhà, tên đường viết tay hay bị đọc sai); quê quán không lấy nhầm nơi cư trú của cha.",
+      "Xác nhận tình trạng hôn nhân: ngày quyết định ly hôn không lấy nhầm ngày biên bản hoà giải, ngày thụ lý — lấy ngày ghi trên tờ khai.",
+      "Đọc giấy tờ nhanh hơn khi máy chủ OCR bận: nhóm trang đọc chậm bất thường được gửi kèm sang máy khác, lấy bản về trước.",
+    ],
+  },
+  {
+    version: "1.30.18",
+    date: "2/12/2026",
+    items: [
+      "Quảng Trị — 11 thủ tục đất đai cấp tỉnh: mục “Đi đến thủ tục” có thêm lựa chọn “Phường/ Xã | Sở” (mặc định Sở). Chọn Sở thì trợ lý tích “Sở”, chọn Sở Nông nghiệp và Môi trường rồi bấm “Nộp trực tuyến” đúng thẻ Chi nhánh Văn phòng Đăng ký đất đai khu vực theo phường/xã đang chọn (tự lật trang kết quả nếu thẻ ở trang sau; không thấy thẻ thì dừng để cán bộ bấm, không bấm nhầm chi nhánh khác).",
+      "Cổng iGate (Quảng Trị…): tích “Chủ hồ sơ cũng là người nộp hồ sơ” xong ô Giới tính của chủ hồ sơ không còn hiện “2” — trợ lý chọn lại đúng giá trị.",
+      "Hồ sơ nhiều tệp đọc lâu: extension chờ máy chủ tối đa 200 giây thay vì 100 giây — không còn báo lỗi kết nối giữa chừng khi máy chủ vẫn đang đọc giấy tờ.",
+    ],
+  },
+  {
+    version: "1.30.17",
+    date: "2/12/2026",
+    items: [
+      "Panel thêm hàng nút “← Quay lại” | “Bước tiếp theo”: bấm hộ nút chuyển bước của cổng (vd đang ở Thành phần hồ sơ → về trang tờ khai) mà không tải lại trang; không bao giờ bấm Gửi / Nộp hồ sơ.",
+      "“Tạo phiên mới” không xoá tệp đã tải và kết quả nữa, chỉ đưa tab về trang chủ Cổng Dịch vụ công quốc gia (giữ đăng nhập).",
+      "Cấp lại Bằng Tổ quốc ghi công: Bằng cũ vào dòng 1, Đơn Mẫu 16 vào dòng 2 đúng như cổng hiển thị.",
+      "Trích lục hộ tịch (Cổng DVC quốc gia mới): hồ sơ chỉ có giấy chứng nhận kết hôn của người khác thì người được cấp là người chồng (người nộp là vợ thì là bản thân).",
+      "Khai sinh liên thông: OCR chép tên trẻ sang ô chủ hộ của tờ CT01 thì lấy lại tên chủ hộ ở khối chữ ký “Ý kiến của chủ hộ”, không điền tên trẻ.",
+      "Quảng Trị: địa chỉ tổ dân phố ở Phường Đồng Sơn tự đổi sang tên tổ dân phố sau sáp nhập (NQ 13/NQ-HĐND).",
+      "Tạm ẩn bản form mới Đăng ký thành lập hộ kinh doanh; dùng thủ tục Đăng ký kinh doanh như trước.",
+    ],
+  },
+  {
+    version: "1.30.16",
+    date: "1/12/2026",
+    items: [
+      "Khánh Hòa — thủ tục mới Đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất (1.011441): điền tờ khai từ Phiếu yêu cầu Mẫu 01a, hợp đồng thế chấp và Giấy chứng nhận; đính kèm Giấy chứng nhận → dòng 1, Phiếu → dòng 14 (và dòng 18 khi bên bảo đảm nhiều người), hợp đồng + lời chứng + biên bản định giá → dòng 15.",
+      "Khánh Hòa — thủ tục mới Xóa đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất (1.011443): điền tờ khai từ Phiếu yêu cầu Mẫu 03a và trang bổ sung Giấy chứng nhận; đính kèm Giấy chứng nhận → dòng 2, Phiếu → dòng 3, các dòng cổng tick sẵn mà không có giấy được bỏ tích.",
+      "Quảng Trị — thủ tục mới Đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận / đăng ký thay đổi tài sản (1.013995): điền tờ khai từ Đơn Mẫu 18, Giấy chứng nhận, tờ khai lệ phí trước bạ; giấy phép xây dựng kèm bản vẽ → dòng (3) và dòng (4) sơ đồ nhà, tờ khai lệ phí và giấy nộp tiền qua “Thêm giấy tờ”.",
+      "Quảng Trị — điền và đính kèm cho Đăng ký biến động chuyển mục đích sử dụng đất không phải xin phép (1.013992) và Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất (1.011442).",
+      "Thủ tục mới Cấp Giấy phép kinh doanh vận tải bằng xe ô tô, bằng xe bốn bánh có gắn động cơ (1.000703, Bộ Xây dựng — Sở Xây dựng): điền người nộp, thông tin doanh nghiệp và tờ khai điện tử (đơn vị kinh doanh, người điều hành, loại hình vận tải); hỗ trợ cài đặt “Lấy người nộp theo tờ khai”; đính kèm Giấy đề nghị → dòng 1, QĐ thành lập bộ phận quản lý an toàn → dòng 2, văn bằng → dòng 3, QĐ giao nhiệm vụ → dòng 4.",
+      "Thêm link kê khai: 1.013995 Quảng Trị, 1.000703, 1.011441 và 1.011443 Khánh Hòa. Cả 6 thủ tục trên dùng được cài đặt “Tách giấy tờ”.",
+    ],
+  },
+  {
+    version: "1.30.15",
+    date: "1/12/2026",
+    items: [
+      "Thủ tục mới: Cấp bản sao có chứng thực từ bản chính hợp đồng, giao dịch đã được chứng thực (2.000942, Bộ Tư pháp): tự đính kèm — giấy tùy thân của người yêu cầu vào dòng 1, bản chụp hợp đồng/giao dịch và giấy khác thêm thành phần hồ sơ mới; dùng được cài đặt “Tách giấy tờ”.",
+      "Quảng Trị — thủ tục mới Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất (1.012783): điền tờ khai từ Đơn Mẫu số 18, Giấy chứng nhận và căn cước; đính kèm Giấy chứng nhận → dòng 1, Đơn → dòng 2, mảnh trích đo → dòng 3, bản phô tô căn cước và giấy ủy quyền qua “Thêm giấy tờ”.",
+      "Quảng Trị — thủ tục mới Đính chính Giấy chứng nhận đã cấp (1.012790): điền tờ khai (người sử dụng đất theo căn cước, nội dung đính chính, thửa đất theo Giấy chứng nhận); đính kèm Đơn → dòng 1, Giấy chứng nhận → dòng 2, giấy tờ chứng minh sai sót → dòng 3, ủy quyền → dòng 4, căn cước qua “Thêm giấy tờ”.",
+      "Quảng Trị: thêm link kê khai cho Đăng ký biến động chuyển mục đích sử dụng đất không phải xin phép (1.013992) và Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất (1.011442).",
+      "Xác định, xác định lại mức độ khuyết tật (1.001699): bật “Tách giấy tờ” thì tệp gộp được chia theo trang, mỗi giấy vào đúng ô (Đơn, giấy tờ liên quan, kết luận Hội đồng giám định y khoa).",
+      "Bật “Tách giấy tờ” cho 10 thủ tục cổng Bộ: an toàn thực phẩm (1.013855, 2.000591, 2.001827, 2.000535), chứng chỉ hành nghề dược, cấp mới và điều chỉnh giấy phép hoạt động khám bệnh, chữa bệnh, cấp lại giấy phép hành nghề cấp trước 01/01/2024, đăng ký hành nghề, giấy chứng nhận khả năng chuyên môn / chứng chỉ chuyên môn.",
+      "Đăng ký đất đai lần đầu (1.013978, Quảng Trị) khi tách giấy tờ: Đơn giữ đúng tên, không báo nhầm “gộp nhiều giấy”; các giấy khác vào dòng 19 mang đúng tên giấy.",
+    ],
+  },
+  {
+    version: "1.30.14",
+    date: "1/12/2026",
+    items: [
+      "Cổng Dịch vụ công quốc gia: bấm Lưu và nộp hồ sơ mà cổng còn báo ô đỏ hoặc thiếu mã captcha thì không hiện phiếu đánh giá nữa — điền nốt rồi bấm nộp lại, nộp được mới hỏi đánh giá một lần.",
+    ],
+  },
+  {
+    version: "1.30.13",
+    date: "1/12/2026",
+    items: [
+      "Đính kèm nhanh hơn: bước phân loại tài liệu gửi lên máy chủ bản đã nén (như bước điền), không phải tải lại tệp gốc nặng hàng chục MB; tệp đính lên cổng vẫn là bản gốc. Áp dụng cho các thủ tục máy chủ cho phép.",
+    ],
+  },
+  {
     version: "1.30.12",
     date: "30/11/2026",
     items: [

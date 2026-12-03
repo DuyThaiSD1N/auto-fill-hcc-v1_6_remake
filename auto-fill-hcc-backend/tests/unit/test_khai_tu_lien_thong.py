@@ -8,7 +8,7 @@ import json
 
 from app.pipelines.khai_tu_lien_thong import attach as lien_thong_attach
 from app.pipelines.khai_tu_lien_thong import process as lien_thong_process
-from app.pipelines.khai_tu_lien_thong.attach import planner
+from app.pipelines.khai_tu_lien_thong.attach.dinh_kem_khong_tach import planner
 from app.pipelines.khai_tu_lien_thong.process import mapper
 from app.pipelines.khai_tu_lien_thong.process.schema import UI_COMP_BY_NAME
 from app.process.schemas import FileItem

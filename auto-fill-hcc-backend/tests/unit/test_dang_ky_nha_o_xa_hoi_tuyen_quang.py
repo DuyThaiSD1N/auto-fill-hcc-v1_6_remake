@@ -1,4 +1,4 @@
-from app.pipelines.dang_ky_nha_o_xa_hoi_tuyen_quang.attach.planner import build_plan_items
+from app.pipelines.dang_ky_nha_o_xa_hoi_tuyen_quang.attach.dinh_kem_khong_tach.planner import build_plan_items
 from app.pipelines.dang_ky_nha_o_xa_hoi_tuyen_quang.process import mapper
 from app.pipelines.dang_ky_nha_o_xa_hoi_tuyen_quang.process.schema import UI_COMP_BY_NAME
 from app.procedures.ke_khai_links import KE_KHAI_LINKS, procedure_province_slugs

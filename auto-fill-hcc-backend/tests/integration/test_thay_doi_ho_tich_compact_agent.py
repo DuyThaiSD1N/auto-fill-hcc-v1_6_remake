@@ -342,3 +342,60 @@ def test_prompt_recognizes_old_hon_thu_and_requires_all_cccd():
     assert "DanhSachCccd là bảng nguồn độc lập và BẮT BUỘC" in EXTRA_RULES
     assert "GIẤY CHỨNG NHẬN TẠM THAY HÔN THÚ" in SYSTEM_PROMPT
 
+
+
+# --- Form cũ eForm Bộ Tư pháp (key thay-doi-cai-chinh-ho-tich-eform) -----------------------------------------------
+
+_EFORM_KEY = "thay-doi-cai-chinh-ho-tich-eform"
+
+
+def _popup_detect_key(url: str) -> str | None:
+    """Mô phỏng bước khớp URL của popup: urlScope chặn host trước, rồi mới xét urlIncludes (đã lower-case)."""
+    from app.procedures.ke_khai_links import with_ke_khai_detect_urls
+    from app.procedures.registry import public_list
+
+    url = url.lower()
+    for proc in with_ke_khai_detect_urls(public_list()):
+        detect = proc.get("detect") or {}
+        scope = detect.get("urlScope") or []
+        if scope and not any(s and str(s).lower() in url for s in scope):
+            continue
+        if any(u and str(u).lower() in url for u in detect.get("urlIncludes") or []):
+            return proc["key"]
+    return None
+
+
+def test_eform_cu_noi_ve_pipeline_thay_doi_ho_tich():
+    from app.pipelines.thay_doi_ho_tich.attach import plan as old_attach
+    from app.pipelines.thay_doi_ho_tich.process import run as old_run
+    from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure
+
+    entry = get_procedure(_EFORM_KEY)
+    assert entry["formVariantOf"] == "thay-doi-cai-chinh-ho-tich"
+    assert entry["hasAttachmentStep"] is True and entry["supportsSplitDocuments"] is True
+    assert entry["collectFormContext"] is True
+    assert get_pipeline(_EFORM_KEY) is old_run
+    assert get_attach_pipeline(_EFORM_KEY) is old_attach
+    # Key gốc vẫn chạy Cổng DVC quốc gia mới.
+    assert get_pipeline("thay-doi-cai-chinh-ho-tich") is not old_run
+
+
+def test_eform_cu_nhan_dien_theo_url_moj_khong_tranh_voi_dvc_moi():
+    moj = "https://dichvucongnganhtuphap.moj.gov.vn/nop-ho-so/100003?tinhThanhId=1&maThuTuc=1.004859&MaDVC=1.004859.01"
+    assert _popup_detect_key(moj) == _EFORM_KEY
+    dvc_moi = "https://dichvucong.gov.vn/nop-ho-so?formalityId=019d2bfd-671e-714b-8fd6-8230c82f7867"
+    assert _popup_detect_key(dvc_moi) == "thay-doi-cai-chinh-ho-tich"
+
+
+def test_eform_cu_chi_cho_auto_fill_khong_len_tro_ly():
+    from app.channels.handfree.procedure_registry import PROCEDURES as HANDFREE_PROCEDURES
+
+    assert all(p.get("key") != _EFORM_KEY for p in HANDFREE_PROCEDURES)
+
+
+def test_eform_cu_co_ma_thu_tuc_va_o_chinh_cho_trace():
+    from app.reports.procedure_meta import _MA_TT_BO_SUNG
+    from app.traces.key_fields import KEY_FIELDS_BY_PROCEDURE
+
+    assert _MA_TT_BO_SUNG[_EFORM_KEY] == "1.004859"
+    assert "ntdHoTen" in KEY_FIELDS_BY_PROCEDURE[_EFORM_KEY]

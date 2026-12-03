@@ -67,24 +67,29 @@ async function sha256Hex(blob) {
   }
 }
 
-// Bước điền gửi bản nén (lib/nenTep.js: ảnh ~300 KB, PDF thay ảnh quét bên trong). Bước đính gửi bản gốc: planner đính kèm kiểm
-// trần dung lượng cổng theo đúng tệp BE nhận, trong khi tệp đính lên cổng là bản gốc. Nhớ bản nén theo tệp
-// gốc: lượt điền lại (vd nút người ủy quyền) gửi đúng bản cũ → BE nhận ra tệp đã lưu, trúng cache OCR.
+// Bước điền gửi bản nén (lib/nenTep.js: ảnh ~300 KB, PDF thay ảnh quét bên trong). Bước đính chỉ gửi bản nén khi
+// thủ tục có cờ `attachCompress` từ BE (`compressUpload`): planner của thủ tục không đọc dung lượng tệp; còn lại gửi
+// bản gốc vì planner kiểm trần dung lượng cổng theo đúng tệp BE nhận. Tệp đính lên cổng luôn là bản gốc. Nhớ bản nén
+// theo tệp gốc: lượt điền lại / bước đính gửi đúng bản cũ → BE nhận ra tệp đã lưu, trúng cache OCR.
 const shrunkUploads = new Map();
 
-async function blobForUpload(action, f) {
+async function blobForUpload(action, f, compressUpload) {
   const blob = dataUrlToBlob(f && f.dataUrl, f && f.type);
-  if (action !== "fill" || typeof NenTep === "undefined") return blob;
+  if ((action !== "fill" && !compressUpload) || typeof NenTep === "undefined") return blob;
   if (!shrunkUploads.has(f.dataUrl)) {
     shrunkUploads.set(f.dataUrl, NenTep.forUpload(blob));
     if (shrunkUploads.size > 8) shrunkUploads.delete(shrunkUploads.keys().next().value);
   }
-  return shrunkUploads.get(f.dataUrl);
+  const shrunk = await shrunkUploads.get(f.dataUrl);
+  // Bước đính: kế hoạch BE trả tên tệp theo bản nhận được → bản nén đổi loại (ảnh PNG → JPEG) thì gửi bản gốc.
+  if (action !== "fill" && shrunk && shrunk.type !== blob.type) return blob;
+  return shrunk;
 }
 
 async function postV2Process(action, body) {
   const files = body && Array.isArray(body.files) ? body.files : [];
-  const blobs = await Promise.all(files.map((f) => blobForUpload(action, f)));
+  const compressUpload = !!(body && body.compressUpload);
+  const blobs = await Promise.all(files.map((f) => blobForUpload(action, f, compressUpload)));
   const hashes = await Promise.all(blobs.map(sha256Hex));
   const stored = hashes.map((h) => (h && serverFileHashes.has(h) ? h : ""));
   const send = (refs) => apiJson("/api/v2/process", {

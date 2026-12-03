@@ -80,6 +80,14 @@ _NOT_REACHABLE_IN_HMONG = {
     "BCA_COMMIT_TICKED", "BCA_COMMIT_TICKED_SELF", "BCA_COMMIT_UNTICKED", "BCA_SUBMITTING", "BCA_SUBMIT_COMMIT",
     "BCA_SUBMIT_CONFIRM_ON_PAGE", "BCA_SUBMIT_FAILED", "BCA_SUBMIT_NEXT_PAGE", "BCA_SUBMIT_NO_BUTTON",
     "BCA_SUBMIT_RELOAD", "BCA_SUBMIT_REQUIRED", "BCA_SUBMIT_FAILED_REQUIRED",
+    # NỢ DỊCH (02/12/2026): lời mời phiếu đánh giá Mẫu 01 (tài khoản Ninh Bình, app/citizen_survey) — bản thân phiếu
+    # Mẫu 01 chỉ có tiếng Việt. Có bản dịch thì thêm vào script_mong và bỏ khỏi đây.
+    "SURVEY_MAU01_INVITE",
+    # Cùng nợ dịch (03/12/2026): câu nhắc nhập họ tên khi phiếu Mẫu 01 gửi lên thiếu tên.
+    "SURVEY_MAU01_NEED_NAME",
+    # NỢ DỊCH (03/12/2026): đi tiếp từ hồ sơ mở sẵn trên cổng (chat/page_resume.py) — chế độ Mông vẫn đi tiếp nhưng hỏi
+    # bằng CONFIRM_PROCEDURE và im ở lượt Đồng ý, không tới hai câu này. Có bản dịch thì thêm vào script_mong và bỏ khỏi đây.
+    "PAGE_RESUME_CONFIRM", "PAGE_RESUME_GO",
 }
 
 

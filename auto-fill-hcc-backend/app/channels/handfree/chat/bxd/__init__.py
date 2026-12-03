@@ -13,6 +13,7 @@ nộp (= bấm "Nộp hồ sơ" của cổng sau khi soát ô cam đoan + mã x�
 Bật khi thủ tục khai `bxdFlow` và extension khai supportsBxdFlow; chế độ Mông giữ luồng cũ (câu chỉ có bản tiếng
 Việt). flow.py chỉ gọi các hàm ở đây; mỗi hàm tự trả lại reply cũ khi luồng không bật.
 """
+import os
 import re
 
 from app.channels.handfree.chat import field_review
@@ -76,6 +77,11 @@ def _submit_chip() -> dict:
 def _result_groups(proc: dict | None) -> list[dict]:
     groups = ((proc or {}).get("bxdFlow") or {}).get("resultGroups") or []
     return [dict(g) for g in groups if isinstance(g, dict) and g.get("name")]
+
+
+# Nhãn cách nhận dài hơn bản liên thông (80): cổng Quảng Trị ghi nguyên tên cơ quan ("Nhận trực tiếp tại Trung tâm hành
+# chính công hoặc Bộ phận một cửa của UBND phường …", ~100 ký tự) → giữ đủ để thẻ không cụt chữ, bấm chọn gửi đúng nhãn.
+_RESULT_LABEL = 120
 
 
 # ── Bước 1: thông tin hồ sơ ──
@@ -200,35 +206,102 @@ def attach_done_reply(conv: dict, proc: dict | None, reply, *, attached: int, sk
 
 # ── Bước 3: hình thức nhận kết quả ──
 
+def _result_rows(proc: dict | None, groups) -> list[dict]:
+    """Dòng thẻ cách nhận. Nhóm khai multi (ô tích nhận thông báo SMS / Zalo / Gmail của Quảng Trị) thêm multi + picked
+    (các ô đang tích): bấm một lựa chọn là tích / bỏ tích ô đó, không thay lựa chọn khác."""
+    configs = _result_groups(proc)
+    rows = lien_thong.result_rows(configs, groups, label_limit=_RESULT_LABEL)
+    multi = {g["name"] for g in configs if g.get("multi")}
+    read = {str(g.get("name")): g for g in groups or [] if isinstance(g, dict)}
+    for row in rows:
+        if row["name"] in multi:
+            got = read.get(row["name"]) or {}
+            picked = [_clean(v, _RESULT_LABEL) for v in got.get("values") or [] if isinstance(v, str)]
+            row.update(multi=True, picked=[v for v in picked if v in row["options"]])
+    return rows
+
+
+def _result_card(rows: list[dict]) -> dict:
+    card = lien_thong.result_card(rows, "bxd_result_pick")
+    for row in card["rows"]:
+        if row.get("multi"):
+            for opt in row["options"]:
+                opt["selected"] = opt["label"] in row["picked"]
+    return card
+
+
+def _shortener(options: list[str]):
+    """Bỏ phần chữ đầu chung của các lựa chọn ("Đăng ký nhận thông báo qua SMS / Zalo / Gmail" → SMS, Zalo, Gmail)."""
+    words = [o.split() for o in options]
+    common = len(os.path.commonprefix(words)) if len(words) > 1 else 0
+    common = min(common, min((len(w) for w in words), default=1) - 1)
+    return lambda value: " ".join(value.split()[common:]) or value
+
+
+def _multi_lines(rows: list[dict]) -> tuple[str, str]:
+    md, tts = "", ""
+    for row in rows:
+        if not row.get("multi") or row["fixed"]:
+            continue
+        short = _shortener(row["options"])
+        if row["picked"]:
+            values = ", ".join(short(v) for v in row["picked"])
+            a, b = _say(vi.BXD_MULTI_PICKED, label=row["label"], values=values)
+        else:
+            a, b = _say(vi.BXD_MULTI_NONE, label=row["label"], options_md=" / ".join(short(o) for o in row["options"]),
+                        options_tts=", ".join(short(o) for o in row["options"]))
+        md, tts = md + a, tts + b
+    return md, tts
+
+
+def _changed_text(row: dict | None, changed: dict, missing) -> tuple[str, str]:
+    label = row["label"] if row else ""
+    value = _clean(changed.get("value"), _RESULT_LABEL)
+    if row and row.get("multi"):
+        if not changed.get("ok"):
+            return _say(vi.BXD_MULTI_FAILED, label=label, value=value)
+        return _say(vi.BXD_MULTI_ON if value in row["picked"] else vi.BXD_MULTI_OFF, value=value)
+    if not changed.get("ok"):
+        return _say(vi.LT_RESULT_FAILED, label=label, value=value)
+    md, tts = _say(vi.LT_RESULT_CHANGED, label=label, value=value)
+    # Ô vừa hiện ra sau khi đổi (Quảng Trị chọn bưu chính: Tên, Số điện thoại, Email, Tỉnh/TP, Phường/xã, Địa chỉ chi
+    # tiết).
+    fields = ", ".join(_clean(x, 60) for x in missing or [] if _clean(x, 60))[:200]
+    if fields:
+        hint_md, hint_tts = _say(vi.LT_RESULT_FILL_HINT, label=label, fields=fields)
+        md, tts = md + hint_md, tts + hint_tts
+    return md, tts
+
+
 def _result_report(conv: dict, proc: dict | None, payload: dict):
-    rows = lien_thong.result_rows(_result_groups(proc), payload.get("groups"))
+    rows = _result_rows(proc, payload.get("groups"))
     _st(conv)["result_rows"] = rows
     if not rows:
         r = _reply(_say(vi.LT_RESULT_UNREAD))
         r.chips = [_submit_chip()]
         return r
     changed = payload.get("changed") if isinstance(payload.get("changed"), dict) else None
-    card = lien_thong.result_card(rows, "bxd_result_pick")
+    card = _result_card(rows)
     # Nhắc tích ô cam đoan + nhập mã xác nhận: cả lần đọc đầu lẫn sau mỗi lần đổi cách nhận (câu cuối trước khi nộp).
-    guide_md, guide_tts = _say(vi.BXD_SUBMIT_GUIDE)
+    # Cách nhận là nút radio (cổng Quảng Trị): nút nộp của trang mang chữ khác, chỉ hiện sau khi tích cam đoan.
+    radio = any(isinstance(g, dict) and g.get("radio") for g in payload.get("groups") or [])
+    guide_md, guide_tts = _say(vi.BXD_SUBMIT_GUIDE_RADIO if radio else vi.BXD_SUBMIT_GUIDE)
     if changed:
-        label = next((row["label"] for row in rows if row["name"] == changed.get("name")), "")
-        value = _clean(changed.get("value"), 80)
-        if changed.get("ok"):
-            md, tts = _say(vi.LT_RESULT_CHANGED, label=label, value=value)
-            fields = ", ".join(_clean(x, 60) for x in payload.get("missing") or [] if _clean(x, 60))[:200]
-            if fields:
-                hint_md, hint_tts = _say(vi.LT_RESULT_FILL_HINT, label=label, fields=fields)
-                md, tts = md + hint_md, tts + hint_tts
-        else:
-            md, tts = _say(vi.LT_RESULT_FAILED, label=label, value=value)
-        r = _reply((md, tts))
+        row = next((row for row in rows if row["name"] == changed.get("name")), None)
+        r = _reply(_changed_text(row, changed, payload.get("missing")))
         r.cards = [card]
         r.actions = [{"type": "trail_message", "md": guide_md}]
         r.tts_text += guide_tts
         r.chips = [_submit_chip()]
         return r
-    r = _reply(lien_thong.result_summary(rows))
+    # Cổng chưa chọn sẵn cách nhận nào (radio Quảng Trị): mời chọn, không nói "đang chọn: chưa chọn… muốn đổi".
+    main = [row for row in rows if not row.get("multi")]
+    if len(main) == 1 and not main[0]["value"] and not main[0]["fixed"]:
+        md, tts = _say(vi.BXD_RESULT_EMPTY)
+    else:
+        md, tts = lien_thong.result_summary(main) if main else ("", "")
+    extra_md, extra_tts = _multi_lines(rows)
+    r = _reply(((md + extra_md).strip(), (tts + extra_tts).strip()))
     r.cards = [card]
     r.actions = [{"type": "trail_message", "md": guide_md}]
     r.tts_text += guide_tts
@@ -259,10 +332,16 @@ def _submit_reply(conv: dict, *, voice: bool = False, confirmed: bool = False):
 
 
 def _submit_report(payload: dict):
-    missing = [str(x) for x in payload.get("missing") or [] if x in {"camDoan", "captcha"}]
+    # Cổng Quảng Trị: nhanKetQua = chưa chọn nút radio cách nhận nào; oTrong = chọn bưu chính mà còn trống ô bắt buộc
+    # (fields: tên ô, vd Tỉnh/TP).
+    fields = ", ".join(_clean(x, 60) for x in payload.get("fields") or [] if _clean(x, 60))[:200]
+    names = {"nhanKetQua": vi.BXD_MISSING_RECEIVING,
+             "oTrong": vi.BXD_MISSING_FIELDS.format(fields=fields or vi.BXD_MISSING_FIELDS_ANY),
+             "camDoan": vi.BXD_MISSING_CAM_DOAN, "captcha": vi.BXD_MISSING_CAPTCHA}
+    missing = [names[k] for k in dict.fromkeys(str(x) for x in payload.get("missing") or []) if k in names]
     if missing:
-        names = {"camDoan": vi.BXD_MISSING_CAM_DOAN, "captcha": vi.BXD_MISSING_CAPTCHA}
-        r = _reply(_say(vi.BXD_SUBMIT_MISSING, missing=" và ".join(names[x] for x in missing)))
+        text = missing[0] if len(missing) == 1 else ", ".join(missing[:-1]) + " và " + missing[-1]
+        r = _reply(_say(vi.BXD_SUBMIT_MISSING, missing=text))
         r.chips = [_submit_chip()]
         return r
     message = _clean(payload.get("message"))

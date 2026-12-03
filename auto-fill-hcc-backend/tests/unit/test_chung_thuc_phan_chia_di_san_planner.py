@@ -1,6 +1,6 @@
 """Đính kèm chứng thực phân chia di sản: 2 chế độ gộp / không gộp (options.splitDocuments)."""
 
-from app.pipelines.chung_thuc_phan_chia_di_san.attach.planner import (
+from app.pipelines.chung_thuc_phan_chia_di_san.attach.dinh_kem_khong_tach.planner import (
     _ROW_1_COMPONENT,
     _ROW_2_COMPONENT,
     build_plan_items,

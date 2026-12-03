@@ -6,16 +6,16 @@ Cổng có danh sách "Giấy tờ khác" → target "new"; cổng không có �
 import pytest
 
 from app.pipelines.cap_GCN_nhan_chuyen_nhuong.attach import planner as cap_gcn
-from app.pipelines.cap_gcn_nhan_chuyen_nhuong_igate_lao_cai.attach import planner as cap_gcn_igate
-from app.pipelines.chuyen_doi_md_sd_dat_igate_lao_cai.attach import planner as chuyen_doi_igate
+from app.pipelines.cap_gcn_nhan_chuyen_nhuong_igate_lao_cai.attach.dinh_kem_khong_tach import planner as cap_gcn_igate
+from app.pipelines.chuyen_doi_md_sd_dat_igate_lao_cai.attach.dinh_kem_khong_tach import planner as chuyen_doi_igate
 from app.pipelines.chuyen_doi_md_sd_dat_lao_cai.attach import planner as chuyen_doi
 from app.pipelines.chuyen_md_sd_dat_phuong_xa_lao_cai.attach import planner as phuong_xa
 from app.pipelines.dang_ky_bien_dong_lao_cai.attach import planner as bien_dong
-from app.pipelines.dang_ky_bien_dong_thoa_thuan_igate_lao_cai.attach import planner as bien_dong_igate
+from app.pipelines.dang_ky_bien_dong_thoa_thuan_igate_lao_cai.attach.dinh_kem_khong_tach import planner as bien_dong_igate
 from app.pipelines.dang_ky_quyen_su_dung_dat_lao_cai.attach import planner as quyen_sdd
 from app.pipelines.dk_dat_dai_gan_tai_san_lao_cai.attach import planner as dk_dat_dai
 from app.pipelines.thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_cap_lai.attach import planner as thu_hoi
-from app.pipelines.thu_hoi_gcn_igate_lao_cai.attach import planner as thu_hoi_igate
+from app.pipelines.thu_hoi_gcn_igate_lao_cai.attach.dinh_kem_khong_tach import planner as thu_hoi_igate
 
 
 def _files(n):

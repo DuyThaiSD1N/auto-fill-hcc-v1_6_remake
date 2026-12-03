@@ -1,6 +1,6 @@
 """Unit test "Gia hạn giấy phép xây dựng" (mã 1.013227, cổng Bộ Xây dựng): registry, mapper, đính kèm."""
 
-from app.pipelines.gia_han_giay_phep_xay_dung.attach import planner
+from app.pipelines.gia_han_giay_phep_xay_dung.attach.dinh_kem_khong_tach import planner
 from app.pipelines.gia_han_giay_phep_xay_dung.process import mapper
 from app.pipelines.gia_han_giay_phep_xay_dung.process.prompt import EXTRA_RULES
 from app.pipelines.gia_han_giay_phep_xay_dung.process.schema import ALLOWED, UI_COMP_BY_NAME

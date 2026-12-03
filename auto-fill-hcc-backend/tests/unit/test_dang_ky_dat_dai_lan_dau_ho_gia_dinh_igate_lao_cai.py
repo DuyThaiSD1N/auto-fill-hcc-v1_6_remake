@@ -3,7 +3,7 @@
 Dữ liệu trong file đều là ví dụ bịa.
 """
 
-from app.pipelines.dang_ky_dat_dai_lan_dau_ho_gia_dinh_igate_lao_cai.attach import planner
+from app.pipelines.dang_ky_dat_dai_lan_dau_ho_gia_dinh_igate_lao_cai.attach.dinh_kem_khong_tach import planner
 from app.pipelines.dang_ky_dat_dai_lan_dau_ho_gia_dinh_igate_lao_cai.process import mapper
 from app.procedures.registry import _ATTACH_PIPELINE, _PIPELINE, PROCEDURES
 

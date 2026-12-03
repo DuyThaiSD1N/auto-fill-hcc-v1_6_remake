@@ -73,7 +73,8 @@ người nộp hoặc người đi khai.
     thay thế" / "Giấy tờ tùy thân" trong thân giấy là số thẻ của chồng/vợ/người đi khai → KHÔNG phải GiayTo_So.
     Ô góc trên đọc ra không phải chữ số (vd "...M...") → bỏ field, không lấy dòng "Số:" khác thay vào.
 12. GiayTo_QuyenSo chỉ khi nhãn "Quyển số" (viết tắt "Q.S" / "QS", có khi chung ô với số: "Số: 359, Q.S: 03" →
-    GiayTo_So 359, GiayTo_QuyenSo 03) có giá trị thật. "Số bộ", "sổ bộ", "số hiệu" không phải quyển số.
+    GiayTo_So 359, GiayTo_QuyenSo 03) có giá trị thật. "Số bộ", "sổ bộ", "số hiệu" không phải quyển số. Dòng
+    "Quyển: <Q>" / OCR đọc sai dấu "Quyền: <Q>" ngay dưới ô "Số" góc trên giấy mẫu cũ cũng là quyển số.
 13. GiayTo_NgayDangKy: trên tờ khai lấy ngày theo mẫu "ngày D tháng M năm Y" đứng ngay trước "số ... Quyển
     số" trong mục "Đã đăng ký tại" (ngày ghi kèm chữ khác như "Số chứng nhận ngày ..." không phải ngày đăng ký
     khi mẫu đã có ngày); trên giấy hộ tịch lấy "Ngày, tháng, năm đăng ký" / "Ngày đăng ký" / ngày ở nơi ký.
