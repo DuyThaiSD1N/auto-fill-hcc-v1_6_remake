@@ -29,8 +29,8 @@ def test_moi_file_deu_vao_dong_1_khong_bo_sot():
     assert all(item["target"] == "fixed-slot" for item in items)
     assert all(item["slotIndex"] == 0 for item in items)
     assert all(item["needsAddComponent"] is False for item in items)
-    # Chỉ Tờ khai là đúng dòng → 3 file còn lại phải có cảnh báo cho cán bộ soát.
-    assert len(warnings) == 3
+    # Mọi tệp cùng một dòng duy nhất → không cảnh báo "không phải Tờ khai".
+    assert warnings == []
 
 
 def test_ten_hien_thi_phan_biet_de_can_bo_soat():
@@ -42,7 +42,15 @@ def test_ten_hien_thi_phan_biet_de_can_bo_soat():
 
     assert items[0]["documentName"] == "Tờ khai đề nghị hỗ trợ chi phí mai táng"
     assert items[1]["documentName"] == "Giấy chứng tử/Trích lục khai tử"
-    assert items[2]["documentName"] == "Tài liệu khác - la.pdf"
+    # LLM không trả tiêu đề → tên tệp (bỏ đuôi), không "Tài liệu khác".
+    assert items[2]["documentName"] == "la"
+
+
+def test_giay_ngoai_3_loai_lay_tieu_de_llm_doc_tren_giay():
+    items, warnings = planner.build_plan_items(
+        _files(["scan_0001_trang_5-6.pdf"]), [], {0: ""}, {0: "Giấy ủy quyền"})
+    assert items[0]["documentName"] == "Giấy ủy quyền"
+    assert items[0]["slotIndex"] == 0 and warnings == []
 
 
 def test_llm_chet_van_dinh_du_file_khong_doan_bang_keyword():
@@ -52,7 +60,7 @@ def test_llm_chet_van_dinh_du_file_khong_doan_bang_keyword():
 
     assert len(items) == len(names)
     assert all(item["slotIndex"] == 0 for item in items)
-    assert len(warnings) == len(names)
+    assert warnings == []
     # detect_slot_key VẪN nhận ra tờ khai nếu bị gọi → chứng minh nó đã bị gỡ khỏi luồng.
     assert planner.detect_slot_key(
         "TỜ KHAI ĐỀ NGHỊ HỖ TRỢ CHI PHÍ MAI TÁNG ... trợ cấp hưu trí xã hội"
@@ -91,8 +99,10 @@ async def test_ma_loai_llm_tra_ve_noi_gach_duoi_van_nhan_dung(monkeypatch):
 
     monkeypatch.setattr(client, "chat", fake_chat)
     docs = [{"index": i, "fileName": f"f{i}.pdf", "text": "x"} for i in range(4)]
-    slots = await planner._classify_documents_with_llm(docs)
+    titles: dict[int, str] = {}
+    slots = await planner._classify_documents_with_llm(docs, titles)
     assert slots == {0: "to_khai_mai_tang", 1: "giay_chung_tu", 2: "quyet_dinh_thoi_huong", 3: ""}
+    assert titles == {0: "Tờ khai", 1: "Trích lục khai tử", 2: "Quyết định"}
     # Tệp là Tờ khai thì không cảnh báo "chưa nhận diện chắc".
     _items, warnings = planner.build_plan_items([{"name": "to-khai.pdf"}], [], {0: slots[0]})
     assert warnings == []

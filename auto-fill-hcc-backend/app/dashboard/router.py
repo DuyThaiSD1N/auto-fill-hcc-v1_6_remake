@@ -11,7 +11,9 @@ Số liệu = TỔNG hai hệ Auto Fill + Handfree (Handfree best-effort, xem ap
 """
 import io
 import logging
+import tempfile
 import urllib.parse
+import zipfile
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -28,6 +30,8 @@ from app.dashboard.combine import (
     merge_procedures,
 )
 from app.dashboard import procedures as dashboard_procedures
+from app.citizen_survey import image as survey_image
+from app.dashboard.categories import CATEGORIES, category_of_row
 from app.citizen_survey import store as survey_store
 from app.dashboard import ratings as dashboard_ratings
 from app.dashboard.export import (
@@ -50,6 +54,10 @@ logger = logging.getLogger(__name__)
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _EXPORT_LOG_CAP = 5000  # số dòng nhật ký tối đa đưa vào file Excel
+# Số ảnh phiếu Mẫu 01 tối đa một lần tải (~65 KB/ảnh → ~65 MB). Ảnh chưa lưu (phiếu gửi trước 03/12/2026) phải vẽ bù
+# ~0,15 s/phiếu, nên lần xuất đầu của kỳ dài chậm; các lần sau đọc ảnh đã lưu.
+SURVEY_IMAGE_CAP = 1000
+_SURVEY_IMAGE_BATCH = 100
 
 
 def _scope_summary(scope: dict) -> dict:
@@ -90,6 +98,13 @@ def _resolve_user_ids(scope: dict, unit: str | None) -> tuple[list[str], list[di
     return [u["unitId"] for u in chosen], chosen
 
 
+async def _survey_account_ids(resolved: dict, unit: str | None) -> list[str]:
+    """Tài khoản có phiếu Mẫu 01 tính cho đơn vị đang lọc (cả tổ dân phố của xã). Đơn vị ngoài phạm vi → 403."""
+    ids, _ = _resolve_user_ids(resolved, unit)
+    rollup = tdp_rollup.TdpRollup(await tdp_rollup.load_tdp_parents(), ids)
+    return rollup.expand(ids)
+
+
 async def _surveys_in_scope(
     user: dict, province: str | None, unit: str | None, dateFrom: str | None, dateTo: str | None,
 ) -> list[dict]:
@@ -99,10 +114,9 @@ async def _surveys_in_scope(
     đơn vị đã được /summary hoặc /ratings kiểm (403) trước khi tới đây.
     """
     try:
-        ids, _ = _resolve_user_ids(await _resolve(user, province), unit)
-        rollup = tdp_rollup.TdpRollup(await tdp_rollup.load_tdp_parents(), ids)
+        account_ids = await _survey_account_ids(await _resolve(user, province), unit)
         date_from, date_to = _range(dateFrom, dateTo)
-        return await survey_store.list_for(user_ids=rollup.expand(ids), date_from=date_from, date_to=date_to)
+        return await survey_store.list_for(user_ids=account_ids, date_from=date_from, date_to=date_to)
     except Exception:  # noqa: BLE001
         logger.exception("Không lấy được phiếu đánh giá Mẫu 01 để xuất Excel")
         return []
@@ -239,7 +253,9 @@ async def summary(
     by_procedure = merge_procedures(af_procs_sel, hf_procs_sel)
     total = sum(p["count"] for p in by_procedure)
     top = by_procedure[0] if by_procedure else None
-    by_procedure = [{**p, "units": units_by_proc.get(p["key"], 0)} for p in by_procedure]
+    by_procedure = [
+        {**p, "units": units_by_proc.get(p["key"], 0), "category": category_of_row(p["key"])} for p in by_procedure
+    ]
 
     # Biểu đồ theo ngày = hồ sơ/ngày Auto Fill + Handfree (chỉ gộp HF khi khoảng đủ ngắn).
     af_daily = (
@@ -268,6 +284,7 @@ async def summary(
             "topProcedure": {"label": top["label"], "count": top["count"]} if top else None,
         },
         "byProcedure": by_procedure,
+        "categories": CATEGORIES,
         "byDay": by_day,
         "units": unit_rows,
     }
@@ -404,6 +421,102 @@ async def ratings_export(
     )
 
 
+@router.get("/ratings/survey-images/info")
+async def survey_images_info(
+    user: dict = Depends(require_dashboard),
+    dateFrom: str | None = Query(None),
+    dateTo: str | None = Query(None),
+    unit: str | None = Query(None),
+    province: str | None = Query(None),
+):
+    """Số phiếu Mẫu 01 (Ninh Bình) cùng phạm vi + bộ lọc với /ratings — web hiện nút "Xuất ảnh phiếu" khi > 0."""
+    account_ids = await _survey_account_ids(await _resolve(user, province), unit)
+    date_from, date_to = _range(dateFrom, dateTo)
+    count = await survey_store.count_for(user_ids=account_ids, date_from=date_from, date_to=date_to)
+    return {"count": count, "cap": SURVEY_IMAGE_CAP}
+
+
+async def _write_survey_zip(docs: list[dict]):
+    """Ảnh từng phiếu (cũ → mới) vào một tệp .zip tạm. Phiếu chưa có ảnh lưu thì vẽ bù rồi lưu luôn.
+
+    Đọc ảnh theo lô và ghi ra tệp tạm (tràn ra đĩa khi quá 16 MB) để kỳ dài không giữ cả nghìn ảnh trong RAM.
+    """
+    out = tempfile.SpooledTemporaryFile(max_size=16 * 1024 * 1024)
+    written = drawn = 0
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as archive:  # PNG đã nén, nén lại chỉ tốn CPU
+        for start in range(0, len(docs), _SURVEY_IMAGE_BATCH):
+            batch = docs[start:start + _SURVEY_IMAGE_BATCH]
+            stored = await survey_store.images_for([str(doc["_id"]) for doc in batch])
+            for index, doc in enumerate(batch, start=start + 1):
+                png = stored.get(str(doc["_id"]))
+                if png is None:
+                    png = await survey_store.render_image(doc)
+                    if png is None:
+                        continue
+                    drawn += 1
+                    await survey_store.store_image(str(doc["_id"]), png)
+                archive.writestr(survey_image.zip_entry_name(index, doc), png)
+                written += 1
+    size = out.tell()
+    out.seek(0)
+    return out, size, written, drawn
+
+
+def _iter_file(handle, chunk: int = 1024 * 1024):
+    try:
+        while data := handle.read(chunk):
+            yield data
+    finally:
+        handle.close()
+
+
+@router.get("/ratings/survey-images")
+async def survey_images_export(
+    user: dict = Depends(require_dashboard),
+    dateFrom: str | None = Query(None),
+    dateTo: str | None = Query(None),
+    unit: str | None = Query(None),
+    province: str | None = Query(None),
+):
+    """Tệp .zip ảnh toàn bộ phiếu Mẫu 01 đã điền, cùng phạm vi + bộ lọc với /ratings (khóa theo token).
+
+    Tối đa SURVEY_IMAGE_CAP phiếu một lần — nhiều hơn thì báo chọn kỳ ngắn hơn thay vì cắt bớt âm thầm.
+    """
+    resolved = await _resolve(user, province)
+    account_ids = await _survey_account_ids(resolved, unit)
+    _, chosen = _resolve_user_ids(resolved, unit)
+    date_from, date_to = _range(dateFrom, dateTo)
+    docs = await survey_store.list_for(user_ids=account_ids, date_from=date_from, date_to=date_to,
+                                       limit=SURVEY_IMAGE_CAP + 1)
+    if not docs:
+        raise AppError("NO_SURVEY_MAU01", "Không có phiếu đánh giá Mẫu 01 nào trong kỳ và đơn vị đang chọn.", 404)
+    if len(docs) > SURVEY_IMAGE_CAP:
+        raise AppError(
+            "SURVEY_IMAGE_TOO_MANY",
+            f"Kỳ đang chọn có hơn {SURVEY_IMAGE_CAP:,} phiếu Mẫu 01".replace(",", ".")
+            + " — chọn khoảng ngày ngắn hơn rồi xuất lại.",
+            422,
+        )
+    handle, size, written, drawn = await _write_survey_zip(docs)
+    if not written:
+        handle.close()
+        raise AppError("SURVEY_IMAGE_FAILED", "Không tạo được ảnh phiếu — vui lòng thử lại sau.", 500)
+    data = {"scope": _scope_summary(resolved), **_selection(chosen), "range": {"from": dateFrom, "to": dateTo}}
+    filename = export_filename(data).replace("Thong ke ho so", "Anh phieu Mau 01", 1).removesuffix(".xlsx") + ".zip"
+    logger.info(
+        "Xuất ảnh phiếu Mẫu 01: user=%s role=%s scope=%s unit=%s phieu=%d ve_bu=%d bytes=%d",
+        user.get("id"), user.get("role"), resolved["scopeKind"], unit or "all", written, drawn, size,
+    )
+    return StreamingResponse(
+        _iter_file(handle),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{urllib.parse.quote(filename)}",
+            "Content-Length": str(size),
+        },
+    )
+
+
 @router.get("/export")
 async def export(
     user: dict = Depends(require_dashboard),
@@ -414,6 +527,7 @@ async def export(
     view: Literal["overview", "units", "procedures", "logs"] | None = Query(None),
     status: Literal["all", "submitted", "unsubmitted"] = Query("all"),
     source: Literal["all", "autofill", "handfree"] = Query("all"),
+    category: str | None = Query(None, max_length=40),
 ):
     """Xuất Excel thống kê từ dữ liệu đã gộp AF+HF. Tỉnh: 4 sheet (kèm Theo đơn vị); xã/phường: 3 sheet.
 
@@ -424,6 +538,9 @@ async def export(
     data = await summary(user=user, dateFrom=dateFrom, dateTo=dateTo, unit=unit, province=province)
     if view == "units" and not data["scope"]["canViewUnits"]:
         raise AppError("UNIT_OUT_OF_SCOPE", "Tài khoản không xem được số liệu theo đơn vị.", 403)
+    # Tab Theo thủ tục đang lọc một loại → sheet chỉ gồm thủ tục loại đó, tỷ trọng tính trong loại.
+    if view == "procedures" and category:
+        data["byProcedure"] = [p for p in data["byProcedure"] if p.get("category") == category]
 
     # Nhật ký hồ sơ cho sheet cuối: lấy theo đúng phạm vi đang xuất (đơn vị đang chọn hoặc toàn bộ).
     units = data.get("units") or []

@@ -6,6 +6,10 @@ Monorepo 4 phần:
 - `auto-fill-hcc-extension/` — extension Chrome điền form, trỏ về `http://localhost:12105` (stack riêng của repo này, xem mục Cổng).
 - `tro-ly-nguoi-dan-extension-main/` — extension trợ lý người dân.
 - `auto-test-hcc/` — web Agent tự sửa + dịch vụ agent, tách riêng khỏi backend (xem mục Web Agent tự sửa).
+- `tro-ly-nhan-dan-thong-ke/` — web bảng thống kê `/thong-ke/dashboard` bản đang chạy trên server (Tổng quan, Đánh giá
+  công dân, Tổng hợp báo cáo, Lỗi đã báo…). Là bản clone RIÊNG của repo `dev-f19/tro-ly-nhan-dan-thong-ke` (có `.git`
+  riêng, clone vào đây ngày 03/12/2026 theo yêu cầu người dùng), KHÔNG phải `auto-fill-hcc-backend/fe/src/dashboard`
+  (bản cũ 4 tab, đang chạy ở 12106 local). Kiểm tra: `npm run build` (tsc + vite). Không chạy Docker local cho web này.
 
 ## BẮT BUỘC: sửa xong code backend là deploy Docker ngay
 
@@ -376,7 +380,13 @@ lĩnh vực Bộ Tài chính: thành lập công ty TNHH 2 thành viên / cổ p
 dòng cố định mang tên giấy; 1.009645 không có "Giấy tờ khác" mà tách quá 4 dòng × 5 tệp thì đính nguyên tệp), test
 `tests/unit/test_tai_chinh_tach_giay_to.py`: `24 failed, 7763 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ); cùng ngày
 bật "Tách giấy tờ" cho 2 thủ tục nước sạch (đăng ký lắp đặt `cap_nuoc_sach`, đổi tên hợp đồng `doi_ten_nuoc_sach`; cờ ở cả
-lõi và trợ lý), test `tests/unit/test_nuoc_sach_tach_giay_to.py`: `24 failed, 7779 passed, 42 skipped, 13 errors`.
+lõi và trợ lý), test `tests/unit/test_nuoc_sach_tach_giay_to.py`: `24 failed, 7779 passed, 42 skipped, 13 errors`; cùng ngày lưu ảnh toàn bộ
+phiếu Mẫu 01 Ninh Bình đã điền (`app/citizen_survey/image.py` vẽ PNG bằng Pillow khi `store.save`, collection
+`citizen_survey_images`; API `/api/v1/dashboard/ratings/survey-images` (.zip, vẽ bù phiếu cũ, tối đa 1.000 phiếu) +
+`/info`; nút "Xuất ảnh phiếu" ở màn Đánh giá công dân của `tro-ly-nhan-dan-thong-ke/`): `24 failed, 7788 passed, 42
+skipped, 13 errors`; trưa cùng ngày kéo BE thai_dev 46cd718a (thiet003: eec2f01e archive gửi thông tin nhẹ trước tệp,
+0ae5bde1 mai táng BTXH / hưu trí xã hội tên giấy ngoài 3 loại, dd12eb69 loại thủ tục 6 nhóm quầy `app/dashboard/categories.py`;
+`app/dashboard/router.py` ghép 3 bên với API ảnh phiếu): `24 failed, 7795 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

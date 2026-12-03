@@ -7,6 +7,7 @@ Yêu cầu người dùng 02/12/2026:
 - xuất báo cáo (trang quản trị + bảng thống kê) có phiếu.
 """
 import io
+import urllib.parse
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock
 
@@ -243,3 +244,228 @@ def test_bang_thong_ke_xuat_danh_gia_gan_sheet_mau01(monkeypatch):
     names = load_workbook(io.BytesIO(build_ratings_workbook(data, [_doc(1, "Xã Nghĩa Hưng", 1)]))).sheetnames
     assert names[-2:] == [survey_excel.SUMMARY_TITLE, survey_excel.LIST_TITLE]
     assert survey_excel.SUMMARY_TITLE not in load_workbook(io.BytesIO(build_ratings_workbook(data))).sheetnames
+
+
+# ── Ảnh toàn bộ phiếu đã điền (yêu cầu 03/12/2026) ───────────────────────────────────────────
+
+def _png_size(png: bytes) -> tuple[int, int]:
+    from PIL import Image
+
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    return Image.open(io.BytesIO(png)).size
+
+
+def _pen_pixels(png: bytes) -> int:
+    """Số điểm ảnh màu mực (dấu tích + chữ người dân ghi) — phiếu điền nhiều hơn thì nhiều hơn."""
+    from PIL import Image
+
+    from app.citizen_survey import image as survey_image
+
+    img = Image.open(io.BytesIO(png)).convert("RGB")
+    pr, pg, pb = survey_image._PEN
+    raw = img.tobytes()
+    return sum(1 for i in range(0, len(raw), 3)
+               if abs(raw[i] - pr) < 40 and abs(raw[i + 1] - pg) < 40 and abs(raw[i + 2] - pb) < 40)
+
+
+def test_anh_phieu_ve_ca_phieu_va_dau_tich():
+    from app.citizen_survey import image as survey_image
+
+    doc = dict(_doc(1, "Xã Nghĩa Hưng", 2), created_at=datetime(2026, 12, 3, 3, 15, tzinfo=timezone.utc))
+    png = survey_image.render_png(doc)
+    width, height = _png_size(png)
+    assert width == survey_image.WIDTH and height > 1500   # cả phiếu một ảnh, không cắt trang
+
+    # Phiếu chỉ trả lời 6 dòng bắt buộc (không họ tên, không câu 7–11) ít dấu mực hơn hẳn phiếu điền đủ.
+    sparse = dict(doc, answers=form.normalize({"r": {"r1": 1, "r2": 1, "r3": 1, "r4": 1, "r5": 1, "r6": 1}})[0])
+    assert 0 < _pen_pixels(survey_image.render_png(sparse)) < _pen_pixels(png)
+
+    # Góp ý dài xuống dòng trong khung → ảnh dài thêm, không tràn ngang.
+    long_note = dict(doc, answers={**doc["answers"], "gop_y": "Trợ lý dễ dùng. " * 80})
+    assert _png_size(survey_image.render_png(long_note))[1] > height
+
+
+def test_anh_phieu_cu_thieu_truong_van_ve_duoc():
+    from app.citizen_survey import image as survey_image
+
+    # Phiếu thiếu giờ gửi / đơn vị / câu trả lời (bản ghi lạ) vẫn ra ảnh, không làm hỏng cả tệp .zip.
+    assert _png_size(survey_image.render_png({"_id": "d-cu", "answers": {}}))[0] == survey_image.WIDTH
+
+
+def test_ten_anh_trong_zip_khong_dau_khong_ho_ten():
+    from app.citizen_survey import image as survey_image
+
+    name = survey_image.zip_entry_name(7, _doc(3, "Xã Nghĩa Hưng", 1))
+    assert name == "0007_02-12-2026_Xa-Nghia-Hung_d3.png"
+    assert "Nguyen" not in name
+
+
+class _FakeColl:
+    def __init__(self, fail: bool = False):
+        self.rows: dict = {}
+        self.fail = fail
+
+    async def update_one(self, flt, update, upsert=False):
+        if self.fail:
+            raise RuntimeError("mongo down")
+        row = self.rows.setdefault(flt["_id"], {"_id": flt["_id"]})
+        row.update(update.get("$set") or {})
+        for key, value in (update.get("$setOnInsert") or {}).items():
+            row.setdefault(key, value)
+
+
+class _FakeDb(dict):
+    def __missing__(self, name):
+        coll = self[name] = _FakeColl()
+        return coll
+
+
+async def test_gui_phieu_luu_ca_anh_toan_bo_phieu(monkeypatch):
+    db = _FakeDb()
+    monkeypatch.setattr(survey_store, "get_db", lambda: db)
+    doc = survey_store.build_doc(dossier_id="c-mau01", auth_user=_AUTH_NB, procedure_key=_PROC_KEY,
+                                 procedure_label="Đăng ký khai sinh", answers=form.normalize(_answers())[0])
+    assert await survey_store.save(doc) is True
+    assert "c-mau01" in db[survey_store.COLLECTION].rows
+    saved = db[survey_store.IMAGE_COLLECTION].rows["c-mau01"]
+    assert saved["form"] == form.FORM and saved["size"] == len(saved["png"])
+    assert _png_size(saved["png"])[1] > 1500
+
+
+async def test_ve_anh_loi_van_luu_phieu(monkeypatch):
+    from app.citizen_survey import image as survey_image
+
+    db = _FakeDb()
+    monkeypatch.setattr(survey_store, "get_db", lambda: db)
+
+    def _boom(_doc):
+        raise OSError("không có font")
+
+    monkeypatch.setattr(survey_image, "render_png", _boom)
+    doc = survey_store.build_doc(dossier_id="c2", auth_user=_AUTH_NB, procedure_key=_PROC_KEY,
+                                 procedure_label="", answers={})
+    assert await survey_store.save(doc) is True      # phiếu vẫn lưu, ảnh vẽ bù lúc xuất
+    assert "c2" in db[survey_store.COLLECTION].rows
+    assert survey_store.IMAGE_COLLECTION not in db
+
+
+# ── Nút "Xuất ảnh phiếu" trên màn Đánh giá công dân ──────────────────────────────────────────
+
+_NB_UNITS = [
+    {"unitId": "u1", "name": "HCC Xã Nghĩa Hưng", "xa": "Xã Nghĩa Hưng", "tinh": "Ninh Bình", "role": "commune"},
+    {"unitId": "u2", "name": "HCC Phường Nam Hoa Lư", "xa": "Phường Nam Hoa Lư", "tinh": "Ninh Bình", "role": "commune"},
+]
+
+
+@pytest.fixture
+def board(monkeypatch):
+    """Bảng thống kê tài khoản Tỉnh Ninh Bình; phiếu u1 có ảnh lưu sẵn, phiếu cũ của u2 chưa có ảnh."""
+    from app.dashboard import router as dashboard_router
+    from app.users import tdp_rollup
+
+    state = {"can_view_units": True, "docs": [], "stored": {}, "listed": [], "saved_images": {}}
+
+    async def _scope(_user):
+        units = _NB_UNITS if state["can_view_units"] else _NB_UNITS[:1]
+        return {"role": "province_admin" if state["can_view_units"] else "commune",
+                "scopeKind": "province" if state["can_view_units"] else "unit", "province": "Tỉnh Ninh Bình",
+                "canViewUnits": state["can_view_units"], "units": units, "self": units[0]}
+
+    async def _links():
+        return {"tdp1": {"parentId": "u1", "parentName": "HCC Xã Nghĩa Hưng"}}
+
+    async def _list_for(*, user_ids, date_from, date_to, limit=20000):
+        state["listed"].append({"user_ids": user_ids, "limit": limit})
+        return [d for d in state["docs"] if d["user_id"] in user_ids][:limit]
+
+    async def _count_for(*, user_ids, date_from, date_to):
+        return len([d for d in state["docs"] if d["user_id"] in user_ids])
+
+    async def _images_for(ids):
+        return {i: state["stored"][i] for i in ids if i in state["stored"]}
+
+    async def _store_image(dossier_id, png):
+        state["saved_images"][dossier_id] = png
+        return True
+
+    monkeypatch.setattr(dashboard_router, "resolve_dashboard_scope", _scope)
+    monkeypatch.setattr(tdp_rollup, "load_tdp_parents", _links)
+    monkeypatch.setattr(survey_store, "list_for", _list_for)
+    monkeypatch.setattr(survey_store, "count_for", _count_for)
+    monkeypatch.setattr(survey_store, "images_for", _images_for)
+    monkeypatch.setattr(survey_store, "store_image", _store_image)
+    return dashboard_router, state
+
+
+def _board_doc(i: int, user_id: str, xa: str) -> dict:
+    return dict(_doc(i, xa, 1), user_id=user_id, created_at=datetime(2026, 12, 2, i, tzinfo=timezone.utc))
+
+
+async def _zip_of(response) -> "zipfile.ZipFile":
+    import zipfile
+
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    assert int(response.headers["content-length"]) == len(body)
+    return zipfile.ZipFile(io.BytesIO(body))
+
+
+async def test_xuat_anh_phieu_theo_pham_vi_va_ve_bu_phieu_cu(board):
+    router, state = board
+    state["docs"] = [_board_doc(1, "u1", "Xã Nghĩa Hưng"), _board_doc(2, "tdp1", "Xã Nghĩa Hưng"),
+                     _board_doc(3, "u2", "Phường Nam Hoa Lư"), _board_doc(4, "u-khac-tinh", "Xã X")]
+    state["stored"] = {"d1": b"\x89PNG\r\n\x1a\nanh-da-luu"}
+
+    info = await router.survey_images_info(user={}, dateFrom=None, dateTo=None, unit=None, province=None)
+    assert info == {"count": 3, "cap": router.SURVEY_IMAGE_CAP}
+
+    res = await router.survey_images_export(user={}, dateFrom=None, dateTo=None, unit=None, province=None)
+    assert res.media_type == "application/zip"
+    assert "Anh%20phieu%20Mau%2001" in res.headers["content-disposition"]
+    assert res.headers["content-disposition"].endswith(".zip")
+    archive = await _zip_of(res)
+    names = archive.namelist()
+    # Đủ phiếu trong phạm vi (cả tổ dân phố của xã), cũ → mới; phiếu tỉnh khác không lọt vào.
+    assert [n.split("_")[-1] for n in names] == ["d1.png", "d2.png", "d3.png"]
+    assert archive.read(names[0]) == state["stored"]["d1"]           # ảnh đã lưu dùng lại nguyên vẹn
+    # Phiếu cũ chưa có ảnh: vẽ bù từ câu trả lời và lưu luôn cho lần xuất sau.
+    assert set(state["saved_images"]) == {"d2", "d3"}
+    assert _png_size(archive.read(names[1]))[1] > 1500
+
+
+async def test_xuat_anh_phieu_loc_mot_don_vi(board):
+    router, state = board
+    state["docs"] = [_board_doc(1, "u1", "Xã Nghĩa Hưng"), _board_doc(3, "u2", "Phường Nam Hoa Lư")]
+    res = await router.survey_images_export(user={}, dateFrom="2026-12-01", dateTo="2026-12-03", unit="u2",
+                                            province=None)
+    assert [n.split("_")[-1] for n in (await _zip_of(res)).namelist()] == ["d3.png"]
+    assert "HCC Phường Nam Hoa Lư" in urllib.parse.unquote(res.headers["content-disposition"])
+
+
+async def test_tai_khoan_xa_khong_xuat_duoc_anh_don_vi_khac(board):
+    from app.core.errors import AppError
+
+    router, state = board
+    state["can_view_units"] = False
+    state["docs"] = [_board_doc(3, "u2", "Phường Nam Hoa Lư")]
+    with pytest.raises(AppError) as err:
+        await router.survey_images_export(user={}, dateFrom=None, dateTo=None, unit="u2", province=None)
+    assert err.value.code == 403
+    with pytest.raises(AppError):
+        await router.survey_images_info(user={}, dateFrom=None, dateTo=None, unit="u2", province=None)
+
+
+async def test_khong_co_phieu_hoac_qua_nhieu_phieu_thi_bao_ro(board, monkeypatch):
+    from app.core.errors import AppError
+
+    router, state = board
+    with pytest.raises(AppError) as err:
+        await router.survey_images_export(user={}, dateFrom=None, dateTo=None, unit=None, province=None)
+    assert err.value.code == 404
+
+    monkeypatch.setattr(router, "SURVEY_IMAGE_CAP", 2)
+    state["docs"] = [_board_doc(i, "u1", "Xã Nghĩa Hưng") for i in range(1, 4)]
+    with pytest.raises(AppError) as err:
+        await router.survey_images_export(user={}, dateFrom=None, dateTo=None, unit=None, province=None)
+    assert err.value.code == 422 and "khoảng ngày ngắn hơn" in err.value.message
+    assert state["listed"][-1]["limit"] == 3       # chỉ đọc cap + 1 phiếu để biết là vượt
+    assert state["saved_images"] == {}             # không vẽ gì khi đã vượt giới hạn

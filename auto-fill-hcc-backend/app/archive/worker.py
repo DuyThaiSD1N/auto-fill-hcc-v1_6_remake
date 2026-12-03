@@ -169,7 +169,7 @@ class Archiver:
 
         await asyncio.gather(*(one(item) for item in items))
 
-    async def requests(self, part: str | None = None) -> None:
+    async def requests(self, part: str | None = None, light: bool = False) -> None:
         recent: dict[str, datetime] = {}
         backlog: dict[str, datetime] = {}
         for coll in ("traces", "trace_steps", "process_requests"):
@@ -181,18 +181,31 @@ class Archiver:
                 bucket[rid] = min(bucket.get(rid, at), at)
         order = sorted(recent.items(), key=lambda kv: kv[1], reverse=True) + \
             sorted(backlog.items(), key=lambda kv: kv[1])
-        await self._each(list(dict.fromkeys(rid for rid, _ in order)), self._request)
+        rids = list(dict.fromkeys(rid for rid, _ in order))
+        if light:
+            await self._each(rids, self._request_light)
+        else:
+            await self._each(rids, self._request)
 
-    async def _request(self, rid: str) -> None:
+    async def _request(self, rid: str, light: bool = False) -> None:
+        # Chung _BUSY với vòng gửi nhẹ: gói nhẹ không bao giờ về SAU gói đủ tệp của cùng lượt (web xem lấy gói mới nhất).
         if rid in _BUSY:
             return
         _BUSY.add(rid)
         try:
-            await self._request_one(rid)
+            await self._request_one(rid, light)
         finally:
             _BUSY.discard(rid)
 
-    async def _request_one(self, rid: str) -> None:
+    async def _request_light(self, rid: str) -> None:
+        await self._request(rid, light=True)
+
+    async def _request_one(self, rid: str, light: bool = False) -> None:
+        key = f"req:{rid}"
+        if light:
+            state = await self._state(key)
+            if state.get("hash") or state.get("light"):
+                return
         by_oid = rid.startswith("oid:")
         docs: dict[str, list[dict]] = {}
         for coll in ("traces", "trace_steps", "process_requests"):
@@ -260,7 +273,20 @@ class Archiver:
             "files": self._file_entries(files, "original", names) + self._file_entries(rfiles, "review"),
         }
         digest = hashlib.sha256(bundle_bytes(bundle)).hexdigest()
-        key = f"req:{rid}"
+        if light:
+            # Gói nhẹ = đủ trace / OCR / giá trị ô, chưa kèm tệp: tới kho sau vài giây dù đường lên đang bận tải tệp
+            # của lượt khác. Gói đủ tệp gửi sau (cùng request_id, mới hơn) thay nó trên web xem. Lượt không có tệp
+            # thì gói nhẹ chính là gói đủ → đánh dấu đã gửi luôn; việc xoá dữ liệu vẫn để vòng chính.
+            lite = {**bundle, "files": []}
+            if await self._deliver(lite, {}):
+                self._count("light_sent")
+                if bundle["files"]:
+                    await self.db.archive_state.update_one(
+                        {"_id": key}, {"$set": {"light": hashlib.sha256(bundle_bytes(lite)).hexdigest()}},
+                        upsert=True)
+                else:
+                    await self._mark_sent(key, digest)
+            return
         sent = (await self._state(key)).get("hash") == digest
         if not sent:
             sent = await self._deliver(bundle, {**files, **rfiles})
@@ -525,6 +551,12 @@ class Archiver:
 
     async def run_once(self, part: str | None = None) -> dict[str, int]:
         self.counts = {}
+        if part == "light":
+            try:
+                await self.requests("recent", light=True)
+            except Exception as exc:  # noqa: BLE001
+                logger.exception("[archive] gửi nhẹ lỗi: %s", exc)
+            return dict(self.counts)
         live = (self.conversations, self.upload_sessions, self.profiles, self.notify_subscriptions,
                 self.form_snapshots)
         steps = [self.requests, self.dossiers, self.upload_logs]
@@ -623,8 +655,11 @@ async def _main() -> int:
         if args.once:
             logger.info("[archive] %s", await live.run_once())
             return 0
-        backlog = Archiver(client=live.client, dry_run=args.dry_run)
-        await asyncio.gather(_loop(live, "recent", archive_settings.archive_live_poll_seconds),
+        # Mỗi vòng một bộ kết nối riêng: hàng tồn tải tệp to không chiếm chỗ của lượt mới và gói nhẹ.
+        backlog = Archiver(dry_run=args.dry_run)
+        light = Archiver(dry_run=args.dry_run)
+        await asyncio.gather(_loop(light, "light", archive_settings.archive_live_poll_seconds),
+                             _loop(live, "recent", archive_settings.archive_live_poll_seconds),
                              _loop(backlog, "backlog", archive_settings.archive_poll_seconds))
     finally:
         close()

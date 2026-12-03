@@ -514,3 +514,60 @@ async def test_form_snapshot_cho_gui_lai_va_xoa_sau_han(env):
     await archiver.run_once("recent")
     assert db.form_snapshots._c.count_documents({}) == 0
     assert [b["id"] for b in vault.bundles] == ["s1"]
+
+
+async def test_vong_nhe_gui_thong_tin_truoc_tep_sau_khong_xoa(env):
+    db, vault, clock, archiver, root = env
+    day, _ = _seed_request(db, root)
+    clock.now = T0 + timedelta(minutes=2)
+
+    await archiver.run_once("light")
+    assert len(vault.bundles) == 1
+    lite = vault.bundles[0]
+    assert lite["request_id"] == "req-1" and lite["files"] == []
+    assert lite["traces"][0]["applicant_name"] == "NGUYỄN VĂN A" and lite["ocr_texts"]
+    assert vault.files == {}
+    assert db.traces._c.find_one()["archive_pending"] is True and (day / "00_cccd.jpg").exists()
+
+    await archiver.run_once("light")
+    assert len(vault.bundles) == 1
+
+    await archiver.run_once("recent")
+    assert len(vault.bundles) == 2 and vault.bundles[1]["files"]
+    assert b"anh-cccd" in vault.files.values()
+
+    await archiver.run_once("light")
+    assert len(vault.bundles) == 2
+
+    clock.now = T0 + timedelta(minutes=31)
+    await archiver.run_once("recent")
+    assert len(vault.bundles) == 2
+    assert "applicant_name" not in db.traces._c.find_one() and not day.exists()
+
+
+async def test_vong_nhe_luot_khong_tep_la_goi_du_vong_chinh_khong_gui_lai(env):
+    db, vault, clock, archiver, _ = env
+    db.traces._c.insert_one({"request_id": "khong-tep", "created_at": T0, "applicant_name": "A",
+                             "archive_pending": True})
+    clock.now = T0 + timedelta(minutes=2)
+
+    await archiver.run_once("light")
+    await archiver.run_once("recent")
+    assert [b["request_id"] for b in vault.bundles] == ["khong-tep"]
+
+    clock.now = T0 + timedelta(minutes=31)
+    await archiver.run_once("recent")
+    assert len(vault.bundles) == 1
+    assert "applicant_name" not in db.traces._c.find_one()
+
+
+async def test_vong_nhe_bo_qua_luot_dang_gui_du(env):
+    db, vault, clock, archiver, root = env
+    _seed_request(db, root)
+    clock.now = T0 + timedelta(minutes=2)
+    worker_mod._BUSY.add("req-1")
+    try:
+        await archiver.run_once("light")
+        assert vault.bundles == []
+    finally:
+        worker_mod._BUSY.discard("req-1")
