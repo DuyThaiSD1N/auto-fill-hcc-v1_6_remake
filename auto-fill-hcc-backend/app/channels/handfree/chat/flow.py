@@ -18,6 +18,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from app.channels.handfree.chat import attach_files
 from app.channels.handfree.chat import consent as consent_log
+from app.channels.handfree.chat import dvc_rating
 from app.channels.handfree.chat import field_review
 from app.channels.handfree.chat import bac_ninh
 from app.channels.handfree.chat import bxd
@@ -26,6 +27,7 @@ from app.channels.handfree.chat import hkd_tro_ly
 from app.channels.handfree.chat import lai_chau
 from app.channels.handfree.chat import lien_thong
 from app.channels.handfree.chat import owner_review
+from app.channels.handfree.chat import page_resume
 from app.channels.handfree.chat import resume
 from app.channels.handfree.chat import portal_alert
 from app.channels.handfree.chat import step_back
@@ -65,7 +67,7 @@ from app.dossiers import rating_card
 from app.citizen_survey import form as survey_form
 from app.citizen_survey import store as survey_store
 from app.dossiers import repo as dossiers_repo
-from app.channels.handfree.authorization_letter.card import AUTHORIZATION_LETTER_TOOL, COUNTER_TOOLS_SECTION
+from app.channels.handfree.authorization_letter.card import COUNTER_TOOLS_SECTION, counter_tool_items
 from app.upload_session import store as up_store
 
 logger = logging.getLogger(__name__)
@@ -327,8 +329,11 @@ def _service_list_card(conv: dict | None = None) -> dict:
         card["greetingHmong"] = mong.GREET_HELLO
     # Giấy tờ soạn tại quầy (không phải thủ tục DVC): chỉ extension biết mở tab công cụ mới thấy;
     # bản cũ trên chợ không khai cờ → card y như cũ. Chế độ tiếng Mông ẩn (công cụ chỉ có tiếng Việt).
+    # Danh sách công cụ theo tỉnh tài khoản (Bắc Ninh thêm "Uỷ quyền lĩnh lương"); extension chỉ vẽ
+    # công cụ nó biết mở, nên bản extension chưa có trang lĩnh lương vẫn chỉ thấy giấy ủy quyền.
     if caps.get("supportsAuthorizationLetter") is True and not hmong:
-        card["counterTools"] = {**COUNTER_TOOLS_SECTION, "items": [dict(AUTHORIZATION_LETTER_TOOL)]}
+        card["counterTools"] = {**COUNTER_TOOLS_SECTION,
+                                "items": counter_tool_items(_account_province_slug(conv))}
     return card
 
 
@@ -1233,15 +1238,19 @@ async def _continue_adjustment_on_attachment_page(
     return await _docs_complete(conv, current)
 
 
-def first_greet(conv: dict) -> Reply:
+def first_greet(conv: dict, page_context: dict | None = None) -> Reply:
     """Câu chào LƯỢT ĐẦU của conversation (router gọi thay vì _handle_greet trần).
 
     Trước đây router gọi thẳng _handle_greet → bỏ qua bọc ngôn ngữ của handle_turn
     (_TURN_LANG không set, không tts_lang, không labelHmong) → phiên đã bật tiếng Mông
-    (reload / phiên mới với preferred_lang) vẫn chào bằng tiếng Việt."""
+    (reload / phiên mới với preferred_lang) vẫn chào bằng tiếng Việt.
+
+    Tab đang mở sẵn hồ sơ của một thủ tục (page_resume) → vào thẳng lượt xác nhận thủ tục đó thay cho câu chào."""
     _TURN_LANG.set(conv.get("lang") or "vi")
     _TURN_HMONG_TTS.set(False)
-    reply = _handle_greet(conv, Intent("unknown"))
+    conv["page_seen"] = page_resume.read(page_context)
+    hit = page_resume.target(conv, conv["page_seen"])
+    reply = _to_confirm_procedure(conv, hit["key"]) if hit else _handle_greet(conv, Intent("unknown"))
     if _TURN_HMONG_TTS.get() and reply.tts_text:
         reply.tts_lang = "hmong"
     if (conv.get("lang") or "vi") == "hmong":
@@ -1318,8 +1327,10 @@ async def handle_turn(
         return r
     # Bảng chính sách theo (bước × cách nói): câu không hiểu / ngoài luồng / đi tiếp / quay lại / làm lại / xác nhận trống.
     # Riêng lúc trợ lý đang hỏi ô VNPost của cổng Bộ VHTTDL: "có" / "không đồng ý" là câu trả lời, để chặng đó xử lý.
-    reply = None
-    if not (intent.kind in {"confirm", "deny", "unknown"}
+    # Đánh giá hồ sơ trên Cổng DVC quốc gia (tài khoản Bắc Ninh): lượt của luồng này xử lý trước bảng chính sách — trang
+    # "Dịch vụ công của tôi" do trợ lý mở không được coi là đổi bước / nộp xong của thủ tục.
+    reply = await dvc_rating.handle(conv, intent)
+    if reply is None and not (intent.kind in {"confirm", "deny", "unknown"}
             and tpm.liz_postal_waiting(conv, get_procedure(conv.get("procedure_key") or ""))):
         reply = await cn_policy.intercept(conv, intent, client_page_context)
     if reply is None:
@@ -1411,6 +1422,8 @@ def _card_voice_items(card: dict) -> list[dict]:
         return [{"label": f"{row.get('label') or ''}: {o.get('label') or ''}", "send": str(o.get("send") or "")}
                 for row in card.get("rows") or [] if isinstance(row, dict)
                 for o in row.get("options") or [] if isinstance(o, dict) and o.get("send")]
+    if kind == "dvc_rating":
+        return dvc_rating.voice_items(card)
     if kind == "rating":
         return [{"label": str(item.get("label") or ""),
                  "send": "__action:rate:" + json.dumps({"level": item.get("value")})}
@@ -1575,6 +1588,8 @@ async def _handle_turn_inner(
         _, docs_target_changed = _remember_docs_target(
             conv, current_proc, client_page_context,
         )
+        # Lượt chọn / xác nhận thủ tục đọc trang của CHÍNH lượt đó để biết hồ sơ có đang mở sẵn không.
+        conv["page_seen"] = page_resume.read(client_page_context)
     if state == "attaching":
         # Mọi request mới là một cơ hội thu hồi action mà sidebar đã làm mất. Action đang chạy
         # thật được extension gia hạn mỗi 10 giây nên không bị phát trùng dù xử lý lâu.
@@ -1908,10 +1923,7 @@ async def _handle_turn_inner(
         conv["submitted_logout_decision"] = "pending"
         # Luồng tự động trang hộ tịch mới: bấm nộp = đã nộp, đồng hồ tự đăng xuất là bước nối
         # ngay sau đánh giá, không chờ cổng xác nhận.
-        return _logout_choice_reply(arm_timer=bool(
-            conv.get("submitted_completed")
-            or (tpm.is_active(current_proc, conv) and tpm.auto_flow(conv))
-        ))
+        return _logout_choice_reply(arm_timer=logout_timer_armed(conv), conv=conv)
 
     # Chọn "đăng xuất" / "nộp thêm hồ sơ" — Ở TẦNG TOÀN CỤC (như rate/rate_skip). 2 nút này hiện
     # ngay sau khi đánh giá xong, lúc đó state có thể VẪN là "attaching" (cổng chưa phát event
@@ -2202,7 +2214,19 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
     conv["state"] = "confirm_procedure"
     loc = conv.get("location") or {}
     label = _proc_title(conv, proc)
-    if _procedure_first(conv):
+    hit = page_resume.target(conv, conv.get("page_seen"))
+    conv["page_resume"] = {"key": key, "location": dict(loc)} if hit and hit["key"] == key else None
+    if conv["page_resume"]:
+        # Hồ sơ đã mở sẵn trên cổng: cơ quan và đối tượng thực hiện đã chọn trên cổng, trợ lý không đổi được → không
+        # hiện thẻ chọn nơi. Chế độ Mông chưa có bản dịch câu "đang mở sẵn" → hỏi xác nhận như cũ, không kèm thẻ.
+        if _TURN_LANG.get() == "hmong":
+            r = Reply(*_fmt(vi.CONFIRM_PROCEDURE, procedure=label, place=_confirm_place(loc)))
+        else:
+            r = Reply(*_fmt(vi.PAGE_RESUME_CONFIRM, procedure=label, step=page_resume.STEP_LABELS[hit["step"]]))
+        guide = _procedure_guide_action(proc)
+        if guide:
+            r.actions = [guide]
+    elif _procedure_first(conv):
         # Card chọn nơi xuống ĐÂY: công dân đã biết đang làm thủ tục gì rồi mới soát nơi, và
         # sửa được ngay tại chỗ trước khi bấm Đúng rồi.
         subject = _execution_subject_selection(conv, proc) or {}
@@ -2515,7 +2539,16 @@ def _start_guide_login(conv: dict) -> Reply:
     proc = _agency_level_proc(conv, get_procedure(conv["procedure_key"]) or {})
     url = proc.get("keKhaiUrl", "")
     loc = conv.get("location") or {}
-    if url and proc.get("bcaPortal"):
+    resume_step = _page_resume_step(conv)
+    if resume_step:
+        # Hồ sơ đang mở sẵn: mở lại trang thủ tục là tạo hồ sơ mới. Đã qua chọn cơ quan + đăng nhập → nhờ extension đọc
+        # đủ trang (page_status) để _guide_login_on_page đi tiếp đúng bước đang mở.
+        conv["agency_done"] = True
+        conv["needed_login"] = False
+        r = Reply() if _TURN_LANG.get() == "hmong" else Reply(*_fmt(
+            vi.PAGE_RESUME_GO, procedure=_proc_label(conv), step=page_resume.STEP_LABELS[resume_step]))
+        r.actions = [{"type": "verify_portal_state"}]
+    elif url and proc.get("bcaPortal"):
         # Hướng dẫn chọn cơ quan nói lúc trang đã hiện khối đó (_bca_portal_on_page), không nói trước ở đây.
         r = Reply(*_fmt(vi.BCA_PORTAL_OPEN, procedure=_proc_label(conv)))
         r.actions = [{"type": "navigate", "url": url}]
@@ -2551,6 +2584,19 @@ def _start_guide_login(conv: dict) -> Reply:
     # bản cũ trên chợ bỏ qua action lạ (runActions là chuỗi if/else) nên gửi kèm là an toàn.
     r.actions = [*r.actions, _arm_submit_watch_action()]
     return r
+
+
+def _page_resume_step(conv: dict) -> int:
+    """Bước để đi tiếp khi lượt xác nhận thấy hồ sơ mở sẵn VÀ trang của chính lượt Đồng ý vẫn là hồ sơ đó (công dân có
+    thể đã tự đổi bước trên cổng trong lúc chờ → lấy bước mới). Đổi nơi làm sau lượt xác nhận = không đi tiếp. Dùng một
+    lần: lần mở trang sau của hồ sơ này đi luồng thường."""
+    pending = conv.pop("page_resume", None)
+    if not pending or pending.get("key") != conv.get("procedure_key"):
+        return 0
+    if pending.get("location") != dict(conv.get("location") or {}):
+        return 0
+    hit = page_resume.target(conv, conv.get("page_seen"))
+    return hit["step"] if hit and hit["key"] == pending["key"] else 0
 
 
 def dossier_has_real_work(conv: dict) -> bool:
@@ -6578,7 +6624,14 @@ def _rating_card_reply(conv: dict | None = None) -> Reply:
     return r
 
 
-def _logout_choice_reply(arm_timer: bool = True) -> Reply:
+def logout_timer_armed(conv: dict) -> bool:
+    """Đồng hồ tự đăng xuất 2 phút chỉ chạy khi cổng đã xác nhận nộp xong (hoặc luồng tự động trang hộ tịch mới: bấm
+    nộp = đã nộp)."""
+    proc = get_procedure(conv.get("procedure_key") or "") or {}
+    return bool(conv.get("submitted_completed") or (tpm.is_active(proc, conv) and tpm.auto_flow(conv)))
+
+
+def _logout_choice_reply(arm_timer: bool = True, conv: dict | None = None) -> Reply:
     """Câu hỏi đăng xuất + 2 chip (+ hẹn tự đăng xuất) — dùng lại sau khi đánh giá xong.
 
     arm_timer=False: CHỈ hiện 2 nút, KHÔNG khởi động đồng hồ tự đăng xuất 2 phút. Dùng khi công
@@ -6592,6 +6645,9 @@ def _logout_choice_reply(arm_timer: bool = True) -> Reply:
         {"label": "Có, hãy đăng xuất", "send": "__action:logout_citizen", "solid": True},
         {"label": "Không, nộp thêm hồ sơ", "send": "__action:continue_dossiers"},
     ]
+    if conv is not None and dvc_rating.enabled(conv):
+        # Tài khoản Bắc Ninh: thêm lựa chọn đánh giá hồ sơ trên Cổng DVC quốc gia (chat/dvc_rating.py).
+        r.chips.append(dvc_rating.offer_chip())
     if arm_timer:
         r.actions = [{"type": "await_logout_choice", "delay_ms": 120_000}]
     return r
@@ -6733,7 +6789,7 @@ async def _handle_done(conv: dict, intent: Intent) -> Reply:
                 return r
             conv["awaiting_rating"] = True
             return _rating_card_reply(conv)
-        return _logout_choice_reply()
+        return _logout_choice_reply(conv=conv)
 
     if intent.kind == "action" and intent.value == "logout_citizen":
         conv["submitted_logout_decision"] = "logout"

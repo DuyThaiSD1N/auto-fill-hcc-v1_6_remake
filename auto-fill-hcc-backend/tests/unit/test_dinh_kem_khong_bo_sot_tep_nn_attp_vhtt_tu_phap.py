@@ -19,7 +19,7 @@ from app.pipelines.ho_tro_co_so_san_xuat_thiet_hai_dich_benh_dong_vat.attach.din
     planner as ho_tro_khong_tach,
 )
 from app.pipelines.ho_tro_co_so_san_xuat_thiet_hai_dich_benh_dong_vat.attach.dinh_kem_tach import planner as ho_tro_sx
-from app.pipelines.mien_giam_hoc_phi_gdnn_dai_hoc_tu_thuc.attach import planner as mien_giam
+from app.pipelines.mien_giam_hoc_phi_gdnn_dai_hoc_tu_thuc.attach.dinh_kem_khong_tach import planner as mien_giam
 from app.pipelines.thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha.attach.dinh_kem_khong_tach import planner as dien_mat_troi
 from app.pipelines.xoa_dang_ky_tau_ca.attach.dinh_kem_khong_tach import planner as xoa_tau_ca
 from app.process.schemas import FileItem

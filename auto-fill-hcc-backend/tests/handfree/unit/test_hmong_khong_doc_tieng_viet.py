@@ -85,6 +85,9 @@ _NOT_REACHABLE_IN_HMONG = {
     "SURVEY_MAU01_INVITE",
     # Cùng nợ dịch (03/12/2026): câu nhắc nhập họ tên khi phiếu Mẫu 01 gửi lên thiếu tên.
     "SURVEY_MAU01_NEED_NAME",
+    # NỢ DỊCH (03/12/2026): đi tiếp từ hồ sơ mở sẵn trên cổng (chat/page_resume.py) — chế độ Mông vẫn đi tiếp nhưng hỏi
+    # bằng CONFIRM_PROCEDURE và im ở lượt Đồng ý, không tới hai câu này. Có bản dịch thì thêm vào script_mong và bỏ khỏi đây.
+    "PAGE_RESUME_CONFIRM", "PAGE_RESUME_GO",
 }
 
 

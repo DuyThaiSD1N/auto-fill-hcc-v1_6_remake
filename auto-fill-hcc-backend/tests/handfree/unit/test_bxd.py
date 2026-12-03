@@ -605,6 +605,7 @@ def test_dong_dinh_kem_so_0_noi_ten_dong_khong_noi_stt_0():
                                  "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri",
                                  "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",
                                  "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",
+                                 "giao-dat-o-khong-dau-gia-quang-tri",
                                  "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",
                                  "xoa-dang-ky-bien-phap-bao-dam-quang-tri", "dang-ky-bien-phap-bao-dam-quang-tri",
                                  "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",

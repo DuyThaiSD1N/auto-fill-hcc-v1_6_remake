@@ -240,3 +240,236 @@ scanRecentSuggestSetting.addEventListener("change", async () => {
 });
 
 void restoreScanRecentSetting();
+
+// ── Dịch vụ ghim của máy — lưu THEO MÁY ─────────────────────────────────────────────────────
+// Panel (popup.js) đọc cùng khoá này để hiện khối ghim ở màn "Đi đến thủ tục". Danh mục thủ tục do panel lưu sẵn
+// mỗi lần nạp từ BE (trang này không gọi BE): chưa mở trợ lý lần nào trên máy thì chưa có danh mục để chọn.
+const MACHINE_PINS_KEY = "autofill_machine_pins";
+const MACHINE_PIN_CATALOG_KEY = "autofill_machine_pin_catalog";
+const PIN_MAX = 8;
+const PIN_RESULT_LIMIT = 30;
+const pinsOnSetting = document.getElementById("pinsOnSetting");
+const pinConfig = document.getElementById("pinConfig");
+const pinNameInput = document.getElementById("pinNameInput");
+const pinFieldSelect = document.getElementById("pinFieldSelect");
+const pinCount = document.getElementById("pinCount");
+const pinList = document.getElementById("pinList");
+const pinSearch = document.getElementById("pinSearch");
+const pinFilters = document.getElementById("pinFilters");
+const pinResults = document.getElementById("pinResults");
+const pinSaveStatus = document.getElementById("pinSaveStatus");
+let machinePins = { on: false, name: "", field: "", pins: [] };
+let pinCatalog = { links: [], categories: [] };
+let pinFilter = "";
+let pinStatusTimer = null;
+
+function pinStatus(message, error = false) {
+  pinSaveStatus.textContent = message;
+  pinSaveStatus.className = error ? "save-status error" : "save-status";
+  if (pinStatusTimer) clearTimeout(pinStatusTimer);
+  pinStatusTimer = setTimeout(() => { pinSaveStatus.textContent = ""; }, 2600);
+}
+
+function foldText(value) {
+  return String(value || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D")
+    .toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+const pinDisplayName = (link) => {
+  const name = String(link?.label || "").replace(/^Thủ tục\s+/i, "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+const pinCategoryLabel = (id) => pinCatalog.categories.find((c) => c.id === id)?.label || "";
+
+async function savePins(message) {
+  try {
+    await chrome.storage.local.set({ [MACHINE_PINS_KEY]: machinePins });
+    if (message) pinStatus(message);
+  } catch (error) {
+    pinStatus("Không lưu được dịch vụ ghim. Vui lòng thử lại.", true);
+  }
+  renderPinSettings();
+}
+
+function renderPinFilters() {
+  pinFilters.replaceChildren();
+  const chips = [{ id: "", label: "Tất cả" }, ...pinCatalog.categories];
+  for (const c of chips) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "pin-chip";
+    chip.textContent = c.label;
+    chip.setAttribute("aria-pressed", String(pinFilter === c.id));
+    chip.addEventListener("click", () => { pinFilter = c.id; renderPinFilters(); renderPinResults(); });
+    pinFilters.appendChild(chip);
+  }
+}
+
+function renderPinList() {
+  const byKey = new Map(pinCatalog.links.map((l) => [l.key, l]));
+  pinCount.textContent = `${machinePins.pins.length}/${PIN_MAX}`;
+  pinList.replaceChildren();
+  if (!machinePins.pins.length) {
+    const empty = document.createElement("p");
+    empty.className = "pin-empty";
+    empty.textContent = "Chưa ghim dịch vụ nào — chọn ở danh sách bên dưới.";
+    pinList.appendChild(empty);
+    return;
+  }
+  machinePins.pins.forEach((key, i) => {
+    const link = byKey.get(key);
+    const row = document.createElement("div");
+    row.className = "pin-row";
+    const n = document.createElement("span");
+    n.className = "pin-n";
+    n.textContent = String(i + 1);
+    const t = document.createElement("span");
+    t.className = "pin-t";
+    const b = document.createElement("b");
+    b.textContent = link ? pinDisplayName(link) : `${key} (không còn trong danh mục)`;
+    const small = document.createElement("small");
+    small.textContent = link ? [link.code ? `Mã ${link.code}` : "", pinCategoryLabel(link.category)].filter(Boolean).join(" · ") : "";
+    t.append(b, small);
+    const acts = document.createElement("span");
+    acts.className = "pin-acts";
+    const mk = (text, label, disabled, onClick) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = text;
+      btn.setAttribute("aria-label", label);
+      btn.disabled = disabled;
+      btn.addEventListener("click", onClick);
+      return btn;
+    };
+    const move = (to) => () => {
+      const pins = machinePins.pins;
+      [pins[i], pins[to]] = [pins[to], pins[i]];
+      void savePins();
+    };
+    acts.append(
+      mk("↑", "Đưa lên", i === 0, move(i - 1)),
+      mk("↓", "Đưa xuống", i === machinePins.pins.length - 1, move(i + 1)),
+      mk("✕", `Bỏ ghim ${link ? pinDisplayName(link) : key}`, false, () => {
+        machinePins.pins.splice(i, 1);
+        void savePins("Đã bỏ ghim.");
+      }),
+    );
+    row.append(n, t, acts);
+    pinList.appendChild(row);
+  });
+}
+
+function renderPinResults() {
+  pinResults.replaceChildren();
+  if (!pinCatalog.links.length) {
+    const note = document.createElement("p");
+    note.className = "pin-empty";
+    note.textContent = "Chưa có danh mục thủ tục trên máy này. Mở trợ lý trên trang Cổng dịch vụ công một lần rồi quay lại trang này.";
+    pinResults.appendChild(note);
+    return;
+  }
+  const q = foldText(pinSearch.value);
+  const digits = q.replace(/\D+/g, "");
+  const isCode = /^[\d.]+$/.test(q) && digits.length >= 4;
+  const words = q.split(" ").filter(Boolean);
+  const items = pinCatalog.links.filter((l) => (!pinFilter || l.category === pinFilter) && (
+    !q || (isCode ? String(l.code || "").replace(/\D+/g, "").includes(digits)
+      : words.every((w) => foldText(`${l.label} ${l.code || ""}`).includes(w)))
+  ));
+  if (!items.length) {
+    const none = document.createElement("p");
+    none.className = "pin-empty";
+    none.textContent = pinFilter ? "Không có thủ tục khớp trong lĩnh vực đang lọc — chọn \"Tất cả\" để tìm rộng hơn." : "Không tìm thấy thủ tục.";
+    pinResults.appendChild(none);
+    return;
+  }
+  for (const link of items.slice(0, PIN_RESULT_LIMIT)) {
+    const on = machinePins.pins.includes(link.key);
+    const row = document.createElement("div");
+    row.className = "pin-res" + (on ? " on" : "");
+    const t = document.createElement("span");
+    t.className = "pin-t";
+    const b = document.createElement("b");
+    b.textContent = pinDisplayName(link);
+    const small = document.createElement("small");
+    small.textContent = [link.code ? `Mã ${link.code}` : "", pinCategoryLabel(link.category)].filter(Boolean).join(" · ");
+    t.append(b, small);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pin-toggle";
+    btn.setAttribute("aria-pressed", String(on));
+    btn.textContent = on ? "✓ Đã ghim" : "📌 Ghim";
+    btn.addEventListener("click", () => {
+      const i = machinePins.pins.indexOf(link.key);
+      if (i >= 0) {
+        machinePins.pins.splice(i, 1);
+        void savePins("Đã bỏ ghim.");
+      } else if (machinePins.pins.length >= PIN_MAX) {
+        pinStatus(`Tối đa ${PIN_MAX} dịch vụ — bỏ bớt trước khi ghim thêm.`, true);
+      } else {
+        machinePins.pins.push(link.key);
+        void savePins("Đã ghim.");
+      }
+    });
+    row.append(t, btn);
+    pinResults.appendChild(row);
+  }
+  if (items.length > PIN_RESULT_LIMIT) {
+    const more = document.createElement("p");
+    more.className = "pin-more-note";
+    more.textContent = `Còn ${items.length - PIN_RESULT_LIMIT} thủ tục nữa — gõ thêm tên hoặc mã để thu hẹp.`;
+    pinResults.appendChild(more);
+  }
+}
+
+function renderPinSettings() {
+  pinsOnSetting.checked = machinePins.on;
+  pinConfig.hidden = !machinePins.on;
+  if (document.activeElement !== pinNameInput) pinNameInput.value = machinePins.name;
+  pinFieldSelect.replaceChildren(new Option("— Chưa chọn —", ""),
+    ...pinCatalog.categories.map((c) => new Option(c.label, c.id)));
+  pinFieldSelect.value = pinCatalog.categories.some((c) => c.id === machinePins.field) ? machinePins.field : "";
+  renderPinList();
+  renderPinFilters();
+  renderPinResults();
+}
+
+async function restorePinSettings() {
+  try {
+    const values = await chrome.storage.local.get([MACHINE_PINS_KEY, MACHINE_PIN_CATALOG_KEY]);
+    const raw = values[MACHINE_PINS_KEY] || {};
+    machinePins = {
+      on: raw.on === true,
+      name: String(raw.name || "").slice(0, 60),
+      field: String(raw.field || ""),
+      pins: [...new Set((Array.isArray(raw.pins) ? raw.pins : []).map(String).filter(Boolean))].slice(0, PIN_MAX),
+    };
+    const catalog = values[MACHINE_PIN_CATALOG_KEY] || {};
+    pinCatalog = {
+      links: Array.isArray(catalog.links) ? catalog.links : [],
+      categories: Array.isArray(catalog.categories) ? catalog.categories : [],
+    };
+  } catch (error) {
+    pinStatus("Không đọc được dịch vụ ghim.", true);
+  }
+  // Lĩnh vực quầy của máy = bộ lọc mặc định của danh sách thêm dịch vụ.
+  pinFilter = pinCatalog.categories.some((c) => c.id === machinePins.field) ? machinePins.field : "";
+  renderPinSettings();
+}
+
+pinsOnSetting.addEventListener("change", () => {
+  machinePins.on = pinsOnSetting.checked === true;
+  void savePins(machinePins.on ? "Đã bật dịch vụ ghim." : "Đã tắt dịch vụ ghim.");
+});
+pinNameInput.addEventListener("change", () => {
+  machinePins.name = pinNameInput.value.trim().slice(0, 60);
+  void savePins("Đã lưu tên máy.");
+});
+pinFieldSelect.addEventListener("change", () => {
+  machinePins.field = pinFieldSelect.value;
+  pinFilter = machinePins.field;
+  void savePins("Đã lưu lĩnh vực quầy.");
+});
+pinSearch.addEventListener("input", renderPinResults);
+
+void restorePinSettings();

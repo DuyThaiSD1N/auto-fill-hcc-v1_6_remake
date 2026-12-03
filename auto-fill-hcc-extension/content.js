@@ -3752,10 +3752,16 @@
     }) || null;
   }
 
-  function findEmptyAttachmentRowByComponent(componentName) {
-    return findAttachmentRows().find((row) =>
-      componentTextMatches(row, componentName) && !rowHasAttachedFile(row)
-    ) || null;
+  // reservedNames: tên thành phần mới của các tệp KHÁC còn chờ đính. Dòng trống mang đúng tên đó là dòng engine đã thêm
+  // cho tệp kia; so chứa nhau thì "X 2" lấy mất dòng "X" → tệp "X" thêm dòng "X" thứ hai, cổng chặn "Tên hồ sơ không
+  // được trùng nhau". Dòng form tự thêm sẵn (bản dịch CTV) vẫn khớp chứa nhau như cũ.
+  function findEmptyAttachmentRowByComponent(componentName, reservedNames = []) {
+    return findAttachmentRows().find((row) => {
+      if (!componentTextMatches(row, componentName) || rowHasAttachedFile(row)) return false;
+      const rowName = attachmentComponentName(row);
+      return attachmentKeyEquals(rowName, componentName) ||
+        !reservedNames.some((name) => attachmentKeyEquals(rowName, name));
+    }) || null;
   }
 
   function attachmentFileCell(row) {
@@ -4560,9 +4566,9 @@
     return { ok: !failed, total, failed };
   }
 
-  async function rowForPlanItem(planItem) {
+  async function rowForPlanItem(planItem, reservedNames = []) {
     const componentName = planItem?.componentName || "Tài liệu chứng thực";
-    const emptyExistingRow = findEmptyAttachmentRowByComponent(componentName);
+    const emptyExistingRow = findEmptyAttachmentRowByComponent(componentName, reservedNames);
     if (emptyExistingRow) {
       await ensureUniqueEmptyRowName(emptyExistingRow, componentName);
       return emptyExistingRow;
@@ -6208,7 +6214,11 @@
 
           let row;
           try {
-            row = await rowForPlanItem(item);
+            row = await rowForPlanItem(item, plannedAttachments
+              .map((other, otherIndex) => ({ other, otherIndex }))
+              .filter(({ other }) => other && other !== item && (other.target === "new" || other.needsAddComponent) &&
+                !findExistingAttachedRowForPlanItem(other, payloadForPlanItem(payloadFiles, other, otherIndex)))
+              .map(({ other }) => other.componentName));
           } catch (e) {
             console.warn("[AutoFill-Attach] Tìm dòng hồ sơ lỗi:", e);
             lastErrorByIndex.set(i, `Không mở được dòng hồ sơ "${item.componentName || ""}".`);

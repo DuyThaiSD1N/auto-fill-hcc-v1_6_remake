@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 
-from app.channels.handfree.authorization_letter import render
+from app.channels.handfree.authorization_letter import linh_luong, render
 from app.channels.handfree.authorization_letter.extract import extract_people
 from app.core.deps import require_auth
 from app.core.errors import AppError
@@ -27,6 +27,21 @@ SUGGESTIONS = (
     "Nhận bản sao trích lục hộ tịch",
     "Chứng thực bản sao từ bản chính",
     "Nhận lương hưu, trợ cấp bảo hiểm xã hội",
+)
+# Văn bản ủy quyền lĩnh lương (Mẫu 13-HSB, tài khoản Bắc Ninh): chip điền sau "Uỷ quyền nhận tiền" và
+# danh sách gợi ý ô "Loại chế độ được hưởng". Cán bộ vẫn gõ tự do được.
+SALARY_SUGGESTIONS = (
+    "lương hưu hằng tháng",
+    "trợ cấp bảo hiểm xã hội hằng tháng",
+    "trợ cấp mất sức lao động hằng tháng",
+    "trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng",
+    "trợ cấp tuất hằng tháng",
+)
+SALARY_REGIMES = (
+    "Hưu trí",
+    "Mất sức lao động",
+    "Tai nạn lao động, bệnh nghề nghiệp",
+    "Tuất hằng tháng",
 )
 _VN = timezone(timedelta(hours=7))
 _UNIT_PREFIX = re.compile(r"^(Phường|Xã|Thị trấn|Đặc khu|Tỉnh|Thành phố)\b")
@@ -45,11 +60,19 @@ def default_place(user: dict) -> str:
     return f"UBND {ward}" + (f", {province}" if province else "")
 
 
+def default_place_name(user: dict) -> str:
+    """Địa danh trên dòng "…, ngày … tháng … năm …": tên xã/phường bỏ tiền tố ("Phường Vũ Ninh" → "Vũ Ninh")."""
+    return _UNIT_PREFIX.sub("", (user.get("xa") or "").strip()).strip()
+
+
 @router.get("/config")
 async def config(user: dict = Depends(require_auth)):
     return {
         "suggestions": list(SUGGESTIONS),
         "place": default_place(user),
+        "placeName": default_place_name(user),
+        "salarySuggestions": list(SALARY_SUGGESTIONS),
+        "salaryRegimes": list(SALARY_REGIMES),
         "today": datetime.now(_VN).strftime("%d/%m/%Y"),
     }
 
@@ -153,6 +176,50 @@ async def render_letter(body: RenderReq, _: dict = Depends(require_auth)):
     )
     data = render.to_docx(letter) if body.format == "docx" else render.to_pdf(letter)
     filename = f"Giay_uy_quyen_{_slug(uy_quyen[0].hoTen)}.{body.format}"
+    return Response(
+        content=data, media_type=_MIME[body.format],
+        headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"},
+    )
+
+
+# ── Văn bản ủy quyền lĩnh lương (Mẫu 13-HSB) ──
+
+class SalaryPersonIn(BaseModel):
+    hoTen: str = Field(default="", max_length=200)
+    ngaySinh: str = Field(default="", max_length=20)
+    soDinhDanh: str = Field(default="", max_length=30)
+    ngayCap: str = Field(default="", max_length=20)
+    noiCap: str = Field(default="", max_length=200)
+    noiCuTru: str = Field(default="", max_length=500)
+    soDienThoai: str = Field(default="", max_length=20)
+
+
+class SalaryRenderReq(BaseModel):
+    format: Literal["docx", "pdf"]
+    nguoiUyQuyen: SalaryPersonIn = Field(default_factory=SalaryPersonIn)
+    nguoiDuocUyQuyen: SalaryPersonIn = Field(default_factory=SalaryPersonIn)
+    maSoBhxh: str = Field(default="", max_length=20)
+    loaiCheDo: str = Field(default="", max_length=200)
+    noiDung: str = Field(default="", max_length=300)
+    soTaiKhoan: str = Field(default="", max_length=40)
+    chuTaiKhoan: str = Field(default="", max_length=200)
+    nganHang: str = Field(default="", max_length=200)
+    tuNgay: str = Field(default="", max_length=20)
+    denNgay: str = Field(default="", max_length=20)
+    diaDanh: str = Field(default="", max_length=100)
+    ngayKy: str = Field(default="", max_length=20)
+
+
+@router.post("/render-linh-luong")
+async def render_salary_letter(body: SalaryRenderReq, _: dict = Depends(require_auth)):
+    fields = body.model_dump(exclude={"format", "nguoiUyQuyen", "nguoiDuocUyQuyen"})
+    letter = linh_luong.SalaryLetter(
+        nguoiUyQuyen=linh_luong.Nguoi(**body.nguoiUyQuyen.model_dump()),
+        nguoiDuocUyQuyen=linh_luong.Nguoi(**body.nguoiDuocUyQuyen.model_dump()),
+        **fields,
+    )
+    data = linh_luong.to_docx(letter) if body.format == "docx" else linh_luong.to_pdf(letter)
+    filename = f"Uy_quyen_linh_luong_{_slug(body.nguoiUyQuyen.hoTen)}.{body.format}"
     return Response(
         content=data, media_type=_MIME[body.format],
         headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"},

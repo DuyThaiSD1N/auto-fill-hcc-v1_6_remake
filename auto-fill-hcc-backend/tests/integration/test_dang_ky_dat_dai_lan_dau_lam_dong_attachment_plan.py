@@ -6,7 +6,7 @@ Khoá lại slotIndex từng nhóm + luật "thuần LLM, không bỏ sót file 
 
 import inspect
 
-from app.pipelines.dang_ky_dat_dai_lan_dau_lam_dong.attach import planner
+from app.pipelines.dang_ky_dat_dai_lan_dau_lam_dong.attach.dinh_kem_khong_tach import planner
 
 # STT (1-based) từng dòng của bảng trên cổng mà planner dùng tới — slotIndex = STT − 1.
 _STT = {
@@ -209,7 +209,7 @@ def test_slot_key_khong_trung_keyword_extension():
 
 
 def test_prompt_co_bay_va_rang_buoc_khong_bo_sot():
-    from app.pipelines.dang_ky_dat_dai_lan_dau_lam_dong.attach.prompt import (
+    from app.pipelines.dang_ky_dat_dai_lan_dau_lam_dong.attach.dinh_kem_khong_tach.prompt import (
         SYSTEM_PROMPT,
         build_user_prompt,
     )
@@ -256,12 +256,14 @@ def test_dien_don_tu_nop_bam_nut_nguoi_nop_la_chu_ho_so():
 def test_tro_ly_mo_rieng_lam_dong_cung_key_voi_loi():
     """Trợ lý (12/11/2026): cùng key lõi → process/attach tự nối; chỉ tài khoản Lâm Đồng thấy; luồng iGate 4 bước."""
     from app.channels.handfree import procedure_registry as handfree
+    from app.pipelines.dang_ky_dat_dai_lan_dau_lam_dong.attach import planner as dieu_phoi
     from app.procedures import registry as core
 
     key = "dang-ky-dat-dai-lan-dau-lam-dong"
     proc = handfree.get_procedure(key)
     assert handfree.get_pipeline(key) is core.get_pipeline(key)
-    assert handfree.get_attach_pipeline(key) is core.get_attach_pipeline(key) is planner.plan
+    # Registry trỏ bộ điều phối tách / không tách (03/12/2026), không trỏ thẳng planner không tách.
+    assert handfree.get_attach_pipeline(key) is core.get_attach_pipeline(key) is dieu_phoi.plan
     assert proc["provinceOnly"] == ["lamdong"] and proc["bxdFlow"]["capability"] == "supportsBxdFlowLamDong"
     assert "1.116360" in proc["detect"]["textIncludes"] and proc["detect"]["urlScope"] == ["lamdong.gov.vn"]
     assert handfree.is_visible_in_province(proc, "lamdong")

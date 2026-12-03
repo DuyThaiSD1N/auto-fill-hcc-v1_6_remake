@@ -191,6 +191,9 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         "supportsRating": raw.get("supportsRating") is True,
         # Bản extension dựng được card phiếu đánh giá Mẫu 01 (Ninh Bình). Client cũ không khai → vẫn phiếu nhanh 5 mức.
         "supportsSurveyMau01": raw.get("supportsSurveyMau01") is True,
+        # Biết quét / bấm đánh giá trên trang "Dịch vụ công của tôi" của Cổng DVC quốc gia (chat/dvc_rating.py). Client cũ
+        # không khai → không có nút "Đánh giá hồ sơ trên dịch vụ công".
+        flow.dvc_rating.CAPABILITY: raw.get(flow.dvc_rating.CAPABILITY) is True,
         # Cú bấm nộp mang mã tab (tab gốc + tab tách) và báo tab tách bị đóng → đính tách nhiều
         # hồ sơ chỉ mời đánh giá khi mọi tab đã nộp. Client cũ không khai → mời ngay như cũ.
         "supportsSplitSubmitTabs": raw.get("supportsSplitSubmitTabs") is True,
@@ -257,6 +260,8 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         # Màn chào thứ tự mới: chọn thủ tục trước, card chọn nơi xuống lượt xác nhận.
         # Extension cũ không khai → giữ nguyên màn chào cũ (nơi ở trên, thủ tục ở dưới).
         "supportsProcedureFirst": raw.get("supportsProcedureFirst") is True,
+        # Gửi tên thủ tục + bước theo nút đi tiếp của wizard tư pháp → đi tiếp từ hồ sơ mở sẵn (chat/page_resume.py).
+        "supportsPageResume": raw.get("supportsPageResume") is True,
         # Có engine gạt công tắc "cách nhận kết quả" trên cổng. Cờ RIÊNG chứ không dựa
         # supportsGuidedSteps: bản khai guided steps mà chưa có engine sẽ nhận action lạ rồi
         # im lặng, công dân ngồi chờ một cú bấm không bao giờ xảy ra.
@@ -526,6 +531,9 @@ async def assistant_chat(req: ChatRequest, request: Request, user: dict = Depend
         # Phiếu đánh giá Mẫu 01 sau khi nộp: tài khoản Ninh Bình + cài đặt đang bật (app/citizen_survey).
         survey_form.SETTING: account_settings.survey_available(user)
         and account_settings.resolve(user).get(survey_form.SETTING) is True,
+        # Đánh giá hồ sơ trên Cổng DVC quốc gia: tài khoản Bắc Ninh + cài đặt đang bật (mặc định theo đơn vị).
+        account_settings.DVC_RATING_SETTING: account_settings.dvc_rating_available(user)
+        and account_settings.resolve(user).get(account_settings.DVC_RATING_SETTING) is True,
     }
 
     # Giữ mỏ neo người yêu cầu trong conversation để lượt "Đã đưa đủ" chạy nền vẫn nhận được
@@ -594,7 +602,8 @@ async def assistant_chat(req: ChatRequest, request: Request, user: dict = Depend
 
     # Lượt đầu (message rỗng, phiên mới) → màn chào; còn lại đi qua intent → flow.
     if not message and not conv["history"]:
-        reply = flow.first_greet(conv)  # lối vào chào chuẩn — đi qua bọc ngôn ngữ (tiếng Mông)
+        # Lối vào chào chuẩn — đi qua bọc ngôn ngữ (tiếng Mông). Kèm trang của lượt: hồ sơ mở sẵn thì đi tiếp từ đó.
+        reply = flow.first_greet(conv, req.client_context.page_context if req.client_context else None)
     else:
         intent = None
         # Đang chờ công dân chọn ĐĂNG XUẤT / NỘP THÊM (2 nút sau đánh giá): bắt câu nói/gõ tương

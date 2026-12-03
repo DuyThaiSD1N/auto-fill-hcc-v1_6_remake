@@ -18,6 +18,53 @@
       </div>
     </header>
 
+    <!-- Lưu THEO MÁY (chrome.storage.local): máy quầy nào ghim thủ tục quầy đó, đăng xuất vẫn giữ. -->
+    <section id="ghim" class="settings-card" aria-labelledby="pinSettingsTitle">
+      <div class="settings-card-heading">
+        <div>
+          <h2 id="pinSettingsTitle">Dịch vụ ghim của máy này</h2>
+          <p>Lưu riêng trên máy này — máy, quầy khác không bị ảnh hưởng.</p>
+        </div>
+      </div>
+
+      <label class="setting-row" for="pinsOnSetting">
+        <span class="setting-copy">
+          <strong>Ghim dịch vụ cho máy này</strong>
+          <span>
+            BẬT: màn "Đi đến thủ tục" hiện danh sách thủ tục đã ghim (tối đa 8), bấm 1 lần là trợ lý chọn nơi làm
+            thủ tục đang chọn, bấm "Nộp trực tuyến" và mở trang thủ tục. TẮT (mặc định): chọn tỉnh, phường, thủ tục
+            như bình thường. Danh sách ghim vẫn được giữ khi tắt.
+          </span>
+        </span>
+        <span class="switch">
+          <input id="pinsOnSetting" type="checkbox">
+          <span class="switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+
+      <div id="pinConfig" class="pin-config" hidden>
+        <div class="pin-fields">
+          <label>Tên máy / quầy
+            <input id="pinNameInput" type="text" maxlength="60" placeholder="Vd: Quầy 3 – Tư pháp">
+          </label>
+          <label>Lĩnh vực quầy
+            <select id="pinFieldSelect"><option value="">— Chưa chọn —</option></select>
+          </label>
+        </div>
+
+        <h3>Đang ghim <span id="pinCount"></span> <small>· thứ tự hiện trên trợ lý</small></h3>
+        <div id="pinList" class="pin-list"></div>
+
+        <h3>Thêm dịch vụ</h3>
+        <input id="pinSearch" class="pin-search" type="search" autocomplete="off"
+          placeholder="Gõ tên hoặc mã thủ tục (vd 2.000815)…">
+        <div id="pinFilters" class="pin-filters" role="group" aria-label="Lọc theo lĩnh vực"></div>
+        <div id="pinResults" class="pin-results"></div>
+      </div>
+
+      <p id="pinSaveStatus" class="save-status" role="status" aria-live="polite"></p>
+    </section>
+
     <section class="settings-card" aria-labelledby="attachmentSettingsTitle">
       <div class="settings-card-heading">
         <div>

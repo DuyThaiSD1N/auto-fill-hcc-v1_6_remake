@@ -7106,6 +7106,8 @@ async function fetchKeKhaiLinks() {
     const tuBackend = Array.isArray(res?.links) ? res.links : [];
     // Bảng lựa chọn "Phường/ Xã | Sở" (chỉ có với tài khoản cấp xã của tỉnh khai bảng, vd Quảng Trị).
     agencySoToggleTable = (res?.agencySoToggles && typeof res.agencySoToggles === "object") ? res.agencySoToggles : {};
+    // Lĩnh vực quầy (BE bản mới): bảng ghim dịch vụ lọc theo lĩnh vực. BE cũ không trả → không lọc được, vẫn ghim được.
+    pinCategories = Array.isArray(res?.categories) ? res.categories : [];
     // Thủ tục cổng tỉnh chưa liên thông DVC quốc gia đi vòng qua thủ tục cầu — cấu hình ở
     // popup-ke-khai-di-vong.js, không phụ thuộc backend.
     list = window.KeKhaiDiVong ? window.KeKhaiDiVong.apDungDiVong(tuBackend) : tuBackend;
@@ -7115,6 +7117,7 @@ async function fetchKeKhaiLinks() {
   }
   if (run !== keKhaiLoadRun) return false;
   keKhaiLinkList = list;
+  savePinCatalog();
   return true;
 }
 
@@ -7122,15 +7125,17 @@ function renderKeKhaiOptions() {
   for (const option of Array.from(keKhaiSelect.options)) {
     if (option.value !== '') option.remove();
   }
-  for (const item of keKhaiLinks()) {
+  for (const item of pinnedFirst(keKhaiLinks())) {
     const option = document.createElement('option');
     option.value = item.key;
-    option.textContent = item.label;
+    option.textContent = (isPinned(item.key) ? "📌 " : "") + item.label;
     // Mã TTHC (backend khai ở data/ke_khai_links.json) để cán bộ tra bằng mã in trên giấy.
     // Để ở data-* chứ KHÔNG ghép vào textContent — ghép vào thì gõ "2" trong tên khớp mọi mã.
     if (item.code) option.dataset.code = item.code;
     keKhaiSelect.appendChild(option);
   }
+  // Danh mục nạp xong SAU lần vẽ khối ghim đầu tiên → vẽ lại để có tên thủ tục ghim.
+  renderPinBlock();
 }
 
 /** Đổi tài khoản ngay trong panel -> nạp lại danh mục theo tỉnh của tài khoản mới. */
@@ -7584,6 +7589,7 @@ function applyDestOpen(open) {
   if (docsSection) docsSection.hidden = showDest;
   // Panel tự mở vì đang ở trang chủ cổng thì KHÔNG có màn nào để quay về -> chỉ hiện nút khi mở tay.
   if (destBackBtn) destBackBtn.hidden = !(showDest && destManualOpen);
+  renderPinBlock(showDest);
   refreshSwitchProcBtn();
   if (showDest) refreshKeKhaiHint();
   postPanelHeight();
@@ -7596,6 +7602,212 @@ async function refreshDestVisibility() {
   if (atPortalHome) destManualOpen = false;
   applyDestOpen(atPortalHome || destManualOpen);
 }
+
+// ===== DỊCH VỤ GHIM CỦA MÁY =====
+// Máy quầy thường chỉ làm vài thủ tục của một lĩnh vực: ghim sẵn (tối đa 8) để bấm 1 lần là mở trang thủ tục.
+// Lưu THEO MÁY (chrome.storage.local, không theo tài khoản, đăng xuất vẫn giữ); bật + cấu hình ở trang Cài đặt
+// (settings.js đọc danh mục panel lưu sẵn vì trang đó không giữ token). Nơi làm thủ tục = Tỉnh/Xã đang chọn như cũ.
+const MACHINE_PINS_KEY = "autofill_machine_pins";
+const MACHINE_PIN_CATALOG_KEY = "autofill_machine_pin_catalog";
+const PIN_MAX = 8;
+const pinBlock = document.getElementById("pinBlock");
+const pinMoreBtn = document.getElementById("pinMoreBtn");
+let machinePins = { on: false, name: "", field: "", pins: [] };
+let pinCategories = [];
+// Cán bộ mở ô chọn tay (Tỉnh/Xã/Thủ tục) dưới khối ghim; về lại thu gọn khi vào trang thủ tục.
+let pinPickersOpen = false;
+
+function cleanMachinePins(raw) {
+  const v = raw && typeof raw === "object" ? raw : {};
+  const pins = Array.isArray(v.pins) ? v.pins.map(String).filter(Boolean) : [];
+  return {
+    on: v.on === true,
+    name: String(v.name || "").slice(0, 60),
+    field: String(v.field || ""),
+    pins: [...new Set(pins)].slice(0, PIN_MAX),
+  };
+}
+
+function isPinned(key) {
+  return machinePins.on && machinePins.pins.includes(key);
+}
+
+/** Danh mục với dịch vụ ghim lên đầu theo thứ tự ghim; phần còn lại giữ thứ tự BE. */
+function pinnedFirst(links) {
+  if (!machinePins.on || !machinePins.pins.length) return links;
+  const rank = new Map(machinePins.pins.map((key, i) => [key, i]));
+  const pinned = links.filter((l) => rank.has(l.key)).sort((a, b) => rank.get(a.key) - rank.get(b.key));
+  return [...pinned, ...links.filter((l) => !rank.has(l.key))];
+}
+
+function savePinCatalog() {
+  const links = keKhaiLinks().map((l) => ({
+    key: l.key, label: l.label, code: l.code || "", category: l.category || "",
+  }));
+  if (!links.length) return;
+  chrome.storage.local.set({ [MACHINE_PIN_CATALOG_KEY]: { links, categories: pinCategories } },
+    () => void chrome.runtime.lastError);
+}
+
+/** Tên đầy đủ bỏ chữ "Thủ tục" đầu câu (viết hoa lại chữ đầu) — dòng ghim hẹp, chữ đó không thêm thông tin. */
+function pinDisplayName(link) {
+  const name = String(link?.label || "").replace(/^Thủ tục\s+/i, "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function pinCategoryLabel(id) {
+  return pinCategories.find((c) => c.id === id)?.label || "";
+}
+
+function openPinSettings() {
+  chrome.tabs.create({ url: chrome.runtime.getURL("settings.html#ghim") });
+}
+
+function selectedLocationText() {
+  const pick = (sel) => (sel && sel.value ? String(sel.selectedOptions[0]?.textContent || "").trim() : "");
+  return [pick(wardSelect), pick(provinceSelect)].filter(Boolean).join(", ");
+}
+
+function renderPinBlock(showDest = !destSection?.hidden) {
+  if (!pinBlock || !pinMoreBtn) return;
+  const on = showDest && machinePins.on;
+  pinBlock.hidden = !on;
+  const byKey = new Map(keKhaiLinks().map((l) => [l.key, l]));
+  const pins = machinePins.pins.map((key) => byKey.get(key)).filter(Boolean);
+  const collapse = on && pins.length > 0 && !pinPickersOpen;
+  pinMoreBtn.hidden = !(on && pins.length);
+  pinMoreBtn.textContent = `${collapse ? "▸" : "▾"} Chọn thủ tục khác (tỉnh, phường, thủ tục)`;
+  pinMoreBtn.setAttribute("aria-expanded", String(!collapse));
+  if (showDest && destPickers) destPickers.hidden = collapse;
+  if (destGoBtn) destGoBtn.hidden = collapse;
+  if (!on) { postPanelHeight(); return; }
+  pinBlock.replaceChildren();
+
+  const head = document.createElement("div");
+  head.className = "pin-head";
+  const title = document.createElement("span");
+  title.className = "pin-title";
+  title.textContent = `📌 Dịch vụ ghim (${pins.length})`;
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "pin-edit";
+  edit.textContent = "✎ Sửa ghim";
+  edit.addEventListener("click", openPinSettings);
+  head.append(title, edit);
+  pinBlock.appendChild(head);
+  if (machinePins.name) {
+    const name = document.createElement("div");
+    name.className = "pin-machine";
+    name.textContent = `🖥 ${machinePins.name}`;
+    pinBlock.appendChild(name);
+  }
+
+  if (!pins.length) {
+    const empty = document.createElement("div");
+    empty.className = "pin-empty";
+    empty.textContent = "Máy này chưa ghim dịch vụ nào. Ghim vài thủ tục quầy hay làm để lần sau bấm 1 lần là mở được trang thủ tục.";
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "secondary-btn";
+    add.textContent = "＋ Ghim dịch vụ cho máy này";
+    add.addEventListener("click", openPinSettings);
+    empty.appendChild(add);
+    pinBlock.appendChild(empty);
+    postPanelHeight();
+    return;
+  }
+
+  const loc = document.createElement("div");
+  loc.className = "pin-loc";
+  const locText = document.createElement("span");
+  locText.textContent = `📍 ${selectedLocationText() || "Chưa chọn nơi làm thủ tục"}`;
+  const change = document.createElement("button");
+  change.type = "button";
+  change.className = "pin-link";
+  change.textContent = "Đổi";
+  change.addEventListener("click", () => { pinPickersOpen = true; renderPinBlock(); provinceSelect?.focus(); });
+  loc.append(locText, change);
+  pinBlock.appendChild(loc);
+
+  const list = document.createElement("div");
+  list.className = "pin-list";
+  pins.forEach((link, i) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "pin-row";
+    row.title = link.code ? `${link.code} — ${link.label}` : link.label;
+    const n = document.createElement("span");
+    n.className = "pin-n";
+    n.textContent = String(i + 1);
+    const t = document.createElement("span");
+    t.className = "pin-t";
+    const b = document.createElement("b");
+    b.textContent = pinDisplayName(link);
+    const small = document.createElement("small");
+    small.textContent = [link.code ? `Mã ${link.code}` : "", pinCategoryLabel(link.category)].filter(Boolean).join(" · ");
+    t.append(b, small);
+    const go = document.createElement("span");
+    go.className = "pin-go";
+    go.textContent = "Mở ›";
+    row.append(n, t, go);
+    row.addEventListener("click", () => void openPinned(link.key, row));
+    list.appendChild(row);
+  });
+  pinBlock.appendChild(list);
+  postPanelHeight();
+}
+
+/** Bấm 1 dòng ghim = chọn thủ tục đó rồi đi đúng luồng "Mở trang thủ tục" như chọn tay. */
+async function openPinned(key, row) {
+  if (destGoBtn?.disabled) return;
+  keKhaiSelect.value = key;
+  syncDestCombos();
+  updateKeKhaiUI();
+  const link = selectedKeKhaiLink();
+  if (!link) return;
+  if (link.needsAgencySelect && !locationIsCompleteFor(link)) {
+    pinPickersOpen = true;
+    renderPinBlock();
+    locationStatus.textContent = "Chưa chọn Tỉnh/Thành phố.";
+    locationStatus.className = "status err";
+    return;
+  }
+  const rows = pinBlock.querySelectorAll(".pin-row");
+  rows.forEach((r) => { r.disabled = true; });
+  if (row) row.querySelector(".pin-go").textContent = "Đang mở…";
+  try {
+    await onDestGoClick();
+  } finally {
+    rows.forEach((r) => { r.disabled = false; });
+    if (row) row.querySelector(".pin-go").textContent = "Mở ›";
+  }
+  // Mở trang lỗi thì thông báo nằm ở ô chọn tay đang thu → đưa ra dòng trạng thái chính.
+  if (keKhaiStatus.classList.contains("err")) setStatus(keKhaiStatus.textContent, "err");
+}
+
+function applyMachinePins(raw) {
+  machinePins = cleanMachinePins(raw);
+  if (keKhaiLinks().length) {
+    const current = keKhaiSelect.value;
+    renderKeKhaiOptions();
+    keKhaiSelect.value = current;
+    syncDestCombos();
+  }
+  renderPinBlock();
+}
+
+pinMoreBtn?.addEventListener("click", () => { pinPickersOpen = !pinPickersOpen; renderPinBlock(); });
+// Dòng "📍 nơi làm thủ tục" của khối ghim theo Tỉnh/Xã đang chọn.
+provinceSelect?.addEventListener("change", () => renderPinBlock());
+wardSelect?.addEventListener("change", () => renderPinBlock());
+chrome.storage.local.get(MACHINE_PINS_KEY, (res) => {
+  void chrome.runtime.lastError;
+  applyMachinePins(res?.[MACHINE_PINS_KEY]);
+});
+// Trang Cài đặt sửa ghim ở tab khác → panel đang mở cập nhật ngay.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes[MACHINE_PINS_KEY]) applyMachinePins(changes[MACHINE_PINS_KEY].newValue);
+});
 
 // ===== "Chuyển thủ tục khác": picker thả xuống ngay dưới nút =====
 // Chỉ chọn THỦ TỤC — Tỉnh/Xã dùng luôn địa chỉ đang lưu. Chọn xong là mở trang thủ tục đó ngay.
@@ -7610,7 +7822,7 @@ function renderSwitchProcList(query) {
   const digits = needle.replace(/\D+/g, "");
   const codeNeedle = digits.length >= 4 ? digits : "";
   switchProcList.innerHTML = "";
-  const matched = keKhaiLinks().filter((link) => {
+  const matched = pinnedFirst(keKhaiLinks()).filter((link) => {
     if (!needle) return true;
     if (normalizeProcedureSearch(link.label).includes(needle)) return true;
     return !!codeNeedle && String(link.code || "").replace(/\D+/g, "").includes(codeNeedle);
@@ -7627,7 +7839,7 @@ function renderSwitchProcList(query) {
     item.type = "button";
     item.className = "combo-option" + (link.key === selectedProcedureKey ? " active" : "");
     item.setAttribute("role", "option");
-    item.textContent = link.label;
+    item.textContent = (isPinned(link.key) ? "📌 " : "") + link.label;
     if (link.code) item.title = `${link.code} — ${link.label}`;
     item.addEventListener("click", () => void onSwitchProcedurePicked(link.key));
     switchProcList.appendChild(item);
@@ -7689,6 +7901,7 @@ async function onDestGoClick() {
   try {
     await openKeKhaiPage();
     destManualOpen = false;   // đã đi tới thủ tục mới -> lần sau lại theo trạng thái trang
+    pinPickersOpen = false;
     keKhaiStatus.textContent = "Đang mở trang thủ tục…";
     keKhaiStatus.className = "status ok";
   } catch (error) {

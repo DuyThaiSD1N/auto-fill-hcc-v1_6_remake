@@ -267,3 +267,92 @@ def test_render_van_nhan_dang_mot_nguoi_cu():
     res = _client().post("/api/v1/assistant/authorization-letter/render",
                          json={"format": "docx", "benUyQuyen": _p("NGƯỜI A"), "benDuocUyQuyen": _p("NGƯỜI B")})
     assert res.status_code == 200 and "Giay_uy_quyen_NGUOI_A.docx" in res.headers["content-disposition"]
+
+
+# ── Bắc Ninh: "Uỷ quyền làm thủ tục hành chính" + "Uỷ quyền lĩnh lương" (Mẫu 13-HSB) ──
+
+def _card_for(province_slug):
+    conv = {"client_capabilities": {"supportsAuthorizationLetter": True},
+            "auth_user": {"province_slug": province_slug}}
+    return flow._service_list_card(conv)
+
+
+def test_bac_ninh_co_hai_nut_va_doi_ten_giay_uy_quyen():
+    items = _card_for("bacninh")["counterTools"]["items"]
+    assert [(i["key"], i["title"]) for i in items] == [
+        ("giay-uy-quyen", "Uỷ quyền làm thủ tục hành chính"),
+        ("uy-quyen-linh-luong", "Uỷ quyền lĩnh lương"),
+    ]
+
+
+@pytest.mark.parametrize("slug", ["quangtri", "ninhbinh", ""])
+def test_tinh_khac_van_mot_nut_tao_giay_uy_quyen(slug):
+    items = _card_for(slug)["counterTools"]["items"]
+    assert [(i["key"], i["title"]) for i in items] == [("giay-uy-quyen", "Tạo giấy ủy quyền")]
+
+
+def test_doi_ten_bac_ninh_khong_sua_hang_so_dung_chung():
+    from app.channels.handfree.authorization_letter import card
+    _card_for("bacninh")["counterTools"]["items"][0]["title"] = "đã sửa"
+    assert card.AUTHORIZATION_LETTER_TOOL["title"] == "Tạo giấy ủy quyền"
+    assert _card_for("bacninh")["counterTools"]["items"][0]["title"] == "Uỷ quyền làm thủ tục hành chính"
+
+
+def test_config_co_dia_danh_va_goi_y_linh_luong():
+    res = _client().get("/api/v1/assistant/authorization-letter/config").json()
+    assert res["placeName"] == "Vũ Ninh"
+    assert "lương hưu hằng tháng" in res["salarySuggestions"]
+    assert "Hưu trí" in res["salaryRegimes"]
+
+
+SALARY = {
+    "nguoiUyQuyen": {"hoTen": "NGUYỄN VĂN AN", "ngaySinh": "01/02/1950", "soDinhDanh": "027050000001",
+                     "ngayCap": "10/08/2021", "noiCap": "Bộ Công an", "noiCuTru": "Thôn Đông, xã Tiên Du",
+                     "soDienThoai": "0912345678"},
+    "nguoiDuocUyQuyen": {"hoTen": "TRẦN THỊ BÌNH", "ngaySinh": "03/04/1980", "soDinhDanh": "027180000002",
+                         "ngayCap": "05/07/2024", "noiCap": "Bộ Công an", "noiCuTru": "Phường Kinh Bắc",
+                         "soDienThoai": "0987654321"},
+    "maSoBhxh": "2700012345", "loaiCheDo": "Hưu trí", "noiDung": "lương hưu hằng tháng",
+    "soTaiKhoan": "2700205123456", "chuTaiKhoan": "TRẦN THỊ BÌNH", "nganHang": "Agribank",
+    "tuNgay": "03/12/2026", "denNgay": "02/12/2027", "diaDanh": "Vũ Ninh", "ngayKy": "03/12/2026",
+}
+_SALARY_URL = "/api/v1/assistant/authorization-letter/render-linh-luong"
+
+
+def test_linh_luong_docx_dien_dung_mau_13_hsb():
+    res = _client().post(_SALARY_URL, json={**SALARY, "format": "docx"})
+    assert res.status_code == 200, res.text
+    assert "Uy_quyen_linh_luong_NGUYEN_VAN_AN.docx" in res.headers["content-disposition"]
+    body, cells = _docx_text(res.content)
+    for line in ("VĂN BẢN ỦY QUYỀN", "Họ và tên: NGUYỄN VĂN AN sinh ngày 01/02/1950", "Mã số BHXH: 2700012345",
+                 "Loại chế độ được hưởng: Hưu trí", "Số điện thoại liên hệ: 0912345678",
+                 "Số căn cước công dân/số hộ chiếu: 027050000001", "Nơi cư trú (1): Thôn Đông, xã Tiên Du",
+                 "Họ và tên: TRẦN THỊ BÌNH sinh ngày 03/04/1980", "Số điện thoại: 0987654321",
+                 "Uỷ quyền nhận tiền lương hưu hằng tháng",
+                 "vào tài khoản số: 2700205123456 tên chủ tài khoản TRẦN THỊ BÌNH", "Mở tại ngân hàng: Agribank",
+                 "IV. Thời hạn ủy quyền: (3) Từ ngày 03/12/2026 đến ngày 02/12/2027"):
+        assert line in body, line
+    # Ba cột ký: chứng thực (để trống cho nơi chứng thực) · người ủy quyền · người được ủy quyền.
+    assert "Chứng thực chữ ký" in cells and "Người ủy quyền" in cells and "Người được ủy quyền" in cells
+    assert cells.count("Vũ Ninh, ngày 03 tháng 12 năm 2026") == 2
+    assert "NGUYỄN VĂN AN" in cells and "TRẦN THỊ BÌNH" in cells
+
+
+def test_linh_luong_pdf_mot_trang_co_ten_nguoi_ky():
+    res = _client().post(_SALARY_URL, json={**SALARY, "format": "pdf"})
+    doc = fitz.open(stream=res.content, filetype="pdf")
+    assert res.headers["content-type"] == "application/pdf" and len(doc) == 1
+    text = doc[0].get_text()
+    assert text.count("NGUYỄN VĂN AN") >= 2 and text.count("TRẦN THỊ BÌNH") >= 3  # dòng tên + chủ TK + chỗ ký
+    assert "Chứng thực chữ ký" in text
+
+
+def test_linh_luong_trong_in_dong_cham_de_viet_tay():
+    res = _client().post(_SALARY_URL, json={"format": "pdf"})
+    assert res.status_code == 200
+    doc = fitz.open(stream=res.content, filetype="pdf")
+    text = doc[0].get_text()
+    assert len(doc) == 1
+    assert "Mã số BHXH: ....." in text and "Mở tại ngân hàng: ....." in text
+    assert "......, ngày ... tháng ... năm ...." in text
+

@@ -127,6 +127,9 @@ PROCEDURE_HMONG = {
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": "Cuv npe av, muab daim ntawv av thawj zaug rau koom haum (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — "rho daim ntawv av" (thu hồi sổ đỏ) + "muab dua" (cấp lại), 1.012818 (29/11/2026).
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": "Rho daim ntawv av muab tsis raug, muab dua (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "muab" (giao, cấp) + "av tsev" (đất ở, như thẻ môi giới "muag av tsev"), 1.013962
+    # (03/12/2026).
+    "giao-dat-o-khong-dau-gia-quang-tri": "Muab av tsev (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ biến động Ninh Bình / Khánh Hòa cùng mã, đổi tỉnh, 1.013831 (29/11/2026).
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": "Cuv npe hloov daim av, muag daim av (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ Bắc Ninh / Quảng Ninh cùng nghiệp vụ, đổi tỉnh, 1.011443 (29/11/2026).

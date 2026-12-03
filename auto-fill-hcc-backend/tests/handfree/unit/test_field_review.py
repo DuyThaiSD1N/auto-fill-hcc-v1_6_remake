@@ -835,6 +835,7 @@ def test_cau_hinh_bo_sung_o_moi_thu_tuc_mot_file_rieng_va_key_co_trong_registry(
                                      "dang-ky-dat-dai-lan-dau-quang-tri",
                                      "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",
                                      "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",
+                                     "giao-dat-o-khong-dau-gia-quang-tri",
                                      "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",
                                      "xoa-dang-ky-bien-phap-bao-dam-quang-tri", "dang-ky-bien-phap-bao-dam-quang-tri",
                                      "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",

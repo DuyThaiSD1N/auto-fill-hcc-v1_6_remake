@@ -2,14 +2,24 @@
 // Hàng đợi bền trong storage giống mốc nộp: chỉ xoá khi BE nhận hoặc từ chối hẳn. Dùng chung base,
 // token và cách làm mới token với mốc nộp: SUBMIT_WATCH_KEY, fetchWithTimeout, refreshSubmitTokens
 // khai ở background.js (cùng phạm vi global của service worker / event page).
+// Ảnh mang giá trị ô của người dân → chỉ giữ trong phiên đăng nhập: đăng xuất hoặc refresh token hết hạn là xoá.
 (() => {
   "use strict";
   const OUTBOX_KEY = "autofill_form_snapshot_outbox";
   const ALARM = "autofill-form-snapshot-outbox";
-  const MAX_AGE_MS = 24 * 60 * 60 * 1000;
   const MAX_ITEMS = 200;
   const RETRY_STATUS = new Set([401, 408, 429]);
   const INFRA_STATUS = new Set([502, 503, 504]);
+
+  // Phiên còn = còn refresh token chưa quá `exp`; token không đọc được exp thì coi là còn cho tới khi bị xoá.
+  function sessionAlive(tokens) {
+    if (!tokens?.accessToken || !tokens?.refreshToken) return false;
+    try {
+      const part = String(tokens.refreshToken).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const exp = Number(JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, "="))).exp);
+      return !Number.isFinite(exp) || exp * 1000 > Date.now();
+    } catch (_) { return true; }
+  }
 
   let chain = Promise.resolve();
   function mutateOutbox(fn) {
@@ -58,9 +68,12 @@
   function flush() {
     if (flushing) return flushing;
     flushing = (async () => {
+      if (!sessionAlive((await chrome.storage.local.get(["auth_tokens"]))?.auth_tokens)) {
+        await mutateOutbox(() => []);
+        return;
+      }
       const queue = (await chrome.storage.local.get([OUTBOX_KEY]))?.[OUTBOX_KEY];
-      const fresh = (Array.isArray(queue) ? queue : [])
-        .filter((it) => it?.snapshotId && Date.now() - Number(it.at || 0) < MAX_AGE_MS);
+      const fresh = (Array.isArray(queue) ? queue : []).filter((it) => it?.snapshotId);
       for (const item of fresh) {
         const r = await send(item);
         if (r === "retry") {
@@ -69,7 +82,6 @@
         }
         await mutateOutbox((cur) => cur.filter((it) => it?.snapshotId !== item.snapshotId));
       }
-      await mutateOutbox((cur) => cur.filter((it) => Date.now() - Number(it?.at || 0) < MAX_AGE_MS));
     })().catch((e) => console.warn("[BG] Không gửi được ảnh chụp form:", e?.message || e))
       .finally(() => { flushing = null; });
     return flushing;
@@ -95,4 +107,7 @@
   });
   chrome.alarms.onAlarm.addListener((a) => { if (a?.name === ALARM) void flush(); });
   chrome.runtime.onStartup.addListener(() => { void flush(); });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.auth_tokens && !changes.auth_tokens.newValue?.accessToken) void mutateOutbox(() => []);
+  });
 })();

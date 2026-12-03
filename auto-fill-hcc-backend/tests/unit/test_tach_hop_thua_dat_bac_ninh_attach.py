@@ -1,8 +1,8 @@
 """Đính kèm [BN] Tách/hợp thửa đất (1.011507): khớp thành phần theo MÃ TP-H05 (in trong dòng
 tiêu đề mỗi hàng trên cổng), KHÔNG dùng mã KQ (mã kết quả — không hiện ở bảng đính kèm)."""
 
-from app.pipelines.tach_hop_thua_dat_bac_ninh.attach import catalog, planner
-from app.pipelines.tach_hop_thua_dat_bac_ninh.attach.planner import _build_item
+from app.pipelines.tach_hop_thua_dat_bac_ninh.attach.dinh_kem_khong_tach import catalog, planner
+from app.pipelines.tach_hop_thua_dat_bac_ninh.attach.dinh_kem_khong_tach.planner import _build_item
 
 _FILE = {"name": "x.pdf"}
 
@@ -150,7 +150,7 @@ def test_khong_con_luoi_keyword_trong_planner():
 
 
 def test_prompt_co_bay_uy_quyen_va_giay_chung_nhan():
-    from app.pipelines.tach_hop_thua_dat_bac_ninh.attach.prompt import (
+    from app.pipelines.tach_hop_thua_dat_bac_ninh.attach.dinh_kem_khong_tach.prompt import (
         SYSTEM_PROMPT,
         build_user_prompt,
     )

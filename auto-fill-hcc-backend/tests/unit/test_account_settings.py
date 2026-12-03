@@ -51,7 +51,8 @@ def test_tai_khoan_chua_luu_nhan_mac_dinh_doi_ten(make_client):
     assert c.get("/api/v1/account/settings").json() == {"renameAttachmentFiles": True, "submitterFromDeclaration": False, "reuseWalletDocuments": False,
                                                         "fontScale": 1.0, "ttsVoiceVi": "",
                                                         "ttsVoiceHmong": "", "ttsTempo": None,
-                                                        "citizenSurveyMau01": True, "citizenSurveyMau01Available": False}
+                                                        "citizenSurveyMau01": True, "citizenSurveyMau01Available": False,
+                                                        "dvcRatingAssist": False, "dvcRatingAssistAvailable": False}
 
 
 def test_gia_tri_da_luu_duoc_tra_ve(make_client):
@@ -59,7 +60,8 @@ def test_gia_tri_da_luu_duoc_tra_ve(make_client):
     assert c.get("/api/v1/account/settings").json() == {"renameAttachmentFiles": False, "submitterFromDeclaration": False, "reuseWalletDocuments": False,
                                                         "fontScale": 1.0, "ttsVoiceVi": "",
                                                         "ttsVoiceHmong": "", "ttsTempo": None,
-                                                        "citizenSurveyMau01": True, "citizenSurveyMau01Available": False}
+                                                        "citizenSurveyMau01": True, "citizenSurveyMau01Available": False,
+                                                        "dvcRatingAssist": False, "dvcRatingAssistAvailable": False}
 
 
 def test_patch_ghi_dung_khoa_va_tra_ve_ban_day_du(make_client):
@@ -68,7 +70,8 @@ def test_patch_ghi_dung_khoa_va_tra_ve_ban_day_du(make_client):
     assert r.status_code == 200 and r.json() == {"renameAttachmentFiles": False, "submitterFromDeclaration": False, "reuseWalletDocuments": False,
                                                         "fontScale": 1.0, "ttsVoiceVi": "",
                                                         "ttsVoiceHmong": "", "ttsTempo": None,
-                                                        "citizenSurveyMau01": True, "citizenSurveyMau01Available": False}
+                                                        "citizenSurveyMau01": True, "citizenSurveyMau01Available": False,
+                                                        "dvcRatingAssist": False, "dvcRatingAssistAvailable": False}
     assert users.calls == [{"$set": {"account_settings.renameAttachmentFiles": False}}]
 
 
@@ -78,7 +81,8 @@ def test_patch_khoa_la_bi_bo_qua(make_client):
     assert r.status_code == 200 and r.json() == {"renameAttachmentFiles": True, "submitterFromDeclaration": False, "reuseWalletDocuments": False,
                                                         "fontScale": 1.0, "ttsVoiceVi": "",
                                                         "ttsVoiceHmong": "", "ttsTempo": None,
-                                                        "citizenSurveyMau01": True, "citizenSurveyMau01Available": False}
+                                                        "citizenSurveyMau01": True, "citizenSurveyMau01Available": False,
+                                                        "dvcRatingAssist": False, "dvcRatingAssistAvailable": False}
     assert users.calls == [], "không có khoá hợp lệ thì không ghi DB"
 
 
@@ -150,3 +154,14 @@ def test_co_available_chi_doc_khong_ghi_duoc(make_client):
     r = c.patch("/api/v1/account/settings", json={"citizenSurveyMau01Available": True})
     assert r.status_code == 200 and r.json()["citizenSurveyMau01Available"] is False
     assert users.calls == []
+
+
+def test_danh_gia_tren_cong_dvc_chi_bac_ninh_mac_dinh_theo_don_vi(make_client):
+    c, users = make_client({"username": "a", "tinh": "Tỉnh Bắc Ninh", "xa": "Phường Việt Yên"})
+    body = c.get("/api/v1/account/settings").json()
+    assert body["dvcRatingAssistAvailable"] is True and body["dvcRatingAssist"] is False  # Việt Yên mặc định tắt
+    r = c.patch("/api/v1/account/settings", json={"dvcRatingAssist": True})
+    assert r.status_code == 200 and r.json()["dvcRatingAssist"] is True
+    assert users.calls == [{"$set": {"account_settings.dvcRatingAssist": True}}]
+    c, _ = make_client({"username": "b", "tinh": "Tỉnh Bắc Ninh", "xa": "Phường Bắc Giang"})
+    assert c.get("/api/v1/account/settings").json()["dvcRatingAssist"] is True

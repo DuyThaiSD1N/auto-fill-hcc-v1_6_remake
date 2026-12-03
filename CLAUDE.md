@@ -406,7 +406,38 @@ cả lõi và trợ lý; planner cũ — chọn MỘT nhóm trường hợp ch�
 `dinh_kem_khong_tach`), test `tests/unit/test_cu_tru_tach_giay_to.py`: `24 failed, 8039 passed, 42 skipped, 13 errors`; cùng tối khôi phục form cũ eForm Bộ
 Tư pháp 1.004859 thay đổi, cải chính hộ tịch cho các xã còn nộp trên moj (vd Xuân Hương, Lâm Đồng;
 `thay-doi-cai-chinh-ho-tich-eform` → pipeline cũ `thay_doi_ho_tich`, chỉ Auto Fill, không lên trợ lý; chạy trên cây làm việc
-lúc đó): `24 failed, 8051 passed, 42 skipped, 13 errors`.
+lúc đó): `24 failed, 8051 passed, 42 skipped, 13 errors`; cùng ngày kéo BE thai_dev b853c766 (002af308 thiet003: trợ lý
+đi tiếp từ hồ sơ đã mở sẵn trên wizard tư pháp, `chat/page_resume.py`; 7 file, test handfree 39 pass): không đổi số;
+cùng ngày bật "Tách giấy tờ" cho 12 thủ tục đất đai Bắc Ninh (10 pipeline: đính chính sai sót 1.115446, giao / thuê /
+chuyển mục đích 1.115438, đăng ký lần đầu 1.115443, thu hồi GCN cấp sai 1.115447, biến động chuyển nhượng 1.013831, biến
+động 1.115468 + thỏa thuận 1.115470, xóa / đăng ký biện pháp bảo đảm 1.011443 / 1.011441, tách hợp thửa 1.115458, đính chính
+GCN đã cấp 1.115436 + 1.115476; cờ ở cả lõi và trợ lý): planner cũ dời vào `attach/dinh_kem_khong_tach/`, `dinh_kem_tach/`
+bọc `plan_tach_theo_trang` (không dùng `phan_trang` riêng của Bắc Ninh); biến động 1.115468 / 1.115470 bộ điều phối giữ
+tham số `ma`; test `tests/unit/test_bac_ninh_tach_giay_to.py`: `24 failed, 8134 passed, 42 skipped, 13 errors`; cùng ngày
+thêm 2 link ke_khai Quảng Trị (1.013962 `giao-dat-o-khong-dau-gia-quang-tri` cấp xã; 1.012791
+`thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri` cấp tỉnh, khai `agencySoToggle` — test đối chiếu hai bên nay chỉ so link
+có thủ tục trợ lý cùng key, link chưa làm pipeline được có lựa chọn trước): không đổi số; cùng ngày bật "Tách giấy tờ" cho
+2 thủ tục Bộ GD&ĐT (cấp bản sao văn bằng từ sổ gốc 3.000465, miễn giảm học phí GDNN / ĐH tư thục 1.014335; cờ ở cả lõi và
+trợ lý; cùng khuôn `dinh_kem_khong_tach/` + `dinh_kem_tach/` bọc `plan_tach_theo_trang`; sửa uploadHint học phí "gộp 1 PDF"
+cũ thành mỗi giấy một tệp; test trợ lý `test_attachment_preferences.py` đổi ví dụ thủ tục chưa tách sang
+`cap-lai-gcn-do-bi-mat-quang-ninh`), test `tests/unit/test_gd_dt_tach_giay_to.py`: `24 failed, 8152 passed, 42 skipped, 13
+errors`; cùng ngày thêm pipeline 1.013962 giao đất ở không đấu giá Quảng Trị (`giao_dat_o_khong_dau_gia_quang_tri`, cấp xã;
+trích yếu ghép từ thửa ĐƯỢC GIAO + diện tích + loại đất + thời hạn + quyết định căn cứ, ngày năm 2 số "25/6/21" → năm đủ;
+bảng đính kèm MỘT dòng "Đơn theo Mẫu số 01" + "Thêm giấy tờ" cho quyết định / trích lục / chỉnh lý / bản vẽ cắm mốc; kèm
+trợ lý, tên đầy đủ cho tài khoản Quảng Trị; mã thêm vào `app/dashboard/categories.py` nhóm đất đai; chạy trên cây làm việc
+lúc đó): `24 failed, 8169 passed, 42 skipped, 13 errors`; cùng ngày bật "Tách giấy tờ" cho 4 thủ tục đất đai Lâm Đồng
+(diện tích tăng thêm 1.116356, đăng ký lần đầu 1.116360, chuyển mục đích / hình thức / gia hạn 1.116365, đính chính sai sót
+1.116358; cờ ở lõi, trợ lý chỉ 2 thủ tục đã lên trợ lý): cùng khuôn `dinh_kem_khong_tach/` + `dinh_kem_tach/` bọc
+`plan_tach_theo_trang`; diện tích tăng thêm bật tách thì tệp quét gộp mảnh đo đạc + bản mô tả ranh giới vào đủ dòng 3 và
+4 (uploadHint hai bên nhắc cài đặt); test `test_dang_ky_dat_dai_lan_dau_lam_dong_attachment_plan.py` so registry với bộ điều
+phối; test `tests/unit/test_lam_dong_tach_giay_to.py`: `24 failed, 8202 passed, 42 skipped, 13 errors`; cùng ngày, theo yêu
+cầu người dùng, mục "Giấy tờ soạn tại quầy" của trợ lý theo tỉnh tài khoản (`authorization_letter/card.py::counter_tool_items`):
+tài khoản Bắc Ninh thấy "Uỷ quyền làm thủ tục hành chính" (giấy ủy quyền cũ đổi tên) + "Uỷ quyền lĩnh lương" (văn bản ủy quyền
+Mẫu 13-HSB, `authorization_letter/linh_luong.py`, endpoint `/render-linh-luong`; tab `uy-quyen-linh-luong.html` dùng chung
+`authorization-letter.js` theo `data-mau`), tỉnh khác giữ "Tạo giấy ủy quyền"; test ở
+`tests/handfree/unit/test_giay_uy_quyen.py` (38 pass) nên cây unit/integration không đổi số; tối cùng ngày kéo BE
+thai_dev 81556ad6 (e5135882 ke-khai-links gắn lĩnh vực quầy `category`; f1775756 thiet003 trợ lý đánh giá hồ sơ trên Cổng
+DVC quốc gia cho tài khoản Bắc Ninh, `chat/dvc_rating.py`; 13 file): `24 failed, 8205 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

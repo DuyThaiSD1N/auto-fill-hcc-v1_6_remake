@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.deps import require_auth
+from app.dashboard.categories import CATEGORIES, category_of_procedure
 from app.dossiers.rating_card import RATING_CARD
 from app.procedures.ke_khai_links import (
     KE_KHAI_LINKS,
@@ -67,10 +68,19 @@ async def ke_khai_links(user: dict | None = Depends(_optional_user)):
     shown = without_tam_an(KE_KHAI_LINKS)
     if user is None:
         links, _ = with_agency_so_toggles([with_agency_level(link, "", "") for link in shown], None)
-        return {"links": links}
+        return {"links": _with_category(links), "categories": CATEGORIES}
     by_key = {str(p.get("key") or ""): p for p in public_list()}
     links = with_province_only(shown, lambda link: link_province_slugs(link, by_key))
     links = [with_agency_level(link, user.get("role"), user.get("xa")) for link in for_role(links, user.get("role"))]
     # Lựa chọn "Phường/ Xã | Sở" (đất đai Quảng Trị cấp tỉnh): chỉ tài khoản cấp xã của đúng tỉnh; bảng đi kèm một lần.
     links, toggles = with_agency_so_toggles(visible_in_province(links, account_province_slug(user)), user)
-    return {"links": links, "agencySoToggles": toggles}
+    return {"links": _with_category(links), "agencySoToggles": toggles, "categories": CATEGORIES}
+
+
+def _with_category(links: list[dict]) -> list[dict]:
+    """Gắn lĩnh vực quầy cho từng link: bảng ghim dịch vụ theo máy của Auto Fill lọc theo lĩnh vực. Bản cũ bỏ qua khoá lạ."""
+    out = []
+    for link in links:
+        category = category_of_procedure(str(link.get("key") or ""), [str(link.get("code") or "")])
+        out.append({**link, "category": category} if category else link)
+    return out

@@ -1114,4 +1114,4 @@ def on_submitted(conv: dict):
         r = flow.Reply("", flow._rating_invite_tts(conv))
         r.cards = [flow._rating_card(conv)]  # không kèm đồng hồ: nó chạy khi đánh giá xong
         return r
-    return flow._logout_choice_reply()
+    return flow._logout_choice_reply(conv=conv)

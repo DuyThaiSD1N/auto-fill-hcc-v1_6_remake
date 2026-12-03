@@ -897,7 +897,8 @@ def test_registered_procedures_use_their_declared_flow_family():
     for key in ("giao-thue-chuyen-muc-dich-dat-quang-tri", "dang-ky-dat-dai-lan-dau-quang-tri",
                 "tinh-tien-su-dung-dat-nd-50-2026-quang-tri", "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri",
                 "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri",
-                "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri", "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri"):
+                "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri", "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",
+                "giao-dat-o-khong-dau-gia-quang-tri"):
         qt = procedures.pop(key)
         assert qt["provinceOnly"] == ["quangtri"], key
         assert qt["flowProfile"] == "xay-dung" and qt["maePortal"] is True, key
@@ -1221,7 +1222,8 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     #    chọn Tỉnh + thẻ Chi nhánh VPĐK theo xã.
     # +1 cổng Bộ Y tế cấp Sở (02/12) "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc" (1.014203, luồng "xay-dung").
     # +1 cổng Bộ Xây dựng (02/12) "cap-moi-chung-chi-hanh-nghe-xay-dung" (1.013237), luồng "xay-dung", Sở Xây dựng.
-    assert len(procedures) == 240
+    # +1 cổng iGate Quảng Trị (03/12) "giao-dat-o-khong-dau-gia-quang-tri" (1.013962), luồng "xay-dung", chọn Tỉnh + Xã.
+    assert len(procedures) == 241
 
     for procedure in procedures:
         key = procedure["key"]

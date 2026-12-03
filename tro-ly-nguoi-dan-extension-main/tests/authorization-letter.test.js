@@ -17,7 +17,8 @@ test("sidebar khai capability để BE gửi mục Giấy tờ soạn tại qu�
 });
 
 test("mục vàng chỉ vẽ công cụ extension biết mở, bấm là mở TAB riêng", () => {
-  assert.match(sidebar, /const COUNTER_TOOL_PAGES = \{ "giay-uy-quyen": "authorization-letter\.html" \}/);
+  assert.match(sidebar, /"giay-uy-quyen": "authorization-letter\.html"/);
+  assert.match(sidebar, /"uy-quyen-linh-luong": "uy-quyen-linh-luong\.html"/);
   assert.match(sidebar, /filter\(\(it\) => COUNTER_TOOL_PAGES\[it\.key\]\)/);
   assert.match(sidebar, /chrome\.tabs\.create\(\{ url \}/);
   const render = sidebar.slice(sidebar.indexOf("function renderServiceList(card)"));
@@ -90,7 +91,7 @@ test("kết quả đọc về muộn của bộ ảnh cũ bị bỏ, không bậ
 // ── Chọn bên: mỗi bên MỘT hoặc NHIỀU người ──
 
 test("mỗi người chọn Bên ủy quyền / Bên được ủy quyền, chạm lại để bỏ chọn", () => {
-  assert.match(page, /const SIDE_LABEL = \{ A: "Bên ủy quyền", B: "Bên được ủy quyền" \}/);
+  assert.match(page, /: \{ A: "Bên ủy quyền", B: "Bên được ủy quyền" \}/);
   assert.match(page, /state\.assign\[i\] = state\.assign\[i\] === side \? "" : side;/);
   assert.doesNotMatch(read("authorization-letter.html"), /người NHỜ/, "bỏ cách hỏi 'người nhờ' khó hiểu");
 });
@@ -170,4 +171,68 @@ test("sang bước 3 / tải Word / in đều phải qua kiểm tra", () => {
   const ready = page.slice(page.indexOf("function namesReady()"), page.indexOf("async function downloadWord()"));
   assert.match(ready, /if \(!validateSides\(\)\) return false;/);
   assert.match(ready, /copies < 1 \|\| copies > 20/);
+});
+
+
+// ── Uỷ quyền lĩnh lương (Mẫu 13-HSB, BE chỉ gửi mục này cho tài khoản Bắc Ninh) ──
+const salaryHtml = read("uy-quyen-linh-luong.html");
+
+test("tab lĩnh lương dùng chung script + css giấy ủy quyền, đánh dấu bằng data-mau", () => {
+  assert.match(salaryHtml, /<body data-mau="linh-luong">/);
+  assert.match(salaryHtml, /<link rel="stylesheet" href="authorization-letter\.css">/);
+  const order = ["api/config.js", "api/auth.js", "lib/scanAgent.js", "authorization-letter.js"]
+    .map((f) => salaryHtml.indexOf(`<script src="${f}"></script>`));
+  assert.ok(order.every((i) => i > 0), "thiếu script");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "sai thứ tự nạp");
+  assert.match(page, /const LUONG = document\.body\.dataset\.mau === "linh-luong";/);
+  assert.match(page, /const RENDER_PATH = LUONG \? `\$\{API\}\/render-linh-luong` : `\$\{API\}\/render`;/);
+  assert.match(page, /api\(RENDER_PATH, jsonInit\("POST", letterPayload\(format\)\)\)/);
+});
+
+test("tab lĩnh lương có đủ mọi ô script đọc (thiếu một id là lỗi khi bấm)", () => {
+  const ids = new Set([...page.matchAll(/\$\("([A-Za-z]+)"\)/g)].map((m) => m[1]));
+  // Ô riêng của giấy ủy quyền nhiều người — script chỉ đọc ở nhánh không phải lĩnh lương.
+  for (const only of ["copies", "copiesEach", "showBBirth"]) ids.delete(only);
+  for (const id of ids) assert.match(salaryHtml, new RegExp(`id="${id}"`), `thiếu #${id}`);
+});
+
+test("giấy ủy quyền thường vẫn có đủ ô script đọc", () => {
+  const ids = new Set([...page.matchAll(/\$\("([A-Za-z]+)"\)/g)].map((m) => m[1]));
+  for (const only of ["accNo", "accName", "bank", "fromDate", "toDate", "regimeList"]) ids.delete(only);
+  for (const id of ids) assert.match(html, new RegExp(`id="${id}"`), `thiếu #${id}`);
+});
+
+test("lĩnh lương: mỗi bên đúng MỘT người, không có nút thêm người", () => {
+  const pick = page.slice(page.indexOf("function pickSide("), page.indexOf("function renderRolePick("));
+  assert.match(pick, /if \(LUONG && state\.assign\[i\]\)/);
+  assert.match(pick, /j !== i && s === side \? "" : s/);
+  assert.match(page, /if \(LUONG\) next\[side\] = next\[side\]\.slice\(0, 1\);/);
+  assert.doesNotMatch(salaryHtml, /data-add=/);
+});
+
+test("lĩnh lương gửi BE người ủy quyền / được ủy quyền + mã BHXH, tài khoản, thời hạn", () => {
+  const pay = page.slice(page.indexOf("function salaryPayload("), page.indexOf("function letterPayload("));
+  for (const key of ["nguoiUyQuyen", "nguoiDuocUyQuyen", "maSoBhxh", "loaiCheDo", "noiDung", "soTaiKhoan",
+    "chuTaiKhoan", "nganHang", "tuNgay", "denNgay", "diaDanh", "ngayKy"]) {
+    assert.match(pay, new RegExp(`${key}:`), key);
+  }
+  assert.doesNotMatch(page, /VĂN BẢN ỦY QUYỀN|Chứng thực chữ ký của người ủy quyền/, "câu chữ mẫu giấy chỉ nằm ở BE");
+});
+
+test("sidebar mở tab kèm tên nút theo tài khoản; trang đổi tiêu đề theo tên đó", () => {
+  assert.match(sidebar, /openCounterTool\(it\.key, it\.title\)/);
+  assert.match(sidebar, /\?title=\$\{encodeURIComponent\(title\)\}/);
+  assert.match(page, /new URLSearchParams\(location\.search\)\.get\("title"\)/);
+  assert.match(html, /<h1 data-tool-title>Tạo giấy ủy quyền<\/h1>/);
+});
+
+test("ô mã BHXH, số điện thoại: trống hợp lệ, có chữ thì đúng dạng; rời ô thì chuẩn hoá", () => {
+  assert.equal(V.fieldError("maSoBhxh", person({})), "");
+  assert.equal(V.fieldError("soDienThoai", person({})), "");
+  assert.equal(V.fieldError("maSoBhxh", person({ maSoBhxh: "2700012345" })), "");
+  assert.ok(V.fieldError("maSoBhxh", person({ maSoBhxh: "27000123" })));
+  assert.equal(V.fieldError("soDienThoai", person({ soDienThoai: "0912345678" })), "");
+  assert.ok(V.fieldError("soDienThoai", person({ soDienThoai: "912345678" })));
+  assert.equal(V.normalizeField("soDienThoai", "+84 912 345 678"), "0912345678");
+  assert.equal(V.normalizeField("maSoBhxh", "27 0001 2345"), "2700012345");
 });

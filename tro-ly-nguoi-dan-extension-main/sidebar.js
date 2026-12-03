@@ -221,6 +221,9 @@
     // Màn chào thứ tự mới: chọn thủ tục trước, chọn nơi làm thủ tục ở lượt xác nhận.
     // BE chỉ đổi thứ tự cho client khai cờ này; bản trên chợ giữ nguyên màn chào cũ.
     supportsProcedureFirst: true,
+    // Gửi tên thủ tục (đầu thanh bước) + bước theo nút đi tiếp của wizard tư pháp trong page_context → BE đi tiếp từ hồ
+    // sơ công dân đã mở sẵn thay vì mở lại trang thủ tục. Thiếu cờ → BE mở trang như cũ.
+    supportsPageResume: true,
     // Có engine gạt công tắc "cách nhận kết quả" (portal-dvc.js::selectResultMethod). BE chỉ
     // chọn sẵn hộ khi thấy cờ này; thiếu cờ → giữ câu hướng dẫn ba cách để công dân tự gạt.
     supportsResultMethod: true,
@@ -937,6 +940,9 @@
           attachmentComponentCount: Array.isArray(
             attachmentResult?.attachmentContext?.components
           ) ? attachmentResult.attachmentContext.components.length : 0,
+          // Nhận ra hồ sơ mở sẵn (BE chat/page_resume.py): tên thủ tục trên trang + bước theo nút đi tiếp đang hiện.
+          procedureTitle: String(effectivePageResult?.procedureTitle || "").slice(0, 400),
+          wizardButtonStep: Number(effectivePageResult?.wizardButtonStep) || 0,
         },
         form_context: formResult?.formContext || {},
         attachment_context: attachmentResult?.attachmentContext || {},
@@ -3484,7 +3490,11 @@
 
   // Giấy tờ soạn tại quầy (không phải thủ tục DVC) — BE chỉ gửi khi extension khai
   // supportsAuthorizationLetter. Bấm là mở TAB RIÊNG: form + bản xem trước A4 không vừa khung 400px.
-  const COUNTER_TOOL_PAGES = { "giay-uy-quyen": "authorization-letter.html" };
+  // Danh sách theo tỉnh tài khoản do BE quyết (Bắc Ninh có thêm "Uỷ quyền lĩnh lương" Mẫu 13-HSB).
+  const COUNTER_TOOL_PAGES = {
+    "giay-uy-quyen": "authorization-letter.html",
+    "uy-quyen-linh-luong": "uy-quyen-linh-luong.html",
+  };
   function renderCounterTools(section) {
     const items = (section?.items || []).filter((it) => COUNTER_TOOL_PAGES[it.key]);
     if (!items.length) return null;
@@ -3501,13 +3511,15 @@
         <span class="ctool-tx"><span class="ctool-tn">${window.escapeHtml(it.title)}${badge}</span>
           <span class="ctool-ss">${window.escapeHtml(it.subtitle || "")}</span></span>
         <span class="ctool-ch">›</span>`;
-      b.addEventListener("click", () => openCounterTool(it.key));
+      b.addEventListener("click", () => openCounterTool(it.key, it.title));
       box.appendChild(b);
     });
     return box;
   }
-  function openCounterTool(key) {
-    const url = chrome.runtime.getURL(COUNTER_TOOL_PAGES[key]);
+  function openCounterTool(key, title) {
+    // Tab hiện đúng tên nút tài khoản thấy (vd Bắc Ninh: "Uỷ quyền làm thủ tục hành chính").
+    const query = title ? `?title=${encodeURIComponent(title)}` : "";
+    const url = chrome.runtime.getURL(COUNTER_TOOL_PAGES[key]) + query;
     try {
       chrome.tabs.create({ url }, () => { if (chrome.runtime.lastError) window.open(url, "_blank"); });
     } catch (_) { window.open(url, "_blank"); }

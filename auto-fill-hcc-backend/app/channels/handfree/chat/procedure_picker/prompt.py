@@ -735,6 +735,13 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                                               "đề nghị thu hồi giấy chứng nhận quyền sử dụng đất",
                                                               "sổ đỏ bị cấp trùng với nhà khác",
                                                               "thu hồi sổ đỏ cấp không đúng ở quảng trị"],
+    # Bản Quảng Trị: CÁ NHÂN xin được Nhà nước GIAO ĐẤT Ở có thu tiền, không qua đấu giá — giao lô tái định cư khi bị thu
+    # hồi đất, cán bộ / giáo viên / nhân viên y tế chưa có đất ở, người thường trú chưa có đất ở. KHÁC thẻ giao / thuê /
+    # chuyển mục đích (giao-thue-chuyen-muc-dich-dat-quang-tri: đổi loại đất đang dùng, thuê đất, gia hạn).
+    "giao-dat-o-khong-dau-gia-quang-tri": ["xin giao đất ở tái định cư", "được bố trí lô đất tái định cư",
+                                           "cán bộ chưa có đất ở xin giao đất", "xin giao đất ở không qua đấu giá",
+                                           "nhận đất tái định cư sau khi bị thu hồi đất",
+                                           "giao đất ở có thu tiền sử dụng đất ở quảng trị"],
     # Bản Quảng Trị: SANG TÊN sổ đỏ khi mua bán (nhận chuyển nhượng), tặng cho, thừa kế, góp vốn — KHÁC đăng ký lần đầu
     # (đất chưa có sổ) và đổi tên / thay đổi thông tin người sử dụng đất.
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": ["sang tên sổ đỏ", "mua đất xong muốn sang tên",

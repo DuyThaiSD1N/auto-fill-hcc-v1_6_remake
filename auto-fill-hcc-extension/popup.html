@@ -89,6 +89,10 @@
       <!-- ===== Đi đến thủ tục: TỰ hiện khi đang ở trang chủ/tra cứu DVC, vào trang thủ tục thì ẩn ===== -->
       <section class="block" id="destSection" hidden>
         <div class="block-title">Đi đến thủ tục</div>
+        <!-- Dịch vụ ghim của máy (bật + cấu hình ở trang Cài đặt): bấm 1 dòng là mở thẳng trang thủ tục theo nơi
+             đang chọn bên dưới. Có ghim thì ô chọn tay thu lại sau nút "Chọn thủ tục khác" (popup.js: renderPinBlock). -->
+        <div id="pinBlock" class="pin-block" hidden></div>
+        <button id="pinMoreBtn" type="button" class="pin-more" aria-controls="destPickers" aria-expanded="false" hidden></button>
         <div id="destPickers" hidden>
           <div id="locationSection">
             <!-- 34 tỉnh / 3321 xã: <select> gốc giữ nguyên làm NGUỒN DỮ LIỆU (JS cũ vẫn đọc .value,

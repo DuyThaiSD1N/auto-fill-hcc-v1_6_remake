@@ -63,3 +63,37 @@ assert.doesNotMatch(
 );
 
 console.log("attachment duplicate names: exact dynamic matching passed");
+
+// LỖI THẬT (chứng thực giao dịch, tách giấy tờ có 2 căn cước): tệp "Căn cước công dân 2" lấy mất dòng trống
+// "Căn cước công dân" mà engine vừa thêm cho tệp đang chờ đính lại → tệp kia thêm dòng trùng tên, cổng chặn chuyển
+// bước. Dòng trống mang tên của thành phần mới KHÁC còn chờ đính thì chỉ tệp đó được dùng; dòng form tự thêm sẵn
+// (bản dịch CTV) vẫn khớp chứa nhau.
+{
+  const start = content.indexOf("  function findEmptyAttachmentRowByComponent");
+  const end = content.indexOf("\n  }\n", start) + 4;
+  const ctx = {
+    attachmentKeyEquals: context.attachmentKeyEquals,
+    rows: [],
+    findAttachmentRows() { return this.rows; },
+    attachmentComponentName: (row) => row.name,
+    rowHasAttachedFile: (row) => !!row.file,
+    componentTextMatches(row, want) {
+      const a = context.foldChoiceText(row.name);
+      const b = context.foldChoiceText(want);
+      return a === b || a.includes(b) || b.includes(a);
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(content.slice(start, end).replace("findAttachmentRows()", "this.findAttachmentRows()")
+    + "\nthis.findEmpty = findEmptyAttachmentRowByComponent;", ctx);
+  const cccdRow = { name: "Căn cước công dân" };
+  ctx.rows = [cccdRow];
+  assert.equal(ctx.findEmpty("Căn cước công dân 2", ["Căn cước công dân"]), null,
+    "Dòng trống của tệp 'Căn cước công dân' đang chờ đính lại không được cho tệp '... 2'");
+  assert.equal(ctx.findEmpty("Căn cước công dân", ["Căn cước công dân 2"]), cccdRow,
+    "Đúng tên thì vẫn dùng lại dòng trống của chính mình");
+  const presetRow = { name: "Bản dịch và giấy tờ, văn bản cần dịch." };
+  ctx.rows = [{ name: presetRow.name, file: "a.pdf" }, presetRow];
+  assert.equal(ctx.findEmpty("Bản dịch và giấy tờ, văn bản cần dịch. 2", []), presetRow,
+    "Dòng form tự thêm sẵn vẫn khớp chứa nhau như cũ");
+}

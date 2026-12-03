@@ -47,6 +47,25 @@ CONFIRM_PROCEDURE_WITH_LOCATION = {
     ),
 }
 
+# Tab đang mở sẵn hồ sơ của thủ tục (chat/page_resume.py): cơ quan + đối tượng đã chọn trên cổng nên không hỏi nơi làm.
+# Chỉ tiếng Việt — chế độ Mông hỏi bằng CONFIRM_PROCEDURE (nợ dịch).
+PAGE_RESUME_CONFIRM = {
+    "md": (
+        "Dạ, công dân đã mở sẵn **{procedure}** trên cổng, đang ở bước **{step}**. "
+        "Tôi đi tiếp từ bước này, tại nơi công dân đã chọn trên cổng — đúng không ạ?\n\n"
+        "Đúng → bấm **Đồng ý**. Muốn làm thủ tục khác → bấm **Chọn thủ tục khác**."
+    ),
+    "tts": (
+        "Dạ, công dân đã mở sẵn thủ tục {procedure} trên cổng, đang ở bước {step}. "
+        "Nếu đúng thì bấm Đồng ý, tôi đi tiếp từ bước này ạ."
+    ),
+}
+
+PAGE_RESUME_GO = {
+    "md": "Dạ, trang **{procedure}** đã mở sẵn nên tôi không mở lại trang, đi tiếp từ bước **{step}** ạ.",
+    "tts": "Dạ, trang đã mở sẵn, tôi đi tiếp từ bước {step} ạ.",
+}
+
 GREET_RETURNING = {
     "md": (
         "Công dân đang làm dở **{procedure}** (bước: {step_label}). "
@@ -4547,6 +4566,96 @@ WALLET_LIST_READY_SIGNED = {
            "hoặc nói số thứ tự, ví dụ chọn số hai ạ.",
 }
 
+
+# ── Đánh giá hồ sơ trên Cổng DVC quốc gia ("Dịch vụ công của tôi") — tài khoản Bắc Ninh (chat/dvc_rating.py). Chỉ chạy ở
+# tiếng Việt nên chưa có bản Mông.
+DVC_RATING_CHIP = "⭐ Đánh giá hồ sơ trên dịch vụ công"
+DVC_RATING_OPEN = {
+    "md": "⭐ **Đánh giá của công dân trên Cổng dịch vụ công**\n\nTôi mở **Dịch vụ công của tôi** để kiểm tra hồ sơ nào "
+          "công dân **chưa đánh giá** nhé ạ. Công dân không cần thao tác gì.",
+    "tts": "Dạ, tôi mở Dịch vụ công của tôi để kiểm tra hồ sơ nào công dân chưa đánh giá nhé ạ.",
+}
+DVC_RATING_FOUND = {
+    "md": "Tôi đã kiểm tra **{total} hồ sơ đã nộp**: có **{need} hồ sơ chưa đánh giá** ạ.\n\nCông dân chọn mức đánh giá "
+          "cho từng hồ sơ, tôi sẽ **bấm đánh giá ngay trên trang** Dịch vụ công của tôi.",
+    "tts": "Dạ, có {need} hồ sơ chưa đánh giá ạ. Công dân chọn mức đánh giá, tôi sẽ bấm đánh giá ngay trên trang.",
+}
+DVC_RATING_NONE = {
+    "md": "Tôi đã kiểm tra **{total} hồ sơ đã nộp**: tất cả đều **đã được đánh giá** rồi ạ 👍{draft_note}",
+    "tts": "Dạ, tất cả hồ sơ đã nộp đều đã được đánh giá rồi ạ.",
+}
+DVC_RATING_NONE_DRAFT_NOTE = "\n\nCòn **{drafts} hồ sơ chờ nộp** — chưa nộp nên chưa đánh giá được."
+DVC_RATING_LOGIN = {
+    "md": "🔐 Để xem hồ sơ, công dân cần **đăng nhập Cổng dịch vụ công** bằng tài khoản VNeID trên trang bên trái ạ.\n\n"
+          "Đăng nhập xong tôi tự mở **Dịch vụ công của tôi** và kiểm tra tiếp.",
+    "tts": "Dạ, công dân đăng nhập Cổng dịch vụ công bằng VNeID giúp tôi. Đăng nhập xong tôi tự kiểm tra tiếp ạ.",
+}
+DVC_RATING_SCAN_FAILED = {
+    "md": "⚠️ Tôi chưa đọc được danh sách hồ sơ trên trang **Dịch vụ công của tôi** ạ. Công dân bấm **Kiểm tra lại** "
+          "giúp tôi, hoặc đánh giá trực tiếp trên trang.",
+    "tts": "Dạ, tôi chưa đọc được danh sách hồ sơ. Công dân bấm kiểm tra lại giúp tôi ạ.",
+}
+DVC_RATING_RETRY_CHIP = "🔄 Kiểm tra lại"
+DVC_RATING_LATER_CHIP = "Để sau"
+DVC_RATING_APPLY_ALL = {
+    "md": "Dạ, tôi bấm **{level}** lần lượt cho **{count} hồ sơ** trên trang ạ.",
+    "tts": "Dạ, tôi bấm {level} lần lượt cho {count} hồ sơ ạ.",
+}
+DVC_RATING_APPLY_ONE = {
+    "md": "Dạ, tôi đánh giá **{level}** cho hồ sơ **{name}** (mã {no}) ạ.",
+    "tts": "Dạ, tôi đánh giá {level} cho hồ sơ {name} ạ.",
+}
+DVC_RATING_CLICK_FAILED = {
+    "md": "⚠️ Tôi chưa bấm được đánh giá cho hồ sơ **{name}** (mã {no}). Công dân chọn lại trên thẻ, hoặc bấm trực tiếp "
+          "trên trang giúp tôi ạ.",
+    "tts": "Dạ, tôi chưa bấm được đánh giá cho hồ sơ {name}. Công dân chọn lại giúp tôi ạ.",
+}
+DVC_RATING_DONE = {
+    "md": "🎉 Đã đánh giá xong **{count}/{count} hồ sơ** trên Cổng dịch vụ công. Cảm ơn công dân đã góp ý về chất lượng "
+          "phục vụ ạ!",
+    "tts": "Dạ, đã đánh giá xong. Cảm ơn công dân đã góp ý về chất lượng phục vụ ạ.",
+}
+DVC_RATING_LATER = {
+    "md": "Dạ, công dân đánh giá sau cũng được ạ. Còn **{left} hồ sơ** chưa đánh giá trên trang **Dịch vụ công của tôi**.",
+    "tts": "Dạ, công dân đánh giá sau cũng được ạ.",
+}
+DVC_RATING_ASK_LOGOUT = {
+    "md": "Công dân có muốn **đăng xuất VNeID** luôn không ạ?",
+    "tts": "Công dân có muốn đăng xuất vi en ai đi luôn không ạ?",
+}
+DVC_RATING_ASK_LOGOUT_TIMER = {
+    "md": "Công dân có muốn **đăng xuất VNeID** luôn không ạ? Sau **2 phút** tôi tự đăng xuất.",
+    "tts": "Công dân có muốn đăng xuất vi en ai đi luôn không ạ? Sau hai phút tôi sẽ tự đăng xuất.",
+}
+DVC_RATING_BUSY = {
+    "md": "Tôi đang kiểm tra hồ sơ trên Cổng DVC, công dân chờ tôi một chút ạ 🙏",
+    "tts": "Dạ, công dân chờ tôi một chút ạ.",
+}
+DVC_RATING_HELP = {
+    "md": "Công dân bấm mức đánh giá trên thẻ, hoặc nói **“rất hài lòng cho tất cả”**, **“hài lòng cho tất cả”**, "
+          "hoặc **“để sau”** ạ.",
+    "tts": "Dạ, công dân bấm mức đánh giá trên thẻ, hoặc nói rất hài lòng cho tất cả, hoặc để sau ạ.",
+}
+DVC_RATING_LEVELS = {"rat": "Rất hài lòng", "hai": "Hài lòng", "khong": "Không hài lòng"}
+DVC_RATING_CARD = {
+    "title": "⭐ ĐÁNH GIÁ CỦA CÔNG DÂN TRÊN CỔNG DVC",
+    "sub": "Đánh giá chất lượng phục vụ của cơ quan xử lý hồ sơ. Đánh giá được gửi ngay khi công dân chọn.",
+    "allLabel": "😊 Rất hài lòng cho tất cả",
+    "laterLabel": "Để sau",
+    "busyLabel": "Đang bấm “{level}” trên trang…",
+    "ratedLabel": "✓ Đã đánh giá: {level}",
+    "failedLabel": "⚠️ Chưa bấm được — chọn lại",
+    "seeLabel": "Xem hồ sơ này trên trang ›",
+    "countLeft": "Còn {left}/{all}",
+    "countDone": "Đã xong {all}/{all}",
+    "nosLabel": "Mã {no}",
+    "submittedLabel": "Nộp {date}",
+    "draftNote": "📝 {drafts} hồ sơ chờ nộp chưa nộp nên chưa đánh giá được.",
+    "pickedUser": "{level} · {name}",
+    "allUser": "{level} cho tất cả",
+}
+DVC_RATING_VOICE_ALL = "{level} cho tất cả hồ sơ"
+DVC_RATING_VOICE_ONE = "{level} cho hồ sơ {name}"
 
 # Câu sidebar TỰ ĐỌC ngoài lượt chat (voice/config "localSpeech"): cổng lỗi giữa lúc đính kèm, vừa nhận thêm tệp.
 LOCAL_SPEECH = {

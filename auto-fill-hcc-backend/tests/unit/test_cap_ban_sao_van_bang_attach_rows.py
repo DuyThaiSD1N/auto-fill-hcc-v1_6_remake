@@ -7,7 +7,7 @@ bỏ dấu, chữ thường, chuỗi con hai chiều.
 import re
 import unicodedata
 
-from app.pipelines.cap_ban_sao_van_bang_so_goc.attach import planner
+from app.pipelines.cap_ban_sao_van_bang_so_goc.attach.dinh_kem_khong_tach import planner
 
 _OLD_ROWS = [
     "Đơn đề nghị cấp bản sao văn bằng, chứng chỉ, trong đó cung cấp các thông tin về văn bằng, chứng chỉ đã được cấp.",

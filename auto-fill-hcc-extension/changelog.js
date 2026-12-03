@@ -3,6 +3,37 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.24",
+    date: "3/12/2026",
+    items: [
+      "Quảng Trị — thêm thủ tục Giao đất ở có thu tiền sử dụng đất không thông qua đấu giá (1.013962, cấp xã): điền tờ khai theo Đơn Mẫu số 01, quyết định giao đất và trích lục (nội dung yêu cầu ghép từ thửa được giao, diện tích, loại đất, thời hạn, quyết định căn cứ); Đơn vào dòng “Đơn theo Mẫu số 01”, quyết định, trích lục, bản vẽ vào “Thêm giấy tờ”.",
+      "Bật “Tách giấy tờ” cho thêm: 12 thủ tục đất đai Bắc Ninh, 4 thủ tục đất đai Lâm Đồng (đăng ký lần đầu, diện tích tăng thêm, chuyển mục đích / gia hạn, đính chính sai sót), cấp bản sao văn bằng từ sổ gốc, miễn giảm học phí GDNN / đại học tư thục, 11 thủ tục Văn hóa – Thể thao – Du lịch (quảng cáo băng rôn, biểu diễn nghệ thuật, thẻ hướng dẫn viên…), đăng ký tạm trú, đăng ký thường trú.",
+      "Thay đổi, cải chính hộ tịch: xã còn nộp trên eForm Bộ Tư pháp (vd Xuân Hương, Lâm Đồng) dùng lại form cũ.",
+      "Quảng Trị: địa chỉ thôn ở Xã Quảng Trạch tự đổi sang tên thôn sau sáp nhập (Đông Dương, Tô Xá → Quảng Phương; Tú Loan 1–3 → Tú Loan; Đông Tiến → Hòa Bình).",
+    ],
+  },
+  {
+    version: "1.30.23",
+    date: "3/12/2026",
+    items: [
+      "Dữ liệu tờ khai lưu tạm trên máy chỉ giữ trong phiên đăng nhập — đăng xuất hoặc hết phiên là tự xoá.",
+    ],
+  },
+  {
+    version: "1.30.22",
+    date: "3/12/2026",
+    items: [
+      "Dịch vụ ghim theo máy: bật ở Cài đặt (⚙), ghim tối đa 8 thủ tục quầy hay làm (tìm theo tên/mã, lọc theo lĩnh vực quầy). Ở trang chủ Cổng DVC, mục “Đi đến thủ tục” hiện danh sách ghim — bấm 1 lần là mở trang thủ tục theo nơi đang chọn; ô chọn tỉnh, phường, thủ tục thu gọn dưới “Chọn thủ tục khác”.",
+    ],
+  },
+  {
+    version: "1.30.21",
+    date: "3/12/2026",
+    items: [
+      "Tách giấy tờ có 2 giấy cùng loại (vd 2 căn cước): dòng thứ hai mang tên riêng (“… 2”), không còn trùng tên hồ sơ khiến cổng chặn chuyển tiếp.",
+    ],
+  },
+  {
     version: "1.30.20",
     date: "3/12/2026",
     items: [
