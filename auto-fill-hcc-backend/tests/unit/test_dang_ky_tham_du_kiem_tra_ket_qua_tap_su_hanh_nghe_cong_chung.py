@@ -4,8 +4,8 @@ planner đính kèm 3 dòng cố định.
 Dữ liệu trong test là ví dụ bịa (tên, số giấy tờ, cơ quan) — không lấy từ hồ sơ thật.
 """
 
-from app.pipelines.dang_ky_tham_du_kiem_tra_ket_qua_tap_su_hanh_nghe_cong_chung.attach import planner
-from app.pipelines.dang_ky_tham_du_kiem_tra_ket_qua_tap_su_hanh_nghe_cong_chung.attach.planner import (
+from app.pipelines.dang_ky_tham_du_kiem_tra_ket_qua_tap_su_hanh_nghe_cong_chung.attach.dinh_kem_khong_tach import planner
+from app.pipelines.dang_ky_tham_du_kiem_tra_ket_qua_tap_su_hanh_nghe_cong_chung.attach.dinh_kem_khong_tach.planner import (
     build_plan_items,
     rule_types,
 )
@@ -61,7 +61,10 @@ def test_registry_wires_key_from_ke_khai_links():
     assert procedure["label"] == link["label"]
     assert procedure["mode"] == "agent" and procedure["hasAttachmentStep"] is True
     assert "maThuTuc=1.013818" in procedure["detect"]["urlIncludes"]
-    assert registry.get_attach_pipeline(_KEY) is planner.plan
+    # attach/planner.py điều phối tách / không tách; ``planner`` (dinh_kem_khong_tach) là chế độ không tách.
+    from app.pipelines.dang_ky_tham_du_kiem_tra_ket_qua_tap_su_hanh_nghe_cong_chung.attach import planner as dieu_phoi
+
+    assert registry.get_attach_pipeline(_KEY) is dieu_phoi.plan
     assert registry.get_pipeline(_KEY) is process_runner.run
 
 

@@ -1,7 +1,7 @@
 """Attachment classification/route tests cho thủ tục xóa đăng ký tàu cá."""
 
 from app.attachments.schemas import AttachmentPlanResp
-from app.pipelines.xoa_dang_ky_tau_ca.attach import planner
+from app.pipelines.xoa_dang_ky_tau_ca.attach.dinh_kem_khong_tach import planner
 
 
 def _file(name: str) -> dict:

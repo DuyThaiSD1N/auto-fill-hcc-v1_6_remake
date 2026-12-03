@@ -4,9 +4,9 @@ theo documentName; cài đặt tài khoản tắt "đổi tên tệp" thì FE t�
 Chung cho mọi planner: loại đã nhận diện → tên theo loại; cùng loại trong một dòng → đánh số; giấy chưa biết
 loại → giữ tên gốc (không bịa tên chung); tên không chứa "/" (trình duyệt/cổng coi là đường dẫn).
 """
-from app.pipelines.cap_lai_CCHN_thu_y.attach import planner as cchn_cap_lai
-from app.pipelines.cap_van_ban_chap_thuan_tau_ca.attach import planner as tau_ca
-from app.pipelines.gia_han_chung_chi_hanh_nghe_thu_y.attach import planner as gia_han
+from app.pipelines.cap_lai_CCHN_thu_y.attach.dinh_kem_khong_tach import planner as cchn_cap_lai
+from app.pipelines.cap_van_ban_chap_thuan_tau_ca.attach.dinh_kem_khong_tach import planner as tau_ca
+from app.pipelines.gia_han_chung_chi_hanh_nghe_thu_y.attach.dinh_kem_khong_tach import planner as gia_han
 from app.pipelines.tro_cap_xa_hoi_hang_thang.attach.dinh_kem_khong_tach import planner as tro_cap
 
 

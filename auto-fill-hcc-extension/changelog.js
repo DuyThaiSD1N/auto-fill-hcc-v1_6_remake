@@ -3,6 +3,17 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.20",
+    date: "3/12/2026",
+    items: [
+      "Quảng Trị — đất đai cấp tỉnh: lựa chọn nơi làm đổi thành “Phường/ Xã | Văn phòng đất đai”. Chọn Văn phòng đất đai thì danh sách 17 chi nhánh hiện thay chỗ ô Phường/Xã (mặc định chi nhánh của xã); trên cổng ô thứ hai luôn là Sở Nông nghiệp và Môi trường, chi nhánh đã chọn chỉ dùng để bấm đúng thẻ “Nộp trực tuyến”.",
+      "“Tạo phiên mới” xoá tệp, kết quả, tiến độ tách và mã QR điện thoại của tab hiện tại rồi mới đưa tab về trang chủ Cổng Dịch vụ công quốc gia (vẫn giữ đăng nhập) — không còn mang tệp của người trước sang hồ sơ sau.",
+      "Cổng DVC quốc gia mới: trang mở trước khi extension nạp lại vẫn điền được ô ngày và ô chọn tròn (extension tự nạp lại phần kết nối với form), ô bắt buộc còn trống được tô đỏ đúng.",
+      "Đăng ký hộ kinh doanh: khối Người nộp hồ sơ tự tích “Sửa đổi dữ liệu” rồi ghi giới tính, ngày sinh, nơi ở theo CCCD hoặc tờ khai của chính người nộp — kể cả khi người nộp là chủ hộ.",
+      "Bật “Tách giấy tờ” cho thêm nhiều thủ tục: 13 thủ tục Bộ Nội vụ (người có công, thi tuyển / xét tuyển công chức, viên chức…), hòa giải tranh chấp đất đai, 6 thủ tục Nông nghiệp và Môi trường (chứng chỉ hành nghề thú y, khai thác thủy sản, tàu cá), 13 thủ tục Bộ Tư pháp (chứng thực di chúc, phân chia di sản, trợ giúp pháp lý, khai tử liên thông…), thành lập công ty TNHH 2 thành viên / công ty cổ phần, chủ trương đầu tư Lào Cai, nước sạch.",
+    ],
+  },
+  {
     version: "1.30.19",
     date: "2/12/2026",
     items: [

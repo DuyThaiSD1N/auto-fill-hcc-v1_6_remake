@@ -998,15 +998,33 @@ logoutBtn.addEventListener("click", async () => {
   showLogin();
 });
 
-// Tạo phiên mới (đổi 02/12/2026 theo yêu cầu người dùng): KHÔNG xoá file / kết quả nữa, chỉ đưa tab hiện tại
-// về trang chủ Cổng DVC quốc gia. Chốt file xuống storage trước khi đổi URL (điều hướng phá iframe popup).
+// Tạo phiên mới (người dùng chốt 03/12/2026): XOÁ file + kết quả + tiến độ tách + QR điện thoại + đồng ý theo phiên
+// của TAB hiện tại (giữ đăng nhập) RỒI đưa tab về trang chủ Cổng DVC quốc gia. Phải xoá storage TRƯỚC khi đổi URL:
+// điều hướng phá iframe panel, panel dựng lại ở trang chủ đọc storage — còn bản lưu là khôi phục tệp của người trước.
 const DVCQG_HOME_URL = "https://dichvucong.gov.vn/";
 if (newSessionBtn) {
   newSessionBtn.addEventListener("click", async () => {
-    await saveSession();
-    const tabId = await getTargetTabId();
-    if (tabId) await chrome.tabs.update(tabId, { url: DVCQG_HOME_URL });
-    else await chrome.tabs.create({ url: DVCQG_HOME_URL });
+    newSessionBtn.disabled = true;
+    try {
+      // files[], kết quả, khoá hồ sơ, QR điện thoại, gợi ý tệp quét (watermark người trước), card rà soát.
+      resetProcedureWorkState();
+      selectedProcedureKey = "";
+      selectedBusinessPageKey = "";
+      procedureAutoDetected = false;
+      manualProcedureOverride = false;
+      closeProcedureDropdown();   // render lại trigger về "Chưa có thủ tục nào được chọn!"
+      await clearSession();
+      await clearSplitProgressForCurrentTab();
+      await clearConsent();       // phiên mới → phải đồng ý lại (mỗi phiên 1 lần)
+      renderFiles();
+      applyFormUI();
+      refreshAttachStepUI();
+      const tabId = await getTargetTabId();
+      if (tabId) await chrome.tabs.update(tabId, { url: DVCQG_HOME_URL });
+      else await chrome.tabs.create({ url: DVCQG_HOME_URL });
+    } finally {
+      newSessionBtn.disabled = false;
+    }
   });
 }
 

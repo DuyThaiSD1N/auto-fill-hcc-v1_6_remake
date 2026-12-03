@@ -1166,3 +1166,38 @@ async function kiemBanMoi() {
   console.info("[BG] Nap lai de len ban", trenDia);
   chrome.runtime.reload();
 }
+
+// Cầu nối SurveyJS (content/surveyjs-main.js, MAIN world) vắng trên trang Cổng DVC quốc gia mới — trang tải lúc
+// extension đang nạp lại, hoặc mở trước khi extension chạy, rồi chỉ bộ script isolated được tiêm lại — thì
+// content/fill-surveyjs.js nhờ tiêm lại nhóm MAIN của manifest vào đúng frame. Chỉ tiêm khi trang thật sự chưa có:
+// tiêm chồng lên bản đang sống thì phần chặn hộp chọn tệp tách làm hai trạng thái, hộp chọn tệp của máy bật lên lúc
+// đính kèm. Auto Fill không có host_permissions *.gov.vn → tiêm nhờ quyền activeTab (cán bộ đã bấm icon trên tab
+// này); chưa có quyền thì executeScript lỗi, báo không tiêm được.
+const SJS_MAIN_FILE = "content/surveyjs-main.js";
+async function injectSurveyJsMain(sender) {
+  const tabId = sender?.tab?.id;
+  let host = "";
+  try { host = new URL(sender?.url || sender?.tab?.url || "").hostname; } catch (e) { /* không có URL */ }
+  if (tabId == null || host !== "dichvucong.gov.vn") return { ok: false, error: "not-dvcqg" };
+  const group = (chrome.runtime.getManifest().content_scripts || [])
+    .find((cs) => cs.world === "MAIN" && (cs.js || []).includes(SJS_MAIN_FILE));
+  if (!group) return { ok: false, error: "no-group" };
+  const target = { tabId, frameIds: [sender.frameId ?? 0] };
+  const [probe] = await chrome.scripting.executeScript({
+    target, world: "MAIN", func: () => typeof window.__HCC_SJS_HANDLER__ === "function",
+  });
+  if (probe?.result) return { ok: true, injected: false };
+  await chrome.scripting.executeScript({ target, world: "MAIN", files: group.js });
+  console.info("[BG] Đã tiêm lại cầu nối SurveyJS vào tab", tabId);
+  return { ok: true, injected: true };
+}
+
+// Hàm có tên (không viết listener nặc danh): test cắt background.js theo mốc listener nặc danh đầu tiên.
+function onInjectSurveyJsMain(msg, sender, sendResponse) {
+  if (msg?.action !== "injectSurveyJsMain") return undefined;
+  injectSurveyJsMain(sender)
+    .then(sendResponse)
+    .catch((e) => sendResponse({ ok: false, error: String(e?.message || e) }));
+  return true;
+}
+chrome.runtime.onMessage.addListener(onInjectSurveyJsMain);

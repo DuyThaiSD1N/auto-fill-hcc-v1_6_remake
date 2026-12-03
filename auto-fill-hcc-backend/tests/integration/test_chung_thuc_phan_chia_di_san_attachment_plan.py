@@ -1,6 +1,6 @@
 import json
 
-from app.pipelines.chung_thuc_phan_chia_di_san.attach import planner
+from app.pipelines.chung_thuc_phan_chia_di_san.attach.dinh_kem_khong_tach import planner
 from app.process.schemas import FileItem
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure
 

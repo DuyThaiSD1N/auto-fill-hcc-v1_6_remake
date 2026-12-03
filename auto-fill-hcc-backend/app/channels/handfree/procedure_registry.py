@@ -835,6 +835,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "khai-tu-lien-thong",
+        "supportsSplitDocuments": True,
         # Liên thông khai tử nằm trên cổng riêng lienthong.dichvucong.gov.vn (SPA hash-route, Angular)
         # như liên thông khai sinh → nhận diện THEO URL, mã 1.006714 (cùng URL với app/procedures/registry.py
         # — đổi mã một bên phải đổi cả bên kia). KHÁC "khai-tu" ở trên (Cổng DVC quốc gia, SurveyJS).
@@ -1249,6 +1250,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xac-nhan-thong-tin-ho-tich",
+        "supportsSplitDocuments": True,
         # Mã 2.002516, cổng Bộ Tư pháp. Pipeline trả HAI bộ ô: trang cổng Form.io (data[...]: Phần 1 người
         # nộp = người yêu cầu, Phần 2 chủ hồ sơ = người được xác nhận) và eForm hộ tịch x-* trong iframe
         # tokhaidientu; extension tách bộ theo frame (fill-core.js). Planner đính kèm chưa có nhánh tách
@@ -1489,6 +1491,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-phan-chia-di-san",
+        "supportsSplitDocuments": True,
         # Cổng React mới (Bộ Tư pháp), cùng khung attach-only với chứng thực chữ ký / giao dịch tài
         # sản ngay trên: không consent.
         "detect": {
@@ -1538,6 +1541,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-tu-choi-nhan-di-san",
+        "supportsSplitDocuments": True,
         # Cổng React mới (Bộ Tư pháp), cùng khung attach-only với phân chia di sản ngay trên: không consent.
         "detect": {
             "urlIncludes": [
@@ -1585,6 +1589,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-di-chuc",
+        "supportsSplitDocuments": True,
         # Cổng React mới (Bộ Tư pháp), cùng khung attach-only với từ chối nhận di sản ngay trên: không consent.
         "detect": {
             "urlIncludes": [
@@ -1632,6 +1637,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich",
+        "supportsSplitDocuments": True,
         # Cổng React mới (Bộ Tư pháp), cùng khung attach-only với phân chia di sản / giao dịch tài
         # sản: không consent, không hỏi gộp/tách nhiều hồ sơ.
         "detect": {
@@ -1724,6 +1730,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-chu-ky-nguoi-dich-ctv",
+        "supportsSplitDocuments": True,
         "detect": {
             "urlIncludes": [
                 "019d2bfd-95d3-7258-b613-a71dbf432f07",
@@ -1762,6 +1769,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-chu-ky-nguoi-dich-khong-ctv",
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.001008. Anh em của bản CTV (2.000992), dùng chung planner
         # chung_thuc_chu_ky_nguoi_dich_ctv: dòng 1 bản dịch, tệp sau thêm thành phần mới.
         "detect": {
@@ -1846,6 +1854,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-ban-sao-so-goc",
+        "supportsSplitDocuments": True,
         # Cổng React mới (Bộ Tư pháp), cùng khung attach-only với nhóm chứng thực ngay trên: đi
         # thẳng Thành phần hồ sơ, không consent, không bước chủ hồ sơ, KHÔNG guidedSteps (luồng cũ).
         "detect": {
@@ -1893,6 +1902,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "bau-to-truong-to-hoa-giai",
+        "supportsSplitDocuments": True,
         # Cổng React mới (Bộ Tư pháp — hòa giải ở cơ sở), cùng khung attach-only với nhóm chứng thực
         # ngay trên: không consent. Cổng hiển thị tên "Thủ tục công nhận tổ trưởng tổ hòa giải (cấp xã)".
         "detect": {
@@ -1941,6 +1951,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "yeu-cau-tro-giup-phap-ly",
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.000829 (Bộ Tư pháp), nộp tại Sở Tư pháp (ke_khai_links: selectSo). DVCQG "Chọn
         # cơ quan thực hiện": chọn Tỉnh → gạt toggle "Sở" (KHÔNG chọn sở cụ thể) → Đồng ý → "Nộp
         # trực tuyến" kết quả ĐẦU TIÊN (Sở Tư pháp) — agencyProvinceOnly + agencySoFirst. Sau đó là
@@ -2013,6 +2024,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-chung-chi-hanh-nghe-luat-su-mien-dao-tao-tap-su",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.000688 (Bộ Tư pháp), nộp tại Sở Tư pháp (ke_khai_links: selectSo). Cùng luồng
         # chọn cơ quan cấp Sở với "yeu-cau-tro-giup-phap-ly": chọn Tỉnh → gạt toggle "Sở" → Đồng ý
         # → "Nộp trực tuyến" kết quả ĐẦU TIÊN (Sở Tư pháp). Wizard tư pháp 4 bước, bước Kê khai là
@@ -2044,8 +2056,8 @@ PROCEDURES: list[dict] = [
             {"label": "Cơ quan thực hiện", "value": "Sở Tư pháp"},
         ],
         # Planner (cap_chung_chi_hanh_nghe_luat_su_mien_dao_tao_tap_su.attach) tự phân loại lại theo
-        # OCR, KHÔNG tách trang: bằng → dòng 1; giấy chứng minh miễn tập sự → dòng 2; sức khỏe → dòng
-        # 3; giải trình/cam kết + Phiếu LLTP → dòng 4; dòng 5 là Tờ khai cổng tự sinh; văn bản đề nghị
+        # OCR (bật "Tách giấy tờ" thì tách tệp gộp theo trang trước): bằng → dòng 1; giấy chứng minh miễn
+        # tập sự → dòng 2; sức khỏe → dòng 3; giải trình/cam kết + Phiếu LLTP → dòng 4; dòng 5 là Tờ khai cổng tự sinh; văn bản đề nghị
         # bản giấy / CCCD / ủy quyền thêm thành phần hồ sơ mới.
         "hideRepeatableHint": True,
         "requiredDocs": [
@@ -2068,7 +2080,7 @@ PROCEDURES: list[dict] = [
         "roles": [],
         "useDangKyBy": False,
         "uploadHint": (
-            "Giấy tờ cần tải lên (mỗi giấy tờ một tệp, hệ thống KHÔNG tách trang):\n"
+            "Giấy tờ cần tải lên (mỗi giấy tờ một tệp; bật \"Tách giấy tờ\" thì tệp scan gộp được tách theo trang):\n"
             "1. Văn bản đề nghị cấp Chứng chỉ hành nghề luật sư bản giấy đã ký — nguồn chính của tờ khai.\n"
             "2. Bằng cử nhân luật / thạc sỹ luật (bản sao chứng thực).\n"
             "3. Quyết định bổ nhiệm chức danh tư pháp, quyết định nghỉ hưu / xuất ngũ — chứng minh được "
@@ -2082,6 +2094,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-tham-du-kiem-tra-ket-qua-tap-su-hanh-nghe-cong-chung",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.013818 (Bộ Tư pháp), nộp tại Sở Tư pháp (ke_khai_links: selectSo). Chọn cơ quan cấp Sở y như
         # "cap-chung-chi-hanh-nghe-luat-su-mien-dao-tao-tap-su" ngay trên (Tỉnh → toggle "Sở" → "Nộp trực tuyến" kết
         # quả ĐẦU TIÊN). Từ 11/11/2026 bước Kê khai là eForm Mẫu TP-TSCC-10 (legacy x-*) nên chạy như thủ tục luật sư:
@@ -2129,7 +2142,7 @@ PROCEDURES: list[dict] = [
         "roles": [],
         "useDangKyBy": False,
         "uploadHint": (
-            "Giấy tờ cần tải lên (mỗi giấy tờ một tệp, hệ thống KHÔNG tách trang):\n"
+            "Giấy tờ cần tải lên (mỗi giấy tờ một tệp; bật \"Tách giấy tờ\" thì tệp scan gộp được tách theo trang):\n"
             "1. Quyết định công nhận hoàn thành tập sự hành nghề công chứng (bản chính hoặc bản sao có chứng thực).\n"
             "2. Biên lai / chứng từ nộp phí thẩm định tiêu chuẩn, điều kiện hành nghề công chứng.\n"
             "3. Giấy đăng ký tham dự kiểm tra kết quả tập sự hành nghề công chứng (Mẫu TP-TSCC-10) đã ký — nguồn "
@@ -2263,6 +2276,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-giay-phep-khai-thac-thuy-san",
+        "supportsSplitDocuments": True,
         # Mở dần theo tỉnh thí điểm: Đà Nẵng, rồi Quảng Trị (danh mục TTHC cấp tỉnh thí điểm trợ lý, 02/11).
         "provinceOnly": ["danang", "quangtri"],
         # Cổng Bộ Nông nghiệp & Môi trường (dichvucongnnmt.mae.gov.vn) — LUỒNG KHÁC hẳn tư pháp:
@@ -2337,6 +2351,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-dang-ky-tau-ca",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.003650, CÙNG cổng NN&MT với giấy phép khai thác ngay trên: DVCQG chỉ chọn Tỉnh
         # (ke_khai_links provinceOnlyAgency) → trang MAE "chọn nơi và loại" chọn Sở NN&MT (maePortal);
         # "Trường hợp giải quyết" (đóng mới / mua bán / nhập khẩu…) hỏi công dân qua hộp thoại MAE như
@@ -2401,6 +2416,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-van-ban-chap-thuan-tau-ca",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.004344, CÙNG cổng NN&MT và cùng khung chọn cơ quan với "cap-gcn-dang-ky-tau-ca" ngay trên: DVCQG
         # chỉ chọn Tỉnh → trang MAE "chọn nơi và loại" chọn Sở NN&MT (maePortal). ke_khai_links chưa khai
         # provinceOnlyAgency như bản đăng ký tàu; thẩm quyền chấp thuận đóng mới, cải hoán tàu cá là cơ quan thủy
@@ -2455,6 +2471,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-chung-chi-hanh-nghe-thu-y",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.005319, cổng NN&MT, CÙNG khung chọn cơ quan với "cap-gcn-dang-ky-tau-ca": ke_khai_links khai
         # provinceOnlyAgency + selectSo → DVCQG chỉ chọn Tỉnh, trang MAE "chọn nơi và loại" chọn Sở NN&MT (maePortal).
         # Key TRÙNG lõi và ke_khai_links → process/attach tự nối. Planner lõi (attp-row 1 dòng "Đơn đăng ký cấp
@@ -9001,6 +9018,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-lap-dat-su-dung-nuoc-sach",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["laichau"],  # mã địa phương Lai Châu: chỉ account tỉnh này thấy + gọi được
         # Mã địa phương 3.000598. Lõi phát field eForm iGate VNPT (CongDan_* dom-input / dom-select, CongDan_maPhuongXa
         # là ô Phường/Xã của eForm Lai Châu) và mọi ví dụ trong prompt là Lai Châu → suy ra cổng dichvucong.laichau.gov.vn
@@ -9047,6 +9065,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chuyen-doi-ten-hop-dong-nuoc-sach",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["laichau"],  # mã địa phương Lai Châu: chỉ account tỉnh này thấy + gọi được
         # Mã địa phương 3.000600, cùng cổng và cùng khung eForm với "dang-ky-lap-dat-su-dung-nuoc-sach" ngay trên
         # (cổng suy từ code lõi, CHƯA mở link kiểm). Đính kèm fixed-slot 7 dòng theo tên + dòng thêm mới. Key TRÙNG lõi.
@@ -12805,6 +12824,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "gia-han-chung-chi-hanh-nghe-thu-y",
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.001064, cổng NN&MT, CÙNG khung chọn cơ quan với "cap-lai-chung-chi-hanh-nghe-thu-y": ke_khai_links
         # khai provinceOnlyAgency + selectSo → DVCQG chỉ chọn Tỉnh, trang MAE chọn Sở NN&MT. Văn bằng thành dòng mới qua
         # "+ Thêm giấy tờ" (add-document-dialog); dòng 'Giấy phép lao động' (người nước ngoài) planner bỏ tick.
@@ -12868,6 +12888,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xoa-dang-ky-tau-ca",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.003681, cổng NN&MT, CÙNG khung chọn cơ quan với "cap-gcn-dang-ky-tau-ca" (provinceOnlyAgency →
         # DVCQG chỉ chọn Tỉnh, trang MAE chọn Sở NN&MT). attp-row 4 dòng Mẫu 10/11/12/13.ĐKT; hợp đồng, GCN cũ, căn
         # cước tách riêng thêm dòng qua "Thêm giấy tờ".
@@ -13138,7 +13159,7 @@ PROCEDURES: list[dict] = [
             "Hồ sơ thường là một PDF gộp gồm Giấy xác nhận điều kiện nhà ở (Mẫu 02 hoặc Mẫu 03), Giấy "
             "chứng nhận quyền sử dụng đất, CCCD, CT07, giấy tờ hôn nhân và giấy tờ chứng minh đối tượng/"
             "thu nhập hoặc vay vốn. Hệ thống đọc người kê khai trên mẫu để điền thông tin người nộp và "
-            "các phần trên tờ khai. Tệp có thể được đính vào nhiều dòng; không tự tách file. "
+            "các phần trên tờ khai. Tệp có thể được đính vào nhiều dòng; bật \"Tách giấy tờ\" thì tách theo trang. "
             "Dòng Mẫu 02/03 nhận thêm giấy tờ nhà đất, cư trú, căn cước và hôn nhân đi kèm."
         ),
     },

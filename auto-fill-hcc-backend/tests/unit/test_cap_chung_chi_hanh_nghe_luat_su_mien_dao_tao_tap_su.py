@@ -1,6 +1,6 @@
 """Pipeline "Cấp CCHN luật sư đối với người được miễn đào tạo, miễn tập sự" (1.000688): mapper eForm + planner bước 3."""
 
-from app.pipelines.cap_chung_chi_hanh_nghe_luat_su_mien_dao_tao_tap_su.attach.planner import (
+from app.pipelines.cap_chung_chi_hanh_nghe_luat_su_mien_dao_tao_tap_su.attach.dinh_kem_khong_tach.planner import (
     PAPER_REQUEST_NAME,
     _rule_doc_type,
     build_plan_items,

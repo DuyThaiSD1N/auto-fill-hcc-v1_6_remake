@@ -914,6 +914,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-chu-ky-nguoi-dich-ctv",
+        "supportsSplitDocuments": True,
         "detect": {"urlIncludes": ["maThuTuc=2.000992"]},
         "label": (
             "Chứng thực chữ ký người dịch mà người dịch là cộng tác viên dịch thuật của "
@@ -941,6 +942,7 @@ PROCEDURES: list[dict] = [
         # Anh em của bản CTV (2.000992): cùng kiểu một dòng bản dịch, dùng chung planner
         # chung_thuc_chu_ky_nguoi_dich_ctv — xem _ATTACH_PIPELINE bên dưới.
         "key": "chung-thuc-chu-ky-nguoi-dich-khong-ctv",
+        "supportsSplitDocuments": True,
         "detect": {"urlIncludes": ["maThuTuc=2.001008"]},
         "label": (
             "Chứng thực chữ ký người dịch mà người dịch không phải là cộng tác viên dịch thuật của "
@@ -984,6 +986,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-phan-chia-di-san",
+        "supportsSplitDocuments": True,
         "detect": {
             "urlIncludes": ["maThuTuc=2.001406"],
             # Tách 2 cụm rời: cổng mới ghi "văn bản THỎA THUẬN phân chia di sản", cổng cũ ghi
@@ -1009,6 +1012,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich",
+        "supportsSplitDocuments": True,
         "detect": {
             "urlIncludes": ["maThuTuc=2.000913"],
             "textIncludes": ["chứng thực việc sửa đổi, bổ sung, hủy bỏ giao dịch"],
@@ -1033,6 +1037,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-tu-choi-nhan-di-san",
+        "supportsSplitDocuments": True,
         "detect": {
             "textIncludes": ["chứng thực văn bản từ chối nhận di sản"],
             "headingDisabled": True,
@@ -1054,6 +1059,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-di-chuc",
+        "supportsSplitDocuments": True,
         "detect": {
             "urlIncludes": ["maThuTuc=2.001019"],
             "textIncludes": ["chứng thực di chúc"],
@@ -1097,6 +1103,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "bau-to-truong-to-hoa-giai",
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.000950 — cổng hiển thị tên "Thủ tục công nhận tổ trưởng tổ hòa giải (cấp xã)".
         "detect": {
             "urlIncludes": ["maThuTuc=2.000950"],
@@ -1192,6 +1199,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "thanh-lap-cong-ty-co-phan",
+        "supportsSplitDocuments": True,
         # Cổng ĐKKD qua mạng (dangkyquamang.dkkd.gov.vn) là hệ thống RIÊNG, khác cổng hộ kinh doanh
         # (hokinhdoanh.dkkd.gov.vn). Nhận diện theo domain giống HKD: nhiều trang con .aspx nhưng cùng
         # domain, còn URL chỉ mang handle phiên (Registration.aspx?h=..., DW_DOCUMENTEdit.aspx?h=...)
@@ -1237,6 +1245,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "thanh-lap-cong-ty-tnhh-hai-thanh-vien",
+        "supportsSplitDocuments": True,
         # CÙNG cổng, CÙNG wizard ba bước với thủ tục công ty cổ phần ở trên: chỉ khác dòng loại hình
         # phải tick ở bước 2 ("Công ty trách nhiệm hữu hạn hai thành viên trở lên", value LLC2).
         # Vì vậy phần điều hướng của extension (content/procedures/enterprise-registration.js) KHÔNG
@@ -1929,6 +1938,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xac-nhan-thong-tin-ho-tich",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 2.002516, nhóm hộ tịch, cổng dichvucongnganhtuphap.moj.gov.vn (link kê khai trên Cổng DVC
         # quốc gia chuyển sang sau khi chọn cơ quan). Pipeline trả HAI bộ ô: trang "Thông tin chủ hồ sơ"
@@ -1961,6 +1971,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-ban-sao-so-goc",
+        "supportsSplitDocuments": True,
         # Cổng dùng chung layout eForm, nhận diện theo TÊN thủ tục hiển thị trên trang.
         "detect": {
             "urlIncludes": ["maThuTuc=2.000908"],
@@ -2125,6 +2136,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "khai-tu-lien-thong",
+        "supportsSplitDocuments": True,
         # Cổng riêng lienthong.dichvucong.gov.vn (SPA hash-route), KHÔNG dùng chung eForm legacy
         # với "khai-tu". Mã 1.006714 đã được xác nhận qua breadcrumb trang thật là thủ tục này.
         "detect": {"urlIncludes": ["lienthong.dichvucong.gov.vn/#/ke-khai/1.006714"]},
@@ -4370,7 +4382,8 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR. Có thể scan gộp "
             "nhiều giấy tờ trong một PDF.\n"
             "Đính kèm: Đơn → dòng 1 (Bản chính); Hợp đồng + Biên bản giao nhận → dòng 3 (Bản sao); PDF gộp được "
-            "đính chung vào cả hai dòng, không tách trang. Dòng 2 (Quyết định hỗ trợ của UBND) là kết quả giải "
+            "đính chung vào cả hai dòng (bật \"Tách giấy tờ\" thì tách theo trang, mỗi giấy vào dòng của nó). Dòng 2 "
+            "(Quyết định hỗ trợ của UBND) là kết quả giải "
             "quyết, không đính. Người chết không có ô trên form — thông tin nằm trong Đơn đính kèm.\n"
         ),
     },
@@ -5821,6 +5834,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chap-thuan-dieu-chinh-chu-truong-dau-tu-bql-lao-cai",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng dichvucong.laocai.gov.vn (eForm iGate) — trang điền chỉ có khối CongDan_*/ChuHoSo_* như các thủ tục
         # Lào Cai khác; 3 thủ tục chủ trương đầu tư dùng chung process `chu_truong_dau_tu_lao_cai`. Tiêu đề
@@ -5856,6 +5870,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dieu-chinh-du-an-dau-tu-ubnd-tinh-lao-cai",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cùng trang điền + process với 1.009759. Tên thủ tục TRÊN CỔNG khác tên trong danh mục: "1.009646.H38 -
         # Thủ tục điều chỉnh dự án đầu tư thuộc thẩm quyền chấp thuận chủ trương đầu tư của UBND cấp tỉnh".
@@ -5890,6 +5905,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chap-thuan-chu-truong-dau-tu-ubnd-tinh-lao-cai",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cùng process với 1.009759. Trang nộp GỘP điền + đính kèm (nhapThongTinHoSo1bBKN), khối chủ hồ sơ đứng
         # trước khối người nộp, không có nút "Người nộp là chủ hồ sơ" và không có "Giấy tờ khác".
@@ -8823,6 +8839,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-lap-dat-su-dung-nuoc-sach",
+        "supportsSplitDocuments": True,
         "detect": {"textIncludes": ["đăng ký lắp đặt sử dụng nước sạch"], "headingDisabled": True},
         "label": "Thủ tục đăng ký lắp đặt sử dụng nước sạch",
         "mode": "agent",
@@ -8839,6 +8856,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chuyen-doi-ten-hop-dong-nuoc-sach",
+        "supportsSplitDocuments": True,
         "detect": {"textIncludes": ["chuyển đổi tên trong hợp đồng dịch vụ sử dụng nước sạch"], "headingDisabled": True},
         "label": "Thủ tục chuyển đổi tên trong Hợp đồng dịch vụ sử dụng nước sạch",
         "mode": "agent",
@@ -9960,8 +9978,8 @@ PROCEDURES: list[dict] = [
             "Ô họ tên, ngày sinh, số CCCD của người nộp cổng lấy theo tài khoản (không sửa được). Người làm đơn trùng "
             "tài khoản thì tích 'Người nộp hồ sơ là chủ hồ sơ' và điền giới tính, ngày cấp, nơi cấp, địa chỉ, SĐT; nộp "
             "thay thì chỉ điền 'Thông tin chủ hồ sơ'.\n"
-            "Bước đính kèm: form chỉ có 1 dòng — Đơn đề nghị và CCCD đính CHUNG dòng 1 (giữ nguyên từng tệp, không "
-            "tách trang)."
+            "Bước đính kèm: form chỉ có 1 dòng — Đơn đề nghị và CCCD đính CHUNG dòng 1 (tắt \"Tách giấy tờ\" thì giữ "
+            "nguyên từng tệp, bật thì tệp gộp tách theo trang, mỗi giấy một tài liệu)."
         ),
     },
     {
@@ -10364,6 +10382,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-van-ban-chap-thuan-tau-ca",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng Nông nghiệp & Môi trường dichvucongnnmt.mae.gov.vn — Form.io, engine fillFormStandard dom-*
         # + attach attp-row (field-key nhân thân data[...] TRÙNG KHÍT #92/#101). Có thêm nội dung tờ khai
@@ -10397,6 +10416,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-giay-phep-khai-thac-thuy-san",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng Nông nghiệp & Môi trường dichvucongnnmt.mae.gov.vn — Form.io, engine fillFormStandard dom-*
         # + attach attp-row (field-key nhân thân data[...] TRÙNG KHÍT #97/#92). CHỈ nhân thân Phần I/II;
@@ -10506,6 +10526,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-chung-chi-hanh-nghe-thu-y",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 1.005319 — nộp tại SỞ Nông nghiệp và Môi trường (ke_khai_links đặt selectSo). Form.io,
         # engine fillFormStandard dom-* + attach attp-row (bảng 1 dòng Đơn 03.HNTY). Field-key nhân thân
@@ -10545,6 +10566,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "gia-han-chung-chi-hanh-nghe-thu-y",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Mã TTHC 2.001064 — nộp tại SỞ Nông nghiệp và Môi trường (ke_khai_links đặt selectSo). Cùng họ
         # form với cấp lại (#cap-lai-chung-chi-hanh-nghe-thu-y): Form.io dom-* + attach attp-row, tờ đơn
@@ -10585,6 +10607,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-gcn-dang-ky-tau-ca",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng Nông nghiệp & Môi trường dichvucongnnmt.mae.gov.vn — Form.io, engine fillFormStandard dom-*
         # + attach attp-row (16 dòng thành phần hồ sơ). Field-key nhân thân data[...] TRÙNG KHÍT #66/#92.
@@ -11750,7 +11773,8 @@ PROCEDURES: list[dict] = [
             "15 m² sàn/người dùng Mẫu số 03), Giấy chứng nhận quyền sử dụng đất, CCCD, CT07, giấy tờ hôn "
             "nhân và giấy tờ chứng minh đối tượng/thu nhập hoặc vay vốn. Hệ thống đọc người kê khai ở "
             "Mẫu 02/03 để điền thông tin người nộp và các phần trên tờ khai. Bước đính kèm phân loại giấy "
-            "tờ theo từng dòng hồ sơ; file gộp có thể được đính vào nhiều dòng, không tự tách file."
+            "tờ theo từng dòng hồ sơ; file gộp có thể được đính vào nhiều dòng; bật \"Tách giấy tờ\" "
+            "thì tách theo trang, mỗi giấy vào dòng của nó."
         ),
     },
     {
@@ -12174,6 +12198,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xoa-dang-ky-tau-ca",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng dichvucongnnmt.mae.gov.vn dùng Form.io + bảng Angular. URL không có mã TTHC dạng số,
         # nhận diện bằng id thủ tục hoặc id quy trình lấy trực tiếp từ snapshot apply-online thật.
@@ -12342,6 +12367,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "yeu-cau-tro-giup-phap-ly",
+        "supportsSplitDocuments": True,
         # Mã TTHC 2.000829 (Bộ Tư pháp). Cổng DVCQG wizard tư pháp: bước Kê khai là eForm "ĐƠN YÊU CẦU TRỢ GIÚP
         # PHÁP LÝ" (tokhaidientu.moj.gov.vn, id 1899) — engine legacy x-*. Mã + URL ghép từ ke_khai_links.
         "detect": {"textIncludes": ["Thủ tục yêu cầu trợ giúp pháp lý"], "headingDisabled": True},
@@ -12577,6 +12603,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-chung-chi-hanh-nghe-luat-su-mien-dao-tao-tap-su",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.000688 (nộp tại Sở Tư pháp). Cổng DVCQG wizard tư pháp: bước Kê khai là eForm "VĂN BẢN ĐỀ NGHỊ
         # CẤP/CẤP LẠI CHỨNG CHỈ HÀNH NGHỀ LUẬT SƯ" (tokhaidientu.moj.gov.vn) — engine legacy x-*, kèm bảng x-table
         # HoSo_QuaTrinhHoatDong. Mã + URL kê khai ghép từ ke_khai_links. Cụm tên đủ dài để không trùng thủ tục cấp
@@ -12596,7 +12623,7 @@ PROCEDURES: list[dict] = [
         "roles": [],
         "useDangKyBy": False,
         "uploadHint": (
-            "Giấy tờ cần tải lên (mỗi giấy tờ một file, hệ thống KHÔNG tách trang):\n"
+            "Giấy tờ cần tải lên (mỗi giấy tờ một file; bật \"Tách giấy tờ\" thì tệp scan gộp được tách theo trang):\n"
             "1. Văn bản đề nghị cấp Chứng chỉ hành nghề luật sư bản giấy đã ký — nguồn chính của tờ khai (lý do miễn "
             "tập sự, quá trình hoạt động, khen thưởng, truy cứu trách nhiệm hình sự).\n"
             "2. Bằng cử nhân luật / thạc sỹ luật (bản sao chứng thực).\n"
@@ -12614,6 +12641,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-tham-du-kiem-tra-ket-qua-tap-su-hanh-nghe-cong-chung",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.013818 (Bộ Tư pháp), nộp tại Sở Tư pháp (ke_khai_links: selectSo). Key TRÙNG ke_khai_links nên mã +
         # URL kê khai được ghép tự động. Wizard tư pháp 4 bước như thủ tục luật sư ngay trên: từ 11/11/2026 bước Kê khai
         # là eForm "GIẤY ĐĂNG KÝ THAM DỰ KIỂM TRA KẾT QUẢ TẬP SỰ HÀNH NGHỀ CÔNG CHỨNG" Mẫu TP-TSCC-10
@@ -12631,7 +12659,7 @@ PROCEDURES: list[dict] = [
         "roles": [],
         "useDangKyBy": False,
         "uploadHint": (
-            "Giấy tờ cần tải lên (mỗi giấy tờ một file, hệ thống KHÔNG tách trang):\n"
+            "Giấy tờ cần tải lên (mỗi giấy tờ một file; bật \"Tách giấy tờ\" thì tệp scan gộp được tách theo trang):\n"
             "1. Quyết định công nhận hoàn thành tập sự hành nghề công chứng (bản chính, bản sao có chứng thực hoặc bản "
             "sao điện tử) — số, ngày quyết định và nhân thân người tập sự.\n"
             "2. Giấy tờ chứng minh đã nộp phí thẩm định tiêu chuẩn, điều kiện hành nghề công chứng (biên lai, giấy nộp "

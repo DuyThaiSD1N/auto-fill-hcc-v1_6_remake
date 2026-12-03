@@ -362,7 +362,21 @@ tục Bộ Nội vụ (người có công cấp bổ sung / cấp lại GCN, tr�
 viếng mộ, cấp lại Bằng TQGC, chế độ kháng chiến, mai táng dân công hỏa tuyến; thi tuyển / xét tuyển công chức, viên chức
 kể cả Lai Châu — Lai Châu mỗi giấy đã cắt mang tên giấy của bước chia trang), cùng khuôn `dinh_kem_khong_tach/` +
 `dinh_kem_tach/` bọc `plan_tach_theo_trang`, test `tests/unit/test_bo_noi_vu_tach_giay_to.py`: `24 failed, 7570 passed,
-42 skipped, 13 errors` (đúng 24 đỏ cũ).
+42 skipped, 13 errors` (đúng 24 đỏ cũ); cùng ngày bật "Tách giấy tờ" cho 6 thủ tục NN&MT không theo tỉnh (CCHN thú y cấp
+lại / gia hạn, giấy phép khai thác thủy sản, tàu cá ×3) và 13 thủ tục Bộ Tư pháp (xác nhận thông tin hộ tịch, trợ giúp
+pháp lý, khai tử liên thông, CCHN luật sư, tập sự công chứng, chứng thực di chúc / phân chia di sản / từ chối di sản / sửa
+đổi giao dịch / chữ ký người dịch ×2, cấp bản sao từ sổ gốc, bầu tổ trưởng tổ hòa giải): nhóm đính kèm thuần (mode attach)
+có bộ điều phối khoá `splitMode` như 2.001035; planner không đọc chữ (chữ ký người dịch, xét tuyển Lai Châu) dùng
+`dat_ten_theo_giay` (thêm vào `an_toan_thuc_pham/attach/dinh_kem_tach/planner.py`) để mỗi giấy mang tên giấy; phân chia di
+sản bật tách thì chạy chế độ "không gộp" sẵn có trên giấy đã cắt; test `tests/unit/test_nnmt_tu_phap_tach_giay_to.py`,
+sửa 2 test trợ lý (`test_attachment_preferences.py`, `test_chung_thuc_attach_only_luong_cu.py`) theo cờ mới: `24 failed,
+7732 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ); cùng ngày bật "Tách giấy tờ" (chỉ lõi, chưa lên trợ lý) cho 5 thủ tục
+lĩnh vực Bộ Tài chính: thành lập công ty TNHH 2 thành viên / cổ phần (cổng ĐKKD qua mạng, Auto Fill cắt trang qua
+`applyMergeGroups`) và 3 thủ tục chủ trương đầu tư Lào Cai (`chu_truong_dau_tu_lao_cai`: bộ điều phối giữ 3 hàm `plan_*`;
+dòng cố định mang tên giấy; 1.009645 không có "Giấy tờ khác" mà tách quá 4 dòng × 5 tệp thì đính nguyên tệp), test
+`tests/unit/test_tai_chinh_tach_giay_to.py`: `24 failed, 7763 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ); cùng ngày
+bật "Tách giấy tờ" cho 2 thủ tục nước sạch (đăng ký lắp đặt `cap_nuoc_sach`, đổi tên hợp đồng `doi_ten_nuoc_sach`; cờ ở cả
+lõi và trợ lý), test `tests/unit/test_nuoc_sach_tach_giay_to.py`: `24 failed, 7779 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

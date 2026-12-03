@@ -5,7 +5,7 @@ import sys
 from types import SimpleNamespace
 
 from app.pipelines.chung_thuc_giao_dich_tai_san.attach.dinh_kem_khong_tach import planner as giao_dich
-from app.pipelines.chung_thuc_phan_chia_di_san.attach.planner import (
+from app.pipelines.chung_thuc_phan_chia_di_san.attach.dinh_kem_khong_tach.planner import (
     _ROW_1_COMPONENT as PCDS_ROW_1,
     _ROW_2_COMPONENT as PCDS_ROW_2,
     build_plan_items,
@@ -163,7 +163,7 @@ def test_phan_chia_chon_hang_theo_bang_that_khi_cong_dao_thu_tu():
 
 def test_prompt_hai_thu_tuc_yeu_cau_certification_target():
     from app.pipelines.chung_thuc_giao_dich_tai_san.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT as gd_prompt
-    from app.pipelines.chung_thuc_phan_chia_di_san.attach.prompt import SYSTEM_PROMPT as pcds_prompt
+    from app.pipelines.chung_thuc_phan_chia_di_san.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT as pcds_prompt
 
     for text in (gd_prompt, pcds_prompt):
         assert "<certification_target_rules>" in text

@@ -228,8 +228,12 @@ async def kiem_dieu_phoi(monkeypatch, pipeline: str) -> None:
     assert calls == ["tach", "tach", "khong_tach", "khong_tach", "khong_tach", "khong_tach", "khong_tach"]
 
 
-async def kiem_bat_tach(monkeypatch, pipeline: str, titles: list[str], khac_dong: tuple[int, int] | None) -> list:
-    """Bật tách: mỗi giấy trong PDF gộp vào đúng dòng như khi tải riêng, không sót / trùng trang. Trả các mục."""
+async def kiem_bat_tach(monkeypatch, pipeline: str, titles: list[str], khac_dong: tuple[int, int] | None,
+                        rieng_options: dict | None = None) -> list:
+    """Bật tách: mỗi giấy trong PDF gộp vào đúng dòng như khi tải riêng, không sót / trùng trang. Trả các mục.
+
+    ``rieng_options``: options của lượt mốc "tải riêng từng giấy" (mặc định {} = không tách) — planner đọc
+    ``splitDocuments`` để đổi cách xếp dòng (vd phân chia di sản "không gộp") thì mốc phải cùng chế độ."""
     dispatcher, _, _ = modules(pipeline)
     giay = _giay(titles)
     total = sum(len(g) for g in giay)
@@ -237,7 +241,7 @@ async def kiem_bat_tach(monkeypatch, pipeline: str, titles: list[str], khac_dong
     # Mốc: chế độ không tách, mỗi giấy một tệp riêng.
     rieng_texts = {f"giay{k}.pdf": _paged(pages) for k, pages in enumerate(giay)}
     _mock(monkeypatch, pipeline, rieng_texts, AssertionError("không gọi chia giấy"))
-    rieng = await dispatcher.plan([_pdf(f"giay{k}.pdf", len(p)) for k, p in enumerate(giay)], {}, None)
+    rieng = await dispatcher.plan([_pdf(f"giay{k}.pdf", len(p)) for k, p in enumerate(giay)], rieng_options or {}, None)
     expected = _rows_by_source(rieng["attachments"])
 
     # Chế độ tách: cả bộ quét chung một PDF.

@@ -17,12 +17,15 @@ chữ / LLM chia giấy lỗi → chạy chế độ không tách trên tệp g�
 """
 
 import base64
+import re
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import fitz  # pymupdf
 
 from app.config import settings
+from app.pipelines._shared import fold
 from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_tach.planner import (
     _OCR_TYPES,
     _by_page_titles,
@@ -190,6 +193,38 @@ def ve_tep_goc(attachments: list[dict], doan: list[dict], names: list[str]) -> t
         out.append(mapped)
     bo_qua = [_nhan(names[part["source"]], part["pages"]) for v, part in enumerate(doan) if v not in used]
     return out, bo_qua
+
+
+_MAX_TEN = 50
+
+
+def dat_ten_theo_giay(result: dict, chuan_hoa: Callable[[str], str] | None = None) -> dict:
+    """Cho planner không đọc chữ (đặt tên theo tên tệp / tên trung tính): mục đính MỘT giấy đã cắt lấy documentName là
+    tên giấy của bước chia trang (``extracted.tachGiayTo``). ``chuan_hoa``: hàm làm sạch tên theo luật ô tên của cổng.
+    Tên rỗng / mục đính cả tệp giữ nguyên; tên trùng đánh số "… 2" (extension coi trùng tên là đã đính)."""
+    by_part = {}
+    for part in (result.get("extracted") or {}).get("tachGiayTo") or []:
+        if isinstance(part.get("pages"), list):
+            name = re.sub(r"\s+", " ", str(part.get("name") or "")).strip()
+            by_part[(part.get("fileName"), tuple(part["pages"]))] = (chuan_hoa(name) if chuan_hoa and name else name)
+    items = result.get("attachments") or []
+    used = {fold(str(i.get("documentName") or "")) for i in items}
+    for item in items:
+        segments = item.get("sourceSegments") or []
+        if len(segments) != 1 or segments[0].get("pageIndexes") is None:
+            continue
+        name = (by_part.get((item.get("fileName"), tuple(p + 1 for p in segments[0]["pageIndexes"]))) or "")
+        name = name[:_MAX_TEN].strip()
+        if not name:
+            continue
+        candidate, n = name, 2
+        while fold(candidate) in used:
+            candidate = f"{name[:_MAX_TEN - 3].strip()} {n}"
+            n += 1
+        used.discard(fold(str(item.get("documentName") or "")))
+        used.add(fold(candidate))
+        item["documentName"] = candidate
+    return result
 
 
 def _nhan(name: str, pages: list[int] | None) -> str:

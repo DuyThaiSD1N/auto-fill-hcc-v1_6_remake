@@ -12,8 +12,8 @@ from app.pipelines.cap_lai_cap_doi_gcn_ho_kinh_doanh.attach import planner as ca
 from app.pipelines.cham_dut_hoat_dong_ho_kinh_doanh.attach import planner as cham_dut
 from app.pipelines.dang_ky_thay_doi_kinh_doanh.attach import planner as thay_doi
 from app.pipelines.tam_ngung_kinh_doanh.attach import planner as tam_ngung
-from app.pipelines.thanh_lap_ctcp.attach import planner as ctcp
-from app.pipelines.thanh_lap_ctythnn_2_nguoi.attach import planner as tnhh2
+from app.pipelines.thanh_lap_ctcp.attach.dinh_kem_khong_tach import planner as ctcp
+from app.pipelines.thanh_lap_ctythnn_2_nguoi.attach.dinh_kem_khong_tach import planner as tnhh2
 from app.process.schemas import FileItem
 from app.services import ocr
 

@@ -28,7 +28,7 @@
       && !!document.querySelector(UPLOAD_BUTTON);
   }
 
-  function callMain(payload, timeout = 60000) {
+  function sendMain(payload, timeout) {
     return new Promise((resolve) => {
       const requestId = `sjs-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const onResult = (event) => {
@@ -46,6 +46,48 @@
       document.addEventListener(RESULT_EVENT, onResult);
       document.dispatchEvent(new CustomEvent(REQUEST_EVENT, { detail: JSON.stringify({ ...payload, requestId }) }));
     });
+  }
+
+  // Cầu nối MAIN world (content/surveyjs-main.js) có thể VẮNG trên trang: trang tải đúng lúc extension tự nạp lại để
+  // lên bản mới (background.js kiemBanMoi), hoặc mở trước khi extension chạy, rồi bấm icon chỉ tiêm lại bộ script
+  // isolated. Khi đó mọi lệnh tới model survey hết giờ: ô chữ / ô chọn còn điền được qua DOM, ô ngày và radio thì không,
+  // ô bắt buộc còn trống không được tô đỏ và vòng bổ sung báo nhầm "đủ thông tin bắt buộc" (req_d366c112be61 — ngày
+  // sinh, ngày cấp người được cấp Giấy XNTTHN). Hỏi thử trước; không ai trả lời thì nhờ background tiêm lại nhóm MAIN
+  // của manifest rồi hỏi lại. Cầu nối có rồi thì nhớ cho cả trang (script MAIN không mất khi extension nạp lại). Lệnh
+  // tới MAIN chạy đồng bộ trong dispatchEvent → có cầu nối là trả lời ngay.
+  const PING_TIMEOUT_MS = 1500;
+  let mainReady = null;
+  const pingMain = async () => (await sendMain({ op: "ping" }, PING_TIMEOUT_MS)).error !== "timeout";
+
+  function askInjectMain() {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ action: "injectSurveyJsMain" }, (res) => {
+          void chrome.runtime.lastError;
+          resolve(!!res?.ok);
+        });
+      } catch {
+        resolve(false); // extension vừa nạp lại: script này mồ côi, không gọi được background
+      }
+    });
+  }
+
+  function ensureMain() {
+    if (!mainReady) {
+      mainReady = (async () => {
+        if (await pingMain()) return true;
+        console.warn("[TLND-SurveyJS] cầu nối MAIN world không trả lời — nhờ background tiêm lại");
+        return (await askInjectMain()) && pingMain();
+      })();
+      mainReady.then((ok) => { if (!ok) mainReady = null; });
+    }
+    return mainReady;
+  }
+
+  // Không có cầu nối thì trả lỗi ngay để bên gọi đi đường dự phòng, không đợi hết `timeout`.
+  async function callMain(payload, timeout = 60000) {
+    if (!(await ensureMain())) return { ok: false, error: "no-main" };
+    return sendMain(payload, timeout);
   }
 
   // data-name = "<tên>__<hậu tố số>"; bản mobile lặp lại DOM nên chỉ lấy phần tử đang hiện.
@@ -103,6 +145,59 @@
     else input.value = String(value ?? "");
     ["input", "change", "blur"].forEach((type) => input.dispatchEvent(new Event(type, { bubbles: true })));
     return true;
+  }
+
+  // "dd/mm/yyyy" hoặc "yyyy-mm-dd…" → "yyyy-mm-dd"; không phải ngày đủ thì "".
+  function isoDate(value) {
+    const text = String(value ?? "").trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
+    const m = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "";
+  }
+
+  // Ô ngày khi không tới được model: <input type="date"> nhận yyyy-mm-dd, ô chữ có mặt nạ ngày nhận dd/mm/yyyy. Gán qua
+  // setter gốc rồi phát sự kiện (React nghe focusout cho onBlur) để cổng ghi vào model.
+  function setDateDom(name, field) {
+    const input = questionEl(name)?.querySelector("input:not([type=hidden]):not([readonly]):not([disabled])");
+    const iso = isoDate(field.code || field.value);
+    if (!input || !iso) return false;
+    const want = input.type === "date" ? iso : iso.split("-").reverse().join("/");
+    const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value");
+    if (desc?.set) desc.set.call(input, want);
+    else input.value = want;
+    ["input", "change", "focusout", "blur"].forEach((type) => input.dispatchEvent(new Event(type, { bubbles: true })));
+    return input.value === want;
+  }
+
+  // Radio khi không tới được model: bấm đúng ô theo mã lựa chọn BE gửi (value của input), không có mã thì theo chữ.
+  async function pickRadioDom(name, value, code) {
+    const el = questionEl(name);
+    const inputs = el ? Array.from(el.querySelectorAll('input[type="radio"]')) : [];
+    const hasCode = code !== undefined && code !== null && code !== "";
+    let target = hasCode ? inputs.find((input) => String(input.value) === String(code)) || null : null;
+    if (!target) {
+      let bestScore = 0;
+      for (const input of inputs) {
+        const text = input.closest("label, .sd-item")?.textContent || input.getAttribute("aria-label") || "";
+        const score = matchScore(value, text);
+        if (score > bestScore) { target = input; bestScore = score; }
+      }
+      if (bestScore < 50) target = null;
+    }
+    if (!target) return false;
+    if (!target.checked) target.click();
+    // Radio làm cổng hiện thêm khối phía sau (nơi cư trú → tỉnh / xã / địa chỉ) → chờ vẽ rồi mới điền ô kế tiếp.
+    await sleep(300);
+    return !!target.checked;
+  }
+
+  // Ô chữ / ngày / radio chỉ gõ DOM khi KHÔNG tới được model; tới được model mà model báo trượt thì DOM cũng không hơn.
+  const DOM_IF_NO_MODEL = new Set(["sjs-text", "sjs-date", "sjs-radio"]);
+  function fillDom(field) {
+    if (field.comp === "sjs-dropdown") return pickDropdownDom(field.name, field.value);
+    if (field.comp === "sjs-date") return setDateDom(field.name, field);
+    if (field.comp === "sjs-radio") return pickRadioDom(field.name, field.value, field.code);
+    return setTextDom(field.name, field.value);
   }
 
   // React vẽ lại là ghi đè `class` → class tô màu thường mất ngay. Đánh dấu bằng thuộc tính
@@ -186,13 +281,8 @@
     for (const field of fields) {
       let r = byName.get(field.name) || { ok: false, reason: res.error || "not-found" };
       const domRetry = !r.ok && r.reason !== "readonly" && !field.clear &&
-        (field.comp === "sjs-dropdown" || (!res.ok && field.comp === "sjs-text"));
-      if (domRetry) {
-        const ok = field.comp === "sjs-dropdown"
-          ? await pickDropdownDom(field.name, field.value)
-          : setTextDom(field.name, field.value);
-        r = ok ? { ok: true } : r;
-      }
+        (field.comp === "sjs-dropdown" || (!res.ok && DOM_IF_NO_MODEL.has(field.comp)));
+      if (domRetry) r = (await fillDom(field)) ? { ok: true } : r;
       if (r.ok) result.filled++;
       else if (r.reason === "readonly" || r.reason === "cleared-by-be") result.skipped.push(field.name);
       else {
