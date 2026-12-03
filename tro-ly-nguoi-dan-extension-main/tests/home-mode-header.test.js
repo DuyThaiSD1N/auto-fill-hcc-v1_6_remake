@@ -142,3 +142,13 @@ test("thứ tự lớp khung chat: header trên cùng → nền hàng nút (nằ
   assert.match(css, new RegExp(`${esc} :is\\(\\.bot-h, \\.lang-bar\\) \\{ position: relative; z-index: 3; \\}`));
   assert.match(css, new RegExp(`${esc} \\.bot-h \\{ background: transparent; \\}`));
 });
+
+test("khung chat: hộp xác nhận Cập nhật nằm trên nền trắng của hàng nút (lỗi thật: chỉ lộ tiêu đề, phải về trang chủ)", () => {
+  // Hộp nằm giữa header và hàng nút; hàng nút z-index 2 có ::before trắng trùm 88px lên trên — hộp không nâng lớp
+  // thì bị phủ mất thân + 2 nút Để sau / Cập nhật ngay.
+  const thuTu = ["<header class=\"bot-h\">", 'id="cap-nhat-xac-nhan"', '<div class="tbar">'].map((s) => html.indexOf(s));
+  assert.ok(thuTu.every((i, k) => i > 0 && (k === 0 || i > thuTu[k - 1])), "hộp phải nằm giữa header và hàng nút");
+  const esc = "body:not(.home-mode, .start-mode, .settings-mode, .svc-sheet-mode)".replace(/[.()]/g, "\\$&");
+  assert.match(css, new RegExp(`${esc} \\.cap-nhat-xac-nhan \\{ position: relative; z-index: 3; \\}`));
+  assert.match(css, new RegExp(`${esc} \\.tlnd-app:has\\(> \\.cap-nhat-xac-nhan:not\\(\\[hidden\\]\\)\\) \\{ background: #fff; \\}`));
+});

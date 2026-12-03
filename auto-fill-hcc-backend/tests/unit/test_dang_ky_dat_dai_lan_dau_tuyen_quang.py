@@ -3,8 +3,8 @@ import re
 from types import SimpleNamespace
 
 from app.pipelines._shared import fold
-from app.pipelines.dang_ky_dat_dai_lan_dau_tuyen_quang.attach import planner
-from app.pipelines.dang_ky_dat_dai_lan_dau_tuyen_quang.attach.prompt import SYSTEM_PROMPT
+from app.pipelines.dang_ky_dat_dai_lan_dau_tuyen_quang.attach.dinh_kem_khong_tach import planner
+from app.pipelines.dang_ky_dat_dai_lan_dau_tuyen_quang.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 from app.pipelines.dang_ky_dat_dai_lan_dau_tuyen_quang.process import mapper
 from app.pipelines.dang_ky_dat_dai_lan_dau_tuyen_quang.process import runner as process_runner
 from app.pipelines.dang_ky_dat_dai_lan_dau_tuyen_quang.process.schema import ALLOWED, UI_COMP_BY_NAME

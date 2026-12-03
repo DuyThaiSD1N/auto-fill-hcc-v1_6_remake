@@ -1,4 +1,5 @@
-from app.pipelines.dang_ky_dat_dai_lan_dau_quang_ninh_mien_nui_hai_dao.attach import planner
+from app.pipelines.dang_ky_dat_dai_lan_dau_quang_ninh_mien_nui_hai_dao.attach.dinh_kem_khong_tach import planner
+from app.pipelines.dang_ky_dat_dai_lan_dau_quang_ninh_mien_nui_hai_dao.attach import planner as dieu_phoi
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure
 
 
@@ -158,4 +159,4 @@ def test_registry_exposes_attach_only_quang_ninh_procedure():
     assert procedure["detect"]["urlScope"] == ["dichvucong.quangninh.gov.vn"]
     assert procedure["detect"]["textIncludes"][-1] == "Miền núi, hải đảo"
     assert get_pipeline(key) is None
-    assert get_attach_pipeline(key) is planner.plan
+    assert get_attach_pipeline(key) is dieu_phoi.plan

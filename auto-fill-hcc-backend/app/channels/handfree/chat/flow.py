@@ -334,6 +334,10 @@ def _service_list_card(conv: dict | None = None) -> dict:
     if caps.get("supportsAuthorizationLetter") is True and not hmong:
         card["counterTools"] = {**COUNTER_TOOLS_SECTION,
                                 "items": counter_tool_items(_account_province_slug(conv))}
+    # Lối vào đánh giá hồ sơ trên Cổng DVC (tài khoản Bắc Ninh bật cài đặt, extension khai supportsDvcRating);
+    # bản extension cũ không khai cờ → không có khoá này.
+    if conv and dvc_rating.enabled(conv):
+        card["dvcRating"] = {**vi.DVC_RATING_LIST_ENTRY, "send": f"__action:{dvc_rating.START}"}
     return card
 
 

@@ -14,7 +14,7 @@ import base64
 import pytest
 
 from app.pipelines._shared import fold
-from app.pipelines.cap_lai_giay_chung_nhan_do_bi_mat_lai_chau.attach import planner
+from app.pipelines.cap_lai_giay_chung_nhan_do_bi_mat_lai_chau.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_lai_giay_chung_nhan_do_bi_mat_lai_chau.process import mapper, runner
 from app.pipelines.cap_lai_giay_chung_nhan_do_bi_mat_lai_chau.process.schema import ALLOWED, UI_COMP_BY_NAME
 from app.procedures.ke_khai_links import KE_KHAI_LINKS, link_province_slugs

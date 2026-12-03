@@ -8,6 +8,8 @@ const APP_RELEASES = [
     items: [
       "Quảng Trị — thêm thủ tục Giao đất ở có thu tiền sử dụng đất không thông qua đấu giá (1.013962, cấp xã): điền tờ khai theo Đơn Mẫu số 01, quyết định giao đất và trích lục (nội dung yêu cầu ghép từ thửa được giao, diện tích, loại đất, thời hạn, quyết định căn cứ); Đơn vào dòng “Đơn theo Mẫu số 01”, quyết định, trích lục, bản vẽ vào “Thêm giấy tờ”.",
       "Bật “Tách giấy tờ” cho thêm: 12 thủ tục đất đai Bắc Ninh, 4 thủ tục đất đai Lâm Đồng (đăng ký lần đầu, diện tích tăng thêm, chuyển mục đích / gia hạn, đính chính sai sót), cấp bản sao văn bằng từ sổ gốc, miễn giảm học phí GDNN / đại học tư thục, 11 thủ tục Văn hóa – Thể thao – Du lịch (quảng cáo băng rôn, biểu diễn nghệ thuật, thẻ hướng dẫn viên…), đăng ký tạm trú, đăng ký thường trú.",
+      "Bật “Tách giấy tờ” cho 6 thủ tục đất đai Lai Châu (đính chính GCN có sai sót, đăng ký lần đầu người ở nước ngoài, cấp GCN toàn bộ diện tích đang sử dụng, chuyển mục đích xã miền núi, giao đất / cho thuê đất, cấp lại GCN do bị mất) và 6 thủ tục đất đai Ninh Bình (giao / thuê / chuyển mục đích, đính chính GCN Mẫu 18 và Mẫu 11/ĐK, đăng ký lần đầu, cấp đổi GCN, đăng ký biến động): file scan chung được cắt theo từng giấy, mỗi giấy vào đúng dòng.",
+      "Bật “Tách giấy tờ” cho các thủ tục đất đai còn lại của Quảng Ninh (14 thủ tục, gồm nhóm miền núi – hải đảo và biện pháp bảo đảm), Đà Nẵng (11 thủ tục), Quảng Ngãi (5 thủ tục) và Tuyên Quang (đăng ký lần đầu, cả ba form).",
       "Thay đổi, cải chính hộ tịch: xã còn nộp trên eForm Bộ Tư pháp (vd Xuân Hương, Lâm Đồng) dùng lại form cũ.",
       "Quảng Trị: địa chỉ thôn ở Xã Quảng Trạch tự đổi sang tên thôn sau sáp nhập (Đông Dương, Tô Xá → Quảng Phương; Tú Loan 1–3 → Tú Loan; Đông Tiến → Hòa Bình).",
     ],

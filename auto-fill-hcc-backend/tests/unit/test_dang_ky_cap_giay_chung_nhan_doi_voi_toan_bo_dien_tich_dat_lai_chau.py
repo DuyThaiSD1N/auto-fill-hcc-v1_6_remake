@@ -13,7 +13,7 @@ Dữ liệu trong test là PLACEHOLDER, không phải hồ sơ thật của ngư
 import base64
 
 from app.pipelines._shared import fold
-from app.pipelines.dang_ky_cap_giay_chung_nhan_doi_voi_toan_bo_dien_tich_dat_lai_chau.attach import planner
+from app.pipelines.dang_ky_cap_giay_chung_nhan_doi_voi_toan_bo_dien_tich_dat_lai_chau.attach.dinh_kem_khong_tach import planner
 from app.pipelines.dang_ky_cap_giay_chung_nhan_doi_voi_toan_bo_dien_tich_dat_lai_chau.process import mapper
 from app.pipelines.dang_ky_cap_giay_chung_nhan_doi_voi_toan_bo_dien_tich_dat_lai_chau.process.schema import (
     ALLOWED,

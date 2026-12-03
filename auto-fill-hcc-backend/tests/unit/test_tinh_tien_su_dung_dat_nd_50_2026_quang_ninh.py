@@ -4,7 +4,7 @@ Form có 2 dòng thành phần SẴN: Đơn đề nghị → dòng 1, Giấy t�
 hay quét gộp một PDF → đính nguyên vào dòng 2, planner đề xuất ghi chú trích yếu.
 """
 
-from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_ninh.attach import planner
+from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_ninh.attach.dinh_kem_khong_tach import planner
 from app.procedures import ke_khai_links
 from app.procedures.registry import get_attach_pipeline, get_procedure
 

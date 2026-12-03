@@ -8,7 +8,7 @@ import json
 import fitz
 import pytest
 
-from app.pipelines.dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_da_nang.attach import planner as P
+from app.pipelines.dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_da_nang.attach.dinh_kem_khong_tach import planner as P
 from app.pipelines.dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_da_nang.process import mapper as M
 from app.pipelines.dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_da_nang.process.schema import (
     ALLOWED,

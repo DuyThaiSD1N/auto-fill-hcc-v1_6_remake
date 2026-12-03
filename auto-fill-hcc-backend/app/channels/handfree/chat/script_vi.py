@@ -4570,6 +4570,8 @@ WALLET_LIST_READY_SIGNED = {
 # ── Đánh giá hồ sơ trên Cổng DVC quốc gia ("Dịch vụ công của tôi") — tài khoản Bắc Ninh (chat/dvc_rating.py). Chỉ chạy ở
 # tiếng Việt nên chưa có bản Mông.
 DVC_RATING_CHIP = "⭐ Đánh giá hồ sơ trên dịch vụ công"
+# Mục trên màn danh sách thủ tục (thẻ service_list, khoá dvcRating).
+DVC_RATING_LIST_ENTRY = {"title": "Đánh giá hồ sơ trên dịch vụ công", "subtitle": "Hồ sơ đã nộp trên Cổng Dịch vụ công quốc gia", "icon": "⭐"}
 DVC_RATING_OPEN = {
     "md": "⭐ **Đánh giá của công dân trên Cổng dịch vụ công**\n\nTôi mở **Dịch vụ công của tôi** để kiểm tra hồ sơ nào "
           "công dân **chưa đánh giá** nhé ạ. Công dân không cần thao tác gì.",

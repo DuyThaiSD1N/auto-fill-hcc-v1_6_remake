@@ -4,7 +4,7 @@ Form có 6 dòng thành phần SẴN; mapping: GCN→dòng 1, Phiếu yêu cầu
 dòng 5. Phân loại LLM-first (không rule); giấy tờ ngoài danh mục → thêm thành phần MỚI.
 """
 
-from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_quang_ninh.attach import planner
+from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_quang_ninh.attach.dinh_kem_khong_tach import planner
 from app.procedures.registry import get_attach_pipeline, get_procedure
 
 _KEY = "xoa-dang-ky-bien-phap-bao-dam-quang-ninh"

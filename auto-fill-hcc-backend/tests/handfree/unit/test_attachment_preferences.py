@@ -53,8 +53,9 @@ def test_supported_procedure_receives_true_and_false_preferences():
 
 
 def test_unsupported_procedure_does_not_receive_split_documents_or_lose_split_mode():
-    # Thủ tục chưa có planner tách (cấp lại GCN do bị mất — Quảng Ninh; GD&ĐT đã tách từ 03/12/2026).
-    conversation = _modern_conversation("cap-lai-gcn-do-bi-mat-quang-ninh", True)
+    # Thủ tục không khai cờ tách: thông báo lưu trú (không có bước đính kèm). Từ 03/12/2026 mọi thủ tục trợ lý có đính
+    # kèm đều đã tách (đất đai Quảng Ninh / Lai Châu / Ninh Bình… cũng vậy; Lào Cai chưa tách nhưng chưa lên trợ lý).
+    conversation = _modern_conversation("thong-bao-luu-tru", True)
     options = _attachment_options(conversation, {"splitMode": True})
 
     assert "splitDocuments" not in options
@@ -81,7 +82,9 @@ def test_registry_enables_only_handfree_procedures_with_split_planners():
     }
 
     assert all(get_procedure(key).get("supportsSplitDocuments") is True for key in supported)
-    assert get_procedure("cap-lai-gcn-do-bi-mat-quang-ninh").get("supportsSplitDocuments") is not True
+    assert get_procedure("thong-bao-luu-tru").get("supportsSplitDocuments") is not True
+    # Cấp lại GCN do bị mất Quảng Ninh có planner tách từ 03/12/2026 (dinh_kem_tach bọc plan_tach_theo_trang).
+    assert get_procedure("cap-lai-gcn-do-bi-mat-quang-ninh").get("supportsSplitDocuments") is True
     # Cấp bản sao từ sổ gốc (2.000908) có planner tách từ 03/12/2026 (dinh_kem_tach bọc plan_tach_theo_trang).
     assert get_procedure("cap-ban-sao-so-goc").get("supportsSplitDocuments") is True
     # Bản sao: một file scan nhiều giấy được cắt theo trang, mỗi giấy một tệp/một tab.

@@ -128,7 +128,7 @@ def test_thieu_chu_ho_so_van_giu_nguoi_nop():
 
 # ===== Planner đính kèm (bảng 12 dòng, crawl 29/10/2026) =====
 
-from app.pipelines.giao_thue_chuyen_muc_dich_dat_da_nang.attach import planner as _planner
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_da_nang.attach.dinh_kem_khong_tach import planner as _planner
 
 _COMPONENTS = [{"index": i + 1, "componentName": n} for i, n in enumerate(_planner._DEFAULT_ROWS)]
 _DON_CMD = "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐƠN ĐỀ NGHỊ CHUYỂN MỤC ĐÍCH\nKính gửi: UBND phường\nMẫu số 01"

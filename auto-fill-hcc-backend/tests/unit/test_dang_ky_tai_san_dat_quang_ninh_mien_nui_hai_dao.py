@@ -4,7 +4,7 @@
 để ĐẶT TÊN thành phần.
 """
 
-from app.pipelines.dang_ky_tai_san_dat_quang_ninh_mien_nui_hai_dao.attach import planner
+from app.pipelines.dang_ky_tai_san_dat_quang_ninh_mien_nui_hai_dao.attach.dinh_kem_khong_tach import planner
 from app.procedures.registry import get_attach_pipeline, get_procedure
 
 _KEY = "dang-ky-tai-san-dat-quang-ninh-mien-nui-hai-dao"

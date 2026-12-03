@@ -446,7 +446,30 @@ hoặc hợp thửa đất Khánh Hòa (`tach_thua_hop_thua_dat_khanh_hoa`, link
 theo xã, trợ lý `agencySoFirst`; nội dung yêu cầu = nguyên văn Đơn Mẫu 21 mục 2, ô diện tích thửa gốc Đơn để trống thì lấy
 theo Giấy chứng nhận, + mục 3 / 5; bảng đính kèm 4 dòng thứ tự khác số in trong tên: Bản vẽ → dòng 1, Đơn → dòng 2 (kèm
 CCCD / ủy quyền, không có "Thêm giấy tờ"), văn bản cơ quan có thẩm quyền → dòng 3, Giấy chứng nhận → dòng 4; kèm trợ lý):
-`24 failed, 8251 passed, 42 skipped, 13 errors`.
+`24 failed, 8251 passed, 42 skipped, 13 errors`; tối cùng ngày kéo BE thai_dev 4a8941c6 (7a2fd59b + 98d00a0b thiet003: lối
+vào đánh giá hồ sơ Cổng DVC chuyển sang màn danh sách thủ tục; 4 file, test handfree 50 pass): không đổi số; cùng tối
+chuyển bảng thôn / tổ dân phố sáp nhập ra dữ liệu giống bảng phường/xã (`_shared/data/thon_<tinh>.json`, mỗi dòng một thôn
+`tinh, xa, loai, thon_cu, thon_moi, ghi_chu`; KHÔNG đặt tên `remap_*.json`; dòng sai vào `_THON_DATA_PROBLEMS`, test kiểm
+rỗng + xã có trong danh mục; thêm loại Khu phố / Xóm / Làng / Ấp / Khóm / Buôn): `24 failed, 8254 passed, 42 skipped, 13
+errors`; cùng tối bật "Tách giấy tờ" cho 6 thủ tục đất đai Lai Châu (đính chính sai sót `dinh_chinh_sai_sot`, người ở nước
+ngoài `dang_ky_dat_dai_tai_san`, toàn bộ diện tích, chuyển mục đích miền núi, giao đất / cho thuê đất, cấp lại GCN do bị mất)
+và 6 thủ tục đất đai Ninh Bình (giao / thuê / chuyển mục đích, đính chính GCN Mẫu 18 + Mẫu 11/ĐK, đăng ký lần đầu, cấp đổi
+GCN, biến động; cờ ở cả lõi và trợ lý): planner cũ dời vào `attach/dinh_kem_khong_tach/` (7 pipeline khác import
+`_data_url_size` / `_other_item`… từ planner chuyển mục đích / giao đất Lai Châu nay trỏ `dinh_kem_khong_tach`),
+`dinh_kem_tach/` bọc `plan_tach_theo_trang`; cấp lại GCN Lai Châu đổi `replaceFiles` (bản nén tệp quá 6 MB) của tệp không
+cắt về chỉ số tệp gốc; test `tests/unit/test_lai_chau_ninh_binh_tach_giay_to.py`: `24 failed, 8353 passed, 42 skipped, 13
+errors` (đúng 24 đỏ cũ); cùng tối nạp thôn / TDP sau sắp xếp 01/7/2026 của 64 xã, phường Quảng Trị vào
+`_shared/data/thon_quang_tri.json` (nguồn: nghị quyết HĐND xã trên Công báo tỉnh / cổng xã, tin công bố nghị quyết, phụ lục
+QĐ 3836/QĐ-UBND; xã chỉ có đề án / dự thảo thì chưa nạp; `ghi_chu` dòng đầu mỗi xã ghi nguồn + thôn cũ không khai), `loai`
+thành loại của TỪNG thôn mới; tên số hoặc một tiếng chỉ đổi khi có tiền tố, tên trùng tên xã (hiện hành / cũ) hay đứng sau
+"xã / đường / kiệt…" không đổi, "Thôn 8 Xuân Trạch" không đổi, thôn cũ trùng tên một thôn mới khác bị bỏ: `24 failed, 8353
+passed, 42 skipped, 13 errors` (chạy chung cây làm việc với thay đổi Lai Châu / Ninh Bình ở trên; đúng 24 đỏ cũ); cùng tối
+bật "Tách giấy tờ" cho mọi thủ tục đất đai còn lại trừ Lào Cai — 14 Quảng Ninh, 11 Đà Nẵng, 5 Quảng Ngãi, 3 key Tuyên Quang
+(31 pipeline; cờ ở lõi, trợ lý chỉ thủ tục đã lên trợ lý): cùng khuôn `dinh_kem_khong_tach/` + `dinh_kem_tach/` bọc
+`plan_tach_theo_trang`; `pdf_utils.trim_files_for_classify` giữ nguyên tệp có chữ nạp sẵn (giấy đã cắt) để planner chỉ OCR
+2 trang đầu không OCR lại; Tuyên Quang bỏ bản chưa ký số trên tệp gốc trước khi chia trang; test
+`tests/unit/test_dat_dai_bon_tinh_tach_giay_to.py`: `24 failed, 8605 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ). Còn
+chưa tách: 47 thủ tục Lào Cai (18 iGate chính thức + 29 eForm / DVCQG).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

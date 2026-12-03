@@ -1,6 +1,6 @@
 """Unit test planner "[Quảng Ninh] Cấp đổi GCN QSDĐ - Miền núi, hải đảo" (attach-only, 1.115848)."""
 
-from app.pipelines.cap_doi_gcn_quang_ninh_mien_nui_hai_dao.attach import planner
+from app.pipelines.cap_doi_gcn_quang_ninh_mien_nui_hai_dao.attach.dinh_kem_khong_tach import planner
 from app.procedures.registry import get_attach_pipeline, get_procedure
 
 
