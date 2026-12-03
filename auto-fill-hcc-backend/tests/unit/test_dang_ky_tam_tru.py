@@ -175,7 +175,7 @@ _KHAI_SINH = "GIẤY KHAI SINH\nHọ, chữ đệm, tên: NGUYEN VAN A\nHọ, ch
 
 
 def _plan(*texts, llm=None):
-    from app.pipelines.dang_ky_tam_tru.attach import planner
+    from app.pipelines.dang_ky_tam_tru.attach.dinh_kem_khong_tach import planner
 
     files = [{"name": f"f{i}.pdf"} for i in range(len(texts))]
     kinds, case, source = planner.resolve(list(texts), llm)
@@ -184,7 +184,7 @@ def _plan(*texts, llm=None):
 
 
 def test_to_khai_nhac_hop_dong_va_gcn_van_la_to_khai():
-    from app.pipelines.dang_ky_tam_tru.attach import planner
+    from app.pipelines.dang_ky_tam_tru.attach.dinh_kem_khong_tach import planner
 
     assert planner.doc_type(_CT01) == planner.TO_KHAI
 
@@ -251,7 +251,7 @@ def test_giay_la_va_cccd_deu_co_item_o_dong_to_khai():
 def test_ten_giay_to_dung_lam_ten_tep_khong_co_ky_tu_cong_cam():
     import re
 
-    from app.pipelines.dang_ky_tam_tru.attach import planner
+    from app.pipelines.dang_ky_tam_tru.attach.dinh_kem_khong_tach import planner
 
     forbidden = re.compile(r'[.,~"#%&*:<>?/{|}]')
     names = [*planner._DOCUMENT_NAMES.values(), planner.GCN_NEW_ROW_NAME]

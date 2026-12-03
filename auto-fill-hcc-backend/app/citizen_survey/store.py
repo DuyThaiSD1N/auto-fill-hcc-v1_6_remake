@@ -4,11 +4,12 @@
 không mất theo khi hồ sơ cũ được dọn / lưu trữ. Mức hài lòng chung vẫn chép sang `dossiers.rating` (flow
 làm) để các màn thống kê đánh giá cũ đếm được.
 
-Định danh công dân: chỉ họ tên người đánh giá TỰ ghi trên phiếu (answers.ho_ten, không bắt buộc). Đơn vị = tài khoản quầy tại thời điểm nộp phiếu (chép tỉnh / xã /
+Định danh công dân: chỉ họ tên người đánh giá TỰ ghi trên phiếu (answers.ho_ten, bắt buộc từ 03/12/2026). Đơn vị = tài khoản quầy tại thời điểm nộp phiếu (chép tỉnh / xã /
 tên tài khoản vào phiếu, tài khoản đổi tên sau này cũng không làm lệch báo cáo cũ).
 
 Ảnh toàn bộ phiếu đã điền (PNG, `image.render_png`, người dùng yêu cầu 03/12/2026) nằm ở collection riêng
 `citizen_survey_images` cùng `_id`: báo cáo Excel đọc `citizen_surveys` hàng nghìn phiếu không phải kéo theo ảnh.
+Ảnh ghi kèm `v` = `image.VERSION`; ảnh khác phiên bản (vd bản 1 còn in mã hồ sơ) coi như chưa có → lúc xuất vẽ lại.
 """
 import asyncio
 import logging
@@ -79,7 +80,7 @@ async def store_image(dossier_id: str, png: bytes) -> bool:
     try:
         await get_db()[IMAGE_COLLECTION].update_one(
             {"_id": dossier_id},
-            {"$set": {"form": form.FORM, "png": png, "size": len(png), "updated_at": now},
+            {"$set": {"form": form.FORM, "png": png, "size": len(png), "v": survey_image.VERSION, "updated_at": now},
              "$setOnInsert": {"created_at": now}},
             upsert=True,
         )
@@ -98,12 +99,14 @@ async def save_image(doc: dict) -> bool:
 
 
 async def images_for(dossier_ids: list[str]) -> dict[str, bytes]:
-    """Ảnh đã lưu của các hồ sơ (thiếu ảnh thì không có khoá). Đọc theo lô để không vượt giới hạn một lượt."""
+    """Ảnh đã lưu ĐÚNG phiên bản vẽ hiện tại của các hồ sơ (thiếu ảnh / ảnh bản cũ thì không có khoá → nơi gọi vẽ
+    lại). Đọc theo lô để không vượt giới hạn một lượt."""
     found: dict[str, bytes] = {}
     ids = [str(x) for x in dossier_ids if x]
     try:
         for start in range(0, len(ids), 200):
-            cursor = get_db()[IMAGE_COLLECTION].find({"_id": {"$in": ids[start:start + 200]}}, {"png": 1})
+            cursor = get_db()[IMAGE_COLLECTION].find(
+                {"_id": {"$in": ids[start:start + 200]}, "v": survey_image.VERSION}, {"png": 1})
             for row in await cursor.to_list(length=None):
                 if row.get("png"):
                     found[str(row["_id"])] = bytes(row["png"])

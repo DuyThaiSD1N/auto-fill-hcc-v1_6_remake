@@ -5,8 +5,9 @@ Máy chủ vẽ lại phiếu từ câu trả lời đã chuẩn hoá (không ch
 phiếu gửi trước ngày có tính năng cũng xuất được ảnh (vẽ bù từ `citizen_surveys`).
 
 Câu chữ, đáp án, thứ tự lấy hết từ `form.py` (nguồn duy nhất) → ảnh khớp đúng card trợ lý và file Excel.
-Ảnh gồm: đơn vị (theo tài khoản), thủ tục, mã hồ sơ, thời điểm gửi, họ tên (nếu ghi), độ tuổi, cách sử dụng,
-bảng 6 dòng mức hài lòng, câu 7–10 và góp ý — ô đã chọn tích dấu ✓ màu mực.
+Ảnh gồm: đơn vị (theo tài khoản), thủ tục, thời điểm gửi, họ tên, độ tuổi, cách sử dụng, bảng 6 dòng mức hài
+lòng, câu 7–10 và góp ý — ô đã chọn tích dấu ✓ màu mực. KHÔNG in mã hồ sơ, tên tệp ảnh trong .zip cũng không mang
+mã hồ sơ (người dùng yêu cầu 03/12/2026); mã hồ sơ chỉ còn là `_id` của phiếu trong DB.
 """
 import io
 import logging
@@ -22,6 +23,10 @@ from app.citizen_survey import form
 from app.citizen_survey.excel import unit_label, vn_date
 
 logger = logging.getLogger(__name__)
+
+# Phiên bản cách vẽ — đổi nội dung ảnh thì tăng số: ảnh đã lưu bản cũ không được dùng lại khi xuất mà vẽ lại.
+# 2 (03/12/2026): bỏ dòng "Mã hồ sơ" (ảnh bản 1 có in mã hồ sơ).
+VERSION = 2
 
 WIDTH = 1240  # khổ A4 ở 150 dpi
 _MARGIN = 80
@@ -252,13 +257,13 @@ def render_png(doc: dict) -> bytes:
         c.y += _line_h(sub)
     c.y += 18
 
-    # Hệ thống tự ghi (không hỏi trên phiếu): đơn vị theo tài khoản, thủ tục, mã hồ sơ, giờ gửi.
+    # Hệ thống tự ghi (không hỏi trên phiếu): đơn vị theo tài khoản, thủ tục, giờ gửi. Không in mã hồ sơ.
     label_font, value_font = _font("b", 22), _font("r", 22)
     unit = str(doc.get("xa") or doc.get("account_name") or doc.get("username") or "—")
     if doc.get("tinh") and str(doc["tinh"]) not in unit:
         unit = f"{unit}, {doc['tinh']}"
     info = [("Đơn vị", unit), ("Thủ tục", str(doc.get("procedure_label") or doc.get("procedure_key") or "—")),
-            ("Mã hồ sơ", str(doc.get("_id") or "—")), ("Thời điểm gửi phiếu", _when(doc) or "—")]
+            ("Thời điểm gửi phiếu", _when(doc) or "—")]
     label_w = max(label_font.getlength(f"{k}:") for k, _ in info) + 14
     box_top = c.y
     c.y += 14
@@ -342,6 +347,7 @@ def _ascii(text: str) -> str:
 
 
 def zip_entry_name(index: int, doc: dict) -> str:
-    """Tên ảnh trong tệp .zip: số thứ tự (cũ → mới), ngày, đơn vị, mã hồ sơ — không dấu, không họ tên người dân."""
+    """Tên ảnh trong tệp .zip: số thứ tự (cũ → mới, không trùng trong một tệp), ngày, đơn vị — không dấu, không họ
+    tên người dân, không mã hồ sơ."""
     day = vn_date(doc.get("ngay")).replace("/", "-") or "khong-ngay"
-    return f"{index:04d}_{day}_{_ascii(unit_label(doc))}_{_ascii(str(doc.get('_id') or ''))}.png"
+    return f"{index:04d}_{day}_{_ascii(unit_label(doc))}.png"

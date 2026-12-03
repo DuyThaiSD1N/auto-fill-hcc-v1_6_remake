@@ -5,6 +5,7 @@ Yêu cầu người dùng 02/12/2026:
 - đơn vị lưu theo tài khoản (tỉnh / xã của tài khoản quầy), không hỏi trên phiếu;
 - thủ tục lưu theo hồ sơ vừa làm trong phiên;
 - xuất báo cáo (trang quản trị + bảng thống kê) có phiếu.
+Yêu cầu 03/12/2026: ảnh phiếu không in mã hồ sơ; họ tên người đánh giá bắt buộc khi gửi.
 """
 import io
 import urllib.parse
@@ -16,6 +17,7 @@ from openpyxl import Workbook, load_workbook
 
 from app.account_settings import service as account_settings
 from app.channels.handfree.chat import flow
+from app.channels.handfree.chat import script_vi
 from app.channels.handfree.chat.intents import Intent
 from app.citizen_survey import excel as survey_excel
 from app.citizen_survey import form
@@ -130,6 +132,25 @@ async def test_bo_qua_phieu_mau01_khong_luu_phieu(saves):
     assert [c["send"] for c in r.chips] == _LOGOUT_CHIPS
 
 
+@pytest.mark.parametrize("ten", ["", "   ", None])
+async def test_gui_phieu_thieu_ho_ten_khong_luu_va_hien_lai_phieu(saves, ten):
+    # Extension cũ không biết họ tên bắt buộc → gửi lên thiếu tên: BE không lưu, nhắc nhập tên, hiện lại phiếu.
+    save_rating, save_survey = saves
+    conv = _conv()
+    await flow._handle_done(conv, Intent("event", "submitted"))
+    r = await flow.handle_turn(conv, Intent("action", form.ACTION, _answers(ho_ten=ten)))
+    assert save_survey.await_count == 0 and save_rating.await_count == 0
+    assert [c.get("kind") for c in r.cards] == ["survey_mau01"]
+    assert "họ và tên" in r.display_md and r.tts_text
+    assert r.chips == [] and r.actions == []       # không hiện nút đăng xuất, không đặt lại đồng hồ
+    assert conv["awaiting_rating"] is True and "rating" not in conv
+
+    # Nhập tên rồi gửi lại thì lưu bình thường.
+    r = await flow.handle_turn(conv, Intent("action", form.ACTION, _answers(ho_ten="Trần Thị B")))
+    assert save_survey.await_args.args[0]["answers"]["ho_ten"] == "Trần Thị B"
+    assert [c["send"] for c in r.chips] == _LOGOUT_CHIPS
+
+
 def test_doc_phieu_lay_don_vi_theo_tai_khoan():
     doc = survey_store.build_doc(dossier_id="d1", auth_user=_AUTH_NB, procedure_key="k",
                                  procedure_label="", answers={}, at=datetime(2026, 12, 2, tzinfo=timezone.utc))
@@ -146,16 +167,18 @@ def test_normalize_bo_dap_an_la_va_bao_dong_thieu():
     })
     assert answers["do_tuoi"] == "" and answers["cach"] == ["Nói bằng giọng nói"]
     assert answers["r"] == {"r1": 1, "r2": 0, "r5": 2}   # "Không sử dụng" chỉ dòng 2; mã ngoài 1..4 bỏ
-    assert missing == ["r3", "r4", "r6"]
+    assert missing == ["ho_ten", "r3", "r4", "r6"]   # họ tên bắt buộc (03/12/2026), đứng trước như trên phiếu
     assert len(answers["gop_y"]) == form.NOTE_MAX and "role" not in answers
-    assert answers["ho_ten"] == ""   # không ghi tên vẫn hợp lệ (không bắt buộc), không vào danh sách thiếu
+    assert answers["ho_ten"] == ""
 
 
 def test_ho_ten_nguoi_danh_gia_tren_phieu_va_cat_do_dai():
     card = form.card()
     first = card["meta"][0]
-    assert (first["k"], first["type"]) == ("ho_ten", "text")
-    assert "Không ghi họ tên" not in card["subtitle"] + card["privacy"]
+    assert (first["k"], first["type"], first.get("required")) == ("ho_ten", "text", True)
+    assert "hint" not in first        # không còn "có thể bỏ trống"
+    assert "bỏ trống" not in card["subtitle"] + card["privacy"]
+    assert "không ghi họ tên" not in script_vi.SURVEY_MAU01_INVITE["md"]
     answers, missing = form.normalize({"ho_ten": "A" * 500, "r": {f"r{i}": 1 for i in range(1, 7)}})
     assert len(answers["ho_ten"]) == form.NAME_MAX and missing == []
 
@@ -285,6 +308,15 @@ def test_anh_phieu_ve_ca_phieu_va_dau_tich():
     assert _png_size(survey_image.render_png(long_note))[1] > height
 
 
+def test_anh_phieu_khong_in_ma_ho_so():
+    from app.citizen_survey import image as survey_image
+
+    doc = dict(_doc(1, "Xã Nghĩa Hưng", 2), created_at=datetime(2026, 12, 3, 3, 15, tzinfo=timezone.utc))
+    # Hai phiếu chỉ khác mã hồ sơ ra đúng một ảnh từng điểm ảnh → mã hồ sơ không được vẽ.
+    assert (survey_image.render_png(dict(doc, _id="req_aaaaaaaaaaaa"))
+            == survey_image.render_png(dict(doc, _id="req_bbbbbbbbbbbb")))
+
+
 def test_anh_phieu_cu_thieu_truong_van_ve_duoc():
     from app.citizen_survey import image as survey_image
 
@@ -292,12 +324,12 @@ def test_anh_phieu_cu_thieu_truong_van_ve_duoc():
     assert _png_size(survey_image.render_png({"_id": "d-cu", "answers": {}}))[0] == survey_image.WIDTH
 
 
-def test_ten_anh_trong_zip_khong_dau_khong_ho_ten():
+def test_ten_anh_trong_zip_khong_dau_khong_ho_ten_khong_ma_ho_so():
     from app.citizen_survey import image as survey_image
 
     name = survey_image.zip_entry_name(7, _doc(3, "Xã Nghĩa Hưng", 1))
-    assert name == "0007_02-12-2026_Xa-Nghia-Hung_d3.png"
-    assert "Nguyen" not in name
+    assert name == "0007_02-12-2026_Xa-Nghia-Hung.png"
+    assert "Nguyen" not in name and "d3" not in name
 
 
 class _FakeColl:
@@ -312,6 +344,16 @@ class _FakeColl:
         row.update(update.get("$set") or {})
         for key, value in (update.get("$setOnInsert") or {}).items():
             row.setdefault(key, value)
+
+    def find(self, query, _projection=None):
+        rows = [row for row in self.rows.values()
+                if row["_id"] in query["_id"]["$in"] and all(row.get(k) == v for k, v in query.items() if k != "_id")]
+
+        class _Cursor:
+            async def to_list(self, length=None):
+                return rows
+
+        return _Cursor()
 
 
 class _FakeDb(dict):
@@ -330,6 +372,17 @@ async def test_gui_phieu_luu_ca_anh_toan_bo_phieu(monkeypatch):
     saved = db[survey_store.IMAGE_COLLECTION].rows["c-mau01"]
     assert saved["form"] == form.FORM and saved["size"] == len(saved["png"])
     assert _png_size(saved["png"])[1] > 1500
+    assert saved["v"] == survey_store.survey_image.VERSION
+
+
+async def test_anh_ban_cu_in_ma_ho_so_khong_dung_lai_khi_xuat(monkeypatch):
+    # Ảnh lưu trước 03/12/2026 (chưa có `v`, còn in mã hồ sơ) coi như chưa có → lúc xuất vẽ lại bản mới.
+    db = _FakeDb()
+    monkeypatch.setattr(survey_store, "get_db", lambda: db)
+    images = db[survey_store.IMAGE_COLLECTION]
+    images.rows = {"cu": {"_id": "cu", "png": b"anh-ban-1"},
+                   "moi": {"_id": "moi", "png": b"anh-ban-moi", "v": survey_store.survey_image.VERSION}}
+    assert await survey_store.images_for(["cu", "moi", "khong-co"]) == {"moi": b"anh-ban-moi"}
 
 
 async def test_ve_anh_loi_van_luu_phieu(monkeypatch):
@@ -424,8 +477,9 @@ async def test_xuat_anh_phieu_theo_pham_vi_va_ve_bu_phieu_cu(board):
     assert res.headers["content-disposition"].endswith(".zip")
     archive = await _zip_of(res)
     names = archive.namelist()
-    # Đủ phiếu trong phạm vi (cả tổ dân phố của xã), cũ → mới; phiếu tỉnh khác không lọt vào.
-    assert [n.split("_")[-1] for n in names] == ["d1.png", "d2.png", "d3.png"]
+    # Đủ phiếu trong phạm vi (cả tổ dân phố của xã), cũ → mới; phiếu tỉnh khác không lọt vào. Tên ảnh không mang mã hồ sơ.
+    assert names == ["0001_02-12-2026_Xa-Nghia-Hung.png", "0002_02-12-2026_Xa-Nghia-Hung.png",
+                     "0003_02-12-2026_Phuong-Nam-Hoa-Lu.png"]
     assert archive.read(names[0]) == state["stored"]["d1"]           # ảnh đã lưu dùng lại nguyên vẹn
     # Phiếu cũ chưa có ảnh: vẽ bù từ câu trả lời và lưu luôn cho lần xuất sau.
     assert set(state["saved_images"]) == {"d2", "d3"}
@@ -437,7 +491,7 @@ async def test_xuat_anh_phieu_loc_mot_don_vi(board):
     state["docs"] = [_board_doc(1, "u1", "Xã Nghĩa Hưng"), _board_doc(3, "u2", "Phường Nam Hoa Lư")]
     res = await router.survey_images_export(user={}, dateFrom="2026-12-01", dateTo="2026-12-03", unit="u2",
                                             province=None)
-    assert [n.split("_")[-1] for n in (await _zip_of(res)).namelist()] == ["d3.png"]
+    assert (await _zip_of(res)).namelist() == ["0001_02-12-2026_Phuong-Nam-Hoa-Lu.png"]
     assert "HCC Phường Nam Hoa Lư" in urllib.parse.unquote(res.headers["content-disposition"])
 
 

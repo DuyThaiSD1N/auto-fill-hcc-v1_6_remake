@@ -7566,6 +7566,7 @@ PROCEDURES: list[dict] = [
         # engine attachFilesByBcaPlan).
         # URL giống hệt ke_khai_links.json (mã TTHC 1.004194) — sửa một bên phải sửa cả bên kia.
         "key": "dang-ky-tam-tru",
+        "supportsSplitDocuments": True,
         "label": "Đăng ký tạm trú",
         "shortLabel": "Đăng ký tạm trú",
         "subtitle": "Kê khai trên Cổng dịch vụ công Bộ Công an",
@@ -7613,6 +7614,7 @@ PROCEDURES: list[dict] = [
         # chưa khai supportsBcaThuongTru (ô cơ quan theo cặp id, bảng thành viên cùng thay đổi) thì báo cần cập nhật.
         # URL giống hệt ke_khai_links.json (mã TTHC 1.004222) — sửa một bên phải sửa cả bên kia.
         "key": "dang-ky-thuong-tru",
+        "supportsSplitDocuments": True,
         "label": "Đăng ký thường trú",
         "shortLabel": "Đăng ký thường trú",
         "subtitle": "Kê khai trên Cổng dịch vụ công Bộ Công an",

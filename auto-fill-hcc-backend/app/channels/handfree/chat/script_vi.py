@@ -1809,9 +1809,19 @@ RATE_INVITE = {
 SURVEY_MAU01_INVITE = {
     "md": (
         "🎉 Nộp hồ sơ thành công!\n\n"
-        "Mời Ông/Bà dành **1 phút** điền phiếu đánh giá Trợ lý bên dưới ạ (không ghi họ tên)."
+        "Mời Ông/Bà dành **1 phút** điền phiếu đánh giá Trợ lý bên dưới ạ."
     ),
     "tts": "Dạ, nộp hồ sơ thành công. Mời Ông Bà dành một phút điền phiếu đánh giá Trợ lý bên dưới ạ.",
+}
+
+# Phiếu Mẫu 01 gửi lên thiếu họ tên (bắt buộc từ 03/12/2026) — chỉ gặp ở extension cũ chưa chặn trên card:
+# BE không lưu phiếu, hiện lại phiếu kèm câu này.
+SURVEY_MAU01_NEED_NAME = {
+    "md": (
+        "Phiếu đánh giá chưa có **họ và tên người đánh giá**. Ông/Bà vui lòng nhập họ tên vào phiếu bên dưới "
+        "rồi bấm **Gửi đánh giá** ạ."
+    ),
+    "tts": "Dạ, phiếu đánh giá chưa có họ tên. Ông Bà vui lòng nhập họ tên vào phiếu bên dưới rồi gửi lại ạ.",
 }
 
 # Đính tách nhiều tab: tab gốc nộp xong mà còn tab tách chưa nộp → chưa mời đánh giá.

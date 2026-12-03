@@ -51,6 +51,14 @@ test("đăng xuất tài khoản thì quên cài đặt phiếu Mẫu 01", () =>
 test("ô chữ một dòng (họ tên người đánh giá, card meta type 'text') vẽ input và gửi kèm câu trả lời", () => {
   const body = sidebar.slice(sidebar.indexOf("function renderSurveyMau01Card"));
   assert.match(body, /q\.type === "text"\)[\s\S]*<input type="text" class="rating-note sm01-text"/);
-  assert.match(body, /q\.type === "area" \|\| q\.type === "text"\) \{ out\[q\.k\] =/);
+  assert.match(body, /q\.type === "area" \|\| q\.type === "text"\) \{\s*out\[q\.k\] =/);
   assert.match(css, /\.rating-note\.sm01-text\s*\{/);
+});
+
+test("ô chữ bắt buộc (q.required — họ tên từ 03/12/2026): có dấu *, trống thì vào danh sách thiếu, không gửi", () => {
+  const body = sidebar.slice(sidebar.indexOf("function renderSurveyMau01Card"));
+  assert.match(body, /const req = q\.required \? ` <b class="sm01-req">\*<\/b>` : ""/);
+  assert.match(body, /if \(q\.required && !out\[q\.k\]\) missing\.push\(q\.k\)/);
+  // Gõ tên thì bỏ tô đỏ ngay (text input không bắn "change" tới khi rời ô).
+  assert.match(body, /addEventListener\("input"[\s\S]*sm01-text[\s\S]*sm01-miss[\s\S]*progress\(\)/);
 });

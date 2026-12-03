@@ -94,6 +94,28 @@
         </div>
       </div>
 
+      <h2 class="settings-group-title">Dịch vụ ghim</h2>
+      <!-- Ghim dịch vụ THEO MÁY (chrome.storage.local, không theo tài khoản): một tài khoản dùng ở nhiều quầy, mỗi quầy
+           làm vài thủ tục riêng. Bật thì màn chọn thủ tục chỉ hiện khung dịch vụ ghim; tắt vẫn giữ danh sách đã ghim. -->
+      <div class="settings-group">
+        <div class="settings-row">
+          <div class="settings-row-main">
+            <div class="settings-copy">
+              <label id="pins-set-label" for="pins-set-switch">Ghim dịch vụ cho máy này</label>
+              <p id="pins-set-description">Bật: bấm Bắt đầu là hiện ngay các thủ tục quầy hay làm, công dân bấm chọn.</p>
+            </div>
+            <button id="pins-set-switch" class="settings-switch" type="button" role="switch"
+                    aria-checked="false" aria-labelledby="pins-set-label"
+                    aria-describedby="pins-set-description">
+              <span class="settings-switch-knob"></span>
+            </button>
+          </div>
+          <button id="pins-open-btn" class="pins-open" type="button" hidden>
+            <span>Cấu hình dịch vụ ghim</span><b id="pins-open-count">0/8</b><i aria-hidden="true">›</i>
+          </button>
+        </div>
+      </div>
+
       <h2 class="settings-group-title">Nhận giấy tờ</h2>
       <div class="settings-group">
         <!-- Luôn dùng máy scan: bật thì bước tải giấy TỰ vào Scan tại quầy (bỏ câu hỏi QR/Scan).
@@ -306,6 +328,57 @@
         </div>
       </div>
     </section>
+    <!-- Bảng dịch vụ ghim của máy: màn con của Cài đặt (cùng khung, cùng body.settings-mode). -->
+    <section class="settings-screen pins-screen" id="pins-screen" aria-labelledby="pins-title" hidden>
+      <div class="settings-head">
+        <button id="pins-back-btn" class="settings-back" type="button" aria-label="Quay lại">←</button>
+        <div>
+          <h1 id="pins-title">Dịch vụ ghim của máy này</h1>
+          <p>Lưu riêng trên máy này — máy, quầy khác không bị ảnh hưởng. Tối đa 8 dịch vụ.</p>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <div class="settings-row-main">
+            <div class="settings-copy">
+              <label id="pins-on-label" for="pins-on-switch">Ghim dịch vụ cho máy này</label>
+              <p id="pins-on-description"></p>
+            </div>
+            <button id="pins-on-switch" class="settings-switch" type="button" role="switch"
+                    aria-checked="false" aria-labelledby="pins-on-label" aria-describedby="pins-on-description">
+              <span class="settings-switch-knob"></span>
+            </button>
+          </div>
+        </div>
+        <div class="settings-row" id="pins-name-row">
+          <div class="settings-copy">
+            <label id="pins-name-label" for="pins-name-input">Tên máy / quầy</label>
+            <p id="pins-name-description">Hiện trên khung dịch vụ ghim để biết đang dùng cấu hình của quầy nào.</p>
+          </div>
+          <input id="pins-name-input" class="pins-input" type="text" maxlength="60" autocomplete="off"
+                 placeholder="Ví dụ: Quầy 3 · Tư pháp" aria-describedby="pins-name-description">
+        </div>
+        <!-- Lĩnh vực của quầy: 6 loại quầy do BE gửi kèm thẻ danh sách (categories) — BE chưa gửi thì ẩn. -->
+        <div class="settings-row" id="pins-field-row" hidden>
+          <div class="settings-copy">
+            <label id="pins-field-label" for="pins-field-select">Lĩnh vực của quầy</label>
+            <p id="pins-field-description">Bảng ghim lọc sẵn thủ tục theo lĩnh vực này.</p>
+          </div>
+          <select id="pins-field-select" class="pins-input" aria-describedby="pins-field-description"></select>
+        </div>
+      </div>
+      <div id="pins-config">
+        <h2 class="settings-group-title">Đang ghim <b class="pins-count" id="pins-count">0/8</b></h2>
+        <p class="settings-row-status" id="pins-status" role="status" aria-live="polite"></p>
+        <div class="settings-group" id="pins-list"></div>
+        <p class="settings-group-note">Thứ tự này là thứ tự hiện trên trợ lý.</p>
+        <h2 class="settings-group-title">Thêm dịch vụ</h2>
+        <input id="pins-search" class="pins-input pins-search" type="search" autocomplete="off"
+               placeholder="Gõ tên hoặc mã thủ tục" aria-label="Tìm thủ tục để ghim">
+        <div class="pins-filters" id="pins-filters" role="group" aria-label="Lọc theo lĩnh vực" hidden></div>
+        <div class="settings-group pins-results" id="pins-results"></div>
+      </div>
+    </section>
 
     <!-- Màn chờ tại quầy: chưa tạo conversation cho tới khi người dân chủ động bắt đầu. -->
     <section class="start-screen" id="start-screen" aria-labelledby="start-title">
@@ -322,6 +395,7 @@
         <li><b aria-hidden="true">02</b><span>Gửi ảnh hoặc bản scan giấy tờ <i class="hm-only hm-inline">· Xa duab ntaub ntawv</i></span></li>
         <li><b aria-hidden="true">03</b><span>Điền và rà soát hồ sơ <i class="hm-only hm-inline">· Sau thiab xyuas</i></span></li>
       </ol>
+      <p class="start-pins" id="start-pins" hidden></p>
       <button id="start-btn" class="start-btn" type="button">Bắt đầu làm thủ tục<span class="hm-only start-btn-hm">Pib ua ntaub ntawv</span></button>
       <button id="start-mic-btn" class="start-mic" type="button">🎤 <span class="start-mic-l">Hoặc bấm vào đây rồi nói "bắt đầu"</span></button>
       <p id="start-heard" class="start-heard" aria-live="polite" hidden></p>
@@ -347,6 +421,7 @@
     <div class="acc-pop" id="acc-pop" hidden>
       <div class="acc-name" id="acc-name"></div>
       <div class="acc-sub" id="acc-sub"></div>
+      <button id="acc-pins-btn" class="acc-pins" type="button">Dịch vụ ghim của máy này</button>
       <button id="logout-btn" type="button">Đăng xuất</button>
       <div class="acc-ver" id="acc-ver"></div>
     </div>

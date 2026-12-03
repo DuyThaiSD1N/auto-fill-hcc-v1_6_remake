@@ -4,7 +4,8 @@ Bước "Thành phần hồ sơ" có 2 ô cố định (dòng 1 Bằng cũ "nế
 "Thêm giấy tờ"/"Giấy tờ khác" cho các giấy tờ còn lại. Planner phân loại từng file rồi:
 - Bằng TQGC cũ → fixed-slot 0; Đơn Mẫu 16 → fixed-slot 1 (kèm slotKeywords để extension khớp theo chữ).
 - CCCD, Công văn UBND, Danh sách đề nghị → target "new" (đính vào "Giấy tờ khác").
-- Giấy chưa rõ loại → ô Đơn Mẫu 16, giữ tên tệp gốc + cảnh báo; không bỏ tệp nào.
+- Giấy chưa rõ loại → ô Bằng cũ nếu đã có Đơn mà chưa có Bằng cũ (tấm bằng OCR hay hỏng), ngược lại ô Đơn Mẫu 16;
+  giữ tên tệp gốc + cảnh báo; không bỏ tệp nào.
 """
 
 import time
@@ -199,13 +200,24 @@ def build_plan_items(
     classified: list[dict] = []
     extra_files: list[str] = []
 
+    decided: list[tuple[str, str]] = []
     for idx, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{idx + 1}")
         text = str(by_name.get(file_name, {}).get("text") or "")
         rule_type = _rule_doc_type(text)
         llm_type = llm_types.get(idx, "")
         # Rule thắng khi chắc chắn; nếu rule trống thì mới nghe LLM.
-        doc_type = rule_type or (llm_type if llm_type in _ALLOWED_DOC_TYPES else _OTHER)
+        decided.append((rule_type or (llm_type if llm_type in _ALLOWED_DOC_TYPES else _OTHER), rule_type))
+
+    # Giấy chưa rõ loại: Đơn Mẫu 16 là tờ khai đánh máy, OCR đọc chắc; còn tấm Bằng cũ là giấy trang trí, OCR hay ra
+    # chữ ảo / gần rỗng nên LLM trả other (req_ac33a59ce268). Hồ sơ đã có Đơn mà chưa có Bằng cũ thì giấy chưa rõ loại
+    # vào dòng 1 Bằng cũ; chưa có Đơn thì vào dòng Đơn như cũ.
+    found = {doc_type for doc_type, _ in decided}
+    unknown_slot = _BANG_CU if _DON_MAU16 in found and _BANG_CU not in found else _DON_MAU16
+
+    for idx, file in enumerate(files):
+        file_name = str(file.get("name") or f"file-{idx + 1}")
+        doc_type, rule_type = decided[idx]
 
         if doc_type in _SLOT_BY_KEY:
             items.append(_build_fixed_item(file, idx, doc_type))
@@ -216,17 +228,17 @@ def build_plan_items(
             classified.append({"fileName": file_name, "docType": doc_type, "source": "rule" if rule_type else "llm"})
             continue
 
-        # Chưa rõ loại → ô Đơn Mẫu 16 (ô cố định luôn có, không phụ thuộc nút "Thêm giấy tờ"), giữ tên gốc.
-        item = _build_fixed_item(file, idx, _DON_MAU16)
+        # Chưa rõ loại → ô cố định (luôn có, không phụ thuộc nút "Thêm giấy tờ"), giữ tên gốc.
+        item = _build_fixed_item(file, idx, unknown_slot)
         item["documentName"] = file_name
         item["detectedType"] = _OTHER
         items.append(item)
-        classified.append({"fileName": file_name, "docType": _OTHER, "source": "unknown", "routedTo": _DON_MAU16})
+        classified.append({"fileName": file_name, "docType": _OTHER, "source": "unknown", "routedTo": unknown_slot})
         extra_files.append(file_name)
 
     if extra_files:
         warnings.append(
-            f"Giấy tờ chưa rõ loại đã đính chung dòng \"{_SLOT_BY_KEY[_DON_MAU16]['slotName']}\": "
+            f"Giấy tờ chưa rõ loại đã đính chung dòng \"{_SLOT_BY_KEY[unknown_slot]['slotName']}\": "
             + ", ".join(extra_files) + "."
         )
     return items, warnings, classified

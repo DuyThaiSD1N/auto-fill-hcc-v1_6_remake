@@ -31,6 +31,7 @@ _MA_TT_BO_SUNG = {
     "trich-luc-ks-eform": "2.000635",
     "khai-tu": "1.000656",
     "thay-doi-cai-chinh-ho-tich": "1.004859",
+    "thay-doi-cai-chinh-ho-tich-eform": "1.004859",
     "xac-nhan-tinh-trang-hon-nhan": "1.004873",
     # Form cũ eForm Bộ Tư pháp của cùng thủ tục (URL có maThuTuc nhưng khai sẵn cho chắc).
     "xac-nhan-tinh-trang-hon-nhan-eform": "1.004873",

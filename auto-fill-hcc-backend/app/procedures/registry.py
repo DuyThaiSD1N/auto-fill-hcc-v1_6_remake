@@ -630,6 +630,8 @@ from app.pipelines.trich_luc.attach import plan as trich_luc_attach
 from app.pipelines.trich_luc.process import run as trich_luc_process
 from app.pipelines.cai_chinh_dvc_moi.attach import plan as cai_chinh_dvc_moi_attach
 from app.pipelines.cai_chinh_dvc_moi.process import run as cai_chinh_dvc_moi_process
+from app.pipelines.thay_doi_ho_tich.attach import plan as thay_doi_ho_tich_attach
+from app.pipelines.thay_doi_ho_tich.process import run as thay_doi_ho_tich_process
 from app.pipelines.khai_sinh_dvc_moi.attach import plan as khai_sinh_dvc_moi_attach
 from app.pipelines.khai_sinh_dvc_moi.process import run as khai_sinh_dvc_moi_process
 from app.pipelines.cap_phieu_ly_lich_tu_phap_cong_an_cap_tinh.attach import plan as cap_phieu_lltp_attach
@@ -1835,6 +1837,42 @@ PROCEDURES: list[dict] = [
             "thì cổng tự điền khối người có nội dung thay đổi. Kính gửi, 'Tại' theo tài khoản trợ lý.\n"
             "Đính kèm: văn bản ủy quyền vào dòng ủy quyền, mọi giấy tờ khác (CCCD, trích lục, tờ khai, giấy tờ "
             "làm căn cứ) vào dòng 'Giấy tờ làm căn cứ'."
+        ),
+    },
+    {
+        "key": "thay-doi-cai-chinh-ho-tich-eform",
+        # Form CŨ của cùng thủ tục 1.004859: eForm Bộ Tư pháp dichvucongnganhtuphap.moj.gov.vn/nop-ho-so/<id>?maThuTuc=
+        # 1.004859 (ô HoVaTenC/ntdHoTen/soDangKyHSGoc...). Một số xã (vd Xuân Hương, Lâm Đồng) vẫn nộp trên form này nên
+        # khôi phục cho Auto Fill (KHÔNG đưa lên trợ lý), dùng lại nguyên pipeline cũ thay_doi_ho_tich (entry cũ đã
+        # comment ở dưới). urlScope giữ đúng host moj; entry gốc (Cổng DVC quốc gia mới) bị urlScope
+        # ://dichvucong.gov.vn/nop-ho-so chặn nên hai entry không tranh nhau.
+        "detect": {
+            "urlIncludes": ["maThuTuc=1.004859"],
+            "urlScope": ["dichvucongnganhtuphap.moj.gov.vn"],
+        },
+        "label": "Thay đổi, cải chính, bổ sung thông tin hộ tịch, xác định lại dân tộc (eForm Bộ Tư pháp - form cũ)",
+        # Form khác của CÙNG thủ tục: popup (sameProcedureFamily) đổi sang key này mà không xoá giấy tờ đã tải lên.
+        "formVariantOf": "thay-doi-cai-chinh-ho-tich",
+        # Mục I người yêu cầu cổng đổ sẵn từ VNeID (HoVaTenC/SoDinhDanhC) → mốc tài khoản để mapper định vị CCCD người
+        # yêu cầu và biết bản thân hay nộp thay (key cũ nằm trong danh sách cứng của popup, key này nhờ cờ).
+        "collectFormContext": True,
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        # Client cũ không có option sẽ giữ nguyên từng file; chỉ boolean True mới tách theo trang.
+        "supportsSplitDocuments": True,
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Giấy tờ làm căn cứ thay đổi/cải chính: giấy khai sinh, trích lục hộ tịch, đăng ký kết hôn, "
+            "khai tử, học bạ, bằng cấp, giấy xác nhận, quyết định hoặc giấy tờ liên quan khác.\n"
+            "2. CCCD/CMND/Hộ chiếu có trong hồ sơ; có thể tải riêng từng mặt hoặc nhiều người.\n"
+            "3. Nếu có: tờ khai bản giấy và văn bản ủy quyền.\n"
+            "Mục I (người yêu cầu) do cổng tự điền; hệ thống chỉ đặt mặc định cư trú và "
+            "phương thức nhận kết quả (viền vàng). Không tự chọn cấp/số lượng bản sao.\n"
+            "Bước 3: giấy tờ làm căn cứ vào ô 'Giấy tờ liên quan', văn bản ủy quyền vào ô ủy quyền; "
+            "mọi giấy tờ tùy thân được gộp thành một thành phần mới, tờ khai bản giấy thêm thành phần mới."
         ),
     },
     {
@@ -12932,6 +12970,7 @@ PROCEDURES: list[dict] = [
         # Khối "Cơ quan thực hiện" do công dân/trợ lý chọn trước, pipeline chỉ điền phần người đăng ký + nơi
         # đề nghị + thời hạn.
         "key": "dang-ky-tam-tru",
+        "supportsSplitDocuments": True,
         "detect": {
             "urlScope": ["://dichvucong.dancuquocgia.gov.vn"],
             "urlIncludes": ["dang-ky-tam-tru.html"],
@@ -13062,6 +13101,7 @@ PROCEDURES: list[dict] = [
         # khai + mã 1.004222 ở ke_khai_links.json. Cơ quan thực hiện (Tỉnh → Xã) chọn đầu tiên: cổng mới nạp Thủ tục,
         # Trường hợp và nhóm giấy tờ đính kèm.
         "key": "dang-ky-thuong-tru",
+        "supportsSplitDocuments": True,
         "detect": {
             "urlScope": ["://dichvucong.dancuquocgia.gov.vn"],
             "urlIncludes": ["dang-ky-thuong-tru.html"],
@@ -13749,6 +13789,7 @@ _PIPELINE = {
     "khai-tu-nuoc-ngoai": khai_tu_nuoc_ngoai_process,
     "khai-tu-luu-dong": khai_tu_luu_dong_process,
     "thay-doi-cai-chinh-ho-tich": cai_chinh_dvc_moi_process,
+    "thay-doi-cai-chinh-ho-tich-eform": thay_doi_ho_tich_process,
     "xac-nhan-tinh-trang-hon-nhan": xac_nhan_tthn_dvc_moi_process,
     "xac-nhan-tinh-trang-hon-nhan-eform": xac_nhan_tthn_process,
     "xac-nhan-thong-tin-ho-tich": xac_nhan_thong_tin_ho_tich_process,
@@ -14358,6 +14399,7 @@ _ATTACH_PIPELINE = {
     "khai-tu-nuoc-ngoai": khai_tu_nuoc_ngoai_attach,
     "khai-tu-luu-dong": khai_tu_luu_dong_attach,
     "thay-doi-cai-chinh-ho-tich": cai_chinh_dvc_moi_attach,
+    "thay-doi-cai-chinh-ho-tich-eform": thay_doi_ho_tich_attach,
     "xac-dinh-muc-do-khuyet-tat": khuyet_tat_attach,
     "doi-cap-lai-giay-xac-nhan-khuyet-tat": doi_cap_lai_giay_xac_nhan_khuyet_tat_attach,
     "xac-nhan-tinh-trang-hon-nhan": xac_nhan_tthn_dvc_moi_attach,

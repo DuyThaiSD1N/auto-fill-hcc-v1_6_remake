@@ -187,6 +187,30 @@ def test_quang_tri_dong_son_to_dan_pho_moi():
     assert dia_chi(qt, "Phường Đồng Hới", "Tổ dân phố 7") == "Tổ dân phố 7"
 
 
+def test_quang_tri_quang_trach_thon_moi():
+    def dia_chi(tinh, xa, chi_tiet):
+        return area_remap.remap_area({"tinh": tinh, "xa": xa, "diaChi": chi_tiet})["diaChi"]
+
+    qt = "Quảng Trị"
+    assert dia_chi(qt, "Xã Quảng Trạch", "Thôn Đông Dương") == "Thôn Quảng Phương"
+    assert dia_chi(qt, "Quảng Trạch", "Thôn Tô Xá") == "Thôn Quảng Phương"
+    assert dia_chi(qt, "Quảng Trạch", "THÔN TÚ LOAN 2") == "THÔN Tú Loan"
+    assert dia_chi(qt, "Quảng Trạch", "Tú Loan 3") == "Tú Loan"
+    assert dia_chi(qt, "Quảng Trạch", "Xóm Tú Loan 1") == "Thôn Tú Loan"
+    assert dia_chi(qt, "Quảng Trạch", "Thôn Đông Tiến") == "Thôn Hòa Bình"
+    # Thôn giữ nguyên, thôn mới gọi lại vẫn y nguyên.
+    assert dia_chi(qt, "Quảng Trạch", "Thôn Pháp Kệ") == "Thôn Pháp Kệ"
+    assert dia_chi(qt, "Quảng Trạch", "Thôn Quảng Phương") == "Thôn Quảng Phương"
+    assert dia_chi(qt, "Quảng Trạch", "Thôn Tú Loan") == "Thôn Tú Loan"
+    # Tên xã cũ "Quảng Phương" (trùng tên thôn mới) không bị coi là thôn.
+    assert dia_chi(qt, "Quảng Trạch", "Thôn Pháp Kệ, xã Quảng Phương") == "Thôn Pháp Kệ, xã Quảng Phương"
+    # Giấy tờ cũ ghi tỉnh Quảng Bình, xã cũ: ra Xã Quảng Trạch rồi mới đổi thôn.
+    assert dia_chi("Quảng Bình", "Xã Quảng Phương", "Thôn Tô Xá") == "Thôn Quảng Phương"
+    assert dia_chi("Quảng Bình", "Xã Quảng Hưng", "Thôn Tú Loan 1") == "Thôn Tú Loan"
+    # Xã khác cùng tỉnh không bị đụng.
+    assert dia_chi(qt, "Xã Trung Thuần", "Thôn Đông Tiến") == "Thôn Đông Tiến"
+
+
 def test_village_rename_only_inside_its_ward():
     result = area_remap.remap_area({"tinh": "Bắc Ninh", "xa": "Trí Quả", "diaChi": "Thôn Thanh Bình"})
     assert result["xa"] == "Phường Trí Quả"

@@ -8,7 +8,8 @@ Khác tệp mẫu:
 - Bỏ "Nơi thực hiện / Đơn vị" và "Thủ tục" khỏi phiếu: hệ thống đã biết. Đơn vị lấy theo TÀI KHOẢN
   (tỉnh / xã của tài khoản quầy), thủ tục lấy theo hồ sơ vừa nộp trong phiên trợ lý.
 - Bỏ ô "Ngày": BE ghi ngày nộp phiếu theo giờ Việt Nam.
-- Thêm ô "Họ và tên người đánh giá" (02/12/2026, không bắt buộc), lưu cùng câu trả lời và ra cột riêng trong Excel.
+- Thêm ô "Họ và tên người đánh giá" (02/12/2026), lưu cùng câu trả lời và ra cột riêng trong Excel. Từ 03/12/2026
+  BẮT BUỘC (người dùng yêu cầu): extension chặn gửi khi trống, BE cũng không lưu phiếu thiếu tên (`normalize`).
 
 Áp dụng khi: tài khoản thuộc Ninh Bình + cài đặt `citizenSurveyMau01` bật + extension khai
 `supportsSurveyMau01`. Thiếu một điều kiện thì trợ lý hiện phiếu đánh giá nhanh 5 mức như cũ.
@@ -25,12 +26,13 @@ ACTION = "survey_mau01"  # extension gửi `__action:survey_mau01:{json câu tr�
 LEVELS = ["Rất hài lòng", "Hài lòng", "Bình thường", "Chưa hài lòng"]
 NOT_USED = "Không sử dụng"
 
-# Họ tên người đánh giá (người dùng thêm ngày 02/12/2026): ô chữ một dòng, KHÔNG bắt buộc — để trống vẫn gửi được.
+# Họ tên người đánh giá (người dùng thêm ngày 02/12/2026): ô chữ một dòng. BẮT BUỘC từ 03/12/2026 (`required`):
+# để trống thì extension tô đỏ, không gửi; client cũ không biết cờ này gửi lên thiếu tên thì BE không lưu, hiện lại phiếu.
 NAME_KEY = "ho_ten"
 NAME_MAX = 100
 
 META = [
-    {"k": NAME_KEY, "l": "Họ và tên người đánh giá", "type": "text", "hint": "có thể bỏ trống",
+    {"k": NAME_KEY, "l": "Họ và tên người đánh giá", "type": "text", "required": True,
      "placeholder": "Nhập họ và tên"},
     {"k": "do_tuoi", "l": "Độ tuổi",
      "o": ["Dưới 30", "Từ 30 đến 45", "Từ 46 đến 60", "Trên 60"],
@@ -79,10 +81,10 @@ CARD = {
     "na": NA_ITEMS,
     "more": MORE,
     "notePlaceholder": "Có thể bỏ trống",
-    "missingText": "Ông/Bà vui lòng chọn thêm {n} mục được tô đỏ.",
+    "missingText": "Ông/Bà vui lòng điền hoặc chọn thêm {n} mục được tô đỏ.",
     "skipLabel": "Bỏ qua phần đánh giá",
     "submitLabel": "Gửi đánh giá",
-    "privacy": "Họ tên có thể bỏ trống · không ảnh hưởng đến việc giải quyết hồ sơ",
+    "privacy": "Ý kiến đánh giá không ảnh hưởng đến việc giải quyết hồ sơ",
     "thanks": "Trân trọng cảm ơn Ông/Bà!",
     "thanksSub": "Phiếu đánh giá đã được ghi nhận.",
 }
@@ -123,12 +125,13 @@ def today_vn() -> str:
 
 
 def normalize(payload: dict | None) -> tuple[dict, list[str]]:
-    """Câu trả lời thô từ extension → (answers đã lọc, các khoá bắt buộc còn thiếu).
+    """Câu trả lời thô từ extension → (answers đã lọc, các khoá bắt buộc còn thiếu: họ tên trước, rồi các dòng r1..r6).
 
     Chỉ nhận đáp án nằm trong danh sách của phiếu: client lạ / bản cũ gửi gì khác thì bỏ, không ghi tuỳ ý vào DB.
     """
     raw = payload if isinstance(payload, dict) else {}
     answers: dict = {}
+    missing: list[str] = []
     for q in META + MORE:
         key = q["k"]
         value = raw.get(key)
@@ -136,6 +139,8 @@ def normalize(payload: dict | None) -> tuple[dict, list[str]]:
             answers[key] = str(value or "").strip()[:NOTE_MAX]
         elif q.get("type") == "text":
             answers[key] = " ".join(str(value or "").split())[:NAME_MAX]
+            if q.get("required") and not answers[key]:
+                missing.append(key)
         elif q.get("multi"):
             picked = value if isinstance(value, list) else []
             answers[key] = [opt for opt in q["o"] if opt in picked]
@@ -143,7 +148,6 @@ def normalize(payload: dict | None) -> tuple[dict, list[str]]:
             answers[key] = value if isinstance(value, str) and value in q["o"] else ""
     rates: dict[str, int] = {}
     raw_rates = raw.get("r") if isinstance(raw.get("r"), dict) else {}
-    missing: list[str] = []
     for index, key in enumerate(item_keys()):
         try:
             value = int(raw_rates.get(key))

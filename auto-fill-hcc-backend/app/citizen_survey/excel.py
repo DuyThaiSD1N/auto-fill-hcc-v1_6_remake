@@ -6,7 +6,7 @@ nào trong phạm vi thì không thêm sheet → báo cáo các tỉnh khác gi�
 
 - "Tổng hợp Mẫu 01": số phiếu theo từng mức của 6 dòng hài lòng, tỷ lệ hài lòng, các câu chọn đáp án và
   bảng theo đơn vị (khi có từ hai đơn vị).
-- "Phiếu Mẫu 01": mỗi phiếu một dòng (ngày, họ tên người đánh giá nếu có ghi, đơn vị theo tài khoản, thủ tục vừa
+- "Phiếu Mẫu 01": mỗi phiếu một dòng (ngày, họ tên người đánh giá, đơn vị theo tài khoản, thủ tục vừa
   làm, mọi câu trả lời).
 """
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side

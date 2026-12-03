@@ -1855,7 +1855,14 @@ async def _handle_turn_inner(
             rating = {"level": None, "level_label": "", "reasons": [], "note": "",
                       "skipped": True, "at": now}
         elif intent.value == survey_form.ACTION:
-            answers, _missing = survey_form.normalize(intent.payload or {})
+            answers, missing = survey_form.normalize(intent.payload or {})
+            if survey_form.NAME_KEY in missing:
+                # Họ tên bắt buộc (03/12/2026). Extension mới chặn ngay trên card; bản cũ chưa biết cờ `required`
+                # gửi lên thiếu tên → không lưu, nhắc nhập tên và hiện lại phiếu. Vẫn chờ đánh giá; đồng hồ tự
+                # đăng xuất đang chạy giữ nguyên (không gửi lại action).
+                r = Reply(*_fmt(vi.SURVEY_MAU01_NEED_NAME))
+                r.cards = [_rating_card(conv)]
+                return r
             survey_proc = get_procedure(conv.get("procedure_key") or "") or {}
             await survey_store.save(survey_store.build_doc(
                 dossier_id=str(conv["_id"]),

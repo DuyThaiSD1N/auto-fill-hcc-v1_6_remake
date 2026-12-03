@@ -3014,10 +3014,12 @@
         return `<div class="sm01-q" data-q="${esc(q.k)}"><label class="sm01-lb" for="${nameOf(q.k)}">${lead(q)}<span>${esc(q.l)}</span></label>
           <textarea class="rating-note" id="${nameOf(q.k)}" rows="2" maxlength="2000" placeholder="${esc(card.notePlaceholder || "")}"></textarea></div>`;
       }
-      // Ô chữ một dòng (vd "Họ và tên người đánh giá", không bắt buộc).
+      // Ô chữ một dòng (vd "Họ và tên người đánh giá"). `q.required` (BE bật cho họ tên từ 03/12/2026): có dấu *,
+      // để trống thì tô đỏ và không gửi như các dòng hài lòng.
       if (q.type === "text") {
-        return `<div class="sm01-q" data-q="${esc(q.k)}"><label class="sm01-lb" for="${nameOf(q.k)}">${lead(q)}<span>${esc(q.l)}${hint}</span></label>
-          <input type="text" class="rating-note sm01-text" id="${nameOf(q.k)}" maxlength="100" autocomplete="off" placeholder="${esc(q.placeholder || "")}"></div>`;
+        const req = q.required ? ` <b class="sm01-req">*</b>` : "";
+        return `<div class="sm01-q" data-q="${esc(q.k)}"><label class="sm01-lb" for="${nameOf(q.k)}">${lead(q)}<span>${esc(q.l)}${req}${hint}</span></label>
+          <input type="text" class="rating-note sm01-text" id="${nameOf(q.k)}" maxlength="100" autocomplete="off"${q.required ? ` aria-required="true"` : ""} placeholder="${esc(q.placeholder || "")}"></div>`;
       }
       return `<div class="sm01-q" data-q="${esc(q.k)}" role="${q.multi ? "group" : "radiogroup"}" aria-labelledby="${nameOf(q.k)}-l">
         <div class="sm01-lb" id="${nameOf(q.k)}-l">${lead(q)}<span>${esc(q.l)}${hint}</span></div>${optsHtml(q)}</div>`;
@@ -3054,7 +3056,11 @@
       const out = { r: {} };
       const missing = [];
       for (const q of [...meta, ...more]) {
-        if (q.type === "area" || q.type === "text") { out[q.k] = (el.querySelector(`#${nameOf(q.k)}`)?.value || "").trim(); continue; }
+        if (q.type === "area" || q.type === "text") {
+          out[q.k] = (el.querySelector(`#${nameOf(q.k)}`)?.value || "").trim();
+          if (q.required && !out[q.k]) missing.push(q.k);
+          continue;
+        }
         const v = picked(q.k);
         out[q.k] = q.multi ? v : (v[0] || "");
       }
@@ -3068,7 +3074,7 @@
     const progress = () => {
       const { missing } = collect();
       const $p = el.querySelector(".sm01-prog");
-      if ($p) $p.innerHTML = missing.length ? `Còn <b>${missing.length}</b> mục cần chọn` : "<b>Đã đủ</b> — mời bấm Gửi đánh giá";
+      if ($p) $p.innerHTML = missing.length ? `Còn <b>${missing.length}</b> mục cần điền / chọn` : "<b>Đã đủ</b> — mời bấm Gửi đánh giá";
     };
     const finish = (action, label) => {
       // Đổi NGAY trong card sang lời cảm ơn rồi mới gửi (như phiếu nhanh: một khối tự đổi, không bong bóng echo).
@@ -3084,6 +3090,12 @@
     el.addEventListener("change", (e) => {
       if (thanked) return;
       e.target.closest(".sm01-miss")?.classList.remove("sm01-miss");
+      progress();
+    });
+    // Ô chữ: "change" chỉ bắn khi rời ô → theo dõi từng phím để bỏ tô đỏ / cập nhật số mục còn thiếu ngay.
+    el.addEventListener("input", (e) => {
+      if (thanked || !e.target.classList.contains("sm01-text")) return;
+      if (e.target.value.trim()) e.target.closest(".sm01-miss")?.classList.remove("sm01-miss");
       progress();
     });
     el.addEventListener("click", (e) => {
@@ -3265,6 +3277,130 @@
     ask(`__action:pick_procedure:${JSON.stringify({ key: it.key })}`, "chip", it.title);
   }
 
+  // ── Dịch vụ ghim THEO MÁY ──
+  // Lưu ở chrome.storage.local (KHÔNG storage.sync): một tài khoản dùng ở nhiều quầy, mỗi máy ghim khác nhau. Chỉ lưu
+  // key thủ tục; tên/mã/biểu tượng lấy từ danh sách BE gửi nên key không có trong danh sách của tài khoản đang đăng nhập
+  // (máy đổi sang tài khoản tỉnh khác) thì ẩn chứ không xoá. Bản sao danh sách thủ tục gần nhất lưu kèm để mở bảng
+  // ghim từ màn chờ (chưa có phiên, chưa có thẻ danh sách) vẫn tìm được thủ tục.
+  const MACHINE_PINS_KEY = "tlnd_machine_pins";
+  const MACHINE_PIN_CATALOG_KEY = "tlnd_machine_pin_catalog";
+  const PIN_MAX = 8;
+  let machinePins = { on: false, name: "", field: "", pins: [] };
+  let pinCatalog = { items: [], categories: [] };
+  let homeServiceList = null; // { box, items, categories, hmongMode } của màn chọn thủ tục đang hiện
+
+  function cleanMachinePins(v) {
+    const pins = Array.isArray(v?.pins) ? v.pins.filter((k) => typeof k === "string" && k) : [];
+    return {
+      on: v?.on === true,
+      name: String(v?.name || "").slice(0, 60),
+      field: typeof v?.field === "string" ? v.field.slice(0, 40) : "",
+      pins: [...new Set(pins)].slice(0, PIN_MAX),
+    };
+  }
+  function saveMachinePins() {
+    try {
+      chrome.storage.local.set({ [MACHINE_PINS_KEY]: machinePins }, () => void chrome.runtime.lastError);
+    } catch (_) { /* storage lỗi: giữ trong bộ nhớ phiên này */ }
+  }
+  // categories: 6 loại quầy BE gửi kèm thẻ (mỗi thủ tục có `category`); BE cũ không gửi → bảng ghim không lọc lĩnh vực.
+  function rememberPinCatalog(items, categories) {
+    pinCatalog = {
+      items: items.map((it) => ({
+        key: it.key, title: it.title, subtitle: it.subtitle || "", label: it.label || "", code: it.code || "",
+        icon: it.icon || "", iconVx: it.iconVx || "", category: it.category || "",
+      })),
+      categories: Array.isArray(categories) ? categories.filter((c) => c?.id && c?.label) : [],
+    };
+    try {
+      chrome.storage.local.set({ [MACHINE_PIN_CATALOG_KEY]: pinCatalog }, () => void chrome.runtime.lastError);
+    } catch (_) { /* không lưu được bản sao: bảng ghim vẫn dùng danh sách trong bộ nhớ */ }
+    if (!$pinsScreen?.hidden) renderPinsScreen();
+  }
+  // Thủ tục đã ghim còn có trong danh sách của tài khoản, đúng thứ tự cán bộ xếp.
+  function pinnedItems(items) {
+    const byKey = new Map((items || []).map((it) => [it.key, it]));
+    return machinePins.pins.map((k) => byKey.get(k)).filter(Boolean);
+  }
+
+  // Cấu hình ghim đổi (bảng ghim, công tắc, nạp xong từ storage) → vẽ lại màn chọn thủ tục nếu nó còn trên màn.
+  function refreshHomePins() {
+    if (homeServiceList?.box?.isConnected) fillHomeServiceList();
+  }
+  function fillHomeServiceList() {
+    if (!homeServiceList) return;
+    const { box, items: all, hmongMode } = homeServiceList;
+    box.innerHTML = "";
+    const pinned = machinePins.on ? pinnedItems(all) : [];
+    // Chế độ tiếng Mông: khung ghim chưa có chữ Mông → máy chưa ghim gì thì giữ các thủ tục hay dùng như cũ.
+    if (machinePins.on && (pinned.length || !hmongMode)) {
+      box.appendChild(renderPinBox(pinned, hmongMode));
+      return;
+    }
+    // Ô hay dùng: theo frequentOrder BE trả; nếu BE cũ chưa gắn frequent → lấy tối đa 8 đầu.
+    let tiles = all.filter((it) => it.frequent)
+      .sort((a, b) => (a.frequentOrder ?? 99) - (b.frequentOrder ?? 99));
+    if (!tiles.length) tiles = all.slice(0, 8);
+    const ask = document.createElement("div");
+    ask.className = "svc-ask";
+    ask.textContent = "Bạn có thể hỏi tôi:";
+    if (!hmongMode) box.appendChild(ask);
+    box.appendChild(renderServiceTiles(tiles));
+  }
+  function renderServiceTiles(tiles, { numbered = false, showCode = false } = {}) {
+    const grid = document.createElement("div");
+    grid.className = "svc-grid";
+    tiles.forEach((it, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = numbered ? "tl tl-pin" : "tl";
+      // Chế độ tiếng Mông: BE gắn titleHmong → dòng nghiêng dưới tên tiếng Việt (mockup).
+      const hmongLine = it.titleHmong
+        ? `<span class="tl-hm">${window.escapeHtml(it.titleHmong)}</span>` : "";
+      const no = numbered ? `<span class="tl-no" aria-hidden="true">${i + 1}</span>` : "";
+      const code = showCode && it.code ? `<span class="tl-cd">Mã ${window.escapeHtml(it.code)}</span>` : "";
+      b.innerHTML = `${no}<span class="tl-ic">${bieuTuongThuTuc(it)}</span>
+        <span class="tl-tx"><span class="tl-tn">${window.escapeHtml(it.title)}</span>${hmongLine}${code}</span>`;
+      b.addEventListener("click", () => pickProcedure(it));
+      grid.appendChild(b);
+    });
+    return grid;
+  }
+  function renderPinBox(pinned, hmongMode) {
+    const box = document.createElement("div");
+    box.className = "pin-box";
+    if (!hmongMode) {
+      const head = document.createElement("div");
+      head.className = "pin-head";
+      const name = machinePins.name
+        ? `<span class="pin-name">${window.escapeHtml(machinePins.name)}</span>` : "";
+      head.innerHTML = `<div class="pin-head-tx"><span class="pin-tt">Dịch vụ ghim của máy này</span>${name}</div>`;
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "pin-edit";
+      edit.textContent = "Sửa ghim";
+      edit.addEventListener("click", () => openPinsScreen({ backToChat: true }));
+      head.appendChild(edit);
+      box.appendChild(head);
+    }
+    if (pinned.length) {
+      box.appendChild(renderServiceTiles(pinned, { numbered: true, showCode: !hmongMode }));
+      return box;
+    }
+    const empty = document.createElement("div");
+    empty.className = "pin-empty";
+    empty.innerHTML = `<b>Máy này chưa ghim dịch vụ nào.</b>
+      <span>Ghim tối đa ${PIN_MAX} thủ tục quầy hay làm. Trong lúc chưa ghim, công dân gõ hoặc nói tên, mã thủ tục.</span>`;
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "pin-empty-go";
+    go.textContent = "＋ Ghim dịch vụ cho máy này";
+    go.addEventListener("click", () => openPinsScreen({ backToChat: true }));
+    empty.appendChild(go);
+    box.appendChild(empty);
+    return box;
+  }
+
   // Màn chọn thủ tục (thiết kế Figma "Trang chủ"): lời chào + robot, các thủ tục "hay dùng" dạng dòng, nút NÓI,
   // hai thẻ "Danh sách thủ tục" (mở màn danh sách có ô tìm kiếm) và "Giấy tờ soạn tại quầy". BE gắn
   // frequent/frequentOrder; phần cấu hình (số ô, khóa tỉnh) nằm ở registry BE nên đổi về sau KHÔNG phải phát hành
@@ -3273,10 +3409,7 @@
   function renderServiceList(card) {
     const all = card.items || [];
     if (!all.length) return;
-    // Ô hay dùng: theo frequentOrder BE trả; nếu BE cũ chưa gắn frequent → lấy tối đa 8 đầu.
-    let tiles = all.filter((it) => it.frequent)
-      .sort((a, b) => (a.frequentOrder ?? 99) - (b.frequentOrder ?? 99));
-    if (!tiles.length) tiles = all.slice(0, 8);
+    rememberPinCatalog(all, card.categories);
 
     const el = document.createElement("div");
     el.className = "svc-block";
@@ -3294,26 +3427,13 @@
     hero.innerHTML = `${say}${UI_IMG("robot.png", 76, 100, "svc-hero-bot")}`;
     el.appendChild(hero);
 
-    const ask = document.createElement("div");
-    ask.className = "svc-ask";
-    ask.textContent = "Bạn có thể hỏi tôi:";
-    if (!hmongMode) el.appendChild(ask);
-
-    const grid = document.createElement("div");
-    grid.className = "svc-grid";
-    tiles.forEach((it) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "tl";
-      // Chế độ tiếng Mông: BE gắn titleHmong → dòng nghiêng dưới tên tiếng Việt (mockup).
-      const hmongLine = it.titleHmong
-        ? `<span class="tl-hm">${window.escapeHtml(it.titleHmong)}</span>` : "";
-      b.innerHTML = `<span class="tl-ic">${bieuTuongThuTuc(it)}</span>
-        <span class="tl-tx"><span class="tl-tn">${window.escapeHtml(it.title)}</span>${hmongLine}</span>`;
-      b.addEventListener("click", () => pickProcedure(it));
-      grid.appendChild(b);
-    });
-    el.appendChild(grid);
+    // Khối thủ tục (hay dùng hoặc dịch vụ ghim của máy) vẽ trong một ô riêng: đổi cấu hình ghim / nạp xong cấu hình từ
+    // storage thì vẽ lại đúng ô này, không dựng lại cả màn.
+    const list = document.createElement("div");
+    list.className = "svc-list";
+    homeServiceList = { box: list, items: all, categories: pinCatalog.categories, hmongMode };
+    fillHomeServiceList();
+    el.appendChild(list);
 
     // Nút NÓI to, hiện ngay bước chọn thủ tục cho người dân dễ thấy (mockup). Bấm = chọn nói cả phiên: bật rảnh tay
     // rồi mở nghe ngay (không đọc lại câu chào như nút Rảnh tay). Đang nghe thì giữ nguyên, không tắt mic.
@@ -8278,6 +8398,24 @@
   const $settingsBtn = document.getElementById("settings-btn");
   const $settingsScreen = document.getElementById("settings-screen");
   const $settingsBackBtn = document.getElementById("settings-back-btn");
+  const $pinsScreen = document.getElementById("pins-screen");
+  const $pinsBackBtn = document.getElementById("pins-back-btn");
+  const $pinsSetSwitch = document.getElementById("pins-set-switch");
+  const $pinsOnSwitch = document.getElementById("pins-on-switch");
+  const $pinsOnDescription = document.getElementById("pins-on-description");
+  const $pinsOpenBtn = document.getElementById("pins-open-btn");
+  const $pinsOpenCount = document.getElementById("pins-open-count");
+  const $pinsNameRow = document.getElementById("pins-name-row");
+  const $pinsNameInput = document.getElementById("pins-name-input");
+  const $pinsConfig = document.getElementById("pins-config");
+  const $pinsCount = document.getElementById("pins-count");
+  const $pinsList = document.getElementById("pins-list");
+  const $pinsSearch = document.getElementById("pins-search");
+  const $pinsFilters = document.getElementById("pins-filters");
+  const $pinsFieldRow = document.getElementById("pins-field-row");
+  const $pinsFieldSelect = document.getElementById("pins-field-select");
+  const $pinsResults = document.getElementById("pins-results");
+  const $startPins = document.getElementById("start-pins");
   const $attachSplitSwitch = document.getElementById("attach-split-switch");
   const $preferScanSwitch = document.getElementById("prefer-scan-switch");
   const $renameFilesSwitch = document.getElementById("rename-files-switch");
@@ -8682,6 +8820,7 @@
 
   function openSettingsScreen() {
     if (!$settingsScreen || !$scrim?.hidden) return;
+    if ($pinsScreen) $pinsScreen.hidden = true;
     settingsReturnScrollTop = $messages.scrollTop;
     settingsPreviousSubtitle = $subtitle.textContent;
     settingsResumeHandsfree = handsfree;
@@ -8700,8 +8839,9 @@
   }
 
   function closeSettingsScreen({ resumeVoice = true, restoreFocus = true } = {}) {
-    if (!$settingsScreen || $settingsScreen.hidden) return;
+    if (!$settingsScreen || !document.body.classList.contains("settings-mode")) return;
     $settingsScreen.hidden = true;
+    if ($pinsScreen) $pinsScreen.hidden = true;
     document.body.classList.remove("settings-mode");
     $settingsBtn.classList.remove("active");
     $settingsBtn.setAttribute("aria-label", "Mở cài đặt");
@@ -8717,10 +8857,280 @@
   }
 
   $settingsBtn?.addEventListener("click", () => {
-    if ($settingsScreen?.hidden) openSettingsScreen();
+    if (!document.body.classList.contains("settings-mode")) openSettingsScreen();
     else closeSettingsScreen();
   });
   $settingsBackBtn?.addEventListener("click", () => closeSettingsScreen());
+
+  // ── Bảng dịch vụ ghim của máy (màn con của Cài đặt) ──
+  // Mở từ Cài đặt thì ← quay về Cài đặt; mở từ khung ghim / menu tài khoản thì ← về thẳng hội thoại.
+  let pinsBackToChat = false;
+  function openPinsScreen({ backToChat = false } = {}) {
+    if (!$pinsScreen) return;
+    if (!document.body.classList.contains("settings-mode")) openSettingsScreen();
+    if (!document.body.classList.contains("settings-mode")) return; // đang ở màn đăng nhập
+    pinsBackToChat = backToChat;
+    $settingsScreen.hidden = true;
+    $pinsScreen.hidden = false;
+    $pinsScreen.scrollTop = 0;
+    $subtitle.textContent = "Dịch vụ ghim";
+    if ($pinsSearch) $pinsSearch.value = "";
+    // Lọc sẵn theo lĩnh vực của quầy (nếu đã chọn).
+    pinFilter = pinCategories().some((c) => c.id === machinePins.field) ? machinePins.field : "";
+    setSettingStatus("pins-status", "");
+    renderPinsScreen();
+    markActivity();
+    requestAnimationFrame(() => $pinsBackBtn?.focus());
+  }
+  function closePinsScreen() {
+    if (pinsBackToChat) { closeSettingsScreen(); return; }
+    $pinsScreen.hidden = true;
+    $settingsScreen.hidden = false;
+    $subtitle.textContent = "Cài đặt";
+    requestAnimationFrame(() => $pinsOpenBtn?.focus());
+  }
+  function pinStatus(text, error = false) {
+    setSettingStatus("pins-status", text, { error });
+    if (!error && text) settingsStatusTimers.set("pins-status", setTimeout(() => setSettingStatus("pins-status", ""), 2800));
+  }
+  // Danh sách để tìm/ghim: thẻ danh sách đang hiện, không có thì bản sao gần nhất lưu trên máy.
+  function pinSource() {
+    return homeServiceList?.items?.length ? homeServiceList.items : pinCatalog.items;
+  }
+  function pinCategories() {
+    return homeServiceList?.items?.length ? homeServiceList.categories || [] : pinCatalog.categories;
+  }
+  let pinFilter = ""; // "" = tất cả, còn lại = id loại quầy
+  function renderPinsUi() {
+    const on = machinePins.on;
+    for (const sw of [$pinsSetSwitch, $pinsOnSwitch]) {
+      sw?.classList.toggle("on", on);
+      sw?.setAttribute("aria-checked", String(on));
+    }
+    const count = `${machinePins.pins.length}/${PIN_MAX}`;
+    if ($pinsOpenBtn) $pinsOpenBtn.hidden = !on;
+    if ($pinsOpenCount) $pinsOpenCount.textContent = count;
+    if ($pinsOnDescription) {
+      $pinsOnDescription.textContent = on
+        ? "Đang bật — bấm Bắt đầu là hiện ngay khung dịch vụ ghim."
+        : "Đang tắt — trợ lý hiện các thủ tục hay dùng như bình thường. Danh sách đã ghim vẫn được giữ.";
+    }
+    renderStartPins();
+  }
+  function renderStartPins() {
+    if (!$startPins) return;
+    const n = machinePins.pins.length;
+    $startPins.hidden = !machinePins.on;
+    const where = machinePins.name ? `${machinePins.name} · ` : "";
+    $startPins.textContent = !machinePins.on ? ""
+      : n ? `📌 ${where}Đã ghim sẵn ${n} dịch vụ hay làm — bấm Bắt đầu là chọn được ngay.`
+        : `📌 ${where}Đã bật ghim nhưng chưa ghim dịch vụ nào.`;
+  }
+  function renderPinsScreen() {
+    renderPinsUi();
+    if (!$pinsScreen || $pinsScreen.hidden) return;
+    if ($pinsNameInput && document.activeElement !== $pinsNameInput) $pinsNameInput.value = machinePins.name;
+    if ($pinsNameRow) $pinsNameRow.hidden = !machinePins.on;
+    if ($pinsConfig) $pinsConfig.hidden = !machinePins.on;
+    renderPinField();
+    if (!machinePins.on) return;
+    renderPinnedRows();
+    renderPinResults();
+  }
+  function pinRowHtml(it) {
+    const code = it.code ? `<span class="pins-cd">Mã ${window.escapeHtml(it.code)}</span>` : "";
+    return `<span class="tl-ic">${bieuTuongThuTuc(it)}</span>
+      <span class="pins-tx"><span class="pins-tn">${window.escapeHtml(it.title)}</span>${code}</span>`;
+  }
+  function renderPinnedRows() {
+    if (!$pinsList) return;
+    const byKey = new Map(pinSource().map((it) => [it.key, it]));
+    const keys = machinePins.pins;
+    if ($pinsCount) $pinsCount.textContent = `${keys.length}/${PIN_MAX}`;
+    $pinsList.innerHTML = "";
+    if (!keys.length) {
+      $pinsList.innerHTML = `<p class="pins-empty">Chưa ghim dịch vụ nào. Tìm và bấm <b>Ghim</b> ở danh sách bên dưới.</p>`;
+      return;
+    }
+    keys.forEach((key, i) => {
+      // Key không có trong danh sách của tài khoản đang đăng nhập: vẫn hiện để cán bộ bỏ ghim được.
+      const it = byKey.get(key) || { key, title: "Thủ tục không có trong danh sách của tài khoản này", icon: "📄" };
+      const row = document.createElement("div");
+      row.className = "pins-row";
+      row.innerHTML = `<span class="pins-no" aria-hidden="true">${i + 1}</span>${pinRowHtml(it)}`;
+      const acts = document.createElement("span");
+      acts.className = "pins-acts";
+      const act = (label, text, disabled, fn, cls = "") => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = cls;
+        b.textContent = text;
+        b.setAttribute("aria-label", label);
+        b.disabled = disabled;
+        b.addEventListener("click", () => { markActivity(); fn(); });
+        acts.appendChild(b);
+      };
+      act(`Đưa lên: ${it.title}`, "↑", i === 0, () => movePin(i, -1));
+      act(`Đưa xuống: ${it.title}`, "↓", i === keys.length - 1, () => movePin(i, 1));
+      act(`Bỏ ghim: ${it.title}`, "✕", false, () => togglePin(key, it.title), "del");
+      row.appendChild(acts);
+      $pinsList.appendChild(row);
+    });
+  }
+  function renderPinResults() {
+    if (!$pinsResults) return;
+    const items = pinSource();
+    $pinsResults.innerHTML = "";
+    if (!items.length) {
+      $pinsResults.innerHTML = `<p class="pins-empty">Máy này chưa có danh sách thủ tục. Quay lại, bấm
+        <b>Bắt đầu làm thủ tục</b> một lần để trợ lý tải danh sách rồi mở lại bảng này.</p>`;
+      return;
+    }
+    // Cùng cách tìm với màn "Danh sách thủ tục": bỏ dấu, đủ mọi từ, hoặc theo mã TTHC.
+    const query = $pinsSearch?.value || "";
+    const ql = foldVi(query).trim();
+    const words = ql.split(/\s+/).filter(Boolean);
+    const match = (it) => !ql || codeMatches(it.code, query)
+      || words.every((w) => [it.title, it.subtitle, it.label].map(foldVi).join(" ").includes(w));
+    const cats = pinCategories();
+    if (pinFilter && !cats.some((c) => c.id === pinFilter)) pinFilter = "";
+    renderPinFilters(items, cats);
+    let found = items.filter((it) => (!pinFilter || it.category === pinFilter) && match(it));
+    let note = "";
+    // Gõ tìm mà lĩnh vực đang lọc không có → tìm trên mọi thủ tục, báo rõ để cán bộ không tưởng thủ tục không có.
+    if (!found.length && ql && pinFilter) {
+      found = items.filter(match);
+      if (found.length) note = "Không có trong lĩnh vực đang lọc — hiện kết quả từ tất cả thủ tục.";
+    }
+    if (note) {
+      const p = document.createElement("p");
+      p.className = "pins-empty";
+      p.textContent = note;
+      $pinsResults.appendChild(p);
+    }
+    if (!found.length) {
+      $pinsResults.innerHTML = `<p class="pins-empty">Không tìm thấy thủ tục phù hợp. Thử tên ngắn hơn hoặc mã thủ tục.</p>`;
+      return;
+    }
+    const LIMIT = 40;
+    found.slice(0, LIMIT).forEach((it) => {
+      const pinned = machinePins.pins.includes(it.key);
+      const row = document.createElement("div");
+      row.className = "pins-row";
+      row.innerHTML = pinRowHtml(it);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = pinned ? "pins-tg on" : "pins-tg";
+      b.textContent = pinned ? "✓ Đã ghim" : "Ghim";
+      b.setAttribute("aria-pressed", String(pinned));
+      b.setAttribute("aria-label", `${pinned ? "Bỏ ghim" : "Ghim"}: ${it.title}`);
+      b.addEventListener("click", () => { markActivity(); togglePin(it.key, it.title); });
+      row.appendChild(b);
+      $pinsResults.appendChild(row);
+    });
+    if (found.length > LIMIT) {
+      const more = document.createElement("p");
+      more.className = "pins-empty";
+      more.textContent = `Đang hiện ${LIMIT}/${found.length} thủ tục — gõ thêm tên hoặc mã để lọc.`;
+      $pinsResults.appendChild(more);
+    }
+  }
+  function renderPinFilters(items, cats) {
+    if (!$pinsFilters) return;
+    $pinsFilters.hidden = !cats.length;
+    $pinsFilters.innerHTML = "";
+    if (!cats.length) return;
+    const chip = (id, label) => {
+      const n = id ? items.filter((it) => it.category === id).length : items.length;
+      if (!n && id !== pinFilter) return; // lĩnh vực tài khoản này không có thủ tục nào
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = pinFilter === id ? "on" : "";
+      b.setAttribute("aria-pressed", String(pinFilter === id));
+      b.innerHTML = `${window.escapeHtml(label)} <i>${n}</i>`;
+      b.addEventListener("click", () => { markActivity(); pinFilter = id; renderPinResults(); });
+      $pinsFilters.appendChild(b);
+    };
+    chip("", "Tất cả");
+    cats.forEach((c) => chip(c.id, c.label));
+  }
+  function renderPinField() {
+    if (!$pinsFieldRow || !$pinsFieldSelect) return;
+    const cats = pinCategories();
+    $pinsFieldRow.hidden = !machinePins.on || !cats.length;
+    if ($pinsFieldRow.hidden) return;
+    const opts = [["", "Chưa chọn"], ...cats.map((c) => [c.id, c.label])];
+    $pinsFieldSelect.innerHTML = opts
+      .map(([id, label]) => `<option value="${window.escapeHtml(id)}">${window.escapeHtml(label)}</option>`).join("");
+    $pinsFieldSelect.value = cats.some((c) => c.id === machinePins.field) ? machinePins.field : "";
+  }
+  function pinsChanged() {
+    saveMachinePins();
+    renderPinsScreen();
+    refreshHomePins();
+  }
+  function togglePin(key, title) {
+    const i = machinePins.pins.indexOf(key);
+    if (i >= 0) {
+      machinePins.pins.splice(i, 1);
+      pinStatus(`Đã bỏ ghim: ${title}`);
+    } else if (machinePins.pins.length >= PIN_MAX) {
+      pinStatus(`Tối đa ${PIN_MAX} dịch vụ — bỏ bớt trước khi ghim thêm.`, true);
+      return;
+    } else {
+      machinePins.pins.push(key);
+      pinStatus(`Đã ghim: ${title} (số ${machinePins.pins.length})`);
+    }
+    pinsChanged();
+  }
+  function movePin(i, delta) {
+    const j = i + delta;
+    if (j < 0 || j >= machinePins.pins.length) return;
+    const pins = machinePins.pins;
+    [pins[i], pins[j]] = [pins[j], pins[i]];
+    pinsChanged();
+    // Giữ tiêu điểm trên nút vừa bấm ở dòng mới để bấm tiếp nhiều lần.
+    const btn = $pinsList?.children[j]?.querySelectorAll(".pins-acts button")[delta < 0 ? 0 : 1];
+    if (btn && !btn.disabled) btn.focus();
+  }
+  function setMachinePinsOn(on) {
+    machinePins.on = on;
+    pinsChanged();
+  }
+  $pinsSetSwitch?.addEventListener("click", () => { markActivity(); setMachinePinsOn(!machinePins.on); });
+  $pinsOnSwitch?.addEventListener("click", () => { markActivity(); setMachinePinsOn(!machinePins.on); });
+  $pinsOpenBtn?.addEventListener("click", () => openPinsScreen());
+  $pinsBackBtn?.addEventListener("click", () => closePinsScreen());
+  $pinsSearch?.addEventListener("input", () => { markActivity(); renderPinResults(); });
+  $pinsFieldSelect?.addEventListener("change", () => {
+    markActivity();
+    machinePins.field = $pinsFieldSelect.value;
+    pinFilter = machinePins.field;
+    saveMachinePins();
+    renderPinResults();
+  });
+  $pinsNameInput?.addEventListener("input", () => {
+    machinePins.name = $pinsNameInput.value.trim().slice(0, 60);
+    saveMachinePins();
+    renderStartPins();
+    refreshHomePins();
+  });
+  document.getElementById("acc-pins-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openPinsScreen({ backToChat: true });
+  });
+  try {
+    chrome.storage.local.get([MACHINE_PINS_KEY, MACHINE_PIN_CATALOG_KEY], (res) => {
+      if (chrome.runtime.lastError) return;
+      machinePins = cleanMachinePins(res?.[MACHINE_PINS_KEY]);
+      const saved = res?.[MACHINE_PIN_CATALOG_KEY];
+      if (!pinCatalog.items.length && Array.isArray(saved?.items)) {
+        pinCatalog = { items: saved.items, categories: Array.isArray(saved.categories) ? saved.categories : [] };
+      }
+      renderPinsScreen();
+      refreshHomePins();
+    });
+  } catch (_) { /* không đọc được storage: chạy như máy chưa ghim */ }
   $preferScanSwitch?.addEventListener("click", () => {
     savePreferScan(!preferScan);
   });

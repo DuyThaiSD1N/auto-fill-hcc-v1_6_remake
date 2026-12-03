@@ -83,6 +83,8 @@ _NOT_REACHABLE_IN_HMONG = {
     # NỢ DỊCH (02/12/2026): lời mời phiếu đánh giá Mẫu 01 (tài khoản Ninh Bình, app/citizen_survey) — bản thân phiếu
     # Mẫu 01 chỉ có tiếng Việt. Có bản dịch thì thêm vào script_mong và bỏ khỏi đây.
     "SURVEY_MAU01_INVITE",
+    # Cùng nợ dịch (03/12/2026): câu nhắc nhập họ tên khi phiếu Mẫu 01 gửi lên thiếu tên.
+    "SURVEY_MAU01_NEED_NAME",
 }
 
 

@@ -1801,13 +1801,30 @@ _TO_DAN_PHO_MOI: dict[tuple[str, str], tuple[str, dict[str, str]]] = {
         "Thuận Phước": "Thuận Phước",
         "Thuận Ninh": "Thuận Phước",
     }),
+    # Xã Quảng Trạch (xã cũ Quảng Phương, Quảng Xuân, Quảng Hưng -- Quảng Trạch), Đề án 966/ĐA-UBND
+    # ngày 17/6/2026, Tờ trình 1004/TTr-UBND + Báo cáo lấy ý kiến 1005/BC-UBND ngày 23/6/2026: 13 thôn
+    # thành 10. Tên mới "Quảng Phương" trùng tên xã cũ nên "xã Quảng Phương" (không có tiền tố thôn)
+    # giữ nguyên. Đông Tiến (68 hộ, trước thuộc Trung Thuần) nhập vào thôn Hòa Bình. Bảy thôn còn lại
+    # (Pháp Kệ, Hướng Phương, Xuân Kiều, Thanh Lương, Xuân Hòa, Thanh Bình, Hưng Lộc) giữ nguyên.
+    ("Quảng Trị", "Xã Quảng Trạch"): ("Thôn", {
+        "Đông Dương": "Quảng Phương",
+        "Tô Xá": "Quảng Phương",
+        "Tú Loan 1": "Tú Loan",
+        "Tú Loan 2": "Tú Loan",
+        "Tú Loan 3": "Tú Loan",
+        "Đông Tiến": "Hòa Bình",
+    }),
 }
 
 # Tiền tố đơn vị dưới xã đứng ngay trước tên ("TDP.Ngọc Tỉnh", "Khu phố Ngọc Lâm"). "Tổ" trần là
 # cách viết tắt tổ dân phố đánh số ("Tổ 3" ở Đồng Sơn), đặt sau "tổ dân phố" để ưu tiên khớp đủ.
 _TO_DAN_PHO_PREFIX = r"thôn|xóm|làng|bản|tổ\s+dân\s+phố|tdp|khu\s+phố|kp|khu\s+dân\s+cư|kdc|tổ"
 # Cách viết đã đúng loại đơn vị -> giữ nguyên ("TDP Ngọc Tỉnh" ra "TDP Liễu Khê").
-_TIEN_TO_CUNG_LOAI: dict[str, set[str]] = {"Tổ dân phố": {"tổ dân phố", "tdp"}, "Bản": {"bản"}}
+_TIEN_TO_CUNG_LOAI: dict[str, set[str]] = {
+    "Tổ dân phố": {"tổ dân phố", "tdp"},
+    "Bản": {"bản"},
+    "Thôn": {"thôn"},
+}
 
 
 def _thon_key(text: str) -> str:

@@ -397,7 +397,16 @@ loại quầy, 4 file) + trợ lý ead672ab5 (1.20.29: attach-core.js, sidebar.h
 GCN Bắc Ninh, giấy phép hành nghề chuyển tiếp ×2) và bật "Tách giấy tờ" cho 11 thủ tục Bộ VHTTDL (quảng cáo băng rôn, biểu
 diễn nghệ thuật, thẻ hướng dẫn viên ×5, CCHN tu bổ di tích ×2, điểm trò chơi điện tử, xuất bản tài liệu không kinh doanh;
 khuôn `dinh_kem_khong_tach/` + `dinh_kem_tach/` bọc `plan_tach_theo_trang`, cờ ở cả lõi và trợ lý), test
-`tests/unit/test_vhttdl_tach_giay_to.py`: `24 failed, 8021 passed, 42 skipped, 13 errors`.
+`tests/unit/test_vhttdl_tach_giay_to.py`: `24 failed, 8021 passed, 42 skipped, 13 errors`; cùng chiều thêm bảng thôn sáp
+nhập Xã Quảng Trạch, Quảng Trị (`_TO_DAN_PHO_MOI`, Đề án 966/ĐA-UBND + Tờ trình 1004/TTr-UBND: Đông Dương + Tô Xá →
+Quảng Phương, Tú Loan 1–3 → Tú Loan, Đông Tiến → Hòa Bình; `_TIEN_TO_CUNG_LOAI` thêm "Thôn"): `24 failed, 8022 passed, 42
+skipped, 13 errors`; tối cùng ngày bật "Tách giấy tờ" cho đăng ký tạm trú 1.004194 / thường trú 1.004222 (Bộ Công an, cờ ở
+cả lõi và trợ lý; planner cũ — chọn MỘT nhóm trường hợp chỗ ở cho cả hồ sơ — dời vào `attach/dinh_kem_khong_tach/`,
+`dinh_kem_tach/` bọc `plan_tach_theo_trang`; 5 thủ tục cư trú khác import `_clean_name` từ planner thường trú nay ở
+`dinh_kem_khong_tach`), test `tests/unit/test_cu_tru_tach_giay_to.py`: `24 failed, 8039 passed, 42 skipped, 13 errors`; cùng tối khôi phục form cũ eForm Bộ
+Tư pháp 1.004859 thay đổi, cải chính hộ tịch cho các xã còn nộp trên moj (vd Xuân Hương, Lâm Đồng;
+`thay-doi-cai-chinh-ho-tich-eform` → pipeline cũ `thay_doi_ho_tich`, chỉ Auto Fill, không lên trợ lý; chạy trên cây làm việc
+lúc đó): `24 failed, 8051 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
