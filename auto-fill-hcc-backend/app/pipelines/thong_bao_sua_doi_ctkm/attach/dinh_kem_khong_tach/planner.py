@@ -13,7 +13,7 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared.documents import join_ocr_documents
-from app.pipelines.thong_bao_sua_doi_ctkm.attach import prompt
+from app.pipelines.thong_bao_sua_doi_ctkm.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client

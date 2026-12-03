@@ -160,6 +160,9 @@ PROCEDURE_HMONG = {
     "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": "Hloov npe siv daim av ua puav pheej (Khánh Hòa)",
     # BẢN NHÁP chờ anh Dư soát — "ntawv tso cai" (giấy phép), "ua lag luam" (kinh doanh), "tsheb" (xe); 1.000703.
     "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": "Ntawv tso cai ua lag luam thauj khoom tsheb",
+    # BẢN NHÁP chờ anh Dư soát — ghép "ntawv tso cai ua haujlwm" (chứng chỉ hành nghề, thẻ thú y / dược) + "ua tsev"
+    # (xây dựng, thẻ giấy phép xây dựng); 1.013237 (02/12/2026).
+    "cap-moi-chung-chi-hanh-nghe-xay-dung": "Ntawv tso cai ua haujlwm ua tsev",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tách/hợp thửa Bắc Ninh, Quảng Ninh ("faib los yog muab daim av ua ke"), đổi tỉnh.
     "tach-thua-hop-thua-dat-ninh-binh": "Faib los yog muab daim av ua ke (Ninh Bình)",
     # BẢN NHÁP ghép từ chữ đã có của hai thẻ Khánh Hòa ngay trên + "kho" (sửa) — chờ anh Dư soát.

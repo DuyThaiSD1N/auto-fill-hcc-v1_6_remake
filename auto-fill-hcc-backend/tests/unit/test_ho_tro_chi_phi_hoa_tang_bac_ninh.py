@@ -1,6 +1,6 @@
 """Kiểm thử contract thủ tục hỗ trợ chi phí hỏa táng Bắc Ninh."""
 
-from app.pipelines.ho_tro_chi_phi_hoa_tang_bac_ninh.attach.planner import build_plan_items
+from app.pipelines.ho_tro_chi_phi_hoa_tang_bac_ninh.attach.dinh_kem_khong_tach.planner import build_plan_items
 from app.pipelines.ho_tro_chi_phi_hoa_tang_bac_ninh.process.mapper import enrich
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure
 

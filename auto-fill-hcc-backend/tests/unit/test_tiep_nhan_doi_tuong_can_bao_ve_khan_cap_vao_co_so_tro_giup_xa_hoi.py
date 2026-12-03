@@ -3,7 +3,7 @@ người giám hộ là người nộp, đối tượng là chủ hồ sơ; đí
 Dữ liệu trong test là ví dụ bịa."""
 
 from app.pipelines._shared.compact_agent import prompt as compact_prompt
-from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.attach import planner as ap
+from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.attach.dinh_kem_khong_tach import planner as ap
 from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.process import mapper
 from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.process import runner as process_runner
 from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.process.prompt import EXTRA_RULES
@@ -419,7 +419,9 @@ def test_registry_va_nhan_dien_khong_trung_thu_tuc_anh_em():
     from app.procedures import registry
 
     assert get_pipeline(_KEY) is process_runner.run
-    assert get_attach_pipeline(_KEY) is ap.plan
+    from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.attach import planner as dieu_phoi
+
+    assert get_attach_pipeline(_KEY) is dieu_phoi.plan
     phrase = registry._BY_KEY[_KEY]["detect"]["textIncludes"][0].lower()
     assert phrase in get_procedure(_KEY)["label"].lower()
     # 1.116907 (cùng Mẫu số 04) và 1.116909 (cùng cổng) không chứa cụm nhận diện.

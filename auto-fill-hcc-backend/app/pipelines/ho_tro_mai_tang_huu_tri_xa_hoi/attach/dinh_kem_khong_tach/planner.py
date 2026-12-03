@@ -17,7 +17,7 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines.ho_tro_mai_tang_huu_tri_xa_hoi.attach import prompt
+from app.pipelines.ho_tro_mai_tang_huu_tri_xa_hoi.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services.llm import client
 

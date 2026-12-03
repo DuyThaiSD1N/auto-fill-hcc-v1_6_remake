@@ -1,6 +1,6 @@
 """Đính kèm mai táng bảo trợ xã hội (ho-tro-mai-tang, ho-tro-mai-tang-1116910): LLM quyết định loại giấy, luật dò chữ chỉ
 dự phòng khi LLM không trả lời cho file đó — không bao giờ đè LLM."""
-from app.pipelines.ho_tro_mai_tang.attach.planner import build_plan_items
+from app.pipelines.ho_tro_mai_tang.attach.dinh_kem_khong_tach.planner import build_plan_items
 
 
 def _plan(texts, llm_slots):

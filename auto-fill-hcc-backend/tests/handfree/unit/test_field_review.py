@@ -849,6 +849,7 @@ def test_cau_hinh_bo_sung_o_moi_thu_tuc_mot_file_rieng_va_key_co_trong_registry(
                                      "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa",
                                      "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri",
                                      "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to",
+                                     "cap-moi-chung-chi-hanh-nghe-xay-dung",
                                      "tinh-tien-su-dung-dat-nd-50-2026-quang-tri",
                                      "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri",
                                      "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-quang-tri"}

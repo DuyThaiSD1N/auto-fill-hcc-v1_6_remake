@@ -4,7 +4,7 @@ Cổng chỉ còn ĐÚNG MỘT dòng (chốt user 2026-09-15) → mọi file và
 lưới keyword nào tham gia phân loại.
 """
 
-from app.pipelines.ho_tro_mai_tang_huu_tri_xa_hoi.attach import planner
+from app.pipelines.ho_tro_mai_tang_huu_tri_xa_hoi.attach.dinh_kem_khong_tach import planner
 
 _TRICH_LUC_KHAI_TU = (
     "TRÍCH LỤC KHAI TỬ\n"
@@ -75,7 +75,7 @@ def test_chi_con_mot_slot_va_slot_name_khop_cong():
 
 
 def test_prompt_chan_bay_nhac_so_can_cuoc_trong_trich_luc():
-    from app.pipelines.ho_tro_mai_tang_huu_tri_xa_hoi.attach.prompt import SYSTEM_PROMPT
+    from app.pipelines.ho_tro_mai_tang_huu_tri_xa_hoi.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 
     assert "Mẫu số 02" in SYSTEM_PROMPT
     assert "CHỈ LÀ MỘT DÒNG THÔNG TIN" in SYSTEM_PROMPT

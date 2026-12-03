@@ -4,7 +4,7 @@ import base64
 
 import fitz
 
-from app.pipelines.thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha.attach import planner
+from app.pipelines.thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha.attach.dinh_kem_khong_tach import planner
 from app.pipelines.thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha.process import mapper
 from app.pipelines.thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha.process import runner as process_runner
 from app.process.schemas import FileItem

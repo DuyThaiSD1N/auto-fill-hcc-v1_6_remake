@@ -21,7 +21,7 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import join_ocr_documents
-from app.pipelines.thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha.attach import prompt
+from app.pipelines.thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha.attach.dinh_kem_khong_tach import prompt
 from app.pipelines.thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha.process.schema import OCR_MAX_PAGES
 from app.process.schemas import FileItem
 from app.services import ocr

@@ -1165,6 +1165,7 @@
       "label": "Cấp mới chứng chỉ hành nghề hoạt động xây dựng",
       "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfe-90a3-7380-bff5-eec6890fd74e",
       "needsAgencySelect": true,
+      "selectSo": true,
       "autoConfirm": true
     },
     {

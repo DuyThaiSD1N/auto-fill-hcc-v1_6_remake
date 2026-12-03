@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.pipelines.dang_ky_khuyen_mai_may_rui.attach import planner
+from app.pipelines.dang_ky_khuyen_mai_may_rui.attach.dinh_kem_khong_tach import planner
 from app.pipelines.dang_ky_khuyen_mai_may_rui.process import mapper
 from app.pipelines.dang_ky_khuyen_mai_may_rui.process.schema import UI_COMP_BY_NAME
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure

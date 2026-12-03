@@ -1027,6 +1027,14 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "xin chứng chỉ môi giới bất động sản", "đăng ký thi chứng chỉ môi giới nhà đất",
         "làm môi giới bất động sản cần chứng chỉ gì", "cấp chứng chỉ hành nghề môi giới bất động sản",
     ],
+    # 1.013237 (Bộ Xây dựng, Sở Xây dựng): chứng chỉ hành nghề HOẠT ĐỘNG XÂY DỰNG của cá nhân (giám sát, thiết kế, khảo
+    # sát, định giá…), cả cấp mới lẫn cấp lại khi hư hỏng / mất — KHÁC môi giới bất động sản ngay trên, KHÁC giấy phép xây
+    # dựng nhà (cap-giay-phep-xay-dung-*).
+    "cap-moi-chung-chi-hanh-nghe-xay-dung": [
+        "xin chứng chỉ hành nghề xây dựng", "cấp chứng chỉ hành nghề giám sát thi công xây dựng",
+        "làm chứng chỉ hành nghề thiết kế xây dựng hạng ba", "cấp lại chứng chỉ hành nghề xây dựng bị hỏng",
+        "công ty xin chứng chỉ hành nghề cho kỹ sư giám sát",
+    ],
     # ── Đợt 26/10 ──
     # DOANH NGHIỆP đăng ký nội quy lao động với Sở Nội vụ. Cụm "nội quy lao động" là dấu hiệu riêng.
     "dang-ky-noi-quy-lao-dong": ["đăng ký nội quy lao động", "công ty nộp nội quy lao động lên sở",

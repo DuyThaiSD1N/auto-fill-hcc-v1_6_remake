@@ -17,7 +17,7 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines.dang_ky_khuyen_mai_may_rui.attach import prompt
+from app.pipelines.dang_ky_khuyen_mai_may_rui.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services.llm import client
 

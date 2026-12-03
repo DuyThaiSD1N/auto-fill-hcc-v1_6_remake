@@ -6,10 +6,10 @@ planner 1.116908 với bien_ban_row=False: tờ khai vào dòng đó (nhiều tr
 biên bản vẫn đính); biên bản, CCCD và giấy tờ khác KHÔNG có dòng → không đính, chỉ dùng để điền bước 1.
 """
 
-from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.attach.planner import (
+from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.attach.dinh_kem_khong_tach.planner import (
     plan_documents,
 )
-from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.attach.prompt import (
+from app.pipelines.tiep_nhan_doi_tuong_can_bao_ve_khan_cap_vao_co_so_tro_giup_xa_hoi.attach.dinh_kem_khong_tach.prompt import (
     build_system_prompt,
 )
 from app.process.schemas import FileItem

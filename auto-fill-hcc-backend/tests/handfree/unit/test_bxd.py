@@ -120,6 +120,9 @@ def test_cau_hinh_bo_sung_o_doc_dau_bat_buoc_cua_form_io():
     ("tham-dinh-bcnckt", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
     ("cap-bo-sung-xe-tap-lai-cap-lai-giay-phep-xe-tap-lai", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
     ("cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
+    ("cap-moi-chung-chi-hanh-nghe-xay-dung", ("tenHoSo", "AuthorityApplicantPhoneNumber", "note",
+                                               "noidungyeucaugiaiquyet", "ownerFullname", "kinhGui",
+                                               "soThongBao", "ngayCapThongBao", "noiCapThongBao")),
     ("gia-han-luu-hanh-phuong-tien-lao", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
     # Bảng phương tiện chọn từ hồ sơ xe của tài khoản: không hỏi từng cột.
     ("cap-giay-phep-lien-van-viet-lao", ("tenHoSo", "AuthorityApplicantPhoneNumber", "LoaiPhuongTien", "BienSoXe",

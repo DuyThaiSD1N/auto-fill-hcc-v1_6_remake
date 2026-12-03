@@ -131,7 +131,8 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 01/12: +1 mọi tỉnh tư pháp cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich (2.000942) (_TAT_CA, mặc định).
         # 02/12: -1 mọi tỉnh dang-ky-thanh-lap-ho-kinh-doanh (1.001612) TẠM ẨN (core_registry.TAM_AN_KEYS).
         # 02/12: +1 mọi tỉnh Bộ Y tế tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc (1.014203) (_TAT_CA, mặc định).
-        "laichau": 164, "bacninh": 168, "lamdong": 154, "danang": 157, "quangninh": 161, "ninhbinh": 157,
+        # 02/12: +1 mọi tỉnh Bộ Xây dựng cap-moi-chung-chi-hanh-nghe-xay-dung (1.013237) (_TAT_CA, mở toàn quốc).
+        "laichau": 165, "bacninh": 169, "lamdong": 155, "danang": 158, "quangninh": 162, "ninhbinh": 158,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
@@ -161,7 +162,8 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 02/12: -1 mọi tỉnh dang-ky-thanh-lap-ho-kinh-doanh (1.001612) TẠM ẨN (core_registry.TAM_AN_KEYS).
         # 02/12: +1 Khánh Hòa dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa (1.011442, {"khanhhoa"}).
         # 02/12: +1 mọi tỉnh Bộ Y tế tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc (1.014203) (_TAT_CA, mặc định).
-        "quangngai": 151, "laocai": 149, "quangtri": 169, "khanhhoa": 162, "tuyenquang": 151,
+        # 02/12: +1 mọi tỉnh Bộ Xây dựng cap-moi-chung-chi-hanh-nghe-xay-dung (1.013237) (_TAT_CA, mở toàn quốc).
+        "quangngai": 152, "laocai": 150, "quangtri": 170, "khanhhoa": 163, "tuyenquang": 152,
     }
 
 

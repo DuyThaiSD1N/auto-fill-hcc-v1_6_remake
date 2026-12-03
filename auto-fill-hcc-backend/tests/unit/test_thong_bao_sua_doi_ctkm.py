@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from app.pipelines.thong_bao_sua_doi_ctkm.attach import planner
+from app.pipelines.thong_bao_sua_doi_ctkm.attach.dinh_kem_khong_tach import planner
 from app.pipelines.thong_bao_sua_doi_ctkm.process import mapper
 from app.pipelines.thong_bao_sua_doi_ctkm.process.prompt import EXTRA_RULES
 from app.pipelines.thong_bao_sua_doi_ctkm.process.schema import ALLOWED, UI_COMP_BY_NAME

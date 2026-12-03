@@ -9,7 +9,7 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines.doi_cap_lai_giay_xac_nhan_khuyet_tat.attach import prompt
+from app.pipelines.doi_cap_lai_giay_xac_nhan_khuyet_tat.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services.llm import client
 

@@ -29,7 +29,7 @@ from app.pipelines.dang_ky_lai_phuong_tien_chuyen_quyen_so_huu_khong_doi_co_quan
 from app.pipelines.dieu_chinh_giay_phep_xay_dung.attach.dinh_kem_khong_tach import planner as dieu_chinh
 from app.pipelines.sua_chua_cai_tao_gpxd.attach.dinh_kem_khong_tach import planner as sua_chua
 from app.pipelines.tham_dinh_bcnckt.attach.dinh_kem_khong_tach import planner as tham_dinh
-from app.pipelines.xoa_dang_ky_phuong_tien_thuy.attach import planner as xoa_dang_ky
+from app.pipelines.xoa_dang_ky_phuong_tien_thuy.attach.dinh_kem_khong_tach import planner as xoa_dang_ky
 from app.process.schemas import FileItem
 from app.services import ocr as ocr_service
 

@@ -340,7 +340,17 @@ Thủ tục, `content/agency-select.js` lật "Sau" tìm thẻ chi nhánh, `subm
 nhóm chậm gửi máy khác, 5072dbcd8 nơi sinh khai sinh liên thông theo bản in GCS — thay bản sửa nơi sinh của mình):
 `24 failed, 7267 passed, 42 skipped, 13 errors`; cùng khuya thêm ô "Họ và tên người đánh giá" (không bắt buộc) vào phiếu
 Mẫu 01 Ninh Bình (`form.META` kiểu `text`, `answers.ho_ten`, cột "Người đánh giá" sau "Ngày" ở sheet "Phiếu Mẫu 01"; extension
-trợ lý vẽ ô `type: "text"`): `24 failed, 7268 passed, 42 skipped, 13 errors`.
+trợ lý vẽ ô `type: "text"`): `24 failed, 7268 passed, 42 skipped, 13 errors`; khuya cùng ngày thêm pipeline 1.013237 cấp mới
+chứng chỉ hành nghề hoạt động xây dựng (`cap_moi_chung_chi_hanh_nghe_xay_dung`, cổng Bộ Xây dựng, eForm G17.000149 chung
+cấp mới / cấp lại, cá nhân / tổ chức nộp — tổ chức thì ô CCCD/CMND/MST là mã số thuế; bảng đính kèm 6 dòng, cổng tick sẵn →
+`untickUnplannedRows`; ke_khai `selectSo`; kèm trợ lý toàn quốc, Sở Xây dựng): `24 failed, 7286 passed, 42 skipped, 13
+errors`; cùng khuya bật "Tách giấy tờ" cho 12 thủ tục Bộ Y tế (mai táng 1.116910 / hưu trí xã hội, tiếp nhận BTXH 1.116907 /
+1.116908, đổi cấp lại GXN khuyết tật, tiêm chủng, trợ cấp xã hội hàng tháng, hỏa táng Bắc Ninh / Quảng Ngãi, vận chuyển hỏa
+táng, mai táng DTTS Lai Châu, người cao tuổi Bắc Ninh), 6 thủ tục lĩnh vực Xây dựng (thông tin quy hoạch, NOXH Tuyên Quang /
+Bắc Ninh, xóa đăng ký phương tiện thủy, số nhà Đà Nẵng ×2) và 3 thủ tục Bộ Công Thương (điện mặt trời mái nhà, sửa đổi CTKM,
+khuyến mại may rủi): planner cũ dời vào `attach/dinh_kem_khong_tach/`, `dinh_kem_tach/` bọc `plan_tach_theo_trang`; cờ ở
+cả lõi và trợ lý; test chung `tests/unit/test_bo_y_te_tach_giay_to.py` (hàm `kiem_*` dùng lại ở
+`test_xay_dung_cong_thuong_tach_giay_to.py`): `24 failed, 7457 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

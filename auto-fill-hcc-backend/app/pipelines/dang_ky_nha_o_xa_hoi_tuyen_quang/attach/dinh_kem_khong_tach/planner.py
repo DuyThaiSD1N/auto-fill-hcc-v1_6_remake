@@ -32,7 +32,7 @@ from app.pipelines.dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_da_nang.p
     _ocr_split_large_pdfs,
 )
 from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import _LLM_TEXT_MAX_CHARS
-from app.pipelines.dang_ky_nha_o_xa_hoi_tuyen_quang.attach.prompt import SYSTEM_PROMPT, build_user_prompt
+from app.pipelines.dang_ky_nha_o_xa_hoi_tuyen_quang.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT, build_user_prompt
 from app.process.schemas import FileItem
 from app.services.llm import client
 

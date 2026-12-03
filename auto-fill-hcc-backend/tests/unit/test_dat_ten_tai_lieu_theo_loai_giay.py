@@ -7,7 +7,7 @@ loại → giữ tên gốc (không bịa tên chung); tên không chứa "/" (t
 from app.pipelines.cap_lai_CCHN_thu_y.attach import planner as cchn_cap_lai
 from app.pipelines.cap_van_ban_chap_thuan_tau_ca.attach import planner as tau_ca
 from app.pipelines.gia_han_chung_chi_hanh_nghe_thu_y.attach import planner as gia_han
-from app.pipelines.tro_cap_xa_hoi_hang_thang.attach import planner as tro_cap
+from app.pipelines.tro_cap_xa_hoi_hang_thang.attach.dinh_kem_khong_tach import planner as tro_cap
 
 
 def _files(*names):

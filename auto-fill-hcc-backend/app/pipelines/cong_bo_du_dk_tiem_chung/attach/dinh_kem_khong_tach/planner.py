@@ -18,7 +18,7 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
-from app.pipelines.cong_bo_du_dk_tiem_chung.attach import prompt
+from app.pipelines.cong_bo_du_dk_tiem_chung.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services.llm import client
 

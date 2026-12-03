@@ -208,7 +208,8 @@ def test_registered_procedures_use_their_declared_flow_family():
                 "dang-ky-lai-phuong-tien-chuyen-quyen-so-huu-khong-doi-co-quan", "xoa-dang-ky-phuong-tien-thuy",
                 "cap-moi-chung-chi-hanh-nghe-moi-gioi-bat-dong-san", "gia-han-giay-phep-xay-dung",
                 "tham-dinh-bcnckt", "cap-bo-sung-xe-tap-lai-cap-lai-giay-phep-xe-tap-lai",
-                "cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai", "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to"):
+                "cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai", "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to",
+                "cap-moi-chung-chi-hanh-nghe-xay-dung"):
         moc_other = moc_by_key[key] = procedures.pop(key)
         assert moc_other["flowProfile"] == "xay-dung", key
         assert moc_other["maePortal"] is True, key
@@ -218,7 +219,8 @@ def test_registered_procedures_use_their_declared_flow_family():
     for key in ("gia-han-luu-hanh-phuong-tien-lao", "dang-ky-lai-phuong-tien-chuyen-quyen-so-huu-khong-doi-co-quan",
                 "cap-moi-chung-chi-hanh-nghe-moi-gioi-bat-dong-san", "tham-dinh-bcnckt",
                 "cap-bo-sung-xe-tap-lai-cap-lai-giay-phep-xe-tap-lai", "cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai",
-                "cap-giay-phep-lien-van-viet-lao-campuchia", "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to"):
+                "cap-giay-phep-lien-van-viet-lao-campuchia", "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to",
+                "cap-moi-chung-chi-hanh-nghe-xay-dung"):
         moc_so = moc_by_key[key]
         assert moc_so["agencyProvinceOnly"] is True and moc_so["agencySoFirst"] is True, key
         assert moc_so["agencyDeptLabel"] == "Sở Xây dựng", key
@@ -1218,7 +1220,8 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     # +1 cổng iGate Khánh Hòa (02/12) "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa" (1.011442), luồng "xay-dung", chỉ
     #    chọn Tỉnh + thẻ Chi nhánh VPĐK theo xã.
     # +1 cổng Bộ Y tế cấp Sở (02/12) "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc" (1.014203, luồng "xay-dung").
-    assert len(procedures) == 239
+    # +1 cổng Bộ Xây dựng (02/12) "cap-moi-chung-chi-hanh-nghe-xay-dung" (1.013237), luồng "xay-dung", Sở Xây dựng.
+    assert len(procedures) == 240
 
     for procedure in procedures:
         key = procedure["key"]
