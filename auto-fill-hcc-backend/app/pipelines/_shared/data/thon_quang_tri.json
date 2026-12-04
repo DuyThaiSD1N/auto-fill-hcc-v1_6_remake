@@ -1392,7 +1392,7 @@
         "loai": "Tổ dân phố",
         "thon_cu": "1 Bắc Lý",
         "thon_moi": "1 Bắc Lý",
-        "ghi_chu": "Nguồn: Nghị quyết 15/NQ-HĐND ngày 29/6/2026 của HĐND phường Đồng Thuận về việc sắp xếp tổ dân phố trên địa bàn phường Đồng Thuận (bản scan, trang \"Các Nghị quyết kỳ họp thứ 2\": https://dongthuan.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/1752738402564/1782815030740), hiệu lực 29/6/2026 (có hiệu lực kể từ ngày thông qua) -- https://dongthuan.quangtri.gov.vn/documents/53575/0/15.NQ-H%C4%90ND.29.6.2026.pdf/5e86007f-ac2a-c2b6-ab80-d2382e74cb2b?t=1782814100884. Trạng thái du; theo văn bản 31 -> 15 đơn vị. Không khai: 10 (bị chia / chỉ đưa một phần: 3 Bắc Lý, 6 Bắc Lý); 4 (bị chia / chỉ đưa một phần: 3 Bắc Lý, 5 Bắc Lý); 11 (bị chia / chỉ đưa một phần: 5 Bắc Lý, 6 Bắc Lý); 13 (bị chia / chỉ đưa một phần: 6 Bắc Lý, 8 Bắc Lý); 3 Lộc Đại (bị chia / chỉ đưa một phần: 9 Bắc Lý, Đông Lộc Đại); 2 Lộc Đại (bị chia / chỉ đưa một phần: Tây Lộc Đại, Đông Lộc Đại)."
+        "ghi_chu": "Nguồn: Nghị quyết 15/NQ-HĐND ngày 29/6/2026 của HĐND phường Đồng Thuận về việc sắp xếp tổ dân phố trên địa bàn phường Đồng Thuận (bản scan, trang \"Các Nghị quyết kỳ họp thứ 2\": https://dongthuan.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/1752738402564/1782815030740), hiệu lực 29/6/2026 (có hiệu lực kể từ ngày thông qua) -- https://dongthuan.quangtri.gov.vn/documents/53575/0/15.NQ-H%C4%90ND.29.6.2026.pdf/5e86007f-ac2a-c2b6-ab80-d2382e74cb2b?t=1782814100884. Trạng thái du; theo văn bản 31 -> 15 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"1 Bắc Lý\")); 5 (tên số, xã còn thôn \"5 <địa danh>\" cùng số (sang \"1 Bắc Lý\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"2 Bắc Lý\")); 3 (tên số, xã còn thôn \"3 <địa danh>\" cùng số (sang \"3 Bắc Lý\")); 10 (bị chia / chỉ đưa một phần: 3 Bắc Lý, 6 Bắc Lý); 4 (bị chia / chỉ đưa một phần: 3 Bắc Lý, 5 Bắc Lý); 6 (tên số, xã còn thôn \"6 <địa danh>\" cùng số (sang \"4 Bắc Lý\")); 9 (tên số, xã còn thôn \"9 <địa danh>\" cùng số (sang \"5 Bắc Lý\")); 11 (bị chia / chỉ đưa một phần: 5 Bắc Lý, 6 Bắc Lý); 13 (bị chia / chỉ đưa một phần: 6 Bắc Lý, 8 Bắc Lý); 7 (tên số, xã còn thôn \"7 <địa danh>\" cùng số (sang \"7 Bắc Lý\")); 8 (tên số, xã còn thôn \"8 <địa danh>\" cùng số (sang \"7 Bắc Lý\")); 3 Lộc Đại (bị chia / chỉ đưa một phần: 9 Bắc Lý, Đông Lộc Đại); 2 Lộc Đại (bị chia / chỉ đưa một phần: Tây Lộc Đại, Đông Lộc Đại)."
     },
     {
         "tinh": "Quảng Trị",
@@ -1491,62 +1491,6 @@
         "loai": "Tổ dân phố",
         "thon_cu": "Quang Phú",
         "thon_moi": "Quang Phú"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Phường Đồng Thuận",
-        "loai": "Tổ dân phố",
-        "thon_cu": "1",
-        "thon_moi": "1 Bắc Lý"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Phường Đồng Thuận",
-        "loai": "Tổ dân phố",
-        "thon_cu": "5",
-        "thon_moi": "1 Bắc Lý"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Phường Đồng Thuận",
-        "loai": "Tổ dân phố",
-        "thon_cu": "2",
-        "thon_moi": "2 Bắc Lý"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Phường Đồng Thuận",
-        "loai": "Tổ dân phố",
-        "thon_cu": "3",
-        "thon_moi": "3 Bắc Lý"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Phường Đồng Thuận",
-        "loai": "Tổ dân phố",
-        "thon_cu": "6",
-        "thon_moi": "4 Bắc Lý"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Phường Đồng Thuận",
-        "loai": "Tổ dân phố",
-        "thon_cu": "9",
-        "thon_moi": "5 Bắc Lý"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Phường Đồng Thuận",
-        "loai": "Tổ dân phố",
-        "thon_cu": "7",
-        "thon_moi": "7 Bắc Lý"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Phường Đồng Thuận",
-        "loai": "Tổ dân phố",
-        "thon_cu": "8",
-        "thon_moi": "7 Bắc Lý"
     },
     {
         "tinh": "Quảng Trị",
@@ -1799,7 +1743,7 @@
         "loai": "Khu phố",
         "thon_cu": "Như Lệ",
         "thon_moi": "Như Lệ",
-        "ghi_chu": "Nguồn: Nghị quyết 14/NQ-HĐND ngày 29/6/2026 của HĐND phường Quảng Trị về việc sắp xếp, tổ chức lại thôn, khu phố trên địa bàn phường Quảng Trị (Công báo tỉnh Quảng Trị số 92 ngày 02/7/2026, tr. 38-40), hiệu lực 29/6/2026 -- https://congbao.quangtri.gov.vn/api/files/2553/view. Trạng thái du; theo văn bản 23 -> 12 đơn vị. Không khai: 1 (bị chia / chỉ đưa một phần: 1, 3, 4, An Đôn, Thành Cổ); 3 (bị chia / chỉ đưa một phần: 1, 2, 3, 4, 5, An Đôn, Thành Cổ, Thạch Hãn); 2 (bị chia / chỉ đưa một phần: 1, 2, 3, 4, Thành Cổ); 4 (bị chia / chỉ đưa một phần: 2, 5, 6, Trí Bưu); 5 (bị chia / chỉ đưa một phần: 6, Thạch Hãn, Trí Bưu); 7 (bị chia / chỉ đưa một phần: 4, Thạch Hãn); 6 (trùng tên thôn mới \"6\" (cũ sang \"4\"))."
+        "ghi_chu": "Nguồn: Nghị quyết 14/NQ-HĐND ngày 29/6/2026 của HĐND phường Quảng Trị về việc sắp xếp, tổ chức lại thôn, khu phố trên địa bàn phường Quảng Trị (Công báo tỉnh Quảng Trị số 92 ngày 02/7/2026, tr. 38-40), hiệu lực 29/6/2026 -- https://congbao.quangtri.gov.vn/api/files/2553/view. Trạng thái du; theo văn bản 23 -> 12 đơn vị. Không khai: 1 (bị chia / chỉ đưa một phần: 1, 3, 4, An Đôn, Thành Cổ); 3 (bị chia / chỉ đưa một phần: 1, 2, 3, 4, 5, An Đôn, Thành Cổ, Thạch Hãn); 2 (bị chia / chỉ đưa một phần: 1, 2, 3, 4, Thành Cổ); 4 (bị chia / chỉ đưa một phần: 2, 5, 6, Trí Bưu); 5 (bị chia / chỉ đưa một phần: 6, Thạch Hãn, Trí Bưu); 7 (bị chia / chỉ đưa một phần: 4, Thạch Hãn); 6 (trùng tên thôn mới \"6\" (cũ sang \"4\")); 8 (tên số, xã còn thôn \"8 <địa danh>\" cùng số (sang \"5\"))."
     },
     {
         "tinh": "Quảng Trị",
@@ -1891,13 +1835,6 @@
         "loai": "Khu phố",
         "thon_cu": "Tân Phước",
         "thon_moi": "Như Lệ"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Phường Quảng Trị",
-        "loai": "Khu phố",
-        "thon_cu": "8",
-        "thon_moi": "5"
     },
     {
         "tinh": "Quảng Trị",
@@ -2715,7 +2652,7 @@
         "loai": "Thôn",
         "thon_cu": "Cự Nẫm",
         "thon_moi": "Cự Nẫm",
-        "ghi_chu": "Nguồn: phụ lục Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị phê duyệt điều chỉnh danh sách thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn (sau sắp xếp) giai đoạn 2026-2030 — Phụ lục, mục 16 (Công báo tỉnh Quảng Trị số 137+138 ngày 14/9/2026, trang 73–74), hiệu lực 11/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (chỉ thôn vùng DTTS/miền núi). Trạng thái mot_phan; theo văn bản ? -> ? đơn vị. Không khai: Bắc Định (nghị quyết ghi sang ['phu thinh'], QĐ 3836 ghi sang ['phu dinh']); Thanh Bình 1 (bị chia / chỉ đưa một phần: Thanh Bình, Thanh Hưng)."
+        "ghi_chu": "Nguồn: phụ lục Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị phê duyệt điều chỉnh danh sách thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn (sau sắp xếp) giai đoạn 2026-2030 — Phụ lục, mục 16 (Công báo tỉnh Quảng Trị số 137+138 ngày 14/9/2026, trang 73–74), hiệu lực 11/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (chỉ thôn vùng DTTS/miền núi). Trạng thái mot_phan; theo văn bản ? -> ? đơn vị. Không khai: Bắc Định (hai nguồn chỉ về ['phu thinh'] / ['phu dinh']); Thanh Bình 1 (bị chia / chỉ đưa một phần: Thanh Bình, Thanh Hưng)."
     },
     {
         "tinh": "Quảng Trị",
@@ -3094,7 +3031,7 @@
         "loai": "Thôn",
         "thon_cu": "Mốc Thượng",
         "thon_moi": "Mốc Thượng",
-        "ghi_chu": "Nguồn: Tin 'Xã Cam Hồng công bố Nghị quyết sắp xếp thôn và các quyết định về tổ chức đảng, nhân sự thôn sau sắp xếp' (cổng TTĐT xã Cam Hồng, đăng 08/7/2026, nguồn Fanpage Cam Hồng) — tóm tắt Nghị quyết HĐND xã Cam Hồng về sắp xếp, tổ chức lại các thôn, thông qua tại kỳ họp thứ hai (chuyên đề) khóa II ngày 25/6/2026; chưa thấy số hiệu NQ, hiệu lực 01/7/2026 -- https://camhong.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/538271447209827415/1782962619475; Tin kỳ họp thứ hai HĐND xã Cam Hồng khóa II (25/6/2026): thông qua NQ sắp xếp từ 30 thôn xuống còn 12 thôn -- https://camhong.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/538271447209827415/1782894343536. Trạng thái du; theo văn bản 30 -> 12 đơn vị."
+        "ghi_chu": "Nguồn: Tin 'Xã Cam Hồng công bố Nghị quyết sắp xếp thôn và các quyết định về tổ chức đảng, nhân sự thôn sau sắp xếp' (cổng TTĐT xã Cam Hồng, đăng 08/7/2026, nguồn Fanpage Cam Hồng) — tóm tắt Nghị quyết HĐND xã Cam Hồng về sắp xếp, tổ chức lại các thôn, thông qua tại kỳ họp thứ hai (chuyên đề) khóa II ngày 25/6/2026; chưa thấy số hiệu NQ, hiệu lực 01/7/2026 -- https://camhong.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/538271447209827415/1782962619475; Tin kỳ họp thứ hai HĐND xã Cam Hồng khóa II (25/6/2026): thông qua NQ sắp xếp từ 30 thôn xuống còn 12 thôn -- https://camhong.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/538271447209827415/1782894343536. Trạng thái du; theo văn bản 30 -> 12 đơn vị. Không khai: Trung Thành (PA 2856: chỉ 159/198 hộ thôn Trung Thành ghép đi)."
     },
     {
         "tinh": "Quảng Trị",
@@ -3241,13 +3178,6 @@
         "xa": "Xã Cam Hồng",
         "loai": "Thôn",
         "thon_cu": "Tân Thuận",
-        "thon_moi": "Quyết Thắng"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cam Hồng",
-        "loai": "Thôn",
-        "thon_cu": "Trung Thành",
         "thon_moi": "Quyết Thắng"
     },
     {
@@ -3515,7 +3445,7 @@
         "loai": "Thôn",
         "thon_cu": "Cam Hưng",
         "thon_moi": "Cam Hưng",
-        "ghi_chu": "Nguồn: Nghị quyết 09/NQ-HĐND ngày 29/6/2026 của HĐND xã Cam Lộ về việc sắp xếp, tổ chức lại thôn trên địa bàn xã Cam Lộ (Công báo tỉnh Quảng Trị số 92 ngày 02/7/2026, tr. 35-37), hiệu lực 01/7/2026 -- https://congbao.quangtri.gov.vn/api/files/2552/view (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 42 -> 15 đơn vị. Không khai: An Phước (bị chia / chỉ đưa một phần: Cam Hưng, Tân Thành); Cam Phú (bị chia / chỉ đưa một phần: Cam Thành, Tân Lâm)."
+        "ghi_chu": "Nguồn: Nghị quyết 09/NQ-HĐND ngày 29/6/2026 của HĐND xã Cam Lộ về việc sắp xếp, tổ chức lại thôn trên địa bàn xã Cam Lộ (Công báo tỉnh Quảng Trị số 92 ngày 02/7/2026, tr. 35-37), hiệu lực 01/7/2026 -- https://congbao.quangtri.gov.vn/api/files/2552/view (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 42 -> 15 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Cam Hưng\")); An Phước (bị chia / chỉ đưa một phần: Cam Hưng, Tân Thành); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Cam Thuận\")); 3 (tên số, xã còn thôn \"3 <địa danh>\" cùng số (sang \"Cam Thuận\")); Cam Phú (bị chia / chỉ đưa một phần: Cam Thành, Tân Lâm)."
     },
     {
         "tinh": "Quảng Trị",
@@ -3619,29 +3549,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Cam Lộ",
         "loai": "Thôn",
-        "thon_cu": "1",
-        "thon_moi": "Cam Hưng"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cam Lộ",
-        "loai": "Thôn",
         "thon_cu": "8",
         "thon_moi": "Cam Hưng"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cam Lộ",
-        "loai": "Thôn",
-        "thon_cu": "2",
-        "thon_moi": "Cam Thuận"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cam Lộ",
-        "loai": "Thôn",
-        "thon_cu": "3",
-        "thon_moi": "Cam Thuận"
     },
     {
         "tinh": "Quảng Trị",
@@ -3955,65 +3864,16 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Gio Hòa",
-        "thon_moi": "Gio Hòa",
-        "ghi_chu": "Nguồn: Dân Việt 20/6/2026: \"Sáp nhập thôn, tổ dân phố mới nhất ở Quảng Trị, xã Cồn Tiên có vô số giếng cổ Champa giảm còn mấy thôn?\" (nội dung đề án dự kiến) -- https://danviet.vn/sap-nhap-thon-to-dan-pho-moi-nhat-o-quang-tri-xa-con-tien-co-vo-so-gieng-co-champa-giam-con-may-thon-d1436248.html; Quyết định 1302/QĐ-UBND ngày 30/10/2026 của UBND xã Cồn Tiên công bố ngày bầu cử Trưởng thôn, kèm danh sách 13 thôn (căn cứ Đề án số 1395/ĐA-UBND ngày 23/6/2026 về sắp xếp, sáp nhập các thôn) -- https://contien.quangtri.gov.vn/documents/39955/0/Q%C4%90+c%C3%B4ng+b%E1%BB%91+ng%C3%A0y+b%E1%BA%A7u+c%E1%BB%AD+Tr%C6%B0%E1%BB%9Fng+th%C3%B4n+nk+2026-2031.pdf/091c19b2-d67b-d168-f67c-474536596374?t=1795617124859 (đối chiếu QĐ 3836). Trạng thái mot_phan; theo văn bản 31 -> 13 đơn vị. Không khai: Bến Hà (nghị quyết ghi sang ['linh thuong'], QĐ 3836 ghi sang ['linh truong']); Cu Đinh (nghị quyết ghi sang ['linh thuong'], QĐ 3836 ghi sang ['linh truong']); Ba De (nghị quyết ghi sang ['linh thuong'], QĐ 3836 ghi sang ['linh truong'])."
+        "thon_cu": "Khe Me",
+        "thon_moi": "Khe Me",
+        "ghi_chu": "Nguồn: phụ lục Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị phê duyệt điều chỉnh danh sách thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn (sau sắp xếp) giai đoạn 2026-2030 — Phụ lục, mục 41 (Công báo tỉnh Quảng Trị số 137+138 ngày 14/9/2026, trang 88), hiệu lực 11/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (chỉ thôn vùng DTTS/miền núi). Trạng thái mot_phan; theo văn bản ? -> ? đơn vị."
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Hải Trung",
-        "thon_moi": "Hải Trung"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Gio Sơn",
-        "thon_moi": "Gio Sơn"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Tân An",
-        "thon_moi": "Tân An"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Hải An",
-        "thon_moi": "Hải An"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Hải Thái",
-        "thon_moi": "Hải Thái"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Gio An",
-        "thon_moi": "Gio An"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Linh Thượng",
-        "thon_moi": "Linh Thượng"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Hải Bình",
-        "thon_moi": "Hải Bình"
+        "thon_cu": "Linh Trường",
+        "thon_moi": "Linh Trường"
     },
     {
         "tinh": "Quảng Trị",
@@ -4026,127 +3886,57 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Khe Me",
-        "thon_moi": "Khe Me"
+        "thon_cu": "Hải Thái",
+        "thon_moi": "Hải Thái"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Đại Đồng Nhất",
-        "thon_moi": "Gio Hòa"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Trí Tiến",
-        "thon_moi": "Gio Hòa"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Thiện Thành",
-        "thon_moi": "Hải Trung"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Xuân Thượng",
-        "thon_moi": "Hải Trung"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Lạc Sơn",
-        "thon_moi": "Gio Sơn"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Nam Đông",
-        "thon_moi": "Gio Sơn"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Phú Ốc",
-        "thon_moi": "Gio Sơn"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Nam Tân",
-        "thon_moi": "Tân An"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "An Khê",
-        "thon_moi": "Tân An"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Hải Hòa",
+        "thon_cu": "Hải An",
         "thon_moi": "Hải An"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Trường Thọ",
-        "thon_moi": "Hải Thái"
+        "thon_cu": "An Phú",
+        "thon_moi": "An Phú"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Trường Trí",
-        "thon_moi": "Hải Thái"
+        "thon_cu": "Sông Ngân",
+        "thon_moi": "Khe Me"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Bình Sơn",
-        "thon_moi": "Gio An"
+        "thon_cu": "Bến Hà",
+        "thon_moi": "Linh Trường"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Hảo Sơn",
-        "thon_moi": "Gio An"
+        "thon_cu": "Cu Đinh",
+        "thon_moi": "Linh Trường"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Tân Văn",
-        "thon_moi": "Gio An"
+        "thon_cu": "Ba De",
+        "thon_moi": "Linh Trường"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Vĩnh Tân",
-        "thon_moi": "Hải Bình"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
-        "thon_cu": "Đông Hải",
-        "thon_moi": "Hải Bình"
+        "thon_cu": "Đồng Dôn",
+        "thon_moi": "Vĩnh Trường"
     },
     {
         "tinh": "Quảng Trị",
@@ -4166,13 +3956,6 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Đồng Dôn",
-        "thon_moi": "Vĩnh Trường"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Cồn Tiên",
-        "loai": "Thôn",
         "thon_cu": "Trường Thành",
         "thon_moi": "Vĩnh Trường"
     },
@@ -4180,21 +3963,28 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Sông Ngân",
-        "thon_moi": "Khe Me"
+        "thon_cu": "Trường Trí",
+        "thon_moi": "Hải Thái"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
-        "thon_cu": "Gio Hoà",
-        "thon_moi": "Gio Hòa"
+        "thon_cu": "Trường Thọ",
+        "thon_moi": "Hải Thái"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Cồn Tiên",
         "loai": "Thôn",
         "thon_cu": "Hải Hoà",
+        "thon_moi": "Hải An"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Cồn Tiên",
+        "loai": "Thôn",
+        "thon_cu": "Hải Hòa",
         "thon_moi": "Hải An"
     },
     {
@@ -5031,7 +4821,7 @@
         "loai": "Thôn",
         "thon_cu": "Làng Cát",
         "thon_moi": "Làng Cát",
-        "ghi_chu": "Nguồn: Nghị quyết 34/NQ-HĐND ngày 26/6/2026 của HĐND xã Đakrông về việc sắp xếp, tổ chức lại thôn trên địa bàn xã Đakrông (Công báo tỉnh Quảng Trị số 89+90 ngày 29/6/2026, tr. 59-60), hiệu lực 25/6/2026 -- https://congbao.quangtri.gov.vn/api/files/2508/view (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 21 -> 11 đơn vị. Không khai: Vùng Kho (bị chia / chỉ đưa một phần: Klu, Làng Cát); Klu (bị chia / chỉ đưa một phần: Chân Rò, Klu); Khe Ngài (nghị quyết ghi sang ['chan ro'], QĐ 3836 ghi sang ['khe ngai']); Chân Rò (nghị quyết ghi sang ['chan ro'], QĐ 3836 ghi sang ['khe ngai'])."
+        "ghi_chu": "Nguồn: Nghị quyết 34/NQ-HĐND ngày 26/6/2026 của HĐND xã Đakrông về việc sắp xếp, tổ chức lại thôn trên địa bàn xã Đakrông (Công báo tỉnh Quảng Trị số 89+90 ngày 29/6/2026, tr. 59-60), hiệu lực 25/6/2026 -- https://congbao.quangtri.gov.vn/api/files/2508/view (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 21 -> 11 đơn vị. Không khai: Vùng Kho (bị chia / chỉ đưa một phần: Klu, Làng Cát); Klu (bị chia / chỉ đưa một phần: Chân Rò, Klu); Khe Ngài (hai nguồn chỉ về ['chan ro'] / ['khe ngai']); Chân Rò (hai nguồn chỉ về ['chan ro'] / ['khe ngai'])."
     },
     {
         "tinh": "Quảng Trị",
@@ -5404,7 +5194,7 @@
         "loai": "Thôn",
         "thon_cu": "Sơn Hóa",
         "thon_moi": "Sơn Hóa",
-        "ghi_chu": "Nguồn: Nghị quyết 22/NQ-HĐND ngày 26/6/2026 của HĐND xã Đồng Lê về việc sắp xếp thôn trên địa bàn xã Đồng Lê (khóa II, kỳ họp thứ Ba), hiệu lực 26/6/2026 (ngày thông qua) -- https://dongle.quangtri.gov.vn/documents/45532/0/22.+NQ-+H%C4%90ND+.+SX+th%C3%B4n._0001.pdf/fb74bd21-9b8f-6a2a-d2af-46302900918b?t=1782983446361 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 34 -> 16 đơn vị. Không khai: Tam Đăng (bị chia / chỉ đưa một phần: Tam Đa, Đồng Xuân)."
+        "ghi_chu": "Nguồn: Nghị quyết 22/NQ-HĐND ngày 26/6/2026 của HĐND xã Đồng Lê về việc sắp xếp thôn trên địa bàn xã Đồng Lê (khóa II, kỳ họp thứ Ba), hiệu lực 26/6/2026 (ngày thông qua) -- https://dongle.quangtri.gov.vn/documents/45532/0/22.+NQ-+H%C4%90ND+.+SX+th%C3%B4n._0001.pdf/fb74bd21-9b8f-6a2a-d2af-46302900918b?t=1782983446361 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 34 -> 16 đơn vị. Không khai: Tam Đăng (bị chia / chỉ đưa một phần: Tam Đa, Đồng Xuân); 1 (PA 2856: Tiểu khu 1 chia 26 hộ + 273 hộ cho hai nhóm); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Đồng Tiến\"))."
     },
     {
         "tinh": "Quảng Trị",
@@ -5559,20 +5349,6 @@
         "loai": "Thôn",
         "thon_cu": "Tam Đồng",
         "thon_moi": "Đồng Văn"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Đồng Lê",
-        "loai": "Thôn",
-        "thon_cu": "1",
-        "thon_moi": "Đồng Tiến"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Đồng Lê",
-        "loai": "Thôn",
-        "thon_cu": "2",
-        "thon_moi": "Đồng Tiến"
     },
     {
         "tinh": "Quảng Trị",
@@ -6413,6 +6189,357 @@
     },
     {
         "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "1",
+        "ghi_chu": "Nguồn: Nghị quyết 14/NQ-HĐND ngày 29/6/2026 của HĐND xã Hoàn Lão về việc sắp xếp, tổ chức lại thôn, tổ dân phố (bản đã ký, cổng xã; khớp từng thôn với dự thảo), hiệu lực 29/6/2026 -- https://hoanlao.quangtri.gov.vn/documents/45502/0/14.+NQ+s%E1%BA%AFp+x%E1%BA%BFp%2C+t%E1%BB%95+ch%E1%BB%A9c+l%E1%BA%A1i+th%C3%B4n%2C+t%E1%BB%95+d%C3%A2n+ph%E1%BB%91+tr%C3%AAn+%C4%91%E1%BB%8Ba+b%C3%A0n+x%C3%A3.pdf/c62011b6-cd0a-6112-1f63-2a107291c7c2?t=1782815593562; Dự thảo Nghị quyết (27/6) về việc sắp xếp, tổ chức lại thôn, tổ dân phố trên địa bàn xã Hoàn Lão, trình kỳ họp thứ 2 HĐND xã khóa II (thông qua dự kiến 29/6/2026); Tờ trình 1999/TTr-UBND ngày 24/6/2026, hiệu lực 01/7/2026 (theo dự thảo) -- https://hoanlao.quangtri.gov.vn/documents/45502/0/5.+D%E1%BB%B1+th%E1%BA%A3o+NQ+H%C4%90ND+x%C3%A3+v%E1%BB%81+s%E1%BA%AFp+x%E1%BA%BFp+th%C3%B4n+%2827.6%29.docx/57951207-fc04-6d54-0e5c-4c36886d249f?t=1782647918610; Phương án 1912/PA-UBND ngày 19/6/2026 của UBND xã Hoàn Lão; Biểu phụ lục kèm Báo cáo 1995/BC-UBND ngày 24/6/2026 (nhóm thôn/TDP theo xã cũ) -- https://hoanlao.quangtri.gov.vn/documents/45502/0/7.1.+Bi%E1%BB%83u+t%E1%BB%95ng+h%E1%BB%A3p+%C3%BD+ki%E1%BA%BFn+21-6-2026+%28k%C3%A8m+B%C3%A1o+c%C3%A1o+g%E1%BB%ADi+H%C4%90ND+x%C3%A3%29.pdf/243446f7-9869-5ae7-c309-2c26b6b58560?t=1782647992961. Trạng thái du; theo văn bản 42 -> 22 đơn vị. Không khai: 1 (cùng tên, sang nhiều thôn mới: 1, 6); 8 (bị chia / chỉ đưa một phần: 2, 5, Lộc Mỹ); 2 (cùng tên, sang nhiều thôn mới: 2, 6); 3 (cùng tên, sang nhiều thôn mới: 3, 6); 4 (cùng tên, sang nhiều thôn mới: 3, Trung Đông); 5 (cùng tên, sang nhiều thôn mới: 4, Trung Đông); 6 (cùng tên, sang nhiều thôn mới: 4, Lộc Mỹ); 7 (cùng tên, sang nhiều thôn mới: Hoàn Phúc, Lộc Mỹ)."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "3"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "4",
+        "thon_moi": "4"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "5",
+        "thon_moi": "5"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Hoàn Phúc",
+        "thon_moi": "Hoàn Phúc"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Tứ Phúc",
+        "thon_moi": "Tứ Phúc"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "6",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Trung Đông",
+        "thon_moi": "Trung Đông"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Lộc Mỹ",
+        "thon_moi": "Lộc Mỹ"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Đại Phương",
+        "thon_moi": "Đại Phương"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Đại Nam",
+        "thon_moi": "Đại Nam"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Tây Hoà",
+        "thon_moi": "Tây Hoà"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Phú Lâm",
+        "thon_moi": "Phú Lâm"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Võ Thuận",
+        "thon_moi": "Võ Thuận"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Dài Hổ",
+        "thon_moi": "Dài Hổ"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Sen Bàng",
+        "thon_moi": "Sen Bàng"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Phúc Tự Đông",
+        "thon_moi": "Phúc Tự Đông"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Đông Bắc",
+        "thon_moi": "Đông Bắc"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Lý Nhân",
+        "thon_moi": "Lý Nhân"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Phúc Tự Tây",
+        "thon_moi": "Phúc Tự Tây"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Cà",
+        "thon_moi": "Cà"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "11",
+        "thon_moi": "1"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "10",
+        "thon_moi": "5"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "9",
+        "thon_moi": "Hoàn Phúc"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "12",
+        "thon_moi": "Tứ Phúc"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "15",
+        "thon_moi": "Tứ Phúc"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Đại Nam 1",
+        "thon_moi": "Đại Phương"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Phương Hạ",
+        "thon_moi": "Đại Phương"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Đại Nam 2",
+        "thon_moi": "Đại Nam"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Làng",
+        "thon_moi": "Tây Hoà"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Chùa Sỏi",
+        "thon_moi": "Tây Hoà"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Cồn Mít",
+        "thon_moi": "Phú Lâm"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Rẫy",
+        "thon_moi": "Phú Lâm"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Võ Thuận 1",
+        "thon_moi": "Võ Thuận"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Võ Thuận 2",
+        "thon_moi": "Võ Thuận"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Võ Thuận 3",
+        "thon_moi": "Võ Thuận"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Hổ",
+        "thon_moi": "Dài Hổ"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Dài",
+        "thon_moi": "Dài Hổ"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Đồng",
+        "thon_moi": "Sen Bàng"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Bàng",
+        "thon_moi": "Sen Bàng"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Sen",
+        "thon_moi": "Sen Bàng"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Tây Hòa",
+        "thon_moi": "Tây Hoà"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "1 Đại Nam",
+        "thon_moi": "Đại Phương"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "2 Đại Nam",
+        "thon_moi": "Đại Nam"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Chuà Sỏi",
+        "thon_moi": "Tây Hoà"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "1 Võ Thuận",
+        "thon_moi": "Võ Thuận"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "2 Võ Thuận",
+        "thon_moi": "Võ Thuận"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "3 Võ Thuận",
+        "thon_moi": "Võ Thuận"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Hoàn Lão",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Đồng",
+        "thon_moi": "Sen Bàng"
+    },
+    {
+        "tinh": "Quảng Trị",
         "xa": "Xã Hướng Hiệp",
         "loai": "Thôn",
         "thon_cu": "1",
@@ -6601,7 +6728,7 @@
         "loai": "Thôn",
         "thon_cu": "Hướng Linh",
         "thon_moi": "Hướng Linh",
-        "ghi_chu": "Nguồn: Nghị quyết 47/NQ-HĐND ngày 29/6/2026 của HĐND xã Hướng Phùng về việc sắp xếp thôn trên địa bàn xã Hướng Phùng, hiệu lực 29/6/2026 (kể từ ngày thông qua) -- https://huongphung.quangtri.gov.vn/documents/39955/0/47.+NQ+VE+SAP+XEP+CAC+THON+TREN+%C4%90IA+BAN+XA+HUONG+PHUNG.pdf/59a4919d-2944-5722-ca00-d87fe1946bac?t=1783307562256; Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị (đối chiếu; danh sách thôn vùng DTTS & miền núi sau sắp xếp), Công báo Quảng Trị số 137+138 ngày 14/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 24 -> 11 đơn vị. Không khai: Cợp (nghị quyết ghi sang ['kop'], QĐ 3836 ghi sang ['cop']); Cổ Nhổi (nghị quyết ghi sang ['kop'], QĐ 3836 ghi sang ['cop'])."
+        "ghi_chu": "Nguồn: Nghị quyết 47/NQ-HĐND ngày 29/6/2026 của HĐND xã Hướng Phùng về việc sắp xếp thôn trên địa bàn xã Hướng Phùng, hiệu lực 29/6/2026 (kể từ ngày thông qua) -- https://huongphung.quangtri.gov.vn/documents/39955/0/47.+NQ+VE+SAP+XEP+CAC+THON+TREN+%C4%90IA+BAN+XA+HUONG+PHUNG.pdf/59a4919d-2944-5722-ca00-d87fe1946bac?t=1783307562256; Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị (đối chiếu; danh sách thôn vùng DTTS & miền núi sau sắp xếp), Công báo Quảng Trị số 137+138 ngày 14/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 24 -> 11 đơn vị. Không khai: Cợp (hai nguồn chỉ về ['kop'] / ['cop']); Cổ Nhổi (hai nguồn chỉ về ['kop'] / ['cop'])."
     },
     {
         "tinh": "Quảng Trị",
@@ -8317,7 +8444,7 @@
         "loai": "Thôn",
         "thon_cu": "Tân Thuận",
         "thon_moi": "Tân Thuận",
-        "ghi_chu": "Nguồn: Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị (danh sách thôn vùng DTTS & miền núi sau sắp xếp, cột 'Hình thành từ...'), Công báo Quảng Trị số 137+138 ngày 14/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view; Phương án sắp xếp, tổ chức lại thôn trên địa bàn xã Lìa của UBND xã Lìa (ảnh infographic đăng cổng TTĐT xã ngày 23/6/2026; 24 thôn -> 7 thôn) -- https://lia.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/543551447209827160/1782218722812 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 24 -> 7 đơn vị."
+        "ghi_chu": "Nguồn: Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị (danh sách thôn vùng DTTS & miền núi sau sắp xếp, cột 'Hình thành từ...'), Công báo Quảng Trị số 137+138 ngày 14/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view; Phương án sắp xếp, tổ chức lại thôn trên địa bàn xã Lìa của UBND xã Lìa (ảnh infographic đăng cổng TTĐT xã ngày 23/6/2026; 24 thôn -> 7 thôn) -- https://lia.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/543551447209827160/1782218722812 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 24 -> 7 đơn vị. Không khai: 7 (tên số, xã còn thôn \"7 <địa danh>\" cùng số (sang \"Thuận Phú\")); 10 (tên số, xã còn thôn \"10 <địa danh>\" cùng số (sang \"Thanh Hòa\"))."
     },
     {
         "tinh": "Quảng Trị",
@@ -8400,13 +8527,6 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Lìa",
         "loai": "Thôn",
-        "thon_cu": "7",
-        "thon_moi": "Thuận Phú"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Lìa",
-        "loai": "Thôn",
         "thon_cu": "Thuận Hòa",
         "thon_moi": "Thuận Phú"
     },
@@ -8429,13 +8549,6 @@
         "xa": "Xã Lìa",
         "loai": "Thôn",
         "thon_cu": "A Ho",
-        "thon_moi": "Thanh Hòa"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Lìa",
-        "loai": "Thôn",
-        "thon_cu": "10",
         "thon_moi": "Thanh Hòa"
     },
     {
@@ -9323,7 +9436,7 @@
         "loai": "Thôn",
         "thon_cu": "Đông Sơn",
         "thon_moi": "Đông Sơn",
-        "ghi_chu": "Nguồn: Báo Dân Việt 27/6/2026 'Sáp nhập thôn, tổ dân phố mới nhất ở Quảng Trị: Xã có vị tiến sĩ đầu tiên xứ Đàng Trong giảm từ 17 còn 9 thôn' (thuật lại đề án UBND xã Nam Hải Lăng, theo Chủ tịch UBND xã 'đã được HĐND xã Nam Hải Lăng thông qua') -- https://danviet.vn/sap-nhap-thon-to-dan-pho-moi-nhat-o-quang-tri-xa-co-vi-tien-si-dau-tien-xu-dang-trong-giam-tu-17-con-9-thon-d1438385.html. Trạng thái du; theo văn bản 17 -> 9 đơn vị. Không khai: Đông Sơn (bị chia / chỉ đưa một phần: Tây Sơn, Đông Sơn); Tây Sơn (bị chia / chỉ đưa một phần: Tây Chánh, Tây Sơn); Mỹ Chánh (bị chia / chỉ đưa một phần: Hải Tân, Đông Chánh)."
+        "ghi_chu": "Nguồn: Báo Dân Việt 27/6/2026 'Sáp nhập thôn, tổ dân phố mới nhất ở Quảng Trị: Xã có vị tiến sĩ đầu tiên xứ Đàng Trong giảm từ 17 còn 9 thôn' (thuật lại đề án UBND xã Nam Hải Lăng, theo Chủ tịch UBND xã 'đã được HĐND xã Nam Hải Lăng thông qua') -- https://danviet.vn/sap-nhap-thon-to-dan-pho-moi-nhat-o-quang-tri-xa-co-vi-tien-si-dau-tien-xu-dang-trong-giam-tu-17-con-9-thon-d1438385.html. Trạng thái du; theo văn bản 17 -> 9 đơn vị. Không khai: Đông Sơn (bị chia / chỉ đưa một phần: Tây Sơn, Đông Sơn); Tân Sơn (PA 2856 mâu thuẫn: vừa 'toàn bộ', vừa 'một phần thôn Tân Sơn (khu vực Tân Lý)'); Tây Sơn (bị chia / chỉ đưa một phần: Tây Chánh, Tây Sơn); Mỹ Chánh (bị chia / chỉ đưa một phần: Hải Tân, Đông Chánh)."
     },
     {
         "tinh": "Quảng Trị",
@@ -9387,13 +9500,6 @@
         "loai": "Thôn",
         "thon_cu": "Hà Lộc",
         "thon_moi": "Đông Sơn"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Nam Hải Lăng",
-        "loai": "Thôn",
-        "thon_cu": "Tân Sơn",
-        "thon_moi": "Tây Sơn"
     },
     {
         "tinh": "Quảng Trị",
@@ -9464,7 +9570,7 @@
         "loai": "Bản",
         "thon_cu": "Khe Ngát",
         "thon_moi": "Khe Ngát",
-        "ghi_chu": "Nguồn: Nghị quyết 15/NQ-HĐND ngày 29/6/2026 của HĐND xã Nam Trạch về việc sắp xếp, tổ chức lại thôn, bản, tổ dân phố trên địa bàn xã Nam Trạch (khóa II, kỳ họp thứ 2); căn cứ Đề án 1367/ĐA-UBND, Tờ trình 1369/TTr-UBND ngày 24/6/2026, hiệu lực 01/7/2026 -- https://namtrach.quangtri.gov.vn/documents/54038/0/Ngh%E1%BB%8B+quy%E1%BA%BFt+s%E1%BA%AFp+x%E1%BA%BFp+th%C3%B4n+b%E1%BA%A3n+TDP.pdf/2945d107-f98c-55b6-751d-f2f44bcae900?t=1782901503048 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 34 -> 14 đơn vị. Không khai: Nhân Tiến (bị chia / chỉ đưa một phần: Nhân Nam, Nhân Quang, Nhân Trạch); Thắng Lợi (bị chia / chỉ đưa một phần: Nam Dinh, Việt Trung); 3 (bị chia / chỉ đưa một phần: Nam Dinh, Phúc Lộc, Việt Trung)."
+        "ghi_chu": "Nguồn: Nghị quyết 15/NQ-HĐND ngày 29/6/2026 của HĐND xã Nam Trạch về việc sắp xếp, tổ chức lại thôn, bản, tổ dân phố trên địa bàn xã Nam Trạch (khóa II, kỳ họp thứ 2); căn cứ Đề án 1367/ĐA-UBND, Tờ trình 1369/TTr-UBND ngày 24/6/2026, hiệu lực 01/7/2026 -- https://namtrach.quangtri.gov.vn/documents/54038/0/Ngh%E1%BB%8B+quy%E1%BA%BFt+s%E1%BA%AFp+x%E1%BA%BFp+th%C3%B4n+b%E1%BA%A3n+TDP.pdf/2945d107-f98c-55b6-751d-f2f44bcae900?t=1782901503048 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 34 -> 14 đơn vị. Không khai: Nhân Tiến (bị chia / chỉ đưa một phần: Nhân Nam, Nhân Quang, Nhân Trạch); Đồi Cát (khu vực 3 hộ, không phải thôn); Thắng Lợi (bị chia / chỉ đưa một phần: Nam Dinh, Việt Trung); 3 (bị chia / chỉ đưa một phần: Nam Dinh, Phúc Lộc, Việt Trung); 8 (PA 2856: thôn 8 chia 159 hộ + 25 hộ cho hai thôn mới)."
     },
     {
         "tinh": "Quảng Trị",
@@ -9556,13 +9662,6 @@
         "loai": "Thôn",
         "thon_cu": "Lý Trạch",
         "thon_moi": "Lý Trạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Nam Trạch",
-        "loai": "Thôn",
-        "thon_cu": "Đồi Cát",
-        "thon_moi": "Nhân Quang"
     },
     {
         "tinh": "Quảng Trị",
@@ -9709,13 +9808,6 @@
         "xa": "Xã Nam Trạch",
         "loai": "Thôn",
         "thon_cu": "5",
-        "thon_moi": "Phúc Lộc"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Nam Trạch",
-        "loai": "Thôn",
-        "thon_cu": "8",
         "thon_moi": "Phúc Lộc"
     },
     {
@@ -10249,13 +10341,6 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Phong Nha",
         "loai": "Thôn",
-        "thon_cu": "1 Cù Lạc",
-        "thon_moi": "Cù Lạc 1"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Phong Nha",
-        "loai": "Thôn",
         "thon_cu": "2 Cù Lạc",
         "thon_moi": "Cù Lạc 2"
     },
@@ -10405,7 +10490,7 @@
         "loai": "Thôn",
         "thon_cu": "Thọ Sơn",
         "thon_moi": "Thọ Sơn",
-        "ghi_chu": "Nguồn: Nghị quyết 12/NQ-HĐND ngày 29/6/2026 của HĐND xã Phú Trạch về việc sắp xếp, tổ chức lại thôn trên địa bàn xã Phú Trạch, hiệu lực 01/7/2026 -- https://phutrach.quangtri.gov.vn/vb-dieu-hanh?p_p_id=PublicVBPQPortlet_WAR_3cmsnewportlet_INSTANCE_4DL8Pb043EaB&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_PublicVBPQPortlet_WAR_3cmsnewportlet_INSTANCE_4DL8Pb043EaB_action=PublicVBPQController&idnoidung=1784799174004&tw=0; Tờ trình của UBND xã Phú Trạch đề nghị HĐND xã thông qua Nghị quyết sắp xếp, tổ chức lại thôn (bản .docx chưa ghi số đăng trong Tài liệu kỳ họp thứ hai; NQ 12 dẫn Tờ trình 88/TTr-UBND ngày 26/6/2026) -- https://phutrach.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/0/1782180009491; Đề án 03/ĐA-UBND ngày 26/6/2026 của UBND xã Phú Trạch về sắp xếp, tổ chức lại thôn -- https://phutrach.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/0/1782180009491 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 26 -> 16 đơn vị. Không khai: Vịnh Sơn (bị chia / chỉ đưa một phần: Minh Sơn, Vịnh Sơn); Đông Hưng (nghị quyết ghi sang ['19 thang 5'], QĐ 3836 ghi sang ['19/5']); 19/5 (nghị quyết ghi sang ['19 thang 5'], QĐ 3836 ghi sang ['19/5'])."
+        "ghi_chu": "Nguồn: Nghị quyết 12/NQ-HĐND ngày 29/6/2026 của HĐND xã Phú Trạch về việc sắp xếp, tổ chức lại thôn trên địa bàn xã Phú Trạch, hiệu lực 01/7/2026 -- https://phutrach.quangtri.gov.vn/vb-dieu-hanh?p_p_id=PublicVBPQPortlet_WAR_3cmsnewportlet_INSTANCE_4DL8Pb043EaB&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_PublicVBPQPortlet_WAR_3cmsnewportlet_INSTANCE_4DL8Pb043EaB_action=PublicVBPQController&idnoidung=1784799174004&tw=0; Tờ trình của UBND xã Phú Trạch đề nghị HĐND xã thông qua Nghị quyết sắp xếp, tổ chức lại thôn (bản .docx chưa ghi số đăng trong Tài liệu kỳ họp thứ hai; NQ 12 dẫn Tờ trình 88/TTr-UBND ngày 26/6/2026) -- https://phutrach.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/0/1782180009491; Đề án 03/ĐA-UBND ngày 26/6/2026 của UBND xã Phú Trạch về sắp xếp, tổ chức lại thôn -- https://phutrach.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/0/1782180009491 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 26 -> 16 đơn vị. Không khai: Vịnh Sơn (nguồn này ghi cả thôn, nguồn kia ghi một phần); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Kim Long\")); Đông Hưng (hai nguồn chỉ về ['19 thang 5'] / ['19/5']); 19/5 (hai nguồn chỉ về ['19 thang 5'] / ['19/5']); 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Quảng Kim\")); 3 (tên số, xã còn thôn \"3 <địa danh>\" cùng số (sang \"Kim Sơn\")); 4 (tên số, xã còn thôn \"4 <địa danh>\" cùng số (sang \"Kim Sơn\"))."
     },
     {
         "tinh": "Quảng Trị",
@@ -10516,13 +10601,6 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Phú Trạch",
         "loai": "Thôn",
-        "thon_cu": "2",
-        "thon_moi": "Kim Long"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Phú Trạch",
-        "loai": "Thôn",
         "thon_cu": "Tân Phú",
         "thon_moi": "Quảng Phú"
     },
@@ -10565,29 +10643,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Phú Trạch",
         "loai": "Thôn",
-        "thon_cu": "1",
-        "thon_moi": "Quảng Kim"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Phú Trạch",
-        "loai": "Thôn",
         "thon_cu": "5",
         "thon_moi": "Quảng Kim"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Phú Trạch",
-        "loai": "Thôn",
-        "thon_cu": "3",
-        "thon_moi": "Kim Sơn"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Phú Trạch",
-        "loai": "Thôn",
-        "thon_cu": "4",
-        "thon_moi": "Kim Sơn"
     },
     {
         "tinh": "Quảng Trị",
@@ -11106,9 +11163,23 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tân Gianh",
         "loai": "Thôn",
+        "thon_cu": "Tân An",
+        "thon_moi": "Tân An",
+        "ghi_chu": "Nguồn: Nghị quyết 14/NQ-HĐND ngày 26/6/2026 của HĐND xã Tân Gianh về việc giải thể, sắp xếp, tổ chức lại thôn trên địa bàn xã Tân Gianh (bản đã ký, cổng xã), hiệu lực 26/6/2026 -- https://tangianh.quangtri.gov.vn/documents/54200/0/NQ+14.+S%E1%BA%AEP+X%E1%BA%BEP+TH%C3%94N.pdf/4faae0cc-8818-6ff8-d6cd-e5e3f2e0b8af?t=1784192955604 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 24 -> 12 đơn vị. Không khai: Đông Phúc (bị chia / chỉ đưa một phần: Quảng Trường, Thanh Trường); 4 (bị chia / chỉ đưa một phần: Quảng Liên, Tiên Lang)."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
+        "thon_cu": "Phù Ninh",
+        "thon_moi": "Phù Ninh"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
         "thon_cu": "Thanh Trường",
-        "thon_moi": "Thanh Trường",
-        "ghi_chu": "Nguồn: phụ lục Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị phê duyệt điều chỉnh danh sách thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn (sau sắp xếp) giai đoạn 2026-2030 — Phụ lục, mục 12 (Công báo tỉnh Quảng Trị số 137+138 ngày 14/9/2026, trang 69–70), hiệu lực 11/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (chỉ thôn vùng DTTS/miền núi). Trạng thái mot_phan; theo văn bản ? -> ? đơn vị. Không khai: Đông Phúc (bị chia / chỉ đưa một phần: Quảng Trường, Thanh Trường); 5 (tên số, nguồn không đủ mọi thôn (sang \"Quảng Liên\")); 4 (bị chia / chỉ đưa một phần: Quảng Liên, Tiên Lang); 1 (tên số, nguồn không đủ mọi thôn (sang \"Tiên Lang\")); 2 (tên số, nguồn không đủ mọi thôn (sang \"Tiên Lang\")); 3 (tên số, nguồn không đủ mọi thôn (sang \"Tiên Lang\"))."
+        "thon_moi": "Thanh Trường"
     },
     {
         "tinh": "Quảng Trị",
@@ -11163,8 +11234,15 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tân Gianh",
         "loai": "Thôn",
-        "thon_cu": "Phù Ninh",
-        "thon_moi": "Phù Ninh"
+        "thon_cu": "Phú Thành",
+        "thon_moi": "Phú Thành"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
+        "thon_cu": "Phù Hóa",
+        "thon_moi": "Phù Hóa"
     },
     {
         "tinh": "Quảng Trị",
@@ -11205,6 +11283,34 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tân Gianh",
         "loai": "Thôn",
+        "thon_cu": "5",
+        "thon_moi": "Quảng Liên"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "Tiên Lang"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "Tiên Lang"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "Tiên Lang"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
         "thon_cu": "Tân Thị",
         "thon_moi": "Phú Nhuận"
     },
@@ -11233,14 +11339,14 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tân Gianh",
         "loai": "Thôn",
-        "thon_cu": "Vịnh Thọ",
+        "thon_cu": "Thượng Thọ",
         "thon_moi": "Phù Cảnh"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Tân Gianh",
         "loai": "Thôn",
-        "thon_cu": "Thượng Thọ",
+        "thon_cu": "Vịnh Thọ",
         "thon_moi": "Phù Cảnh"
     },
     {
@@ -11254,8 +11360,43 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tân Gianh",
         "loai": "Thôn",
+        "thon_cu": "Hậu Thành",
+        "thon_moi": "Phú Thành"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
+        "thon_cu": "Phú Cường",
+        "thon_moi": "Phú Thành"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
+        "thon_cu": "Trường Long",
+        "thon_moi": "Phù Hóa"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
+        "thon_cu": "Trường Xuân",
+        "thon_moi": "Phù Hóa"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
         "thon_cu": "Cảnh Hoá",
         "thon_moi": "Cảnh Hóa"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tân Gianh",
+        "loai": "Thôn",
+        "thon_cu": "Phù Hoá",
+        "thon_moi": "Phù Hóa"
     },
     {
         "tinh": "Quảng Trị",
@@ -11502,7 +11643,7 @@
         "loai": "Thôn",
         "thon_cu": "Minh Tiến",
         "thon_moi": "Minh Tiến",
-        "ghi_chu": "Nguồn: phụ lục Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị phê duyệt điều chỉnh danh sách thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn (sau sắp xếp) giai đoạn 2026-2030 — Phụ lục, mục 24 (Công báo tỉnh Quảng Trị số 137+138 ngày 14/9/2026, trang 78–79), hiệu lực 11/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (chỉ thôn vùng DTTS/miền núi). Trạng thái mot_phan; theo văn bản ? -> ? đơn vị. Không khai: Bắc Thái (bị chia / chỉ đưa một phần: Hồng Thái, Thái Thủy); Trung Thái (bị chia / chỉ đưa một phần: Hồng Thái, Thái Thủy); Làng Mới (bị chia / chỉ đưa một phần: Thái Thủy); Thống Nhất (trùng tên thôn mới \"Thống Nhất\" (cũ sang \"Mỹ Trạch\"))."
+        "ghi_chu": "Nguồn: phụ lục Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị phê duyệt điều chỉnh danh sách thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn (sau sắp xếp) giai đoạn 2026-2030 — Phụ lục, mục 24 (Công báo tỉnh Quảng Trị số 137+138 ngày 14/9/2026, trang 78–79), hiệu lực 11/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (chỉ thôn vùng DTTS/miền núi). Trạng thái mot_phan; theo văn bản ? -> ? đơn vị. Không khai: An Mã (chỉ 105 hộ thôn An Mã của xã Kim Ngân sang Tân Mỹ); Bắc Thái (bị chia / chỉ đưa một phần: Hồng Thái, Thái Thủy); Trung Thái (bị chia / chỉ đưa một phần: Hồng Thái, Thái Thủy); Làng Mới (bị chia / chỉ đưa một phần: Thái Thủy); Thống Nhất (trùng tên thôn mới \"Thống Nhất\" (cũ sang \"Mỹ Trạch\"))."
     },
     {
         "tinh": "Quảng Trị",
@@ -11559,13 +11700,6 @@
         "loai": "Thôn",
         "thon_cu": "Mỹ Hà",
         "thon_moi": "Mỹ Hà"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tân Mỹ",
-        "loai": "Thôn",
-        "thon_cu": "An Mã",
-        "thon_moi": "Minh Tiến"
     },
     {
         "tinh": "Quảng Trị",
@@ -12136,7 +12270,7 @@
         "loai": "Thôn",
         "thon_cu": "Nại Cửu",
         "thon_moi": "Nại Cửu",
-        "ghi_chu": "Nguồn: Thông báo phương án sắp xếp, tổ chức lại thôn, khu phố trên địa bàn xã Triệu Phong năm 2026 (UBND xã Triệu Phong, đăng 02/7/2026): danh sách 11 thôn sau sắp xếp -- https://trieuphong.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/1647695932919/1782984210048; Bài \"Xã Triệu Phong công bố Nghị quyết về sắp xếp, tổ chức lại và đổi tên thôn...\" (01/7/2026): NQ của HĐND xã, 19 thôn, khu phố -> 11 thôn, hiệu lực 01/7/2026 -- https://trieuphong.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/1647695894279/1782963300684; Dân Việt 24/6/2026 (dự thảo đề án, cùng nội dung) -- https://danviet.vn/sap-nhap-thon-o-quang-tri-xa-co-nha-luu-niem-co-tong-bi-thu-le-duan-va-ngoi-to-dinh-gan-300-tuoi-con-may-thon-d1437645.html. Trạng thái du; theo văn bản 19 -> 11 đơn vị."
+        "ghi_chu": "Nguồn: Thông báo phương án sắp xếp, tổ chức lại thôn, khu phố trên địa bàn xã Triệu Phong năm 2026 (UBND xã Triệu Phong, đăng 02/7/2026): danh sách 11 thôn sau sắp xếp -- https://trieuphong.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/1647695932919/1782984210048; Bài \"Xã Triệu Phong công bố Nghị quyết về sắp xếp, tổ chức lại và đổi tên thôn...\" (01/7/2026): NQ của HĐND xã, 19 thôn, khu phố -> 11 thôn, hiệu lực 01/7/2026 -- https://trieuphong.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/1647695894279/1782963300684; Dân Việt 24/6/2026 (dự thảo đề án, cùng nội dung) -- https://danviet.vn/sap-nhap-thon-o-quang-tri-xa-co-nha-luu-niem-co-tong-bi-thu-le-duan-va-ngoi-to-dinh-gan-300-tuoi-con-may-thon-d1437645.html. Trạng thái du; theo văn bản 19 -> 11 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Ngũ Hiệp\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Phong Sơn\")); 3 (tên số, xã còn thôn \"3 <địa danh>\" cùng số (sang \"Phong Giang\"))."
     },
     {
         "tinh": "Quảng Trị",
@@ -12212,29 +12346,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Triệu Phong",
         "loai": "Thôn",
-        "thon_cu": "1",
-        "thon_moi": "Ngũ Hiệp"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Triệu Phong",
-        "loai": "Thôn",
-        "thon_cu": "2",
-        "thon_moi": "Phong Sơn"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Triệu Phong",
-        "loai": "Thôn",
         "thon_cu": "5",
         "thon_moi": "Phong Sơn"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Triệu Phong",
-        "loai": "Thôn",
-        "thon_cu": "3",
-        "thon_moi": "Phong Giang"
     },
     {
         "tinh": "Quảng Trị",
@@ -12312,7 +12425,7 @@
         "loai": "Thôn",
         "thon_cu": "Sơn Thạch",
         "thon_moi": "Sơn Thạch",
-        "ghi_chu": "Nguồn: Dự thảo Nghị quyết về việc sắp xếp thôn trên địa bàn xã Trung Thuần (HĐND xã khóa II, kỳ họp thứ 2, dự kiến thông qua 26/6/2026) và Tờ trình 67/TTr-UBND ngày 24/6/2026, hiệu lực kể từ ngày thông qua (theo dự thảo, 26/6/2026) -- https://trungthuan.quangtri.gov.vn/documents/54182/0/NQ+V%E1%BB%80+S%C3%81P+NH%E1%BA%ACP+TH%C3%94N+X%C3%83+TRUNG+THU%E1%BA%A6N+%281%29.docx/05cbf026-3b7a-5854-8780-f449973ee1ea?t=1782349914242; Dự thảo Nghị quyết về việc giải thể thôn Đông Tiến, xã Trung Thuần (kèm Tờ trình 66/TTr-UBND ngày 24/6/2026), hiệu lực 26/6/2026 (theo dự thảo) -- https://trungthuan.quangtri.gov.vn/documents/54182/0/NQ+V%E1%BB%80+GI%E1%BA%A2I+TH%E1%BB%82+TH%C3%94N+%C4%90%C3%94NG+TI%E1%BA%BEN+%28B%E1%BA%A2N+CH%C3%8DNH%29.docx/04912636-8e16-4969-69e8-6027c0a762f4?t=1782349932659; Dân Việt 05/6/2026 (phương án dự kiến 15 -> 8 thôn, cùng ánh xạ) -- https://danviet.vn/sap-xep-thon-to-dan-so-moi-nhat-o-quang-tri-gom-quang-binh-cu-giu-lai-ten-lang-cu-ten-thon-het-danh-so-d1432111.html (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 15 -> 8 đơn vị."
+        "ghi_chu": "Nguồn: phụ lục Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị phê duyệt điều chỉnh danh sách thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn (sau sắp xếp) giai đoạn 2026-2030 — Phụ lục, mục 21 (Công báo tỉnh Quảng Trị số 137+138 ngày 14/9/2026, trang 76–77), hiệu lực 11/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (chỉ thôn vùng DTTS/miền núi). Trạng thái mot_phan; theo văn bản ? -> ? đơn vị. Không khai: 1 (tên số, nguồn không đủ mọi thôn (sang \"Sơn Thạch\")); 2 (tên số, nguồn không đủ mọi thôn (sang \"Sơn Thạch\")); 3 (tên số, nguồn không đủ mọi thôn (sang \"Sơn Thạch\")); 4 (tên số, nguồn không đủ mọi thôn (sang \"Sơn Thạch\")); 9 (tên số, nguồn không đủ mọi thôn (sang \"Sơn Thạch\")); 5 (tên số, nguồn không đủ mọi thôn (sang \"Minh Thạch\")); 7 (tên số, nguồn không đủ mọi thôn (sang \"Minh Thạch\")); 8 (tên số, nguồn không đủ mọi thôn (sang \"Minh Thạch\"))."
     },
     {
         "tinh": "Quảng Trị",
@@ -12325,15 +12438,15 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Trung Thuần",
         "loai": "Thôn",
-        "thon_cu": "Tam Đa",
-        "thon_moi": "Tam Đa"
+        "thon_cu": "Vân Tiền",
+        "thon_moi": "Vân Tiền"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Trung Thuần",
         "loai": "Thôn",
-        "thon_cu": "Vân Tiền",
-        "thon_moi": "Vân Tiền"
+        "thon_cu": "Tam Đa",
+        "thon_moi": "Tam Đa"
     },
     {
         "tinh": "Quảng Trị",
@@ -12346,13 +12459,6 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Trung Thuần",
         "loai": "Thôn",
-        "thon_cu": "Hải Lưu",
-        "thon_moi": "Hải Lưu"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Trung Thuần",
-        "loai": "Thôn",
         "thon_cu": "Văn Hà",
         "thon_moi": "Văn Hà"
     },
@@ -12360,64 +12466,15 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Trung Thuần",
         "loai": "Thôn",
+        "thon_cu": "Hải Lưu",
+        "thon_moi": "Hải Lưu"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Trung Thuần",
+        "loai": "Thôn",
         "thon_cu": "Hà Tiến",
         "thon_moi": "Hà Tiến"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Trung Thuần",
-        "loai": "Thôn",
-        "thon_cu": "1",
-        "thon_moi": "Sơn Thạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Trung Thuần",
-        "loai": "Thôn",
-        "thon_cu": "2",
-        "thon_moi": "Sơn Thạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Trung Thuần",
-        "loai": "Thôn",
-        "thon_cu": "3",
-        "thon_moi": "Sơn Thạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Trung Thuần",
-        "loai": "Thôn",
-        "thon_cu": "4",
-        "thon_moi": "Sơn Thạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Trung Thuần",
-        "loai": "Thôn",
-        "thon_cu": "9",
-        "thon_moi": "Sơn Thạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Trung Thuần",
-        "loai": "Thôn",
-        "thon_cu": "5",
-        "thon_moi": "Minh Thạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Trung Thuần",
-        "loai": "Thôn",
-        "thon_cu": "7",
-        "thon_moi": "Minh Thạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Trung Thuần",
-        "loai": "Thôn",
-        "thon_cu": "8",
-        "thon_moi": "Minh Thạch"
     },
     {
         "tinh": "Quảng Trị",
@@ -13525,10 +13582,17 @@
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Lâm",
+        "loai": "Bản",
+        "thon_cu": "Ka Tang",
+        "thon_moi": "Ka Tang",
+        "ghi_chu": "Nguồn: phụ lục Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị phê duyệt điều chỉnh danh sách thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn (sau sắp xếp) giai đoạn 2026-2030 — Phụ lục, mục 10 (Công báo tỉnh Quảng Trị số 137+138 ngày 14/9/2026, trang 68), hiệu lực 11/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (chỉ thôn vùng DTTS/miền núi). Trạng thái mot_phan; theo văn bản ? -> ? đơn vị. Không khai: 3 Thanh Lạng (nguồn này ghi cả thôn, nguồn kia ghi một phần); 4 Thanh Lạng (nguồn này ghi cả thôn, nguồn kia ghi một phần); 5 Thanh Lạng (nguồn này ghi cả thôn, nguồn kia ghi một phần); 1 Bắc Sơn (nguồn này ghi cả thôn, nguồn kia ghi một phần); 2 Bắc Sơn (nguồn này ghi cả thôn, nguồn kia ghi một phần); 3 Bắc Sơn (nguồn này ghi cả thôn, nguồn kia ghi một phần)."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Lâm",
         "loai": "Thôn",
         "thon_cu": "Thanh Lạng",
-        "thon_moi": "Thanh Lạng",
-        "ghi_chu": "Nguồn: Dự thảo Nghị quyết của HĐND xã Tuyên Lâm khóa II, kỳ họp thứ 2 về việc sắp xếp, tổ chức lại thôn, bản trên địa bàn xã Tuyên Lâm (chưa số; dự kiến thông qua 30/6/2026); căn cứ Đề án 02/ĐA-UBND ngày 24/6/2026, Tờ trình 57/TTr-UBND ngày 25/6/2026, hiệu lực 01/7/2026 -- https://tuyenlam.quangtri.gov.vn/documents/54332/0/Ngh%E1%BB%8B+quy%E1%BA%BFt.docx/023154c5-b081-86d2-dd90-8853b1de160e?t=1782720810140; Đề án sắp xếp, tổ chức lại thôn, bản trên địa bàn xã Tuyên Lâm (tài liệu kỳ họp thứ 2, chưa đối chiếu chi tiết) -- https://tuyenlam.quangtri.gov.vn/documents/54332/0/%C4%90%E1%BB%81+%C3%A1n+S%E1%BA%AFp+x%E1%BA%BFp%2C+t%E1%BB%95+ch%E1%BB%A9c+l%E1%BA%A1i+th%C3%B4n%2C+b%E1%BA%A3n+tr%C3%AAn+%C4%91%E1%BB%8Ba+b%C3%A0n+x%C3%A3+Tuy%C3%AAn+L%C3%A2m.pdf/87f9b5ea-298e-de45-2033-329f0fd4f20e?t=1782664828222 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 15 -> 8 đơn vị. Không khai: 3 Thanh Lạng (bị chia / chỉ đưa một phần: Cà Xen, Thanh Hóa, Thanh Lạng); 4 Thanh Lạng (bị chia / chỉ đưa một phần: Cà Xen, Thanh Hóa); 5 Thanh Lạng (bị chia / chỉ đưa một phần: Cà Xen, Thanh Hóa); 1 Bắc Sơn (bị chia / chỉ đưa một phần: Bắc Sơn, Cà Xen); 2 Bắc Sơn (bị chia / chỉ đưa một phần: Bắc Sơn, Sơn Hà); 3 Bắc Sơn (bị chia / chỉ đưa một phần: Bắc Sơn, Sơn Hà)."
+        "thon_moi": "Thanh Lạng"
     },
     {
         "tinh": "Quảng Trị",
@@ -13555,8 +13619,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Lâm",
         "loai": "Bản",
-        "thon_cu": "Ka Tang",
-        "thon_moi": "Ka Tang"
+        "thon_cu": "Cà Xen",
+        "thon_moi": "Cà Xen"
     },
     {
         "tinh": "Quảng Trị",
@@ -13569,15 +13633,22 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Lâm",
         "loai": "Bản",
-        "thon_cu": "Cà Xen",
-        "thon_moi": "Cà Xen"
+        "thon_cu": "Kè",
+        "thon_moi": "Kè"
     },
     {
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Lâm",
         "loai": "Bản",
-        "thon_cu": "Kè",
-        "thon_moi": "Kè"
+        "thon_cu": "Chuối",
+        "thon_moi": "Ka Tang"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Lâm",
+        "loai": "Bản",
+        "thon_cu": "Cáo",
+        "thon_moi": "Ka Tang"
     },
     {
         "tinh": "Quảng Trị",
@@ -13606,20 +13677,6 @@
         "loai": "Thôn",
         "thon_cu": "Hà",
         "thon_moi": "Sơn Hà"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Lâm",
-        "loai": "Bản",
-        "thon_cu": "Cáo",
-        "thon_moi": "Ka Tang"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Lâm",
-        "loai": "Bản",
-        "thon_cu": "Chuối",
-        "thon_moi": "Ka Tang"
     },
     {
         "tinh": "Quảng Trị",
@@ -13669,14 +13726,7 @@
         "loai": "Thôn",
         "thon_cu": "Đồng Hóa",
         "thon_moi": "Đồng Hóa",
-        "ghi_chu": "Nguồn: Dự thảo Nghị quyết của HĐND xã Tuyên Phú khóa II, kỳ họp thứ 2 về việc sắp xếp thôn trên địa bàn xã Tuyên Phú (chưa số; dự kiến thông qua 29/6/2026, hiệu lực từ ngày thông qua); căn cứ Đề án 694/ĐA-UBND ngày 24/6/2026, Tờ trình 75/TTr-UBND ngày 25/6/2026, hiệu lực 29/6/2026 (ngày thông qua, theo dự thảo) -- https://drive.google.com/file/d/1VXHg-zkp_LnvaeBso9LMnhrLAHW6huq3/view (tệp '28. DT NGHỊ QUYẾT SÁP NHẬP THÔN (2).docx', thư mục tài liệu kỳ họp thứ 2 dẫn từ https://tuyenphu.quangtri.gov.vn/chi-tiet-tin/-/view-article/1/1755765503855/1782438486597) (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 22 -> 9 đơn vị. Không khai: Thuận Hoan (bị chia / chỉ đưa một phần: Đồng Hóa, Đồng Phú); 2 Thiết Sơn (bị chia / chỉ đưa một phần: Thiết Sơn, Đồng Phú); Đạm Thủy 1 (bị chia / chỉ đưa một phần: Huyền Thủy, Thạch Hóa); Đạm Thủy 2 (bị chia / chỉ đưa một phần: Huyền Thủy, Thạch Hóa)."
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Phú",
-        "loai": "Thôn",
-        "thon_cu": "Đồng Phú",
-        "thon_moi": "Đồng Phú"
+        "ghi_chu": "Nguồn: phụ lục Quyết định 3836/QĐ-UBND ngày 11/9/2026 của UBND tỉnh Quảng Trị phê duyệt điều chỉnh danh sách thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn (sau sắp xếp) giai đoạn 2026-2030 — Phụ lục, mục 7 (Công báo tỉnh Quảng Trị số 137+138 ngày 14/9/2026, trang 66–67), hiệu lực 11/9/2026 -- https://congbao.quangtri.gov.vn/api/files/3316/view (chỉ thôn vùng DTTS/miền núi). Trạng thái mot_phan; theo văn bản ? -> ? đơn vị. Không khai: Thuận Hoan (bị chia / chỉ đưa một phần: Đồng Hóa, Đồng Phú); 2 Thiết Sơn (bị chia / chỉ đưa một phần: Thiết Sơn, Đồng Phú); Đạm Thủy 1 (bị chia / chỉ đưa một phần: Thạch Hóa); Đạm Thủy 2 (bị chia / chỉ đưa một phần: Huyền Thuỷ, Thạch Hóa); Đạm Thuỷ 1 (bị chia / chỉ đưa một phần: Huyền Thuỷ)."
     },
     {
         "tinh": "Quảng Trị",
@@ -13696,15 +13746,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Phú",
         "loai": "Thôn",
-        "thon_cu": "Huyền Thủy",
-        "thon_moi": "Huyền Thủy"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Phú",
-        "loai": "Thôn",
-        "thon_cu": "Nam Hóa",
-        "thon_moi": "Nam Hóa"
+        "thon_cu": "Huyền Thuỷ",
+        "thon_moi": "Huyền Thuỷ"
     },
     {
         "tinh": "Quảng Trị",
@@ -13717,6 +13760,13 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Phú",
         "loai": "Thôn",
+        "thon_cu": "Đức Hóa",
+        "thon_moi": "Đức Hóa"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Phú",
+        "loai": "Thôn",
         "thon_cu": "Đức Phú",
         "thon_moi": "Đức Phú"
     },
@@ -13724,8 +13774,15 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Phú",
         "loai": "Thôn",
-        "thon_cu": "Đức Hóa",
-        "thon_moi": "Đức Hóa"
+        "thon_cu": "Nam Hóa",
+        "thon_moi": "Nam Hóa"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Phú",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Phú",
+        "thon_moi": "Đồng Phú"
     },
     {
         "tinh": "Quảng Trị",
@@ -13773,36 +13830,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Phú",
         "loai": "Thôn",
-        "thon_cu": "Hòa Bình",
-        "thon_moi": "Huyền Thủy"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Phú",
-        "loai": "Thôn",
-        "thon_cu": "Đồng Tâm",
-        "thon_moi": "Nam Hóa"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Phú",
-        "loai": "Thôn",
-        "thon_cu": "Hà Trang",
-        "thon_moi": "Nam Hóa"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Phú",
-        "loai": "Thôn",
-        "thon_cu": "Hà Nam",
-        "thon_moi": "Nam Hóa"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Phú",
-        "loai": "Thôn",
-        "thon_cu": "Phúc Tùng",
-        "thon_moi": "Phúc Đồng"
+        "thon_cu": "Hoà Bình",
+        "thon_moi": "Huyền Thuỷ"
     },
     {
         "tinh": "Quảng Trị",
@@ -13815,15 +13844,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Phú",
         "loai": "Thôn",
-        "thon_cu": "Cồn Cam",
-        "thon_moi": "Đức Phú"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Phú",
-        "loai": "Thôn",
-        "thon_cu": "4 Đức Phú",
-        "thon_moi": "Đức Phú"
+        "thon_cu": "Phúc Tùng",
+        "thon_moi": "Phúc Đồng"
     },
     {
         "tinh": "Quảng Trị",
@@ -13850,6 +13872,41 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Phú",
         "loai": "Thôn",
+        "thon_cu": "4 Đức Phú",
+        "thon_moi": "Đức Phú"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Phú",
+        "loai": "Thôn",
+        "thon_cu": "Cồn Cam",
+        "thon_moi": "Đức Phú"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Phú",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Tâm",
+        "thon_moi": "Nam Hóa"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hà Nam",
+        "thon_moi": "Nam Hóa"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hà Trang",
+        "thon_moi": "Nam Hóa"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Phú",
+        "loai": "Thôn",
         "thon_cu": "Đồng Hoá",
         "thon_moi": "Đồng Hóa"
     },
@@ -13864,15 +13921,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Phú",
         "loai": "Thôn",
-        "thon_cu": "Huyền Thuỷ",
-        "thon_moi": "Huyền Thủy"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Phú",
-        "loai": "Thôn",
-        "thon_cu": "Nam Hoá",
-        "thon_moi": "Nam Hóa"
+        "thon_cu": "Huyền Thủy",
+        "thon_moi": "Huyền Thuỷ"
     },
     {
         "tinh": "Quảng Trị",
@@ -13880,6 +13930,13 @@
         "loai": "Thôn",
         "thon_cu": "Đức Hoá",
         "thon_moi": "Đức Hóa"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Phú",
+        "loai": "Thôn",
+        "thon_cu": "Nam Hoá",
+        "thon_moi": "Nam Hóa"
     },
     {
         "tinh": "Quảng Trị",
@@ -13913,15 +13970,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Phú",
         "loai": "Thôn",
-        "thon_cu": "Hoà Bình",
-        "thon_moi": "Huyền Thủy"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Phú",
-        "loai": "Thôn",
-        "thon_cu": "Đức Phú 4",
-        "thon_moi": "Đức Phú"
+        "thon_cu": "Hòa Bình",
+        "thon_moi": "Huyền Thuỷ"
     },
     {
         "tinh": "Quảng Trị",
@@ -13946,11 +13996,18 @@
     },
     {
         "tinh": "Quảng Trị",
+        "xa": "Xã Tuyên Phú",
+        "loai": "Thôn",
+        "thon_cu": "Đức Phú 4",
+        "thon_moi": "Đức Phú"
+    },
+    {
+        "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Sơn",
         "loai": "Thôn",
         "thon_cu": "1 Thanh Thạch",
         "thon_moi": "1 Thanh Thạch",
-        "ghi_chu": "Nguồn: Nghị quyết 63/NQ-HĐND ngày 29/6/2026 của HĐND xã Tuyên Sơn về việc sắp xếp, tổ chức lại các thôn trên địa bàn xã Tuyên Sơn, hiệu lực 29/6/2026 (ngày thông qua) -- https://tuyenson.quangtri.gov.vn/documents/54320/0/NQ+s%E1%BA%AFp+x%E1%BA%BFp%2C+t%E1%BB%95+ch%E1%BB%A9c+l%E1%BA%A1i+th%C3%B4n_0001.pdf/35528220-17a5-71aa-ac8f-3a1c9601e0bf?t=1782976656819 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 8 -> 5 đơn vị."
+        "ghi_chu": "Nguồn: Nghị quyết 63/NQ-HĐND ngày 29/6/2026 của HĐND xã Tuyên Sơn về việc sắp xếp, tổ chức lại các thôn trên địa bàn xã Tuyên Sơn, hiệu lực 29/6/2026 (ngày thông qua) -- https://tuyenson.quangtri.gov.vn/documents/54320/0/NQ+s%E1%BA%AFp+x%E1%BA%BFp%2C+t%E1%BB%95+ch%E1%BB%A9c+l%E1%BA%A1i+th%C3%B4n_0001.pdf/35528220-17a5-71aa-ac8f-3a1c9601e0bf?t=1782976656819 (đối chiếu QĐ 3836). Trạng thái du; theo văn bản 8 -> 5 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"1 Thanh Thạch\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"2 Thanh Thạch\"))."
     },
     {
         "tinh": "Quảng Trị",
@@ -13984,22 +14041,8 @@
         "tinh": "Quảng Trị",
         "xa": "Xã Tuyên Sơn",
         "loai": "Thôn",
-        "thon_cu": "1",
-        "thon_moi": "1 Thanh Thạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Sơn",
-        "loai": "Thôn",
         "thon_cu": "4",
         "thon_moi": "1 Thanh Thạch"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Tuyên Sơn",
-        "loai": "Thôn",
-        "thon_cu": "2",
-        "thon_moi": "2 Thanh Thạch"
     },
     {
         "tinh": "Quảng Trị",
@@ -14780,13 +14823,6 @@
         "loai": "Thôn",
         "thon_cu": "1 Tiên Mỹ",
         "thon_moi": "Tiên Mỹ 1"
-    },
-    {
-        "tinh": "Quảng Trị",
-        "xa": "Xã Vĩnh Thủy",
-        "loai": "Thôn",
-        "thon_cu": "2 Tiên Mỹ",
-        "thon_moi": "Tiên Mỹ 2"
     },
     {
         "tinh": "Quảng Trị",

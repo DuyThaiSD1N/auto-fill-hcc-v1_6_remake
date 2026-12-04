@@ -207,6 +207,76 @@ def test_giay_bao_tu_co_trong_ho_so():
     assert by["gbtCoQuanCap"]["value"] == "Bệnh viện Đa khoa tỉnh"
 
 
+def test_xa_noi_chet_doc_nham_sua_theo_xa_cap_giay_bao_tu():
+    """req_589f1ba2e777: tờ khai viết tay "xã Vạn Đức" OCR ra "Ban Đức" — lệch 1 chữ với cả "Vạn Đức" lẫn xã cũ "Ân Đức"
+    của Gia Lai nên bước sửa chính tả chung bỏ qua, cổng không chọn được xã. Giấy báo tử do UBND xã nơi chết cấp → xã
+    của cơ quan cấp là gợi ý; sửa thì tô vàng."""
+    misread = {**BASE, "Deceased_DeathPlace": {"quocGia": "Việt Nam", "tinh": "Gia Lai", "xa": "Ban Đức",
+                                               "chiTietDuoiXa": "Thôn Đông"}}
+    for agency in ("UBND xã Vạn Đức", "Ủy ban nhân dân xã Vạn Đức, tỉnh Gia Lai", "Trạm Y tế xã Vạn Đức"):
+        _, by = _enrich({**misread, **NOTICE, "DeathNotice_IssueAgency": agency})
+        place = by["nktNoiChet_TrongNuoc"]
+        assert (place["value"]["tinh"], place["value"]["xa"]) == ("Gia Lai", "Xã Vạn Đức"), agency
+        assert place["default"] is True and by["nktNoiChet"]["value"] == mapper.TRONG_NUOC
+    # Không có xã trong tên cơ quan cấp (bệnh viện) / không có giấy báo tử → giữ nguyên tên đọc được, không đoán.
+    for extra in (NOTICE, {}):
+        _, by = _enrich({**misread, **extra})
+        assert by["nktNoiChet_TrongNuoc"]["value"]["xa"] == "Ban Đức" and not by["nktNoiChet_TrongNuoc"].get("default")
+    # Xã đọc được có thật thì không đụng, dù cơ quan cấp ở xã khác (chết ở nơi khác nơi cấp giấy).
+    _, plain = _enrich({**BASE, **NOTICE})
+    _, by = _enrich({**BASE, **NOTICE, "DeathNotice_IssueAgency": "UBND xã Vạn Đức"})
+    assert by["nktNoiChet_TrongNuoc"] == plain["nktNoiChet_TrongNuoc"]
+    assert by["nktNoiChet_TrongNuoc"]["value"]["tinh"] == "Nghệ An" and not by["nktNoiChet_TrongNuoc"].get("default")
+    # Tờ khai bỏ trống nơi chết → vẫn lấy theo địa chỉ cơ quan cấp giấy báo tử như cũ.
+    _, by = _enrich({**BASE, **NOTICE, "Deceased_DeathPlace": None, "DeathNotice_IssueAgency": "UBND xã Vạn Đức"})
+    assert by["nktNoiChet"]["value"] == mapper.TRONG_NUOC
+
+
+# Hồ sơ hư cấu: tờ khai ghi giấy tờ tùy thân người yêu cầu KHÔNG kèm số; CCCD người yêu cầu có trong hồ sơ.
+_OCR_CCCD = """TỜ KHAI ĐĂNG KÝ KHAI TỬ
+Họ, chữ đệm, tên người yêu cầu: LÊ THỊ HOA
+Giấy tờ tùy thân: (3) Căn cước công dân
+Ngày cấp : 15/03/2021 Nơi cấp : CTCCS QLHC về TTXH
+---
+CĂN CƯỚC CÔNG DÂN
+Số / No.: 040190001234
+Họ và tên / Full name:
+LÊ THỊ HOA
+Ngày sinh / Date of birth: 26/07/1990
+CĂN CƯỚC CÔNG DÂN
+Số / No.: 040160004321
+Họ và tên / Full name:
+LÊ VĂN MINH
+Ngày sinh / Date of birth: 13/11/1960
+Ngày, tháng, năm / Date, month, year: 15/03/2021
+CỤC TRƯỞNG CỤC CẢNH SÁT
+QUẢN LÝ HÀNH CHÍNH VỀ TRẬT TỰ XÃ HỘI
+IDVNM1900012344040190001234<<9
+"""
+
+
+def test_so_dinh_danh_khong_co_tren_giay_thay_bang_the_cung_ho_ten():
+    """req_589f1ba2e777: agent chép số / ngày cấp của VÍ DỤ trong prompt ("001090012345", "02/03/2022") cho người yêu
+    cầu → số không có trên giấy tờ nào thì thay bằng số trên thẻ in đúng họ tên, ngày cấp theo mặt sau thẻ."""
+    from app.pipelines.khai_tu_nuoc_ngoai.process.runner import _compact_field_fallback
+
+    docs = [{"text": _OCR_CCCD}]
+    fabricated = {"Requester_FullName": "LÊ THỊ HOA", "Requester_IdNumber": "001090012345",
+                  "Requester_IdIssueDate": "02/03/2022", "ToKhai_NguoiYeuCau_HoTen": "LÊ THỊ HOA",
+                  "ToKhai_NguoiYeuCau_SoDinhDanh": "001090012345"}
+    out = _compact_field_fallback(dict(fabricated), docs)
+    assert out["Requester_IdNumber"] == "040190001234"
+    assert out["Requester_IdIssueDate"] == "15/03/2021"
+    assert "ToKhai_NguoiYeuCau_SoDinhDanh" not in out
+    # Số có thật trên giấy tờ → không đụng.
+    real = {**fabricated, "Requester_IdNumber": "040190001234", "ToKhai_NguoiYeuCau_SoDinhDanh": "040190001234",
+            "Requester_IdIssueDate": "15/03/2021"}
+    assert _compact_field_fallback(dict(real), docs)["Requester_IdNumber"] == "040190001234"
+    # Không có thẻ nào in đúng họ tên → giữ nguyên, không đoán.
+    other = {**fabricated, "Requester_FullName": "TRẦN VĂN B", "ToKhai_NguoiYeuCau_HoTen": "TRẦN VĂN B"}
+    assert _compact_field_fallback(dict(other), docs)["Requester_IdNumber"] == "001090012345"
+
+
 # ── Đính kèm ──
 
 def _files(*names):

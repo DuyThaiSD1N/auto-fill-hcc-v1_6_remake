@@ -1495,6 +1495,18 @@
     },
     {
         "tinh_cu": "Quảng Trị",
+        "xa_cu": "Xã Hải Ba",
+        "tinh_moi": "Quảng Trị",
+        "xa_moi": "Xã Vĩnh Định"
+    },
+    {
+        "tinh_cu": "Quảng Trị",
+        "xa_cu": "Xã Hải Quế",
+        "tinh_moi": "Quảng Trị",
+        "xa_moi": "Xã Vĩnh Định"
+    },
+    {
+        "tinh_cu": "Quảng Trị",
         "xa_cu": "Xã Triệu Ái",
         "tinh_moi": "Quảng Trị",
         "xa_moi": "Xã Ái Tử"

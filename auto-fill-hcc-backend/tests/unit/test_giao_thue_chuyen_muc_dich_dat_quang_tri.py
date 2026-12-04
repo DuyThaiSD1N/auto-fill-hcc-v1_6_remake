@@ -419,7 +419,9 @@ def test_registry_wires_pipelines_and_split_support():
 def test_ke_khai_link_shares_registry_key():
     links = [link for link in KE_KHAI_LINKS if link["key"] == _KEY]
     assert len(links) == 1
-    assert links[0]["code"] == "1.013949"
+    # 04/12/2026: cổng đổi mã 1.013949 → 1.117088 và link DVCQG mới.
+    assert links[0]["code"] == "1.117088"
+    assert links[0]["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a0d65f-f067-743c-8f87-4073160ccb29"
     assert links[0]["label"] == get_procedure(_KEY)["label"]
 
 
@@ -437,7 +439,7 @@ def test_tro_ly_chi_tai_khoan_quang_tri_dung_pipeline_loi():
     assert "Quảng Trị - " + procedure["label"] == core["label"] == link["label"]
     assert "Quảng Trị" not in procedure["shortLabel"]
     assert procedure["detect"] == core["detect"]
-    assert procedure["keKhaiUrl"] == link["url"] and handfree.procedure_code(procedure) == "1.013949"
+    assert procedure["keKhaiUrl"] == link["url"] and handfree.procedure_code(procedure) == "1.117088"
     assert procedure["flowProfile"] == "xay-dung" and procedure["maePortal"] is True
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowQuangTri"
     assert procedure["agencyProvince"] == "Quảng Trị" and "agencyProvinceOnly" not in procedure

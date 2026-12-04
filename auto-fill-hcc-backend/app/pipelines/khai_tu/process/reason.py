@@ -593,6 +593,18 @@ def sanitize_identity_fields(fields: list[dict], context: str) -> list[dict]:
             )
         )
     ]
+    # Khối Cccd_* bị loại vì CHÍNH LÀ thẻ của người mất (agent ghi một thẻ vào cả hai khối, hoặc xuất
+    # hai bộ Cccd_* trùng khoá và bộ sau đè bộ trước): ô nào khối NguoiMat_* còn trống thì nhận lại từ
+    # thẻ trước khi bỏ. Nơi thường trú in trên thẻ hay là nguồn DUY NHẤT của nơi cư trú người mất khi
+    # tờ khai để trống; xoá luôn thì biểu mẫu bỏ trống tỉnh/xã nơi cư trú (req_75ad2459f950).
+    if drop_requester_identity and deceased_id and extracted_requester_id == deceased_id:
+        to_deceased = dict(_ROLE_FIELD_PAIRS)
+        present = {field.get("name") for field in kept if field.get("value") not in (None, "", {}, [])}
+        for field in fields:
+            target = to_deceased.get(field.get("name"))
+            if target and target not in present and field.get("value") not in (None, "", {}, []):
+                kept.append({**field, "name": target})
+                present.add(target)
     if fix_deceased_id:
         kept = [
             {**field, "value": fix_deceased_id}

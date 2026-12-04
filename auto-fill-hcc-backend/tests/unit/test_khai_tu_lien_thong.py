@@ -116,8 +116,10 @@ def test_mapper_emits_only_fields_ba_says_to_fill():
 
     assert all(comp_hop_le(row) for row in rows)
     # Nhánh "Hưởng theo luật BHXH" BA đã bỏ khỏi phạm vi 2026-09-14.
-    bhxh = ("IsChungTuBhxh", "NdktMasobhxh", "Cqmtp", "LoaiTroCap", "IsCqtc", "Bhxh", "MtpTien")
-    assert not [n for n in names if n.startswith(bhxh)]
+    # (IsCqtc không thuộc nhánh này: đó là radio "Người hoặc tổ chức nhận mai táng" của khối người nhận.)
+    bhxh = ("IsChungTuBhxh", "NdktMasobhxh", "Cqmtp", "LoaiTroCap", "Bhxh", "MtpTien")
+    # Riêng khối người nhận mai táng của nhánh này được điền (req_5c48e71524b7).
+    assert not [n for n in names if n.startswith(bhxh) and not n.startswith("BhxhNhantrocap")]
     khong_dien = {
         "NycSdt", "NycEmail",                                    # BA: Tự nhập
         "NoichetIsNoiCuTruCuoiCung", "GbtIsKhongCap",            # BA: Tự chọn, mẫu "Không tick"
@@ -136,30 +138,187 @@ def test_requester_block_is_never_overwritten():
     thể lệch dấu so với giấy tờ (mẫu BA: tờ khai "Thủy" ↔ giấy báo tử "Thùy"). Chỉ chọn quan hệ."""
     names = [row["name"] for row in _enrich(_DOSSIER, {}, _NOTICE_OCR)]
     assert [n for n in names if n.startswith("Nyc")] == ["NycQuanHe"]
-    # Danh tính người nhận mai táng phí cũng không gõ lại từ OCR.
-    assert not [n for n in names if n.startswith("Canhan") and n != "CanhanIsNyc"]
 
 
-def test_household_head_copies_from_requester_block_and_infers_relation():
-    """BA dòng 47-49. Hai ô đầu lấy giá trị người yêu cầu; quan hệ suy ngược từ tờ khai."""
-    rows = _by_name(_enrich(_DOSSIER, {}))
-    assert rows["XoaChuhoHoten"]["comp"] == "sao-tu-o"
-    assert rows["XoaChuhoHoten"]["value"] == {"tu": "NycHoTen"}
-    assert rows["XoaChuhoGiayto"]["value"] == {"tu": "NycSoGiayto"}
+def test_household_head_uses_requester_from_documents_and_infers_relation():
+    """BA dòng 47-49. Hai ô đầu lấy người yêu cầu THEO GIẤY TỜ, không sao từ khối người yêu cầu trên trang (tài khoản
+    VNeID đăng nhập, thường là cán bộ — req_17b22f29e11d); quan hệ suy ngược từ tờ khai."""
+    rows = _by_name(_enrich(_DOSSIER, {"formContext": {"applicantFullname": "Cán Bộ Xã", "applicantIdentityNumber": "001099000099"}}))
+    assert rows["XoaChuhoHoten"]["comp"] == "text" and rows["XoaChuhoHoten"]["value"] == "TRẦN THỊ MAI"
+    assert rows["XoaChuhoGiayto"]["comp"] == "text" and rows["XoaChuhoGiayto"]["value"] == "001190000001"
     # Tờ khai: mẹ khai cho con → người được khai tử là "Con" của chủ hộ.
     assert rows["XoaChuhoQuanhe"]["value"] == "Con"
     assert all(rows[ten]["default"] is True for ten in ("XoaChuhoHoten", "XoaChuhoGiayto", "XoaChuhoQuanhe"))
 
 
-def test_allowance_recipient_uses_the_portal_checkbox():
-    """BA không bảo tick, nhưng tick là cách cổng tự chuyển danh tính người nhận (chính xác hơn OCR).
-    Đánh dấu vàng để cán bộ bỏ tick khi người nhận là người khác."""
-    rows = _by_name(_enrich(_DOSSIER, {}))
-    assert rows["CanhanIsNyc"]["comp"] == "checkbox"
-    assert rows["CanhanIsNyc"]["value"] is True and rows["CanhanIsNyc"]["default"] is True
-    assert rows["NnmtpQuanheNguoichet"]["value"] == "Mẹ"
+def test_household_head_falls_back_to_burial_declaration_and_never_copies_portal_block():
+    """Không có người yêu cầu trên giấy tờ: lấy người đứng ra mai táng trên tờ khai mai táng, quan hệ của chính người
+    đó; không có gì thì để trống, KHÔNG sao từ ô người yêu cầu của cổng."""
+    khong_nguoi_yeu_cau = {k: v for k, v in _DOSSIER.items() if not k.startswith(("NguoiYeuCau_", "Cccd_", "ToKhai_"))}
+    rows = _by_name(_enrich(khong_nguoi_yeu_cau, {}, _MTP_OCR))
+    assert rows["XoaChuhoHoten"]["value"] == "PHẠM VĂN BÌNH"
+    assert rows["XoaChuhoGiayto"]["value"] == "045070000003"
+    # "Con đẻ" khai cho người chết là Nam → người được khai tử là "Cha" của chủ hộ.
+    assert rows["XoaChuhoQuanhe"]["value"] == "Cha"
+
+    rows = _by_name(_enrich(khong_nguoi_yeu_cau, {"formContext": {"applicantFullname": "Cán Bộ Xã"}}, _NOTICE_OCR))
+    assert not {"XoaChuhoHoten", "XoaChuhoGiayto", "XoaChuhoQuanhe"} & set(rows)
+    assert not [row for row in rows.values() if row["comp"] == "sao-tu-o"]
+
+
+_RECIPIENT_FIELDS = {
+    "CanhanTen": "BhxhNhantrocapHoten", "CanhanNgaysinh": "BhxhNhantrocapNgaysinh",
+    "CanhanGioiTinh": "BhxhNhantrocapGioitinh", "CanhanSoGiayto": "BhxhNhantrocapGiayto",
+    "CanhanNgaycapGiayto": "BhxhNhantrocapNgaycapGiayto", "CanhanNoicapGiayto": "BhxhNhantrocapNoicapGiayto",
+    "CanhanLoaiCutru": "BhxhNhantrocapLoaicutru", "CanhanDiaChi": "BhxhNhantrocapDiachi",
+    "NnmtpQuanheNguoichet": "BhxhNhantrocapQuanhe",
+}
+
+# Tờ khai đề nghị hỗ trợ chi phí mai táng (Mẫu 04) + CCCD của người đứng ra mai táng. Dữ liệu GIẢ.
+_MTP_OCR = (
+    "TỜ KHAI ĐỀ NGHỊ HỖ TRỢ CHI PHÍ MAI TÁNG\n"
+    "I. THÔNG TIN NGƯỜI CHẾT ĐƯỢC MAI TÁNG (Nếu có)\n1. Họ và tên (Viết chữ in hoa): LÊ VĂN AN\n"
+    "2. Hộ khẩu thường trú: ....\n"
+    "II. THÔNG TIN CƠ QUAN, TỔ CHỨC, HỘ GIA ĐÌNH, CÁ NHÂN ĐỨNG RA MAI TÁNG CHO NGƯỜI CHẾT.\n"
+    "1. Trường hợp cơ quan, tổ chức đứng ra mai táng\na) Tên cơ quan, tổ chức: ....\n- Địa chỉ: ....\n"
+    "b) Họ và tên người đại diện cơ quan: ....\n- Chức vụ: ....\n"
+    "2. Trường hợp hộ gia đình, cá nhân đứng ra mai táng\n"
+    "a) Họ và tên (Chủ hộ hoặc người đại diện): Phạm Văn Bình\n"
+    "Ngày/tháng/năm sinh: 5/3/1970\n"
+    "Giấy CMND số: 045070000003 cấp ngày 25/06/2021 Nơi cấp Cục Cảnh sát quản lý hành chính về trật tự xã hội\n"
+    "b) Hộ khẩu thường trú: thôn Phương Hải, Xã Hải Ba, Huyện Hải Lăng, Tỉnh Quảng Trị\nNơi ở: ....\n"
+    "c) Quan hệ với người chết: Con đẻ\n"
+    "Tôi xin cam đoan những lời khai trên là đúng.\n"
+    "===== cccd.pdf =====\nCĂN CƯỚC CÔNG DÂN\nCitizen Identity Card\nSố / No.: 045070000003\n"
+    "Họ và tên / Full name:\nPHẠM VĂN BÌNH\nNgày sinh / Date of birth: 05/03/1970\n"
+    "Giới tính / Sex: Nam Quốc tịch / Nationality: Việt Nam\n"
+)
+
+
+def test_burial_recipient_is_filled_from_burial_declaration_not_ticked():
+    """req_5c48e71524b7: tick "Là người yêu cầu" thì cổng chép người đăng nhập VNeID (cán bộ), không phải người đứng
+    ra mai táng. Bỏ tick, điền thẳng danh tính theo tờ khai mai táng; giới tính tờ khai không ghi → lấy trên CCCD
+    đúng số. Gửi cho cả hai nhánh (LĐTBXH / chuyển BHXH), extension bỏ qua bộ của nhánh không có trên trang."""
+    ordered = _enrich(_DOSSIER, {}, _MTP_OCR)
+    rows = _by_name(ordered)
+    names = [row["name"] for row in ordered]
+
+    assert rows["IsCqtc"]["comp"] == "radio" and rows["IsCqtc"]["value"] == "Cá nhân"
+    for tick in ("CanhanIsNyc", "BhxhNhantrocapIsNyc"):
+        assert rows[tick]["comp"] == "checkbox" and rows[tick]["value"] is False
+    expected = {
+        "CanhanTen": "PHẠM VĂN BÌNH", "CanhanNgaysinh": "05/03/1970", "CanhanGioiTinh": "Nam",
+        "CanhanSoGiayto": "045070000003", "CanhanNgaycapGiayto": "25/06/2021",
+        "CanhanNoicapGiayto": "Cục Cảnh sát quản lý hành chính về trật tự xã hội", "CanhanLoaiCutru": "Thường trú",
+        # Xã cũ Hải Ba → Xã Vĩnh Định (bảng đổi tên xã); không lấy người yêu cầu "Trần Thị Mai" của tờ khai khai tử.
+        "CanhanDiaChi": {"tinh": "Quảng Trị", "xa": "Vĩnh Định", "diaChi": "thôn Phương Hải"},
+        "NnmtpQuanheNguoichet": "Con đẻ",
+    }
+    for ldtbxh, bhxh in _RECIPIENT_FIELDS.items():
+        assert rows[ldtbxh]["value"] == expected[ldtbxh], ldtbxh
+        assert rows[bhxh]["value"] == expected[ldtbxh], bhxh
+        # Đọc từ tờ khai → không tô vàng.
+        assert not rows[ldtbxh].get("default") and not rows[bhxh].get("default")
+    assert not rows["IsCqtc"].get("default")
+    # Radio trước, bỏ tick trước khi điền ô của chính nhánh đó.
+    assert names.index("IsCqtc") < names.index("CanhanIsNyc") < names.index("CanhanTen")
+    assert names.index("BhxhNhantrocapIsNyc") < names.index("BhxhNhantrocapHoten")
     assert rows["NnmtpQqMaQuocgia"]["value"] == "Việt Nam"
     assert rows["NccQqMaQuocgia"]["value"] == "Việt Nam"
+
+
+def test_burial_recipient_without_burial_declaration_falls_back_to_requester_in_yellow():
+    """Không có tờ khai mai táng: tạm lấy người yêu cầu trên giấy tờ (tờ khai khai tử + thẻ của chính người đó) và
+    tô vàng để cán bộ rà; vẫn không tick."""
+    rows = _by_name(_enrich(_DOSSIER, {}, _NOTICE_OCR))
+    assert rows["CanhanIsNyc"]["value"] is False and rows["BhxhNhantrocapIsNyc"]["value"] is False
+    assert rows["CanhanTen"]["value"] == "TRẦN THỊ MAI" and rows["CanhanTen"]["default"] is True
+    assert rows["BhxhNhantrocapNgaysinh"]["value"] == "24/04/1994"
+    assert rows["BhxhNhantrocapGioitinh"]["value"] == "Nữ"
+    assert rows["BhxhNhantrocapGiayto"]["value"] == "001190000001"
+    assert rows["BhxhNhantrocapDiachi"]["value"] == {"tinh": "Quảng Ngãi", "xa": "Nghĩa Lộ", "diaChi": "Tổ 1"}
+    assert rows["NnmtpQuanheNguoichet"]["value"] == "Mẹ" and rows["NnmtpQuanheNguoichet"]["default"] is True
+    assert rows["IsCqtc"]["value"] == "Cá nhân" and rows["IsCqtc"]["default"] is True
+
+
+def test_burial_declaration_parsing_helpers():
+    nguoi = mapper._to_khai_mai_tang(_MTP_OCR)
+    assert nguoi["ho_ten"] == "Phạm Văn Bình" and nguoi["so"] == "045070000003"
+    assert nguoi["thuong_tru"] == "thôn Phương Hải, Xã Hải Ba, Huyện Hải Lăng, Tỉnh Quảng Trị"
+    # Dòng "Giấy CMND số" của tờ khai không phải thẻ; chỉ nhận số in dưới tiêu đề thẻ.
+    assert mapper._the_cccd(_MTP_OCR, "045070000003") == {"gioi_tinh": "Nam", "ngay_sinh": "05/03/1970"}
+    assert mapper._the_cccd(_MTP_OCR.split("=====")[0], "045070000003") == {}
+    assert mapper._tach_dia_chi("Tổ 1, Phường Nghĩa Lộ, Tỉnh Quảng Ngãi") == {
+        "tinh": "Tỉnh Quảng Ngãi", "xa": "Phường Nghĩa Lộ", "diaChi": "Tổ 1"}
+    assert mapper._tach_dia_chi("Thôn Phương Hải, Hải Ba, Hải Lăng, Quảng Trị")["xa"] == "Hải Ba"
+    assert mapper._tach_dia_chi("Hải Ba, Quảng Trị") == {"tinh": "Quảng Trị", "xa": "Hải Ba"}
+    assert mapper._tach_dia_chi("Quảng Trị") is None
+
+
+def test_burial_by_organization_selects_organization_and_skips_individual_block():
+    """Tờ khai mai táng (Mẫu 04) ghi tên cơ quan / tổ chức đứng ra mai táng → chọn "Cơ quan tổ chức"."""
+    khong_to_chuc = "1. Trường hợp cơ quan, tổ chức đứng ra mai táng\na) Tên cơ quan, tổ chức: ....\n- Địa chỉ: ...."
+    assert _by_name(_enrich(_DOSSIER, {}, khong_to_chuc))["IsCqtc"]["value"] == "Cá nhân"
+
+    co_to_chuc = "1. Trường hợp cơ quan, tổ chức đứng ra mai táng\na) Tên cơ quan, tổ chức: Hội Chữ thập đỏ xã A\n"
+    rows = _by_name(_enrich(_DOSSIER, {}, co_to_chuc))
+    assert rows["IsCqtc"]["value"] == "Cơ quan tổ chức" and rows["IsCqtc"]["default"] is True
+    assert not [n for n in rows if n.startswith(("Canhan", "BhxhNhantrocap", "Nnmtp"))]
+
+
+_ROLE_CONTEXT = (
+    "<phan_vai_da_xac_dinh>\n"
+    "<nguoi_yeu_cau>\nHọ tên: HỒ VĂN BÌNH\nSố CCCD/CMND: 045058000001\n</nguoi_yeu_cau>\n"
+    "<nguoi_mat>\nHọ tên: TRẦN THỊ CÚC\nSố CCCD/CMND: 045125000002\n</nguoi_mat>\n"
+    "<giay_to_khong_thuoc_hai_vai>\nKhông có\n</giay_to_khong_thuoc_hai_vai>\n"
+    "</phan_vai_da_xac_dinh>"
+)
+
+
+def test_deceased_card_in_cccd_block_keeps_residence_for_deceased():
+    """req_75ad2459f950: agent ghi thẻ người mất vào cả Cccd_* lẫn NguoiMat_*, tờ khai mai táng để trống hộ khẩu.
+
+    Bước sanitize bỏ khối Cccd_* (trùng số người mất) nhưng phải trao lại nơi thường trú trên thẻ cho người mất,
+    không thì biểu mẫu trống tỉnh/xã nơi cư trú cuối cùng. Xã cũ Hải Ba (Hải Lăng) → Xã Vĩnh Định (NQ 1281/NQ-UBTVQH15
+    nhập vào Hải Bình, Hải Bình vào Vĩnh Định từ 01/7/2025).
+    """
+    from app.pipelines.khai_tu.process import reason
+
+    fields = [
+        {"name": "NguoiYeuCau_HoTen", "value": "HỒ VĂN BÌNH"},
+        {"name": "NguoiYeuCau_SoDinhDanh", "value": "045058000001"},
+        {"name": "Cccd_HoTen", "value": "TRẦN THỊ CÚC"},
+        {"name": "Cccd_SoDinhDanh", "value": "045125000002"},
+        {"name": "Cccd_NgayCap", "value": "25/06/2021"},
+        {"name": "Cccd_NoiCuTru", "value": {"tinh": "Quảng Trị", "xa": "Hải Ba", "diaChi": "Thôn Phương Hải"}},
+        {"name": "NguoiMat_HoTen", "value": "TRẦN THỊ CÚC"},
+        {"name": "NguoiMat_SoDinhDanh", "value": "045125000002"},
+        {"name": "NguoiMat_NgayCapGiayTo", "value": "26/06/2021"},
+        {"name": "NguoiMat_NgayMat", "value": "24/11/2026"},
+        {"name": "ToKhai_QuanHeNguoiYeuCau", "value": "Con đẻ"},
+    ]
+    kept = {row["name"]: row["value"] for row in reason.sanitize_identity_fields(fields, _ROLE_CONTEXT)}
+
+    assert not [name for name in kept if name.startswith("Cccd_")]
+    assert kept["NguoiMat_NoiCuTruCuoiCung"]["xa"] == "Hải Ba"
+    # Ô người mất đã có thì giữ nguyên, thẻ chỉ bù ô trống.
+    assert kept["NguoiMat_NgayCapGiayTo"] == "26/06/2021"
+
+    rows = _by_name(mapper.enrich([{"name": k, "value": v} for k, v in kept.items()], {}))
+    assert rows["NctccDiaChi"]["value"] == {"tinh": "Quảng Trị", "xa": "Vĩnh Định", "diaChi": "Thôn Phương Hải"}
+
+
+def test_requester_card_is_still_dropped_without_handover():
+    """Khối Cccd_* lệch mỏ neo người yêu cầu nhưng KHÔNG phải thẻ người mất: bỏ như cũ, không trao cho người mất."""
+    from app.pipelines.khai_tu.process import reason
+
+    fields = [
+        {"name": "Cccd_SoDinhDanh", "value": "045099000009"},
+        {"name": "Cccd_NoiCuTru", "value": {"tinh": "Quảng Trị", "xa": "Đông Hà"}},
+        {"name": "NguoiMat_SoDinhDanh", "value": "045125000002"},
+    ]
+    kept = {row["name"] for row in reason.sanitize_identity_fields(fields, _ROLE_CONTEXT)}
+    assert kept == {"NguoiMat_SoDinhDanh"}
 
 
 def test_inverse_relation_uses_portal_catalog_labels():

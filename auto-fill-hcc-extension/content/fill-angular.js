@@ -13,6 +13,9 @@ async function fillFormAngular(fields, opts = {}) {
   const result = { filled: 0, notFound: [], errors: [] };
 
   for (const f of fields) {
+    // Ô của nhánh mai táng không có trên trang liên thông khai tử này: bỏ qua, không báo không khớp.
+    if (controlOnOtherBranch(f.name)) continue;
+
     // radio-bylabel: chọn mat-radio-button theo NHÃN text (không cần formControlName) —
     // dùng cho các nhóm radio hiện ra động (chủ sở hữu chỗ ở, người xác nhận...).
     if (f.comp === "radio-bylabel") {
@@ -82,9 +85,10 @@ async function fillFormAngular(fields, opts = {}) {
 
     const candidates = fieldCandidates(f);
     let el = findFormControl(candidates);
-    // Các ô "Dân tộc khác" chỉ xuất hiện sau khi dropdown dân tộc chọn "Khác".
+    // Các ô "Dân tộc khác" chỉ xuất hiện sau khi dropdown dân tộc chọn "Khác"; ô "Là người yêu cầu" của
+    // khối nhận mai táng (liên thông khai tử) chỉ hiện sau khi radio IsCqtc chọn "Cá nhân".
     // Chờ Angular render thay vì kết luận không khớp ngay trong cùng vòng fill.
-    if (!el && ["DantocKhac", "MeDantocKhac", "ChaDantocKhac"].includes(f.name)) {
+    if (!el && dynamicControlMayAppear(f.name)) {
       el = await waitFor(() => findFormControl(candidates), 4000, 50);
     }
     if (!el) {
@@ -108,7 +112,7 @@ async function fillFormAngular(fields, opts = {}) {
     try {
       const type = f.comp || el.getAttribute("type") || "text";
       let ok = false;
-      if (el.tagName.toLowerCase() === "mat-radio-group" || type === "radio") ok = fillNgRadio(el, f.value);
+      if (el.tagName.toLowerCase() === "mat-radio-group" || type === "radio") ok = await fillNgRadio(el, f.value);
       else if (type === "checkbox") ok = await fillNgCheckbox(el, f.value);
       else if (type === "sao-tu-o") ok = await fillNgSaoTuO(el, f.value);
       else if (type === "ngaysinh") ok = await fillNgNgaySinh(el, f.value);
@@ -130,6 +134,49 @@ async function fillFormAngular(fields, opts = {}) {
   console.log("[AutoFill-NG] Kết quả:", result);
   return result;
 }
+
+// Cổng liên thông khai tử: khối người nhận mai táng phí có hai nhánh loại trừ nhau (LĐTBXH / chuyển BHXH, chọn
+// theo đối tượng hưởng ở bước 1; kể cả màn sửa hồ sơ). BE gửi ô của CẢ HAI nhánh vì không biết trang đang ở nhánh
+// nào; trên trang khai tử mà không có thẻ component của nhánh thì bỏ qua ô đó, không tính là không khớp.
+const LT_KHAITU_PAGE = "khaitu-b2-ke-khai, khaitu-sua-b2-ke-khai";
+const LT_LDTBXH = "khaitu-kekhai-laodongthuongbinhxahoi, khaitu-sua-kekhai-laodongthuongbinhxahoi";
+const LT_BHXH = "khaitu-kekhai-chuyen-bhxh, khaitu-sua-kekhai-chuyen-bhxh";
+const BRANCH_ONLY_CONTROLS = {};
+for (const n of ["CanhanIsNyc", "CanhanTen", "CanhanNgaysinh", "CanhanGioiTinh", "CanhanSoGiayto", "CanhanNgaycapGiayto",
+  "CanhanNoicapGiayto", "CanhanLoaiCutru", "CanhanDiaChi", "NnmtpQuanheNguoichet", "NnmtpQqMaQuocgia"]) {
+  BRANCH_ONLY_CONTROLS[n] = LT_LDTBXH;
+}
+for (const n of ["BhxhNhantrocapIsNyc", "BhxhNhantrocapHoten", "BhxhNhantrocapNgaysinh", "BhxhNhantrocapGioitinh",
+  "BhxhNhantrocapGiayto", "BhxhNhantrocapNgaycapGiayto", "BhxhNhantrocapNoicapGiayto", "BhxhNhantrocapLoaicutru",
+  "BhxhNhantrocapDiachi", "BhxhNhantrocapQuanhe"]) {
+  BRANCH_ONLY_CONTROLS[n] = LT_BHXH;
+}
+
+function controlOnOtherBranch(name) {
+  const host = BRANCH_ONLY_CONTROLS[name];
+  return !!host && !!document.querySelector(LT_KHAITU_PAGE) && !document.querySelector(host);
+}
+
+// Ô hiện ra động → thẻ component phải có trên trang thì mới đáng chờ (null = chờ ở mọi trang). Hai ô "Là người
+// yêu cầu" nhận mai táng chỉ hiện sau khi radio IsCqtc chọn "Cá nhân", mỗi ô ở một nhánh.
+const DYNAMIC_CONTROLS = {
+  DantocKhac: null,
+  MeDantocKhac: null,
+  ChaDantocKhac: null,
+  CanhanIsNyc: LT_LDTBXH,
+  BhxhNhantrocapIsNyc: LT_BHXH,
+};
+
+function dynamicControlMayAppear(name) {
+  if (!Object.prototype.hasOwnProperty.call(DYNAMIC_CONTROLS, name)) return false;
+  const host = DYNAMIC_CONTROLS[name];
+  return !host || !!document.querySelector(host);
+}
+
+// Đổi ô này thì cổng chép / XOÁ các ô người nhận sau một nhịp setTimeout / debounce (BHXH: đổi IsCqtc → mở khoá ô
+// tick → 300ms sau xoá cả khối). Điền ngay thì giá trị vừa gõ bị xoá theo → chờ cổng xong rồi mới đi tiếp. Chỉ chờ khi
+// ô thực sự đổi trạng thái.
+const SETTLE_AFTER_TOGGLE_MS = { IsCqtc: 800, CanhanIsNyc: 700, BhxhNhantrocapIsNyc: 700 };
 
 // ChaHoTen (ô gộp họ tên cha) và ChaHo+ChaChuDem+ChaTen (ô tách) là 2 cách biểu diễn THAY THẾ trên
 // các phiên bản form khác nhau. BE phát cả hai để chạy được mọi bản; nếu MỘT bên đã điền thì bên kia
@@ -995,10 +1042,12 @@ async function fillNgCheckbox(el, value) {
   label.click();
   input.dispatchEvent(new Event("change", { bubbles: true }));
   markFilled(cb);
+  const settle = SETTLE_AFTER_TOGGLE_MS[el.getAttribute("formcontrolname") || cb.getAttribute("formcontrolname") || ""];
+  if (settle) await sleep(settle);
   return true;
 }
 
-function fillNgRadio(el, value) {
+async function fillNgRadio(el, value) {
   const btns = Array.from(el.querySelectorAll("mat-radio-button"));
   if (!btns.length) return false;
   const want = norm(value);
@@ -1007,7 +1056,15 @@ function fillNgRadio(el, value) {
     btns.find((b) => norm(b.textContent) === want) ||
     btns.find((b) => norm(b.textContent).includes(want));
   if (!target) return false;
+  // Đã chọn đúng sẵn → KHÔNG bấm lại (như ô tick). Bấm lại vẫn phát valueChanges: cổng liên thông khai tử nhánh
+  // chuyển BHXH mặc định "Cá nhân", bấm lại là kích chuỗi mở khoá → 300ms sau XOÁ cả khối người nhận vừa điền.
+  if (target.classList.contains("mat-radio-checked") || target.classList.contains("mat-mdc-radio-checked")) {
+    markFilled(target);
+    return true;
+  }
   clickMatRadio(target);
+  const settle = SETTLE_AFTER_TOGGLE_MS[el.getAttribute("formcontrolname") || ""];
+  if (settle) await sleep(settle);
   return true;
 }
 

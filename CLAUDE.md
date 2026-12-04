@@ -471,7 +471,19 @@ bật "Tách giấy tờ" cho mọi thủ tục đất đai còn lại trừ Là
 `tests/unit/test_dat_dai_bon_tinh_tach_giay_to.py`: `24 failed, 8605 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ). Còn
 chưa tách: 47 thủ tục Lào Cai (18 iGate chính thức + 29 eForm / DVCQG). Ngày 2026-12-04 kéo BE thai_dev 9fe0e2f4
 (f8bc9e86 thiet003: chấm ô cán bộ sửa sau khi trợ lý điền, `app/fill_accuracy/` + `scripts/fill_accuracy_backfill.py`, 6
-file mới): `24 failed, 8609 passed, 42 skipped, 13 errors`.
+file mới): `24 failed, 8609 passed, 42 skipped, 13 errors`; cùng ngày đối chiếu `thon_quang_tri.json` với tệp người dùng gửi
+"Thôn, TDP Quảng Trị trước và sau sáp nhập.xlsx" (1.996 thôn cũ theo Phụ lục 2 PA 2856/PA-UBND): nạp thêm Hoàn Lão (NQ 14 đã
+ký, khớp dự thảo) và Tân Gianh (NQ 14 đã ký), bỏ 6 thôn cũ PA ghi bị chia, bỏ tên số trần khi xã còn "<số> <địa danh>" cùng số,
+xã chỉ có dự thảo dùng QĐ 3836 làm nguồn chính; code: tên số khớp CHÍNH NÓ (thôn mới "4") giữ nguyên tiền tố ("TDP 4" cũ không
+thành "Thôn 4"): `24 failed, 8609 passed, 42 skipped, 13 errors`; cùng ngày nạp thôn / TDP sau sắp xếp 2026 của Bắc Ninh (64/99
+xã), Lào Cai (85/99) và Khánh Hòa (24/64) vào `thon_bac_ninh.json` / `thon_lao_cai.json` / `thon_khanh_hoa.json` (cổng xã: NQ
+HĐND, thông báo tên thôn sau sắp xếp; Lào Cai thêm Phương án 01/PA-UBND tỉnh, chỉ nạp nhóm có tên mới khớp QĐ 3453/QĐ-UBND,
+bỏ cả xã khi >= 30% nhóm PA đổi tên; xã chỉ có dự thảo thì chưa nạp; công cụ dựng ở scratchpad `build_thon_tinh.py`, không
+thuộc repo): `24 failed, 8614 passed, 42 skipped, 13 errors` (cây làm việc lúc đó có thay đổi của phiên khác; đúng 24 đỏ cũ);
+cùng ngày nạp thêm Lâm Đồng (`thon_lam_dong.json`, 40/124 xã; QĐ 4362/QĐ-UBND chỉ có tên mới, dùng để xác nhận đề án / tờ
+trình khi có tên chữ khớp; Bình Thuận cũ gần như trống vì cổng xã không cho tải tệp đính kèm); tờ trình / đề án / dự thảo có
+chữ "nghị quyết" không còn được tính là nguồn đã thông qua (Bắc Ninh bớt Tân Chi); bộ nạp thôn coi thôn mới "01" trùng thôn cũ
+"1" (Đức Trọng đánh số 01–17): `24 failed, 8617 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

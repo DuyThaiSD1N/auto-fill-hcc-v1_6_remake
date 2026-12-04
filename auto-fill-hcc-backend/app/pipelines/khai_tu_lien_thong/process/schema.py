@@ -48,18 +48,38 @@ UI_COMP_BY_NAME = {
     # Đề nghị cấp bản sao: radio value "1" = Có, "0" = Không.
     "CapBanSao": "radio",
     "BanSaoSoluong": "raw",
-    # III. Chủ hộ, phần xóa đăng ký thường trú (BA dòng 47-49). Họ tên + số định danh lấy từ chính
-    # khối người yêu cầu trên trang (BA ghi giá trị là của người yêu cầu). KHÔNG tự tick ô
-    # "Là người kê khai": chủ hộ là dữ kiện hộ khẩu, giấy tờ trong hồ sơ không nói.
-    "XoaChuhoHoten": "sao-tu-o",
-    "XoaChuhoGiayto": "sao-tu-o",
+    # III. Chủ hộ, phần xóa đăng ký thường trú (BA dòng 47-49). Họ tên + số định danh của người yêu cầu THEO
+    # GIẤY TỜ (BA ghi giá trị là của người yêu cầu); từ 04/12/2026 không sao từ khối người yêu cầu trên trang nữa
+    # (cổng đổ theo tài khoản VNeID đăng nhập). KHÔNG tự tick ô "Là người kê khai": chủ hộ là dữ kiện hộ khẩu.
+    "XoaChuhoHoten": "text",
+    "XoaChuhoGiayto": "text",
     "XoaChuhoQuanhe": "select",
-    # IV. Người nhận mai táng phí (BA dòng 84-95, 100, 106). Tick "Là người yêu cầu" để cổng tự
-    # chuyển toàn bộ danh tính người nhận sang (chính xác hơn gõ lại từ OCR); cán bộ bỏ tick khi
-    # người nhận là người khác. Nhánh "Hưởng theo luật BHXH" BA đã bỏ khỏi phạm vi.
+    # IV. Người nhận mai táng phí (BA dòng 84-95, 100, 106) + khối "Người hoặc tổ chức nhận mai táng" của nhánh
+    # chuyển BHXH. Radio IsCqtc (Cơ quan tổ chức / Cá nhân) chọn trước thì khối cá nhân mới hiện; gửi NHÃN,
+    # extension khớp theo chữ trên nút. KHÔNG tick "Là người yêu cầu" (cổng chép người đăng nhập VNeID): gửi bỏ
+    # tick rồi điền danh tính theo tờ khai mai táng. Hai bộ ô dưới thuộc hai nhánh loại trừ nhau.
+    "IsCqtc": "radio",
     "CanhanIsNyc": "checkbox",
+    "CanhanTen": "text",
+    "CanhanNgaysinh": "ngaysinh",
+    "CanhanGioiTinh": "select",
+    "CanhanSoGiayto": "text",
+    "CanhanNgaycapGiayto": "date",
+    "CanhanNoicapGiayto": "text",
+    "CanhanLoaiCutru": "select",
+    "CanhanDiaChi": "diachi",
     "NnmtpQqMaQuocgia": "select",
     "NnmtpQuanheNguoichet": "select",
+    "BhxhNhantrocapIsNyc": "checkbox",
+    "BhxhNhantrocapHoten": "text",
+    "BhxhNhantrocapNgaysinh": "ngaysinh",
+    "BhxhNhantrocapGioitinh": "select",
+    "BhxhNhantrocapGiayto": "text",
+    "BhxhNhantrocapNgaycapGiayto": "date",
+    "BhxhNhantrocapNoicapGiayto": "text",
+    "BhxhNhantrocapLoaicutru": "select",
+    "BhxhNhantrocapDiachi": "diachi",
+    "BhxhNhantrocapQuanhe": "select",
     # Quê quán người có công từ trần (BA dòng 106): chỉ có ở nhánh "Người có công".
     "NccQqMaQuocgia": "select",
 }

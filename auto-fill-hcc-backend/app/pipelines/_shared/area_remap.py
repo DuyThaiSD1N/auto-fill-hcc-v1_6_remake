@@ -1799,10 +1799,14 @@ def _load_thon_files(
             doi[cu] = (o["thon_moi"], o["loai"])
     # Thôn cũ đổi sang tên khác mà trùng tên một thôn MỚI: "Thôn B" trên giấy là B cũ hay B mới thì không
     # biết, đổi đi là làm sai địa chỉ đã ghi đúng tên mới -> bỏ dòng đó.
+    # So cả khi bỏ số 0 đứng đầu: thôn mới "01" và thôn cũ "1" người dân viết như nhau.
+    def _khoa_so(ten: str) -> str:
+        return re.sub(r"(?<!\d)0+(?=\d)", "", _thon_key(ten))
+
     for (tinh, xa), doi in bang_xa.items():
-        ten_moi = {_thon_key(moi) for moi, _ in doi.values()}
+        ten_moi = {_khoa_so(moi) for moi, _ in doi.values()}
         for cu, (moi, _) in list(doi.items()):
-            if _thon_key(cu) != _thon_key(moi) and _thon_key(cu) in ten_moi:
+            if _khoa_so(cu) != _khoa_so(moi) and _khoa_so(cu) in ten_moi:
                 loi.append(f"{xa}: thôn cũ \"{cu}\" (sang \"{moi}\") trùng tên một thôn mới -- bỏ dòng này")
                 del doi[cu]
     return bang_xa, loi
@@ -1877,6 +1881,10 @@ def _remap_thon(tinh: object, xa: object, dia_chi: object) -> object:
         ten, tien_to = bang.get(_thon_key(goc), (goc, ""))
         # "Thôn 8 Xuân Trạch": số đi liền tên xã cũ là thôn 8 của xã đó, không chắc là "Thôn 8" trong bảng.
         if goc.isdigit() and re.match(r"\s+[^\W\d_]", m.string[m.end():]):
+            return m.group(0)
+        # Tên số khớp CHÍNH NÓ (thôn mới "4"): "Tổ dân phố 4" cũ có thể là đơn vị khác hẳn "Thôn 4" mới
+        # (Hoàn Lão: TDP 4 vào thôn 3) -> giữ nguyên, không đổi tiền tố.
+        if goc[:1].isdigit() and _thon_key(goc) == _thon_key(ten):
             return m.group(0)
         if not m.group(1):
             # Tên trần là tên xã (hiện hành hay xã cũ nhập vào) hoặc đứng sau "xã", "đường"...: giữ nguyên.
