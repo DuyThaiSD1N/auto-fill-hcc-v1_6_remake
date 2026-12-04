@@ -237,6 +237,27 @@
           </div>
           <p class="settings-row-status" id="survey-mau01-status" role="status" aria-live="polite"></p>
         </div>
+
+        <!-- Đánh giá hồ sơ trên Cổng DVC quốc gia: cài đặt THEO TÀI KHOẢN, CHỈ tài khoản Bắc Ninh (BE trả
+             dvcRatingAssistAvailable). Tài khoản tỉnh khác thì dòng này giấu hẳn. -->
+        <div class="settings-row" id="dvc-rating-row" hidden>
+          <div class="settings-row-main">
+            <div class="settings-copy">
+              <label id="dvc-rating-label" for="dvc-rating-switch">Đánh giá hồ sơ trên dịch vụ công</label><span
+                class="settings-chip">Tài khoản</span>
+              <p id="dvc-rating-description">
+                Nộp xong hồ sơ (hoặc bấm nút ở màn bắt đầu), trợ lý mở “Dịch vụ công của tôi”, tìm các hồ sơ công dân
+                chưa đánh giá và bấm đánh giá trên cổng theo mức công dân chọn.
+              </p>
+            </div>
+            <button id="dvc-rating-switch" class="settings-switch" type="button" role="switch"
+              aria-checked="false" aria-labelledby="dvc-rating-label"
+              aria-describedby="dvc-rating-description" disabled>
+              <span class="settings-switch-knob"></span>
+            </button>
+          </div>
+          <p class="settings-row-status" id="dvc-rating-status" role="status" aria-live="polite"></p>
+        </div>
       </div>
       <p class="settings-group-note">Thay đổi áp dụng từ lần đính kèm tiếp theo.</p>
 

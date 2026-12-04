@@ -469,7 +469,9 @@ bật "Tách giấy tờ" cho mọi thủ tục đất đai còn lại trừ Là
 `plan_tach_theo_trang`; `pdf_utils.trim_files_for_classify` giữ nguyên tệp có chữ nạp sẵn (giấy đã cắt) để planner chỉ OCR
 2 trang đầu không OCR lại; Tuyên Quang bỏ bản chưa ký số trên tệp gốc trước khi chia trang; test
 `tests/unit/test_dat_dai_bon_tinh_tach_giay_to.py`: `24 failed, 8605 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ). Còn
-chưa tách: 47 thủ tục Lào Cai (18 iGate chính thức + 29 eForm / DVCQG).
+chưa tách: 47 thủ tục Lào Cai (18 iGate chính thức + 29 eForm / DVCQG). Ngày 2026-12-04 kéo BE thai_dev 9fe0e2f4
+(f8bc9e86 thiet003: chấm ô cán bộ sửa sau khi trợ lý điền, `app/fill_accuracy/` + `scripts/fill_accuracy_backfill.py`, 6
+file mới): `24 failed, 8609 passed, 42 skipped, 13 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

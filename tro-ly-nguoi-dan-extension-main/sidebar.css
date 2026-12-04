@@ -2322,3 +2322,69 @@ body.home-mode:not(.start-mode, .settings-mode) .lang-bar .lang-state { color: r
 body.home-mode:not(.start-mode, .settings-mode) .lang-switch { background: rgba(255, 255, 255, .35); }
 body.home-mode:not(.start-mode, .settings-mode) .lang-switch.on { background: #fff; }
 body.home-mode:not(.start-mode, .settings-mode) .lang-switch.on .ls-knob { background: var(--teal); }
+
+
+/* Thẻ đánh giá hồ sơ trên Cổng DVC quốc gia (renderDvcRatingCard) — mỗi dòng một hồ sơ chưa đánh giá, 3 mức như nút của
+   cổng (xanh lá / vàng / cam). */
+.dvcr-card {
+  align-self: stretch; display: flex; flex-direction: column; gap: 10px;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px; box-shadow: var(--card-shadow);
+}
+.dvcr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dvcr-tag { font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: var(--teal-d); }
+.dvcr-cnt {
+  flex: none; font-size: 12px; font-weight: 700; color: #9a5b00;
+  background: #fff4dc; border-radius: 999px; padding: 2px 9px; font-variant-numeric: tabular-nums;
+}
+.dvcr-cnt.ok { color: var(--ok); background: #e6f6ec; }
+.dvcr-sub { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin-top: -4px; }
+.dvcr-item {
+  display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fbfbfa;
+}
+.dvcr-item.rated { background: #f3faf5; border-color: #cfe9d8; }
+.dvcr-top { display: flex; gap: 10px; align-items: flex-start; }
+.dvcr-n {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--teal-soft); color: var(--teal-d); font-size: 12.5px; font-weight: 700;
+}
+.dvcr-nm { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dvcr-nm b {
+  font-size: 13.5px; line-height: 1.35; color: var(--navy);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dvcr-nm small { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+.dvcr-st { display: inline-block; font-size: 11px; font-weight: 600; color: #1f6f4a; background: #e3f4ea; border-radius: 4px; padding: 0 6px; }
+.dvcr-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dvcr-btns[hidden] { display: none; }
+.dvcr-rb {
+  flex: 1 1 auto; min-height: 36px; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+  background: #fff; border: 1.5px solid currentColor; font-size: 13px; font-weight: 600;
+  transition: background .15s;
+}
+.dvcr-rat { color: #15803d; }
+.dvcr-hai { color: #b7791f; }
+.dvcr-khong { color: #c2410c; }
+.dvcr-rb:hover:not(:disabled) { background: #f6f6f3; }
+.dvcr-rb:disabled { opacity: .5; cursor: default; }
+.dvcr-state { font-size: 12.5px; font-weight: 600; }
+.dvcr-state[hidden] { display: none; }
+.dvcr-state.busy { color: var(--teal-d); }
+.dvcr-state.failed { color: #b42318; }
+.dvcr-state.rated.dvcr-rat { color: #15803d; }
+.dvcr-state.rated.dvcr-hai { color: #b7791f; }
+.dvcr-state.rated.dvcr-khong { color: #c2410c; }
+.dvcr-see {
+  align-self: flex-start; border: 0; background: none; padding: 0; cursor: pointer;
+  font-size: 12px; color: var(--teal); text-decoration: underline; text-underline-offset: 2px;
+}
+.dvcr-info { font-size: 12.5px; color: var(--muted); background: var(--soft); border-radius: 8px; padding: 8px 10px; }
+.dvcr-foot { display: flex; flex-wrap: wrap; gap: 8px; }
+.dvcr-pill {
+  flex: 1 1 auto; min-height: 40px; border-radius: 999px; padding: 8px 14px; cursor: pointer;
+  border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 13.5px; font-weight: 600;
+}
+.dvcr-pri { background: var(--brand-grad); border-color: transparent; color: #fff; }
+.dvcr-pill:disabled { opacity: .55; cursor: default; }
+.dvcr-card button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
