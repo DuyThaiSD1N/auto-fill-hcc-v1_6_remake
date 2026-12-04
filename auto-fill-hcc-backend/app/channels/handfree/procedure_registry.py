@@ -396,8 +396,6 @@ PROCEDURES: list[dict] = [
         "subtitle": "Thủ tục đăng ký kết hôn trong nước",
         "icon": "❤️",
         "flowProfile": "tu-phap",
-        # Trang hồ sơ mở sẵn (wizard bước 1–3) → trợ lý đi tiếp từ bước đó, không mở lại trang (chat/page_resume.py).
-        "pageResume": True,
         "executionSubjectKeys": ["self", "authorized_person", "other_person"],
         "supportsSplitDocuments": True,
         # Cổng React MỚI dichvucong.gov.vn: trang chi tiết thủ tục → khối "Chọn cơ quan
@@ -1359,8 +1357,6 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-ban-sao",
-        # Trang hồ sơ mở sẵn (wizard bước 1–3) → trợ lý đi tiếp từ bước đó, không mở lại trang (chat/page_resume.py).
-        "pageResume": True,
         "detect": {
             "urlIncludes": [
                 "019d2bfd-8e22-77ef-819f-e49460350904",
@@ -10724,7 +10720,8 @@ PROCEDURES: list[dict] = [
     {
         "key": "giao-thue-chuyen-muc-dich-dat-quang-tri",
         "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
-        # Mã TTHC 1.013949, thủ tục đầu tiên trên cổng iGate Quảng Trị (cấp UBND phường/xã → DVCQG chọn Tỉnh + Xã). Bảng
+        # Mã TTHC 1.117088 (trước 1.013949, đổi mã + link DVCQG 04/12/2026), thủ tục đầu tiên trên cổng iGate Quảng Trị
+        # (cấp UBND phường/xã → DVCQG chọn Tỉnh + Xã). Bảng
         # đính kèm 15 dòng: Đơn đề nghị → 1, Đơn đăng ký biến động/gia hạn → 5, Giấy chứng nhận → 6 và 15; CCCD, trích lục
         # bản đồ, tờ khai thuế, giấy ủy quyền → "+ Thêm giấy tờ".
         "detect": {
@@ -10746,7 +10743,7 @@ PROCEDURES: list[dict] = [
         "shortLabel": "Giao đất, cho thuê đất, chuyển mục đích sử dụng đất",
         "subtitle": "Xin giao đất, thuê đất, chuyển mục đích hoặc gia hạn sử dụng đất tại Quảng Trị",
         "icon": "🏞️",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-867b-703e-a311-18fc1df76fc8",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a0d65f-f067-743c-8f87-4073160ccb29",
         "flowProfile": "xay-dung",
         "agencyProvince": "Quảng Trị",
         "bxdFlow": _QT_BXD_FLOW,

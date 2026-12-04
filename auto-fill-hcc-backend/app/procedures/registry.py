@@ -3529,7 +3529,8 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "giao-thue-chuyen-muc-dich-dat-quang-tri",
-        # Mã TTHC 1.013949, key trùng ke_khai_links.json. Đi từ link kê khai DVCQG sang cổng tỉnh iGate Quảng Trị (Form.io
+        # Mã TTHC 1.117088 (trước 1.013949, đổi 04/12/2026), key trùng ke_khai_links.json. Đi từ link kê khai DVCQG sang
+        # cổng tỉnh iGate Quảng Trị (Form.io
         # hai khối người nộp + chủ hồ sơ, eform vợ/chồng + số tờ/số thửa; file mapping Mapping_ChuyenMucDich_DangKyBienDong).
         # Tên thủ tục trùng bản Ninh Bình/Quảng Ngãi/Khánh Hòa/Tuyên Quang nên urlScope theo tên miền tỉnh là chốt chặn
         # chống tráo; cụm "gia hạn sử dụng đất…" tách khỏi thủ tục giao đất 1.013823.

@@ -15,6 +15,7 @@ Nền là mapper đăng ký lại khai tử (cùng engine x-*, cùng tên ô m�
 import re
 from datetime import date
 
+from app.pipelines._shared.area_remap import ward_hints
 from app.pipelines._shared.compact_agent.issuer import default_issuer, id_doc_type, normalize_issuer
 from app.pipelines._shared.formatting import normalize_date, parse_death_time, upper_person_name
 from app.pipelines._shared.nationality import normalize_nationality
@@ -45,6 +46,8 @@ _ORDER = {name: index for index, name in enumerate(UI_COMP_BY_NAME)}
 # Ô mục I cổng đổ theo tài khoản mà hồ sơ người nộp thay có thể không có → xoá. Ô chọn không xoá: engine chưa có
 # nhánh xoá x-select, giá trị rỗng sẽ khớp nhầm option đầu danh sách.
 _ACCOUNT_PREFILLED = ("NgaySinhC", "SoDinhDanhC", "SoGiayToDinhDanhC", "NgayCapDDC", "NoiCapDDC")
+# Tên xã / phường trong tên cơ quan cấp giấy báo tử ("UBND xã Vạn Đức", "Trạm Y tế phường X, tỉnh Y").
+_AGENCY_WARD_RE = re.compile(r"(?:^|\s)((?:xã|phường|thị trấn|đặc khu)\s+[^,;()\n]+)", re.IGNORECASE)
 
 
 def _nation(value) -> str:
@@ -93,6 +96,29 @@ def place(value, fallback_country: str = "") -> tuple[str, dict] | None:
     area = _area({**value, "quocGia": VIET_NAM,
                   "diaChi": value.get("diaChi") or value.get("chiTietDuoiXa") or ""})
     return (TRONG_NUOC, area) if area else None
+
+
+def death_place(values: dict) -> tuple[tuple[str, dict] | None, bool]:
+    """(nơi chết như place(), xã đã sửa theo cơ quan cấp giấy báo tử hay không).
+
+    Người chết ngoài cơ sở y tế thì UBND xã NƠI CHẾT cấp giấy báo tử → xã của cơ quan cấp là gợi ý MẠNH cho bước sửa
+    chính tả xã nơi chết. Tờ khai viết tay hay bị OCR đọc nhầm một chữ mà tên sai lệch đều hai xã có thật, bước sửa
+    chung bỏ qua (req_589f1ba2e777: "Vạn Đức" đọc thành "Ban Đức", lệch 1 chữ với cả "Vạn Đức" lẫn xã cũ "Ân Đức" của
+    Gia Lai) → cổng không chọn được xã. Gợi ý chỉ dùng khi tên đọc được KHÔNG có thật trong tỉnh (xem
+    area_remap.ward_hints); sửa thì ô tô vàng cho cán bộ rà.
+    """
+    value = values.get("Deceased_DeathPlace")
+    found = place(value)
+    agency = _AGENCY_WARD_RE.search(str(values.get("DeathNotice_IssueAgency") or ""))
+    if found and found[0] == TRONG_NUOC and agency:
+        with ward_hints(agency.group(1), strong=True):
+            hinted = place(value)
+        if hinted and hinted != found:
+            return hinted, True
+    if found:
+        return found, False
+    agency_name = values.get("DeathNotice_IssueAgency")
+    return (place({"diaChi": agency_name}) if agency_name else None), False
 
 
 _MONTHS = {name: index for index, names in enumerate(
@@ -273,12 +299,11 @@ def enrich(fields: list[dict], options: dict | None = None, today: date | None =
     death_time = parse_death_time(values.get("Deceased_DeathTime"))
     add("GioMat", death_time.get("hour"))
     add("PhutMat", death_time.get("minute"))
-    death_place = place(values.get("Deceased_DeathPlace")) or place(
-        {"diaChi": values.get("DeathNotice_IssueAgency")} if values.get("DeathNotice_IssueAgency") else None)
-    if death_place:
-        code, area = death_place
+    died_at, ward_fixed = death_place(values)
+    if died_at:
+        code, area = died_at
         add("nktNoiChet", code)
-        add("nktNoiChet_TrongNuoc" if code == TRONG_NUOC else "nktNoiChet_NuocNgoai", area)
+        add("nktNoiChet_TrongNuoc" if code == TRONG_NUOC else "nktNoiChet_NuocNgoai", area, ward_fixed)
     add("NguyenNhanMat", str(values.get("Deceased_DeathCause") or "").strip())
 
     if values.get("DeathNotice_Number") or values.get("DeathNotice_IssueDate") or values.get("DeathNotice_IssueAgency"):

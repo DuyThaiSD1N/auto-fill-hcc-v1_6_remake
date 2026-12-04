@@ -208,6 +208,10 @@ Chỉ chạy hai cây `tests/unit` và `tests/integration`. Cây `tests/handfree
 Baseline hiện tại có sẵn một số test đỏ không liên quan đến code mới; so số fail trước và sau khi
 sửa thay vì cố đưa về 0.
 
+Baseline ngày 2026-12-04 trưa, sau khi kéo BE thai_dev ac36f59d (khai tử liên thông nhận mai táng phí, giao đất Quảng Trị
+1.117088, thôn sau sáp nhập 5 tỉnh, page_resume tư pháp; máy local, plugin win_socketpair, có PYTHONUTF8=1):
+`24 failed, 8619 passed, 42 skipped, 13 errors`. Vẫn đúng 24 đỏ như dòng dưới.
+
 Baseline ngày 2026-12-04, sau khi kéo BE thai_dev 9fe0e2f4 (tách giấy tờ mọi thủ tục đất đai trừ Lào Cai, fill_accuracy, tách
 thửa Khánh Hòa 1.012784, thu hồi GCN Quảng Trị 1.012791; máy local, plugin win_socketpair, có PYTHONUTF8=1):
 `24 failed, 8609 passed, 42 skipped, 13 errors`. Vẫn đúng 24 đỏ như dòng dưới.

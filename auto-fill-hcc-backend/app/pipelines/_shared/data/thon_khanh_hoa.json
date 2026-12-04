@@ -1,0 +1,3575 @@
+[
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Bình",
+        "thon_moi": "Hòa Bình",
+        "ghi_chu": "Nguồn: Tin cổng phường Ba Ngòi 20/6/2026 về kỳ họp chuyên đề HĐND phường khóa VI sáng 15/6/2026 — thông qua 'Nghị quyết sắp xếp các tổ dân phố trên địa bàn phường' (không nêu số NQ, không liệt kê TDP) -- https://bangoi.khanhhoa.gov.vn/vi/hoi-dong-nhan-dan-17/sang-15-6-2026-tai-hoi-truong-ubnd-phuong-ba-ngoi-da-dien-ra-ky-hop-chuyen-de-hdnd-phuong-ba-ngoi-khoa-vi-nhiem-ky-2026-2031; Tin cổng phường Ba Ngòi 10/7/2026 'Phường Ba Ngòi hoàn thành công tác củng cố, kiện toàn, sắp xếp chi bộ, chi ủy chi bộ tổ dân phố nhiệm kỳ 2025-2030' — từ 16 TDP còn 12 TDP; chi bộ: Hòa An sáp nhập vào Hòa Bình, Hưng Long vào Sơn Long, lập chi bộ Khánh Cam (sáp nhập Khánh Cam 1 và Khánh Cam 2), Trà Long (sáp nhập Trà Long 1 và Trà Long 2) -- https://bangoi.khanhhoa.gov.vn/vi/thong-tin-tuyen-truyen/phuong-ba-ngoi-hoan-thanh-cong-tac-cung-co-kien-toan-sap-xep-chi-bo-chi-uy-chi-bo-to-dan-pho-nhiem-ky-2025-2030; Thông báo UBND phường Ba Ngòi 18/8/2026 về thời gian, địa điểm họp bầu Tổ trưởng TDP nhiệm kỳ 2026-2031 — liệt kê đủ 12 TDP sau sắp xếp (TDP Sơn Long họp tại hội trường TDP Hưng Long 'trước sắp xếp'; TDP Trà Long tại hội trường TDP Trà Long 2 'trước sắp xếp') -- https://bangoi.khanhhoa.gov.vn/vi/thong-bao/thong-bao-thoi-gian-dia-diem-to-chuc-cuoc-hop-cong-dong-dan-cu-de-bau-to-truong-to-dan-pho-nhiem-ky-2026-2031. Trạng thái du; theo văn bản 16 -> 12 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Sơn Long",
+        "thon_moi": "Sơn Long"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Khánh Cam",
+        "thon_moi": "Khánh Cam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trà Long",
+        "thon_moi": "Trà Long"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Ngô Mây",
+        "thon_moi": "Ngô Mây"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tây Sơn",
+        "thon_moi": "Tây Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hương Long",
+        "thon_moi": "Hương Long"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tân Hiệp",
+        "thon_moi": "Tân Hiệp"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trà Sơn",
+        "thon_moi": "Trà Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Thống Nhất",
+        "thon_moi": "Thống Nhất"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Suối Môn",
+        "thon_moi": "Suối Môn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Giải Phóng",
+        "thon_moi": "Giải Phóng"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa An",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hưng Long",
+        "thon_moi": "Sơn Long"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Khánh Cam 1",
+        "thon_moi": "Khánh Cam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Khánh Cam 2",
+        "thon_moi": "Khánh Cam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trà Long 1",
+        "thon_moi": "Trà Long"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trà Long 2",
+        "thon_moi": "Trà Long"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Bình",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà An",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Khánh Cam",
+        "thon_moi": "Khánh Cam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Khánh Cam",
+        "thon_moi": "Khánh Cam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Trà Long",
+        "thon_moi": "Trà Long"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ba Ngòi",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Trà Long",
+        "thon_moi": "Trà Long"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Quảng Phúc",
+        "thon_moi": "Quảng Phúc",
+        "ghi_chu": "Nguồn: Nghị quyết 32/NQ-HĐND ngày 12/6/2026 của HĐND phường Bắc Cam Ranh (khóa II, kỳ họp chuyên đề) về việc sắp xếp các tổ dân phố trên địa bàn phường Bắc Cam Ranh (Tờ trình 2461/TTr-UBND ngày 12/6/2026; căn cứ Phương án 7421/PA-UBND ngày 09/6/2026 của UBND tỉnh) -- https://baccamranh.khanhhoa.gov.vn/Resources/Docs/v%C4%83n%20b%E1%BA%A3n/32.pdf; Báo Khánh Hòa 12/6/2026 'Kỳ họp chuyên đề HĐND phường Bắc Cam Ranh khóa II' — thuật lại NQ: 18 TDP hợp nhất thành 7 TDP mới, giữ nguyên Quảng Hòa, Mỹ Ca, Nghĩa Cam, còn 10 TDP -- https://baokhanhhoa.vn/tin-tuc-dia-phuong/202606/ky-hop-chuyen-de-hdnd-phuong-bac-cam-ranhkhoa-ii-be747af/. Trạng thái du; theo văn bản 21 -> 10 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do Bắc",
+        "thon_moi": "Hòa Do Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do Đông",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do Nam",
+        "thon_moi": "Hòa Do Nam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Bình",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nghĩa Phú",
+        "thon_moi": "Nghĩa Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nghĩa Bình",
+        "thon_moi": "Nghĩa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Quảng Hòa",
+        "thon_moi": "Quảng Hòa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Ca",
+        "thon_moi": "Mỹ Ca"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nghĩa Cam",
+        "thon_moi": "Nghĩa Cam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do 7",
+        "thon_moi": "Quảng Phúc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do 1",
+        "thon_moi": "Hòa Do Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do 2",
+        "thon_moi": "Hòa Do Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do 3",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do 4",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do 5",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do 6A",
+        "thon_moi": "Hòa Do Nam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Do 6B",
+        "thon_moi": "Hòa Do Nam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Phước",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Thuận",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hòa Tiến",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nghĩa Lộc",
+        "thon_moi": "Nghĩa Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nghĩa Quý",
+        "thon_moi": "Nghĩa Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nghĩa An",
+        "thon_moi": "Nghĩa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do Bắc",
+        "thon_moi": "Hòa Do Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do Đông",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do Nam",
+        "thon_moi": "Hòa Do Nam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Bình",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Quảng Hoà",
+        "thon_moi": "Quảng Hòa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "7 Hòa Do",
+        "thon_moi": "Quảng Phúc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do 7",
+        "thon_moi": "Quảng Phúc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Hòa Do",
+        "thon_moi": "Hòa Do Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do 1",
+        "thon_moi": "Hòa Do Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Hòa Do",
+        "thon_moi": "Hòa Do Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do 2",
+        "thon_moi": "Hòa Do Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3 Hòa Do",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do 3",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "4 Hòa Do",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do 4",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "5 Hòa Do",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do 5",
+        "thon_moi": "Hòa Do Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do 6A",
+        "thon_moi": "Hòa Do Nam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Do 6B",
+        "thon_moi": "Hòa Do Nam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Phước",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Thuận",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Bắc Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hoà Tiến",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Ninh",
+        "thon_moi": "Xuân Ninh",
+        "ghi_chu": "Nguồn: Báo Khánh Hòa 12/6/2026 'Kỳ họp chuyên đề HĐND phường Cam Ranh khóa II' — thuật lại NQ về Đề án sáp nhập TDP thông qua chiều 12/6/2026: 16 → 12 TDP (không nêu số NQ, không liệt kê cặp ghép) -- https://baokhanhhoa.vn/tin-tuc-dia-phuong/202606/ky-hop-chuyen-de-hdnd-phuong-cam-ranh-khoa-ii-adb6638/; Dự thảo Đề án sắp xếp TDP phường Cam Ranh (công khai trên trang phường) do Báo Khánh Hòa 9/6/2026 'Phường Cam Ranh lấy ý kiến Nhân dân về sắp xếp tổ dân phố' thuật lại: Xuân Ninh + Phúc Sơn → Xuân Ninh; Phú Hải + Phú Bình → Phú Hải; Phú Lộc + Phú Sơn → Phú Lộc; Lộc Sơn + Lộc Thịnh → Lộc Sơn -- https://baokhanhhoa.vn/thong-tin-phuong-cam-ranh/202606/phuong-cam-ranh-lay-y-kien-nhan-dan-ve-sap-xep-to-dan-pho-9e679d7/. Trạng thái mot_phan; theo văn bản 16 -> 12 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phú Hải",
+        "thon_moi": "Phú Hải"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phú Lộc",
+        "thon_moi": "Phú Lộc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lộc Sơn",
+        "thon_moi": "Lộc Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phúc Sơn",
+        "thon_moi": "Xuân Ninh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phú Bình",
+        "thon_moi": "Phú Hải"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phú Sơn",
+        "thon_moi": "Phú Lộc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Cam Ranh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lộc Thịnh",
+        "thon_moi": "Lộc Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nha Hố",
+        "thon_moi": "Nha Hố",
+        "ghi_chu": "Nguồn: Tin cổng phường Đô Vinh 03/7/2026 'Phường Đô Vinh công bố Nghị quyết, Quyết định về sắp xếp, kiện toàn tổ dân phố' — thuật lại hội nghị 2/7/2026 công bố NQ của HĐND phường thông qua Đề án; giảm 18 → 15 TDP, liệt kê 15 tên TDP mới (số NQ không nêu) -- https://dovinh.khanhhoa.gov.vn/vi/chinh-tri-xa-hoi-1330/phuong-do-vinh-cong-bo-nghi-quyet-quyet-dinh-ve-sap-xep-kien-toan-to-dan-pho; Đề án tổ chức, sắp xếp tổ chức lại tổ dân phố trên địa bàn phường Đô Vinh (DỰ THẢO, UBND phường, đăng 05/6/2026 để lấy ý kiến; tệp 'PA 4 SAP XEP TO DAN PHO, trình xin ý kiến đảng ủy') — nguồn chi tiết cặp ghép -- https://dovinh.khanhhoa.gov.vn/vi/chinh-tri-xa-hoi-1330/de-an-to-chuc-sap-xep-to-chuc-lai-to-dan-pho-tren-dia-ban-phuong-do-vinh-tinh-khanh-hoa-du-thao; Tin cổng phường 15/6/2026: HĐND phường khóa XIII kỳ họp chuyên đề chiều 15/6/2026 thông qua NQ về Đề án sắp xếp, tổ chức lại các TDP -- https://dovinh.khanhhoa.gov.vn/vi/chinh-tri-xa-hoi-1330/hdnd-phuong-do-vinh-to-chuc-ky-hop-chuyen-de-khoa-xiii-nhiem-ky-2026-2031. Trạng thái du; theo văn bản 18 -> 15 đơn vị. Không khai: Lương Cang 2 (bị chia / chỉ đưa một phần: Lương Cang 2, Nha Hố); Đắc Nhơn 1 (bị chia / chỉ đưa một phần: Đắc Nhơn 1, Đắc Nhơn 2); Đắc Nhơn 2 (bị chia / chỉ đưa một phần: Đắc Nhơn 1, Đắc Nhơn 2); Đắc Nhơn 3 (bị chia / chỉ đưa một phần: Đắc Nhơn 1, Đắc Nhơn 2); Lương Tri (bị chia / chỉ đưa một phần: Lương Tri, Đắc Nhơn 1, Đắc Nhơn 2); 6 (bị chia / chỉ đưa một phần: 6, 7)."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Núi Ngỗng",
+        "thon_moi": "Núi Ngỗng"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đắc Nhơn 1",
+        "thon_moi": "Đắc Nhơn 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đắc Nhơn 2",
+        "thon_moi": "Đắc Nhơn 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "7",
+        "thon_moi": "7"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "6",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lương Cang 2",
+        "thon_moi": "Lương Cang 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lương Tri",
+        "thon_moi": "Lương Tri"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1",
+        "thon_moi": "1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3",
+        "thon_moi": "3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "4",
+        "thon_moi": "4"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "5",
+        "thon_moi": "5"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "8",
+        "thon_moi": "8"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lương Cang 1",
+        "thon_moi": "Lương Cang 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nha Hố 1",
+        "thon_moi": "Nha Hố"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nha Hố 2",
+        "thon_moi": "Nha Hố"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Láng Ngựa",
+        "thon_moi": "Núi Ngỗng"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Lương Cang",
+        "thon_moi": "Lương Cang 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Nha Hố",
+        "thon_moi": "Nha Hố"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đô Vinh",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Nha Hố",
+        "thon_moi": "Nha Hố"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1",
+        "thon_moi": "1",
+        "ghi_chu": "Nguồn: Nghị quyết 15/NQ-HĐND ngày 15/6/2026 của HĐND phường Đông Hải (khóa XIII, kỳ họp chuyên đề, thông qua 14/6/2026) về việc sắp xếp, tổ chức lại các tổ dân phố trên địa bàn phường Đông Hải (căn cứ Đề án 05/ĐA-UBND ngày 12/6/2026); PDF có lớp chữ -- https://donghai.khanhhoa.gov.vn/vi/dang-uy-hdnd-566/nghi-quyet-ve-viec-sap-xep-cac-to-dan-pho-tren-dia-ban-phuong-dong-hai. Trạng thái du; theo văn bản 31 -> 21 đơn vị. Không khai: 2 (bị chia / chỉ đưa một phần: 1, 2); 4 (trùng tên thôn mới \"4\" (cũ sang \"2\")); 6 (trùng tên thôn mới \"6\" (cũ sang \"5\")); 9 (trùng tên thôn mới \"9\" (cũ sang \"8\")); 19 (bị chia / chỉ đưa một phần: 10, 18, 19); 12 (trùng tên thôn mới \"12\" (cũ sang \"11\")); 17 (bị chia / chỉ đưa một phần: 14, 17); 16 (trùng tên thôn mới \"16\" (cũ sang \"15\"))."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3",
+        "thon_moi": "3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "4",
+        "thon_moi": "4"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "5",
+        "thon_moi": "5"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "6",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "7",
+        "thon_moi": "7"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "8",
+        "thon_moi": "8"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "9",
+        "thon_moi": "9"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "10",
+        "thon_moi": "10"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "11",
+        "thon_moi": "11"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "12",
+        "thon_moi": "12"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "13",
+        "thon_moi": "13"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "14",
+        "thon_moi": "14"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "15",
+        "thon_moi": "15"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "16",
+        "thon_moi": "16"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "17",
+        "thon_moi": "17"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "18",
+        "thon_moi": "18"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "19",
+        "thon_moi": "19"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "20",
+        "thon_moi": "20"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "21",
+        "thon_moi": "21"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "22",
+        "thon_moi": "4"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "23",
+        "thon_moi": "4"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "26",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "28",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "27",
+        "thon_moi": "9"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "29",
+        "thon_moi": "12"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "30",
+        "thon_moi": "16"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "31",
+        "thon_moi": "17"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "24",
+        "thon_moi": "19"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Đông Hải",
+        "loai": "Tổ dân phố",
+        "thon_cu": "25",
+        "thon_moi": "20"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1",
+        "thon_moi": "1",
+        "ghi_chu": "Nguồn: Đề án (DỰ THẢO, lần 3; số /ĐA-UBND để trống, 'ngày tháng 6 năm 2026') của UBND phường Ninh Hòa về thành lập, sắp xếp, tổ chức lại, đổi tên tổ dân phố trên địa bàn phường Ninh Hòa (căn cứ Phương án 2412/PA-UBND ngày 29/5/2026 của UBND phường) -- https://ninhhoa.khanhhoa.gov.vn/Resources/Docs/N%C4%83m%202026/C%C3%B4ng%20khai/%C4%90%E1%BB%80%20%C3%81N%20S%E1%BA%AEP%20X%E1%BA%BEP%20TDP_%20NINH%20H%C3%92A_%20lan%203.pdf; Báo Khánh Hòa 15/6/2026 'Phường Ninh Hòa thông qua Nghị quyết về việc thành lập, sắp xếp, tổ chức lại, đổi tên tổ dân phố' — thuật lại kỳ họp chuyên đề HĐND phường chiều 15/6/2026 thông qua nghị quyết, giảm từ 41 TDP xuống 22 TDP (không nêu số nghị quyết, không liệt kê tên TDP) -- https://baokhanhhoa.vn/chinh-tri/202606/phuong-ninh-hoa-thong-qua-nghi-quyet-ve-viec-thanh-lap-sap-xep-to-chuc-lai-doi-ten-to-dan-pho-ae1015e/. Trạng thái du; theo văn bản 41 -> 22 đơn vị. Không khai: 2 (trùng tên thôn mới \"2\" (cũ sang \"1\")); 3 (trùng tên thôn mới \"3\" (cũ sang \"2\")); 4 (trùng tên thôn mới \"4\" (cũ sang \"2\")); 6 (bị chia / chỉ đưa một phần: 3, 5); 7 (trùng tên thôn mới \"7\" (cũ sang \"4\")); 8 (trùng tên thôn mới \"8\" (cũ sang \"4\")); 9 (trùng tên thôn mới \"9\" (cũ sang \"5\")); Đại Cát 1 (bị chia / chỉ đưa một phần: Đại Cát 1, Đại Cát 2)."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3",
+        "thon_moi": "3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "4",
+        "thon_moi": "4"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "5",
+        "thon_moi": "5"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "6",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "7",
+        "thon_moi": "7"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "8",
+        "thon_moi": "8"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "9",
+        "thon_moi": "9"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Văn Định",
+        "thon_moi": "Văn Định"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Ninh Đông",
+        "thon_moi": "Ninh Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phước Đa",
+        "thon_moi": "Phước Đa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Ninh Đa 1",
+        "thon_moi": "Ninh Đa 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Ninh Đa 2",
+        "thon_moi": "Ninh Đa 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hà Thanh",
+        "thon_moi": "Hà Thanh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Ninh Phụng 1",
+        "thon_moi": "Ninh Phụng 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Ninh Phụng 2",
+        "thon_moi": "Ninh Phụng 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đại Cát 1",
+        "thon_moi": "Đại Cát 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đại Cát 2",
+        "thon_moi": "Đại Cát 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Quang Đông",
+        "thon_moi": "Quang Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Hòa 1",
+        "thon_moi": "Xuân Hòa 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Hòa 2",
+        "thon_moi": "Xuân Hòa 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "10",
+        "thon_moi": "5"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "11",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "12",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "13",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "15",
+        "thon_moi": "7"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "16",
+        "thon_moi": "8"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "17",
+        "thon_moi": "8"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "14",
+        "thon_moi": "9"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "18",
+        "thon_moi": "9"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phú Nghĩa",
+        "thon_moi": "Văn Định"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phước Thuận",
+        "thon_moi": "Ninh Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nội Mỹ",
+        "thon_moi": "Ninh Đông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phước Đa 1",
+        "thon_moi": "Phước Đa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phước Đa 2",
+        "thon_moi": "Phước Đa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Lệ",
+        "thon_moi": "Phước Đa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phước Đa 3",
+        "thon_moi": "Ninh Đa 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Vạn Thiện",
+        "thon_moi": "Ninh Đa 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phước Sơn",
+        "thon_moi": "Ninh Đa 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tân Kiều",
+        "thon_moi": "Ninh Đa 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phú Diêm",
+        "thon_moi": "Ninh Đa 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hà Thanh 1",
+        "thon_moi": "Hà Thanh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Hà Thanh 2",
+        "thon_moi": "Hà Thanh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phú Bình",
+        "thon_moi": "Ninh Phụng 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Điềm Tịnh",
+        "thon_moi": "Ninh Phụng 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nghi Phụng",
+        "thon_moi": "Ninh Phụng 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Vĩnh Phước",
+        "thon_moi": "Ninh Phụng 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Ninh Đa",
+        "thon_moi": "Ninh Đa 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Ninh Đa",
+        "thon_moi": "Ninh Đa 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Ninh Phụng",
+        "thon_moi": "Ninh Phụng 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Ninh Phụng",
+        "thon_moi": "Ninh Phụng 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Đại Cát",
+        "thon_moi": "Đại Cát 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Xuân Hòa",
+        "thon_moi": "Xuân Hòa 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Hoà 1",
+        "thon_moi": "Xuân Hòa 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Xuân Hòa",
+        "thon_moi": "Xuân Hòa 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Hoà 2",
+        "thon_moi": "Xuân Hòa 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Phước Đa",
+        "thon_moi": "Phước Đa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Phước Đa",
+        "thon_moi": "Phước Đa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3 Phước Đa",
+        "thon_moi": "Ninh Đa 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Hà Thanh",
+        "thon_moi": "Hà Thanh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Ninh Hòa",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Hà Thanh",
+        "thon_moi": "Hà Thanh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "10-11 Vĩnh Hội",
+        "thon_moi": "10-11 Vĩnh Hội",
+        "ghi_chu": "Nguồn: Báo Khánh Hòa 15/6/2026 'HĐND phường Tây Nha Trang thông qua nghị quyết về sắp xếp tổ dân phố trên địa bàn' — thuật lại NQ thông qua tại kỳ họp chuyên đề chiều 15/6/2026 (không nêu số NQ): 49 → 47 TDP, 2 cặp sáp nhập, 8 TDP tổ chức lại giữ nguyên tên -- https://baokhanhhoa.vn/tin-tuc-dia-phuong/202606/hdnd-phuong-tay-nha-trang-thong-qua-nghi-quyet-ve-sap-xep-to-dan-pho-tren-dia-ban-918578a/. Trạng thái mot_phan; theo văn bản 49 -> 47 đơn vị. Không khai: Phước Bình 1 (bị chia / chỉ đưa một phần: 23/10, Phước Bình 1); Độc Lập (bị chia / chỉ đưa một phần: Phương An, Độc Lập); 14 Ngọc Thảo (bị chia / chỉ đưa một phần: 13 Ngọc Thảo, 14 Ngọc Thảo); Vĩnh Điềm Thượng (bị chia / chỉ đưa một phần: Phú Thạnh 3, Vĩnh Điềm Thượng)."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đồng Nhơn",
+        "thon_moi": "Đồng Nhơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "23/10",
+        "thon_moi": "23/10"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phước Bình 1",
+        "thon_moi": "Phước Bình 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phương An",
+        "thon_moi": "Phương An"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Độc Lập",
+        "thon_moi": "Độc Lập"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "13 Ngọc Thảo",
+        "thon_moi": "13 Ngọc Thảo"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "14 Ngọc Thảo",
+        "thon_moi": "14 Ngọc Thảo"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phú Thạnh 3",
+        "thon_moi": "Phú Thạnh 3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Vĩnh Điềm Thượng",
+        "thon_moi": "Vĩnh Điềm Thượng"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "10 Vĩnh Hội",
+        "thon_moi": "10-11 Vĩnh Hội"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "11 Vĩnh Hội",
+        "thon_moi": "10-11 Vĩnh Hội"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Sơn",
+        "thon_moi": "Đồng Nhơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Ngọc Thảo 13",
+        "thon_moi": "13 Ngọc Thảo"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3 Phú Thạnh",
+        "thon_moi": "Phú Thạnh 3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Vĩnh Hội 10",
+        "thon_moi": "10-11 Vĩnh Hội"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Phường Tây Nha Trang",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Vĩnh Hội 11",
+        "thon_moi": "10-11 Vĩnh Hội"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hiệp",
+        "thon_moi": "Tân Hiệp",
+        "ghi_chu": "Nguồn: Nghị quyết 24/NQ-HĐND ngày 19/6/2026 của HĐND xã Anh Dũng (khóa II, kỳ họp chuyên đề) về việc sắp xếp, sáp nhập thôn trên địa bàn xã Anh Dũng (căn cứ Đề án 04/ĐA-UBND ngày 10/6/2026); PDF scan đã ký, đọc bằng mắt, hiệu lực 01/7/2026 -- https://anhdung.khanhhoa.gov.vn/vi/chinh-tri-821/nghi-quyet-ve-sap-xep-sap-nhap-thon-tren-dia-ban-xa-anh-dung; Đề án 04/ĐA-UBND ngày 10/6/2026 của UBND xã Anh Dũng sắp xếp, sáp nhập thôn (bản trình ký) — chỉ dùng để xác nhận tổng 12 thôn -- https://anhdung.khanhhoa.gov.vn/vi/chinh-tri-821/de-an-sap-xep-sap-nhap-thon-tren-dia-ban-xa-anh-dung. Trạng thái du; theo văn bản 12 -> 9 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hoà",
+        "thon_moi": "Tân Hoà"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Ú",
+        "thon_moi": "Ú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Tân Lập",
+        "thon_moi": "Tân Lập"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Tân Định",
+        "thon_moi": "Tân Định"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Hà Dài",
+        "thon_moi": "Hà Dài"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Tà Nôi",
+        "thon_moi": "Tà Nôi"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Gia Hoa",
+        "thon_moi": "Gia Hoa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Do",
+        "thon_moi": "Do"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Tân Tiến",
+        "thon_moi": "Tân Hiệp"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Tân Bình",
+        "thon_moi": "Tân Hoà"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Gia Rót",
+        "thon_moi": "Ú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Anh Dũng",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hòa",
+        "thon_moi": "Tân Hoà"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Phước Đại",
+        "thon_moi": "Phước Đại",
+        "ghi_chu": "Nguồn: Nghị quyết 13/NQ-HĐND ngày 13/6/2026 của HĐND xã Bác Ái Đông (khóa II, kỳ họp chuyên đề) về việc sắp xếp, tổ chức lại, đổi tên các thôn trên địa bàn xã Bác Ái Đông; PDF scan đã ký, đọc bằng mắt -- https://bacaidong.khanhhoa.gov.vn/vi/cong-khai-quyet-dinh-cong-bo-thu-thuc-hanh-chinh/nghi-quyet-cua-hdnd-xa-bac-ai-dong-ve-sap-xep-thon. Trạng thái du; theo văn bản 10 -> 5 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Tà Lú",
+        "thon_moi": "Tà Lú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Ma Hoa",
+        "thon_moi": "Ma Hoa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Phước Thành",
+        "thon_moi": "Phước Thành"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Phước Lâm",
+        "thon_moi": "Phước Lâm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Tà Lú 1",
+        "thon_moi": "Phước Đại"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Tà Lú 2",
+        "thon_moi": "Tà Lú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Tà Lú 3",
+        "thon_moi": "Tà Lú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Châu Đắc",
+        "thon_moi": "Ma Hoa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Ma Nai",
+        "thon_moi": "Phước Thành"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Ma Dú",
+        "thon_moi": "Phước Thành"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Suối Lở",
+        "thon_moi": "Phước Thành"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Ma Rớ",
+        "thon_moi": "Phước Lâm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "Đá Ba Cái",
+        "thon_moi": "Phước Lâm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "1 Tà Lú",
+        "thon_moi": "Phước Đại"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "2 Tà Lú",
+        "thon_moi": "Tà Lú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Đông",
+        "loai": "Thôn",
+        "thon_cu": "3 Tà Lú",
+        "thon_moi": "Tà Lú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Phước Hòa",
+        "thon_moi": "Phước Hòa",
+        "ghi_chu": "Nguồn: Nghị quyết 17/NQ-HĐND ngày 16/6/2026 của HĐND xã Bác Ái Tây (khóa II, kỳ họp chuyên đề, thông qua ngày 12/6/2026) về thành lập, sắp xếp, tổ chức lại thôn trên địa bàn xã Bác Ái Tây (căn cứ Đề án 03/ĐA-UBND ngày 12/6/2026); PDF scan đã ký, đọc bằng mắt, hiệu lực ngày thông qua; Ban quản lý thôn mới hoạt động từ 01/7/2026 -- https://bacaitay.khanhhoa.gov.vn/vi/hoi-dong-nhan-dan-1493/bac-ai-tay-sap-xep-to-chuc-lai-thon-gan-voi-cong-khai-thong-tin-nhan-su-o-co-so. Trạng thái du; theo văn bản 11 -> 7 đơn vị. Không khai: Hành Rạc 2 (bị chia / chỉ đưa một phần: Hành Rạc, Phước Bình); Bậc Rây 2 (bị chia / chỉ đưa một phần: Bậc Rây, Bố Lang)."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Phước Tân",
+        "thon_moi": "Phước Tân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Ma Lâm",
+        "thon_moi": "Ma Lâm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Hành Rạc",
+        "thon_moi": "Hành Rạc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Phước Bình",
+        "thon_moi": "Phước Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Bố Lang",
+        "thon_moi": "Bố Lang"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Bậc Rây",
+        "thon_moi": "Bậc Rây"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Chà Panh",
+        "thon_moi": "Phước Hòa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Tà Lọt",
+        "thon_moi": "Phước Hòa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Ma Ty",
+        "thon_moi": "Phước Tân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Đá Trắng",
+        "thon_moi": "Phước Tân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Hành Rạc 1",
+        "thon_moi": "Hành Rạc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Gia É",
+        "thon_moi": "Phước Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Bậc Rây 1",
+        "thon_moi": "Bậc Rây"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "Phước Hoà",
+        "thon_moi": "Phước Hòa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "1 Hành Rạc",
+        "thon_moi": "Hành Rạc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bác Ái Tây",
+        "loai": "Thôn",
+        "thon_cu": "1 Bậc Rây",
+        "thon_moi": "Bậc Rây"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Thọ",
+        "thon_moi": "Lạc Thọ",
+        "ghi_chu": "Nguồn: Nghị quyết 24/NQ-HĐND ngày 15/6/2026 của HĐND xã Bắc Ninh Hòa (khóa II, kỳ họp chuyên đề) về việc sắp xếp, tổ chức lại các thôn trên địa bàn xã Bắc Ninh Hòa (trên cơ sở Đề án 03/ĐA-UBND ngày 10/6/2026; căn cứ Phương án 7421/PA-UBND ngày 09/6/2026 của UBND tỉnh) -- https://bacninhhoa.khanhhoa.gov.vn/Resources/Docs/SubDomain/bacninhhoa/TIN%20M%E1%BB%9AI%20NH%E1%BA%A4T/24%20NQ%20t%E1%BB%95%20ch%E1%BB%A9c%2C%20s%E1%BA%AFp%20x%E1%BA%BFp%20th%C3%B4n%20x%C3%A3%20B%E1%BA%AFc%20Ninh%20H%C3%B2a%20m%E1%BB%9Bi.signed.signed%20%281%29.pdf; Tin cổng xã Bắc Ninh Hòa 18/6/2026 'Xã Bắc Ninh Hòa thông qua đề án sắp xếp, tổ chức lại các thôn' (đính kèm NQ 24) -- https://bacninhhoa.khanhhoa.gov.vn/vi/tin-moi-nhat-837/xa-bac-ninh-hoa-thong-qua-de-an-sap-xep-to-chuc-lai-cac-thon. Trạng thái du; theo văn bản 21 -> 13 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Hòa Mỹ\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Hòa Mỹ\"))."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Mỹ",
+        "thon_moi": "Xuân Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Chánh Bình",
+        "thon_moi": "Chánh Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "An Điền",
+        "thon_moi": "An Điền"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Phú",
+        "thon_moi": "Hòa Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Mỹ",
+        "thon_moi": "Hòa Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Sơn",
+        "thon_moi": "Hòa Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Đá Bàn",
+        "thon_moi": "Đá Bàn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Thiện",
+        "thon_moi": "Hòa Thiện"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Ninh Ích",
+        "thon_moi": "Ninh Ích"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Sơn Lộc",
+        "thon_moi": "Sơn Lộc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Ngọc Sơn",
+        "thon_moi": "Ngọc Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Gia Mỹ",
+        "thon_moi": "Gia Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Bình",
+        "thon_moi": "Lạc Thọ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Ninh",
+        "thon_moi": "Lạc Thọ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Phong",
+        "thon_moi": "Xuân Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Chánh Thanh",
+        "thon_moi": "Chánh Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Bình Sơn",
+        "thon_moi": "Chánh Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Ninh Điền",
+        "thon_moi": "An Điền"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Lạc An",
+        "thon_moi": "An Điền"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Phú Gia",
+        "thon_moi": "Hòa Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Hòa",
+        "thon_moi": "Hòa Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Thiện 2",
+        "thon_moi": "Hòa Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "Hòa Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "4",
+        "thon_moi": "Đá Bàn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "5",
+        "thon_moi": "Đá Bàn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Thiện 1",
+        "thon_moi": "Hòa Thiện"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Phú",
+        "thon_moi": "Hòa Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Mỹ",
+        "thon_moi": "Hòa Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Sơn",
+        "thon_moi": "Hòa Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Thiện",
+        "thon_moi": "Hòa Thiện"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Hoà",
+        "thon_moi": "Hòa Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "2 Hòa Thiện",
+        "thon_moi": "Hòa Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Thiện 2",
+        "thon_moi": "Hòa Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "1 Hòa Thiện",
+        "thon_moi": "Hòa Thiện"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Thiện 1",
+        "thon_moi": "Hòa Thiện"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Sơn 2",
+        "thon_moi": "Lạc Sơn 2",
+        "ghi_chu": "Nguồn: Nghị quyết 23/NQ-HĐND ngày 14/6/2026 của HĐND xã Cà Ná (khóa II, kỳ họp chuyên đề) về việc sắp xếp, tổ chức lại thôn trên địa bàn xã Cà Ná, tỉnh Khánh Hòa (số NQ viết tay, đọc '23'); PDF scan đã ký, đọc bằng mắt, hiệu lực 01/7/2026 -- https://cana.khanhhoa.gov.vn/vi/thong-bao-631/ve-viec-sap-xep-cac-thon-xa-ca-na-tinh-khanh-hoa; Tờ trình 65/TTr-UBND ngày 12/6/2026 của UBND xã Cà Ná về phê duyệt Đề án thành lập, sắp xếp, tổ chức lại thôn (nêu 6 thôn giữ nguyên, 2 cặp sáp nhập, giảm 02 thôn) -- https://cana.khanhhoa.gov.vn/vi/thong-bao-631/thanh-lap-sap-xep-to-chuc-lai-thon-tren-dia-ban-xa-ca-na-tinh-khanh-hoa. Trạng thái du; theo văn bản 10 -> 8 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Thương Diêm",
+        "thon_moi": "Thương Diêm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Sơn 1",
+        "thon_moi": "Lạc Sơn 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Nghiệp 1",
+        "thon_moi": "Lạc Nghiệp 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Nghiệp 2",
+        "thon_moi": "Lạc Nghiệp 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Tân 1",
+        "thon_moi": "Lạc Tân 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Tân 2",
+        "thon_moi": "Lạc Tân 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Tân 3",
+        "thon_moi": "Lạc Tân 3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Sơn 3",
+        "thon_moi": "Lạc Sơn 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Thương Diêm 1",
+        "thon_moi": "Thương Diêm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "Thương Diêm 2",
+        "thon_moi": "Thương Diêm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "2 Lạc Sơn",
+        "thon_moi": "Lạc Sơn 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "1 Lạc Sơn",
+        "thon_moi": "Lạc Sơn 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "1 Lạc Nghiệp",
+        "thon_moi": "Lạc Nghiệp 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "2 Lạc Nghiệp",
+        "thon_moi": "Lạc Nghiệp 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "1 Lạc Tân",
+        "thon_moi": "Lạc Tân 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "2 Lạc Tân",
+        "thon_moi": "Lạc Tân 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "3 Lạc Tân",
+        "thon_moi": "Lạc Tân 3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "3 Lạc Sơn",
+        "thon_moi": "Lạc Sơn 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "1 Thương Diêm",
+        "thon_moi": "Thương Diêm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Cà Ná",
+        "loai": "Thôn",
+        "thon_cu": "2 Thương Diêm",
+        "thon_moi": "Thương Diêm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Phước Chiến",
+        "thon_moi": "Phước Chiến",
+        "ghi_chu": "Nguồn: Tin cổng xã Công Hải 05/7/2026 'Công Hải công bố các nghị quyết, quyết định về sắp xếp các thôn' — hội nghị 3/7/2026 công bố NQ của HĐND xã: sáp nhập từ 13 thôn còn 8 thôn (số NQ không nêu, không liệt kê tên) -- https://conghai.khanhhoa.gov.vn/vi/tin-moi-nhat-1019/cong-hai-cong-bo-cac-nghi-quyet-quyet-dinh-ve-sap-xep-cac-thon; Ảnh 'Thông tin tuyên truyền về sắp xếp thôn trên địa bàn xã Công Hải' của UBND xã, đăng cổng xã 02/7/2026: bảng 8 thôn mới và thôn cũ ghép, 13 → 8 (đọc ảnh bằng mắt) -- https://conghai.khanhhoa.gov.vn/vi/xay-nong-thon-moi/thong-tin-tuyen-truyen-ve-sap-xep-thon-tren-dia-ban-xa; Phương án sắp xếp, sáp nhập các thôn xã Công Hải (ảnh, đăng 23/6/2026) và tin 10/6/2026 về dự thảo phương án — cùng nội dung -- https://conghai.khanhhoa.gov.vn/vi/xay-nong-thon-moi/phuong-an-sap-nhap-thon-tren-dia-ban-xa-cong-hai. Trạng thái du; theo văn bản 13 -> 8 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Động Thông",
+        "thon_moi": "Động Thông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Kà Rôm",
+        "thon_moi": "Kà Rôm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Hiệp Kiết",
+        "thon_moi": "Hiệp Kiết"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Suối Giếng",
+        "thon_moi": "Suối Giếng"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Ma Trai",
+        "thon_moi": "Ma Trai"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Suối Vang",
+        "thon_moi": "Suối Vang"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Bình Tiên",
+        "thon_moi": "Bình Tiên"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Tập Lá",
+        "thon_moi": "Phước Chiến"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Đầu Suối A",
+        "thon_moi": "Phước Chiến"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Đầu Suối B",
+        "thon_moi": "Động Thông"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Ba Hồ",
+        "thon_moi": "Kà Rôm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Xóm Đèn",
+        "thon_moi": "Hiệp Kiết"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Công Hải",
+        "loai": "Thôn",
+        "thon_cu": "Giác Lan",
+        "thon_moi": "Suối Giếng"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Tuần Lễ",
+        "thon_moi": "Tuần Lễ",
+        "ghi_chu": "Nguồn: Nghị quyết 37/NQ-HĐND ngày 30/6/2026 của HĐND xã Đại Lãnh (khóa XIV, kỳ họp thứ hai) về việc sắp xếp thôn trên địa bàn xã Đại Lãnh (căn cứ NQ 29/NQ-HĐND ngày 15/6/2026 tán thành Đề án; Tờ trình 106/TTr-UBND ngày 22/6/2026; PA tỉnh 7421/PA-UBND ngày 09/6/2026) -- https://khanhhoa.gov.vn/Resources/Docs/SubDomain/dailanh/DVSNC/54%20NQ%2037%20sap%20xep%20thon.pdf; Quyết định 229/QĐ-UBND (đăng cổng xã 11/8/2026) của UBND xã Đại Lãnh công bố danh sách chính thức người ứng cử Trưởng thôn nhiệm kỳ 2026–2031 tại 14 thôn — dùng để lấy tên 14 thôn sau sắp xếp -- https://khanhhoa.gov.vn/Resources/Docs/SubDomain/dailanh/DVSNC/59%20Q%C4%90%20229%20cong%20bo%20DS%20ung%20cu%20truong%20thon.pdf; Tin cổng xã Đại Lãnh 15/6/2026 'HĐND xã Đại Lãnh tổ chức kỳ họp chuyên đề thống nhất thông qua Đề án sáp nhập thôn trên địa bàn xã' (Đề án 2077/ĐA-UBND ngày 09/6/2026; 15 thôn, sáp nhập Vĩnh Yên vào Tuần Lễ) -- https://dailanh.khanhhoa.gov.vn/vi/tin-noi-bat-1056/hdnd-xa-dai-lanh-to-chuc-ky-hop-chuyen-de-thong-nhat-thong-qua-de-an-sap-nhap-thon-tren-dia-ban-xa. Trạng thái du; theo văn bản 15 -> 14 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Đông Bắc",
+        "thon_moi": "Đông Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Đông Nam",
+        "thon_moi": "Đông Nam"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Tây Bắc 1",
+        "thon_moi": "Tây Bắc 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Tây Bắc 2",
+        "thon_moi": "Tây Bắc 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Tây Nam 1",
+        "thon_moi": "Tây Nam 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Tây Nam 2",
+        "thon_moi": "Tây Nam 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Cổ Mã",
+        "thon_moi": "Cổ Mã"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Ninh Mã",
+        "thon_moi": "Ninh Mã"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Đầm Môn",
+        "thon_moi": "Đầm Môn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Ninh Tân",
+        "thon_moi": "Ninh Tân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Ninh Đảo",
+        "thon_moi": "Ninh Đảo"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Điệp Sơn",
+        "thon_moi": "Điệp Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Khải Lương",
+        "thon_moi": "Khải Lương"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "Vĩnh Yên",
+        "thon_moi": "Tuần Lễ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "1 Tây Bắc",
+        "thon_moi": "Tây Bắc 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "2 Tây Bắc",
+        "thon_moi": "Tây Bắc 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "1 Tây Nam",
+        "thon_moi": "Tây Nam 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Đại Lãnh",
+        "loai": "Thôn",
+        "thon_cu": "2 Tây Nam",
+        "thon_moi": "Tây Nam 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Đại Mỹ",
+        "thon_moi": "Đại Mỹ",
+        "ghi_chu": "Nguồn: Báo Khánh Hòa 15/6/2026 'Kỳ họp chuyên đề HĐND xã Hòa Trí khóa II' — thuật lại kỳ họp chiều 15/6/2026 thông qua Nghị quyết tán thành chủ trương sắp xếp thôn (không nêu số nghị quyết) -- https://baokhanhhoa.vn/tin-tuc-dia-phuong/202606/ky-hop-chuyen-de-hdnd-xa-hoa-tri-khoa-ii-b576cbf/. Trạng thái du; theo văn bản ? -> 12 đơn vị. Không khai: Nhĩ Sự (bị chia / chỉ đưa một phần: Mỹ Hoán, Nhĩ Sự)."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Quảng Cư",
+        "thon_moi": "Quảng Cư"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Thạch Định",
+        "thon_moi": "Thạch Định"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Phú Sơn",
+        "thon_moi": "Phú Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Xuân",
+        "thon_moi": "Đồng Xuân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hiệp",
+        "thon_moi": "Tân Hiệp"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Suối Mơ",
+        "thon_moi": "Suối Mơ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Hoán",
+        "thon_moi": "Mỹ Hoán"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Nhĩ Sự",
+        "thon_moi": "Nhĩ Sự"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Chấp Lễ",
+        "thon_moi": "Chấp Lễ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Đại Tập",
+        "thon_moi": "Đại Tập"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Phú Văn",
+        "thon_moi": "Phú Văn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Tân Phong",
+        "thon_moi": "Đại Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Mông Phú",
+        "thon_moi": "Quảng Cư"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Vĩnh Thạnh",
+        "thon_moi": "Thạch Định"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Tân Ninh",
+        "thon_moi": "Phú Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Tân Lâm",
+        "thon_moi": "Đồng Xuân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "Tân Tứ",
+        "thon_moi": "Tân Hiệp"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "Suối Mơ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Hòa Trí",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "Suối Mơ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "1",
+        "ghi_chu": "Nguồn: Báo Dân Việt 11/6/2026 'Sắp xếp thôn, tổ dân phố mới nhất ở Khánh Hòa, xã Khánh Vĩnh giảm từ 12 thôn xuống còn 5 thôn' — thuật lại phương án dự kiến UBND xã đã gửi Sở Nội vụ (kèm số hộ từng thôn mới) -- https://danviet.vn/sap-xep-thon-to-dan-pho-moi-nhat-o-khanh-hoa-xa-khanh-vinh-giam-tu-12-thon-xuong-con-5-thon-d1433445.html; Báo Khánh Hòa 16/6/2026 'HĐND xã Khánh Vĩnh thông qua nghị quyết về sắp xếp, tổ chức lại các thôn' — kỳ họp chuyên đề chiều 16/6/2026 thông qua NQ: 12 thôn → 5 thôn, mỗi thôn 388–728 hộ (không nêu danh sách, không nêu số NQ) -- https://baokhanhhoa.vn/tin-tuc-dia-phuong/202606/hdnd-xa-khanh-vinh-thong-qua-nghi-quyet-ve-sap-xep-to-chuc-lai-cac-thon-fed1492/. Trạng thái du; theo văn bản 12 -> 5 đơn vị. Không khai: 2 (trùng tên thôn mới \"2\" (cũ sang \"1\"))."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "Sông Cầu",
+        "thon_moi": "Sông Cầu"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "Khánh Phú 1",
+        "thon_moi": "Khánh Phú 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "Khánh Phú 2",
+        "thon_moi": "Khánh Phú 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "4",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "5",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "6",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "Tây Nam",
+        "thon_moi": "Sông Cầu"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "Đông",
+        "thon_moi": "Sông Cầu"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "Nước Nhĩ",
+        "thon_moi": "Khánh Phú 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "Giang Mương",
+        "thon_moi": "Khánh Phú 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "Sơn Thành",
+        "thon_moi": "Khánh Phú 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "Ngã Hai",
+        "thon_moi": "Khánh Phú 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "1 Khánh Phú",
+        "thon_moi": "Khánh Phú 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Khánh Vĩnh",
+        "loai": "Thôn",
+        "thon_cu": "2 Khánh Phú",
+        "thon_moi": "Khánh Phú 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Lâm Bình",
+        "thon_moi": "Lâm Bình",
+        "ghi_chu": "Nguồn: Báo Khánh Hòa 02/6/2026 'Xã Lâm Sơn dự kiến sắp xếp từ 16 thôn xuống còn 8 thôn' — thuật lại PHƯƠNG ÁN DỰ KIẾN nêu tại hội nghị Đảng ủy xã chiều 2/6/2026 -- https://baokhanhhoa.vn/thong-tin-xa-lam-son/202606/xa-lam-son-du-kien-sap-xep-tu-16-thon-xuong-con-8-thon-6d26b02/; Thông báo 18/TB-TTHĐND ngày 16/6/2026 của Thường trực HĐND xã Lâm Sơn về kết quả kỳ họp chuyên đề 15/6/2026: thông qua Nghị quyết 18/NQ-HĐND ngày 15/6/2026 về việc sắp xếp, tổ chức lại các thôn (chưa thấy bản NQ) -- https://lamson.khanhhoa.gov.vn/vi/thong-bao-317/thong-bao-so-18-ket-qua-ky-hop-chuyen-de-hdnd-xa-lam-son-khoa-xiii; Thông báo 118/TB-UBND ngày 18/8/2026 của UBND xã Lâm Sơn niêm yết danh sách ứng cử Trưởng thôn — 8 thôn sau sắp xếp: Lâm Bình, Lâm Phú, Tầm Ngân, Gòn, Lập Lá, Tân Bình, Trà Giang, Tân Lập -- https://lamson.khanhhoa.gov.vn/vi/thong-bao-317/thong-bao-niem-yet-danh-sach-ung-cu-truong-thon. Trạng thái mot_phan; theo văn bản 16 -> 8 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Lâm Phú",
+        "thon_moi": "Lâm Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Gòn",
+        "thon_moi": "Gòn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Tầm Ngân",
+        "thon_moi": "Tầm Ngân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Tân Lập",
+        "thon_moi": "Tân Lập"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Lập Lá",
+        "thon_moi": "Lập Lá"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Lâm Hòa",
+        "thon_moi": "Lâm Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Lâm Quý",
+        "thon_moi": "Lâm Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Gòn 1",
+        "thon_moi": "Gòn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Gòn 2",
+        "thon_moi": "Gòn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Tầm Ngân 1",
+        "thon_moi": "Tầm Ngân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Tầm Ngân 2",
+        "thon_moi": "Tầm Ngân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Tân Lập 1",
+        "thon_moi": "Tân Lập"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Tân Lập 2",
+        "thon_moi": "Tân Lập"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "Lâm Hoà",
+        "thon_moi": "Lâm Bình"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "1 Gòn",
+        "thon_moi": "Gòn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "2 Gòn",
+        "thon_moi": "Gòn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "1 Tầm Ngân",
+        "thon_moi": "Tầm Ngân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "2 Tầm Ngân",
+        "thon_moi": "Tầm Ngân"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "1 Tân Lập",
+        "thon_moi": "Tân Lập"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Lâm Sơn",
+        "loai": "Thôn",
+        "thon_cu": "2 Tân Lập",
+        "thon_moi": "Tân Lập"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Diêm",
+        "thon_moi": "Hòa Diêm",
+        "ghi_chu": "Nguồn: Nghị quyết 32/NQ-HĐND ngày 12/6/2026 của HĐND xã Nam Cam Ranh về việc sắp xếp, tổ chức lại các thôn trên địa bàn xã Nam Cam Ranh (căn cứ Đề án 2634/ĐA-UBND ngày 11/6/2026, Tờ trình 2635/TTr-UBND ngày 11/6/2026; PA tỉnh 7421/PA-UBND ngày 09/6/2026), hiệu lực 12/6/2026 (từ ngày thông qua; thôn cũ hoạt động đến khi thôn mới công bố) -- https://khanhhoa.gov.vn/Resources/Docs/SubDomain/namcamranh/%C4%90%E1%BB%8Bnh%20h%C6%B0%E1%BB%9Bng%20TT/32%20NGHI%20QUYET%20SAP%20XEP%20CAC%20THON.pdf. Trạng thái du; theo văn bản 14 -> 10 đơn vị. Không khai: Hòn Quy (bị chia / chỉ đưa một phần: Hòa Diêm, Hòn Quy); Hòa Diêm (trùng tên thôn mới \"Hòa Diêm\" (cũ sang \"Hòn Quy\")); Hiệp Mỹ (bị chia / chỉ đưa một phần: Mỹ Thanh, Nước Ngọt)."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Hòn Quy",
+        "thon_moi": "Hòn Quy"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Thanh",
+        "thon_moi": "Mỹ Thanh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Nước Ngọt",
+        "thon_moi": "Nước Ngọt"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Bình Ba",
+        "thon_moi": "Bình Ba"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Sông Cạn",
+        "thon_moi": "Sông Cạn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Hiệp Thanh",
+        "thon_moi": "Hiệp Thanh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Thịnh Sơn",
+        "thon_moi": "Thịnh Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Bình Lập",
+        "thon_moi": "Bình Lập"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Bình Hưng",
+        "thon_moi": "Bình Hưng"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Sơn",
+        "thon_moi": "Hòa Diêm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Bình Ba Đông",
+        "thon_moi": "Bình Ba"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Bình Ba Tây",
+        "thon_moi": "Bình Ba"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Sông Cạn Đông",
+        "thon_moi": "Sông Cạn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Sông Cạn Tây",
+        "thon_moi": "Sông Cạn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Cam Ranh",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Sơn",
+        "thon_moi": "Hòa Diêm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Bắc",
+        "thon_moi": "Bắc",
+        "ghi_chu": "Nguồn: Nghị quyết 20/NQ-HĐND ngày 15/6/2026 của HĐND xã Nam Ninh Hòa về việc thành lập, sắp xếp, tổ chức lại thôn trên địa bàn xã Nam Ninh Hòa (Tờ trình 55/TTr-UBND ngày 12/6/2026; PA tỉnh 7421/PA-UBND ngày 09/6/2026), hiệu lực 01/7/2026 -- https://khanhhoa.gov.vn/Resources/Docs/SubDomain/namninhhoa/n%C4%83m%202026/thang%206/Ngh%E1%BB%8B%20quy%E1%BA%BFt%20th%C3%A0nh%20l%E1%BA%ADp,%20s%E1%BA%AFp%20x%E1%BA%BFp,%20t%E1%BB%95%20ch%E1%BB%A9c%20l%E1%BA%A1i%20th%C3%B4n%20tr%C3%AAn%20%C4%91%E1%BB%8Ba%20b%C3%A0n%20x%C3%A3%20nam%20%20Ninh%20H%C3%B2a.signed.signed.pdf. Trạng thái du; theo văn bản ? -> 16 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Gò Sắn",
+        "thon_moi": "Gò Sắn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Trường Lộc",
+        "thon_moi": "Trường Lộc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Phụng Cang",
+        "thon_moi": "Phụng Cang"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Vạn Khê",
+        "thon_moi": "Vạn Khê"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Phong Thạnh",
+        "thon_moi": "Phong Thạnh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Phú Hữu",
+        "thon_moi": "Phú Hữu"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Suối Sâu",
+        "thon_moi": "Suối Sâu"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hưng",
+        "thon_moi": "Tân Hưng"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Lợi",
+        "thon_moi": "Mỹ Lợi"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tam Ích",
+        "thon_moi": "Tam Ích"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Thủy",
+        "thon_moi": "Tân Thủy"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Đảo",
+        "thon_moi": "Tân Đảo"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Thành",
+        "thon_moi": "Tân Thành"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Vạn Thuận",
+        "thon_moi": "Vạn Thuận"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Ngọc Diêm",
+        "thon_moi": "Ngọc Diêm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Trung",
+        "thon_moi": "Bắc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Nam",
+        "thon_moi": "Gò Sắn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Phú Đa",
+        "thon_moi": "Trường Lộc"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Phước Mỹ",
+        "thon_moi": "Phụng Cang"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Khê",
+        "thon_moi": "Vạn Khê"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Ninh Đức",
+        "thon_moi": "Phong Thạnh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Phú",
+        "thon_moi": "Phú Hữu"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Nam Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Thuỷ",
+        "thon_moi": "Tân Thủy"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Khánh Hội",
+        "thon_moi": "Khánh Hội",
+        "ghi_chu": "Nguồn: Tin cổng xã Ninh Hải 19/6/2026 'Phương án sắp xếp thôn trên địa bàn xã Ninh Hải được HĐND xã thống nhất thông qua' — ảnh phương án của Trung tâm DV-SNC xã: 12 → 11 thôn, bảng 10 thôn giữ nguyên + 1 sáp nhập (đọc ảnh bằng mắt); HĐND xã kỳ họp chuyên đề 15/6/2026 (tin cổng xã 16/6), số NQ không nêu -- https://ninhhai.khanhhoa.gov.vn/vi/van-hoa-xa-hoi-452/phuong-an-sap-xep-thon-tren-dia-ban-xa-ninh-hai-duoc-hdnd-xa-thong-nhat-thong-qua; Tin cổng xã 02/6/2026: lấy ý kiến người dân thôn Khánh Hội, Khánh Tường về dự thảo đề án, 12 → 11 thôn, sáp nhập Khánh Hội + Khánh Tường thành thôn Khánh Hội -- https://ninhhai.khanhhoa.gov.vn/vi/tin-noi-bat-307/xa-ninh-hai-to-chuc-hoi-nghi-lay-y-kien-nguoi-dan-ve-viec-sap-nhap-thon. Trạng thái du; theo văn bản 12 -> 11 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Xóm Bằng",
+        "thon_moi": "Xóm Bằng"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Xóm Bằng 2",
+        "thon_moi": "Xóm Bằng 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Láng Me",
+        "thon_moi": "Láng Me"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Bình Nghĩa",
+        "thon_moi": "Bình Nghĩa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Trí Thủy 1",
+        "thon_moi": "Trí Thủy 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Trí Thủy 2",
+        "thon_moi": "Trí Thủy 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Tân An",
+        "thon_moi": "Tân An"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Phương Cựu 1",
+        "thon_moi": "Phương Cựu 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Phương Cựu 2",
+        "thon_moi": "Phương Cựu 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Phương Cựu 3",
+        "thon_moi": "Phương Cựu 3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Khánh Tường",
+        "thon_moi": "Khánh Hội"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "2 Xóm Bằng",
+        "thon_moi": "Xóm Bằng 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "1 Trí Thủy",
+        "thon_moi": "Trí Thủy 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Trí Thuỷ 1",
+        "thon_moi": "Trí Thủy 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "2 Trí Thủy",
+        "thon_moi": "Trí Thủy 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "Trí Thuỷ 2",
+        "thon_moi": "Trí Thủy 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "1 Phương Cựu",
+        "thon_moi": "Phương Cựu 1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "2 Phương Cựu",
+        "thon_moi": "Phương Cựu 2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Ninh Hải",
+        "loai": "Thôn",
+        "thon_cu": "3 Phương Cựu",
+        "thon_moi": "Phương Cựu 3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Phước Hà",
+        "loai": "Thôn",
+        "thon_cu": "Giá",
+        "thon_moi": "Giá",
+        "ghi_chu": "Nguồn: Tin cổng xã Phước Hà 22/10/2026 'Xã Phước Hà: công bố Nghị quyết sắp xếp, tổ chức lại thôn trên địa bàn' — Thông báo của UBND xã về Nghị quyết 14/NQ-HĐND ngày 17/6/2026 của HĐND xã (khóa XIII, kỳ họp thứ hai); nội dung trong ảnh: sáp nhập thôn Rổ Ôn vào thôn Giá, giữ tên gọi và trụ sở thôn Giá; danh sách 07 thôn mới (đọc ảnh bằng mắt) -- https://phuocha.khanhhoa.gov.vn/vi/tin-tuc-dia-phuong/xa-phuoc-ha-cong-bo-nghi-quyet-sap-xep-to-chuc-lai-thon-tren-dia-ban. Trạng thái du; theo văn bản ? -> 7 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Phước Hà",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Phước Hà",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Phước Hà",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "3"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Phước Hà",
+        "loai": "Thôn",
+        "thon_cu": "Là A",
+        "thon_moi": "Là A"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Phước Hà",
+        "loai": "Thôn",
+        "thon_cu": "Trà Nô",
+        "thon_moi": "Trà Nô"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Phước Hà",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hà",
+        "thon_moi": "Tân Hà"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Phước Hà",
+        "loai": "Thôn",
+        "thon_cu": "Rổ Ôn",
+        "thon_moi": "Giá"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Ngũ Mỹ",
+        "thon_moi": "Ngũ Mỹ",
+        "ghi_chu": "Nguồn: Nghị quyết 28/NQ-HĐND ngày 12/6/2026 của HĐND xã Tân Định về việc sắp xếp, tổ chức lại các thôn chưa đủ tiêu chuẩn trên địa bàn xã Tân Định, kèm Phụ lục danh sách 14 thôn sau sắp xếp (căn cứ Đề án 06/ĐA-UBND ngày 10/6/2026, Tờ trình 40/TTr-UBND ngày 10/6/2026) -- https://khanhhoa.gov.vn/Resources/Docs/SubDomain/tandinh/L%E1%BA%A5y%20%C3%BD%20ki%E1%BA%BFn/NQ%2028_0001.pdf. Trạng thái du; theo văn bản 22 -> 14 đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Bình Trị",
+        "thon_moi": "Bình Trị"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Phú Hòa",
+        "thon_moi": "Phú Hòa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Phong Ấp",
+        "thon_moi": "Phong Ấp"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Tuân Thừa",
+        "thon_moi": "Tuân Thừa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Thuận Mỹ",
+        "thon_moi": "Thuận Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Tân Mỹ",
+        "thon_moi": "Tân Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Tân Sơn",
+        "thon_moi": "Tân Sơn"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Bình Thành",
+        "thon_moi": "Bình Thành"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Tân Quang",
+        "thon_moi": "Tân Quang"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Phước Lâm",
+        "thon_moi": "Phước Lâm"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Thạch Thành",
+        "thon_moi": "Thạch Thành"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Mỹ",
+        "thon_moi": "Thạnh Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Vân Thạch",
+        "thon_moi": "Vân Thạch"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Tân Bình",
+        "thon_moi": "Ngũ Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Hiệp Thạnh",
+        "thon_moi": "Bình Trị"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "An Bình",
+        "thon_moi": "Phú Hòa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Vạn Hữu",
+        "thon_moi": "Phú Hòa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Quang Vinh",
+        "thon_moi": "Phong Ấp"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Phước Lý",
+        "thon_moi": "Tuân Thừa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Trường Phước",
+        "thon_moi": "Thuận Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Tân Phong",
+        "thon_moi": "Tân Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tân Định",
+        "loai": "Thôn",
+        "thon_cu": "Phú Hoà",
+        "thon_moi": "Phú Hòa"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tây Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Ninh Sim",
+        "thon_moi": "Ninh Sim",
+        "ghi_chu": "Nguồn: Tin cổng xã Tây Ninh Hòa 30/6/2026 'Đảng ủy xã Tây Ninh Hòa tổ chức Hội nghị công bố nghị quyết về sắp xếp, tổ chức lại, đổi tên thôn; quyết định thành lập các chi bộ thôn...' — công bố NQ của HĐND xã (không nêu số) và thành lập 4 chi bộ thôn mới Ninh Tây, Sông Búng, Suối Sim, Ninh Sim -- https://tayninhhoa.khanhhoa.gov.vn/vi/tin-moi-nhat-1402/dang-uy-xa-tay-ninh-hoa-to-chuc-hoi-nghi-cong-bo-nghi-quyet-ve-sap-xep-to-chuc-lai-doi-ten-thon-quyet-dinh-thanh-lap-cac-chi-bo-thon-va-cac-quyet-dinh-ve-cong-tac-can-bo. Trạng thái mot_phan; theo văn bản ? -> ? đơn vị."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tây Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Khánh",
+        "thon_moi": "Tân Khánh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tây Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Nông Trường",
+        "thon_moi": "Ninh Sim"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tây Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Khánh 2",
+        "thon_moi": "Ninh Sim"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tây Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "Tân Khánh 1",
+        "thon_moi": "Tân Khánh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tây Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "2 Tân Khánh",
+        "thon_moi": "Ninh Sim"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Tây Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "1 Tân Khánh",
+        "thon_moi": "Tân Khánh"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Vạn Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Vinh Huề",
+        "thon_moi": "Vinh Huề",
+        "ghi_chu": "Nguồn: Tin cổng xã Vạn Ninh 19/6/2026 'HĐND xã Vạn Ninh khóa II, nhiệm kỳ 2026-2031 tổ chức Kỳ họp thứ 2' — thuật lại kỳ họp sáng 19/6/2026 biểu quyết thông qua Nghị quyết về sắp xếp, tổ chức lại các thôn (không nêu số nghị quyết) -- https://vanninh.khanhhoa.gov.vn/vi/khoa-hoc-va-cong-nghe/hdnd-xa-van-ninh-khoa-ii-nhiem-ky-2026-2031-to-chuc-ky-hop-thu-2; Tin cổng xã Vạn Ninh 25/6/2026 'Lễ công bố các quyết định thành lập Thôn 1 xã Vạn Ninh' — UBND xã công bố Nghị quyết về sắp xếp, tổ chức lại các thôn năm 2026: Thôn 1 sáp nhập với Thôn 2, lấy tên Thôn 1 (1.170 hộ) -- https://vanninh.khanhhoa.gov.vn/vi/tin-noi-bat/le-cong-bo-cac-quyet-dinh-thanh-lap-thon-1-xa-van-ninh. Trạng thái mot_phan; theo văn bản 23 -> 19 đơn vị. Không khai: 2 (tên số, nguồn không đủ mọi thôn (sang \"1\")); 11 (tên số, nguồn không đủ mọi thôn (sang \"10\")); 13 (tên số, nguồn không đủ mọi thôn (sang \"12\"))."
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Vạn Ninh",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "1"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Vạn Ninh",
+        "loai": "Thôn",
+        "thon_cu": "10",
+        "thon_moi": "10"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Vạn Ninh",
+        "loai": "Thôn",
+        "thon_cu": "12",
+        "thon_moi": "12"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Vạn Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Tân Phú",
+        "thon_moi": "Vinh Huề"
+    }
+]

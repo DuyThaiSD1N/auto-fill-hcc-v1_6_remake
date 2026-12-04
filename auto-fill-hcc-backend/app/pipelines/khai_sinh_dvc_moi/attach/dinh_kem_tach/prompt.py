@@ -61,7 +61,8 @@ def build_user_prompt(files: list[dict[str, Any]]) -> str:
     # Mốc số lượng: hồ sơ nhiều tệp, model hay dừng sau tệp đầu (hoặc lặp "tep" vô tận khi nhiều ảnh 1 trang).
     return ("OCR_TEXT:\n" + json.dumps(files, ensure_ascii=False)
             + f"\n\nHồ sơ có {len(files)} tệp, tổng {total} trang. \"tep\" gồm đúng {len(multi)} tệp nhiều trang "
-            f"(fileIndex {multi}); \"documents\" phủ đủ {total} trang. Chia giấy tờ.")
+            f"(fileIndex {multi}), mỗi fileIndex đúng MỘT mục, không có fileIndex nào ngoài danh sách tệp ở trên; "
+            f"\"documents\" phủ đủ {total} trang. Chia giấy tờ.")
 
 CONFIRM_PROMPT = """
 Bạn kiểm tra ranh giới giấy tờ trong hồ sơ scan. Mỗi mục có "giayTruoc" (chữ OCR trang ĐẦU của một giấy) và

@@ -51,7 +51,10 @@ test("quyền RỘNG ở manifest không được nới phạm vi XÓA cookie", 
   assert.doesNotMatch(fixed, /tiengnoi\.vn|vnekyc\.vn/);
 });
 
-function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false, hangTabIds = [], recreate = [] } = {}) {
+function createBackgroundRuntime({
+  getPartitionKey, breakPartitionQuery = false, hangTabIds = [], recreate = [], openTabs = null, storeTabIds = [77],
+  pageContexts = {}, hangCacheRemoval = false,
+} = {}) {
   const listeners = [];
   const order = []; // thứ tự xóa cookie / điều hướng tab — kiểm tab khác chỉ tải lại SAU khi đã xóa
   const queries = [];
@@ -81,7 +84,7 @@ function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false,
   const chrome = {
     action: { onClicked: { addListener() {} } },
     cookies: {
-      async getAllCookieStores() { return [{ id: "0", tabIds: [77] }]; },
+      async getAllCookieStores() { return [{ id: "0", tabIds: storeTabIds }]; },
       // Hình dạng THẬT của Chrome: BAO NGOÀI { partitionKey: {...} }. Bản giả cũ trả thẳng
       // CookiePartitionKey nên che mất lỗi làm cả lượt dọn phiên công dân đổ vỡ trên máy thật.
       getPartitionKey: getPartitionKey || (async () => ({
@@ -123,7 +126,11 @@ function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false,
       },
     },
     browsingData: {
-      async remove(options, dataTypes) { browsingDataRemovals.push({ options, dataTypes }); },
+      async remove(options, dataTypes) {
+        browsingDataRemovals.push({ options, dataTypes });
+        // Hồ sơ trình duyệt lớn: lọc bộ nhớ đệm HTTP theo origin chạy rất lâu.
+        if (hangCacheRemoval && dataTypes.cache) await new Promise(() => {});
+      },
     },
     storage: {
       onChanged: { addListener() {} },
@@ -141,7 +148,7 @@ function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false,
       onRemoved: { addListener() {} },
       onCreated: { addListener() {} },
       async query() {
-        return [
+        return openTabs || [
           { id: 77, url: "https://dichvucongbyt.moh.gov.vn/vi/padsvc/apply-online/abc" },
           { id: 88, url: "https://lienthong.dichvucong.gov.vn/#/ke-khai/1.001193" },
           { id: 99, url: "https://dichvucongnganhtuphap.moj.gov.vn/nop-ho-so/1" },
@@ -150,9 +157,11 @@ function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false,
       async sendMessage(tabId, message) {
         contentMessages.push({ tabId, message });
         if (hangTabIds.includes(tabId)) await new Promise(() => {});
+        if (message?.action === "getPageContext") return pageContexts[tabId];
       },
       async update(tabId, props) { tabUpdates.push({ tabId, props }); order.push(`update:${tabId}`); },
-      async create() {}, async get() {}, async reload() {}, async remove() {},
+      async create() {}, async get(id) { return (await this.query()).find((tab) => tab.id === id); },
+      async reload() {}, async remove() {},
     },
     runtime: {
       onMessage: { addListener(fn) { listeners.push(fn); } },
@@ -166,6 +175,7 @@ function createBackgroundRuntime({ getPartitionKey, breakPartitionQuery = false,
 
   const context = {
     chrome, console, setTimeout, clearTimeout, Promise, Date, Number, Array, String, URL, Object, JSON,
+    crypto: globalThis.crypto, TextEncoder,
     fetch: async () => { throw new Error("unexpected fetch"); },
   };
   // background.js nạp lib bằng importScripts như service worker thật → chạy file đó trong CÙNG context.
@@ -216,7 +226,7 @@ test("background chỉ xóa phiên ở cổng công dân đã đi qua (kể cả
   const { portals, ...summary } = JSON.parse(JSON.stringify(result));
   assert.deepEqual(summary, {
     ok: true, scopes: 3, found: 5, removed: 5, failed: 0, failedQueries: 0,
-    storageCleared: true, storageError: "", clearedTabs: 2, failedTabs: 0, leftSession: 0,
+    storageCleared: true, storageError: "", clearedTabs: 2, failedTabs: 0, leftSession: 0, kept: [],
   });
   // Nhật ký hồ sơ: kết quả theo từng cổng (tên miền + số đếm + tên cookie còn sót), quét lại sau khi xóa.
   assert.deepEqual(portals, [
@@ -384,4 +394,123 @@ test("cookie phiên (httpOnly) còn sót sau khi xóa → chưa sạch, báo tê
   const dvc = result.portals.find((p) => p.host === "dichvucong.gov.vn");
   assert.equal(dvc.left, 1);
   assert.deepEqual(dvc.leftNames, ["dvc-session"]);
+});
+
+// Tab khác đang là phiên của NGƯỜI SAU (cookie chung cả trình duyệt): xóa đúng lúc đó làm VNeID trả về cổng mà mất
+// cookie/storage để đối chiếu → xoay mãi / quay lại màn "Chọn phương thức đăng nhập". Phải giữ miền đó + SSO VNeID.
+const ALL_TABS = [77, 88, 99];
+const removedNames = (runtime) => runtime.removals.map((details) => details.name);
+
+test("tab khác đang nhận kết quả đăng nhập VNeID (?session_state) → giữ miền đó + SSO, vẫn dọn cổng khác", async () => {
+  const runtime = createBackgroundRuntime({
+    storeTabIds: ALL_TABS,
+    openTabs: [
+      { id: 77, url: "https://dichvucongbyt.moh.gov.vn/vi/padsvc/apply-online/abc" },
+      { id: 88, url: "https://lienthong.dichvucong.gov.vn/#/ke-khai/1.001193" },
+      { id: 99, url: "https://dichvucongnganhtuphap.moj.gov.vn/oauth?session_state=x&redirect=y" },
+    ],
+  });
+  await runtime.visitAll();
+  const result = await runtime.dispatch({ action: "clearCitizenDvcCookies", principal: "a" });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.kept)), [
+    { host: "moj.gov.vn", reason: "login_url" },
+    { host: "dancuquocgia.gov.vn", reason: "login_url" },
+  ]);
+  assert.equal(removedNames(runtime).includes("sso-session"), false, "không được xóa phiên SSO VNeID đang đăng nhập dở");
+  assert.equal(removedNames(runtime).includes("justice-session"), false);
+  for (const name of ["dvc-session", "KEYCLOAK_IDENTITY", "SESSIONID"]) {
+    assert.ok(removedNames(runtime).includes(name), `vẫn phải xóa ${name}`);
+  }
+  assert.equal(runtime.contentMessages.some((m) => m.tabId === 99 && m.message.action !== "getPageContext"), false,
+    "không xóa storage trong tab đang đăng nhập");
+  assert.equal(runtime.tabUpdates.some((u) => u.tabId === 99), false, "không điều hướng tab đang đăng nhập");
+  assert.equal(runtime.browsingDataRemovals[0].options.origins.some((o) => o.includes("dancuquocgia")), false);
+  assert.equal(result.ok, true);
+});
+
+test("tab khác đã đăng nhập tài khoản KHÁC công dân vừa xong → giữ miền của tab đó + SSO", async () => {
+  const { context } = createBackgroundRuntime();
+  const nguoiTruoc = await context.citizenPrincipalFingerprint({ cccd: "000000000001" });
+  const runtime = createBackgroundRuntime({
+    storeTabIds: ALL_TABS,
+    pageContexts: { 88: { ok: true, loggedIn: true, principal: { cccd: "000000000002" } } },
+  });
+  await runtime.visitAll();
+  const result = await runtime.dispatch({ action: "clearCitizenDvcCookies", principal: nguoiTruoc });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.kept)), [
+    { host: "dichvucong.gov.vn", reason: "other_account" },
+    { host: "dancuquocgia.gov.vn", reason: "other_account" },
+  ]);
+  assert.equal(removedNames(runtime).includes("dvc-session"), false);
+  assert.ok(removedNames(runtime).includes("KEYCLOAK_IDENTITY"), "cổng Bộ Y tế công dân trước đi qua vẫn phải xóa");
+});
+
+test("tab khác vẫn là CHÍNH công dân vừa xong (tab tách) hoặc chỉ đang mở cổng → xóa như cũ", async () => {
+  const { context } = createBackgroundRuntime();
+  const nguoiTruoc = await context.citizenPrincipalFingerprint({ cccd: "000000000001" });
+  const runtime = createBackgroundRuntime({
+    storeTabIds: ALL_TABS,
+    pageContexts: {
+      88: { ok: true, loggedIn: true, principal: { cccd: "000000000001" } },
+      99: { ok: true, loggedIn: false },
+    },
+  });
+  await runtime.visitAll();
+  const result = await runtime.dispatch({ action: "clearCitizenDvcCookies", principal: nguoiTruoc });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.kept)), []);
+  for (const name of ["dvc-session", "sso-session", "KEYCLOAK_IDENTITY", "SESSIONID", "DVC-LIENTHONG"]) {
+    assert.ok(removedNames(runtime).includes(name), `phải xóa ${name}`);
+  }
+});
+
+test("sidebar gửi dấu tài khoản công dân vừa xong cho lượt dọn và ghi miền giữ lại vào nhật ký", () => {
+  const code = sidebar.replace(/\/\/.*$/gm, "");
+  assert.match(code, /endedCitizenPrincipal = String\(completionLogoutState\.principal/);
+  assert.match(code, /action: "clearCitizenDvcCookies", tabId: TAB_ID, principal: endedCitizenPrincipal/);
+  assert.match(code, /keptReason: k\.reason/);
+});
+
+test("nút Gỡ chặn đăng nhập VNeID: xóa dữ liệu trang VNeID/DVCQG/BCA + cổng đang mở, không đụng cổng khác", async () => {
+  const runtime = createBackgroundRuntime({ storeTabIds: ALL_TABS });
+  const result = await runtime.dispatch({ action: "clearVneidBlock" }, 99);
+  assert.equal(result.ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.domains)),
+    ["dancuquocgia.gov.vn", "dichvucong.gov.vn", "bocongan.gov.vn", "moj.gov.vn"]);
+  const removed = removedNames(runtime);
+  for (const name of ["dvc-session", "sso-session", "justice-session"]) assert.ok(removed.includes(name), `phải xóa ${name}`);
+  for (const name of ["KEYCLOAK_IDENTITY", "SESSIONID", "gov-wide", "staff-session"]) {
+    assert.equal(removed.includes(name), false, `không được xóa ${name}`);
+  }
+  const { options, dataTypes } = runtime.browsingDataRemovals[0];
+  for (const origin of ["https://sso.dancuquocgia.gov.vn", "https://dichvucong.bocongan.gov.vn",
+    "https://dichvucongnganhtuphap.moj.gov.vn"]) assert.ok(options.origins.includes(origin), `thiếu ${origin}`);
+  assert.equal(options.origins.some((origin) => origin.includes("moh.gov.vn")), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(dataTypes)), { cookies: true, localStorage: true, indexedDB: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(runtime.browsingDataRemovals[1].dataTypes)),
+    { cacheStorage: true, serviceWorkers: true, cache: true }, "bộ nhớ đệm xóa riêng, chạy nền");
+  assert.deepEqual(JSON.parse(JSON.stringify(runtime.contentMessages)), [
+    { tabId: 99, message: { action: "clearCitizenPortalSessionStorage", localStorage: true } },
+  ], "xóa sessionStorage trong chính tab đang mở");
+  assert.equal(runtime.tabUpdates.length, 0, "background không tự điều hướng — sidebar đưa về trang chủ sau khi xóa");
+});
+
+test("nút Gỡ chặn nằm cuối màn Cài đặt, bấm hai lần mới xóa, xóa xong về trang chủ DVCQG", () => {
+  const html = fs.readFileSync(path.join(root, "sidebar.html"), "utf8");
+  const screen = html.slice(html.indexOf('id="settings-screen"'), html.indexOf('id="pins-screen"'));
+  const titles = [...screen.matchAll(/settings-group-title">([^<]+)</g)].map((m) => m[1]);
+  assert.equal(titles[titles.length - 1], "Sửa lỗi đăng nhập");
+  assert.match(screen, /id="vneid-unblock-btn"/);
+  const code = sidebar.replace(/\/\/.*$/gm, "");
+  const start = code.indexOf("async function runVneidUnblock(");
+  const block = code.slice(start, code.indexOf("$vneidUnblockBtn?.addEventListener", start) + 900);
+  assert.match(block, /action: "clearVneidBlock"/);
+  assert.match(block, /Bấm lần nữa để xác nhận/);
+  assert.match(block, /url: DVC_HOME_URL/);
+});
+
+test("Gỡ chặn: xóa bộ nhớ đệm chậm/treo KHÔNG được làm nút báo chưa sạch", async () => {
+  const runtime = createBackgroundRuntime({ storeTabIds: ALL_TABS, hangCacheRemoval: true });
+  const result = await runtime.dispatch({ action: "clearVneidBlock" }, 99);
+  assert.equal(result.ok, true);
+  assert.equal(result.reason, "");
 });

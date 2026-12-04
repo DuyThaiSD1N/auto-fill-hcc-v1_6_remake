@@ -26,6 +26,8 @@ thể không có khi người chết đã lâu), giấy tờ khác.
   Ví dụ "Thẻ căn cước công dân số 001090012345, Cục Cảnh sát QLHC về TTXH cấp ngày 02/03/2022" →
   Requester_IdType="Căn cước công dân", Requester_IdNumber="001090012345", Requester_IdIssueDate="02/03/2022",
   Requester_IdIssuePlace="Cục Cảnh sát QLHC về TTXH".
+  Số / ngày trong ví dụ chỉ để minh họa cách tách — KHÔNG BAO GIỜ trả lại các giá trị đó. Dòng này chỉ ghi loại giấy,
+  không ghi số → Requester_IdNumber lấy trên CCCD in đúng họ tên người yêu cầu; ToKhai_NguoiYeuCau_SoDinhDanh bỏ.
 - Requester_Relationship lấy từ nhãn "Quan hệ với người đã chết" / "Quan hệ với người được khai tử", chép nguyên văn.
 - Requester_Residence lấy từ "Nơi cư trú" của người yêu cầu trên tờ khai; chỉ khi tờ khai không ghi mới lấy nơi thường
   trú trên CCCD.
@@ -40,7 +42,10 @@ thể không có khi người chết đã lâu), giấy tờ khác.
   ("Làm tại ..., ngày ..."), ngày cấp giấy tờ, ngày cấp giấy báo tử. Người chết đã lâu thì năm chết có thể cách xa hiện
   tại hàng chục năm — vẫn chép đúng. Tờ khai không ghi giờ thì lấy giờ trên giấy báo tử; không có thì bỏ.
 - Deceased_DeathPlace bắt buộc lấy từ "Nơi chết" / "Nơi tử vong" khi dòng này có nội dung; không có thì theo địa chỉ cơ
-  sở khám bệnh, chữa bệnh báo tử trên giấy báo tử.
+  sở khám bệnh, chữa bệnh báo tử trên giấy báo tử. Tờ khai (thường viết tay) và giấy báo tử (đánh máy) cùng ghi nơi
+  chết mà tên thôn / xã chỉ lệch nhau một vài chữ (OCR đọc nhầm chữ viết tay, vd "xã Bình Lôc" / "xã Bình Lộc", "Thôn
+  Can Tây" / "Thôn Vạn Tây") → cùng một nơi: lấy nguyên địa chỉ theo GIẤY BÁO TỬ. Hai giấy ghi hai nơi khác hẳn nhau
+  → theo tờ khai.
 - Deceased_DeathCause lấy từ "Nguyên nhân chết" / "Nguyên nhân tử vong", chép nguyên văn.
 - Registration_Type CHỈ trả khi giấy ghi / tích rõ loại đăng ký (đúng hạn / quá hạn / người chết đã lâu). Ghi chú tay
   "Khai tử lưu động" KHÔNG phải loại đăng ký → bỏ (Python tự tính theo ngày chết).

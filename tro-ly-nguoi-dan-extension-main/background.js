@@ -379,8 +379,90 @@ function withCitizenTimeout(promise, ms) {
   ]).finally(() => clearTimeout(timer));
 }
 
-async function clearCitizenDvcCookies(tabId) {
-  const scope = await citizenLogoutScope();
+// Cookie là của CẢ trình duyệt, không của riêng tab. Tab khác đang đăng nhập dở (trang SSO/VNeID, trang cổng nhận kết
+// quả đăng nhập ?session_state=…/?code=&state=) hoặc đã đăng nhập tài khoản KHÁC công dân vừa xong → phiên lúc này là
+// của người sau. Xóa đúng lúc đó làm hỏng lượt đăng nhập của họ: VNeID trả về mà cổng mất cookie/storage để đối chiếu
+// → xoay mãi hoặc quay lại màn "Chọn phương thức đăng nhập".
+const CITIZEN_BUSY_CHECK_TIMEOUT_MS = 1500;
+
+function citizenLoginInProgressUrl(url) {
+  try {
+    const u = new URL(String(url || ""));
+    if (/xacthuc|vneid|sso/.test(u.hostname)) return true;
+    return u.searchParams.has("session_state") || (u.searchParams.has("code") && u.searchParams.has("state"));
+  } catch (_) { return false; }
+}
+
+// Cùng cách băm với sidebar (completionPrincipalFingerprint) để so tài khoản mà không giữ CCCD/tên thô.
+async function citizenPrincipalFingerprint(principal) {
+  const raw = String(principal?.cccd || principal?.name || "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/Đ/g, "D").replace(/đ/g, "d").replace(/\s+/g, " ").trim().toUpperCase();
+  if (!raw || !globalThis.crypto?.subtle) return "";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function citizenBusyTabs(tabId, storeId, principal) {
+  const busy = [];
+  let tabs = [];
+  try { tabs = await chrome.tabs.query({ url: [...CITIZEN_TAB_URL_PATTERNS] }); } catch (_) { return busy; }
+  // Chỉ tab cùng kho cookie (cửa sổ ẩn danh có kho riêng, không dùng chung phiên).
+  let storeTabs = null;
+  if (storeId) {
+    try {
+      const store = (await chrome.cookies.getAllCookieStores()).find((item) => item?.id === storeId);
+      if (Array.isArray(store?.tabIds)) storeTabs = new Set(store.tabIds.map(Number));
+    } catch (_) { /* không đọc được kho thì xét mọi tab */ }
+  }
+  await Promise.all((tabs || []).map(async (tab) => {
+    const id = Number(tab?.id);
+    const host = citizenGovHost(tab?.url);
+    if (!host || !Number.isInteger(id) || id <= 0 || id === Number(tabId)) return;
+    if (storeTabs && !storeTabs.has(id)) return;
+    if (citizenLoginInProgressUrl(tab.url)) {
+      busy.push({ host, reason: "login_url" });
+      return;
+    }
+    let ctx = null;
+    try {
+      ctx = await withCitizenTimeout(
+        chrome.tabs.sendMessage(id, { action: "getPageContext" }, { frameId: 0 }),
+        CITIZEN_BUSY_CHECK_TIMEOUT_MS,
+      );
+    } catch (_) { return; }
+    if (!ctx?.ok) return;
+    if (ctx.loginPage) {
+      busy.push({ host, reason: "login_page" });
+      return;
+    }
+    // Không biết tài khoản của công dân vừa xong hoặc của tab kia → không đủ căn cứ, vẫn xóa như cũ.
+    if (ctx.loggedIn && principal) {
+      const current = await citizenPrincipalFingerprint(ctx.principal);
+      if (current && current !== principal) busy.push({ host, reason: "other_account" });
+    }
+  }));
+  return busy;
+}
+
+async function clearCitizenDvcCookies(tabId, { principal = "" } = {}) {
+  const fullScope = await citizenLogoutScope();
+  const storeId = await cookieStoreIdForTab(tabId).catch(() => null);
+  // Có tab đang là phiên của người sau → giữ miền SSO VNeID chung + miền đơn vị của các tab đó; vẫn dọn các cổng khác
+  // công dân trước đã đi qua. Tab SSO đang hiện màn đăng nhập nghĩa là SSO không còn phiên của người trước để lộ.
+  const busyTabs = await citizenBusyTabs(tabId, storeId, String(principal || ""));
+  const keptReasons = new Map();
+  for (const { host, reason } of busyTabs) {
+    const unit = citizenUnitDomain(host);
+    if (unit && !keptReasons.has(unit)) keptReasons.set(unit, reason);
+  }
+  if (busyTabs.length && !keptReasons.has("dancuquocgia.gov.vn")) keptReasons.set("dancuquocgia.gov.vn", busyTabs[0].reason);
+  const keptDomains = [...keptReasons.keys()];
+  const scope = {
+    domains: fullScope.domains.filter((domain) => !inCitizenDomains(domain, keptDomains)),
+    hosts: fullScope.hosts.filter((host) => !inCitizenDomains(host, keptDomains)),
+  };
+  if (keptDomains.length) console.info("[TLND] Giữ phiên vì tab khác đang đăng nhập / là người sau:", busyTabs);
 
   // Dọn TRONG trang trước: SPA (Liên thông) giữ token cả trong bộ nhớ trang và ghi lại vào
   // localStorage — chỉ xóa từ ngoài (browsingData) thì tab còn mở vẫn đăng nhập. Tab cổng khác
@@ -412,7 +494,6 @@ async function clearCitizenDvcCookies(tabId) {
     failedTabs += 1;
   }
 
-  const storeId = await cookieStoreIdForTab(tabId).catch(() => null);
   const queryDetails = [{}];
   if (storeId) queryDetails[0].storeId = storeId;
 
@@ -540,7 +621,11 @@ async function clearCitizenDvcCookies(tabId) {
   const ok = failedQueries === 0 && failed === 0 && storageCleared && failedTabs === 0 && leftSession === 0;
   // Đã dọn sạch lượt này → hồ sơ sau bắt đầu lại từ DVCQG. Chưa sạch thì giữ danh sách cổng
   // để sidebar thử lại vẫn dọn đủ các cổng công dân đã đi qua.
-  if (ok) await mutateCitizenVisits((map) => { for (const host of Object.keys(map)) delete map[host]; });
+  if (ok) {
+    await mutateCitizenVisits((map) => {
+      for (const host of Object.keys(map)) if (!inCitizenDomains(host, keptDomains)) delete map[host];
+    });
+  }
 
   // Không đưa GIÁ TRỊ cookie ra ngoài; chỉ số đếm + tên cookie còn sót (chẩn đoán vì sao chưa đăng xuất).
   return {
@@ -557,7 +642,86 @@ async function clearCitizenDvcCookies(tabId) {
     leftSession,
     // Tên miền + số đếm + tên cookie còn sót (không giá trị). Cổng không còn cookie nào vẫn báo (đã đăng xuất sẵn).
     portals: [...portals.values()],
+    // Miền KHÔNG xóa lượt này vì tab khác đang là phiên người sau (tên miền + lý do, không định danh).
+    kept: [...keptReasons].map(([host, reason]) => ({ host, reason })),
   };
+}
+
+// Nút "Gỡ chặn đăng nhập VNeID" (Cài đặt): tường lửa trước sso.dancuquocgia.gov.vn trả "URL được yêu cầu đã bị từ chối…
+// Mã hỗ trợ…", hoặc VNeID xoay mãi, khi trình duyệt giữ cookie/dữ liệu trang cũ, lệch của các miền đăng nhập. Xóa sạch dữ
+// liệu trang của ĐÚNG các miền đó + miền đơn vị cổng tab đang mở, trong kho cookie của tab (kể cả cửa sổ ẩn danh).
+const VNEID_BLOCK_DOMAINS = Object.freeze(["dancuquocgia.gov.vn", "dichvucong.gov.vn", "bocongan.gov.vn"]);
+const VNEID_BLOCK_HOSTS = Object.freeze([
+  "sso.dancuquocgia.gov.vn", "dancuquocgia.gov.vn", "dichvucong.gov.vn", "lienthong.dichvucong.gov.vn",
+  "dichvucong.bocongan.gov.vn",
+]);
+
+async function clearVneidBlock(tabId) {
+  let tabHost = "";
+  try { tabHost = citizenGovHost((await chrome.tabs.get(Number(tabId)))?.url); } catch (_) { /* tab đã đóng */ }
+  const domains = [...VNEID_BLOCK_DOMAINS];
+  const unit = citizenUnitDomain(tabHost);
+  if (unit && !domains.includes(unit)) domains.push(unit);
+
+  // sessionStorage gắn với tab, xóa từ ngoài không tới → xóa trong trang trước khi rời trang.
+  if (tabHost && inCitizenDomains(tabHost, domains)) {
+    try {
+      await withCitizenTimeout(
+        chrome.tabs.sendMessage(Number(tabId), { action: "clearCitizenPortalSessionStorage", localStorage: true }),
+        CITIZEN_TAB_MESSAGE_TIMEOUT_MS,
+      );
+    } catch (_) { /* trang chặn/treo không trả lời: dữ liệu origin vẫn xóa bên dưới */ }
+  }
+
+  const storeId = await cookieStoreIdForTab(tabId).catch(() => null);
+  const query = storeId ? { storeId } : {};
+  const inScope = (cookie) => !!cookie?.name
+    && inCitizenDomains(String(cookie.domain || "").replace(/^\./, "").toLowerCase(), domains);
+  const cookieKey = (cookie) => [cookie.domain, cookie.path, cookie.name, JSON.stringify(cookie.partitionKey || null)].join("|");
+  let cookies = [];
+  let queryError = "";
+  try { cookies = (await chrome.cookies.getAll(query)).filter(inScope); } catch (error) { queryError = error?.message || String(error); }
+  const origins = new Set([...VNEID_BLOCK_HOSTS, ...(tabHost ? [tabHost] : [])].map((host) => `https://${host}`));
+  let removed = 0;
+  const notRemoved = new Set();
+  await Promise.all(cookies.map(async (cookie) => {
+    const host = String(cookie.domain || "").replace(/^\./, "").toLowerCase();
+    origins.add(`https://${host}`);
+    const details = { url: cookieRemovalUrl(cookie, host), name: cookie.name };
+    if (cookie.storeId || storeId) details.storeId = cookie.storeId || storeId;
+    if (cookie.partitionKey) details.partitionKey = cookie.partitionKey;
+    try {
+      if (await chrome.cookies.remove(details)) removed += 1;
+      else notRemoved.add(cookieKey(cookie));
+    } catch (_) { notRemoved.add(cookieKey(cookie)); }
+  }));
+  // remove trả null cả khi cookie đã mất trước đó (trùng tên host-only/miền, trang tự xóa) → chỉ tính là sót nếu quét lại
+  // vẫn còn đúng cookie đó.
+  let leftNames = [];
+  if (notRemoved.size) {
+    try {
+      leftNames = (await chrome.cookies.getAll(query)).filter((cookie) => inScope(cookie) && notRemoved.has(cookieKey(cookie)))
+        .map((cookie) => String(cookie.name).slice(0, 40));
+    } catch (_) { leftNames = [...notRemoved].map((key) => key.split("|")[2].slice(0, 40)); }
+  }
+
+  // Cookie phân vùng + localStorage/IndexedDB của các origin trên — phần quyết định đăng nhập, phải xong mới báo sạch.
+  let storageError = "";
+  try {
+    await withCitizenTimeout(chrome.browsingData.remove({ origins: [...origins] }, {
+      cookies: true, localStorage: true, indexedDB: true,
+    }), CITIZEN_STORAGE_TIMEOUT_MS);
+  } catch (error) { storageError = error?.message || String(error); }
+  // Bộ nhớ đệm + service worker: lọc theo origin trên hồ sơ trình duyệt lớn có thể mất hàng chục giây → chạy nền, không
+  // tính vào kết quả (không phải thứ tường lửa xét).
+  chrome.browsingData.remove({ origins: [...origins] }, { cacheStorage: true, serviceWorkers: true, cache: true })
+    .catch((error) => console.warn("[TLND] Gỡ chặn VNeID: chưa xóa được bộ nhớ đệm", error?.message || error));
+
+  const reason = queryError ? `cookie: ${queryError}`
+    : storageError ? `dữ liệu trang: ${storageError}`
+      : leftNames.length ? `còn cookie ${leftNames.slice(0, 5).join(", ")}` : "";
+  if (reason) console.warn("[TLND] Gỡ chặn VNeID chưa sạch:", reason);
+  return { ok: !reason, removed, leftNames, reason, domains };
 }
 
 // Cho khung Trợ lý (popup chạy trong iframe) lấy tabId của chính nó.
@@ -619,9 +783,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch((e) => sendResponse({ ok: false, error: String(e?.message || e) }));
     return true;
   }
+  if (msg?.action === "clearVneidBlock") {
+    clearVneidBlock(sender?.tab?.id ?? (Number(msg.tabId) || undefined))
+      .then(sendResponse)
+      .catch((error) => sendResponse({ ok: false, error: error?.message || String(error) }));
+    return true;
+  }
   if (msg?.action === "clearCitizenDvcCookies") {
     // Khung bên (side panel) không có sender.tab → sidebar gửi kèm tabId của nó.
-    clearCitizenDvcCookies(sender?.tab?.id ?? (Number(msg.tabId) || undefined))
+    clearCitizenDvcCookies(sender?.tab?.id ?? (Number(msg.tabId) || undefined), { principal: msg.principal })
       .then(sendResponse)
       .catch((error) => sendResponse({
         ok: false,

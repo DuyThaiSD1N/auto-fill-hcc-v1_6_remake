@@ -293,8 +293,12 @@ def test_bang_thon_ten_de_nham_chi_doi_khi_co_tien_to(tmp_path, monkeypatch):
         {**xa, "thon_cu": "Tây Sơn", "thon_moi": "Đông Hòa"},
         {**xa, "thon_cu": "Hải Lộc", "thon_moi": "Hải Thành"},
         {**xa, "thon_cu": "8", "thon_moi": "Ngọn Rào"},
+        {**xa, "thon_cu": "Tân Lịch", "thon_moi": "4"},
         # "Tây Sơn" là thôn cũ (đã sang Đông Hòa) mà cũng khai là thôn mới: không biết giấy ghi cái nào.
         {**xa, "thon_cu": "Bắc Sơn", "thon_moi": "Tây Sơn"},
+        # Thôn mới "05" (đánh số có số 0): thôn cũ "5" sang chỗ khác vẫn là trùng tên, vì người ta viết "Thôn 5".
+        {**xa, "thon_cu": "Trung Hòa", "thon_moi": "05"},
+        {**xa, "thon_cu": "5", "thon_moi": "03"},
     ])
     # Xã cũ "Hải Lộc" nhập vào Xã Thử: "Hải Lộc" trần trên giấy là tên xã cũ, không phải thôn.
     monkeypatch.setattr(
@@ -302,9 +306,11 @@ def test_bang_thon_ten_de_nham_chi_doi_khi_co_tien_to(tmp_path, monkeypatch):
     )
     try:
         area_remap._build_thon_index(tmp_path)
-        assert len(area_remap._THON_DATA_PROBLEMS) == 1
+        assert len(area_remap._THON_DATA_PROBLEMS) == 2
         assert "\"Tây Sơn\" (sang \"Đông Hòa\") trùng tên một thôn mới" in area_remap._THON_DATA_PROBLEMS[0]
+        assert "\"5\" (sang \"03\") trùng tên một thôn mới" in area_remap._THON_DATA_PROBLEMS[1]
         doi = lambda chi_tiet: area_remap._remap_thon("Tỉnh Thử", "Xã Thử", chi_tiet)  # noqa: E731
+        assert doi("Thôn 5") == "Thôn 5"
         # Tên một tiếng chỉ đổi khi có tiền tố.
         assert doi("Thôn Đông") == "Thôn Đông Hòa"
         assert doi("Đông Hà") == "Đông Hà"
@@ -316,6 +322,9 @@ def test_bang_thon_ten_de_nham_chi_doi_khi_co_tien_to(tmp_path, monkeypatch):
         assert doi("Thôn 8") == "Thôn Ngọn Rào"
         assert doi("Thôn 8, Xuân Trạch") == "Thôn Ngọn Rào, Xuân Trạch"
         assert doi("Thôn 8 Xuân Trạch") == "Thôn 8 Xuân Trạch"
+        # Thôn mới tên số: "TDP 4" cũ có thể là đơn vị khác, không đổi thành "Thôn 4".
+        assert doi("Thôn Tân Lịch") == "Thôn 4"
+        assert doi("Tổ dân phố 4") == "Tổ dân phố 4"
         # Dòng mơ hồ bị bỏ: "Thôn Tây Sơn" giữ nguyên; "Bắc Sơn" chỉ là tên cũ nên vẫn đổi.
         assert doi("Thôn Tây Sơn") == "Thôn Tây Sơn"
         assert doi("Thôn Bắc Sơn") == "Thôn Tây Sơn"

@@ -3,6 +3,25 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.27",
+    date: "4/12/2026",
+    items: [
+      "Khai tử liên thông (khai tử – xóa thường trú – mai táng phí): khối người nhận mai táng phí điền theo tờ khai mai táng, không tick “Là người yêu cầu” (cổng chép tài khoản VNeID đang đăng nhập, thường là cán bộ); ô đã chọn đúng sẵn thì không bấm lại — trước đây trang nhánh chuyển BHXH xoá cả khối người nhận vừa điền; ô của nhánh không có trên trang không còn báo “không khớp”. Chủ hộ phần xóa đăng ký thường trú lấy theo giấy tờ.",
+      "Khai tử: tờ khai để trống nơi cư trú người mất thì lấy theo thẻ CCCD của người mất; số giấy tờ người yêu cầu không có trên giấy tờ nào thì lấy theo thẻ in đúng họ tên; xã nơi chết sửa theo cơ quan cấp giấy báo tử khi chữ viết tay đọc sai.",
+      "Quảng Trị — Giao đất, cho thuê đất, chuyển mục đích sử dụng đất chuyển sang mã thủ tục mới 1.117088 và link Cổng DVC mới.",
+      "Địa chỉ thôn tự đổi sang tên thôn / tổ dân phố sau sáp nhập: thêm nhiều xã của Quảng Trị, Bắc Ninh, Lào Cai, Khánh Hòa và Lâm Đồng.",
+    ],
+  },
+  {
+    version: "1.30.26",
+    date: "4/12/2026",
+    items: [
+      "Sửa lỗi đính kèm: hồ sơ có từ 2 giấy tờ phải “Thêm thành phần hồ sơ” (vd đăng ký lại khai sinh, chứng thực trên cổng Bộ Tư pháp) báo mọi tệp “Chưa tìm thấy mục phù hợp trên cổng” mà không đính được tệp nào.",
+      "Bật “Tách giấy tờ” cho 6 thủ tục đất đai Lai Châu (đính chính GCN có sai sót, đăng ký lần đầu người ở nước ngoài, cấp GCN toàn bộ diện tích đang sử dụng, chuyển mục đích xã miền núi, giao đất / cho thuê đất, cấp lại GCN do bị mất) và 6 thủ tục đất đai Ninh Bình (giao / thuê / chuyển mục đích, đính chính GCN Mẫu 18 và Mẫu 11/ĐK, đăng ký lần đầu, cấp đổi GCN, đăng ký biến động): file scan chung được cắt theo từng giấy, mỗi giấy vào đúng dòng.",
+      "Bật “Tách giấy tờ” cho các thủ tục đất đai còn lại của Quảng Ninh (14 thủ tục, gồm nhóm miền núi – hải đảo và biện pháp bảo đảm), Đà Nẵng (11 thủ tục), Quảng Ngãi (5 thủ tục) và Tuyên Quang (đăng ký lần đầu, cả ba form).",
+    ],
+  },
+  {
     version: "1.30.24",
     date: "3/12/2026",
     items: [

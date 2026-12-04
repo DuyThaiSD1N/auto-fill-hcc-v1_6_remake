@@ -26,3 +26,15 @@ test("sidebar gửi hai tín hiệu trong page_context và khai supportsPageResu
   assert.match(sidebar, /procedureTitle: String\(effectivePageResult\?\.procedureTitle/);
   assert.match(sidebar, /wizardButtonStep: Number\(effectivePageResult\?\.wizardButtonStep\)/);
 });
+
+test("màn danh sách thủ tục: tên thủ tục + bước trên trang đổi thì báo BE page_resume_probe, không await trong timer", () => {
+  const body = sidebar.slice(sidebar.indexOf("function scheduleResumeProbe"), sidebar.indexOf("function schedulePageWatcher"));
+  assert.match(body, /if \(lastState !== "greet"\)/);
+  assert.match(body, /Number\(c\.wizardButtonStep\) === step \? `\$\{c\.procedureTitle\}\|\$\{step\}` : ""/);
+  // Trang nộp một trang (tư pháp mới): BE nhận thủ tục theo formalityId trên URL.
+  assert.match(body, /c\?\.formKind === "surveyjs" && \/\[\?&\]formalityId=\/\.test\(String\(c\?\.url \|\| ""\)\)/);
+  assert.match(body, /const sig = wizard \|\| onePage;/);
+  assert.match(body, /if \(sig\) void ask\("__event:page_resume_probe", "system"\)/);
+  assert.match(sidebar, /function schedulePageWatcher\(\) \{\s*scheduleResumeProbe\(\);/);
+  assert.match(sidebar, /showProcedurePicker\(\);\s*setProgress\(conv\.progress\);\s*scheduleResumeProbe\(\);/);
+});

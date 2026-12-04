@@ -12,17 +12,19 @@ const css = fs.readFileSync(path.join(root, "sidebar.css"), "utf8");
 const screen = html.slice(html.indexOf('<section class="settings-screen"'), html.indexOf("</section>",
   html.indexOf('<section class="settings-screen"')));
 
-test("6 nhóm theo đúng thứ tự: báo cáo → dịch vụ ghim → nhận giấy → đính kèm → điền tờ khai → hiển thị", () => {
+test("7 nhóm theo đúng thứ tự: báo cáo → dịch vụ ghim → nhận giấy → đính kèm → điền tờ khai → hiển thị → sửa lỗi đăng nhập", () => {
   const titles = [...screen.matchAll(/<h2 class="settings-group-title">([^<]+)<\/h2>/g)].map((m) => m[1]);
-  assert.deepEqual(titles, ["Báo cáo", "Dịch vụ ghim", "Nhận giấy tờ", "Đính kèm hồ sơ", "Điền tờ khai", "Hiển thị &amp; giọng đọc"]);
+  assert.deepEqual(titles, ["Báo cáo", "Dịch vụ ghim", "Nhận giấy tờ", "Đính kèm hồ sơ", "Điền tờ khai", "Hiển thị &amp; giọng đọc", "Sửa lỗi đăng nhập"]);
   const order = ["report-btn", "pins-set-switch", "prefer-scan-switch", "attach-split-switch", "rename-files-switch", "attach-mode-group",
-    "submitter-declaration-switch", "panel-mode-group", "voice-select"].map((id) => screen.indexOf(`id="${id}"`));
+    "submitter-declaration-switch", "panel-mode-group", "voice-select", "vneid-unblock-btn"].map((id) => screen.indexOf(`id="${id}"`));
   assert.ok(order.every((pos, i) => pos > 0 && (i === 0 || pos > order[i - 1])));
 });
 
-test("chỉ sáu mục lưu theo tài khoản mang nhãn Tài khoản", () => {
+test("chỉ bảy mục lưu theo tài khoản mang nhãn Tài khoản", () => {
   const chips = [...screen.matchAll(/class="settings-chip">Tài khoản</g)];
-  assert.equal(chips.length, 6);
+  assert.equal(chips.length, 7);
+  // Đánh giá hồ sơ trên dịch vụ công (chỉ tài khoản Bắc Ninh thấy dòng này).
+  assert.match(screen, /id="dvc-rating-label"[^>]*>[^<]*<\/label><span\s+class="settings-chip">Tài khoản/);
   // Phiếu đánh giá Mẫu 01 (chỉ tài khoản Ninh Bình thấy dòng này).
   assert.match(screen, /id="survey-mau01-label"[^>]*>[^<]*<\/label><span\s+class="settings-chip">Tài khoản/);
   assert.match(screen, /id="voice-label"[^>]*>[^<]*<\/label><span\s+class="settings-chip">Tài khoản/);

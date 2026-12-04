@@ -54,6 +54,8 @@ class LogoutPortal(BaseModel):
     left: int = Field(default=0, ge=0, le=1000)
     # Tên cookie còn sót sau khi xóa (không giá trị) — chẩn đoán vì sao công dân trước vẫn đăng nhập. Extension cũ không gửi.
     leftNames: list[str] = Field(default_factory=list, max_length=20)
+    # Miền KHÔNG xóa vì tab khác đang là phiên người sau (login_url / login_page / other_account). Extension cũ không gửi.
+    keptReason: str = Field(default="", max_length=40)
 
 
 class DossierEventReq(BaseModel):
@@ -72,7 +74,8 @@ async def dossier_event(body: DossierEventReq, user: dict = Depends(require_auth
         data["portals"] = [
             {"host": p.host.strip().lower(), "found": p.found, "removed": p.removed, "left": p.left,
              "ok": p.left == 0 and p.removed == p.found,
-             "leftNames": [n.strip()[:80] for n in p.leftNames if n.strip()][:10]}
+             "leftNames": [n.strip()[:80] for n in p.leftNames if n.strip()][:10],
+             **({"kept": p.keptReason.strip()} if p.keptReason.strip() else {})}
             for p in body.portals
         ]
     await dossiers_repo.add_event(body.dossierId, body.type, data, owner_user_id=str(user.get("id") or ""))

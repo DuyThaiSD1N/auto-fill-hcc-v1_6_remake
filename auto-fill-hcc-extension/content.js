@@ -50,7 +50,7 @@
   // header hiện "1.17 · 8/9" trong khi manifest đã là 1.17.0.6. Đúng lúc cần trả
   // lời "bản vá đã tới máy này chưa?" thì nhãn lại nói sai.
   // NGÀY vẫn ghi tay (để hỗ trợ), đổi cùng mục đầu changelog.js — tests/release-version.test.js kiểm.
-  const APP_RELEASE_DATE = "3/12";
+  const APP_RELEASE_DATE = "4/12";
   const APP_VERSION_LABEL = (() => {
     let v = "?";
     try { v = chrome.runtime.getManifest().version; } catch (e) { /* context đã mất */ }
@@ -4566,6 +4566,17 @@
     return { ok: !failed, total, failed };
   }
 
+  // Tên thành phần MỚI của các tệp KHÁC trong kế hoạch còn chờ đính (chưa nằm sẵn trên trang) → rowForPlanItem không lấy
+  // dòng trống mang đúng tên đó cho tệp đang đính. Viết inline trước đây quên lấy otherIndex trong filter → ReferenceError
+  // mọi lượt có từ 2 mục "thêm thành phần" trở lên, cả lượt báo "Chưa tìm thấy mục phù hợp trên cổng" (04/12/2026).
+  function reservedNewComponentNames(plannedAttachments, item, payloadFiles) {
+    return (plannedAttachments || [])
+      .map((other, otherIndex) => ({ other, otherIndex }))
+      .filter(({ other, otherIndex }) => other && other !== item && (other.target === "new" || other.needsAddComponent) &&
+        !findExistingAttachedRowForPlanItem(other, payloadForPlanItem(payloadFiles, other, otherIndex)))
+      .map(({ other }) => other.componentName);
+  }
+
   async function rowForPlanItem(planItem, reservedNames = []) {
     const componentName = planItem?.componentName || "Tài liệu chứng thực";
     const emptyExistingRow = findEmptyAttachmentRowByComponent(componentName, reservedNames);
@@ -6214,11 +6225,7 @@
 
           let row;
           try {
-            row = await rowForPlanItem(item, plannedAttachments
-              .map((other, otherIndex) => ({ other, otherIndex }))
-              .filter(({ other }) => other && other !== item && (other.target === "new" || other.needsAddComponent) &&
-                !findExistingAttachedRowForPlanItem(other, payloadForPlanItem(payloadFiles, other, otherIndex)))
-              .map(({ other }) => other.componentName));
+            row = await rowForPlanItem(item, reservedNewComponentNames(plannedAttachments, item, payloadFiles));
           } catch (e) {
             console.warn("[AutoFill-Attach] Tìm dòng hồ sơ lỗi:", e);
             lastErrorByIndex.set(i, `Không mở được dòng hồ sơ "${item.componentName || ""}".`);

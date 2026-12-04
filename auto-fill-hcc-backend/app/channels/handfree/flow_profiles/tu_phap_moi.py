@@ -11,6 +11,8 @@ TU_PHAP_MOI_FLOW: dict = {
     "hasAttachmentStep": True,
     # Không có wizard: mọi việc trên cùng một trang nên không khai số bước.
     "singlePageDossier": True,
+    # Trang nộp mở sẵn (nop-ho-so?formalityId=…) → trợ lý đi tiếp trên trang đó, không mở lại (chat/page_resume.py).
+    "pageResume": True,
     "guidedSteps": {
         # Không bật luồng dẫn từng bước của wizard; chỉ dùng bộ khai cách nhận kết quả.
         "enabled": False,

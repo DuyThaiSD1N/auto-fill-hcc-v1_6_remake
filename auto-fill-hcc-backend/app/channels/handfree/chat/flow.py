@@ -1242,7 +1242,7 @@ async def _continue_adjustment_on_attachment_page(
     return await _docs_complete(conv, current)
 
 
-def first_greet(conv: dict, page_context: dict | None = None) -> Reply:
+def first_greet(conv: dict, page_context: dict | None = None, url: str = "") -> Reply:
     """Câu chào LƯỢT ĐẦU của conversation (router gọi thay vì _handle_greet trần).
 
     Trước đây router gọi thẳng _handle_greet → bỏ qua bọc ngôn ngữ của handle_turn
@@ -1252,7 +1252,7 @@ def first_greet(conv: dict, page_context: dict | None = None) -> Reply:
     Tab đang mở sẵn hồ sơ của một thủ tục (page_resume) → vào thẳng lượt xác nhận thủ tục đó thay cho câu chào."""
     _TURN_LANG.set(conv.get("lang") or "vi")
     _TURN_HMONG_TTS.set(False)
-    conv["page_seen"] = page_resume.read(page_context)
+    conv["page_seen"] = page_resume.read(page_context, url)
     hit = page_resume.target(conv, conv["page_seen"])
     reply = _to_confirm_procedure(conv, hit["key"]) if hit else _handle_greet(conv, Intent("unknown"))
     if _TURN_HMONG_TTS.get() and reply.tts_text:
@@ -1593,7 +1593,9 @@ async def _handle_turn_inner(
             conv, current_proc, client_page_context,
         )
         # Lượt chọn / xác nhận thủ tục đọc trang của CHÍNH lượt đó để biết hồ sơ có đang mở sẵn không.
-        conv["page_seen"] = page_resume.read(client_page_context)
+        conv["page_seen"] = page_resume.read(client_page_context, client_url)
+    if intent.kind == "event" and intent.value == page_resume.PROBE_EVENT:
+        return _page_resume_probe(conv, state)
     if state == "attaching":
         # Mọi request mới là một cơ hội thu hồi action mà sidebar đã làm mất. Action đang chạy
         # thật được extension gia hạn mỗi 10 giây nên không bị phát trùng dù xử lý lâu.
@@ -1949,6 +1951,8 @@ async def _handle_turn_inner(
 
     if intent.kind == "action" and intent.value == "repeat":
         return _repeat_last_reply(conv)
+    if intent.kind == "action" and intent.value == page_resume.DECLINE_ACTION:
+        return _page_resume_decline(conv)
     if intent.kind == "action" and intent.value == "new_procedure":
         # Bấm CHIP "Làm thủ tục khác" không bao giờ tới đây: sidebar.js chặn trước và chạy
         # returnToStart() → xoá phiên, tạo phiên mới. Nhánh này chỉ chạy khi công dân NÓI
@@ -2221,6 +2225,9 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
     hit = page_resume.target(conv, conv.get("page_seen"))
     conv["page_resume"] = {"key": key, "location": dict(loc)} if hit and hit["key"] == key else None
     if conv["page_resume"]:
+        # Đã mời đi tiếp hồ sơ này: công dân từ chối bằng nút, "không" hay "làm thủ tục khác" thì màn danh sách
+        # (page_resume_probe) không mời lại đúng hồ sơ + bước đó.
+        conv["page_resume_offered"] = f"{key}:{hit['step']}"
         # Hồ sơ đã mở sẵn trên cổng: cơ quan và đối tượng thực hiện đã chọn trên cổng, trợ lý không đổi được → không
         # hiện thẻ chọn nơi. Chế độ Mông chưa có bản dịch câu "đang mở sẵn" → hỏi xác nhận như cũ, không kèm thẻ.
         if _TURN_LANG.get() == "hmong":
@@ -2252,7 +2259,10 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
         # Đây là nút chốt của cả màn chọn thủ tục + nơi làm → to, tràn ngang như các nút
         # chuyển bước khác, đừng để lẫn với chip phụ bên cạnh.
         {"label": "Đồng ý", "send": "__action:goto_login", "solid": True, "cta": True},
-        {"label": "Chọn thủ tục khác", "send": "__action:new_procedure"},
+        # Hồ sơ mở sẵn: sidebar chặn new_procedure để mở phiên mới, mà câu chào phiên mới lại thấy đúng hồ sơ đó trên
+        # trang → mời lại y hệt. Gửi lệnh riêng cho BE về danh sách ngay trong phiên này.
+        {"label": "Chọn thủ tục khác",
+         "send": f"__action:{page_resume.DECLINE_ACTION}" if conv["page_resume"] else "__action:new_procedure"},
     ]
     return r
 
@@ -2590,7 +2600,28 @@ def _start_guide_login(conv: dict) -> Reply:
     return r
 
 
-def _page_resume_step(conv: dict) -> int:
+def _page_resume_decline(conv: dict) -> Reply:
+    """Không đi tiếp hồ sơ mở sẵn → về danh sách thủ tục trong phiên này (lúc mời đã nhớ page_resume_offered nên màn danh
+    sách không mời lại đúng hồ sơ đó)."""
+    conv["page_resume"] = None
+    _reset_for_new_procedure(conv)
+    r = Reply(*_fmt(vi.CHANGED_PROCEDURE_RESET))
+    r.cards = [_service_list_card(conv)]
+    return r
+
+
+def _page_resume_probe(conv: dict, state: str) -> Reply:
+    """Màn danh sách thủ tục mà tab đã mở sẵn hồ sơ (công dân tự mở trên cổng sau khi bấm Bắt đầu) → mời đi tiếp như
+    câu chào đầu phiên. Mỗi cặp thủ tục + bước mời một lần: công dân từ chối rồi về danh sách thì không nhắc lại."""
+    if state != "greet":
+        return Reply()
+    hit = page_resume.target(conv, conv.get("page_seen"))
+    if not hit or conv.get("page_resume_offered") == f"{hit['key']}:{hit['step']}":
+        return Reply()
+    return _to_confirm_procedure(conv, hit["key"])
+
+
+def _page_resume_step(conv: dict) -> int | str:
     """Bước để đi tiếp khi lượt xác nhận thấy hồ sơ mở sẵn VÀ trang của chính lượt Đồng ý vẫn là hồ sơ đó (công dân có
     thể đã tự đổi bước trên cổng trong lúc chờ → lấy bước mới). Đổi nơi làm sau lượt xác nhận = không đi tiếp. Dùng một
     lần: lần mở trang sau của hồ sơ này đi luồng thường."""

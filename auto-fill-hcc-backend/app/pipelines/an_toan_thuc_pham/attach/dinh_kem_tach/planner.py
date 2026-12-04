@@ -31,7 +31,6 @@ from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_tach.planner import (
     _by_page_titles,
     _confirm_starts,
     _disputed_starts,
-    _max_tokens,
     _page_titles,
     _pages,
     _segments,
@@ -41,6 +40,16 @@ from app.services.llm import client
 
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 from .prompt import SYSTEM_PROMPT, build_user_prompt
+
+
+_RETRY_TEMPERATURE = 0.4
+
+
+def _chia_giay_max_tokens(pages_by_file: dict[int, list[str]]) -> int:
+    """Output chỉ có tiêu đề trang + ranh giới giấy (không phân loại) nên ngắn: thực đo ≤5 trang tối đa ~250 token,
+    hồ sơ dài ~70 token/trang. Trần chung ``_max_tokens`` (220/trang, sàn 1200) để lượt lặp vô tận chạy 15–50 s mới bị
+    cắt; trần sát hơn (vẫn gấp ~2 lần thực đo) cắt sớm để lần hỏi lại bắt đầu nhanh."""
+    return max(600, min(6000, sum(len(p) for p in pages_by_file.values()) * 120))
 
 
 async def chia_giay(pages_by_file: dict[int, list[str]], system_prompt: str) -> list[dict]:
@@ -53,7 +62,10 @@ async def chia_giay(pages_by_file: dict[int, list[str]], system_prompt: str) -> 
     ]
     data: dict = {}
     for attempt in range(2):  # JSON hỏng / rỗng → hỏi lại một lần
-        raw = await client.chat(messages, max_tokens=_max_tokens(pages_by_file),
+        # Lần hỏi lại tăng nhiệt độ: lỗi thường do model lặp vô tận trong "tep" (bịa fileIndex vượt số tệp / chép
+        # lại một mục) tới trần token; gửi y đầu vào ở cùng nhiệt độ dễ lặp lại đúng chỗ đó.
+        raw = await client.chat(messages, temperature=_RETRY_TEMPERATURE if attempt else None,
+                                max_tokens=_chia_giay_max_tokens(pages_by_file),
                                 enable_thinking=settings.agent_reasoning)
         try:
             data = client.extract_json_block(raw)

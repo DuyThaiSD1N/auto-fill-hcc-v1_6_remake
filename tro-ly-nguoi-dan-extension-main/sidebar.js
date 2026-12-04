@@ -92,6 +92,9 @@
   // "Phiếu đánh giá Mẫu 01" sau khi nộp — chỉ tài khoản Ninh Bình (BE báo citizenSurveyMau01Available).
   let citizenSurveyMau01 = false;
   let citizenSurveyMau01Available = false;
+  // "Đánh giá hồ sơ trên dịch vụ công" — chỉ tài khoản Bắc Ninh (BE báo dvcRatingAssistAvailable).
+  let dvcRatingAssist = false;
+  let dvcRatingAssistAvailable = false;
   let accountSettingsLoaded = false;
   // Cỡ chữ theo tài khoản: phóng CẢ khung bằng zoom (bố cục tự co theo bề rộng còn lại, như phóng to trang).
   // 0.9–1.3 (BE chặn cùng khoảng): nhỏ hơn thì chữ phụ 10.5px còn dưới 10px; lớn hơn thì khung 400px chỉ còn
@@ -152,6 +155,9 @@
     supportsRating: true,
     // Dựng được card phiếu đánh giá Mẫu 01 (tài khoản Ninh Bình bật cài đặt). Thiếu cờ → BE gửi phiếu nhanh 5 mức.
     supportsSurveyMau01: true,
+    // Quét / bấm đánh giá hồ sơ trên trang "Dịch vụ công của tôi" của Cổng DVC quốc gia (content/dvc-rating.js). Thiếu cờ
+    // → BE không đưa nút "Đánh giá hồ sơ trên dịch vụ công".
+    supportsDvcRating: true,
     // Cú bấm nộp mang mã tab + báo tab tách bị đóng: BE đếm đủ hồ sơ tách rồi mới mời đánh giá.
     // Thiếu cờ → BE mời ngay khi tab gốc nộp xong như cũ.
     supportsSplitSubmitTabs: true,
@@ -1002,6 +1008,8 @@
   let completionReturnTimer = null;
   let completionLogoutMonitor = null;
   let completionLogoutState = null;
+  // Dấu tài khoản (băm) của công dân vừa xong — lượt dọn phiên dùng để nhận ra tab khác đã là tài khoản người sau.
+  let endedCitizenPrincipal = "";
   let completionLogoutGeneration = 0;
   let chatBootStarted = false;
   let chatBootFinished = false;
@@ -1046,6 +1054,7 @@
     if (!completionLogoutState) return;
     const eventType = COMPLETION_LOGOUT_EVENT[reason];
     if (eventType) void api.reportDossierEvent(completionLogoutState.conversationId, eventType);
+    endedCitizenPrincipal = String(completionLogoutState.principal || "");
     stopCompletionLogoutRuntime();
     completionLogoutState = null;
     await writeCompletionLogoutState(null);
@@ -1854,6 +1863,217 @@
     })}`, "system");
   }
 
+  // ── Đánh giá hồ sơ trên Cổng DVC quốc gia (tài khoản Bắc Ninh — BE chat/dvc_rating.py, content/dvc-rating.js) ──
+  // Mở trang "Dịch vụ công của tôi" là đổi trang → khung sidebar dựng lại. Dấu "đang quét" lưu theo tab để sidebar mới
+  // (khôi phục phiên) quét tiếp. Chưa đăng nhập thì báo BE một lần; đăng nhập xong cổng đưa sang trang khác của Cổng DVC
+  // thì tự mở lại danh sách (tối đa DVC_RATING_MAX_NAVS lần). BE kết thúc lượt đánh giá (dvc_rating_end) thì bỏ dấu.
+  const DVC_RATING_PENDING_KEY = `tlnd_dvc_rating_pending_${TAB_ID}`;
+  const DVC_RATING_TTL_MS = 15 * 60 * 1000;
+  const DVC_RATING_MAX_NAVS = 3;
+  let dvcRatingView = null;
+  let dvcRatingChain = Promise.resolve();
+
+  function readDvcRatingPending() {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([DVC_RATING_PENDING_KEY], (r) => {
+        void chrome.runtime.lastError;
+        resolve(r?.[DVC_RATING_PENDING_KEY] || null);
+      });
+    });
+  }
+
+  function writeDvcRatingPending(value) {
+    return new Promise((resolve) => {
+      const done = () => { void chrome.runtime.lastError; resolve(); };
+      if (value) chrome.storage.local.set({ [DVC_RATING_PENDING_KEY]: value }, done);
+      else chrome.storage.local.remove([DVC_RATING_PENDING_KEY], done);
+    });
+  }
+
+  function reportDvcRatingScan(result) {
+    setTimeout(() => { void ask(`__event:dvc_rating_scanned:${JSON.stringify(result)}`, "system"); }, 0);
+  }
+
+  async function dvcRatingScanHere(pending) {
+    setStatus("🔎 Đang kiểm tra hồ sơ trên Cổng dịch vụ công…");
+    const res = await sendToContent({ action: "dvcRatingScan" }).catch(() => null);
+    setStatus("");
+    if (res?.ok) {
+      await writeDvcRatingPending(null);
+      reportDvcRatingScan({ ok: true, items: Array.isArray(res.items) ? res.items : [], drafts: Number(res.drafts) || 0 });
+      return;
+    }
+    const ctx = await readPageContext().catch(() => null);
+    const login = !!ctx?.loginPage || ctx?.loggedIn === false;
+    if (login && pending) await writeDvcRatingPending({ ...pending, loginTold: true });
+    reportDvcRatingScan({ ok: false, reason: login ? "login" : String(res?.reason || res?.error || "no_response").slice(0, 40) });
+  }
+
+  // Lệnh dvc_rating_scan: đang ở trang danh sách thì quét luôn, không thì mở trang (sidebar mới quét tiếp ở boot).
+  async function runDvcRatingScan(a) {
+    // Đồng hồ tự đăng xuất (nếu đang chạy) dừng hẳn trong lúc đánh giá; xong BE gửi lại 2 nút đăng xuất / làm tiếp kèm
+    // đồng hồ. Khối nút cũ thôi là "khối đăng xuất" để khối mới hiện được (renderReply bỏ khối trùng).
+    await resolveCompletionLogout("dvc_rating");
+    document.querySelectorAll(".chips.logout-choice").forEach((wrap) => {
+      wrap.classList.remove("logout-choice");
+      wrap.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    });
+    const url = String(a.url || "");
+    const pending = { conversationId: api.conversationId || "", url, at: Date.now(), navs: 0, loginTold: false };
+    const probe = await sendToContent({ action: "dvcRatingProbe" }).catch(() => null);
+    if (probe?.listPage) { await dvcRatingScanHere(pending); return; }
+    if (!/^https:\/\/dichvucong\.gov\.vn\//.test(url)) { reportDvcRatingScan({ ok: false, reason: "bad_url" }); return; }
+    await writeDvcRatingPending({ ...pending, navs: 1 });
+    await saveJourney();
+    setStatus("Đang mở Dịch vụ công của tôi…");
+    const nav = await sendToContent({ action: "navigate", url });
+    if (!nav?.ok) {
+      await writeDvcRatingPending(null);
+      setStatus("");
+      reportDvcRatingScan({ ok: false, reason: "navigate" });
+    }
+  }
+
+  // Sidebar dựng lại sau khi đổi trang (khôi phục phiên): còn dấu "đang quét" của đúng hội thoại thì quét tiếp.
+  async function resumeDvcRatingScan() {
+    const pending = await readDvcRatingPending();
+    if (!pending) return;
+    if (pending.conversationId !== (api.conversationId || "") || Date.now() - Number(pending.at || 0) > DVC_RATING_TTL_MS) {
+      await writeDvcRatingPending(null);
+      return;
+    }
+    const probe = await sendToContent({ action: "dvcRatingProbe" }).catch(() => null);
+    if (probe?.listPage) { await dvcRatingScanHere(pending); return; }
+    const ctx = await readPageContext().catch(() => null);
+    if (probe && ctx?.loggedIn === true && !ctx?.loginPage && Number(pending.navs || 0) < DVC_RATING_MAX_NAVS) {
+      await writeDvcRatingPending({ ...pending, navs: Number(pending.navs || 0) + 1 });
+      await saveJourney();
+      await sendToContent({ action: "navigate", url: pending.url });
+      return;
+    }
+    if (!pending.loginTold) {
+      await writeDvcRatingPending({ ...pending, loginTold: true });
+      reportDvcRatingScan({ ok: false, reason: "login" });
+    }
+  }
+
+  const dvcFmt = (tpl, vars) => String(tpl || "").replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
+
+  function setDvcRatingItem(view, no, state, level = "") {
+    view.state.set(no, state);
+    const row = Array.from(view.el.querySelectorAll(".dvcr-item")).find((r) => r.dataset.no === no);
+    if (row) {
+      const label = view.levelLabel(level);
+      const note = row.querySelector(".dvcr-state");
+      row.querySelectorAll(".dvcr-rb").forEach((b) => { b.disabled = state === "busy" || state === "rated" || view.closed; });
+      row.querySelector(".dvcr-btns").hidden = state === "rated";
+      row.classList.toggle("rated", state === "rated");
+      note.hidden = state === "open";
+      note.className = `dvcr-state ${state}${state === "rated" ? ` dvcr-${level}` : ""}`;
+      note.textContent = state === "busy" ? dvcFmt(view.card.busyLabel, { level: label })
+        : state === "rated" ? dvcFmt(view.card.ratedLabel, { level: label })
+          : state === "failed" ? view.card.failedLabel || "" : "";
+    }
+    const all = view.state.size;
+    const left = Array.from(view.state.values()).filter((s) => s !== "rated").length;
+    const cnt = view.el.querySelector(".dvcr-cnt");
+    if (cnt) {
+      cnt.textContent = left ? dvcFmt(view.card.countLeft, { left, all }) : dvcFmt(view.card.countDone, { all });
+      cnt.classList.toggle("ok", !left);
+    }
+  }
+
+  // Bấm mức cho một hồ sơ: trợ lý bấm trên trang theo hàng đợi (mỗi lần một hộp xác nhận), báo kết quả về BE.
+  function enqueueDvcRating(view, no, level) {
+    if (!view || view.closed || !["open", "failed"].includes(view.state.get(no))) return;
+    setDvcRatingItem(view, no, "busy", level);
+    dvcRatingChain = dvcRatingChain.then(async () => {
+      if (view.closed) return;
+      markActivity();
+      const res = await sendToContent({ action: "dvcRatingClick", no, level }).catch(() => null);
+      const ok = !!res?.ok;
+      setDvcRatingItem(view, no, ok ? "rated" : "failed", level);
+      const report = { no, level, ok, ...(ok ? {} : { error: String(res?.error || "no_response").slice(0, 60) }) };
+      setTimeout(() => { void ask(`__event:dvc_rating_result:${JSON.stringify(report)}`, "system"); }, 0);
+    });
+  }
+
+  function closeDvcRatingView() {
+    if (!dvcRatingView) return;
+    dvcRatingView.closed = true;
+    dvcRatingView.el.querySelectorAll("button").forEach((b) => { if (!b.classList.contains("dvcr-see")) b.disabled = true; });
+  }
+
+  // Thẻ hồ sơ chưa đánh giá (mockup "Đánh giá trên Cổng DVC"). Chữ trên thẻ do BE gửi (vi.DVC_RATING_CARD).
+  function renderDvcRatingCard(card) {
+    const esc = window.escapeHtml;
+    const levels = Array.isArray(card.levels) ? card.levels : [];
+    const items = (Array.isArray(card.items) ? card.items : []).filter((it) => it && it.no);
+    closeDvcRatingView(); // thẻ cũ (khôi phục phiên / quét lại) thôi nhận lệnh
+    const el = document.createElement("div");
+    el.className = "dvcr-card";
+    el.innerHTML = `
+      <div class="dvcr-head"><div class="dvcr-tag">${esc(card.title || "")}</div><span class="dvcr-cnt"></span></div>
+      <div class="dvcr-sub">${esc(card.sub || "")}</div>
+      ${items.map((it, i) => `
+        <div class="dvcr-item" data-no="${esc(it.no)}">
+          <div class="dvcr-top"><span class="dvcr-n">${i + 1}</span><div class="dvcr-nm">
+            <b>${esc(it.name || it.code || "")}</b>
+            ${it.status ? `<small><span class="dvcr-st">${esc(it.status)}</span></small>` : ""}
+            <small>${esc(dvcFmt(card.nosLabel, { no: it.no }))}</small>
+            <small>${esc([it.unit, it.date ? dvcFmt(card.submittedLabel, { date: it.date }) : ""].filter(Boolean).join(" · "))}</small>
+          </div></div>
+          <div class="dvcr-btns">${levels.map((l) => `
+            <button type="button" class="dvcr-rb dvcr-${esc(l.value)}" data-lv="${esc(l.value)}">${esc(l.label)}</button>`).join("")}
+          </div>
+          <div class="dvcr-state" hidden></div>
+          <button type="button" class="dvcr-see">${esc(card.seeLabel || "")}</button>
+        </div>`).join("")}
+      ${card.drafts ? `<div class="dvcr-info">${esc(dvcFmt(card.draftNote, { drafts: card.drafts }))}</div>` : ""}
+      <div class="dvcr-foot">
+        ${items.length > 1 ? `<button type="button" class="dvcr-pill dvcr-pri" data-all="1">${esc(card.allLabel || "")}</button>` : ""}
+        <button type="button" class="dvcr-pill" data-later="1">${esc(card.laterLabel || "")}</button>
+      </div>`;
+    addNode(el);
+    const view = {
+      el, card, closed: false,
+      state: new Map(items.map((it) => [it.no, "open"])),
+      names: new Map(items.map((it) => [it.no, it.name || it.code || ""])),
+      levelLabel: (v) => levels.find((l) => l.value === v)?.label || v,
+    };
+    dvcRatingView = view;
+    items.forEach((it) => setDvcRatingItem(view, it.no, "open"));
+    el.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || btn.disabled) return;
+      markActivity();
+      const row = btn.closest(".dvcr-item");
+      if (btn.classList.contains("dvcr-see") && row) {
+        void sendToContent({ action: "dvcRatingShow", no: row.dataset.no });
+        return;
+      }
+      if (view.closed) return;
+      if (btn.classList.contains("dvcr-rb") && row) {
+        const level = btn.dataset.lv;
+        addUserText(dvcFmt(card.pickedUser, { level: view.levelLabel(level), name: view.names.get(row.dataset.no) }));
+        enqueueDvcRating(view, row.dataset.no, level);
+        return;
+      }
+      if (btn.dataset.all) {
+        btn.disabled = true;
+        const label = dvcFmt(card.allUser, { level: view.levelLabel(card.allLevel) });
+        addUserText(label);
+        void ask(`__action:dvc_rating_all:${JSON.stringify({ level: card.allLevel || "rat" })}`, "chip", label);
+        return;
+      }
+      if (btn.dataset.later) {
+        closeDvcRatingView();
+        addUserText(card.laterLabel || "");
+        void ask("__action:dvc_rating_later", "chip", card.laterLabel || "");
+      }
+    });
+  }
+
   const WALLET_EXT_BY_TYPE = { "application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png" };
   function walletFileName(item, type) {
     const name = String(item?.name || "tai-lieu").replace(/[\\/:*?"<>|]+/g, " ").trim() || "tai-lieu";
@@ -2574,7 +2794,33 @@
     ? `${Number(ctx.ownerForm.required) || 0}/${Number(ctx.ownerForm.missing) || 0}` : "");
   const isWatchedState = () => WATCH_STATES.includes(lastState)
     && (lastState !== "filling" || lastReplyData?.procedure_key === "dang-ky-kinh-doanh");
+  // Màn danh sách thủ tục: công dân có thể tự mở hồ sơ trên cổng sau khi đã bấm Bắt đầu. Hồ sơ trên trang đổi (tên thủ
+  // tục + bước của wizard tư pháp, hoặc trang nộp một trang) thì báo BE (chat/page_resume.py) để mời đi tiếp từ bước đó; BE tự đọc page_context của lượt, im lặng nếu không
+  // phải hồ sơ đi tiếp được.
+  let resumeProbeTimer = null;
+  let resumeProbeSig = "";
+  function scheduleResumeProbe() {
+    if (lastState !== "greet") {
+      if (resumeProbeTimer) { clearInterval(resumeProbeTimer); resumeProbeTimer = null; }
+      return;
+    }
+    if (resumeProbeTimer) return;
+    resumeProbeTimer = setInterval(async () => {
+      if (lastState !== "greet") { clearInterval(resumeProbeTimer); resumeProbeTimer = null; return; }
+      if (busy) return;
+      const c = await sendToContent({ action: "getPageContext" });
+      const step = Number(c?.wizardStep) || 0;
+      const wizard = c?.procedureTitle && step && Number(c.wizardButtonStep) === step ? `${c.procedureTitle}|${step}` : "";
+      // Trang nộp một trang (tư pháp mới): URL nop-ho-so mang formalityId + form SurveyJS đã dựng.
+      const onePage = c?.formKind === "surveyjs" && /[?&]formalityId=/.test(String(c?.url || "")) ? String(c.url) : "";
+      const sig = wizard || onePage;
+      if (sig === resumeProbeSig || lastState !== "greet" || busy) return;
+      resumeProbeSig = sig;
+      if (sig) void ask("__event:page_resume_probe", "system");
+    }, 3000);
+  }
   function schedulePageWatcher() {
+    scheduleResumeProbe();
     if (!isWatchedState()) {
       if (watcherTimer) { clearInterval(watcherTimer); watcherTimer = null; }
       return;
@@ -2821,6 +3067,7 @@
     if (card.kind === "rating") return renderRatingCard(card);
     if (card.kind === "survey_mau01") return renderSurveyMau01Card(card);
     if (card.kind === "wallet_docs") return renderWalletDocs(card);
+    if (card.kind === "dvc_rating") return renderDvcRatingCard(card);
     console.warn("[TLND] card chưa hỗ trợ:", card.kind);
   }
 
@@ -3480,12 +3727,32 @@
     }
     el.appendChild(cards);
     if (tools) el.appendChild(tools);
+    const rating = renderDvcRatingEntry(card.dvcRating);
+    if (rating) el.appendChild(rating);
     addNode(el);
     // "Chọn thủ tục khác" giữa phiên: vào thẳng màn danh sách đầy đủ thay vì dừng ở các thủ tục hay dùng.
     if (openListAfterPicker) {
       openListAfterPicker = false;
       openServiceSheet(all);
     }
+  }
+
+  // Đánh giá hồ sơ trên Cổng DVC (tài khoản Bắc Ninh bật cài đặt) — BE chỉ gửi card.dvcRating khi extension khai
+  // supportsDvcRating; bấm là mở luồng đánh giá không kèm thủ tục.
+  function renderDvcRatingEntry(entry) {
+    if (!entry?.send) return null;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ctool svc-rating";
+    b.innerHTML = `<span class="ctool-ic">${window.escapeHtml(entry.icon || "⭐")}</span>
+      <span class="ctool-tx"><span class="ctool-tn">${window.escapeHtml(entry.title || "")}</span>
+        <span class="ctool-ss">${window.escapeHtml(entry.subtitle || "")}</span></span>
+      <span class="ctool-ch">›</span>`;
+    b.addEventListener("click", () => {
+      addUserText(entry.title || "");
+      void ask(entry.send, "chip", entry.title || "");
+    });
+    return b;
   }
 
   // Giấy tờ soạn tại quầy (không phải thủ tục DVC) — BE chỉ gửi khi extension khai
@@ -6917,6 +7184,15 @@
         setTimeout(() => { void runAttachAuthorizationDoc(a); }, 0);
       } else if (a.type === "wallet_list") {
         setTimeout(() => { void runWalletList(a); }, 0);
+      } else if (a.type === "dvc_rating_scan") {
+        setTimeout(() => { void runDvcRatingScan(a); }, 0);
+      } else if (a.type === "dvc_rating_apply") {
+        // Chọn mức bằng lời / nút "cho tất cả": bấm lần lượt trên trang như khi bấm từng dòng của thẻ.
+        const level = String(a.level || "");
+        (Array.isArray(a.items) ? a.items : []).forEach((no) => enqueueDvcRating(dvcRatingView, String(no), level));
+      } else if (a.type === "dvc_rating_end") {
+        closeDvcRatingView();
+        void writeDvcRatingPending(null);
       } else if (a.type === "wallet_read") {
         setTimeout(() => { void runWalletRead(a); }, 0);
       } else if (a.type === "save_owner_profile") {
@@ -7291,7 +7567,7 @@
     let cookieCleanup = null;
     for (let attempt = 1; attempt <= CITIZEN_CLEANUP_ATTEMPTS; attempt += 1) {
       cookieCleanup = await resolveWithin(
-        sendToBackground({ action: "clearCitizenDvcCookies", tabId: TAB_ID }),
+        sendToBackground({ action: "clearCitizenDvcCookies", tabId: TAB_ID, principal: endedCitizenPrincipal }),
         CITIZEN_CLEANUP_TIMEOUT_MS,
       );
       if (cookieCleanup?.ok) break;
@@ -7309,8 +7585,13 @@
       if (attempt < CITIZEN_CLEANUP_ATTEMPTS) await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     // Kết quả lượt cuối theo từng cổng vào nhật ký hồ sơ (không phản hồi thì danh sách rỗng).
+    endedCitizenPrincipal = "";
+    // Miền giữ lại vì tab khác đang là phiên người sau → thêm dòng có keptReason để theo dõi trên BE.
+    const keptPortals = (Array.isArray(cookieCleanup?.kept) ? cookieCleanup.kept : [])
+      .map((k) => ({ host: k.host, found: 0, removed: 0, left: 0, keptReason: k.reason }));
+    if (keptPortals.length) console.info("[TLND] Không xóa phiên ở miền tab khác đang đăng nhập:", cookieCleanup.kept);
     void api.reportDossierEvent(dossierId, "logout_result",
-      Array.isArray(cookieCleanup?.portals) ? cookieCleanup.portals : []);
+      [...(Array.isArray(cookieCleanup?.portals) ? cookieCleanup.portals : []), ...keptPortals]);
     if (!cookieCleanup?.ok) {
       setStatus("⚠️ Chưa xóa hết phiên đăng nhập DVC/VNeID/Bộ Tư pháp. Cán bộ vui lòng kiểm tra trước khi tiếp nhận công dân tiếp theo.", true);
     } else {
@@ -8328,6 +8609,7 @@
             if (conv.last_reply) renderReply(conv.last_reply, {});
             showProcedurePicker();
             setProgress(conv.progress);
+            scheduleResumeProbe();
             console.log(`[TLND] mở lại ở màn chào ${conv.conversation_id} → chào lại`);
             return;
           }
@@ -8385,6 +8667,8 @@
           if (conv.state === "guide_login") {
             setTimeout(sendPageStatus, 500);
           }
+          // Vừa mở trang "Dịch vụ công của tôi" để đánh giá (hoặc công dân vừa đăng nhập xong) → quét tiếp.
+          setTimeout(() => { void resumeDvcRatingScan(); }, 800);
           return;
         }
         await clearJourney();
@@ -8435,6 +8719,8 @@
   const $walletReuseSwitch = document.getElementById("wallet-reuse-switch");
   const $surveyMau01Row = document.getElementById("survey-mau01-row");
   const $surveyMau01Switch = document.getElementById("survey-mau01-switch");
+  const $dvcRatingRow = document.getElementById("dvc-rating-row");
+  const $dvcRatingSwitch = document.getElementById("dvc-rating-switch");
   const $fontScaleRange = document.getElementById("font-scale-range");
   const $fontScaleValue = document.getElementById("font-scale-value");
   const $fontScaleSample = document.getElementById("font-scale-sample");
@@ -8609,6 +8895,15 @@
     $surveyMau01Switch.disabled = !accountSettingsLoaded;
   }
 
+  function renderDvcRatingSetting() {
+    if ($dvcRatingRow) $dvcRatingRow.hidden = !dvcRatingAssistAvailable;
+    if ($dvcRatingSwitch) {
+      $dvcRatingSwitch.classList.toggle("on", dvcRatingAssist);
+      $dvcRatingSwitch.setAttribute("aria-checked", dvcRatingAssist ? "true" : "false");
+      $dvcRatingSwitch.disabled = !accountSettingsLoaded;
+    }
+  }
+
   function renderFontScaleSetting() {
     if (!$fontScaleRange) return;
     const percent = Math.round((fontScalePending ?? fontScale) * 100);
@@ -8628,6 +8923,7 @@
     renderSubmitterDeclarationSetting();
     renderWalletReuseSetting();
     renderSurveyMau01Setting();
+    renderDvcRatingSetting();
     renderFontScaleSetting();
     renderVoiceSettings();
   }
@@ -8641,6 +8937,9 @@
     // BE cũ chưa có hai khoá này → không có phiếu Mẫu 01 (giấu công tắc).
     citizenSurveyMau01 = settings?.citizenSurveyMau01 === true;
     citizenSurveyMau01Available = settings?.citizenSurveyMau01Available === true;
+    // BE cũ chưa có hai khoá này → không có nút đánh giá trên Cổng DVC.
+    dvcRatingAssist = settings?.dvcRatingAssist === true;
+    dvcRatingAssistAvailable = settings?.dvcRatingAssistAvailable === true;
     // BE cũ chưa có khoá này → 100%.
     applyFontScale(settings?.fontScale ?? 1);
     applyVoiceSettings(settings);
@@ -8655,7 +8954,7 @@
   }
 
   const ACCOUNT_STATUS_IDS = ["rename-files-status", "submitter-declaration-status", "wallet-reuse-status",
-    "survey-mau01-status", "font-scale-status", "voice-status"];
+    "survey-mau01-status", "dvc-rating-status", "font-scale-status", "voice-status"];
 
   // BE lỗi → giữ bản sao đang có trong storage (content vẫn đọc được), chỉ khoá công tắc và nói rõ lý do kèm
   // Thử lại — công tắc mờ không chữ thì cán bộ tưởng hỏng.
@@ -8683,6 +8982,8 @@
     reuseWalletDocuments = false;
     citizenSurveyMau01 = false;
     citizenSurveyMau01Available = false;
+    dvcRatingAssist = false;
+    dvcRatingAssistAvailable = false;
     applyFontScale(1);
     applyVoiceSettings({});
     accountSettingsLoaded = false;
@@ -9162,6 +9463,10 @@
     markActivity();
     void saveAccountSetting({ citizenSurveyMau01: !citizenSurveyMau01 }, "survey-mau01-status");
   });
+  $dvcRatingSwitch?.addEventListener("click", () => {
+    markActivity();
+    void saveAccountSetting({ dvcRatingAssist: !dvcRatingAssist }, "dvc-rating-status");
+  });
   // Xem báo cáo: mở trang thống kê và ĐĂNG NHẬP SẴN bằng tài khoản đang dùng. Token đi qua FRAGMENT
   // (#hcc=...) — fragment không gửi lên server nên không lọt log, trang báo cáo tự xoá khỏi thanh địa chỉ.
   // CHỈ trao access token, KHÔNG trao refresh: /auth/refresh xoay vòng sẽ thu hồi refresh token của
@@ -9190,6 +9495,48 @@
     } finally {
       $reportBtn.disabled = false;
     }
+  });
+  // Gỡ chặn đăng nhập VNeID: xóa dữ liệu trang của các miền đăng nhập (background clearVneidBlock) rồi mở lại trang chủ
+  // DVCQG — vào lại từ link cũ đang mở dễ bị chặn tiếp. Bấm hai lần trong 5 giây vì làm công dân đang đăng nhập bị đăng xuất.
+  const $vneidUnblockBtn = document.getElementById("vneid-unblock-btn");
+  const VNEID_UNBLOCK_LABEL = "Gỡ chặn";
+  const VNEID_UNBLOCK_CONFIRM_MS = 5000;
+  let vneidUnblockArmedUntil = 0;
+  async function runVneidUnblock() {
+    $vneidUnblockBtn.disabled = true;
+    setSettingStatus("vneid-unblock-status", "Đang xoá dữ liệu đăng nhập cũ…", { pending: true });
+    const res = await resolveWithin(sendToBackground({ action: "clearVneidBlock", tabId: TAB_ID }), CITIZEN_CLEANUP_TIMEOUT_MS);
+    $vneidUnblockBtn.disabled = false;
+    if (!res?.ok) {
+      // Kèm lý do ngắn (tên cookie còn sót / lỗi trình duyệt, không giá trị) để chụp màn hình là chẩn đoán được.
+      const why = res ? String(res.reason || res.error || "").slice(0, 120) : "trợ lý không phản hồi";
+      setSettingStatus("vneid-unblock-status", `Chưa xoá hết dữ liệu đăng nhập cũ${why ? ` (${why})` : ""}.`,
+        { error: true, retry: runVneidUnblock });
+      return;
+    }
+    setSettingStatus("vneid-unblock-status", "✓ Đã gỡ chặn — đang mở lại trang chủ Dịch vụ công.");
+    const nav = await resolveWithin(sendToContent({ action: "navigate", url: DVC_HOME_URL }), CITIZEN_NAVIGATE_TIMEOUT_MS);
+    if (nav?.ok) return;
+    const tabNav = await resolveWithin(
+      chrome.tabs.update(Number(TAB_ID), { url: DVC_HOME_URL }).then(() => true),
+      CITIZEN_NAVIGATE_TIMEOUT_MS,
+    );
+    if (!tabNav) setSettingStatus("vneid-unblock-status", "✓ Đã gỡ chặn. Vui lòng mở lại trang chủ Dịch vụ công.");
+  }
+  $vneidUnblockBtn?.addEventListener("click", () => {
+    markActivity();
+    if ($vneidUnblockBtn.disabled) return;
+    if (Date.now() > vneidUnblockArmedUntil) {
+      vneidUnblockArmedUntil = Date.now() + VNEID_UNBLOCK_CONFIRM_MS;
+      $vneidUnblockBtn.textContent = "Bấm lần nữa để xác nhận";
+      setTimeout(() => {
+        if (Date.now() >= vneidUnblockArmedUntil) $vneidUnblockBtn.textContent = VNEID_UNBLOCK_LABEL;
+      }, VNEID_UNBLOCK_CONFIRM_MS + 100);
+      return;
+    }
+    vneidUnblockArmedUntil = 0;
+    $vneidUnblockBtn.textContent = VNEID_UNBLOCK_LABEL;
+    void runVneidUnblock();
   });
   // Kéo: chỉ đổi chữ mẫu + %. Thả tay (change): lưu theo tài khoản, lưu xong cả khung phóng theo.
   $fontScaleRange?.addEventListener("input", () => showFontScalePreview(Number($fontScaleRange.value) || 100));

@@ -306,6 +306,7 @@ async def _classify_documents_with_llm(documents: list[dict[str, Any]]) -> list[
 # vừa chậm vừa bị cắt ở trần token. Chia nhóm tệp LIỀN NHAU (mặt trước/sau tách hai tệp thường đứng cạnh
 # nhau) và gọi song song; hồ sơ không quá một nhóm vẫn đúng một lượt như cũ.
 _SOURCE_FILES_PER_LLM_CALL = 8
+_SOURCE_TOKENS_PER_FILE = 300
 
 
 async def _classify_source_files_with_llm(documents: list[dict[str, Any]]) -> list[dict]:
@@ -333,7 +334,13 @@ async def _classify_source_group(documents: list[dict[str, Any]]) -> list[dict]:
             {"role": "system", "content": preserve_prompt.SYSTEM_PROMPT},
             {"role": "user", "content": preserve_prompt.build_user_prompt(documents)},
         ],
-        max_tokens=max(settings.attach_classify_max_tokens, min(3000, page_total * 140)),
+        # Mỗi tệp ra ít nhất một object ~10 trường: trần chỉ theo trang thì tệp 1 trang còn ~140 token/object,
+        # tên người dài là bị cắt rồi tệp cuối rơi về tên file → thêm mức sàn theo số tệp. Trần chỉ là giới hạn
+        # trên, lượt bình thường không sinh thêm token.
+        max_tokens=max(
+            settings.attach_classify_max_tokens,
+            min(3000, max(page_total * 140, len(documents) * _SOURCE_TOKENS_PER_FILE)),
+        ),
         enable_thinking=False,
     )
     parsed = client.extract_json_block(raw)
