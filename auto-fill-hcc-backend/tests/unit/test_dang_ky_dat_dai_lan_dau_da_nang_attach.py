@@ -3,7 +3,7 @@
 Trọng tâm: bộ hồ sơ GỘP nhiều giấy tờ trong 1 file mà CÓ Đơn đăng ký Mẫu 15 → LUÔN route vào thành phần
 chính "Đơn đăng ký đất đai" (bắt buộc), KHÔNG phân loại nhầm theo tờ khai thuế ở trang đầu."""
 
-from app.pipelines.dang_ky_dat_dai_lan_dau_da_nang.attach import planner as P
+from app.pipelines.dang_ky_dat_dai_lan_dau_da_nang.attach.dinh_kem_khong_tach import planner as P
 
 
 def _detect(text: str, llm_type: str) -> tuple[str, str, str]:

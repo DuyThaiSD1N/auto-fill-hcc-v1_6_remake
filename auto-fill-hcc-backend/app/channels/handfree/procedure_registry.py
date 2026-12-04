@@ -9138,6 +9138,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-cap-giay-chung-nhan-doi-voi-toan-bo-dien-tich-dat-lai-chau",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["laichau"],  # đặc thù Lai Châu: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.115590, cùng cổng dichvucong.laichau.gov.vn và cùng khuôn với hai thẻ nước sạch ngay trên (DVCQG
         # chọn đủ Tỉnh + Phường/Xã, không wizard). Detect y hệt lõi; label = label lõi bỏ "[Lai Châu] ". Đính kèm
@@ -9189,11 +9190,13 @@ PROCEDURES: list[dict] = [
             "5. Nếu có: giấy tờ chứng minh phần diện tích tăng thêm; căn cước công dân của người sử dụng đất.\n"
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
             "Bước đính kèm: Đơn → dòng 1, Giấy chứng nhận → dòng 2, Giấy ủy quyền → dòng 3 (file chung Đơn + ủy quyền "
-            "đính vào cả dòng 1 và dòng 3), trích đo → dòng 4."
+            "đính vào cả dòng 1 và dòng 3; bật \"Tách giấy tờ\" trong Cài đặt thì Đơn và ủy quyền tách vào đúng dòng "
+            "của từng giấy), trích đo → dòng 4."
         ),
     },
     {
         "key": "chuyen-muc-dich-su-dung-dat-mien-nui-lai-chau",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["laichau"],  # đặc thù Lai Châu: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.115578, cùng cổng dichvucong.laichau.gov.vn và cùng khuôn với thẻ 1.115590 ngay trên (DVCQG chọn đủ
         # Tỉnh + Phường/Xã — Đơn gửi Chủ tịch UBND xã, không wizard). Detect y hệt lõi; label = label lõi bỏ "[Lai Châu] ".
@@ -9248,6 +9251,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "giao-dat-cho-thue-dat-lai-chau",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["laichau"],  # đặc thù Lai Châu: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.115577, cùng cổng dichvucong.laichau.gov.vn và cùng luồng với thẻ 1.115578 ngay trên (trang chọn trường
         # hợp → nút cam "Đồng ý và tiếp tục" → bước Lệ phí). Detect y hệt lõi; label = label lõi bỏ "[Lai Châu] ". Người đề
@@ -9357,6 +9361,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-giay-chung-nhan-do-bi-mat-lai-chau",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["laichau"],  # đặc thù Lai Châu: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.115557, cùng cổng dichvucong.laichau.gov.vn và cùng luồng với thẻ 1.115578 (trang chọn trường hợp →
         # nút cam "Đồng ý và tiếp tục" → bước Lệ phí). KHÁC các thẻ Lai Châu trên: nộp tại SỞ (ke_khai_links selectSo) →
@@ -9408,12 +9413,14 @@ PROCEDURES: list[dict] = [
             "4. Nếu có: Bảng 16a, Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm (Mẫu 03a), Đơn xin xác nhận lại thời hạn "
             "sử dụng đất nông nghiệp (Mẫu 09), mảnh trích đo bản đồ địa chính.\n"
             "Có thể scan chung mọi giấy vào một file, Mẫu 16 đứng đầu. Hệ thống tự phân biệt theo nội dung.\n"
-            "Bước đính kèm: file chung → dòng Mẫu số 16 và dòng Giấy chứng nhận đã cấp; mảnh trích đo → dòng 3; giấy "
+            "Bước đính kèm: file chung → dòng Mẫu số 16 và dòng Giấy chứng nhận đã cấp (bật \"Tách giấy tờ\" trong "
+            "Cài đặt thì file chung được cắt, mỗi giấy vào đúng dòng); mảnh trích đo → dòng 3; giấy "
             "lẻ khác vào \"Giấy tờ khác\". Tệp trên 6 MB được nén lại trước khi đính."
         ),
     },
     {
         "key": "dinh-chinh-sai-sot",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["laichau"],  # đặc thù Lai Châu: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.115585 (ke_khai_links "Lai Châu - …", không selectSo → DVCQG chọn đủ Tỉnh + Phường/Xã), cùng cổng
         # dichvucong.laichau.gov.vn và cùng luồng 4 bước với các thẻ Lai Châu trên. Key lõi KHÔNG mang đuôi tỉnh nhưng
@@ -9464,6 +9471,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-dat-dai-tai-san-lan-dau-nguoi-o-nuoc-ngoai",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["laichau"],  # đặc thù Lai Châu: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.115583 (ke_khai_links "Lai Châu - …", không selectSo → DVCQG chọn đủ Tỉnh + Phường/Xã), cùng cổng
         # dichvucong.laichau.gov.vn và cùng luồng 4 bước với các thẻ Lai Châu trên. Bản "dang-ky-dat-dai-lan-dau" của
@@ -9519,7 +9527,8 @@ PROCEDURES: list[dict] = [
             "4. Căn cước công dân của người nộp hồ sơ.\n"
             "5. Nếu nộp thay: văn bản về việc đại diện / ủy quyền.\n"
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung. Mỗi tệp KHÔNG QUÁ 6 MB — file "
-            "scan gộp nhiều giấy nên tách nhỏ theo từng giấy tờ.\n"
+            "scan gộp nhiều giấy nên bật \"Tách giấy tờ\" trong Cài đặt (cắt theo từng giấy) hoặc tách nhỏ theo từng "
+            "giấy tờ.\n"
             "Bước đính kèm: Đơn và căn cước → dòng 1, trích đo / mô tả ranh giới → dòng 5, giấy chuyển quyền / cam kết "
             "nguồn gốc → dòng 8, văn bản đại diện → dòng đại diện."
         ),
@@ -10009,6 +10018,53 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "tach-thua-hop-thua-dat-khanh-hoa",
+        "provinceOnly": ["khanhhoa"],  # bản riêng Khánh Hòa (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.012784 (03/12/2026), ke_khai_links: provinceOnlyAgency + selectSo + submitCardIncludesByWard → DVCQG
+        # chọn Tỉnh, gạt "Sở" (agencySoFirst), bấm thẻ Chi nhánh VPĐK đất đai theo xã (agencyCardIncludesByWard gắn ở cuối
+        # file). Form Form.io ba khối như các thủ tục đất đai Khánh Hòa; bảng đính kèm 4 dòng (Bản vẽ / Đơn Mẫu 21 / văn
+        # bản cơ quan có thẩm quyền / Giấy chứng nhận), không có "Thêm giấy tờ".
+        "detect": {
+            "urlScope": ["khanhhoa.gov.vn"],
+            "textIncludes": ["Tách thửa hoặc hợp thửa đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Tách thửa hoặc hợp thửa đất",
+        # Tên hiển thị đúng tên thủ tục như các thủ tục đất đai Khánh Hòa ngay trên, không dùng tên diễn giải.
+        "shortLabel": "Tách thửa hoặc hợp thửa đất",
+        "subtitle": "Mã 1.012784 · Chia một thửa đất thành nhiều thửa hoặc gộp các thửa đất liền kề tại Khánh Hòa",
+        "icon": "✂️",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f5d-72e6-9a68-ab8e3ba11c8b",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Khánh Hòa",
+        "bxdFlow": _KH_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "gcn", "name": "Giấy chứng nhận quyền sử dụng đất đã cấp", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "ban_ve", "name": "Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22)", "icon": "📐", "sides": 1,
+             "repeatable": True},
+            {"key": "khac", "name": "Căn cước, văn bản của cơ quan có thẩm quyền, giấy ủy quyền (nếu có)", "icon": "📎",
+             "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp chung một PDF):\n"
+            "1. Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký — nguồn chính điền người sử dụng đất, số điện "
+            "thoại, thửa đất gốc và các thửa sau tách.\n"
+            "2. Giấy chứng nhận quyền sử dụng đất đã cấp (cả 2 trang) và Bản vẽ tách thửa đất (Mẫu số 22).\n"
+            "3. Nếu có: căn cước (để điền ngày cấp, nơi cấp), văn bản của cơ quan có thẩm quyền về tách/hợp thửa, giấy ủy "
+            "quyền khi nộp thay.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Bản vẽ → dòng 1, Đơn Mẫu 21 → dòng 2, văn bản cơ quan có thẩm quyền → dòng 3 (không có thì bỏ "
+            "tích), Giấy chứng nhận → dòng 4; căn cước, ủy quyền đính chung dòng 2."
+        ),
+    },
+    {
         "key": "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa",
         # Cài đặt "Có tách hồ sơ khi đính kèm" (options.splitDocuments): BẬT → PDF gộp cắt theo trang, mỗi giấy vào
         # dòng của nó (planner.plan_theo_cai_dat_tach); TẮT → đính nguyên tệp như cũ.
@@ -10166,6 +10222,7 @@ PROCEDURES: list[dict] = [
     # hộp thoại (portalAvoid nhiều cụm nối "|"). Tên quy trình lấy theo file mapping — chưa chạy thử trên cổng thật.
     {
         "key": "dang-ky-dat-dai-lan-dau-tuyen-quang",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["tuyenquang"],  # đặc thù Tuyên Quang: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.013978. Ba quy trình: "5 bước 20 ngày" (form gốc), "iLis cấp xã - 30 ngày", "VBDLIS 20 ngày". Bảng
         # đính kèm 20 dòng chung, mỗi file đính nguyên khối vào dòng của giấy chính trong file.
@@ -10228,7 +10285,8 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung. Có cả bản thường và bản ký số "
             "của cùng một tệp thì chỉ đọc và đính bản ký số.\n"
             "Bước đính kèm: mỗi file đính nguyên khối vào dòng của giấy chính trong file (Đơn → dòng 16, giấy "
-            "chuyển quyền → dòng 4, trích đo → dòng 10)."
+            "chuyển quyền → dòng 4, trích đo → dòng 10; bật \"Tách giấy tờ\" trong Cài đặt thì PDF gộp được cắt, mỗi giấy vào dòng "
+            "của nó)."
         ),
     },
     {
@@ -10561,6 +10619,7 @@ PROCEDURES: list[dict] = [
     # supportsSplitDocuments.
     {
         "key": "dang-ky-dat-dai-lan-dau-ninh-binh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["ninhbinh"],  # bản riêng Ninh Bình (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.013978. Bảng đính kèm 20 dòng, không có dòng CCCD / "Giấy tờ khác" → CCCD đi chung dòng Đơn (20).
         "detect": {
@@ -10606,12 +10665,14 @@ PROCEDURES: list[dict] = [
             "dụng; chứng từ thực hiện nghĩa vụ tài chính (nếu có); nếu nộp thay: văn bản ủy quyền.\n"
             "5. Căn cước công dân của người sử dụng đất.\n"
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
-            "Bước đính kèm: mỗi tệp đính nguyên khối vào dòng của giấy chính trong tệp; Đơn và căn cước → dòng 20 (cổng "
+            "Bước đính kèm: mỗi tệp đính nguyên khối vào dòng của giấy chính trong tệp (bật \"Tách giấy tờ\" trong "
+            "Cài đặt thì tệp scan chung được cắt, mỗi giấy vào dòng của nó); Đơn và căn cước → dòng 20 (cổng "
             "không có dòng căn cước riêng)."
         ),
     },
     {
         "key": "giao-thue-chuyen-muc-dich-dat-ninh-binh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["ninhbinh"],  # bản riêng Ninh Bình (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.013949. Bảng đính kèm 16 dòng, không có dòng CCCD / "Giấy tờ khác" → CCCD và giấy lẻ đi chung dòng Đơn
         # (Mẫu 04 khi hồ sơ chỉ có Mẫu 04, còn lại Mẫu 01).
@@ -10655,7 +10716,8 @@ PROCEDURES: list[dict] = [
             "3. Căn cước công dân của người đề nghị (nếu có); nếu nộp thay: văn bản ủy quyền.\n"
             "4. Nếu có: phương án sử dụng tầng đất mặt (Mẫu số 26), giấy tờ dự án đầu tư, kết quả đấu giá thuê rừng.\n"
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
-            "Bước đính kèm: mỗi tệp vào dòng của giấy chính trong tệp; căn cước và giấy không có dòng riêng đính chung "
+            "Bước đính kèm: mỗi tệp vào dòng của giấy chính trong tệp (bật \"Tách giấy tờ\" trong Cài đặt thì tệp "
+            "scan chung được cắt, mỗi giấy vào dòng của nó); căn cước và giấy không có dòng riêng đính chung "
             "dòng Đơn (Mẫu 04 khi hồ sơ chỉ có Mẫu 04, còn lại Mẫu 01)."
         ),
     },
@@ -10854,6 +10916,54 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
             "Bước đính kèm: Đơn → dòng 1 'Văn bản kiến nghị', Giấy chứng nhận → dòng 2; căn cước, giấy ủy quyền → nút "
             "'+ Thêm giấy tờ'."
+        ),
+    },
+    {
+        "key": "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.012791 (03/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly), có lựa
+        # chọn "Phường/ Xã | Văn phòng đất đai" (_DAT_DAI_QUANG_TRI). Cùng template Form.io với các thủ tục đất đai Quảng
+        # Trị; bảng đính kèm 2 dòng: Giấy chứng nhận → 1, Văn bản kiến nghị + tài liệu chứng cứ → 2 (ngược bản 1.012818).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": [
+                "Thu hồi Giấy chứng nhận đã cấp không đúng quy định của pháp luật đất đai",
+                "do người sử dụng đất, chủ sở hữu tài sản gắn liền với đất phát hiện",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Thu hồi Giấy chứng nhận đã cấp không đúng quy định của pháp luật đất đai do người sử dụng đất, chủ sở hữu "
+            "tài sản gắn liền với đất phát hiện và cấp lại Giấy chứng nhận sau khi thu hồi"
+        ),
+        "shortLabel": "Thu hồi sổ đỏ đã cấp sai (cấp đổi, cấp lại, biến động), cấp lại sổ mới",
+        "subtitle": "Mã 1.012791 · Sổ đỏ đã cấp sai quy định (chồng lấn ranh giới, sai diện tích), xin thu hồi và cấp lại "
+        "tại Văn phòng đăng ký đất đai Quảng Trị",
+        "icon": "📜",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-76ca-737a-845d-335f0de1a543",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Văn bản kiến nghị (Đơn đề nghị thu hồi Giấy chứng nhận) đã ký, kèm mảnh trích đo, "
+             "biên bản ranh giới nếu có", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận quyền sử dụng đất đã cấp (chụp đủ các trang)", "icon": "📜",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của người kiến nghị (nếu có); giấy ủy quyền nếu nộp thay",
+             "icon": "🪪", "sides": 2, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản kiến nghị việc cấp Giấy chứng nhận không đúng quy định đã ký — nguồn chính điền người kiến nghị, "
+            "căn cước, địa chỉ, số điện thoại, nội dung đề nghị; kèm mảnh trích đo, biên bản xác định ranh giới nếu có.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang) — số thửa, số tờ, người cùng đứng tên.\n"
+            "3. Căn cước công dân của người kiến nghị (nếu có); nếu nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Giấy chứng nhận → dòng 1, Văn bản kiến nghị cùng mảnh trích đo, biên bản ranh giới → dòng 2; "
+            "căn cước, giấy ủy quyền để riêng → nút '+ Thêm giấy tờ'."
         ),
     },
     {
@@ -11541,6 +11651,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-doi-gcn-ninh-binh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["ninhbinh"],  # bản riêng Ninh Bình (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.012783. Bảng đính kèm 2 dòng: mảnh trích đo → dòng 1, Đơn Mẫu 11/ĐK + GCN + ủy quyền + CCCD → dòng 2.
         "detect": {
@@ -11586,6 +11697,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-dat-dai-ninh-binh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["ninhbinh"],  # bản riêng Ninh Bình (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.013831. Bảng đính kèm 13 dòng; CCCD, tờ khai thuế, giấy tờ hộ tịch đính chung dòng Đơn Mẫu 18.
         "detect": {
@@ -11642,6 +11754,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dinh-chinh-da-cap-ninh-binh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["ninhbinh"],  # bản riêng Ninh Bình (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.012790. Tiêu đề NGẮN hơn bản "…lần đầu có sai sót" ngay dưới: trên trang sai sót entry dưới (chuỗi
         # dài) khớp và thắng, như lõi. Bảng đính kèm 4 dòng: GCN → 1, giấy chứng minh → 2, ủy quyền → 3, Đơn + CCCD → 4.
@@ -11688,6 +11801,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dinh-chinh-gcn-da-cap-ninh-binh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["ninhbinh"],  # bản riêng Ninh Bình (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.012796 (UBND phường/xã). Bảng đính kèm 4 dòng: Đơn Mẫu 18 + CCCD → 1, ủy quyền → 2, giấy chứng minh sai
         # sót → 3, bản gốc GCN → 4.
@@ -13454,6 +13568,7 @@ PROCEDURES: list[dict] = [
     # bấm tay dòng đó) — khi ấy chọn dòng theo cụm chữ đặc trưng của detect, không có rowIndex dự phòng.
     {
         "key": "dang-ky-dat-dai-lan-dau-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115820 (ke_khai_links "dang-ky-dat-dai-tai-san-gan-lien-lan-dau-quang-ninh"): DVCQG chọn đủ Tỉnh + Xã.
         "detect": {
@@ -13495,6 +13610,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-chuyen-nhuong-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115835 (ke_khai_links "dang-ky-bien-dong-dat-dai-quang-ninh"): provinceOnlyAgency + thẻ VPĐK.
         "detect": {
@@ -13550,6 +13666,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chuyen-muc-dich-su-dung-dat-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115811 (ke_khai_links "chuyen-muc-dich-su-dung-dat-quang-ninh"): DVCQG chọn đủ Tỉnh + Xã. ke_khai_links
         # không khai provincePortalFlow → chọn dòng theo cụm chữ của detect, cơ quan trong modal để lựa chọn đầu.
@@ -13597,6 +13714,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-doi-gcn-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115848 (ke_khai_links "cap-doi-gcn-quyen-su-dung-dat-quang-ninh"): provinceOnlyAgency + thẻ VPĐK. ke_khai_links
         # không khai provincePortalFlow → chọn dòng theo cụm chữ của detect; chi nhánh VPĐK như các thủ tục VPĐK khác.
@@ -13647,6 +13765,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-doi-gcn-do-do-dac-khong-nvtc-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # Biến thể CÙNG mã 1.115848 với thẻ ngay trên (đo đạc lại, không nghĩa vụ tài chính): cùng đường DVCQG, khác
         # dòng trên bảng cổng tỉnh → chọn dòng theo cụm chữ riêng của detect.
@@ -13706,6 +13825,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "tach-hop-thua-dat-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115832 (ke_khai_links "tach-thua-hop-thua-dat-quang-ninh"): provinceOnlyAgency + thẻ VPĐK.
         "detect": {
@@ -13748,6 +13868,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-tai-san-dat-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115840 (ke_khai_links "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-ninh"): provinceOnlyAgency + thẻ VPĐK.
         "detect": {
@@ -13795,6 +13916,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-doi-ten-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115837 (ke_khai_links "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-ninh"): provinceOnlyAgency + thẻ VPĐK.
         "detect": {
@@ -13840,6 +13962,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-cap-gcn-toan-bo-dien-tich-dang-su-dung-quang-ninh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115841: ke_khai_links khai agencyWard "Đặc khu Cô Tô" → DVCQG chọn Tỉnh + đúng xã đó, bỏ qua xã tài khoản.
         "detect": {
@@ -13884,6 +14007,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "tinh-tien-su-dung-dat-nd-50-2026-quang-ninh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115148: DVCQG chọn đủ Tỉnh + Xã; modal cổng tỉnh chọn "UBND Đặc khu Cô Tô" (ke_khai_links). CÙNG mã với bản
         # Quảng Ngãi — urlScope + provinceOnly giữ hai tỉnh không tráo nhau.
@@ -13922,6 +14046,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-gcn-do-bi-mat-quang-ninh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115849: ke_khai_links provinceOnlyAgency + selectSo → DVCQG chỉ chọn Tỉnh, gạt "Sở", thẻ đầu.
         "detect": {
@@ -13964,6 +14089,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-ninh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.115846: ke_khai_links provinceOnlyAgency + thẻ VPĐK.
         "detect": {
@@ -14006,6 +14132,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xoa-dang-ky-bien-phap-bao-dam-quang-ninh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.011443: ke_khai_links provinceOnlyAgency + thẻ VPĐK. textIncludes dài hơn cụm của thủ tục ĐĂNG KÝ ngay dưới
         # (chuỗi con) — giữ nguyên như lõi để trang xóa vẫn về đúng thẻ này.
@@ -14044,6 +14171,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-phap-bao-dam-quang-ninh",
+        "supportsSplitDocuments": True,
         "provinceOnly": ["quangninh"],  # đặc thù Quảng Ninh: chỉ account tỉnh này thấy + gọi được
         # 1.011441: ke_khai_links provinceOnlyAgency + thẻ VPĐK.
         "detect": {
@@ -14514,6 +14642,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": frozenset({"khanhhoa"}),
     # 1.011442 (02/12/2026): bản riêng Khánh Hòa ("Khánh Hòa - …"), provinceOnly ["khanhhoa"] → mở cho Khánh Hòa.
     "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": frozenset({"khanhhoa"}),
+    "tach-thua-hop-thua-dat-khanh-hoa": frozenset({"khanhhoa"}),  # 1.012784 (03/12/2026)
     "dang-ky-dat-dai-lan-dau-tuyen-quang": _TAT_CA,  # STT 44 + STT 229 (mã 1.013978)
     "dinh-chinh-gcn-cap-lan-dau-sai-sot-tuyen-quang": _TAT_CA,
     "giao-thue-chuyen-muc-dich-dat-giao-rung-gia-han-tuyen-quang": _TAT_CA,
@@ -14537,6 +14666,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "dang-ky-dat-dai-lan-dau-quang-tri": frozenset({"quangtri"}),
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": frozenset({"quangtri"}),  # 1.012753 (29/11/2026)
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012818 (29/11/2026)
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012791 (03/12/2026)
     "giao-dat-o-khong-dau-gia-quang-tri": frozenset({"quangtri"}),  # 1.013962 (03/12/2026)
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": frozenset({"quangtri"}),  # 1.013831 (29/11/2026)
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": frozenset({"quangtri"}),  # 1.011443 (29/11/2026)
@@ -14616,6 +14746,7 @@ _DAT_DAI_QUANG_TRI = frozenset({
     "dang-ky-dat-dai-lan-dau-quang-tri",  # 1.013978
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",  # 1.012753
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",  # 1.012818
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri",  # 1.012791
     "giao-dat-o-khong-dau-gia-quang-tri",  # 1.013962 (cấp xã: không có lựa chọn "Văn phòng đất đai")
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",  # 1.013831
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri",  # 1.011443

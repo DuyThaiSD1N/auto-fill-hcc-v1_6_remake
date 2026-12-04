@@ -11,6 +11,9 @@ Cach them tinh moi:
     Tao file JSON ten remap_<ten_tinh>.json trong cung thu muc _shared/data/.
     Module tu load tat ca file remap_*.json luc khoi dong.
 
+Thon / to dan pho sap nhap (doi ten trong o dia chi chi tiet):
+    data/thon_<ten_tinh>.json, moi dong mot thon cu -- xem chu thich tren _TO_DAN_PHO_MOI.
+
 Cau truc moi entry JSON:
     {
         "tinh_cu":  "Binh Thuan",
@@ -1696,164 +1699,168 @@ _VILLAGE_PREFIX_RE = re.compile(
 )
 
 
-# Tổ dân phố sáp nhập: giấy tờ cấp trước còn ghi tên thôn/tổ dân phố cũ, ô địa chỉ chi tiết phải
-# ghi tên tổ dân phố mới. Khoá (tỉnh, xã) HIỆN HÀNH -- ra được xã mới rồi mới đổi, nên tên chung
-# chung ("Thanh Bình") ở nơi khác không bị đụng. Mỗi xã kèm tiền tố đơn vị hiện hành: tiền tố cũ
-# đứng trước tên ("Thôn", "Khu phố", "TDP"...) đổi theo, tên trần thì chỉ đổi tên. Tên mới và tên
-# giữ nguyên (Đồng Ngư) tự khớp chính nó để "Thôn Đồng Ngư" vẫn thành "Tổ dân phố Đồng Ngư".
-_TO_DAN_PHO_MOI: dict[tuple[str, str], tuple[str, dict[str, str]]] = {
-    # Phường Song Liễu (xã cũ Xuân Lâm, Hà Mãn, Ngũ Thái, Song Liễu -- Thuận Thành).
-    ("Bắc Ninh", "Phường Song Liễu"): ("Tổ dân phố", {
-        "Cửu Yên": "Vũ Kiệt",
-        "Tứ Cờ": "Vũ Kiệt",
-        "Đức Hiệp": "Thanh Xuân",
-        "Xuân Lê": "Thanh Xuân",
-        "Thanh Bình": "Xuân Lâm",
-        "Doãn Hạ": "Xuân Lâm",
-        "Đa Tiện": "Thanh Lâm",
-        "Doãn Thượng": "Thanh Lâm",
-        "Công Hà": "Hà Mãn",
-        "Đông Cốc": "Hà Mãn",
-        "Liễu Ngạn": "Nguyễn Gia Thiều",
-        "Bùi Xá": "Nguyễn Gia Thiều",
-        "Bến Long": "Liễu Khê",
-        "Ngọc Tỉnh": "Liễu Khê",
-        "Ngọc Lâm": "Ngọc Liễu",
-        "Liễu Lâm": "Ngọc Liễu",
-        "Mãn Xá Đông": "Mãn Xá",
-        "Mãn Xá Tây": "Mãn Xá",
-        "Đồng Ngư": "Đồng Ngư",
-    }),
-    # Xã Mường Kim (xã cũ Mường Kim, Tà Mung, Tà Hừa, Pha Mu -- Than Uyên), NQ 21/NQ-HĐND ngày
-    # 24/6/2026, vận hành từ 01/7/2026. Sáu bản không sắp xếp vẫn liệt kê để tên dài khớp trọn:
-    # thiếu "Hua Chít", "Pá Chít Tấu" thì "Chít" bên trong bị đổi thành "Pha Mu".
-    ("Lai Châu", "Xã Mường Kim"): ("Bản", {
-        "Ngã Ba": "Chiềng Ban",
-        "Chiềng Ban 1": "Chiềng Ban",
-        "Chiềng Ban 2": "Nà Dân",
-        "Hàng": "Thẩm Phé",
-        "Là 1": "Là",
-        "Là 2": "Là",
-        "Mường 1": "Mường",
-        "Mường 2": "Mường",
-        "Nà Then": "Nà Khương",
-        "Khiết": "Nà Khương",
-        "Vi": "Chát",
-        "Nà Hày": "Chát",
-        "Lun 1": "Lun",
-        "Lun 2": "Lun",
-        "Xoong": "Pá Liềng",
-        "Khá": "Pá Liềng",
-        "Nậm Pắt": "Tà Mung",
-        "Hô Ta": "Tà Mung",
-        "Đán Tọ": "Tu San",
-        "Nậm Mở": "Tu San",
-        "Pu Cay": "Pha Mu",
-        "Chít": "Pha Mu",
-        "Huổi Bắc": "Pha Mu",
-        "Pá Khôm": "Khì",
-        "Cáp Na 1": "Cáp Na",
-        "Cáp Na 2": "Cáp Na",
-        "Cáp Na 3": "Cáp Na",
-        "Noong Ma": "Noong Ỏ",
-        "Lướt": "Lướt",
-        "Nà É": "Nà É",
-        "Nà Đình": "Nà Đình",
-        "Hua Chít": "Hua Chít",
-        "Pá Khoang": "Pá Khoang",
-        "Pá Chít Tấu": "Pá Chít Tấu",
-    }),
-    # Phường Đồng Sơn (phường cũ Đồng Sơn, Bắc Nghĩa, xã cũ Nghĩa Ninh, Thuận Đức -- Đồng Hới),
-    # NQ 13/NQ-HĐND ngày 29/6/2026: 36 tổ dân phố thành 11. Tên ghép số + địa danh khai cả hai
-    # chiều ("1 Phú Vinh" / "Phú Vinh 1") để "TDP 1 Trung Nghĩa" không bị số "1" trần ăn mất thành
-    # Cộn. Tên bắt đầu bằng số chỉ đổi khi có tiền tố ("TDP 3", "Tổ 3"), "Số 3" là số nhà.
-    ("Quảng Trị", "Phường Đồng Sơn"): ("Tổ dân phố", {
-        **{f"{so} Phương Xuân": "Phương Xuân" for so in (1, 2, 3)},
-        **{f"Phương Xuân {so}": "Phương Xuân" for so in (1, 2, 3)},
-        **{f"{so} Mỹ Cương": "Mỹ Cương" for so in (1, 2, 3)},
-        **{f"Mỹ Cương {so}": "Mỹ Cương" for so in (1, 2, 3)},
-        **{f"{so} Phú Vinh": "Phú Vinh" for so in (1, 2, 3, 4)},
-        **{f"Phú Vinh {so}": "Phú Vinh" for so in (1, 2, 3, 4)},
-        "1": "Cộn",
-        "2": "Cộn",
-        "8": "Cộn",
-        "3": "Quảng Bình",
-        "4": "Quảng Bình",
-        "5": "Quảng Bình",
-        "6": "Quảng Bình",
-        "7": "Đồng Lực",
-        "9": "Đồng Lực",
-        "10": "Đồng Sơn",
-        "11": "Đồng Sơn",
-        **{f"Trung Nghĩa {so}": "Trung Nghĩa" for so in (1, 2, 3, 4)},
-        **{f"{so} Trung Nghĩa": "Trung Nghĩa" for so in (1, 2, 3, 4)},
-        **{f"Trung Nghĩa {so}": "Nghĩa Ninh" for so in (5, 6)},
-        **{f"{so} Trung Nghĩa": "Nghĩa Ninh" for so in (5, 6)},
-        "Ba Đa": "Nghĩa Ninh",
-        "Thuận Hóa": "Nghĩa Ninh",
-        "Thuận Hoá": "Nghĩa Ninh",
-        "Rẫy Cau": "Nghĩa Ninh",
-        "Thuận Hà": "Thuận Đức",
-        "Thuận Vinh": "Thuận Đức",
-        "Thuận Phong": "Thuận Đức",
-        "Thuận Hòa": "Thuận Phước",
-        "Thuận Hoà": "Thuận Phước",
-        "Thuận Phước": "Thuận Phước",
-        "Thuận Ninh": "Thuận Phước",
-    }),
-    # Xã Quảng Trạch (xã cũ Quảng Phương, Quảng Xuân, Quảng Hưng -- Quảng Trạch), Đề án 966/ĐA-UBND
-    # ngày 17/6/2026, Tờ trình 1004/TTr-UBND + Báo cáo lấy ý kiến 1005/BC-UBND ngày 23/6/2026: 13 thôn
-    # thành 10. Tên mới "Quảng Phương" trùng tên xã cũ nên "xã Quảng Phương" (không có tiền tố thôn)
-    # giữ nguyên. Đông Tiến (68 hộ, trước thuộc Trung Thuần) nhập vào thôn Hòa Bình. Bảy thôn còn lại
-    # (Pháp Kệ, Hướng Phương, Xuân Kiều, Thanh Lương, Xuân Hòa, Thanh Bình, Hưng Lộc) giữ nguyên.
-    ("Quảng Trị", "Xã Quảng Trạch"): ("Thôn", {
-        "Đông Dương": "Quảng Phương",
-        "Tô Xá": "Quảng Phương",
-        "Tú Loan 1": "Tú Loan",
-        "Tú Loan 2": "Tú Loan",
-        "Tú Loan 3": "Tú Loan",
-        "Đông Tiến": "Hòa Bình",
-    }),
-}
+# Thôn / tổ dân phố sáp nhập: giấy tờ cấp trước còn ghi tên thôn/tổ dân phố cũ, ô địa chỉ chi tiết
+# phải ghi tên mới. Dữ liệu nằm ở data/thon_<tinh>.json -- KHÔNG đặt tên remap_*.json: tên đó là
+# bảng phường/xã, _load_remap_files() sẽ nạp nhầm. Mỗi dòng một thôn cũ:
+#     {"tinh": "Quảng Trị", "xa": "Xã Quảng Trạch", "loai": "Thôn",
+#      "thon_cu": "Tú Loan 1", "thon_moi": "Tú Loan", "ghi_chu": "căn cứ, lý do..."}
+# - "tinh", "xa": đơn vị HIỆN HÀNH. Ra được xã mới rồi mới đổi thôn, nên tên chung chung ("Thanh
+#   Bình") ở nơi khác không bị đụng; giấy tờ ghi tỉnh/xã cũ thì bảng phường/xã đổi ra xã mới trước.
+# - "loai": loại của thôn MỚI (khoá của _TIEN_TO_CUNG_LOAI); một xã có thể vừa có thôn vừa có bản.
+#   Tiền tố cũ đứng trước tên ("Thôn", "Khu phố", "TDP"...) đổi theo, tên trần thì chỉ đổi tên.
+# - "thon_cu" không kèm tiền tố. Tên mới tự khớp chính nó ("Thôn Đồng Ngư" thành "Tổ dân phố Đồng
+#   Ngư"), không cần khai. Thôn GIỮ NGUYÊN chỉ phải khai (thon_cu = thon_moi) khi tên của nó chứa tên
+#   một thôn bị đổi: thiếu dòng "Hua Chít" thì "Chít" bên trong bị đổi thành "Pha Mu".
+# - Thôn cũ bị chia cho nhiều thôn mới (một xóm, một số hộ) thì KHÔNG khai: không biết người ở phần nào.
+# - Tên ghép số khai cả hai chiều ("1 Phú Vinh" / "Phú Vinh 1"). Tên bắt đầu bằng số ("3", "3 Hải
+#   Thành") hoặc chỉ một tiếng ("Đông") chỉ đổi khi có tiền tố ("TDP 3", "Thôn Đông"): "Số 3" là số nhà,
+#   "Đông" nằm trong "Đông Hà". Hai cách đặt dấu ("Hòa" / "Hoà") khai thành hai dòng.
+# - Tên trần trùng tên xã (hiện hành hay xã cũ nhập vào) hoặc đứng ngay sau cấp hành chính / đường phố
+#   ("xã Quảng Phương", "đường Hà Trung") không đổi.
+# Dòng sai (thiếu ô, loại lạ, một thôn cũ hai tên mới, một thôn mới hai loại, thôn cũ trùng tên một thôn
+# mới khác) bị bỏ qua và ghi vào _THON_DATA_PROBLEMS; test kiểm danh sách đó rỗng và mọi xã có trong
+# danh mục hiện hành.
+_TO_DAN_PHO_MOI: dict[tuple[str, str], dict[str, tuple[str, str]]] = {}
+_THON_DATA_PROBLEMS: list[str] = []
+_THON_FIELDS = ("tinh", "xa", "loai", "thon_cu", "thon_moi")
 
 # Tiền tố đơn vị dưới xã đứng ngay trước tên ("TDP.Ngọc Tỉnh", "Khu phố Ngọc Lâm"). "Tổ" trần là
 # cách viết tắt tổ dân phố đánh số ("Tổ 3" ở Đồng Sơn), đặt sau "tổ dân phố" để ưu tiên khớp đủ.
-_TO_DAN_PHO_PREFIX = r"thôn|xóm|làng|bản|tổ\s+dân\s+phố|tdp|khu\s+phố|kp|khu\s+dân\s+cư|kdc|tổ"
-# Cách viết đã đúng loại đơn vị -> giữ nguyên ("TDP Ngọc Tỉnh" ra "TDP Liễu Khê").
+_TO_DAN_PHO_PREFIX = (
+    r"thôn|xóm|làng|bản|ấp|khóm|buôn|tổ\s+dân\s+phố|tdp|khu\s+phố|kp|khu\s+dân\s+cư|kdc|tổ"
+)
+# Các "loai" dùng được trong data/thon_*.json -> cách viết đã đúng loại đơn vị thì giữ nguyên ("TDP
+# Ngọc Tỉnh" ra "TDP Liễu Khê"). Thêm loại mới thì thêm cả ở đây lẫn vào _TO_DAN_PHO_PREFIX.
 _TIEN_TO_CUNG_LOAI: dict[str, set[str]] = {
     "Tổ dân phố": {"tổ dân phố", "tdp"},
-    "Bản": {"bản"},
+    "Khu phố": {"khu phố", "kp"},
     "Thôn": {"thôn"},
+    "Bản": {"bản"},
+    "Xóm": {"xóm"},
+    "Làng": {"làng"},
+    "Ấp": {"ấp"},
+    "Khóm": {"khóm"},
+    "Buôn": {"buôn"},
 }
+# Tên trần đứng ngay sau những chữ này là tên xã / huyện / đường, không phải thôn.
+_KHONG_PHAI_THON_TRUOC = re.compile(
+    r"(?<!\w)(?:xã|phường|thị\s+trấn|thị\s+xã|huyện|quận|tỉnh|thành\s+phố|tp|tt|p"
+    r"|đường|phố|ngõ|ngách|hẻm|kiệt)\s*\.?\s*$",
+    re.IGNORECASE,
+)
 
 
 def _thon_key(text: str) -> str:
     return unicodedata.normalize("NFC", text).casefold()
 
 
-# (fold_province(tinh), fold(xa)) -> (regex bắt [tiền tố] + tên cũ, tiền tố mới,
-# tên cũ đã _thon_key -> tên mới).
-_TO_DAN_PHO_INDEX: dict[tuple[str, str], tuple[re.Pattern, str, dict[str, str]]] = {}
+def _load_thon_files(
+    data_dir: Path = _DATA_DIR,
+) -> tuple[dict[tuple[str, str], dict[str, tuple[str, str]]], list[str]]:
+    """Đọc data/thon_*.json -> ((tỉnh, xã) -> {thôn cũ: (thôn mới, loại)}, danh sách dòng sai)."""
+    bang_xa: dict[tuple[str, str], dict[str, tuple[str, str]]] = {}
+    # Khoá fold -> (tỉnh, xã) của dòng đầu: "Xã Quảng Trạch" / "Quảng Trạch" là một xã.
+    ten_xa: dict[tuple[str, str], tuple[str, str]] = {}
+    loai_moi: dict[tuple[str, str], dict[str, str]] = {}
+    loi: list[str] = []
+    for json_file in sorted(data_dir.glob("thon_*.json")):
+        try:
+            with open(json_file, encoding="utf-8-sig") as f:
+                rows = json.load(f)
+        except Exception as e:  # noqa: BLE001
+            loi.append(f"{json_file.name}: không đọc được -- {e}")
+            continue
+        if not isinstance(rows, list):
+            loi.append(f"{json_file.name}: phải là danh sách dòng [...]")
+            continue
+        for so, row in enumerate(rows, 1):
+            noi = f"{json_file.name} dòng {so}"
+            if not isinstance(row, dict):
+                loi.append(f"{noi}: không phải object {{...}}")
+                continue
+            o = {k: unicodedata.normalize("NFC", str(row.get(k) or "")).strip() for k in _THON_FIELDS}
+            thieu = [k for k in _THON_FIELDS if not o[k]]
+            if thieu:
+                loi.append(f"{noi}: thiếu {', '.join(thieu)}")
+                continue
+            if o["loai"] not in _TIEN_TO_CUNG_LOAI:
+                loi.append(f"{noi}: loại \"{o['loai']}\" chưa hỗ trợ (dùng: {', '.join(_TIEN_TO_CUNG_LOAI)})")
+                continue
+            khoa = ten_xa.setdefault((_fold_province(o["tinh"]), _fold(o["xa"])), (o["tinh"], o["xa"]))
+            doi = bang_xa.setdefault(khoa, {})
+            da_co_loai = loai_moi.setdefault(khoa, {}).setdefault(_thon_key(o["thon_moi"]), o["loai"])
+            if da_co_loai != o["loai"]:
+                loi.append(f"{noi}: thôn mới \"{o['thon_moi']}\" đã khai loại \"{da_co_loai}\", dòng này ghi \"{o['loai']}\"")
+                continue
+            cu = next((t for t in doi if _thon_key(t) == _thon_key(o["thon_cu"])), o["thon_cu"])
+            if doi.get(cu, (o["thon_moi"], o["loai"]))[0] != o["thon_moi"]:
+                loi.append(f"{noi}: thôn \"{cu}\" đã khai sang \"{doi[cu][0]}\", dòng này ghi \"{o['thon_moi']}\"")
+                continue
+            doi[cu] = (o["thon_moi"], o["loai"])
+    # Thôn cũ đổi sang tên khác mà trùng tên một thôn MỚI: "Thôn B" trên giấy là B cũ hay B mới thì không
+    # biết, đổi đi là làm sai địa chỉ đã ghi đúng tên mới -> bỏ dòng đó.
+    for (tinh, xa), doi in bang_xa.items():
+        ten_moi = {_thon_key(moi) for moi, _ in doi.values()}
+        for cu, (moi, _) in list(doi.items()):
+            if _thon_key(cu) != _thon_key(moi) and _thon_key(cu) in ten_moi:
+                loi.append(f"{xa}: thôn cũ \"{cu}\" (sang \"{moi}\") trùng tên một thôn mới -- bỏ dòng này")
+                del doi[cu]
+    return bang_xa, loi
 
 
-def _build_thon_index() -> None:
+# (fold_province(tinh), fold(xa)) -> (regex bắt [tiền tố] + tên, tên đã _thon_key -> (tên mới, loại),
+# tên xã hiện hành + các xã cũ nhập vào nó đã _fold).
+_TO_DAN_PHO_INDEX: dict[
+    tuple[str, str], tuple[re.Pattern, dict[str, tuple[str, str]], set[str]]
+] = {}
+
+
+def _ten_thon_duoc_viet_tran(ten: str) -> bool:
+    """Tên khớp được khi không có tiền tố: từ hai tiếng trở lên và không bắt đầu bằng số.
+
+    "3" trần là số nhà, "Đông" trần nằm trong "Đông Hà" -- hai loại này chỉ đổi khi có "Thôn"/"TDP"... đứng trước.
+    """
+    return len(ten.split()) >= 2 and not ten[:1].isdigit()
+
+
+def _build_thon_index(data_dir: Path = _DATA_DIR) -> None:
+    """Nạp lại data/thon_*.json và dựng _TO_DAN_PHO_INDEX (reload() gọi lại hàm này)."""
+    bang_xa, loi = _load_thon_files(data_dir)
+    _TO_DAN_PHO_MOI.clear()
+    _TO_DAN_PHO_MOI.update(bang_xa)
+    _THON_DATA_PROBLEMS[:] = loi
+    if loi:
+        import logging
+        for dong in loi:
+            logging.getLogger(__name__).warning("area_remap: bảng thôn -- %s", dong)
     _TO_DAN_PHO_INDEX.clear()
-    for (tinh, xa), (tien_to, bang) in _TO_DAN_PHO_MOI.items():
-        bang = {**{moi: moi for moi in bang.values()}, **bang}
+    xa_cu_theo_xa_moi: dict[tuple[str, str], set[str]] = {}
+    for tinh_moi, xa_cu, xa_moi in _REMAP_SOURCE_ENTRIES:
+        xa_cu_theo_xa_moi.setdefault((_fold_province(tinh_moi), _fold(xa_moi)), set()).add(_fold(xa_cu))
+    for (tinh, xa), doi in _TO_DAN_PHO_MOI.items():
+        bang = {**{moi: (moi, loai) for moi, loai in doi.values()}, **doi}
         # Tên dài trước: "Mãn Xá Đông" phải khớp trọn, không để "Mãn Xá" ăn mất nửa.
-        cu = sorted(bang, key=len, reverse=True)
-        # Không có tiền tố thì tên không được bắt đầu bằng số: "3" trần là số nhà, chỉ "TDP 3" mới đổi.
+        ten = sorted((unicodedata.normalize("NFC", t) for t in bang), key=len, reverse=True)
+        tran = [t for t in ten if _ten_thon_duoc_viet_tran(t)]
+        # Nhóm 1-3: [tiền tố] + tên bất kỳ; nhóm 4: tên trần (xem _ten_thon_duoc_viet_tran).
         pattern = re.compile(
-            r"(?<!\w)((" + _TO_DAN_PHO_PREFIX + r")(?:\s*\.\s*|\s+))?(?(1)|(?!\d))("
-            + "|".join(re.escape(unicodedata.normalize("NFC", t)) for t in cu)
+            r"(?<!\w)(?:((" + _TO_DAN_PHO_PREFIX + r")(?:\s*\.\s*|\s+))("
+            + "|".join(map(re.escape, ten))
+            + r")"
+            + ("|(" + "|".join(map(re.escape, tran)) + ")" if tran else "")
             + r")(?!\w)",
             re.IGNORECASE,
         )
-        _TO_DAN_PHO_INDEX[(_fold_province(tinh), _fold(xa))] = (
+        khoa = (_fold_province(tinh), _fold(xa))
+        _TO_DAN_PHO_INDEX[khoa] = (
             pattern,
-            tien_to,
             {_thon_key(t): moi for t, moi in bang.items()},
+            {khoa[1]} | xa_cu_theo_xa_moi.get(khoa, set()),
         )
+
+
+def _ten_trong_match(m: re.Match) -> str:
+    return m.group(3) if m.group(1) else m.group(4)
 
 
 def _remap_thon(tinh: object, xa: object, dia_chi: object) -> object:
@@ -1863,22 +1870,29 @@ def _remap_thon(tinh: object, xa: object, dia_chi: object) -> object:
     entry = _TO_DAN_PHO_INDEX.get((_fold_province(str(tinh)), _fold(str(xa))))
     if not entry:
         return dia_chi
-    pattern, tien_to, bang = entry
+    pattern, bang, ten_xa = entry
 
     def _doi(m: re.Match) -> str:
-        ten = bang.get(_thon_key(m.group(3)), m.group(3))
+        goc = _ten_trong_match(m)
+        ten, tien_to = bang.get(_thon_key(goc), (goc, ""))
+        # "Thôn 8 Xuân Trạch": số đi liền tên xã cũ là thôn 8 của xã đó, không chắc là "Thôn 8" trong bảng.
+        if goc.isdigit() and re.match(r"\s+[^\W\d_]", m.string[m.end():]):
+            return m.group(0)
         if not m.group(1):
+            # Tên trần là tên xã (hiện hành hay xã cũ nhập vào) hoặc đứng sau "xã", "đường"...: giữ nguyên.
+            if _fold(goc) in ten_xa or _KHONG_PHAI_THON_TRUOC.search(m.string, 0, m.start()):
+                return m.group(0)
             return ten
         # Đã ghi đúng loại đơn vị ("TDP", "Tổ dân phố") thì giữ cách viết của giấy tờ.
         if re.sub(r"\s+", " ", _thon_key(m.group(2))) in _TIEN_TO_CUNG_LOAI.get(tien_to, ()):
             return m.group(1) + ten
         return f"{tien_to} {ten}"
 
-    moi = _bo_to_trung(pattern, tien_to, bang, pattern.sub(_doi, unicodedata.normalize("NFC", dia_chi)))
+    moi = _bo_to_trung(pattern, bang, pattern.sub(_doi, unicodedata.normalize("NFC", dia_chi)))
     return moi if moi != unicodedata.normalize("NFC", dia_chi) else dia_chi
 
 
-def _bo_to_trung(pattern: re.Pattern, tien_to: str, bang: dict[str, str], dia_chi: str) -> str:
+def _bo_to_trung(pattern: re.Pattern, bang: dict[str, tuple[str, str]], dia_chi: str) -> str:
     """Bỏ đoạn lặp cùng một tổ dân phố mới sau khi đổi tên.
 
     Địa chỉ tài khoản cổng hay ghi cả tên cũ lẫn tên mới ("Khu dân cư Ngọc Tỉnh, TDP Liễu Khê"); đổi
@@ -1893,7 +1907,8 @@ def _bo_to_trung(pattern: re.Pattern, tien_to: str, bang: dict[str, str], dia_ch
         if not m:
             giu.append(d)
             continue
-        ten = bang.get(_thon_key(m.group(3)), m.group(3))
+        goc = _ten_trong_match(m)
+        ten, tien_to = bang.get(_thon_key(goc), (goc, ""))
         if ten not in vi_tri:
             vi_tri[ten] = len(giu)
             giu.append(d)

@@ -10,7 +10,7 @@ Dữ liệu trong test là PLACEHOLDER, không phải hồ sơ thật của ngư
 
 import base64
 
-from app.pipelines.dang_ky_dat_dai_tai_san.attach import planner
+from app.pipelines.dang_ky_dat_dai_tai_san.attach.dinh_kem_khong_tach import planner
 from app.pipelines.dang_ky_dat_dai_tai_san.process import mapper
 from app.pipelines.dang_ky_dat_dai_tai_san.process.prompt import EXTRA_RULES
 from app.pipelines.dang_ky_dat_dai_tai_san.process.schema import ALLOWED, UI_COMP_BY_NAME

@@ -12,7 +12,8 @@ from pathlib import Path
 
 import fitz
 
-from app.pipelines.cap_lai_gcn_do_bi_mat_quang_ninh.attach import planner
+from app.pipelines.cap_lai_gcn_do_bi_mat_quang_ninh.attach.dinh_kem_khong_tach import planner
+from app.pipelines.cap_lai_gcn_do_bi_mat_quang_ninh.attach import planner as dieu_phoi
 from app.process.schemas import FileItem
 from app.procedures.registry import get_attach_pipeline, get_procedure
 
@@ -74,7 +75,7 @@ def test_registry_attach_only_and_own_planner():
     assert proc["mode"] == "attach"
     assert proc["detect"]["urlScope"] == ["dichvucong.quangninh.gov.vn"]
     assert "Cấp lại Giấy chứng nhận do bị mất" in proc["detect"]["textIncludes"]
-    assert get_attach_pipeline(_KEY) is planner.plan
+    assert get_attach_pipeline(_KEY) is dieu_phoi.plan
 
 
 def test_key_matches_ke_khai_links():

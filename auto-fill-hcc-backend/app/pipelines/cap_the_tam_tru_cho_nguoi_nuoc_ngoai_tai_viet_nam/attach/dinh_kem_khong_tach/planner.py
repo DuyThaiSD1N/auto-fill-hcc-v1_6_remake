@@ -26,7 +26,7 @@ from app.pipelines._shared import fold
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines.cap_thi_thuc_cho_nguoi_nuoc_ngoai_tai_viet_nam.process.mapper import parse_mrz
-from app.pipelines.chuyen_muc_dich_su_dung_dat_mien_nui_lai_chau.attach.planner import _data_url_size
+from app.pipelines.chuyen_muc_dich_su_dung_dat_mien_nui_lai_chau.attach.dinh_kem_khong_tach.planner import _data_url_size
 from app.pipelines.dieu_chinh_thong_tin_ve_cu_tru.attach.dinh_kem_khong_tach.planner import ocr_pages
 from app.process.schemas import FileItem
 from app.services import ocr

@@ -1,6 +1,6 @@
 """[QN] Đăng ký biện pháp bảo đảm bằng QSDĐ — định tuyến đính kèm + detect không lẫn với thủ tục XÓA."""
 
-from app.pipelines.dang_ky_bien_phap_bao_dam_quang_ninh.attach import planner
+from app.pipelines.dang_ky_bien_phap_bao_dam_quang_ninh.attach.dinh_kem_khong_tach import planner
 from app.procedures.registry import public_list
 
 _KEY = "dang-ky-bien-phap-bao-dam-quang-ninh"
@@ -107,7 +107,7 @@ def test_thuan_llm_khong_doc_ocr_de_doan():
 
 
 def test_prompt_co_bay_gcn_va_phan_biet_hop_dong():
-    from app.pipelines.dang_ky_bien_phap_bao_dam_quang_ninh.attach.prompt import SYSTEM_PROMPT
+    from app.pipelines.dang_ky_bien_phap_bao_dam_quang_ninh.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 
     assert "hop_dong_the_chap" in SYSTEM_PROMPT
     assert "NHẮC TỚI số Giấy chứng nhận" in SYSTEM_PROMPT

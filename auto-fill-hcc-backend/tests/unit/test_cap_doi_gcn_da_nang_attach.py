@@ -3,7 +3,7 @@
 Trọng tâm: (1) file KHÔNG khớp dòng nào (CCCD/QĐ giải thể/không xác định) → MẶC ĐỊNH đưa vào dòng "Đơn
 đăng ký biến động" để không bỏ sót file; (2) documentName để RỖNG (giữ tên file gốc + dedup theo fileName)."""
 
-from app.pipelines.cap_doi_gcn_da_nang.attach import planner as P
+from app.pipelines.cap_doi_gcn_da_nang.attach.dinh_kem_khong_tach import planner as P
 
 
 def _plan(files_texts_llm):

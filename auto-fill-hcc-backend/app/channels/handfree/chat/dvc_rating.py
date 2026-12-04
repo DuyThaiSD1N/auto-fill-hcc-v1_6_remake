@@ -2,14 +2,16 @@
 
 Hai lối vào:
   - Nộp xong, sau phiếu đánh giá trợ lý: nút thứ ba "Đánh giá hồ sơ trên dịch vụ công" cạnh 2 nút đăng xuất / nộp thêm.
-  - Màn bắt đầu của sidebar: nút cùng tên mở một hội thoại chỉ để đánh giá (`dvc_rating_start`), không chọn thủ tục.
+  - Màn danh sách thủ tục (thẻ service_list, khoá `dvcRating`): mục cùng tên mở lượt đánh giá (`dvc_rating_start`),
+    không chọn thủ tục.
 
 Luồng: lệnh `dvc_rating_scan` → extension mở trang danh sách (chưa đăng nhập thì báo `login`, đăng nhập xong tự mở lại),
 quét 2 tab "Hồ sơ đang xử lý" + "Hồ sơ đã hoàn thành" (thẻ còn đủ 3 nút mức = chưa đánh giá; còn 1 nút = đã đánh giá) →
 `__event:dvc_rating_scanned` → thẻ `dvc_rating` liệt kê hồ sơ chưa đánh giá để công dân tự chọn mức. Bấm mức trên thẻ thì
 extension tự bấm trên trang (nút mức → hộp "ĐÁNH GIÁ SỰ HÀI LÒNG" đúng mã hồ sơ → Xác nhận → thẻ còn 1 nút) rồi báo
 `__event:dvc_rating_result`. Nói "rất hài lòng cho tất cả" / "để sau" đi đường nói-chọn-nút sẵn có (voice_items).
-Xong hết hoặc "Để sau" → hỏi lại đăng xuất / làm tiếp như cũ.
+Xong hết hoặc "Để sau": mở từ danh sách thủ tục → quay lại danh sách thủ tục; mở sau khi nộp → hỏi lại đăng xuất / làm
+tiếp như cũ.
 
 Chỉ lưu số lượt theo mức (sự kiện `dvc_rating` của hồ sơ + bộ đếm trong hội thoại), không lưu mã hồ sơ của công dân;
 danh sách hồ sơ chỉ giữ trong hội thoại tới khi kết thúc lượt đánh giá.
@@ -112,8 +114,9 @@ def _scan_reply(conv: dict, md: str = "", tts: str = ""):
 
 
 def _open(conv: dict, origin: str):
+    # Bấm "Thử lại" giữa lượt đang dở thì giữ lối vào cũ; lượt mới (lượt trước đã đóng) theo lối vào lần này.
     prev = conv.get(KEY) or {}
-    conv[KEY] = {"origin": prev.get("origin") or origin, "phase": "scanning"}
+    conv[KEY] = {"origin": (prev.get("origin") if active(conv) else None) or origin, "phase": "scanning"}
     if conv[KEY]["origin"] == "home":
         conv["state"] = STATE
     return _scan_reply(conv, *_say(vi.DVC_RATING_OPEN))
@@ -125,19 +128,22 @@ def _retry_chips() -> list[dict]:
 
 
 def _finish(conv: dict, md: str, tts: str):
-    """Kết thúc lượt đánh giá → hỏi lại đăng xuất / làm tiếp (2 nút như trước khi vào đánh giá)."""
+    """Kết thúc lượt đánh giá.
+
+    Mở từ danh sách thủ tục (chưa nộp hồ sơ nào trong phiên) → quay lại danh sách thủ tục, không hỏi đăng xuất.
+    Mở sau khi nộp → hỏi lại đăng xuất / làm tiếp (2 nút như trước khi vào đánh giá).
+    """
     st = _st(conv)
     st["phase"] = "closed"
     st.pop("pending", None)
     st.pop("rated", None)
     end = {"type": "dvc_rating_end"}  # extension bỏ dấu "đang quét" (không tự mở lại danh sách sau đăng nhập)
     if st.get("origin") == "home":
-        ask_md, ask_tts = _say(vi.DVC_RATING_ASK_LOGOUT)
-        r = _reply(f"{md}\n\n{ask_md}", f"{tts} {ask_tts}")
-        r.chips = [
-            {"label": "Có, hãy đăng xuất", "send": "__action:logout_citizen", "solid": True},
-            {"label": "🆕 Làm thủ tục khác", "send": "__action:new_procedure"},
-        ]
+        from app.channels.handfree.chat.flow import _service_list_card  # nạp muộn: flow import module này
+        conv["state"] = "greet"
+        back_md, back_tts = _say(vi.GREET_START_ONLY)
+        r = _reply(f"{md}\n\n{back_md}", f"{tts} {back_tts}")
+        r.cards = [_service_list_card(conv)]
         r.actions = [end]
         return r
     arm = _arm_timer(conv)

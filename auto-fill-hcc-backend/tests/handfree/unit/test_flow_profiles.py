@@ -833,14 +833,19 @@ def test_registered_procedures_use_their_declared_flow_family():
                 # 01/12: 1.011443 xóa đăng ký biện pháp bảo đảm, Chi nhánh VPĐK đất đai theo xã.
                 "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa",
                 # 02/12: 1.011442 đăng ký thay đổi biện pháp bảo đảm, Chi nhánh VPĐK đất đai theo xã.
-                "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa"):
+                "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa",
+                # 03/12: 1.012784 tách thửa hoặc hợp thửa đất — DVCQG gạt "Sở" rồi thẻ Chi nhánh VPĐK đất đai theo xã.
+                "tach-thua-hop-thua-dat-khanh-hoa"):
         kh = procedures.pop(key)
         assert kh["provinceOnly"] == ["khanhhoa"], key
         assert kh["flowProfile"] == "xay-dung" and kh["maePortal"] is True, key
         assert kh["maeDialogChoice"] == {"enabled": True}, key
         assert kh["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}, key
         assert kh["needsAgencySelect"] is True and kh["agencyProvince"] == "Khánh Hòa", key
-        assert "agencySoFirst" not in kh, key
+        if key == "tach-thua-hop-thua-dat-khanh-hoa":
+            assert kh["agencySoFirst"] is True, key
+        else:
+            assert "agencySoFirst" not in kh, key
         if key in kh_ward_level:
             assert "agencyProvinceOnly" not in kh and "agencyCardIncludesByWard" not in kh, key
         else:
@@ -919,7 +924,8 @@ def test_registered_procedures_use_their_declared_flow_family():
                    "cap-doi-gcn-quyen-su-dung-dat-quang-tri", "dinh-chinh-gcn-da-cap-quang-tri",
                    "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri",
                    "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri",
-                   "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri"):
+                   "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri",
+                   "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri"):
         qt_province = procedures.pop(qt_key)
         assert qt_province["provinceOnly"] == ["quangtri"] and qt_province["flowProfile"] == "xay-dung"
         assert qt_province["needsAgencySelect"] is True and qt_province["agencyProvinceOnly"] is True
@@ -1223,7 +1229,11 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     # +1 cổng Bộ Y tế cấp Sở (02/12) "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc" (1.014203, luồng "xay-dung").
     # +1 cổng Bộ Xây dựng (02/12) "cap-moi-chung-chi-hanh-nghe-xay-dung" (1.013237), luồng "xay-dung", Sở Xây dựng.
     # +1 cổng iGate Quảng Trị (03/12) "giao-dat-o-khong-dau-gia-quang-tri" (1.013962), luồng "xay-dung", chọn Tỉnh + Xã.
-    assert len(procedures) == 241
+    # +1 cổng iGate Quảng Trị (03/12) "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri" (1.012791), luồng "xay-dung", chỉ
+    #    chọn Tỉnh.
+    # +1 cổng iGate Khánh Hòa (03/12) "tach-thua-hop-thua-dat-khanh-hoa" (1.012784), luồng "xay-dung", chọn Tỉnh + gạt
+    #    "Sở" + thẻ Chi nhánh VPĐK theo xã.
+    assert len(procedures) == 243
 
     for procedure in procedures:
         key = procedure["key"]

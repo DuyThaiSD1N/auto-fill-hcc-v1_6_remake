@@ -244,6 +244,8 @@ from app.pipelines.dang_ky_dat_dai_lan_dau_to_chuc_quang_tri.process import run 
 from app.pipelines.dang_ky_dat_dai_lan_dau_to_chuc_quang_tri.attach import plan as dang_ky_dat_dai_lan_dau_to_chuc_quang_tri_attach
 from app.pipelines.thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri.process import run as thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_process
 from app.pipelines.thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri.attach import plan as thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_attach
+from app.pipelines.thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri.process import run as thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_process
+from app.pipelines.thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri.attach import plan as thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_attach
 from app.pipelines.giao_dat_o_khong_dau_gia_quang_tri.process import run as giao_dat_o_khong_dau_gia_quang_tri_process
 from app.pipelines.giao_dat_o_khong_dau_gia_quang_tri.attach import plan as giao_dat_o_khong_dau_gia_quang_tri_attach
 from app.pipelines.dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri.process import run as dang_ky_bien_dong_chuyen_nhuong_quang_tri_process
@@ -272,6 +274,8 @@ from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_khanh_hoa.process import run as
 from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_khanh_hoa.attach import plan as xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_attach
 from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa.process import run as dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_process
 from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa.attach import plan as dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_attach
+from app.pipelines.tach_thua_hop_thua_dat_khanh_hoa.process import run as tach_thua_hop_thua_dat_khanh_hoa_process
+from app.pipelines.tach_thua_hop_thua_dat_khanh_hoa.attach import plan as tach_thua_hop_thua_dat_khanh_hoa_attach
 from app.pipelines.cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to.process import run as gpkd_van_tai_oto_process
 from app.pipelines.cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to.attach import plan as gpkd_van_tai_oto_attach
 from app.pipelines.cap_moi_chung_chi_hanh_nghe_xay_dung.process import run as cap_moi_cchn_xay_dung_process
@@ -2302,6 +2306,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dinh-chinh-sai-sot",
+        "supportsSplitDocuments": True,
         # Cổng Lai Châu là SPA, URL con/sid thay đổi theo phiên nên dùng đúng host làm cổng chặn rồi
         # khớp tiêu đề đầy đủ. Không yêu cầu thêm chữ "Lai Châu" trong body vì footer có thể nằm ngoài
         # 6.000 ký tự mà extension thu thập; host cụ thể đã tách an toàn khỏi thủ tục cùng tên ở Lâm Đồng.
@@ -2942,6 +2947,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "giao-thue-chuyen-muc-dich-dat-ninh-binh",
+        "supportsSplitDocuments": True,
         # URL SPA không mang mã thủ tục ổn định: khóa đúng domain rồi yêu cầu đủ hai đoạn tên đặc trưng.
         "detect": {
             "urlScope": ["dichvucong.ninhbinh.gov.vn"],
@@ -2972,6 +2978,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "giao-thue-chuyen-muc-dich-dat-quang-ngai",
+        "supportsSplitDocuments": True,
         # SPA Angular: URL /vi/padsvc/apply-online/<ObjectId> chỉ mang ObjectId theo cơ quan, KHÔNG có
         # mã thủ tục ổn định -> không dùng urlIncludes. Khóa host quangngai rồi khớp cụm tên thủ tục.
         # urlScope là thứ ngăn va chạm với bản Ninh Bình/Đà Nẵng cùng họ (tên thủ tục gần như y hệt).
@@ -3012,6 +3019,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-dat-dai-lan-dau-quang-ngai",
+        "supportsSplitDocuments": True,
         # Cùng cổng dichvucong.quangngai.gov.vn với thủ tục giao/thuê/chuyển mục đích đất ở trên: SPA
         # Angular, URL /vi/padsvc/apply-online/<ObjectId> chỉ mang ObjectId theo cơ quan -> KHÔNG dùng
         # urlIncludes. TÊN THỦ TỤC TRÙNG KHÍT với bản Ninh Bình (dang-ky-dat-dai-lan-dau-ninh-binh) nên
@@ -3677,6 +3685,45 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri",
+        # Mã TTHC 1.012791 (03/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + agencySoToggle: Chi nhánh VPĐK
+        # đất đai khu vực, thủ tục cấp tỉnh). Cổng iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục đất đai
+        # Quảng Trị (file Mapping_ThuHoiGCN_KienNghi_NhamDacDat_DVC_QuangTri_KV6); bảng đính kèm 2 dòng, thứ tự ngược bản
+        # 1.012818 cấp xã: Giấy chứng nhận → dòng 1, Văn bản kiến nghị + tài liệu chứng cứ → dòng 2. Tên không có "lần đầu"
+        # nên không khớp trang 1.012818 (và ngược lại); urlScope theo tên miền tỉnh chặn tráo với bản tỉnh khác cùng tên.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": [
+                "Thu hồi Giấy chứng nhận đã cấp không đúng quy định của pháp luật đất đai",
+                "do người sử dụng đất, chủ sở hữu tài sản gắn liền với đất phát hiện",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Quảng Trị - Thu hồi Giấy chứng nhận đã cấp không đúng quy định của pháp luật đất đai do người sử dụng đất, "
+            "chủ sở hữu tài sản gắn liền với đất phát hiện và cấp lại Giấy chứng nhận sau khi thu hồi"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Văn bản kiến nghị việc cấp Giấy chứng nhận không đúng quy định (Đơn đề nghị thu hồi) đã ký — người kiến "
+            "nghị, CCCD, địa chỉ, số điện thoại, đoạn đề nghị thu hồi và cấp lại; kèm tài liệu chứng cứ (mảnh trích đo địa "
+            "chính, biên bản xác định ranh giới, mốc giới).\n"
+            "2. Giấy chứng nhận đã cấp (bản gốc chụp đủ các trang) — số thửa, số tờ, người cùng đứng tên.\n"
+            "3. CCCD (nếu có, không bắt buộc); nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 2 dòng — Giấy chứng nhận → dòng 1, Văn bản kiến nghị cùng mảnh trích đo, biên bản ranh giới → "
+            "dòng 2 (đều 1 Bản chính); CCCD, giấy ủy quyền để riêng → nút '+ Thêm giấy tờ'. Không tách (mặc định): mỗi "
+            "file đính nguyên vào chỗ của các giấy trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp "
+            "riêng.\n"
+        ),
+    },
+    {
         "key": "giao-dat-o-khong-dau-gia-quang-tri",
         # Mã TTHC 1.013962 (03/12/2026), key trùng ke_khai_links.json, cấp UBND phường/xã (DVCQG chọn Tỉnh + Xã). Cổng
         # iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục đất đai Quảng Trị (file
@@ -4166,6 +4213,42 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "tach-thua-hop-thua-dat-khanh-hoa",
+        # Mã TTHC 1.012784 (03/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + selectSo +
+        # submitCardIncludesByWard: DVCQG chọn Tỉnh, tick "Sở", bấm thẻ Chi nhánh VPĐK đất đai theo xã; cùng link DVCQG với
+        # bản Quảng Trị / Ninh Bình / Lâm Đồng). Cổng iGate Khánh Hòa (quy trình 1.012784-1.x), bước 1 cùng template
+        # Form.io ba khối với các thủ tục đất đai Khánh Hòa (file Mapping_TachThua_KhanhHoa); bảng đính
+        # kèm 4 dòng (Bản vẽ / Đơn Mẫu 21 / văn bản cơ quan có thẩm quyền / Giấy chứng nhận), cổng tick sẵn dòng 1–2, không
+        # có "Thêm giấy tờ". Tên thủ tục trùng bản Quảng Trị / Ninh Bình / Đà Nẵng nên urlScope theo tên miền tỉnh là chốt
+        # chặn chống tráo.
+        "detect": {
+            "urlScope": ["khanhhoa.gov.vn"],
+            "textIncludes": ["Tách thửa hoặc hợp thửa đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Khánh Hòa - Tách thửa hoặc hợp thửa đất",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên (cả bộ có thể là một PDF scan gộp):\n"
+            "1. Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký — người sử dụng đất, số điện thoại, thửa đất "
+            "gốc, các thửa sau tách, đề nghị cấp Giấy chứng nhận.\n"
+            "2. Giấy chứng nhận đã cấp (cả 2 trang).\n"
+            "3. Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22).\n"
+            "4. CCCD (để điền ngày cấp, nơi cấp); văn bản của cơ quan có thẩm quyền về tách/hợp thửa nếu có; nộp thay: giấy "
+            "ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 4 dòng, chỉ tick dòng có tệp. Bản vẽ → dòng 1 (1 Bản sao), Đơn Mẫu 21 → dòng 2 (1 Bản chính), "
+            "văn bản cơ quan có thẩm quyền → dòng 3 (không có thì bỏ tích), Giấy chứng nhận → dòng 4 (1 Bản sao); CCCD, ủy "
+            "quyền đính chung dòng 2. Không tách (mặc định): file gộp đính nguyên vào mỗi dòng của giấy nó chứa. Bật 'Có "
+            "tách hồ sơ khi đính kèm': mỗi dòng chỉ nhận đúng trang của giấy đó.\n"
+        ),
+    },
+    {
         "key": "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri",
         # Mã TTHC 1.013995 (01/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency: Chi nhánh VPĐK đất đai khu vực,
         # DVCQG chỉ chọn Tỉnh). Cổng iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục đất đai Quảng Trị (file
@@ -4307,6 +4390,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-dat-dai-lan-dau-tuyen-quang",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.013978, key trùng ke_khai_links.json. Đi từ link kê khai DVCQG (chọn Tỉnh + Phường/Xã) sang cổng tỉnh
         # iGate Tuyên Quang. Tên thủ tục trùng bản Quảng Ngãi/Ninh Bình/Khánh Hòa nên urlScope theo tên miền tỉnh là chốt
         # chặn chống tráo. Cổng có ba quy trình, mỗi quy trình một form: entry này là quy trình "5 bước 20 ngày"; iLis và
@@ -4341,12 +4425,14 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR. Có cả bản thường và bản ký số "
             "của cùng một tệp (vd DON.pdf + DON.signed.pdf) thì chỉ đọc và đính bản ký số.\n"
             "Đính kèm: bảng có sẵn 20 dòng; mỗi file đính NGUYÊN KHỐI vào dòng của giấy chính trong file (file Đơn -> dòng "
-            "16, giấy chuyển quyền -> dòng 4, trích đo -> dòng 10). Dòng 18/19/20 trùng dòng 6/11/13 nên không dùng; dòng "
+            "16, giấy chuyển quyền -> dòng 4, trích đo -> dòng 10; bật \"Tách giấy tờ\" trong Cài đặt thì PDF gộp được cắt, mỗi giấy "
+            "vào dòng của nó). Dòng 18/19/20 trùng dòng 6/11/13 nên không dùng; dòng "
             "17 (Thông báo xác nhận kết quả) do cơ quan phát hành sau. Ô Bản chính/Bản sao do cán bộ tự chọn.\n"
         ),
     },
     {
         "key": "dang-ky-dat-dai-lan-dau-tuyen-quang-ilis",
+        "supportsSplitDocuments": True,
         # Cùng thủ tục 1.013978 và cùng link kê khai với entry trên, nhưng người dân chọn quy trình "iLis cấp xã - 30 ngày"
         # thì cổng ra form người nộp / thửa đất / chủ hồ sơ / thông tin chi tiết (xem pipeline process_ilis). Trang iLis
         # khớp thêm cụm "iLis" nên tổng dài hơn và thắng entry quy trình 5 bước. Bảng đính kèm giống nhau nên dùng chung.
@@ -4382,6 +4468,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-dat-dai-lan-dau-tuyen-quang-vbdlis",
+        "supportsSplitDocuments": True,
         # Cùng thủ tục 1.013978, quy trình "VBDLIS 20 ngày" (tiêu đề dạng "1.013978_VBDLIS_20"): form thông tin chung +
         # địa chỉ thửa đất có số thửa, số tờ (xem pipeline process_vbdlis). Trang VBDLIS khớp thêm cụm "VBDLIS" nên thắng
         # entry quy trình 5 bước. Bảng đính kèm giống nhau nên dùng chung.
@@ -4488,6 +4575,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xac-dinh-lai-dien-tich-dat-o-quang-ngai",
+        "supportsSplitDocuments": True,
         # Cùng cổng dichvucong.quangngai.gov.vn với 3 thủ tục Quảng Ngãi ở trên: SPA Angular, URL
         # /vi/padsvc/apply-online/<ObjectId> chỉ mang ObjectId theo cơ quan -> KHÔNG dùng urlIncludes.
         # Khóa host rồi khớp cụm tên thủ tục. Đã pre-check ma trận detect trên cả 8 snapshot Quảng
@@ -4532,6 +4620,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dinh-chinh-sai-sot-quang-ngai",
+        "supportsSplitDocuments": True,
         # Cùng cổng dichvucong.quangngai.gov.vn với 4 thủ tục Quảng Ngãi ở trên: SPA Angular, URL
         # /vi/padsvc/apply-online/<ObjectId> chỉ mang ObjectId theo cơ quan -> KHÔNG dùng urlIncludes.
         # TÊN THỦ TỤC TRÙNG KHÍT với bản Lai Châu (dinh-chinh-sai-sot), Bắc Ninh, Lâm Đồng, Ninh Bình
@@ -4574,6 +4663,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dinh-chinh-gcn-da-cap-ninh-binh",
+        "supportsSplitDocuments": True,
         # SPA không có mã thủ tục ổn định trong URL: khóa domain Ninh Bình và tiêu đề đầy đủ đặc trưng.
         "detect": {
             "urlScope": ["dichvucong.ninhbinh.gov.vn"],
@@ -4598,6 +4688,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dinh-chinh-da-cap-ninh-binh",
+        "supportsSplitDocuments": True,
         # SPA không có mã thủ tục ổn định trong URL: khóa domain Ninh Bình và tiêu đề đầy đủ đặc trưng.
         # Tiêu đề "Đính chính Giấy chứng nhận đã cấp" NGẮN hơn bản sai sót ("…lần đầu có sai sót"): trên
         # trang sai sót, entry sai sót (chuỗi dài) khớp và thắng; trên trang đã-cấp, entry sai sót bị loại
@@ -4627,6 +4718,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-dat-dai-lan-dau-ninh-binh",
+        "supportsSplitDocuments": True,
         # SPA không có mã thủ tục ổn định trong URL: khóa domain Ninh Bình và tiêu đề đầy đủ đặc trưng.
         "detect": {
             "urlScope": ["dichvucong.ninhbinh.gov.vn"],
@@ -4656,13 +4748,15 @@ PROCEDURES: list[dict] = [
             "5. Chứng từ thực hiện nghĩa vụ tài chính (nếu có).\n"
             "6. Nếu nộp thay: văn bản ủy quyền/đại diện của đúng người nộp.\n"
             "CCCD/Căn cước của người liên quan đính kèm chung trong file giấy tờ nhận thừa kế (form "
-            "không có dòng CCCD riêng).\n"
+            "không có dòng CCCD riêng; bật \"Tách giấy tờ\" trong Cài đặt thì căn cước được tách ra, đính cùng dòng "
+            "Đơn).\n"
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân loại bằng LLM và đính đúng dòng, "
             "cán bộ tự chọn Bản chính/Bản sao."
         ),
     },
     {
         "key": "cap-doi-gcn-ninh-binh",
+        "supportsSplitDocuments": True,
         # SPA không có mã thủ tục ổn định trong URL: khóa domain Ninh Bình và tiêu đề đầy đủ đặc trưng.
         "detect": {
             "urlScope": ["dichvucong.ninhbinh.gov.vn"],
@@ -4692,6 +4786,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-dat-dai-ninh-binh",
+        "supportsSplitDocuments": True,
         # SPA không có mã thủ tục ổn định trong URL: khóa domain Ninh Bình và tiêu đề đầy đủ đặc trưng.
         # Đoạn "…trong các trường hợp chuyển đổi" đủ đặc trưng để tách khỏi các thủ tục đất đai NB khác.
         "detect": {
@@ -4768,6 +4863,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-dat-dai-lan-dau-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         # URL /nop-ho-so/145099 có thể đổi theo cấu hình cổng; khóa domain và hai đoạn tiêu đề đặc
         # trưng để không nhận nhầm các biến thể đồng bằng hoặc thủ tục đất đai khác tại Quảng Ninh.
         "detect": {
@@ -4804,6 +4900,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-chuyen-nhuong-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         # URL /nop-ho-so/145156 có thể đổi theo cấu hình cổng; dùng domain và hai đoạn tiêu đề đặc
         # trưng để tách khỏi các nhánh đăng ký biến động khác tại Quảng Ninh.
         "detect": {
@@ -4847,6 +4944,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chuyen-muc-dich-su-dung-dat-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         # URL /nop-ho-so/145077 có thể đổi theo cấu hình cổng; khóa domain và các đoạn tiêu đề
         # đặc trưng để tách khỏi những biến thể cùng nhóm đất đai tại Quảng Ninh.
         "detect": {
@@ -4878,6 +4976,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-doi-gcn-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         # URL /nop-ho-so/145224 có thể đổi theo cấu hình cổng; khóa domain + hai đoạn tiêu đề đặc trưng
         # để tách khỏi các thủ tục đất đai khác (cùng có "Miền núi, hải đảo") tại Quảng Ninh.
         "detect": {
@@ -4911,6 +5010,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-doi-gcn-do-do-dac-khong-nvtc-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         # BIẾN THỂ cùng maThuTuc 1.115848 (URL /nop-ho-so/145216) — "Trường hợp do đo đạc lại thửa đất
         # (ranh giới không đổi) + KHÔNG phải thực hiện nghĩa vụ tài chính". Thành phần hồ sơ Y HỆT
         # "cap-doi-gcn-quang-ninh-mien-nui-hai-dao" → DÙNG CHUNG attach planner. Detect phải dùng đoạn
@@ -4949,6 +5049,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "tach-hop-thua-dat-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         # URL /nop-ho-so/145146 (maThuTuc 1.115832) đổi theo cấu hình cổng → khóa domain + đoạn tiêu đề
         # đặc trưng "Tách thửa cùng tên" để tách khỏi các biến thể tách/hợp thửa khác tại Quảng Ninh.
         "detect": {
@@ -4982,6 +5083,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-tai-san-dat-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         # URL /nop-ho-so/145196 đổi theo cấu hình cổng → khóa domain + đoạn tiêu đề đặc trưng ("phải thực
         # hiện nghĩa vụ tài chính") để tách khỏi biến thể "không phải nghĩa vụ tài chính".
         "detect": {
@@ -5017,6 +5119,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-doi-ten-quang-ninh-mien-nui-hai-dao",
+        "supportsSplitDocuments": True,
         # URL /nop-ho-so/<id> đổi theo cấu hình cổng → khóa domain + đoạn tiêu đề đặc trưng
         # ("đổi tên hoặc thay đổi thông tin về người sử dụng đất") để tách khỏi các biến thể biến động khác.
         "detect": {
@@ -5049,6 +5152,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-cap-gcn-toan-bo-dien-tich-dang-su-dung-quang-ninh",
+        "supportsSplitDocuments": True,
         # 1.115841 — key TRÙNG ke_khai_links nên chọn ở panel là vào đúng pipeline. URL /nop-ho-so/<id>
         # đổi theo cấu hình cổng → khóa domain + cụm "khoản 2 điều 24" (chỉ thủ tục này có) + "Miền núi,
         # hải đảo" (bảng cổng tỉnh có thêm dòng đồng bằng cùng tên, ke_khai_links chọn dòng miền núi).
@@ -5079,7 +5183,8 @@ PROCEDURES: list[dict] = [
             "4. Nếu có: tờ khai lệ phí trước bạ (01/LPTB), thuế SDĐ phi nông nghiệp (04/TK-SDDPNN), thuế "
             "TNCN (03/BĐS-TNCN) → dòng 4/5/6; không có thì để trống.\n"
             "Hệ thống phân loại theo NỘI DUNG, không theo tên file (file tên 'đơn cấp đổi' mà là Mẫu 18 vẫn "
-            "vào dòng 1). Mỗi file đính NGUYÊN vào một dòng, không tách trang: file phiếu đo đạc gộp kèm bản "
+            "vào dòng 1). Bật \"Tách giấy tờ\" trong Cài đặt thì file gộp được cắt, mỗi giấy vào đúng dòng; tắt thì mỗi "
+            "file đính NGUYÊN vào một dòng, không tách trang: file phiếu đo đạc gộp kèm bản "
             "photo GCN, đơn đăng ký cũ, công văn xác nhận nhà ở vẫn vào dòng 3 — hệ thống liệt kê các giấy "
             "tờ nằm chung và đề xuất nội dung ô 'Ghi chú (Trích yếu nội dung hồ sơ)' để cán bộ dán vào.\n"
             "Văn bản ủy quyền, giấy tờ tài sản đứng riêng và giấy tờ ngoài danh mục được thêm thành phần "
@@ -5088,6 +5193,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "tinh-tien-su-dung-dat-nd-50-2026-quang-ninh",
+        "supportsSplitDocuments": True,
         # 1.115148 — key TRÙNG ke_khai_links nên chọn ở panel là vào đúng pipeline. URL /nop-ho-so/<id>
         # đổi theo cấu hình cổng → khóa domain + cụm tên thủ tục + số nghị định.
         "detect": {
@@ -5115,7 +5221,8 @@ PROCEDURES: list[dict] = [
             "Nên gộp vào một PDF; nhiều file thì mỗi file thêm một dòng cùng tên đánh số 2, 3…\n"
             "Cổng không có dòng đặt tên sẵn: hệ thống gõ tên vào ô 'Tên Hồ Sơ' của dòng trống, thiếu dòng "
             "thì tự bấm 'Thêm thành phần hồ sơ' rồi mới chọn tệp.\n"
-            "Hệ thống phân loại theo NỘI DUNG, không theo tên file. Mỗi file đính NGUYÊN, không tách trang; "
+            "Hệ thống phân loại theo NỘI DUNG, không theo tên file. Bật \"Tách giấy tờ\" trong Cài đặt thì file gộp "
+            "được cắt, mỗi giấy vào đúng dòng; tắt thì mỗi file đính NGUYÊN, không tách trang; "
             "hệ thống liệt kê giấy tờ nằm chung và đề xuất nội dung ô 'Ghi chú (Trích yếu nội dung hồ sơ)' "
             "để cán bộ dán vào.\n"
             "Văn bản ủy quyền và giấy tờ ngoài danh mục được thêm thành phần hồ sơ mới."
@@ -5123,6 +5230,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "tinh-tien-su-dung-dat-nd-50-2026-quang-ngai",
+        "supportsSplitDocuments": True,
         # 1.115148 — key TRÙNG ke_khai_links. Cùng mã với bản Quảng Ninh ở trên nên urlScope là thứ chống
         # tráo giữa hai tỉnh; cổng iGate Angular, URL /vi/padsvc/apply-online/<ObjectId> không mang mã.
         "detect": {
@@ -5152,7 +5260,8 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
             "Đính kèm: cổng không có danh mục giấy tờ sẵn — hệ thống bấm '+ Thêm giấy tờ' tạo các dòng "
             "Đơn đề nghị (Bản chính), Thông báo nộp tiền và Biên lai (Bản sao) rồi tải tệp. File gộp "
-            "Đơn + Bản cam kết + GCN đính nguyên vào dòng Đơn, không tách trang."
+            "Đơn + Bản cam kết + GCN đính nguyên vào dòng Đơn, không tách trang (bật \"Tách giấy tờ\" trong Cài đặt thì file gộp "
+            "được cắt, mỗi giấy vào dòng của nó)."
         ),
     },
     {
@@ -5283,6 +5392,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-gcn-do-bi-mat-quang-ninh",
+        "supportsSplitDocuments": True,
         # 1.115849 — key TRÙNG ke_khai_links nên chọn ở panel là vào đúng pipeline. URL /nop-ho-so/<id>
         # đổi theo cấu hình cổng → khóa domain + tiêu đề "Cấp lại Giấy chứng nhận do bị mất" (chỉ thủ tục
         # này có) + "Miền núi, hải đảo" (ke_khai_links chọn dòng miền núi, hải đảo trên bảng cổng tỉnh).
@@ -5315,14 +5425,16 @@ PROCEDURES: list[dict] = [
             "4. Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18) → dòng 8.\n"
             "GCN gốc đã mất nên dòng 1 thường để trống (chỉ đính khi có file GCN đứng riêng); dòng 7 chỉ "
             "dùng khi mất Trang bổ sung.\n"
-            "Hệ thống phân loại theo NỘI DUNG 2 trang đầu mỗi file, không theo tên file. Mỗi file đính NGUYÊN "
-            "vào một dòng, không tách trang; hệ thống đề xuất nội dung ô 'Ghi chú (Trích yếu nội dung hồ sơ)' "
+            "Hệ thống phân loại theo NỘI DUNG 2 trang đầu mỗi file, không theo tên file. Bật \"Tách giấy tờ\" trong Cài đặt thì file gộp được cắt, mỗi giấy vào đúng dòng; tắt thì "
+            "mỗi file đính NGUYÊN vào một dòng, không tách trang; hệ thống đề xuất nội dung ô 'Ghi chú (Trích yếu "
+            "nội dung hồ sơ)' "
             "để cán bộ dán vào.\n"
             "Văn bản ủy quyền đứng riêng và giấy tờ ngoài danh mục được thêm thành phần hồ sơ mới."
         ),
     },
     {
         "key": "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-ninh",
+        "supportsSplitDocuments": True,
         # 1.115846 — key TRÙNG ke_khai_links nên chọn ở panel là vào đúng pipeline. URL /nop-ho-so/<id>
         # đổi theo cấu hình cổng → khóa domain + tên thủ tục + "Miền núi, hải đảo" (bản Đà Nẵng cùng tên
         # đã khóa domain riêng).
@@ -5352,14 +5464,16 @@ PROCEDURES: list[dict] = [
             "nông nghiệp, thuế TNCN (03/BĐS-TNCN) nếu có → đính kèm chung dòng 4 sau Đơn.\n"
             "4. Mảnh trích đo (chỉ khi có nhu cầu đo đạc lại) → dòng 1; văn bản đại diện/ủy quyền (chỉ khi "
             "nộp qua người đại diện) → dòng 2. Không có thì để trống.\n"
-            "Hệ thống phân loại theo NỘI DUNG 2 trang đầu mỗi file, không theo tên file. Mỗi file đính NGUYÊN, "
-            "không tách trang; hệ thống đề xuất nội dung ô 'Ghi chú (Trích yếu nội dung hồ sơ)' để cán bộ "
+            "Hệ thống phân loại theo NỘI DUNG 2 trang đầu mỗi file, không theo tên file. Bật \"Tách giấy tờ\" trong Cài đặt thì file gộp được cắt, mỗi giấy vào đúng dòng; tắt thì "
+            "mỗi file đính NGUYÊN, không tách trang; hệ thống đề xuất nội dung ô 'Ghi chú (Trích yếu nội dung hồ "
+            "sơ)' để cán bộ "
             "dán vào.\n"
             "Giấy tờ ngoài danh mục được thêm thành phần hồ sơ mới."
         ),
     },
     {
         "key": "xoa-dang-ky-bien-phap-bao-dam-quang-ninh",
+        "supportsSplitDocuments": True,
         # URL /nop-ho-so/141949 đổi theo cấu hình cổng → khóa domain + tiêu đề đặc trưng ("Xóa đăng ký
         # biện pháp bảo đảm"). Bản GENERAL (không "Miền núi, hải đảo") — chỉ có ở QN nên tiêu đề đủ tách.
         "detect": {
@@ -5383,7 +5497,7 @@ PROCEDURES: list[dict] = [
             "2. Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm (Mẫu số 02a) → dòng 2.\n"
             "3. Văn bản của bên nhận bảo đảm (ngân hàng) đồng ý/xác nhận xóa đăng ký thế chấp → dòng 5.\n"
             "Lưu ý: nếu Phiếu yêu cầu và Công văn ngân hàng nằm CHUNG 1 file PDF, hệ thống phân theo tài "
-            "liệu chính (phiếu) → đính dòng 2; cần đính công văn vào dòng 5 thì tách file riêng."
+            "liệu chính (phiếu) → đính dòng 2; cần đính công văn vào dòng 5 thì tách file riêng hoặc bật \"Tách giấy tờ\" trong Cài đặt."
         ),
     },
     {
@@ -6363,6 +6477,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-phap-bao-dam-quang-ninh",
+        "supportsSplitDocuments": True,
         # URL /nop-ho-so/141946 (thủ tục XÓA là /141949) — id đổi theo cấu hình cổng → khóa domain +
         # tiêu đề. ⚠ Cụm "Đăng ký biện pháp bảo đảm bằng quyền sử dụng đất" là CHUỖI CON của tiêu đề
         # thủ tục XÓA ("Xóa đăng ký biện pháp bảo đảm bằng…") nên TRANG XÓA khớp CẢ HAI entry. FE
@@ -6392,7 +6507,7 @@ PROCEDURES: list[dict] = [
             "3. Giấy chứng nhận (bản gốc) — nếu tài sản bảo đảm có Giấy chứng nhận → dòng 1.\n"
             "4. Văn bản ủy quyền/đại diện khi nộp thay → thêm thành phần hồ sơ mới.\n"
             "Lưu ý: nếu Phiếu yêu cầu và Hợp đồng thế chấp nằm CHUNG 1 file PDF, hệ thống phân theo tài "
-            "liệu chính (phiếu) → đính dòng 2; muốn tách riêng thì tải lên 2 tệp."
+            "liệu chính (phiếu) → đính dòng 2; muốn tách riêng thì tải lên 2 tệp hoặc bật \"Tách giấy tờ\" trong Cài đặt."
         ),
     },
     {
@@ -7511,6 +7626,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-dat-dai-tai-san-lan-dau-nguoi-o-nuoc-ngoai",
+        "supportsSplitDocuments": True,
         # Mã mới 1.115583 (link DVCQG ở ke_khai_links "Lai Châu - …"). Bấm "Nộp trực tuyến" ra trang SPA
         # dichvucong.laichau.gov.vn/dich-vu-cong/tiep-nhan-online/…?sid=<phiên> — URL không mang mã, nhưng khối
         # "thu-tuc-da-chon" ở đầu trang in "1.115583 - <tên thủ tục>" → khớp MÃ + cụm đối tượng (bản tổ chức
@@ -7542,8 +7658,9 @@ PROCEDURES: list[dict] = [
             "đã cấp cho phần diện tích tăng thêm.\n"
             "5. CCCD/thẻ căn cước của người nộp hồ sơ.\n"
             "6. Nếu nộp thay: văn bản về việc đại diện/ủy quyền theo quy định của pháp luật dân sự.\n"
-            "LƯU Ý: mỗi tệp tải lên KHÔNG QUÁ 6 MB — file scan gộp nhiều giấy tờ thường nặng hơn, hãy "
-            "tách nhỏ theo từng giấy tờ (hoặc giảm DPI) trước khi tải lên, nếu không cổng sẽ từ chối."
+            "LƯU Ý: mỗi tệp tải lên KHÔNG QUÁ 6 MB — file scan gộp nhiều giấy tờ thường nặng hơn: bật \"Tách "
+            "giấy tờ\" trong Cài đặt để hệ thống cắt file theo từng giấy rồi đính đúng dòng, hoặc tách nhỏ theo "
+            "từng giấy tờ (hoặc giảm DPI) trước khi tải lên, nếu không cổng sẽ từ chối."
         ),
     },
     {
@@ -9265,6 +9382,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-cap-giay-chung-nhan-doi-voi-toan-bo-dien-tich-dat-lai-chau",
+        "supportsSplitDocuments": True,
         # 1.115590, key TRÙNG ke_khai_links. Trang nộp là SPA dichvucong.laichau.gov.vn/dich-vu-cong/tiep-nhan-online/
         # …?sid=<phiên>, URL không mang mã → nhận theo cụm tên thủ tục (không ghép mã: textIncludes đòi ĐỦ mọi cụm,
         # phòng trang không in mã). urlScope khoá host vì Quảng Ninh/Lâm Đồng có thủ tục khoản 2 Điều 24 gần trùng tên;
@@ -9292,12 +9410,14 @@ PROCEDURES: list[dict] = [
             "4. Nếu nộp qua người đại diện: Giấy ủy quyền / văn bản về việc đại diện.\n"
             "5. Nếu có: giấy tờ chứng minh phần diện tích tăng thêm; CCCD của người sử dụng đất.\n"
             "Bước đính kèm: hệ thống tích và đính đúng 5 dòng thành phần hồ sơ; file chung Đơn + Giấy ủy quyền đính "
-            "nguyên file vào cả dòng Đơn và dòng Văn bản đại diện; CCCD vào \"Giấy tờ khác\". Dân tộc không có trên "
+            "nguyên file vào cả dòng Đơn và dòng Văn bản đại diện (bật \"Tách giấy tờ\" trong Cài đặt thì Đơn và Giấy "
+            "ủy quyền tách vào đúng dòng của từng giấy); CCCD vào \"Giấy tờ khác\". Dân tộc không có trên "
             "giấy tờ nên phải tự chọn. Mỗi tệp KHÔNG QUÁ 6 MB."
         ),
     },
     {
         "key": "chuyen-muc-dich-su-dung-dat-mien-nui-lai-chau",
+        "supportsSplitDocuments": True,
         # 1.115578, key TRÙNG ke_khai_links. Trang nộp là SPA dichvucong.laichau.gov.vn/dich-vu-cong/tiep-nhan-online/
         # nhap-thong-tin-nguoi-nop-ho-so?sid=<phiên>, URL không mang mã. Khối "thu-tuc-da-chon" in "1.115578 - Chuyển mục
         # đích sử dụng đất; … của dự án đầu tư" — KHÔNG in đuôi "(Đối với các xã miền núi, biên giới…)" (thử cổng thật
@@ -9327,12 +9447,14 @@ PROCEDURES: list[dict] = [
             "quyết định giao đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất.\n"
             "4. CCCD/thẻ căn cước của người đề nghị (ngày sinh, ngày cấp chỉ có trên thẻ).\n"
             "Bước đính kèm: hệ thống tích và đính đúng 3 dòng thành phần hồ sơ theo TÊN giấy tờ (Đơn → dòng Mẫu số 02, "
-            "trích lục → dòng trích lục, Giấy chứng nhận → dòng khoản 21 Điều 3), mỗi file đính nguyên không tách; "
+            "trích lục → dòng trích lục, Giấy chứng nhận → dòng khoản 21 Điều 3), mỗi file đính nguyên (bật \"Tách "
+            "giấy tờ\" trong Cài đặt thì file scan chung được cắt theo từng giấy); "
             "CCCD vào \"Giấy tờ khác\". Dân tộc không có trên giấy tờ nên phải tự chọn. Mỗi tệp KHÔNG QUÁ 6 MB."
         ),
     },
     {
         "key": "giao-dat-cho-thue-dat-lai-chau",
+        "supportsSplitDocuments": True,
         # 1.115577, key TRÙNG ke_khai_links. Trang nộp là SPA dichvucong.laichau.gov.vn/dich-vu-cong/tiep-nhan-online/
         # …?sid=<phiên>, URL không mang mã; khối "thu-tuc-da-chon" in "1.115577 - <tên thủ tục>" → khớp MÃ + cụm tên như
         # 1.115578 (tên trùng bản Lào Cai 1.115650, mã tách hai bản). urlScope khoá host; textPriority thắng rule chung.
@@ -9367,6 +9489,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "cap-lai-giay-chung-nhan-do-bi-mat-lai-chau",
+        "supportsSplitDocuments": True,
         # 1.115557, key TRÙNG ke_khai_links (nhãn link "Lai Châu - …" khoá tài khoản Lai Châu; selectSo → DVCQG tích
         # "Sở"). Trang nộp là SPA dichvucong.laichau.gov.vn/dich-vu-cong/tiep-nhan-online/…?sid=<phiên>, URL không mang
         # mã; khối "thu-tuc-da-chon" in "<mã> - <tên thủ tục>" → khớp MÃ + tên như 1.115578 (tên trùng bản Quảng Ninh
@@ -9395,7 +9518,9 @@ PROCEDURES: list[dict] = [
             "4. Nếu có: Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm (Mẫu số 03a), Đơn xin xác nhận lại thời hạn sử "
             "dụng đất nông nghiệp (Mẫu số 09), mảnh trích đo bản đồ địa chính (khi cần đo lại thửa đất).\n"
             "Có thể scan CHUNG mọi giấy vào một file (Mẫu 16 đứng đầu). Bước đính kèm: file chung đính NGUYÊN vào dòng "
-            "Mẫu số 16 và dòng Giấy chứng nhận đã cấp (tải 2 bản giống nhau thì mỗi dòng một bản); mảnh trích đo → "
+            "Mẫu số 16 và dòng Giấy chứng nhận đã cấp (tải 2 bản giống nhau thì mỗi dòng một bản); bật \"Tách giấy "
+            "tờ\" trong Cài đặt thì file chung được cắt theo từng giấy, mỗi giấy vào đúng dòng (chỉ cần tải một bản); "
+            "mảnh trích đo → "
             "dòng 3; giấy lẻ khác vào \"Giấy tờ khác\". Dân tộc không có trên giấy tờ nên phải tự chọn. Mỗi tệp KHÔNG "
             "QUÁ 6 MB."
         ),
@@ -10753,6 +10878,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-phap-bao-dam-qsdd",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng dịch vụ công Đà Nẵng dichvucong.danang.gov.vn — Form.io (field-key RIÊNG), engine
         # fillFormStandard dom-* + attach attp-row. Form chỉ thu NGƯỜI YÊU CẦU (cá nhân/tổ chức); nội dung
@@ -10818,6 +10944,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-dat-dai-da-nang",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # Cổng DVC TP Đà Nẵng dichvucong.danang.gov.vn — Form.io, engine fillFormStandard dom-* + attach
         # attp-row (CÙNG cổng #95). HAI vai trong 1 panel: Chủ hồ sơ (ownerFullname/organization) / Người
@@ -10862,6 +10989,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-da-nang",
+        "supportsSplitDocuments": True,
         # 1.013980 trên cổng DVC TP Đà Nẵng dichvucong.danang.gov.vn — Form.io dom-* + attach attp-row, CÙNG cổng
         # với dang-ky-bien-dong-dat-dai-da-nang (1.013831) nhưng THÊM Phần II thửa đất (diaChiThuaDat/SoToBanDo/
         # SoThuaDat/province2/district2) và bảng thành phần hồ sơ 12 dòng (dòng trùng 1/9, 3/8/11, 5/10).
@@ -10904,13 +11032,15 @@ PROCEDURES: list[dict] = [
             "'Chọn đối tượng' = Tổ chức; ủy quyền → bỏ tích 'Chủ hồ sơ cũng là người nộp'.\n"
             "⚠ Ô Ngày sinh người nộp cổng điền sẵn theo tài khoản đăng nhập; hồ sơ không kèm CCCD thì cán bộ sửa "
             "tay theo CCCD người nộp.\n"
-            "Bước đính kèm: file gộp cả bộ hồ sơ đính MỘT lần ở dòng 1 (Đơn); tách riêng thì mỗi giấy tờ vào "
+            "Bước đính kèm: file gộp cả bộ hồ sơ đính MỘT lần ở dòng 1 (Đơn); tách riêng (hoặc bật \"Tách giấy tờ\" trong Cài đặt để "
+            "hệ thống cắt file gộp) thì mỗi giấy tờ vào "
             "đúng dòng (giấy ủy quyền dòng 3, Giấy chứng nhận dòng 5, hợp đồng/đấu giá dòng 6, bản án/thi hành "
             "án dòng 12); giấy tờ không có dòng riêng đính chung dòng 1. CCCD không đính kèm."
         ),
     },
     {
         "key": "chuyen-muc-dich-su-dung-dat-da-nang",
+        "supportsSplitDocuments": True,
         # Cổng DVC TP Đà Nẵng dichvucong.danang.gov.vn — Form.io, engine fillFormStandard dom-* + attach
         # attp-row. CÙNG form/contact-block + attach biến động với #75 (dang-ky-bien-dong-dat-dai-da-nang):
         # near-clone, chỉ khác _PROC_TITLE (nội dung yêu cầu) + detect. KHÁC bản chất: chuyển MỤC ĐÍCH SDĐ
@@ -10949,6 +11079,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "tach-hop-thua-dat-da-nang",
+        "supportsSplitDocuments": True,
         # Cổng DVC TP Đà Nẵng dichvucong.danang.gov.vn — Form.io, engine fillFormStandard dom-* + attach
         # attp-row. CÙNG form/contact-block với #75/chuyen_muc_dich (data[...] y hệt, 1 panel thongTinChung,
         # HAI vai Chủ hồ sơ/Người nộp). KHÁC: bảng thành phần hồ sơ RIÊNG 4 dòng của form tách/hợp thửa
@@ -10983,13 +11114,14 @@ PROCEDURES: list[dict] = [
             "Form điền: Chủ hồ sơ (chủ đất) + Người nộp (nhân thân, địa chỉ, loại đối tượng). Nếu ủy quyền "
             "→ BỎ tích 'Chủ hồ sơ cũng là người nộp' và điền cả hai. Nội dung yêu cầu tự ghép theo tên chủ "
             "hồ sơ.\n"
-            "⚠ Tải TỪNG giấy tờ thành file RIÊNG (thủ tục này đính kèm nguyên file, không tự tách trang một "
-            "PDF gộp). Bước đính kèm: Đơn Mẫu 21→'Bản chính'; GCN, Bản vẽ Mẫu 22, Giấy phép đo đạc, Văn bản "
+            "⚠ Tải TỪNG giấy tờ thành file RIÊNG, hoặc bật \"Tách giấy tờ\" trong Cài đặt để hệ thống cắt PDF gộp theo "
+            "từng giấy. Bước đính kèm: Đơn Mẫu 21→'Bản chính'; GCN, Bản vẽ Mẫu 22, Giấy phép đo đạc, Văn bản "
             "CQCTQ→'Bản sao', tick đúng dòng thành phần hồ sơ (CCCD chỉ dùng ở bước thông tin)."
         ),
     },
     {
         "key": "giao-thue-chuyen-muc-dich-dat-da-nang",
+        "supportsSplitDocuments": True,
         # Cổng DVC TP Đà Nẵng dichvucong.danang.gov.vn — Form.io, engine fillFormStandard dom-* + attach
         # attp-row. CÙNG contact-block với #75/chuyen_muc_dich (data[...] người nộp/chủ hồ sơ y hệt, HAI vai).
         # KHÁC: form có THÊM panel "Thông tin thửa đất" (data[SoThuaDat]/[SoToBanDo]/[diaChiThuaDat]/
@@ -11029,13 +11161,15 @@ PROCEDURES: list[dict] = [
             "Form điền: Chủ hồ sơ + Người nộp (nhân thân, địa chỉ, loại đối tượng) + Thông tin thửa đất (Số "
             "thửa, Số tờ, Địa chỉ thửa đất). Nếu ủy quyền → BỎ tích 'Chủ hồ sơ cũng là người nộp' và điền cả "
             "hai. Nội dung yêu cầu chép đầy đủ từ Đơn Mẫu 01.\n"
-            "⚠ Tải TỪNG giấy tờ thành file RIÊNG (đính kèm nguyên file, không tự tách trang một PDF gộp). "
+            "⚠ Tải TỪNG giấy tờ thành file RIÊNG, hoặc bật \"Tách giấy tờ\" trong Cài đặt để hệ thống cắt PDF gộp theo "
+            "từng giấy. "
             "Bước đính kèm: Đơn Mẫu 01→'Bản chính'; GCN/quyết định→'Bản sao', tick đúng dòng thành phần hồ "
             "sơ (CCCD/tờ khai thuế/cam kết/ủy quyền chỉ dùng để đối chiếu, không có dòng riêng)."
         ),
     },
     {
         "key": "dang-ky-dat-dai-lan-dau-da-nang",
+        "supportsSplitDocuments": True,
         # Cổng DVC TP Đà Nẵng dichvucong.danang.gov.vn — Form.io, engine fillFormStandard dom-* + attach
         # attp-row. Form field-key data[...] Y HỆT #136 giao_thue (contact-block 2 vai + panel thửa đất
         # data[SoThuaDat]/[SoToBanDo]/[diaChiThuaDat]/[province2]/[district2]/[nation2]). KHÁC bản chất:
@@ -11076,13 +11210,15 @@ PROCEDURES: list[dict] = [
             "Form điền: Chủ hồ sơ + Người nộp (nhân thân, địa chỉ, loại đối tượng) + Thông tin thửa đất (Số "
             "thửa, Số tờ, Địa chỉ thửa đất). Nếu ủy quyền/đại diện → BỎ tích 'Chủ hồ sơ cũng là người nộp' "
             "và điền cả hai. Nội dung yêu cầu chép đầy đủ từ Đơn Mẫu 15.\n"
-            "⚠ Tải TỪNG giấy tờ thành file RIÊNG (đính kèm nguyên file, không tự tách trang một PDF gộp). "
+            "⚠ Tải TỪNG giấy tờ thành file RIÊNG, hoặc bật \"Tách giấy tờ\" trong Cài đặt để hệ thống cắt PDF gộp theo "
+            "từng giấy. "
             "Bước đính kèm: Đơn Mẫu 15→'Bản chính'; trích đo→'Bản chính'; giấy tờ đất cũ/thừa kế/nghĩa vụ "
             "tài chính/VB đại diện→'Bản sao', tick đúng dòng thành phần hồ sơ (CCCD chỉ dùng để đối chiếu)."
         ),
     },
     {
         "key": "cap-doi-gcn-da-nang",
+        "supportsSplitDocuments": True,
         # Cổng DVC TP Đà Nẵng dichvucong.danang.gov.vn — Form.io (Sở NN&MT), engine fillFormStandard dom-*
         # + attach attp-row. CÙNG contact-block với chuyen_muc_dich/tach_hop_thua/#75 (1 panel thongTinChung,
         # data[...] người nộp/chủ hồ sơ y hệt + data[organization]/[taxCode] cho tổ chức). KHÁC #135-137:
@@ -11120,13 +11256,15 @@ PROCEDURES: list[dict] = [
             "Form điền: Chủ hồ sơ (đứng tên GCN; đồng sở hữu vợ+chồng ghi đủ 2 tên) + Người nộp (nhân thân, "
             "địa chỉ, loại đối tượng). Nếu ủy quyền → BỎ tích 'Chủ hồ sơ cũng là người nộp' và điền cả hai. "
             "Số Giấy chứng nhận cần cấp đổi được ghép vào 'Nội dung yêu cầu giải quyết' (form không có ô riêng).\n"
-            "⚠ Tải TỪNG giấy tờ thành file RIÊNG (đính kèm nguyên file). Bước đính kèm: Đơn Mẫu 18→'Bản "
+            "⚠ Tải TỪNG giấy tờ thành file RIÊNG, hoặc bật \"Tách giấy tờ\" trong Cài đặt để hệ thống cắt PDF gộp theo "
+            "từng giấy. Bước đính kèm: Đơn Mẫu 18→'Bản "
             "chính'; Bản gốc Giấy chứng nhận→'Bản gốc'; Mảnh trích đo→'Bản sao', tick đúng dòng thành phần "
             "hồ sơ (CCCD/ủy quyền/GCN ĐKDN chỉ dùng để đối chiếu)."
         ),
     },
     {
         "key": "xoa-dang-ky-bien-phap-bao-dam-da-nang",
+        "supportsSplitDocuments": True,
         # Cổng DVC TP Đà Nẵng dichvucong.danang.gov.vn — Form.io, engine fillFormStandard dom-* + attach
         # attp-row. Form contact-block Y HỆT cap_doi_gcn/chuyen_muc_dich (1 panel, data[...] người nộp/chủ
         # hồ sơ + organization/taxCode, KHÔNG panel thửa). Near-clone cap_doi. ⚠ Form KHÔNG có ô số GCN →
@@ -11166,13 +11304,15 @@ PROCEDURES: list[dict] = [
             "Form điền: Chủ hồ sơ (bên bảo đảm) + Người nộp (nhân thân, địa chỉ, loại đối tượng). Nếu ủy "
             "quyền → BỎ tích 'Chủ hồ sơ cũng là người nộp' và điền cả hai. Số Giấy chứng nhận tài sản bảo "
             "đảm được ghép vào 'Nội dung yêu cầu giải quyết' (form không có ô riêng).\n"
-            "⚠ Tải TỪNG giấy tờ thành file RIÊNG (đính kèm nguyên file). Bước đính kèm: Phiếu Mẫu 03a→'Bản "
+            "⚠ Tải TỪNG giấy tờ thành file RIÊNG, hoặc bật \"Tách giấy tờ\" trong Cài đặt để hệ thống cắt PDF gộp theo "
+            "từng giấy. Bước đính kèm: Phiếu Mẫu 03a→'Bản "
             "chính'; Bản gốc Giấy chứng nhận→'Bản chính'; Văn bản đồng ý xóa→'Bản chính'; Giấy ủy quyền→'Bản "
             "sao', tick đúng dòng thành phần hồ sơ (CCCD chỉ dùng để đối chiếu)."
         ),
     },
     {
         "key": "dang-ky-thay-doi-bien-phap-bao-dam-qsdd",
+        "supportsSplitDocuments": True,
         "collectFormContext": True,
         # 1.011442 — Cổng DVC TP Đà Nẵng dichvucong.danang.gov.vn (Form.io, CÙNG panel "Thông tin chung" với
         # xóa-đăng-ký-BPBĐ Đà Nẵng / 1.012756) + attach attp-row 12 dòng. Key trùng ke_khai_links.json. Mã QG dùng
@@ -11423,6 +11563,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "xoa-dang-ky-thue-cho-thue-lai-qsdd-du-an-ket-cau-ha-tang",
+        "supportsSplitDocuments": True,
         # Mã TTHC 1.012766 (Văn phòng Đăng ký đất đai — ke_khai_links đặt selectSo). Cổng DVC TP Đà Nẵng
         # dichvucong.danang.gov.vn — Form.io, CÙNG khối "Thông tin chung" với các thủ tục đất đai Đà Nẵng (không có
         # panel thửa đất) + attach attp-row 4 dòng. Hồ sơ mẫu là MỘT PDF gộp hợp đồng chấm dứt thuê + Đơn Mẫu 18 +
@@ -11446,7 +11587,8 @@ PROCEDURES: list[dict] = [
         "roles": [],
         "useDangKyBy": False,
         "uploadHint": (
-            "Giấy tờ cần tải lên (nhiều file hoặc MỘT file scan gộp — hệ thống KHÔNG tách trang):\n"
+            "Giấy tờ cần tải lên (nhiều file hoặc MỘT file scan gộp — hệ thống chỉ tách trang khi bật \"Tách giấy tờ\" trong Cài đặt):"
+            "\n"
             "1. Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18) của người sử dụng đất — chủ hồ "
             "sơ, số căn cước, địa chỉ, điện thoại.\n"
             "2. Hợp đồng chấm dứt hợp đồng thuê quyền sử dụng đất và/hoặc văn bản thỏa thuận với bên thuê, kèm lời "
@@ -13926,6 +14068,7 @@ _PIPELINE = {
     "dang-ky-dat-dai-lan-dau-quang-tri": dang_ky_dat_dai_lan_dau_quang_tri_process,
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": dang_ky_dat_dai_lan_dau_to_chuc_quang_tri_process,
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_process,
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_process,
     "giao-dat-o-khong-dau-gia-quang-tri": giao_dat_o_khong_dau_gia_quang_tri_process,
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": dang_ky_bien_dong_chuyen_nhuong_quang_tri_process,
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": xoa_dang_ky_bien_phap_bao_dam_quang_tri_process,
@@ -13942,6 +14085,7 @@ _PIPELINE = {
     "dang-ky-bien-phap-bao-dam-khanh-hoa": dang_ky_bien_phap_bao_dam_khanh_hoa_process,
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_process,
     "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_process,
+    "tach-thua-hop-thua-dat-khanh-hoa": tach_thua_hop_thua_dat_khanh_hoa_process,
     "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": gpkd_van_tai_oto_process,
     "cap-moi-chung-chi-hanh-nghe-xay-dung": cap_moi_cchn_xay_dung_process,
     "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri": (
@@ -14275,6 +14419,7 @@ _ATTACH_PIPELINE = {
     "dang-ky-dat-dai-lan-dau-quang-tri": dang_ky_dat_dai_lan_dau_quang_tri_attach,
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": dang_ky_dat_dai_lan_dau_to_chuc_quang_tri_attach,
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_attach,
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_attach,
     "giao-dat-o-khong-dau-gia-quang-tri": giao_dat_o_khong_dau_gia_quang_tri_attach,
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": dang_ky_bien_dong_chuyen_nhuong_quang_tri_attach,
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": xoa_dang_ky_bien_phap_bao_dam_quang_tri_attach,
@@ -14291,6 +14436,7 @@ _ATTACH_PIPELINE = {
     "dang-ky-bien-phap-bao-dam-khanh-hoa": dang_ky_bien_phap_bao_dam_khanh_hoa_attach,
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": xoa_dang_ky_bien_phap_bao_dam_khanh_hoa_attach,
     "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": dang_ky_thay_doi_bien_phap_bao_dam_khanh_hoa_attach,
+    "tach-thua-hop-thua-dat-khanh-hoa": tach_thua_hop_thua_dat_khanh_hoa_attach,
     "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": gpkd_van_tai_oto_attach,
     "cap-moi-chung-chi-hanh-nghe-xay-dung": cap_moi_cchn_xay_dung_attach,
     "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri": (

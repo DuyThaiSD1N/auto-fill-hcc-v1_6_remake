@@ -127,6 +127,9 @@ PROCEDURE_HMONG = {
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": "Cuv npe av, muab daim ntawv av thawj zaug rau koom haum (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — "rho daim ntawv av" (thu hồi sổ đỏ) + "muab dua" (cấp lại), 1.012818 (29/11/2026).
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": "Rho daim ntawv av muab tsis raug, muab dua (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ thu hồi sổ đỏ cấp sai 1.012818 trên, thêm "twb" (đã cấp) để hai thẻ khác chữ,
+    # 1.012791 (03/12/2026).
+    "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": "Rho daim ntawv av twb muab tsis raug, muab dua (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — "muab" (giao, cấp) + "av tsev" (đất ở, như thẻ môi giới "muag av tsev"), 1.013962
     # (03/12/2026).
     "giao-dat-o-khong-dau-gia-quang-tri": "Muab av tsev (Quảng Trị)",
@@ -161,6 +164,8 @@ PROCEDURE_HMONG = {
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": "Rho npe siv daim av ua puav pheej (Khánh Hòa)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ Quảng Trị cùng mã, đổi tỉnh, 1.011442 (02/12/2026).
     "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": "Hloov npe siv daim av ua puav pheej (Khánh Hòa)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ Quảng Trị cùng mã, đổi tỉnh, 1.012784 (03/12/2026).
+    "tach-thua-hop-thua-dat-khanh-hoa": "Faib los yog muab daim av ua ke (Khánh Hòa)",
     # BẢN NHÁP chờ anh Dư soát — "ntawv tso cai" (giấy phép), "ua lag luam" (kinh doanh), "tsheb" (xe); 1.000703.
     "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to": "Ntawv tso cai ua lag luam thauj khoom tsheb",
     # BẢN NHÁP chờ anh Dư soát — ghép "ntawv tso cai ua haujlwm" (chứng chỉ hành nghề, thẻ thú y / dược) + "ua tsev"

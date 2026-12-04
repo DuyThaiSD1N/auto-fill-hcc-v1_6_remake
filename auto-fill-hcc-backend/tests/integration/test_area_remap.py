@@ -217,6 +217,113 @@ def test_village_rename_only_inside_its_ward():
     assert result["diaChi"] == "Thôn Thanh Bình"
 
 
+def test_bang_thon_trong_data_hop_le():
+    # Dữ liệu thôn nằm ở data/thon_<tinh>.json: không dòng nào sai, xã nào cũng có trong danh mục hiện
+    # hành (gõ sai tên xã thì bảng không bao giờ khớp mà không ai biết).
+    assert area_remap._THON_DATA_PROBLEMS == []
+    assert len(area_remap._TO_DAN_PHO_MOI) >= 4
+    for tinh, xa in area_remap._TO_DAN_PHO_MOI:
+        assert area_remap.is_current_area(tinh, xa), (tinh, xa)
+    # Đặt tên remap_thon_*.json thì _load_remap_files() nạp nhầm thành bảng phường/xã.
+    assert not list(area_remap._DATA_DIR.glob("remap_thon*.json"))
+
+
+def _ghi_json(path, data):
+    import json
+
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+def test_bang_thon_bao_dong_sai(tmp_path):
+    xa = {"tinh": "Tỉnh Thử", "xa": "Xã Thử"}
+    _ghi_json(tmp_path / "thon_thu.json", [
+        {**xa, "loai": "Ấp", "thon_cu": "Mỹ Hòa", "thon_moi": "Mỹ Thạnh"},
+        {**xa, "loai": "Ấp", "thon_cu": "Mỹ Hòa", "thon_moi": "Mỹ Thạnh"},  # trùng y hệt: không sao
+        {**xa, "loai": "Ấp", "thon_cu": "Mỹ An"},
+        {**xa, "loai": "Khu vực", "thon_cu": "Mỹ An", "thon_moi": "Mỹ Thạnh"},
+        {**xa, "loai": "Thôn", "thon_cu": "Mỹ An", "thon_moi": "Mỹ Thạnh"},
+        {**xa, "loai": "Ấp", "thon_cu": "MỸ HÒA", "thon_moi": "Mỹ Lợi"},
+    ])
+    _ghi_json(tmp_path / "thon_hong.json", {"tinh": "Tỉnh Thử"})
+    _ghi_json(tmp_path / "remap_thu.json", [{"khong": "phai bang thon"}])
+
+    bang, loi = area_remap._load_thon_files(tmp_path)
+
+    assert bang == {("Tỉnh Thử", "Xã Thử"): {"Mỹ Hòa": ("Mỹ Thạnh", "Ấp")}}
+    assert len(loi) == 5
+    assert "thon_hong.json" in loi[0]
+    assert "thiếu thon_moi" in loi[1]
+    assert "Khu vực" in loi[2]
+    assert "đã khai loại" in loi[3]
+    assert "đã khai sang" in loi[4]
+
+
+def test_bang_thon_them_bang_chi_bang_file_json(tmp_path):
+    xa = {"tinh": "Tỉnh Thử", "xa": "Xã Thử", "loai": "Ấp"}
+    _ghi_json(tmp_path / "thon_thu.json", [
+        {**xa, "thon_cu": "Bình Hòa 1", "thon_moi": "Bình Hòa"},
+        {**xa, "thon_cu": "Bình Hòa 2", "thon_moi": "Bình Hòa"},
+        # Một xã vừa có ấp vừa có bản: loại theo từng thôn mới.
+        {**xa, "loai": "Bản", "thon_cu": "Ka Lu", "thon_moi": "Ka Rôông"},
+    ])
+    try:
+        area_remap._build_thon_index(tmp_path)
+        doi = lambda chi_tiet: area_remap._remap_thon("Tỉnh Thử", "Thử", chi_tiet)  # noqa: E731
+        assert doi("Ấp Bình Hòa 2") == "Ấp Bình Hòa"
+        assert doi("Khóm Bình Hòa 1") == "Ấp Bình Hòa"
+        assert doi("ẤP BÌNH HÒA 1, Xã Thử") == "ẤP Bình Hòa, Xã Thử"
+        assert doi("Bình Hòa 1") == "Bình Hòa"
+        assert doi("Thôn Ka Lu") == "Bản Ka Rôông"
+        assert doi("Ấp Bình Hòa 1, Thôn Ka Lu") == "Ấp Bình Hòa, Bản Ka Rôông"
+        # Tên trần sau cấp hành chính / đường phố là tên xã, tên đường: giữ nguyên.
+        assert doi("Số 4 đường Bình Hòa 2") == "Số 4 đường Bình Hòa 2"
+        assert doi("Kiệt 5 Ka Lu") == "Kiệt 5 Ka Rôông"
+        assert doi("kiệt Ka Lu") == "kiệt Ka Lu"
+        assert doi("Bình Hòa 1, xã Bình Hòa 2") == "Bình Hòa, xã Bình Hòa 2"
+        assert area_remap._remap_thon("Tỉnh Thử", "Xã Khác", "Ấp Bình Hòa 1") == "Ấp Bình Hòa 1"
+    finally:
+        area_remap._build_thon_index()
+    assert ("Tỉnh Thử", "Xã Thử") not in area_remap._TO_DAN_PHO_MOI
+
+
+def test_bang_thon_ten_de_nham_chi_doi_khi_co_tien_to(tmp_path, monkeypatch):
+    xa = {"tinh": "Tỉnh Thử", "xa": "Xã Thử", "loai": "Thôn"}
+    _ghi_json(tmp_path / "thon_thu.json", [
+        {**xa, "thon_cu": "Đông", "thon_moi": "Đông Hòa"},
+        {**xa, "thon_cu": "Tây Sơn", "thon_moi": "Đông Hòa"},
+        {**xa, "thon_cu": "Hải Lộc", "thon_moi": "Hải Thành"},
+        {**xa, "thon_cu": "8", "thon_moi": "Ngọn Rào"},
+        # "Tây Sơn" là thôn cũ (đã sang Đông Hòa) mà cũng khai là thôn mới: không biết giấy ghi cái nào.
+        {**xa, "thon_cu": "Bắc Sơn", "thon_moi": "Tây Sơn"},
+    ])
+    # Xã cũ "Hải Lộc" nhập vào Xã Thử: "Hải Lộc" trần trên giấy là tên xã cũ, không phải thôn.
+    monkeypatch.setattr(
+        area_remap, "_REMAP_SOURCE_ENTRIES", [*area_remap._REMAP_SOURCE_ENTRIES, ("Tỉnh Thử", "Xã Hải Lộc", "Xã Thử")]
+    )
+    try:
+        area_remap._build_thon_index(tmp_path)
+        assert len(area_remap._THON_DATA_PROBLEMS) == 1
+        assert "\"Tây Sơn\" (sang \"Đông Hòa\") trùng tên một thôn mới" in area_remap._THON_DATA_PROBLEMS[0]
+        doi = lambda chi_tiet: area_remap._remap_thon("Tỉnh Thử", "Xã Thử", chi_tiet)  # noqa: E731
+        # Tên một tiếng chỉ đổi khi có tiền tố.
+        assert doi("Thôn Đông") == "Thôn Đông Hòa"
+        assert doi("Đông Hà") == "Đông Hà"
+        assert doi("Đông") == "Đông"
+        # Trùng tên xã cũ: có tiền tố thôn mới đổi.
+        assert doi("Thôn Hải Lộc") == "Thôn Hải Thành"
+        assert doi("Số 2, Hải Lộc") == "Số 2, Hải Lộc"
+        # Số đi liền tên (xã cũ) là thôn khác: chỉ đổi khi số đứng riêng.
+        assert doi("Thôn 8") == "Thôn Ngọn Rào"
+        assert doi("Thôn 8, Xuân Trạch") == "Thôn Ngọn Rào, Xuân Trạch"
+        assert doi("Thôn 8 Xuân Trạch") == "Thôn 8 Xuân Trạch"
+        # Dòng mơ hồ bị bỏ: "Thôn Tây Sơn" giữ nguyên; "Bắc Sơn" chỉ là tên cũ nên vẫn đổi.
+        assert doi("Thôn Tây Sơn") == "Thôn Tây Sơn"
+        assert doi("Thôn Bắc Sơn") == "Thôn Tây Sơn"
+    finally:
+        area_remap._build_thon_index()
+    assert area_remap._THON_DATA_PROBLEMS == []
+
+
 def test_quang_ninh_ten_trung_xa_phuong_theo_nhan():
     def xa(ten):
         return area_remap.remap_area({"tinh": "Tỉnh Quảng Ninh", "xa": ten, "diaChi": ""})["xa"]

@@ -61,6 +61,13 @@ def test_nut_thu_ba_chi_khi_du_dieu_kien():
     assert len(flow._logout_choice_reply().chips) == 2
 
 
+def test_muc_trong_danh_sach_thu_tuc_chi_khi_du_dieu_kien():
+    entry = flow._service_list_card(_conv()).get("dvcRating")
+    assert entry and entry["send"] == f"__action:{dvc_rating.START}"
+    for conv in (_conv(caps={"supportsRating": True}), _conv(setting=False)):
+        assert "dvcRating" not in flow._service_list_card(conv)
+
+
 async def test_bam_nut_mo_trang_va_quet():
     conv = _conv()
     r = await _turn(conv, "action", dvc_rating.OPEN)
@@ -136,10 +143,18 @@ async def test_tu_man_bat_dau_va_chua_dang_nhap():
     assert "đăng nhập" in r.display_md and f"__action:{dvc_rating.OPEN}" in _chip_sends(r)
     r = await _turn(conv, "event", "dvc_rating_scanned", {"ok": False, "reason": "login"})
     assert not r.display_md  # nhắc đăng nhập một lần
+    await _turn(conv, "action", dvc_rating.OPEN)  # "Thử lại" giữa lượt dở giữ lối vào cũ
+    assert conv[dvc_rating.KEY]["origin"] == "home"
     r = await _turn(conv, "event", "dvc_rating_scanned", {"ok": True, "items": [_items()[1]]})
     assert "đã được đánh giá" in r.display_md
-    # Lối vào từ màn bắt đầu: không có hồ sơ vừa nộp → đăng xuất / làm thủ tục khác.
-    assert _chip_sends(r) == ["__action:logout_citizen", "__action:new_procedure"]
+    # Lối vào từ danh sách thủ tục: không hỏi đăng xuất, quay lại danh sách thủ tục.
+    assert not r.chips and "đăng xuất" not in r.display_md
+    assert [c["kind"] for c in r.cards] == ["service_list"] and conv["state"] == "greet"
+    assert {"type": "dvc_rating_end"} in r.actions
+    # Lượt sau mở từ nút sau khi nộp → hỏi đăng xuất như luồng nộp.
+    await _turn(conv, "action", dvc_rating.OPEN)
+    r = await _turn(conv, "action", "dvc_rating_later")
+    assert _chip_sends(r) == ["__action:logout_citizen", "__action:continue_dossiers"]
 
 
 async def test_cau_noi_la_nhac_cach_danh_gia_viec_khac_thi_thoi_danh_gia():

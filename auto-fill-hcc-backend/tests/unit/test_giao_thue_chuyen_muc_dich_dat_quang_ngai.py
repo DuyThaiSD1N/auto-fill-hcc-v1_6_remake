@@ -1,5 +1,5 @@
-from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_ngai.attach import planner
-from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_ngai.attach.prompt import SYSTEM_PROMPT
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_ngai.attach.dinh_kem_khong_tach import planner
+from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_ngai.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_ngai.process import mapper
 from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_ngai.process.prompt import EXTRA_RULES
 from app.pipelines.giao_thue_chuyen_muc_dich_dat_quang_ngai.process.schema import FIELDS, UI_COMP_BY_NAME

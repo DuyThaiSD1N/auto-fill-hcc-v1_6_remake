@@ -13,7 +13,7 @@ import base64
 import pytest
 
 from app.pipelines._shared import fold
-from app.pipelines.chuyen_muc_dich_su_dung_dat_mien_nui_lai_chau.attach import planner
+from app.pipelines.chuyen_muc_dich_su_dung_dat_mien_nui_lai_chau.attach.dinh_kem_khong_tach import planner
 from app.pipelines.chuyen_muc_dich_su_dung_dat_mien_nui_lai_chau.process import mapper
 from app.pipelines.chuyen_muc_dich_su_dung_dat_mien_nui_lai_chau.process.schema import (
     ALLOWED,

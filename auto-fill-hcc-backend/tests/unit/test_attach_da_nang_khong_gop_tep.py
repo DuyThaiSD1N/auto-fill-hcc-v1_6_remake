@@ -82,7 +82,9 @@ def test_nhan_chuyen_nhuong_hai_tep_cung_dong_thanh_hai_item_va_dong_lap_lai_the
 
 
 def test_xoa_thue_hai_tep_cung_dong_thanh_hai_item():
-    P = _planner("xoa_dang_ky_thue_cho_thue_lai_qsdd_du_an_ket_cau_ha_tang")
+    P = importlib.import_module(
+        "app.pipelines.xoa_dang_ky_thue_cho_thue_lai_qsdd_du_an_ket_cau_ha_tang.attach.dinh_kem_khong_tach.planner"
+    )  # dinh_kem_tach chỉ bọc khung chia trang chung; bảng dòng nằm ở planner không tách
     files = [{"name": "cccd.jpg"}, {"name": "don.pdf"}, {"name": "gcn.pdf"}]
     llm = {0: {"docType": "cccd", "containsTypes": {"cccd"}},
            1: {"docType": "don_bien_dong", "containsTypes": {"don_bien_dong"}},

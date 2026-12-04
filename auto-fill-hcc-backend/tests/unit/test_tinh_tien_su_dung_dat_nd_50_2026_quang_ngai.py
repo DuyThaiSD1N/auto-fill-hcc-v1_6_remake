@@ -4,8 +4,8 @@
 "+ Thêm giấy tờ": Đơn đề nghị (đính chung Bản cam kết + GCN), Thông báo nộp tiền, Biên lai.
 """
 
-from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_ngai.attach import planner
-from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_ngai.attach.prompt import SYSTEM_PROMPT
+from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_ngai.attach.dinh_kem_khong_tach import planner
+from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_ngai.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_ngai.process import mapper
 from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_ngai.process.prompt import EXTRA_RULES
 from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_quang_ngai.process.schema import FIELDS, UI_COMP_BY_NAME

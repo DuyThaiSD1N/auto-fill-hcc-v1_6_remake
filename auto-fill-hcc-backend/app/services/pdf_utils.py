@@ -33,11 +33,17 @@ def first_pages_data_url(data_url: str, max_pages: int) -> str:
 
 
 def trim_files_for_classify(files: list[dict], max_pages: int) -> list[dict]:
-    """Trả bản sao danh sách file với PDF đã cắt còn `max_pages` trang đầu (giữ nguyên name/type)."""
+    """Trả bản sao danh sách file với PDF đã cắt còn `max_pages` trang đầu (giữ nguyên name/type).
+
+    Tệp đã có chữ nạp sẵn (``ocr.preset_texts`` — giấy do chế độ "Tách giấy tờ" cắt ra, đã OCR đủ trang) giữ nguyên
+    dataUrl: cắt thì dataUrl đổi, OCR không tra được chữ nạp sẵn và phải OCR lại từng giấy."""
     if not max_pages or max_pages <= 0:
         return files
+    from app.services import ocr
+
     out: list[dict] = []
     for f in files:
         du = f.get("dataUrl") or ""
-        out.append({**f, "dataUrl": first_pages_data_url(du, max_pages)} if du else f)
+        keep = not du or ocr.preset_text(du) is not None
+        out.append(f if keep else {**f, "dataUrl": first_pages_data_url(du, max_pages)})
     return out

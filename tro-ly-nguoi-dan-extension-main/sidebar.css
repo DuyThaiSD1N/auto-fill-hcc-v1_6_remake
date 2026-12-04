@@ -2211,6 +2211,12 @@ body.settings-mode .voice-panel { display: none; }
 .cap-nhat-phu { border: 1px solid var(--line); background: #fff; color: var(--ink); }
 .cap-nhat-chinh { border: 0; background: #d97706; color: #fff; }
 .cap-nhat-chinh:disabled { opacity: .7; cursor: default; }
+/* Khung chat: hàng nút .tbar là lớp z-index 2, nền trắng ::before trùm 88px lên trên để lót sau header — hộp này nằm
+   giữa header và hàng nút nên bị nền đó phủ, chỉ lộ dòng tiêu đề, nút Để sau / Cập nhật ngay vô hình (lỗi thật: phải về
+   trang chủ mới bấm được). Nâng hộp lên cùng lớp header; lúc hộp mở thì lót trắng cả khung để chỗ trong suốt dưới mép
+   sóng header và lề hộp không lộ nền xám, liền với nền trắng của hàng nút. */
+body:not(.home-mode, .start-mode, .settings-mode, .svc-sheet-mode) .cap-nhat-xac-nhan { position: relative; z-index: 3; }
+body:not(.home-mode, .start-mode, .settings-mode, .svc-sheet-mode) .tlnd-app:has(> .cap-nhat-xac-nhan:not([hidden])) { background: #fff; }
 
 /* ── Thẻ giấy tờ trong Ví cá nhân (wallet_docs, chứng thực bản sao) ──
    flex:none: khung chat .bot-b là cột flex cao cố định, thẻ overflow:hidden mà để co thì bị ép còn mỗi viền. */

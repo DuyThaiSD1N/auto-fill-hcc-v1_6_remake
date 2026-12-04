@@ -10,8 +10,8 @@ KHÔNG chạy LLM live (môi trường test không có key): mọi test đính k
 import re
 import unicodedata
 
-from app.pipelines.dinh_chinh_sai_sot_quang_ngai.attach import planner
-from app.pipelines.dinh_chinh_sai_sot_quang_ngai.attach.prompt import SYSTEM_PROMPT
+from app.pipelines.dinh_chinh_sai_sot_quang_ngai.attach.dinh_kem_khong_tach import planner
+from app.pipelines.dinh_chinh_sai_sot_quang_ngai.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 from app.pipelines.dinh_chinh_sai_sot_quang_ngai.process import mapper
 from app.pipelines.dinh_chinh_sai_sot_quang_ngai.process.prompt import EXTRA_RULES
 from app.pipelines.dinh_chinh_sai_sot_quang_ngai.process.schema import FIELDS, UI_COMP_BY_NAME
@@ -672,7 +672,7 @@ def test_don_dia_chi_fields_declared_and_exclusive_to_don():
 
 def test_prompt_don_xin_xac_nhan_co_ubnd_xac_nhan_la_chung_minh_sai_sot():
     # Đơn xin xác nhận "người trên GCN và người hiện tại là một" có UBND xác nhận → mục ③, không vào dòng Đơn.
-    from app.pipelines.dinh_chinh_sai_sot_quang_ngai.attach.prompt import SYSTEM_PROMPT
+    from app.pipelines.dinh_chinh_sai_sot_quang_ngai.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 
     assert "ĐƠN XIN XÁC NHẬN" in SYSTEM_PROMPT
     assert "KHÔNG phải \"don_bien_dong\" hay \"other\" dù mở đầu bằng chữ \"ĐƠN\"" in SYSTEM_PROMPT

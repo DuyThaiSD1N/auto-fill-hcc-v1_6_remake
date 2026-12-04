@@ -13,7 +13,7 @@ Dữ liệu trong test là PLACEHOLDER, không phải hồ sơ thật.
 import base64
 
 from app.pipelines._shared import fold
-from app.pipelines.giao_dat_cho_thue_dat_lai_chau.attach import planner
+from app.pipelines.giao_dat_cho_thue_dat_lai_chau.attach.dinh_kem_khong_tach import planner
 from app.pipelines.giao_dat_cho_thue_dat_lai_chau.process import mapper
 from app.pipelines.giao_dat_cho_thue_dat_lai_chau.process.schema import ALLOWED, UI_COMP_BY_NAME
 from app.procedures.ke_khai_links import KE_KHAI_LINKS

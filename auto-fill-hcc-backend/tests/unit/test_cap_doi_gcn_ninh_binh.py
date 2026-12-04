@@ -1,4 +1,4 @@
-from app.pipelines.cap_doi_gcn_ninh_binh.attach import planner
+from app.pipelines.cap_doi_gcn_ninh_binh.attach.dinh_kem_khong_tach import planner
 from app.pipelines.cap_doi_gcn_ninh_binh.process import mapper
 from app.pipelines.cap_doi_gcn_ninh_binh.process.prompt import EXTRA_RULES
 from app.pipelines.cap_doi_gcn_ninh_binh.process.schema import FIELDS, UI_COMP_BY_NAME

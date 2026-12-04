@@ -619,7 +619,8 @@ def test_tro_ly_quang_tri_bang_khu_vuc_vpdk_khop_danh_muc_xa():
         assert [other for other in set(by_ward.values()) if fold(card) in fold(other)] == [card]
     # Thủ tục đất đai Quảng Trị CẤP TỈNH (chỉ chọn Tỉnh) có nút gạt (chỉ cho tài khoản Quảng Trị); thủ tục cấp xã thì không.
     co_nut = {key for key in handfree._DAT_DAI_QUANG_TRI if "agencySoToggle" in handfree.get_procedure(key)}
-    assert _TINH_KEY in co_nut and _KEY not in co_nut and len(co_nut) == 11
+    # 12 thủ tục: 11 cũ + 1.012791 thu hồi GCN đã cấp không đúng quy định (03/12/2026).
+    assert _TINH_KEY in co_nut and _KEY not in co_nut and len(co_nut) == 12
     for key in handfree._DAT_DAI_QUANG_TRI:
         proc = handfree.get_procedure(key)
         assert (key in co_nut) is bool(proc.get("agencyProvinceOnly")), key
@@ -823,13 +824,13 @@ def test_auto_fill_lua_chon_phuong_xa_so_dat_dai_quang_tri():
     from app.procedures import router
     from app.procedures.ke_khai_links import AGENCY_SO_TOGGLES, KE_KHAI_LINKS
 
-    # Đúng 11 thủ tục có nút gạt bên trợ lý, link Auto Fill cùng key khai đủ. Link cấp tỉnh mới khai trước khi làm pipeline
-    # (trợ lý chưa có thủ tục cùng key, vd 1.012791 ngày 03/12/2026) đã có lựa chọn ở Auto Fill — làm pipeline + đưa lên trợ
-    # lý thì phải thêm key vào _DAT_DAI_QUANG_TRI để hai bên khớp.
+    # Đúng 12 thủ tục có nút gạt bên trợ lý, link Auto Fill cùng key khai đủ. Link cấp tỉnh mới khai trước khi làm pipeline
+    # (trợ lý chưa có thủ tục cùng key) đã có lựa chọn ở Auto Fill — làm pipeline + đưa lên trợ lý thì phải thêm key vào
+    # _DAT_DAI_QUANG_TRI để hai bên khớp (1.012791 đã thêm ngày 03/12/2026).
     co_nut = {key for key in handfree._DAT_DAI_QUANG_TRI if "agencySoToggle" in handfree.get_procedure(key)}
     link_co_nut = {link["key"] for link in KE_KHAI_LINKS if link.get("agencySoToggle") == "quangtri"}
     assert {key for key in link_co_nut if handfree.get_procedure(key)} == co_nut
-    assert "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri" in link_co_nut
+    assert "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri" in co_nut
     so = AGENCY_SO_TOGGLES["quangtri"]["so"]
     assert so["submitCardIncludesByWard"] is handfree._QT_THE_CHI_NHANH_THEO_XA  # một bảng cho cả hai kênh
     assert so["selectSo"] is True and so["submitCardRequired"] is True

@@ -5,7 +5,8 @@ Package RIÊNG (thành phần hồ sơ hiện y hệt biến thể "Các trườ
 - Bộ mẫu thật (GCN + Đơn Mẫu 18 + Phiếu đo đạc chỉnh lý + Công văn xác nhận nhà ở) route đúng.
 """
 
-from app.pipelines.cap_doi_gcn_do_do_dac_khong_nvtc_quang_ninh_mien_nui_hai_dao.attach import planner
+from app.pipelines.cap_doi_gcn_do_do_dac_khong_nvtc_quang_ninh_mien_nui_hai_dao.attach.dinh_kem_khong_tach import planner
+from app.pipelines.cap_doi_gcn_do_do_dac_khong_nvtc_quang_ninh_mien_nui_hai_dao.attach import planner as dieu_phoi
 from app.procedures.registry import get_attach_pipeline, get_procedure
 
 _KEY = "cap-doi-gcn-do-do-dac-khong-nvtc-quang-ninh-mien-nui-hai-dao"
@@ -22,7 +23,7 @@ def test_registry_attach_only_and_own_planner():
     assert "Các trường hợp khác" not in joined
     # Package RIÊNG → hàm attach KHÁC biến thể kia (để sửa độc lập về sau).
     assert get_attach_pipeline(_KEY) is not get_attach_pipeline(_SIBLING)
-    assert get_attach_pipeline(_KEY) is planner.plan
+    assert get_attach_pipeline(_KEY) is dieu_phoi.plan
 
 
 def test_sample_dossier_routes_gcn_don_phieu_do_dac():

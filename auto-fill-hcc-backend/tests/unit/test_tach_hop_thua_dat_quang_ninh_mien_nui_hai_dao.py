@@ -3,7 +3,7 @@
 Attach-only, engine wallet-modal, phân loại LLM-FIRST (không rule). 7 dòng + other→thêm thành phần mới.
 """
 
-from app.pipelines.tach_hop_thua_dat_quang_ninh_mien_nui_hai_dao.attach import planner
+from app.pipelines.tach_hop_thua_dat_quang_ninh_mien_nui_hai_dao.attach.dinh_kem_khong_tach import planner
 from app.procedures.registry import get_attach_pipeline, get_procedure
 
 _KEY = "tach-hop-thua-dat-quang-ninh-mien-nui-hai-dao"

@@ -26,7 +26,7 @@ from typing import Any
 from app.pipelines._shared import fold, normalize_document_name
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.documents import join_ocr_documents
-from app.pipelines.giao_dat_cho_thue_dat_lai_chau.attach.planner import (
+from app.pipelines.giao_dat_cho_thue_dat_lai_chau.attach.dinh_kem_khong_tach.planner import (
     _data_url_size,
     _identity_holder_name,
     _other_item,
