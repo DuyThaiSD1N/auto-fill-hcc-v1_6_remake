@@ -215,6 +215,98 @@ def test_khong_muon_dia_chi_cho_o_lam_noi_cu_tru_chu_ho_so():
     assert "data[province]" not in values and "data[district]" not in values
 
 
+def _ocr_to_khai(noi_cu_tru: str) -> str:
+    """OCR rút gọn kiểu req_c313a60fa390: Tờ khai Mẫu 02 + Giấy chứng nhận của CHÍNH người đề nghị chung một tệp, địa
+    chỉ thường trú in trên Giấy chứng nhận là địa chỉ cũ."""
+    return (
+        "===== ho_so.pdf (tiengnoi) =====\n───── Trang 1/2 ─────\nMẫu số 02\nTỜ KHAI\n"
+        "Kính gửi(2): - UBND phường Nam Nha Trang;\n\nI. THÔNG TIN NGƯỜI ĐỀ NGHỊ\n"
+        "1. Họ, chữ đệm và tên: Trần Văn Thử\n2. Ngày, tháng, năm sinh: 03/12/2000\n"
+        f"3. Số định danh cá nhân: 056200000123\n4. Nơi cư trú: {noi_cu_tru}\n\n"
+        "II. THÔNG TIN VỀ CHỖ Ở HỢP PHÁP\n1. Địa chỉ chỗ ở hợp pháp: Số 8 Hẻm Thử Phường Nam Nha Trang\n"
+        "───── Trang 2/2 ─────\nGIẤY CHỨNG NHẬN\nÔng Trần Văn Thử, Sinh năm 2000,\n"
+        "Địa chỉ thường trú: 22 Đường Thử Nghiệm, phường Phước Long, thành phố Nha Trang, tỉnh Khánh Hòa.\n"
+    )
+
+
+def _facts_dia_chi_giay_chung_nhan() -> list[dict]:
+    """LLM lấy nhầm "Địa chỉ thường trú" trên Giấy chứng nhận làm nơi cư trú của chủ hồ sơ."""
+    fields = [item for item in _to_khai_facts() if item["name"] != "ChuHoSo_ThuongTru"]
+    return fields + [{"name": "ChuHoSo_ThuongTru", "value": {
+        "quocGia": "Việt Nam", "tinh": "Khánh Hòa", "xa": "Phường Phước Long", "diaChi": "22 Đường Thử Nghiệm"}}]
+
+
+def test_noi_cu_tru_uu_tien_to_khai_muc_i4_hon_giay_chung_nhan():
+    """req_c313a60fa390: Tờ khai mục I.4 ghi nơi cư trú, LLM lại lấy địa chỉ cũ trên Giấy chứng nhận → theo Tờ khai."""
+    options = {"_ocr_text": _ocr_to_khai("Số 8 Hẻm Thử Phường Nam Nha Trang")}
+    out, warnings = mapper.enrich(_facts_dia_chi_giay_chung_nhan(), options)
+    values = _values(out)
+    assert values["data[ownerAddress]"] == "Số 8 Hẻm Thử, Phường Nam Nha Trang, Tỉnh Khánh Hòa"
+    assert values["data[province]"] == "Tỉnh Khánh Hòa" and values["data[district]"] == "Phường Nam Nha Trang"
+    assert values["data[address]"] == "Số 8 Hẻm Thử"
+    assert not any("Phường/xã" in w for w in warnings)
+
+    # Không có OCR (gọi mapper trực tiếp / trợ lý cũ) → giữ nguyên bản LLM như trước.
+    values = _values(mapper.enrich(_facts_dia_chi_giay_chung_nhan())[0])
+    assert values["data[ownerAddress]"] == "22 Đường Thử Nghiệm, Phường Nam Nha Trang, Tỉnh Khánh Hòa"
+
+
+def test_noi_cu_tru_llm_khop_to_khai_thi_giu_ban_llm():
+    # Tờ khai không ghi tỉnh, LLM (đã đọc cả CCCD) ghi đủ → cùng chi tiết + phường thì giữ bản LLM.
+    options = {"_ocr_text": _ocr_to_khai("Tổ dân phố Thử, phường Cam Ranh")}
+    values = _values(mapper.enrich(_to_khai_facts(), options)[0])
+    assert values["data[ownerAddress]"] == "Tổ dân phố Thử, Phường Cam Ranh, Tỉnh Khánh Hòa"
+
+
+@pytest.mark.parametrize("noi_cu_tru", ["......................", "Như CCCD", ""])
+def test_dong_noi_cu_tru_trong_thi_de_llm_quyet(noi_cu_tru):
+    options = {"_ocr_text": _ocr_to_khai(noi_cu_tru)}
+    values = _values(mapper.enrich(_to_khai_facts(), options)[0])
+    assert values["data[ownerAddress]"] == "Tổ dân phố Thử, Phường Cam Ranh, Tỉnh Khánh Hòa"
+
+
+def test_doc_dong_noi_cu_tru_cua_to_khai():
+    # Địa chỉ xuống dòng: ghép phần tiếp theo, dừng ở mục II.
+    text = "I. THÔNG TIN NGƯỜI ĐỀ NGHỊ\n4. Nơi cư trú: Tổ dân phố 3,\nphường Cam Ranh, tỉnh Khánh Hòa\nII. THÔNG TIN VỀ CHỖ Ở"
+    assert mapper.residence_line(text) == "Tổ dân phố 3, phường Cam Ranh, tỉnh Khánh Hòa"
+    # OCR trả bảng markdown.
+    text = "| I. THÔNG TIN NGƯỜI ĐỀ NGHỊ |\n| 4. Nơi cư trú: Thôn 2, xã Cam Lâm |\n| II. THÔNG TIN VỀ CHỖ Ở HỢP PHÁP |"
+    assert mapper.residence_line(text) == "Thôn 2, xã Cam Lâm"
+    # Mục I không có dòng nơi cư trú → không lấn sang CCCD ở tệp sau, không lấy dòng ngoài mục I.
+    text = "I. THÔNG TIN NGƯỜI ĐỀ NGHỊ\n1. Họ tên: A\n\n---\n\n===== cccd.pdf =====\nNơi cư trú: Thôn 9, xã Cam Lâm"
+    assert mapper.residence_line(text) is None
+    assert mapper.residence_line("4. Nơi cư trú: Thôn 2, xã Cam Lâm") is None
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Số 8 Hẻm Thử Phường Nam Nha Trang", ("Khánh Hòa", "Phường Nam Nha Trang", "Số 8 Hẻm Thử")),
+    # Đơn vị cũ có huyện / thành phố → quy đổi sang phường mới.
+    ("22 Đường Thử, phường Phước Long, thành phố Nha Trang, tỉnh Khánh Hòa",
+     ("Khánh Hòa", "Phường Nam Nha Trang", "22 Đường Thử")),
+    ("Tổ 5, P. Phước Long, TP Nha Trang, Khánh Hòa", ("Khánh Hòa", "Phường Nam Nha Trang", "Tổ 5")),
+    # Tên đường chứa chữ "Xã": phường/xã là đơn vị CUỐI.
+    ("12 đường Xã Đàn, phường Kim Liên, thành phố Hà Nội", ("Hà Nội", "Phường Kim Liên", "12 đường Xã Đàn")),
+    # Tỉnh dính cuối tên xã, không dấu phẩy; tỉnh cũ quy đổi MỘT lần (không trượt sang xã cũ trùng tên của Ninh Hòa).
+    ("Thôn 3 xã Cam Lâm Khánh Hòa", ("Khánh Hòa", "Xã Cam Lâm", "Thôn 3")),
+    ("Thôn 1 Xã Phước Thuận Ninh Thuận", ("Khánh Hòa", "Xã Ninh Phước", "Thôn 1")),
+])
+def test_tach_dia_chi_noi_cu_tru(text, expected):
+    area = mapper.parse_residence(text)
+    assert (area["tinh"], area["xa"], area["diaChi"]) == expected
+
+
+def test_runner_gui_ocr_cho_mapper(monkeypatch):
+    from app.pipelines.xac_nhan_dieu_kien_dien_tich_nha_o_dang_ky_thuong_tru_khanh_hoa.process import runner
+
+    async def fake_run(files_by_role, **kwargs):
+        return {"fields": _facts_dia_chi_giay_chung_nhan(), "errors": [],
+                "ocr_text": _ocr_to_khai("Số 8 Hẻm Thử Phường Nam Nha Trang")}
+
+    monkeypatch.setattr(runner.runner, "run", fake_run)
+    res = asyncio.run(runner.run({"doc": []}, {}))
+    assert _values(res["fields"])["data[ownerAddress]"] == "Số 8 Hẻm Thử, Phường Nam Nha Trang, Tỉnh Khánh Hòa"
+
+
 def test_cccd_nguoi_khac_la_nguoi_nop_thay_bo_tick_dien_ca_hai_khoi():
     fields = _to_khai_facts() + _cccd_facts() + [{"name": "NguoiNopThay", "value": {
         "hoTen": "LÊ THỊ AN", "soDinhDanh": "056301000456", "ngaySinh": "05/06/2001", "ngayCapCccd": "01/07/2024",
@@ -257,6 +349,8 @@ def test_tai_khoan_la_nguoi_nop_giu_khoi_nguoi_nop_cua_cong():
 def test_prompt_dien_khoa_vai_nguoi_de_nghi_va_hai_dia_chi():
     assert "NGƯỜI ĐỀ NGHỊ" in EXTRA_RULES and "Khánh Hòa" in EXTRA_RULES
     assert "ChoO_DiaChi" in EXTRA_RULES and "ChuHoSo_ThuongTru" in EXTRA_RULES
+    # Nơi cư trú: Tờ khai mục I.4 trước CCCD, không lấy địa chỉ trên Giấy chứng nhận.
+    assert 'ƯU TIÊN Tờ khai mục "I.4. Nơi cư trú"' in EXTRA_RULES and "in trên Giấy chứng nhận" in EXTRA_RULES
     assert {"NguoiNopThay", "ChuHoSo_HoTen", "ChuHoSo_ThuongTru", "ChoO_DiaChi", "ToKhai_TinhTrangChoO",
             "ToKhai_SoNguoiThueMuon", "ToKhai_DienTichThueMuon"} <= ALLOWED
 

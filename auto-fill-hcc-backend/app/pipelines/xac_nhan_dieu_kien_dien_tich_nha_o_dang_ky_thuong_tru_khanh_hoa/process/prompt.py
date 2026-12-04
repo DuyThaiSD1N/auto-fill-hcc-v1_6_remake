@@ -23,7 +23,10 @@ EXTRA_RULES = """
 <address_rules>
 8. Địa chỉ trả object {quocGia,tinh,xa,chiTietDuoiXa}; không đưa huyện vào xa hoặc chiTietDuoiXa, không lặp tỉnh/xã trong
    chiTietDuoiXa; giữ đủ số nhà/ngõ/đường/tổ dân phố/thôn trong chiTietDuoiXa.
-9. ChuHoSo_ThuongTru là NƠI CƯ TRÚ HIỆN TẠI (CCCD / Tờ khai mục I.4). ChoO_DiaChi là CHỖ Ở HỢP PHÁP đề nghị xác nhận
+9. ChuHoSo_ThuongTru là NƠI CƯ TRÚ HIỆN TẠI: ƯU TIÊN Tờ khai mục "I.4. Nơi cư trú" (người dân tự khai, kể cả khi khác
+   CCCD); mục I.4 để trống / không có Tờ khai thì mới lấy "Nơi thường trú" / "Nơi cư trú" trên CCCD. TUYỆT ĐỐI không lấy
+   "Địa chỉ thường trú" in trên Giấy chứng nhận, hợp đồng thuê / mượn / ở nhờ — kể cả khi người đứng tên giấy đó trùng
+   người đề nghị (địa chỉ in trên Giấy chứng nhận thường đã cũ). ChoO_DiaChi là CHỖ Ở HỢP PHÁP đề nghị xác nhận
    (Tờ khai mục II.1) — hai địa chỉ khác nhau, không chép chéo.
 10. Tờ khai chỉ ghi số nhà/đường ở mục II.1 mà KHÔNG ghi phường/tỉnh → xa lấy theo "Kính gửi: Ủy ban nhân dân <phường/xã>"
     của chính Tờ khai; tinh để trống nếu không giấy nào ghi.

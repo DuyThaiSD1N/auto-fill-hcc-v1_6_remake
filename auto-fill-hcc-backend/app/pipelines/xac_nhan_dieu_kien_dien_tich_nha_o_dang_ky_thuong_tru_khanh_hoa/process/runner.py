@@ -20,7 +20,9 @@ async def run(files_by_role: dict[str, list[dict]], options: dict) -> dict:
         options=options,
         max_tokens=1200,
     )
-    mapped_fields, warnings = mapper.enrich(res["fields"], options)
+    # OCR để mapper đọc lại dòng "Nơi cư trú" mục I.4 của Tờ khai (ưu tiên hơn địa chỉ LLM lấy từ giấy khác).
+    enrich_options = {**(options or {}), "_ocr_text": res.get("ocr_text") or ""}
+    mapped_fields, warnings = mapper.enrich(res["fields"], enrich_options)
     res["fields"] = mapped_fields
     if warnings:
         res.setdefault("errors", []).extend(warnings)

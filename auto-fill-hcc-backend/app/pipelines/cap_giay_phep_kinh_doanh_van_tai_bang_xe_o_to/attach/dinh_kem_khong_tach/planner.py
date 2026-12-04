@@ -12,6 +12,7 @@ Mỗi file đính NGUYÊN KHỐI. Tệp gộp cả bộ hồ sơ (ánh xạ: 00_
 2 QĐ) vào dòng của giấy CHÍNH (Giấy đề nghị → dòng 1), và vào các dòng khác của giấy nó chứa CHỈ KHI dòng đó chưa có tệp
 riêng — giấy đã có tệp riêng thì không đính lặp. Hai bản Giấy đề nghị cùng nội dung (mẫu Phụ lục I + mẫu hộ kinh doanh)
 → giữ bản mẫu Phụ lục I, bỏ bản còn lại (ánh xạ: không đính 01b). Loại bản giữ mặc định của cổng.
+Cổng tick sẵn cả 4 dòng → mọi mục gửi ``untickUnplannedRows``: dòng không có tệp (vd dòng 3 khi thiếu văn bằng) bỏ tick.
 """
 
 import time
@@ -74,6 +75,9 @@ def attachment(file_index: int, file_name: str, row: int, name: str, doc_type: s
         "componentName": _ROWS[row][0],
         "componentIndex": row,
         "target": "attp-row",
+        # Cổng tick sẵn cả 4 dòng → dòng không có tệp (thường dòng 3 văn bằng) vẫn tick, chặn chuyển bước; FE bỏ tick
+        # hết rồi tick lại dòng có tệp.
+        "untickUnplannedRows": True,
         "needsAddComponent": False,
         "detectedType": doc_type,
     }

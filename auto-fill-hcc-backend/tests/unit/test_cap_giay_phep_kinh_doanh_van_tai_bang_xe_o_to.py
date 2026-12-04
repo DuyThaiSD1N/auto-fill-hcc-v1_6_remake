@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import fitz
 
+from app.attachments.schemas import AttachmentPlanResp
 from app.pipelines._shared import fold
 from app.pipelines.an_toan_thuc_pham.attach.dinh_kem_tach import planner as split_engine
 from app.pipelines.cap_giay_phep_kinh_doanh_van_tai_bang_xe_o_to import attach
@@ -73,6 +74,17 @@ def test_sample_like_mapping():
     assert any("01b_Giay_de_nghi_mau_HKD.pdf" in w for w in warnings)
     assert any("dòng 3" in w and "văn bằng" in w for w in warnings)
     assert not any("bắt buộc" in w for w in warnings)
+
+
+def test_moi_muc_gui_co_bo_tick_dong_khong_co_tep():
+    """Cổng tick sẵn cả 4 dòng; hồ sơ thiếu văn bằng thì dòng 3 không có tệp mà vẫn tick → mọi mục gửi
+    untickUnplannedRows để FE bỏ tick hết rồi tick lại dòng có tệp (dòng 3 để trống không tick)."""
+    attachments, _, _ = planner.build_plan_items(_files(_SAMPLE), None, _SAMPLE_TYPES, {0, 4})
+    assert 3 not in {a["componentIndex"] for a in attachments}
+    assert attachments and all(a["target"] == "attp-row" and a["untickUnplannedRows"] is True for a in attachments)
+
+    dumped = AttachmentPlanResp.model_validate({"attachments": attachments}).model_dump(mode="json")
+    assert all(a["untickUnplannedRows"] is True for a in dumped["attachments"])
 
 
 def test_bundle_alone_covers_its_rows():

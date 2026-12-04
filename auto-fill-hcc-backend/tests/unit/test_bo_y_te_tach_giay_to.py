@@ -359,6 +359,31 @@ async def test_mai_tang_mot_dong_moi_giay_mot_tai_lieu_rieng(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_doi_cap_lai_khuyet_tat_giay_chua_ro_loai_mang_ten_giay(monkeypatch):
+    """1.001653: giấy LLM chưa nhận ra loại, planner không tách gọi "Tài liệu khác - bo_trang_3.pdf" (tên tệp cắt) →
+    bật tách thì mang tên giấy của bước chia trang."""
+    pipeline = "doi_cap_lai_giay_xac_nhan_khuyet_tat"
+    items = await kiem_bat_tach(monkeypatch, pipeline, CASES[pipeline][1], None)
+    assert [i["documentName"] for i in items] == ["Giấy 1", "Giấy 2", "Giấy 3"]
+
+
+def test_doi_cap_lai_khuyet_tat_don_va_gxn_cu_giu_ten():
+    from app.pipelines.doi_cap_lai_giay_xac_nhan_khuyet_tat.attach.dinh_kem_tach.planner import dat_ten_giay_da_cat
+
+    def muc(name, page):
+        return {"fileName": "bo.pdf", "documentName": name, "sourceSegments": [{"fileIndex": 0, "pageIndexes": [page]}]}
+
+    result = {
+        "attachments": [muc("Đơn đề nghị cấp đổi, cấp lại Giấy xác nhận khuyết tật", 0),
+                        muc("Giấy xác nhận khuyết tật cũ", 1), muc("Tài liệu khác - bo_trang_3.pdf", 2)],
+        "extracted": {"tachGiayTo": [{"fileName": "bo.pdf", "name": n, "pages": [p]} for p, n in
+                                     enumerate(("ĐƠN ĐỀ NGHỊ", "GIẤY XÁC NHẬN KHUYẾT TẬT", "GIẤY RA VIỆN"), start=1)]},
+    }
+    assert [i["documentName"] for i in dat_ten_giay_da_cat(result)["attachments"]] == [
+        "Đơn đề nghị cấp đổi, cấp lại Giấy xác nhận khuyết tật", "Giấy xác nhận khuyết tật cũ", "Giấy ra viện"]
+
+
+@pytest.mark.asyncio
 async def test_tiep_nhan_khan_cap_to_khai_va_bien_ban_moi_giay_mot_dong(monkeypatch):
     """1.116908: tệp scan chung Tờ khai + Biên bản — không tách thì tệp vào cả hai dòng; bật tách thì Tờ khai chỉ vào
     dòng 1, Biên bản chỉ vào dòng 2, CCCD không có dòng."""

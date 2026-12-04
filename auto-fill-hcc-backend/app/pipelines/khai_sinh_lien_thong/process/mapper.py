@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from app.pipelines._shared.area_remap import city_province_area, is_current_area, remap_area
 from app.pipelines._shared.compact_agent.issuer import default_issuer, normalize_issuer
-from app.pipelines._shared.ethnic_normalize import OTHER_ETHNICITY_NAMES, normalize_ethnic
+from app.pipelines._shared.ethnic_normalize import OTHER_ETHNICITY_NAMES, lien_thong_ethnic
 from app.pipelines._shared.foreign_id import is_foreign
 from app.pipelines._shared.hospital_lookup import hospital_area, lookup_hospital
 from app.pipelines.khai_sinh_lien_thong.process.schema import QUOC_TICH_QUOC_GIA, STATIC_DEFAULTS, UI_COMP_BY_NAME
@@ -126,7 +126,8 @@ def _ethnicity_for_form(value) -> tuple[str, str]:
         return "", ""
     if _fold(raw) in OTHER_ETHNICITY_NAMES:
         return "Khác", raw
-    return normalize_ethnic(raw), ""
+    # Chữ option của cổng liên thông ("Bru Vân Kiều", không phải "Bru - Vân Kiều").
+    return lien_thong_ethnic(raw), ""
 
 
 # Bệnh viện Hoàn Mỹ Đà Lạt: chi tiết nơi sinh luôn ghi đủ "… - Đồi Long Thọ". OCR tờ khai viết tay hay

@@ -52,6 +52,30 @@ def test_runner_tra_dot_hai_khi_extension_bao_ho_tro(monkeypatch):
     assert "_second_pass" not in asyncio.run(runner.run({}, {}))
 
 
+def test_runner_bac_nha_trang_theo_to_khai_khong_trich_nguoi_chet(monkeypatch):
+    """Bắc Nha Trang bật "Lấy người nộp theo tờ khai": không đòi NguoiMat_*, người đề nghị là người nộp + chủ hồ sơ, hai ô
+    Phần I bị khoá theo tài khoản vẫn được bỏ khoá."""
+    seen = {}
+
+    async def fake_run(files, **kwargs):
+        seen["allowed"] = kwargs["allowed"]
+        seen["context"] = await kwargs["context_builder"]([{"name": "a", "text": _MAU_03}], kwargs["options"])
+        return {"fields": [{"name": "ChuHoSo_HoTen", "value": "Trần Văn Bình"},
+                           {"name": "ChuHoSo_SoDinhDanh", "value": "012080000222"}]}
+
+    monkeypatch.setattr(runner.runner, "run", fake_run)
+    options = mapper.with_account_process_options({"submitterMode": "owner_as_submitter"},
+                                                  {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Bắc Nha Trang"},
+                                                  mapper.PROCEDURE_KEY)
+    res = asyncio.run(runner.run({}, options))
+    assert not any(name.startswith("NguoiMat_") for name in seen["allowed"])
+    assert 'result="missing_ui_anchor"' in seen["context"]
+    got = {f["name"]: f for f in res["fields"]}
+    assert got["data[isOwnerDossierCheck]"]["value"] is True
+    assert got["data[fullname]"]["value"] == "Trần Văn Bình" and got["data[fullname]"]["enableInput"] is True
+    assert got["data[identityNumber]"]["enableInput"] is True
+
+
 def test_khop_tai_khoan_gan_khi_ocr_lech_mot_ben():
     person = mapper.Person("ChuHoSo", name="Trần Văn Bính", identity="012080000222")
     anchor = {"applicant_name": "Trần Văn Bình", "applicant_identity": "012080000222"}

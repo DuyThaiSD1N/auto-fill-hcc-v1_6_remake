@@ -3691,7 +3691,7 @@
         "loai": "Thôn",
         "thon_cu": "Lạc Viên",
         "thon_moi": "Lạc Viên",
-        "ghi_chu": "Nguồn: Đề án số 03/ĐA-UBND (mục văn bản cổng xã ghi 16/06/2026) của UBND xã D’Ran về sắp xếp các thôn, bảng 'Tên thôn mới — Được sắp xếp từ các thôn cũ' (31 → 14 thôn) -- https://dran.lamdong.gov.vn/?pageid=53347&p_steering=227741; Tờ trình số 55/TTr-UBND (mục văn bản ghi 18/06/2026; tệp để trống số / ngày) của UBND xã D’Ran xin Thường trực HĐND xã cho ý kiến Đề án (31 → 14 thôn); Tờ trình 52/TTr-UBND 16/6/2026 đề nghị ban hành Nghị quyết -- https://dran.lamdong.gov.vn/?pageid=53347&p_steering=227686; tên thôn mới khớp danh sách thôn sau sắp xếp của tỉnh (QĐ). Trạng thái du; theo văn bản 31 -> 14 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Lạc Nghiệp\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Lạc Nghiệp\")); 3 (tên số, xã còn thôn \"3 <địa danh>\" cùng số (sang \"Càn Rang\"))."
+        "ghi_chu": "Nguồn: Đề án số 03/ĐA-UBND (mục văn bản cổng xã ghi 16/06/2026) của UBND xã D’Ran về sắp xếp các thôn, bảng 'Tên thôn mới — Được sắp xếp từ các thôn cũ' (31 → 14 thôn) -- https://dran.lamdong.gov.vn/?pageid=53347&p_steering=227741; Tờ trình số 55/TTr-UBND (mục văn bản ghi 18/06/2026; tệp để trống số / ngày) của UBND xã D’Ran xin Thường trực HĐND xã cho ý kiến Đề án (31 → 14 thôn); Tờ trình 52/TTr-UBND 16/6/2026 đề nghị ban hành Nghị quyết -- https://dran.lamdong.gov.vn/?pageid=53347&p_steering=227686; tên thôn mới khớp danh sách thôn sau sắp xếp của tỉnh (QĐ). Trạng thái du; theo văn bản 31 -> 14 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Lạc Nghiệp\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Lạc Nghiệp\"))."
     },
     {
         "tinh": "Lâm Đồng",
@@ -3846,6 +3846,13 @@
         "loai": "Thôn",
         "thon_cu": "Lạc Thiện 1",
         "thon_moi": "Lạc Quảng"
+    },
+    {
+        "tinh": "Lâm Đồng",
+        "xa": "Xã D'Ran",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "Càn Rang"
     },
     {
         "tinh": "Lâm Đồng",
@@ -4388,7 +4395,7 @@
         "loai": "Thôn",
         "thon_cu": "Lán Tranh",
         "thon_moi": "Lán Tranh",
-        "ghi_chu": "Nguồn: Thông báo số 243/TB-UBND ngày 30/6/2026 của UBND xã Đam Rông 4 về tên gọi các thôn sau khi sắp xếp (căn cứ Nghị quyết số 18/NQ-HĐND ngày 24/6/2026 của HĐND xã; bảng 'được sắp xếp từ các thôn cũ', có lớp chữ), hiệu lực theo NQ 18/NQ-HĐND (không ghi ngày cụ thể) -- https://damrong4.lamdong.gov.vn/?pageid=53992&p_steering=314244. Trạng thái du; theo văn bản ? -> 8 đơn vị. Không khai: K’ Nớ 1 (bị chia / chỉ đưa một phần: Lán Tranh, Đưng K’ Nớ); K’ Nớ 2 (bị chia / chỉ đưa một phần: Lán Tranh, Đưng K’ Nớ); 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Suối Nóng\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Đạ Long\"))."
+        "ghi_chu": "Nguồn: Thông báo số 243/TB-UBND ngày 30/6/2026 của UBND xã Đam Rông 4 về tên gọi các thôn sau khi sắp xếp (căn cứ Nghị quyết số 18/NQ-HĐND ngày 24/6/2026 của HĐND xã; bảng 'được sắp xếp từ các thôn cũ', có lớp chữ), hiệu lực theo NQ 18/NQ-HĐND (không ghi ngày cụ thể) -- https://damrong4.lamdong.gov.vn/?pageid=53992&p_steering=314244. Trạng thái du; theo văn bản ? -> 8 đơn vị. Không khai: K’ Nớ 1 (bị chia / chỉ đưa một phần: Lán Tranh, Đưng K’ Nớ); K’ Nớ 2 (bị chia / chỉ đưa một phần: Lán Tranh, Đưng K’ Nớ)."
     },
     {
         "tinh": "Lâm Đồng",
@@ -4450,8 +4457,22 @@
         "tinh": "Lâm Đồng",
         "xa": "Xã Đam Rông 4",
         "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "Suối Nóng"
+    },
+    {
+        "tinh": "Lâm Đồng",
+        "xa": "Xã Đam Rông 4",
+        "loai": "Thôn",
         "thon_cu": "4",
         "thon_moi": "Suối Nóng"
+    },
+    {
+        "tinh": "Lâm Đồng",
+        "xa": "Xã Đam Rông 4",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "Đạ Long"
     },
     {
         "tinh": "Lâm Đồng",
@@ -5077,7 +5098,7 @@
         "loai": "Thôn",
         "thon_cu": "Nghĩa Đức",
         "thon_moi": "Nghĩa Đức",
-        "ghi_chu": "Nguồn: Nghị quyết số 10/NQ-HĐND ngày 22/6/2026 của HĐND xã Đơn Dương khóa II, kỳ họp thứ hai, về việc sắp xếp thôn trên địa bàn xã Đơn Dương, kèm Danh sách thôn sắp xếp (có lớp chữ; trang danh sách để trống số / ngày NQ), hiệu lực từ ngày thông qua (22/6/2026) -- https://donduong.lamdong.gov.vn/?pageid=53648&p_steering=149349; Báo cáo số 341/BC-UBND ngày 30/6/2026 của UBND xã Đơn Dương tổng thể kết quả sắp xếp thôn (nhắc lại NQ 10: 32 thôn → 15 thôn mới, giữ nguyên M'Lọn, còn 16 thôn) -- https://donduong.lamdong.gov.vn/?pageid=53648&p_steering=149283. Trạng thái du; theo văn bản 33 -> 16 đơn vị. Không khai: Nghĩa Lập 2 (trùng tên thôn mới \"Nghĩa Lập 2\" (cũ sang \"Nghĩa Lập 1\")); Nghĩa Lập 3 (bị chia / chỉ đưa một phần: Nghĩa Lập 2, Nghĩa Lập 3); 3 (tên số, xã còn thôn \"3 <địa danh>\" cùng số (sang \"2\"))."
+        "ghi_chu": "Nguồn: Nghị quyết số 10/NQ-HĐND ngày 22/6/2026 của HĐND xã Đơn Dương khóa II, kỳ họp thứ hai, về việc sắp xếp thôn trên địa bàn xã Đơn Dương, kèm Danh sách thôn sắp xếp (có lớp chữ; trang danh sách để trống số / ngày NQ), hiệu lực từ ngày thông qua (22/6/2026) -- https://donduong.lamdong.gov.vn/?pageid=53648&p_steering=149349; Báo cáo số 341/BC-UBND ngày 30/6/2026 của UBND xã Đơn Dương tổng thể kết quả sắp xếp thôn (nhắc lại NQ 10: 32 thôn → 15 thôn mới, giữ nguyên M'Lọn, còn 16 thôn) -- https://donduong.lamdong.gov.vn/?pageid=53648&p_steering=149283. Trạng thái du; theo văn bản 33 -> 16 đơn vị. Không khai: Nghĩa Lập 2 (trùng tên thôn mới \"Nghĩa Lập 2\" (cũ sang \"Nghĩa Lập 1\")); Nghĩa Lập 3 (bị chia / chỉ đưa một phần: Nghĩa Lập 2, Nghĩa Lập 3)."
     },
     {
         "tinh": "Lâm Đồng",
@@ -5230,6 +5251,13 @@
         "tinh": "Lâm Đồng",
         "xa": "Xã Đơn Dương",
         "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Lâm Đồng",
+        "xa": "Xã Đơn Dương",
+        "loai": "Thôn",
         "thon_cu": "Suối Thông A1",
         "thon_moi": "Suối Thông A"
     },
@@ -5351,7 +5379,7 @@
         "loai": "Thôn",
         "thon_cu": "1",
         "thon_moi": "1",
-        "ghi_chu": "Nguồn: Báo cáo số 543/BC-UBND ngày 15/7/2026 của UBND xã Đức An phục vụ giám sát việc sắp xếp thôn, tổ dân phố (theo KH 76/KH-MTTQ-BTT), thuật lại Nghị quyết của HĐND xã Đức An về việc sắp xếp thôn, bon thông qua tại kỳ họp chuyên đề ngày 22/6/2026 (báo cáo không ghi số NQ); bảng 'Tên gọi mới / Được sắp xếp từ các thôn cũ' 23 → 12 (tệp .docx), hiệu lực không ghi -- https://ducan.lamdong.gov.vn/?pageid=57660&p_steering=562413; Đề án số 02/ĐA-UBND ngày 18/6/2026 (mục văn bản ghi 19/06/2026) về sắp xếp thôn, bon trên địa bàn xã Đức An và Tờ trình số 79/TTr-UBND ngày 19/6/2026 (không đọc chi tiết; BC 543 thuật lại cùng 7 phương án ghép) -- https://ducan.lamdong.gov.vn/?pageid=57660&p_steering=563362. Trạng thái du; theo văn bản 23 -> 12 đơn vị. Không khai: 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"1\")); 3 (tên số, xã còn thôn \"3 <địa danh>\" cùng số (sang \"1\"))."
+        "ghi_chu": "Nguồn: Báo cáo số 543/BC-UBND ngày 15/7/2026 của UBND xã Đức An phục vụ giám sát việc sắp xếp thôn, tổ dân phố (theo KH 76/KH-MTTQ-BTT), thuật lại Nghị quyết của HĐND xã Đức An về việc sắp xếp thôn, bon thông qua tại kỳ họp chuyên đề ngày 22/6/2026 (báo cáo không ghi số NQ); bảng 'Tên gọi mới / Được sắp xếp từ các thôn cũ' 23 → 12 (tệp .docx), hiệu lực không ghi -- https://ducan.lamdong.gov.vn/?pageid=57660&p_steering=562413; Đề án số 02/ĐA-UBND ngày 18/6/2026 (mục văn bản ghi 19/06/2026) về sắp xếp thôn, bon trên địa bàn xã Đức An và Tờ trình số 79/TTr-UBND ngày 19/6/2026 (không đọc chi tiết; BC 543 thuật lại cùng 7 phương án ghép) -- https://ducan.lamdong.gov.vn/?pageid=57660&p_steering=563362. Trạng thái du; theo văn bản 23 -> 12 đơn vị."
     },
     {
         "tinh": "Lâm Đồng",
@@ -5429,6 +5457,20 @@
         "loai": "Thôn",
         "thon_cu": "Đắk Kual 5",
         "thon_moi": "Đắk Kual 5"
+    },
+    {
+        "tinh": "Lâm Đồng",
+        "xa": "Xã Đức An",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "1"
+    },
+    {
+        "tinh": "Lâm Đồng",
+        "xa": "Xã Đức An",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "1"
     },
     {
         "tinh": "Lâm Đồng",
@@ -5527,7 +5569,7 @@
         "loai": "Thôn",
         "thon_cu": "01",
         "thon_moi": "01",
-        "ghi_chu": "Nguồn: Nghị quyết số 16/NQ-HĐND ngày 19/6/2026 của HĐND xã Đức Trọng khóa II, kỳ họp thứ 3, về việc sắp xếp thôn trên địa bàn xã Đức Trọng, kèm Danh sách thôn sắp xếp (PDF scan 4 trang, đọc bằng mắt; cùng NQ được đăng thêm dưới các mục ghi số 37/NQ-HĐND, 20/NQ-HĐND, 37/NQ-UBND), hiệu lực không ghi trong trang đã đọc (chủ trương chung của tỉnh: 01/7/2026) -- https://ductrong.lamdong.gov.vn/?pageid=53175&p_steering=394806; Thông báo số 162/TB-UBND ngày 01/7/2026 của UBND xã Đức Trọng về tên gọi các thôn sau khi sắp xếp (bảng 'được sắp xếp từ', khớp NQ 16) -- https://ductrong.lamdong.gov.vn/?pageid=53175&p_steering=394422. Trạng thái du; theo văn bản 49 -> 24 đơn vị. Không khai: 1 (trùng tên thôn mới \"01\" (cũ sang \"02\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"02\")); 3 (tên số, xã còn thôn \"3 <địa danh>\" cùng số (sang \"03\")); 5 (trùng tên thôn mới \"05\" (cũ sang \"03\")); 6 (trùng tên thôn mới \"06\" (cũ sang \"04\")); 7 (trùng tên thôn mới \"07\" (cũ sang \"05\")); 9 (trùng tên thôn mới \"09\" (cũ sang \"05\")); 8 (trùng tên thôn mới \"08\" (cũ sang \"06\")); 10 (trùng tên thôn mới \"10\" (cũ sang \"06\")); 11 (trùng tên thôn mới \"11\" (cũ sang \"07\")); 13 (bị chia / chỉ đưa một phần: 07, 08); 15 (trùng tên thôn mới \"15\" (cũ sang \"08\")); 12 (trùng tên thôn mới \"12\" (cũ sang \"09\")); 14 (bị chia / chỉ đưa một phần: 09, 10); 16 (trùng tên thôn mới \"16\" (cũ sang \"10\")); 17 (trùng tên thôn mới \"17\" (cũ sang \"11\"))."
+        "ghi_chu": "Nguồn: Nghị quyết số 16/NQ-HĐND ngày 19/6/2026 của HĐND xã Đức Trọng khóa II, kỳ họp thứ 3, về việc sắp xếp thôn trên địa bàn xã Đức Trọng, kèm Danh sách thôn sắp xếp (PDF scan 4 trang, đọc bằng mắt; cùng NQ được đăng thêm dưới các mục ghi số 37/NQ-HĐND, 20/NQ-HĐND, 37/NQ-UBND), hiệu lực không ghi trong trang đã đọc (chủ trương chung của tỉnh: 01/7/2026) -- https://ductrong.lamdong.gov.vn/?pageid=53175&p_steering=394806; Thông báo số 162/TB-UBND ngày 01/7/2026 của UBND xã Đức Trọng về tên gọi các thôn sau khi sắp xếp (bảng 'được sắp xếp từ', khớp NQ 16) -- https://ductrong.lamdong.gov.vn/?pageid=53175&p_steering=394422. Trạng thái du; theo văn bản 49 -> 24 đơn vị. Không khai: 1 (trùng tên thôn mới \"01\" (cũ sang \"02\")); 5 (trùng tên thôn mới \"05\" (cũ sang \"03\")); 6 (trùng tên thôn mới \"06\" (cũ sang \"04\")); 7 (trùng tên thôn mới \"07\" (cũ sang \"05\")); 9 (trùng tên thôn mới \"09\" (cũ sang \"05\")); 8 (trùng tên thôn mới \"08\" (cũ sang \"06\")); 10 (trùng tên thôn mới \"10\" (cũ sang \"06\")); 11 (trùng tên thôn mới \"11\" (cũ sang \"07\")); 13 (bị chia / chỉ đưa một phần: 07, 08); 15 (trùng tên thôn mới \"15\" (cũ sang \"08\")); 12 (trùng tên thôn mới \"12\" (cũ sang \"09\")); 14 (bị chia / chỉ đưa một phần: 09, 10); 16 (trùng tên thôn mới \"16\" (cũ sang \"10\")); 17 (trùng tên thôn mới \"17\" (cũ sang \"11\"))."
     },
     {
         "tinh": "Lâm Đồng",
@@ -5710,6 +5752,20 @@
         "loai": "Thôn",
         "thon_cu": "22",
         "thon_moi": "01"
+    },
+    {
+        "tinh": "Lâm Đồng",
+        "xa": "Xã Đức Trọng",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "02"
+    },
+    {
+        "tinh": "Lâm Đồng",
+        "xa": "Xã Đức Trọng",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "03"
     },
     {
         "tinh": "Lâm Đồng",

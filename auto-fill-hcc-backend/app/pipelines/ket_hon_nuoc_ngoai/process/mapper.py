@@ -10,7 +10,12 @@ import unicodedata
 from app.pipelines._shared.area_remap import city_province_area
 from app.pipelines._shared.formatting import upper_person_name
 from app.pipelines._shared.nationality import normalize_nationality
-from app.pipelines._shared.tai_khoan import apply_account_marriage
+from app.pipelines._shared.tai_khoan import (
+    account_context,
+    apply_account_marriage,
+    is_account_person,
+    matches_account,
+)
 from app.pipelines._shared.compact_agent.issuer import (
     ISSUER_BO_CONG_AN,
     ISSUER_CUC,
@@ -60,7 +65,30 @@ _TAIWAN = "Trung Quốc (Đài Loan)"
 _MEXICO = "Mê-hi-cô (Mexican)"
 _NATIONALITY_FIX = {"trung hoa dan quoc": _TAIWAN, "republic of china": _TAIWAN, "trung quoc(dai loan)": _TAIWAN,
                     "trung quoc (dai loan)": _TAIWAN, "dai loan": _TAIWAN, "taiwan": _TAIWAN,
-                    "mexico": _MEXICO, "mexican": _MEXICO, "mexicana": _MEXICO, "me-hi-co": _MEXICO}
+                    "mexico": _MEXICO, "mexican": _MEXICO, "mexicana": _MEXICO, "me-hi-co": _MEXICO,
+                    # Tờ khai người Hàn Quốc hay ghi tên nước bằng tiếng Anh như trên hộ chiếu.
+                    "republic of korea": "Hàn Quốc", "korea, republic of": "Hàn Quốc", "korea republic of": "Hàn Quốc",
+                    "korea (republic of)": "Hàn Quốc", "south korean": "Hàn Quốc", "dai han dan quoc": "Hàn Quốc"}
+
+# Cột tờ khai bù vào nhóm nhân thân Nam_*/Nu_* khi hồ sơ không có giấy tờ tùy thân của người đó (thường là bên nước
+# ngoài chỉ có tờ khai) mà LLM bỏ trống cả nhóm.
+_DECLARATION_KEYS = ("HoTen", "NgaySinh", "DanToc", "QuocTich", "NoiCuTru", "TenGiayTo", "NgayCap", "NoiCap",
+                     "SoLanKetHon")
+# Có giấy tờ tùy thân mà nhóm vẫn thiếu những dòng này thì cũng lấy theo tờ khai (giấy tờ không ghi số lần kết hôn).
+_DECLARATION_GAP_KEYS = ("QuocTich", "NoiCuTru", "SoLanKetHon")
+# Căn cứ để biết người đó là người Việt hay người nước ngoài; không có thì không đoán quốc tịch / loại giấy tờ.
+_ORIGIN_KEYS = ("QuocTich", "NoiCuTru", "NoiCap", "TenGiayTo")
+# Số giấy tờ trong dòng "Giấy tờ tùy thân" của tờ khai ("Hộ chiếu : M12345678 Ngày cấp: ..."): chữ cái đầu (hộ
+# chiếu) + từ 5 chữ số, không lấy ngày tháng.
+_ID_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{0,3}\d[A-Za-z0-9]{4,}(?![A-Za-z0-9])")
+
+
+def _id_number(value) -> str:
+    raw = str(value or "").strip()
+    for match in _ID_TOKEN_RE.finditer(raw):
+        if sum(ch.isdigit() for ch in match.group(0)) >= 5:
+            return match.group(0)
+    return raw
 
 
 def _nationality(value) -> str:
@@ -227,16 +255,25 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
                 add(f"TTHN_LyHon{dst}", decision)
 
     def add_person(src: str, dst: str) -> None:
+        has_card = bool(values.get(f"{src}_SoDinhDanh") or values.get(f"{src}_HoTen"))
+        # LLM hay bỏ trống cả nhóm Nam_*/Nu_* của người KHÔNG có giấy tờ tùy thân trong hồ sơ (chỉ có tờ khai, vd bên
+        # Hàn Quốc của req_62e9d515c2b7: chỉ còn họ tên / số / ngày sinh, quốc tịch / hộ chiếu / nơi cư trú bỏ trống)
+        # → bù cả nhóm theo cột tờ khai. Có giấy tờ thì chỉ bù dòng giấy tờ không ghi.
+        declared = f"ToKhai{src}"
+        if not has_card and values.get(f"{declared}_SoGiayTo"):
+            values[f"{src}_SoDinhDanh"] = _id_number(values[f"{declared}_SoGiayTo"])
+        for key in (_DECLARATION_GAP_KEYS if has_card else _DECLARATION_KEYS):
+            if not values.get(f"{src}_{key}") and values.get(f"{declared}_{key}"):
+                values[f"{src}_{key}"] = values[f"{declared}_{key}"]
         if not (values.get(f"{src}_SoDinhDanh") or values.get(f"{src}_HoTen")):
-            # LLM chỉ trả cột tờ khai (bỏ sót nhóm nhân thân khi hồ sơ không có giấy tờ tùy thân) → điền họ tên /
-            # số giấy tờ / ngày sinh theo tờ khai; không đoán loại giấy tờ, quốc tịch, nơi cư trú khi không có căn cứ.
-            ho_ten, so_giay_to = values.get(f"ToKhai{src}_HoTen"), values.get(f"ToKhai{src}_SoGiayTo")
-            if not (ho_ten or so_giay_to):
-                return
-            add(f"HoTen{dst}", upper_person_name(ho_ten))
-            add(f"SoDinhDanh_{dst}", so_giay_to)
-            add(f"SoGiayToDinhDanh_{dst}", so_giay_to)
-            add(f"NgaySinh{dst}", values.get(f"ToKhai{src}_NgaySinh"))
+            return
+        if not has_card and not any(values.get(f"{src}_{key}") for key in _ORIGIN_KEYS):
+            # Tờ khai cũng không có quốc tịch / nơi cư trú / giấy tờ → chỉ điền họ tên / số giấy tờ / ngày sinh; không
+            # đoán loại giấy tờ, quốc tịch, nơi cư trú khi không có căn cứ.
+            add(f"HoTen{dst}", upper_person_name(values.get(f"{src}_HoTen")))
+            add(f"SoDinhDanh_{dst}", values.get(f"{src}_SoDinhDanh"))
+            add(f"SoGiayToDinhDanh_{dst}", values.get(f"{src}_SoDinhDanh"))
+            add(f"NgaySinh{dst}", values.get(f"{src}_NgaySinh"))
             hon_nhan(src, dst)
             return
 
@@ -343,5 +380,39 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
 
     add_person("Nu", "BenNu")
     add_person("Nam", "BenNam")
-    return apply_account_marriage(out, options, _ui_field, _vn_area,
-                                  lambda issuer: id_doc_type("Căn cước", issuer))
+    out = apply_account_marriage(out, options, _ui_field, _vn_area,
+                                 lambda issuer: id_doc_type("Căn cước", issuer))
+    return _clear_account_prefill(out, values, options)
+
+
+_SIDE_BY_GENDER = {"Nam": ("BenNam", "Nam"), "Nữ": ("BenNu", "Nu")}
+
+
+def _clear_account_prefill(out: list[dict], values: dict, options: dict | None) -> list[dict]:
+    """Cổng đổ sẵn nhân thân tài khoản đăng nhập vào khối bên cùng giới (dân tộc, quốc tịch, loại giấy tờ, ngày cấp,
+    cơ quan cấp). Khối đó điền theo NGƯỜI KHÁC mà hồ sơ không có ô nào đó → ô còn giá trị của tài khoản, ghép nhầm sang
+    người này (req_62e9d515c2b7: người Hàn Quốc mang dân tộc "Kinh" của tài khoản): gửi lệnh xoá cho ô trống.
+
+    Ngày cấp xoá như kết hôn trong nước. Dân tộc / loại giấy tờ / cơ quan cấp chỉ xoá khi người đó là người nước ngoài
+    (quốc tịch nước ngoài hoặc cư trú ở nước ngoài) — người Việt luôn được mapper điền hai ô sau. Không xoá gì khi một
+    giấy của bên đó (giấy tờ tùy thân, tờ khai) khớp chủ tài khoản."""
+    account = account_context(options)
+    side, src = _SIDE_BY_GENDER.get(account.get("GioiTinh"), (None, None))
+    if not side or not (account.get("HoTen") or account.get("SoDinhDanh")):
+        return out
+    filled = {f["name"]: f.get("value") for f in out}
+    name, number = filled.get(f"HoTen{side}"), filled.get(f"SoDinhDanh_{side}")
+    if not (name or number) or is_account_person(account, name, number, filled.get(f"NgaySinh{side}")):
+        return out
+    for prefix in (src, f"ToKhai{src}"):
+        card_name = values.get(f"{prefix}_HoTen")
+        card_number = values.get(f"{prefix}_SoDinhDanh") or values.get(f"{prefix}_SoGiayTo")
+        if (card_name or card_number) and matches_account(account, card_name, card_number,
+                                                          values.get(f"{prefix}_NgaySinh")):
+            return out
+    names = [f"NgayCapDD_{side}"] if account.get("NgayCap") else []
+    quoc_tich = filled.get(f"QuocTich{side}")
+    if (quoc_tich and not _is_vn(quoc_tich)) or filled.get(f"NoiCuTru_{side}") == "2":
+        names += [f"DanToc{side}", f"LoaiGiayToDinhDanh_{side}", f"NoiCapDD_{side}"]
+    clears = [{"name": n, "comp": UI_COMP_BY_NAME[n], "value": "", "clear": True} for n in names if n not in filled]
+    return [*out, *clears]

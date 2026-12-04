@@ -98,6 +98,12 @@ def test_mapper_fills_deceased_block_with_portal_field_names():
     assert values["NguyenNhanChet"] == "Bị bệnh"
     assert values["GbtLoaiGiayto"] == "Giấy báo tử"
     assert values["GbtSogiayto"] == "01/UBND-GBT"
+
+
+def test_mapper_dan_toc_dung_chu_option_cong_lien_thong():
+    # Cổng liên thông ghi "Bru Vân Kiều" (không gạch); nhãn chuẩn "Bru - Vân Kiều" gõ lọc ra rỗng.
+    values = {row["name"]: row["value"] for row in _enrich({**_DOSSIER, "NguoiMat_DanToc": "Bru Vân Kiều"}, {})}
+    assert values["NdktMaDantoc"] == "Bru Vân Kiều"
     assert values["GbtNgaycap"] == "11/08/2026"
     assert values["GbtNoicap"] == "UBND xã Sơn Hạ"
     assert values["CapBanSao"] == "1"

@@ -49,10 +49,12 @@ FIELDS: list[dict] = [
      "desc": 'Nơi cấp CCCD của chủ hồ sơ (mặt sau). "CỤC TRƯỞNG CỤC CẢNH SÁT..." → '
              '"Cục Cảnh sát quản lý hành chính về trật tự xã hội"; thẻ CĂN CƯỚC mới ghi "BỘ CÔNG AN" → "Bộ Công an".'},
     {"name": "ChuHoSo_ThuongTru",
-     "desc": "NƠI CƯ TRÚ HIỆN TẠI của CHỦ HỒ SƠ, object {quocGia,tinh,xa,chiTietDuoiXa}: 'Nơi thường trú' / 'Nơi cư trú' "
-             "trên CCCD, hoặc Tờ khai mục 'I.4. Nơi cư trú'. CCCD cấp trước sắp xếp đơn vị hành chính 2025 còn ghi huyện / "
-             "xã cũ mà Tờ khai ghi đơn vị mới → theo Tờ khai. KHÔNG lấy 'Địa chỉ chỗ ở hợp pháp' ở mục II.1 (chỗ ở đề "
-             "nghị xác nhận, khác nơi cư trú hiện tại)."},
+     "desc": "NƠI CƯ TRÚ HIỆN TẠI của CHỦ HỒ SƠ, object {quocGia,tinh,xa,chiTietDuoiXa}. ƯU TIÊN Tờ khai mục 'I.4. Nơi "
+             "cư trú' (chép đúng số nhà / đường / thôn / phường người dân ghi, kể cả khi khác CCCD); mục I.4 để trống "
+             "hoặc không có Tờ khai thì mới lấy 'Nơi thường trú' / 'Nơi cư trú' trên CCCD. KHÔNG lấy 'Địa chỉ thường "
+             "trú' in trên Giấy chứng nhận / hợp đồng thuê, mượn, ở nhờ — kể cả khi người đứng tên giấy đó trùng người "
+             "đề nghị. KHÔNG lấy 'Địa chỉ chỗ ở hợp pháp' ở mục II.1 (chỗ ở đề nghị xác nhận, khác nơi cư trú hiện "
+             "tại)."},
     {"name": "ChuHoSo_DienThoai", "desc": "Số điện thoại của CHỦ HỒ SƠ nếu giấy tờ có ghi (Tờ khai Mẫu 02 thường KHÔNG có "
         "mục này). Chỉ chữ số; không có thì bỏ field."},
     {"name": "ChuHoSo_Email", "desc": "Email của chủ hồ sơ nếu giấy tờ có ghi; không có thì bỏ field."},

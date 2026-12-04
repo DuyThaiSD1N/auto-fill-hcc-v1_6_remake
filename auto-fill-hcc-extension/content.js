@@ -1962,12 +1962,19 @@
   }
 
   // Nút "Quay lại" là <button> mặc định type=submit nằm trong form: cú click kéo theo submit, form không bị chặn thì
-  // trình duyệt gửi form = tải lại trang → cổng mở lại từ bước Chủ hồ sơ. Chặn mặc định của đúng lần submit đó (submit
-  // phát đồng bộ trong click(); handler của trang vẫn chạy như cú bấm thật). Một sự kiện click duy nhất: chuỗi
-  // pointer/mouse giả có thể để cổng xử lý chuyển bước hai lần.
+  // trình duyệt gửi form = tải lại trang → cổng mở lại từ bước Chủ hồ sơ. Chặn TRỌN đúng lần submit đó (submit phát
+  // đồng bộ trong click()): chặn cả mặc định lẫn đường lan tới handler onSubmit của trang — ở bước Thông tin nhận kết
+  // quả cùng form với "Gửi hồ sơ", onSubmit đó là NỘP HỒ SƠ (Cổng DVC quốc gia mới, đăng ký kết hôn). Người bấm thật
+  // không bao giờ phát submit này: cổng vẽ lại bước (gỡ nút) trước khi trình duyệt submit; click() của extension thì
+  // submit ngay khi nút còn trong form cũ. Handler onClick của nút vẫn chạy như cú bấm thật. Một sự kiện click duy
+  // nhất: chuỗi pointer/mouse giả có thể để cổng xử lý chuyển bước hai lần.
   function clickPortalBackWithoutReload(button) {
     const form = button.form;
-    const block = (e) => { if (e.target === form) e.preventDefault(); };
+    const block = (e) => {
+      if (e.target !== form) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
     if (form) window.addEventListener("submit", block, true);
     try {
       button.click();

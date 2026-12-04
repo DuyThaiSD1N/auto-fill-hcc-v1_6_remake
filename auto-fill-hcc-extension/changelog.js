@@ -3,6 +3,13 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.28",
+    date: "4/12/2026",
+    items: [
+      "Sửa lỗi nghiêm trọng: bấm “← Quay lại” trên panel ở bước Thông tin nhận kết quả (vd Thủ tục đăng ký kết hôn trên Cổng DVC quốc gia) lại NỘP LUÔN hồ sơ thay vì lùi về bước trước. Nay nút chỉ quay lại bước trước, không bao giờ gửi hồ sơ.",
+    ],
+  },
+  {
     version: "1.30.27",
     date: "4/12/2026",
     items: [

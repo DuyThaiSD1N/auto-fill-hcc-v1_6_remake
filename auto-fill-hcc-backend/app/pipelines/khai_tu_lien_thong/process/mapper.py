@@ -29,7 +29,7 @@ import unicodedata
 
 from app.pipelines._shared.area_remap import ward_hints
 from app.pipelines._shared.compact_agent.issuer import normalize_issuer
-from app.pipelines._shared.ethnic_normalize import normalize_ethnic
+from app.pipelines._shared.ethnic_normalize import lien_thong_ethnic
 from app.pipelines._shared.formatting import upper_person_name
 from app.pipelines.khai_tu.process import mapper as khai_tu_mapper
 from app.pipelines.khai_tu_lien_thong.process.schema import UI_COMP_BY_NAME
@@ -405,7 +405,7 @@ def enrich(
     add("NdktNgayCapGiayTo", _full_date(legacy.get("NgayCapDD")))
     add("NdktNoiCapGiayTo", legacy.get("NoiCapDD"))
     add("NdktMaQuoctich", legacy.get("nktQuocTich"))
-    add("NdktMaDantoc", normalize_ethnic(legacy.get("nktDanToc")))
+    add("NdktMaDantoc", lien_thong_ethnic(legacy.get("nktDanToc")))
 
     residence = legacy.get("nktNoiCuTru_TrongNuoc")
     residence_area = _form_area(residence)

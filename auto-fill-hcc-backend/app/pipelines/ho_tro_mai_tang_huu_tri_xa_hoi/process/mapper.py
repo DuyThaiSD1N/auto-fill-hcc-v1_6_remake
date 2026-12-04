@@ -55,15 +55,33 @@ DECEASED_AS_OWNER_OPTION = "deceasedAsOwner"
 _WARD_PREFIXES = ("xa ", "phuong ", "thi tran ")
 
 
+def submitter_from_declaration(options: dict | None) -> bool:
+    """Công tắc "Lấy người nộp theo tờ khai" đang bật (submitterMode=owner_as_submitter)."""
+    return str((options or {}).get("submitterMode") or "") == "owner_as_submitter"
+
+
+# Cấu hình theo tài khoản (người dùng chốt 04/12/2026): phường Bắc Nha Trang (Khánh Hòa) bật "Lấy người nộp theo tờ khai"
+# thì CHỦ HỒ SƠ cũng là người đề nghị trên tờ khai (tích "người nộp là chủ hồ sơ"), không lấy người mất làm chủ hồ sơ
+# như các tài khoản khác. Tắt công tắc thì giữ logic mỏ neo UI. Server đặt cờ theo tài khoản (with_account_process_options).
+DECLARANT_AS_OWNER_OPTION = "declarantAsOwner"
+_DECLARANT_OWNER_WARDS = (
+    ("khanh hoa", "bac nha trang"),  # 2026-12-04
+)
+
+
+def is_declarant_owner(options: dict | None) -> bool:
+    """Cờ tài khoản declarantAsOwner + công tắc theo tờ khai đang bật → người đề nghị trên tờ khai vừa nộp vừa là chủ hồ sơ."""
+    return (options or {}).get(DECLARANT_AS_OWNER_OPTION) is True and submitter_from_declaration(options)
+
+
 def is_deceased_owner(options: dict | None) -> bool:
     """Người chết là chủ hồ sơ: cờ theo tài khoản HOẶC công tắc "Lấy người nộp theo tờ khai" đang bật
     (submitterMode=owner_as_submitter, mọi tài khoản) — bật thì chủ hồ sơ = người mất, người nộp = người đề
-    nghị trên tờ khai; tắt thì giữ logic mỏ neo UI cũ."""
+    nghị trên tờ khai; tắt thì giữ logic mỏ neo UI cũ. Tài khoản có cờ declarantAsOwner bật công tắc thì không."""
     options = options or {}
-    return (
-        options.get(DECEASED_AS_OWNER_OPTION) is True
-        or str(options.get("submitterMode") or "") == "owner_as_submitter"
-    )
+    if is_declarant_owner(options):
+        return False
+    return options.get(DECEASED_AS_OWNER_OPTION) is True or submitter_from_declaration(options)
 
 
 def is_lao_cai_cam_duong(user: dict | None) -> bool:
@@ -122,6 +140,10 @@ _DECEASED_OWNER_WARDS = (
 
 
 def is_deceased_owner_ward(user: dict | None) -> bool:
+    return _ward_in(user, _DECEASED_OWNER_WARDS)
+
+
+def _ward_in(user: dict | None, wards: tuple[tuple[str, str], ...]) -> bool:
     if not user:
         return False
     tinh = _norm_text(user.get("tinh"))
@@ -130,17 +152,26 @@ def is_deceased_owner_ward(user: dict | None) -> bool:
         if xa.startswith(prefix):
             xa = xa[len(prefix):].strip()
             break
-    return any(province in tinh and (xa == ward or xa.startswith(ward + " ")) for province, ward in _DECEASED_OWNER_WARDS)
+    return any(province in tinh and (xa == ward or xa.startswith(ward + " ")) for province, ward in wards)
+
+
+def is_declarant_owner_ward(user: dict | None) -> bool:
+    """Phường Bắc Nha Trang (Khánh Hòa); "Nha Trang", "Nam Nha Trang" không khớp."""
+    return _ward_in(user, _DECLARANT_OWNER_WARDS)
 
 
 def with_account_process_options(options: dict | None, user: dict | None, procedure: str) -> dict:
-    """Trả bản sao options với các cờ theo tài khoản do server quyết (người chết là chủ hồ sơ, xoá email)."""
+    """Trả bản sao options với các cờ theo tài khoản do server quyết (người chết là chủ hồ sơ, người đề nghị là chủ
+    hồ sơ khi bật công tắc theo tờ khai, xoá email)."""
     result = dict(options or {})
     result.pop(DECEASED_AS_OWNER_OPTION, None)
+    result.pop(DECLARANT_AS_OWNER_OPTION, None)
     result.pop(CLEAR_EMAIL_OPTION, None)
     if procedure == PROCEDURE_KEY and (is_lao_cai_cam_duong(user) or is_quang_ngai_binh_chuong(user)
                                        or is_deceased_owner_ward(user)):
         result[DECEASED_AS_OWNER_OPTION] = True
+    if procedure == PROCEDURE_KEY and is_declarant_owner_ward(user):
+        result[DECLARANT_AS_OWNER_OPTION] = True
     if procedure == PROCEDURE_KEY and is_ninh_binh_nghia_hung(user):
         result[CLEAR_EMAIL_OPTION] = True
     return result
@@ -412,6 +443,9 @@ def _enrich_roles(
         out.append({"name": name, "comp": comp, "value": value})
         seen.add(name)
 
+    if is_declarant_owner(options):
+        return out, _fill_declarant_owner(add, owner or requester)
+
     if is_deceased_owner(options):
         return out, _fill_deceased_owner(add, values, owner, requester, context, options)
 
@@ -467,6 +501,19 @@ def _enrich_roles(
         "Người nộp trích xuất không khớp thông tin trên form "
         f"({anchor}); không điền để tránh nhầm người."
     ]
+
+
+def _fill_declarant_owner(add, declarant: Person | None) -> list[str]:
+    """Cờ declarantAsOwner + công tắc theo tờ khai: người đề nghị / đứng ra mai táng trên tờ khai là người nộp VÀ chủ hồ
+    sơ. Như nhánh tự nộp: điền khối người nộp rồi tích ô (extension tích SAU khối người nộp để cổng chép sang chủ hồ sơ);
+    cổng không chép ngày sinh, giới tính nên phát riêng hai ô này."""
+    if not declarant:
+        return ["Không bóc tách được người đề nghị trên tờ khai để điền người nộp và chủ hồ sơ."]
+    add("data[isOwnerDossierCheck]", True)
+    _add_requester(add, declarant)
+    add("data[ownerBirthday]", declarant.birthday)
+    add("data[ownerGender]", declarant.gender)
+    return []
 
 
 def _fill_deceased_owner(

@@ -255,6 +255,89 @@ def test_cac_don_vi_khai_nguoi_chet_la_chu_ho_so_bat_co():
         assert mapper.DECEASED_AS_OWNER_OPTION not in mapper.with_account_process_options({}, other, key)
 
 
+# req_d5ac1e69ea0e: người đề nghị Nguyễn Văn Thử, người mất Ngô Thị Thử (Bắc Nha Trang, Khánh Hòa).
+_NGUYEN_XE = {
+    "ChuHoSo_HoTen": "Nguyễn Văn Thử",
+    "ChuHoSo_NgaySinh": "15/03/1968",
+    "ChuHoSo_GioiTinh": "Nam",
+    "ChuHoSo_SoDinhDanh": "054068000123",
+    "ChuHoSo_NgayCap": "09/05/2021",
+    "ChuHoSo_NoiCap": "CTCCS QL HC VTTXH",
+    "ChuHoSo_NoiCuTru": {"quocGia": "Việt Nam", "tinh": "Khánh Hòa", "xa": "Bắc Nha Trang", "diaChi": "12 Đường Thử"},
+    "ChuHoSo_DienThoai": "0905000123",
+}
+_NGO_THI_KIEU = {
+    "NguoiMat_HoTen": "Ngô Thị Thử",
+    "NguoiMat_NgaySinh": "10/10/1927",
+    "NguoiMat_GioiTinh": "Nữ",
+    "NguoiMat_SoDinhDanh": "220000358",
+}
+_BAC_NHA_TRANG = {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Bắc Nha Trang"}
+_FORM_TAI_KHOAN = {"applicantFullname": "Nguyễn Duy Thái", "applicantIdentityNumber": "001204018566"}
+
+
+def _enrich_account(values: dict, user: dict, submitter_mode: str | None = "owner_as_submitter"):
+    options = {"formContext": _FORM_TAI_KHOAN}
+    if submitter_mode:
+        options["submitterMode"] = submitter_mode
+    options = mapper.with_account_process_options(options, user, mapper.PROCEDURE_KEY)
+    compact = [{"name": k, "value": v} for k, v in values.items()]
+    fields, warnings = mapper.enrich(compact, options)
+    return fields, warnings, options
+
+
+def test_bac_nha_trang_bat_co_chi_cho_thu_tuc_nay():
+    key = mapper.PROCEDURE_KEY
+    assert mapper.with_account_process_options({}, _BAC_NHA_TRANG, key)[mapper.DECLARANT_AS_OWNER_OPTION] is True
+    assert mapper.DECLARANT_AS_OWNER_OPTION not in mapper.with_account_process_options({}, _BAC_NHA_TRANG, "ho-tro-mai-tang-1116910")
+    # Nha Trang, Nam Nha Trang, tỉnh khác: không có cờ, client tự gửi cờ cũng bị gỡ.
+    for other in ({"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Nha Trang"}, {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Nam Nha Trang"},
+                  {"tinh": "Tỉnh Lâm Đồng", "xa": "Phường Bắc Nha Trang"}):
+        assert mapper.DECLARANT_AS_OWNER_OPTION not in mapper.with_account_process_options(
+            {mapper.DECLARANT_AS_OWNER_OPTION: True}, other, key), other
+
+
+def test_bac_nha_trang_bat_cong_tac_thi_nguoi_de_nghi_la_ca_chu_ho_so():
+    """Bắc Nha Trang + "Lấy người nộp theo tờ khai": người đề nghị vào khối người nộp và tích người nộp là chủ hồ sơ;
+    người mất không vào chủ hồ sơ."""
+    fields, warnings, options = _enrich_account({**_NGUYEN_XE, **_NGO_THI_KIEU}, _BAC_NHA_TRANG)
+    got = {f["name"]: f["value"] for f in fields}
+    assert not mapper.is_deceased_owner(options)
+    assert got["data[isOwnerDossierCheck]"] is True
+    assert got["data[fullname]"] == "Nguyễn Văn Thử"
+    assert got["data[identityNumber]"] == "054068000123"
+    assert got["data[district]"] == "Bắc Nha Trang"
+    assert got["data[ownerBirthday]"] == "15/03/1968"
+    assert got["data[ownerGender]"] == "Nam"
+    assert "data[ownerFullname]" not in got and "data[ownerIdentityNumber]" not in got
+    assert "Ngô Thị Thử" not in str(list(got.values())) and "220000358" not in str(list(got.values()))
+    assert not warnings
+
+
+def test_bac_nha_trang_khong_doc_duoc_nguoi_de_nghi_thi_canh_bao():
+    fields, warnings, _ = _enrich_account(_NGO_THI_KIEU, _BAC_NHA_TRANG)
+    assert fields == []
+    assert warnings and "người đề nghị" in warnings[0]
+
+
+def test_bac_nha_trang_tat_cong_tac_giu_logic_mo_neo():
+    fields, warnings, options = _enrich_account(_NGUYEN_XE, _BAC_NHA_TRANG, submitter_mode=None)
+    got = {f["name"]: f["value"] for f in fields}
+    assert not mapper.is_declarant_owner(options) and not mapper.is_deceased_owner(options)
+    assert got["data[isOwnerDossierCheck]"] is False
+    assert got["data[ownerFullname]"] == "Nguyễn Văn Thử"
+    assert "data[fullname]" not in got
+    assert warnings
+
+
+def test_tai_khoan_khac_bat_cong_tac_van_lay_nguoi_mat_lam_chu_ho_so():
+    fields, _, _ = _enrich_account({**_NGUYEN_XE, **_NGO_THI_KIEU}, {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Nha Trang"})
+    got = {f["name"]: f["value"] for f in fields}
+    assert got["data[isOwnerDossierCheck]"] is False
+    assert got["data[fullname]"] == "Nguyễn Văn Thử"
+    assert got["data[ownerFullname]"] == "Ngô Thị Thử"
+
+
 def test_clear_email_flag_emits_clear_after_requester_block():
     compact = [{"name": k, "value": v} for k, v in _DANG_VAN_LAM.items()]
     fields, _ = mapper.enrich(compact, {"submitterMode": "owner_as_submitter", mapper.CLEAR_EMAIL_OPTION: True})

@@ -19,6 +19,7 @@ chữ / LLM chia giấy lỗi → chạy chế độ không tách trên tệp g�
 import base64
 import re
 import time
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 
@@ -40,7 +41,7 @@ from app.process.schemas import FileItem
 from app.services.llm import client
 
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
-from .prompt import SYSTEM_PROMPT, build_user_prompt
+from .prompt import GIAY_TO, SYSTEM_PROMPT, TRANG_TRANG, build_user_prompt
 
 
 async def chia_giay(pages_by_file: dict[int, list[str]], system_prompt: str) -> list[dict]:
@@ -197,33 +198,77 @@ def ve_tep_goc(attachments: list[dict], doan: list[dict], names: list[str]) -> t
 
 _MAX_TEN = 50
 
+# Mục đầu tiêu đề: "B. TỔNG KẾT BỆNH ÁN", "II/ …", "1) …". Không nhận "-" ("X-QUANG" không phải mục).
+_MUC_DAU = re.compile(r"^(?:[A-ZĐ]|[IVX]+|\d{1,2})\s*[.)/:]\s*(?=\S)")
+# Chữ viết tắt có nguyên âm, viết hoa giữ nguyên (chữ không có nguyên âm như CCCD, BHXH tự giữ).
+_VIET_TAT = {"bhyt", "gdyk", "ttyt", "ubnd", "hiv", "mri", "ecg", "adn", "dna"}
+_CACH_VIET = {"xquang": "X-quang", "x-quang": "X-quang"}
 
-def dat_ten_theo_giay(result: dict, chuan_hoa: Callable[[str], str] | None = None) -> dict:
+
+def _chu_thuong(word: str) -> str:
+    if fold(word) in _CACH_VIET:
+        return _CACH_VIET[fold(word)]
+    return word if _giu_viet_tat(word) else word.lower()
+
+
+def _giu_viet_tat(word: str) -> bool:
+    core = re.sub(r"[^a-z0-9]", "", fold(word))
+    if not core or any(ch.isdigit() for ch in core) or core in _VIET_TAT:
+        return bool(core)
+    # Tiếng Việt mọi tiếng đều có nguyên âm; tiếng chỉ có "y" thì ngắn (KỸ, MỸ, LÝ) — viết tắt như TTYT dài hơn.
+    return not re.search(r"[aeiou]", core) and ("y" not in core or len(core) >= 3)
+
+
+def ten_giay_de_doc(name: str) -> str:
+    """``chuan_hoa`` cho ``dat_ten_theo_giay``: tên giấy của bước chia trang là tiêu đề IN HOA chép từ giấy, có khi kèm
+    mục ("B. TỔNG KẾT BỆNH ÁN") → tên tệp dễ đọc "Tổng kết bệnh án". Bỏ mục đầu; bỏ ký tự hỏng tên tệp, kể cả dấu chấm
+    (extension cắt đuôi tệp theo dấu chấm cuối: "B. TỔNG KẾT" thành "B.pdf"); tiêu đề toàn chữ hoa → viết hoa chữ đầu,
+    chữ viết tắt (CCCD, BHYT, số hiệu) giữ nguyên. Tên đã có chữ thường giữ cách viết của LLM."""
+    text = unicodedata.normalize("NFC", re.sub(r"\s+", " ", str(name or ""))).strip()
+    text = _MUC_DAU.sub("", text)
+    text = re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|.]+', " ", text)).strip(" ,;-")
+    letters = [ch for ch in text if ch.isalpha()]
+    if letters and all(ch.isupper() for ch in letters):
+        text = " ".join(_chu_thuong(w) for w in text.split(" "))
+        text = text[:1].upper() + text[1:]
+    if len(text) > _MAX_TEN:  # cắt ở ranh giới chữ, không để "… khuyết t"
+        text = text[:_MAX_TEN + 1].rsplit(" ", 1)[0].strip(" ,;-")
+    return text
+
+
+def dat_ten_theo_giay(result: dict, chuan_hoa: Callable[[str], str] | None = None,
+                      giu_ten: Callable[[dict], bool] | None = None) -> dict:
     """Cho planner không đọc chữ (đặt tên theo tên tệp / tên trung tính): mục đính MỘT giấy đã cắt lấy documentName là
     tên giấy của bước chia trang (``extracted.tachGiayTo``). ``chuan_hoa``: hàm làm sạch tên theo luật ô tên của cổng.
-    Tên rỗng / mục đính cả tệp giữ nguyên; tên trùng đánh số "… 2" (extension coi trùng tên là đã đính)."""
+    ``giu_ten``: mục planner đã đặt tên đúng (vd Đơn mẫu đã nhận ra) thì giữ, tên đó vẫn tính khi chống trùng.
+    Tên rỗng / mục đính cả tệp giữ nguyên; tên trùng đánh số "… 2" theo thứ tự giấy (extension coi trùng tên là đã
+    đính)."""
     by_part = {}
     for part in (result.get("extracted") or {}).get("tachGiayTo") or []:
         if isinstance(part.get("pages"), list):
             name = re.sub(r"\s+", " ", str(part.get("name") or "")).strip()
+            if fold(name).replace(" ", "_") in (TRANG_TRANG, GIAY_TO):
+                name = ""  # LLM chép mã docType vào tên (tệp cắt thành "blank_page.pdf") → giữ tên planner
             by_part[(part.get("fileName"), tuple(part["pages"]))] = (chuan_hoa(name) if chuan_hoa and name else name)
     items = result.get("attachments") or []
-    used = {fold(str(i.get("documentName") or "")) for i in items}
-    for item in items:
+    moi: dict[int, str] = {}
+    for k, item in enumerate(items):
         segments = item.get("sourceSegments") or []
-        if len(segments) != 1 or segments[0].get("pageIndexes") is None:
+        if (giu_ten and giu_ten(item)) or len(segments) != 1 or segments[0].get("pageIndexes") is None:
             continue
         name = (by_part.get((item.get("fileName"), tuple(p + 1 for p in segments[0]["pageIndexes"]))) or "")
         name = name[:_MAX_TEN].strip()
-        if not name:
-            continue
+        if name:
+            moi[k] = name
+    # So trùng với tên các mục giữ nguyên + tên đã đặt, không với tên cũ của chính các mục được đổi.
+    used = {fold(str(i.get("documentName") or "")) for k, i in enumerate(items) if k not in moi}
+    for k, name in moi.items():
         candidate, n = name, 2
         while fold(candidate) in used:
             candidate = f"{name[:_MAX_TEN - 3].strip()} {n}"
             n += 1
-        used.discard(fold(str(item.get("documentName") or "")))
         used.add(fold(candidate))
-        item["documentName"] = candidate
+        items[k]["documentName"] = candidate
     return result
 
 
