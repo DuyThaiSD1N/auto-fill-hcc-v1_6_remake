@@ -158,6 +158,18 @@ def test_lai_chau_muong_kim_old_ban_renamed_in_detail():
     assert dia_chi("Mường Kim", "Bản Mường, xã Mường Kim") == "Bản Mường, xã Mường Kim"
 
 
+def test_to_tran_chi_la_to_dan_pho_khi_bang_khai_to_dan_pho():
+    """Đại Lộc (Đà Nẵng) khai thôn cũ "1" → thôn Đại Hòa. "Tổ 1, Khu …" của thị trấn Ái Nghĩa cũ là tổ trong
+    khu, không phải Thôn 1 → giữ nguyên; "Thôn 1" vẫn đổi."""
+    def dia_chi(chi_tiet):
+        return area_remap.remap_area({"tinh": "Đà Nẵng", "xa": "Xã Đại Lộc", "diaChi": chi_tiet})["diaChi"]
+
+    assert dia_chi("Tổ 1, Khu Mẫu") == "Tổ 1, Khu Mẫu"
+    assert dia_chi("Tổ 2, Thôn 1") == "Tổ 2, Thôn Đại Hòa"
+    assert dia_chi("Thôn 1") == "Thôn Đại Hòa"
+    assert dia_chi("Tổ 1, Thôn Đại Hòa") == "Tổ 1, Thôn Đại Hòa"
+
+
 def test_quang_tri_dong_son_to_dan_pho_moi():
     def dia_chi(tinh, xa, chi_tiet):
         return area_remap.remap_area({"tinh": tinh, "xa": xa, "diaChi": chi_tiet})["diaChi"]
@@ -265,6 +277,9 @@ def test_bang_thon_them_bang_chi_bang_file_json(tmp_path):
         {**xa, "thon_cu": "Bình Hòa 2", "thon_moi": "Bình Hòa"},
         # Một xã vừa có ấp vừa có bản: loại theo từng thôn mới.
         {**xa, "loai": "Bản", "thon_cu": "Ka Lu", "thon_moi": "Ka Rôông"},
+        # Khối phố (Quảng Nam cũ) thành tổ dân phố.
+        {**xa, "loai": "Tổ dân phố", "thon_cu": "9", "thon_moi": "Tứ Bàn"},
+        {**xa, "loai": "Tổ dân phố", "thon_cu": "Mỹ Nam", "thon_moi": "Mỹ Nam"},
     ])
     try:
         area_remap._build_thon_index(tmp_path)
@@ -275,6 +290,9 @@ def test_bang_thon_them_bang_chi_bang_file_json(tmp_path):
         assert doi("Bình Hòa 1") == "Bình Hòa"
         assert doi("Thôn Ka Lu") == "Bản Ka Rôông"
         assert doi("Ấp Bình Hòa 1, Thôn Ka Lu") == "Ấp Bình Hòa, Bản Ka Rôông"
+        assert doi("Khối phố 9, Xã Thử") == "Tổ dân phố Tứ Bàn, Xã Thử"
+        assert doi("khối phố Mỹ Nam") == "Tổ dân phố Mỹ Nam"
+        assert doi("Số 9 Mỹ Nam") == "Số 9 Mỹ Nam"
         # Tên trần sau cấp hành chính / đường phố là tên xã, tên đường: giữ nguyên.
         assert doi("Số 4 đường Bình Hòa 2") == "Số 4 đường Bình Hòa 2"
         assert doi("Kiệt 5 Ka Lu") == "Kiệt 5 Ka Rôông"

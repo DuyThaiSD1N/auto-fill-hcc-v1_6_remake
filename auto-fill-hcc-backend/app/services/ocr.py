@@ -29,6 +29,47 @@ def preset_text(data_url: str) -> str | None:
     """Chữ nạp sẵn của đúng tệp này (planner cắt trang trước khi gửi OCR thì dataUrl đổi, phải tra trước)."""
     return (_preset_texts.get() or {}).get(data_url or "")
 
+
+# Đính kèm KHÔNG tách chỉ cần nhận loại giấy của cả tệp: tệp dài chỉ đưa các trang đầu + vài trang cuối (hợp đồng,
+# lời chứng, trang ký nằm cuối tệp) cho planner. OCR vẫn đọc đủ mọi trang; cache và trace giữ chữ đầy đủ.
+_llm_pages: ContextVar[tuple[int, int] | None] = ContextVar("ocr_llm_pages", default=None)
+_PAGE_MARK_RE = re.compile(r"(?m)^\s*[─-]{3,}\s*Trang\s+\d+\s*/\s*\d+\s*[─-]{3,}\s*$")
+
+
+@contextmanager
+def llm_pages(head: int, tail: int):
+    token = _llm_pages.set((head, tail))
+    try:
+        yield
+    finally:
+        _llm_pages.reset(token)
+
+
+def head_tail_pages(text: str, head: int, tail: int) -> str:
+    """Giữ ``head`` trang đầu + ``tail`` trang cuối theo mốc "Trang i/N" (mốc giữ nguyên để planner biết tổng số
+    trang). Tệp không quá ``head + tail`` trang → giữ nguyên, nên hai phần không bao giờ trùng trang."""
+    marks = list(_PAGE_MARK_RE.finditer(text))
+    if len(marks) <= head + tail:
+        return text
+    starts = [m.start() for m in marks] + [len(text)]
+    pages = [text[starts[k]:starts[k + 1]] for k in range(len(marks))]
+    total = len(pages)
+    note = f"[… lược bỏ trang {head + 1}–{total - tail} …]\n\n"
+    return text[:starts[0]] + "".join(pages[:head]) + note + "".join(pages[total - tail:])
+
+
+def _limit_pages(results: list[dict]) -> list[dict]:
+    limit = _llm_pages.get()
+    if not limit:
+        return results
+    out = []
+    for item in results:
+        text = str(item.get("text") or "")
+        short = head_tail_pages(text, *limit)
+        # Bản sao dict: bản gốc đã ghi vào trace / cache theo tham chiếu.
+        out.append({**item, "text": short} if short != text else item)
+    return out
+
 _PAGE_SEPARATOR_RE = re.compile(
     r"(?im)^[\s\u2500-\u257f-]*(?:trang|page)\s+\d+\s*/\s*\d+[\s\u2500-\u257f-]*$"
 )
@@ -115,12 +156,16 @@ async def ocr_per_file(files: list[dict], *, classify: bool = False) -> list[dic
     text cắt ở trần phân loại (thấp hơn) không đủ dày cho trích xuất nên cache nó là bẫy — lượt
     sau vẫn phải OCR lại mà lại tưởng là đã có. ``classify`` chỉ còn tác dụng khi cache tắt.
     """
+    return _limit_pages(await _ocr_per_file_preset(files, classify=classify))
+
+
+async def _ocr_per_file_preset(files: list[dict], *, classify: bool) -> list[dict]:
     preset = _preset_texts.get()
     if preset:
         hits = {i: preset[f.get("dataUrl")] for i, f in enumerate(files or []) if f.get("dataUrl") in preset}
         if hits:
             misses = [f for i, f in enumerate(files) if i not in hits]
-            fresh = iter(await ocr_per_file(misses, classify=classify) if misses else [])
+            fresh = iter(await _ocr_per_file_preset(misses, classify=classify) if misses else [])
             return [
                 {"name": f.get("name"), "type": f.get("type"), "text": hits[i], "provider": "tiengnoi"}
                 if i in hits else next(fresh)

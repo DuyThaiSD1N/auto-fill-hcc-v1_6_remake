@@ -1807,7 +1807,7 @@
         "loai": "Thôn",
         "thon_cu": "Lạc Thọ",
         "thon_moi": "Lạc Thọ",
-        "ghi_chu": "Nguồn: Nghị quyết 24/NQ-HĐND ngày 15/6/2026 của HĐND xã Bắc Ninh Hòa (khóa II, kỳ họp chuyên đề) về việc sắp xếp, tổ chức lại các thôn trên địa bàn xã Bắc Ninh Hòa (trên cơ sở Đề án 03/ĐA-UBND ngày 10/6/2026; căn cứ Phương án 7421/PA-UBND ngày 09/6/2026 của UBND tỉnh) -- https://bacninhhoa.khanhhoa.gov.vn/Resources/Docs/SubDomain/bacninhhoa/TIN%20M%E1%BB%9AI%20NH%E1%BA%A4T/24%20NQ%20t%E1%BB%95%20ch%E1%BB%A9c%2C%20s%E1%BA%AFp%20x%E1%BA%BFp%20th%C3%B4n%20x%C3%A3%20B%E1%BA%AFc%20Ninh%20H%C3%B2a%20m%E1%BB%9Bi.signed.signed%20%281%29.pdf; Tin cổng xã Bắc Ninh Hòa 18/6/2026 'Xã Bắc Ninh Hòa thông qua đề án sắp xếp, tổ chức lại các thôn' (đính kèm NQ 24) -- https://bacninhhoa.khanhhoa.gov.vn/vi/tin-moi-nhat-837/xa-bac-ninh-hoa-thong-qua-de-an-sap-xep-to-chuc-lai-cac-thon. Trạng thái du; theo văn bản 21 -> 13 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Hòa Mỹ\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Hòa Mỹ\"))."
+        "ghi_chu": "Nguồn: Nghị quyết 24/NQ-HĐND ngày 15/6/2026 của HĐND xã Bắc Ninh Hòa (khóa II, kỳ họp chuyên đề) về việc sắp xếp, tổ chức lại các thôn trên địa bàn xã Bắc Ninh Hòa (trên cơ sở Đề án 03/ĐA-UBND ngày 10/6/2026; căn cứ Phương án 7421/PA-UBND ngày 09/6/2026 của UBND tỉnh) -- https://bacninhhoa.khanhhoa.gov.vn/Resources/Docs/SubDomain/bacninhhoa/TIN%20M%E1%BB%9AI%20NH%E1%BA%A4T/24%20NQ%20t%E1%BB%95%20ch%E1%BB%A9c%2C%20s%E1%BA%AFp%20x%E1%BA%BFp%20th%C3%B4n%20x%C3%A3%20B%E1%BA%AFc%20Ninh%20H%C3%B2a%20m%E1%BB%9Bi.signed.signed%20%281%29.pdf; Tin cổng xã Bắc Ninh Hòa 18/6/2026 'Xã Bắc Ninh Hòa thông qua đề án sắp xếp, tổ chức lại các thôn' (đính kèm NQ 24) -- https://bacninhhoa.khanhhoa.gov.vn/vi/tin-moi-nhat-837/xa-bac-ninh-hoa-thong-qua-de-an-sap-xep-to-chuc-lai-cac-thon. Trạng thái du; theo văn bản 21 -> 13 đơn vị."
     },
     {
         "tinh": "Khánh Hòa",
@@ -1955,6 +1955,20 @@
         "loai": "Thôn",
         "thon_cu": "Lạc Hòa",
         "thon_moi": "Hòa Phú"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "Hòa Mỹ"
+    },
+    {
+        "tinh": "Khánh Hòa",
+        "xa": "Xã Bắc Ninh Hòa",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "Hòa Mỹ"
     },
     {
         "tinh": "Khánh Hòa",

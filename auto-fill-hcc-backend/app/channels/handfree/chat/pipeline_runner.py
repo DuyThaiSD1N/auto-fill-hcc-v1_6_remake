@@ -16,6 +16,7 @@ import time
 from datetime import datetime, timezone
 
 from app.account_settings import service as account_settings
+from app.attachments import llm_pages
 from app.config import settings
 from app.channels.handfree.chat import store as conv_store
 from app.channels.handfree.chat import tracing
@@ -764,7 +765,8 @@ async def run_business_registration(conv_id: str, sid: str, procedure_key: str,
         file_items = [FileItem(**item) for item in raw_files]
         try:
             async with mon.span("post.plan", procedure=procedure_key):
-                attach_result = await attach_fn(file_items, attach_options or {}, session=None)
+                with llm_pages.scope(attach_fn, attach_options):
+                    attach_result = await attach_fn(file_items, attach_options or {}, session=None)
         except BaseException:
             if review_task:
                 review_task.cancel()
@@ -975,7 +977,8 @@ async def run_attach(conv_id: str, sid: str, procedure_key: str,
                 attach_fn = functools.partial(plan_with_split, attach_fn)
         # Bọc cả planner: OCR/LLM bên trong tự tách thành bước riêng; phần còn lại = luật planner.
         async with mon.span("post.plan", procedure=procedure_key):
-            result = await attach_fn(files, attach_options, session=None)
+            with llm_pages.scope(attach_fn, attach_options):
+                result = await attach_fn(files, attach_options, session=None)
         _note_result(rec, result)
         # Ô trang kê khai của bước đính kèm (ảnh chân dung hộ chiếu, base64) chỉ dành cho Auto Fill — trợ lý gắn ảnh ở
         # bước điền; bỏ đi để không ghi ảnh vào trace / phiên. Thủ tục bcaPagePhotos (ô ảnh LÀ phần đính kèm, 1.013066):
@@ -1068,7 +1071,8 @@ async def run_hkd_attach(conv_id: str, sid: str, procedure_key: str, attach_opti
             raise RuntimeError("Phiên không còn file nào.")
         file_items = [FileItem(**item) for item in raw_files]
         async with mon.span("post.plan", procedure=procedure_key):
-            result = await attach_fn(file_items, attach_options or {}, session=None)
+            with llm_pages.scope(attach_fn, attach_options):
+                result = await attach_fn(file_items, attach_options or {}, session=None)
         _note_result(rec, result)
         conv = await conv_store.get(conv_id)
         if not conv:

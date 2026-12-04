@@ -271,6 +271,24 @@ def normalize_ethnic(value: str | None) -> str:
     return _ETHNIC_MAP.get(key, raw)
 
 
+# Cổng liên thông (lienthong.dichvucong.gov.vn — khai sinh và khai tử dùng chung danh mục 328 option) ghi tên gốc
+# KHÁC nhãn chuẩn ở trên ở 4 dân tộc. Gửi nhãn chuẩn thì ng-select gõ lọc "Bru - Vân Kiều" ra danh sách rỗng và ô dân
+# tộc bỏ trống (req_fc7786a871a7: dân tộc con, mẹ, cha đều là Bru Vân Kiều). "Khmer" khớp lỏng sẽ rơi vào nhóm
+# địa phương "Khơ Me (Khmer)" → chọn thẳng tên gốc "Khơ Me".
+_LIEN_THONG_ETHNIC: dict[str, str] = {
+    "Bru - Vân Kiều": "Bru Vân Kiều",
+    "Giẻ Triêng": "Giẻ-Triêng",
+    "Raglai": "RaGlay",
+    "Khmer": "Khơ Me",
+}
+
+
+def lien_thong_ethnic(value: str | None) -> str:
+    """Chuẩn hoá như normalize_ethnic rồi đổi sang đúng chữ option trên cổng liên thông."""
+    normalized = normalize_ethnic(value)
+    return _LIEN_THONG_ETHNIC.get(normalized, normalized)
+
+
 # 54 dân tộc có trong dropdown eForm hộ tịch (khóa đã bỏ dấu, lowercase). Cùng danh sách với
 # trich_luc/process/mapper.py (_FORM_ETHNICITIES). Ngoài danh sách thì phải chọn "Khác" + ghi nguyên văn.
 FORM_ETHNICITIES = frozenset({

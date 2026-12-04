@@ -1,0 +1,6040 @@
+[
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Vĩnh Điện",
+        "thon_moi": "Vĩnh Điện",
+        "ghi_chu": "Nguồn: Nghị quyết số 13/NQ-HĐND ngày 23/6/2026 của HĐND phường Điện Bàn khóa II, kỳ họp thứ 3, về việc thành lập, sắp xếp, tổ chức lại, đặt tên, đổi tên các tổ dân phố trên địa bàn phường Điện Bàn (PDF ký số, có lớp chữ; căn cứ Đề án 04/ĐA-UBND ngày 22/6/2026, Tờ trình 107/TTr-UBND ngày 22/6/2026); đăng kèm bài cổng phường ngày 02/7/2026, hiệu lực 01/7/2026 -- https://dienban.danang.gov.vn/Portals/0/13_Nghi%20quyet%20s%2013%20HDND%20phuong%20ve%20sap%20xep%20To%20dan%20pho%20chinh%20thuc_signed_signed.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: phường Điện Bàn có 18 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 22 -> 18 đơn vị. Không khai: 2 (bị chia / chỉ đưa một phần: Tân An, Vĩnh Điện); Trung Phú 1 (bị chia / chỉ đưa một phần: Trung Phú, Tân Mỹ)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Phú",
+        "thon_moi": "Trung Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Điện Minh",
+        "thon_moi": "Điện Minh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đông Khương",
+        "thon_moi": "Đông Khương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Triêm Trung",
+        "thon_moi": "Triêm Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Triêm Đông",
+        "thon_moi": "Triêm Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tân An",
+        "thon_moi": "Tân An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tân Mỹ",
+        "thon_moi": "Tân Mỹ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Bồng Lai",
+        "thon_moi": "Bồng Lai"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đồng Hạnh",
+        "thon_moi": "Đồng Hạnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Khúc Lũy",
+        "thon_moi": "Khúc Lũy"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Triêm Nam",
+        "thon_moi": "Triêm Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "La Qua",
+        "thon_moi": "La Qua"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Kim Thành",
+        "thon_moi": "Kim Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Á",
+        "thon_moi": "Mỹ Á"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Thanh Chiêm",
+        "thon_moi": "Thanh Chiêm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "An Nhơn",
+        "thon_moi": "An Nhơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Triêm Tây",
+        "thon_moi": "Triêm Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Uất Lũy",
+        "thon_moi": "Điện Minh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Phú 2",
+        "thon_moi": "Điện Minh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đông Khương 1",
+        "thon_moi": "Đông Khương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đông Khương 2",
+        "thon_moi": "Đông Khương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Triêm Trung 1",
+        "thon_moi": "Triêm Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Triêm Trung 2",
+        "thon_moi": "Triêm Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Triêm Đông 1",
+        "thon_moi": "Triêm Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Triêm Đông 2",
+        "thon_moi": "Triêm Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "5",
+        "thon_moi": "Tân An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1",
+        "thon_moi": "La Qua"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3",
+        "thon_moi": "Kim Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "4",
+        "thon_moi": "Mỹ Á"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Thanh Chiêm 1",
+        "thon_moi": "Thanh Chiêm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Thanh Chiêm 2",
+        "thon_moi": "An Nhơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Khúc Luỹ",
+        "thon_moi": "Khúc Lũy"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Uất Luỹ",
+        "thon_moi": "Điện Minh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Trung Phú",
+        "thon_moi": "Điện Minh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Đông Khương",
+        "thon_moi": "Đông Khương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Đông Khương",
+        "thon_moi": "Đông Khương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Triêm Trung",
+        "thon_moi": "Triêm Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Triêm Trung",
+        "thon_moi": "Triêm Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Triêm Đông",
+        "thon_moi": "Triêm Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Triêm Đông",
+        "thon_moi": "Triêm Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Thanh Chiêm",
+        "thon_moi": "Thanh Chiêm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Điện Bàn",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Thanh Chiêm",
+        "thon_moi": "An Nhơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Liêm Lạc",
+        "thon_moi": "Liêm Lạc",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 29/6/2026 của HĐND phường Hòa Xuân khóa I, kỳ họp thứ ba, về việc sắp xếp, kiện toàn tổ chức, hoạt động của tổ dân phố trên địa bàn phường Hòa Xuân (PDF scan 4 trang có chữ ký, dấu; đọc bằng mắt). Căn cứ dẫn Phương án số 01/PA-UBND ngày 19/6/2026 của UBND thành phố và Đề án 06-ĐA/TU ngày 19/6/2026; Tờ trình 69/TTr-UBND ngày 26/6/2026 của UBND phường, hiệu lực 01/7/2026 -- https://hoaxuan.danang.gov.vn/wp-content/uploads/2026/06/26.NQ_.HDND_.29.06.2026.signed.signed.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng (thay phụ lục QĐ 4211/QĐ-UBND ngày 17/9/2026) về số lượng Tổ bảo vệ ANTT: phường Hòa Xuân có 52 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 52 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Liêm Lạc\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Liêm Lạc\")); 3 (tên số, xã còn thôn \"3 <địa danh>\" cùng số (sang \"Liêm Lạc\")); 4 (tên số, xã còn thôn \"4 <địa danh>\" cùng số (sang \"Liêm Lạc\")); 21 (bị chia / chỉ đưa một phần: Cổ Mân 2, Tùng Lâm); 22 (bị chia / chỉ đưa một phần: Cổ Mân 2, Tùng Lâm); 61 (bị chia / chỉ đưa một phần: Cẩm Chánh, Lỗ Giáng 1); 83 (bị chia / chỉ đưa một phần: Trung Lương 4, Trung Lương 5); 93 (bị chia / chỉ đưa một phần: Trung Lương 6, Trung Lương 7); Cẩm Nam (bị chia / chỉ đưa một phần: Cẩm Nam 1, Cẩm Nam 2); Bàu Cầu (bị chia / chỉ đưa một phần: Bàu Cầu 1, Bàu Cầu 2); Miếu Bông (bị chia / chỉ đưa một phần: Bàu Cầu 2, Miếu Bông 1, Miếu Bông 2); Quang Châu (bị chia / chỉ đưa một phần: Quan Châu 1, Quan Châu 2); Phong Nam (bị chia / chỉ đưa một phần: Phong Nam 1, Phong Nam 2); Dương Sơn (bị chia / chỉ đưa một phần: Dương Sơn 1, Dương Sơn 2)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Cổ Mân 1",
+        "thon_moi": "Cổ Mân 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Cổ Mân 2",
+        "thon_moi": "Cổ Mân 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tùng Lâm",
+        "thon_moi": "Tùng Lâm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lỗ Giáng 4",
+        "thon_moi": "Lỗ Giáng 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nhơn Hòa 1",
+        "thon_moi": "Nhơn Hòa 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nhơn Hòa 2",
+        "thon_moi": "Nhơn Hòa 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lỗ Giáng 6",
+        "thon_moi": "Lỗ Giáng 6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lỗ Giáng 3",
+        "thon_moi": "Lỗ Giáng 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Cẩm Nam 3",
+        "thon_moi": "Cẩm Nam 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Cẩm Nam 4",
+        "thon_moi": "Cẩm Nam 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lỗ Giáng 2",
+        "thon_moi": "Lỗ Giáng 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 1",
+        "thon_moi": "Trung Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lỗ Giáng 1",
+        "thon_moi": "Lỗ Giáng 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Cẩm Chánh",
+        "thon_moi": "Cẩm Chánh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Lỗ Giáng 5",
+        "thon_moi": "Lỗ Giáng 5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 2",
+        "thon_moi": "Trung Lương 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 3",
+        "thon_moi": "Trung Lương 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 9",
+        "thon_moi": "Trung Lương 9"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 8",
+        "thon_moi": "Trung Lương 8"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Thanh Lương 2",
+        "thon_moi": "Thanh Lương 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Diên Hồng",
+        "thon_moi": "Diên Hồng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 4",
+        "thon_moi": "Trung Lương 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 5",
+        "thon_moi": "Trung Lương 5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 10",
+        "thon_moi": "Trung Lương 10"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 6",
+        "thon_moi": "Trung Lương 6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 7",
+        "thon_moi": "Trung Lương 7"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nhơn Thọ",
+        "thon_moi": "Nhơn Thọ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tân Trà",
+        "thon_moi": "Tân Trà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Cẩm Nam 1",
+        "thon_moi": "Cẩm Nam 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Cẩm Nam 2",
+        "thon_moi": "Cẩm Nam 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Bàu Cầu 1",
+        "thon_moi": "Bàu Cầu 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Bàu Cầu 2",
+        "thon_moi": "Bàu Cầu 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Quan Châu 1",
+        "thon_moi": "Quan Châu 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Quan Châu 2",
+        "thon_moi": "Quan Châu 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phong Nam 1",
+        "thon_moi": "Phong Nam 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phong Nam 2",
+        "thon_moi": "Phong Nam 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Dương Sơn 1",
+        "thon_moi": "Dương Sơn 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Dương Sơn 2",
+        "thon_moi": "Dương Sơn 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Miếu Bông 1",
+        "thon_moi": "Miếu Bông 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Miếu Bông 2",
+        "thon_moi": "Miếu Bông 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Thanh Lương 3",
+        "thon_moi": "Thanh Lương 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Thanh Lương 1",
+        "thon_moi": "Thanh Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trung Lương 11",
+        "thon_moi": "Trung Lương 11"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đông Hòa",
+        "thon_moi": "Đông Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tây An",
+        "thon_moi": "Tây An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Giáng Đông",
+        "thon_moi": "Giáng Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Cồn Mong",
+        "thon_moi": "Cồn Mong"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Quá Giáng 1",
+        "thon_moi": "Quá Giáng 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Quá Giáng 2",
+        "thon_moi": "Quá Giáng 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Giáng Nam 1",
+        "thon_moi": "Giáng Nam 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Giáng Nam 2",
+        "thon_moi": "Giáng Nam 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "5",
+        "thon_moi": "Cổ Mân 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "6",
+        "thon_moi": "Cổ Mân 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "7",
+        "thon_moi": "Cổ Mân 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "18",
+        "thon_moi": "Cổ Mân 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "19",
+        "thon_moi": "Cổ Mân 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "9",
+        "thon_moi": "Cổ Mân 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "23",
+        "thon_moi": "Tùng Lâm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "24",
+        "thon_moi": "Tùng Lâm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "25",
+        "thon_moi": "Tùng Lâm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "26",
+        "thon_moi": "Tùng Lâm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "20",
+        "thon_moi": "Tùng Lâm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "8",
+        "thon_moi": "Tùng Lâm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "27",
+        "thon_moi": "Lỗ Giáng 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "28",
+        "thon_moi": "Lỗ Giáng 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "29",
+        "thon_moi": "Lỗ Giáng 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "30",
+        "thon_moi": "Lỗ Giáng 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "10",
+        "thon_moi": "Nhơn Hòa 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "11",
+        "thon_moi": "Nhơn Hòa 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "12",
+        "thon_moi": "Nhơn Hòa 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "13",
+        "thon_moi": "Nhơn Hòa 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "14",
+        "thon_moi": "Nhơn Hòa 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "15",
+        "thon_moi": "Nhơn Hòa 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "16",
+        "thon_moi": "Nhơn Hòa 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "17",
+        "thon_moi": "Nhơn Hòa 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "31",
+        "thon_moi": "Lỗ Giáng 6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "32",
+        "thon_moi": "Lỗ Giáng 6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "33",
+        "thon_moi": "Lỗ Giáng 6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "34",
+        "thon_moi": "Lỗ Giáng 6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "35",
+        "thon_moi": "Lỗ Giáng 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "36",
+        "thon_moi": "Lỗ Giáng 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "37",
+        "thon_moi": "Lỗ Giáng 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "38",
+        "thon_moi": "Cẩm Nam 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "39",
+        "thon_moi": "Cẩm Nam 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "40",
+        "thon_moi": "Cẩm Nam 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "41",
+        "thon_moi": "Cẩm Nam 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "52",
+        "thon_moi": "Cẩm Nam 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "53",
+        "thon_moi": "Cẩm Nam 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "54",
+        "thon_moi": "Cẩm Nam 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "55",
+        "thon_moi": "Cẩm Nam 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "56",
+        "thon_moi": "Cẩm Nam 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "89",
+        "thon_moi": "Cẩm Nam 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "44",
+        "thon_moi": "Lỗ Giáng 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "45",
+        "thon_moi": "Lỗ Giáng 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "46",
+        "thon_moi": "Lỗ Giáng 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "47",
+        "thon_moi": "Lỗ Giáng 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "48",
+        "thon_moi": "Lỗ Giáng 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "42",
+        "thon_moi": "Trung Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "43",
+        "thon_moi": "Trung Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "49",
+        "thon_moi": "Trung Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "50",
+        "thon_moi": "Trung Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "51",
+        "thon_moi": "Trung Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "57",
+        "thon_moi": "Lỗ Giáng 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "58",
+        "thon_moi": "Lỗ Giáng 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "59",
+        "thon_moi": "Lỗ Giáng 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "60",
+        "thon_moi": "Lỗ Giáng 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "62",
+        "thon_moi": "Cẩm Chánh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "63",
+        "thon_moi": "Cẩm Chánh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "64",
+        "thon_moi": "Cẩm Chánh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "65",
+        "thon_moi": "Cẩm Chánh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "76",
+        "thon_moi": "Cẩm Chánh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "70",
+        "thon_moi": "Lỗ Giáng 5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "71",
+        "thon_moi": "Lỗ Giáng 5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "72",
+        "thon_moi": "Lỗ Giáng 5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "73",
+        "thon_moi": "Lỗ Giáng 5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "66",
+        "thon_moi": "Trung Lương 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "67",
+        "thon_moi": "Trung Lương 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "68",
+        "thon_moi": "Trung Lương 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "69",
+        "thon_moi": "Trung Lương 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "74",
+        "thon_moi": "Trung Lương 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "75",
+        "thon_moi": "Trung Lương 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "85",
+        "thon_moi": "Trung Lương 9"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "96",
+        "thon_moi": "Trung Lương 9"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "90",
+        "thon_moi": "Trung Lương 8"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "95",
+        "thon_moi": "Trung Lương 8"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "79",
+        "thon_moi": "Thanh Lương 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "80",
+        "thon_moi": "Thanh Lương 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "81",
+        "thon_moi": "Diên Hồng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "82",
+        "thon_moi": "Diên Hồng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "84",
+        "thon_moi": "Trung Lương 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "92",
+        "thon_moi": "Trung Lương 5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "86",
+        "thon_moi": "Trung Lương 10"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "87",
+        "thon_moi": "Trung Lương 10"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "91",
+        "thon_moi": "Trung Lương 6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "94",
+        "thon_moi": "Trung Lương 7"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nhơn Thọ 1",
+        "thon_moi": "Nhơn Thọ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nhơn Thọ 2",
+        "thon_moi": "Nhơn Thọ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tân Hạnh",
+        "thon_moi": "Tân Trà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Trà Kiểm",
+        "thon_moi": "Tân Trà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "77",
+        "thon_moi": "Thanh Lương 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "78",
+        "thon_moi": "Thanh Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "88",
+        "thon_moi": "Trung Lương 11"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Cổ Mân",
+        "thon_moi": "Cổ Mân 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Cổ Mân",
+        "thon_moi": "Cổ Mân 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "4 Lỗ Giáng",
+        "thon_moi": "Lỗ Giáng 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Nhơn Hòa",
+        "thon_moi": "Nhơn Hòa 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nhơn Hoà 1",
+        "thon_moi": "Nhơn Hòa 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Nhơn Hòa",
+        "thon_moi": "Nhơn Hòa 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Nhơn Hoà 2",
+        "thon_moi": "Nhơn Hòa 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "6 Lỗ Giáng",
+        "thon_moi": "Lỗ Giáng 6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3 Lỗ Giáng",
+        "thon_moi": "Lỗ Giáng 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3 Cẩm Nam",
+        "thon_moi": "Cẩm Nam 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "4 Cẩm Nam",
+        "thon_moi": "Cẩm Nam 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Lỗ Giáng",
+        "thon_moi": "Lỗ Giáng 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Trung Lương",
+        "thon_moi": "Trung Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Lỗ Giáng",
+        "thon_moi": "Lỗ Giáng 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "5 Lỗ Giáng",
+        "thon_moi": "Lỗ Giáng 5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Trung Lương",
+        "thon_moi": "Trung Lương 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3 Trung Lương",
+        "thon_moi": "Trung Lương 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "9 Trung Lương",
+        "thon_moi": "Trung Lương 9"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "8 Trung Lương",
+        "thon_moi": "Trung Lương 8"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Thanh Lương",
+        "thon_moi": "Thanh Lương 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "4 Trung Lương",
+        "thon_moi": "Trung Lương 4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "5 Trung Lương",
+        "thon_moi": "Trung Lương 5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "10 Trung Lương",
+        "thon_moi": "Trung Lương 10"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "6 Trung Lương",
+        "thon_moi": "Trung Lương 6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "7 Trung Lương",
+        "thon_moi": "Trung Lương 7"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Cẩm Nam",
+        "thon_moi": "Cẩm Nam 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Cẩm Nam",
+        "thon_moi": "Cẩm Nam 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Bàu Cầu",
+        "thon_moi": "Bàu Cầu 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Bàu Cầu",
+        "thon_moi": "Bàu Cầu 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Quan Châu",
+        "thon_moi": "Quan Châu 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Quan Châu",
+        "thon_moi": "Quan Châu 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Phong Nam",
+        "thon_moi": "Phong Nam 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Phong Nam",
+        "thon_moi": "Phong Nam 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Dương Sơn",
+        "thon_moi": "Dương Sơn 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Dương Sơn",
+        "thon_moi": "Dương Sơn 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Miếu Bông",
+        "thon_moi": "Miếu Bông 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Miếu Bông",
+        "thon_moi": "Miếu Bông 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3 Thanh Lương",
+        "thon_moi": "Thanh Lương 3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Thanh Lương",
+        "thon_moi": "Thanh Lương 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "11 Trung Lương",
+        "thon_moi": "Trung Lương 11"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đông Hoà",
+        "thon_moi": "Đông Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Quá Giáng",
+        "thon_moi": "Quá Giáng 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Quá Giáng",
+        "thon_moi": "Quá Giáng 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Giáng Nam",
+        "thon_moi": "Giáng Nam 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Giáng Nam",
+        "thon_moi": "Giáng Nam 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1 Nhơn Thọ",
+        "thon_moi": "Nhơn Thọ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Hòa Xuân",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2 Nhơn Thọ",
+        "thon_moi": "Nhơn Thọ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "1",
+        "thon_moi": "1",
+        "ghi_chu": "Nguồn: Infographic 'Thông tin tóm tắt dự thảo Đề án sắp xếp, kiện toàn khối phố trên địa bàn phường Tam Kỳ' của UBND phường Tam Kỳ, đăng cổng phường 19/6/2026 (ảnh, đọc bằng mắt): 22 khối phố → 21; giữ nguyên 12 KP, giữ nguyên + đổi tên KP 9 → Tứ Bàn, giữ nguyên Xuân Tây (đặc thù), sắp xếp Đồng Sim / Xuân Nam / Mỹ Bắc, điều chỉnh ranh giới KP 5 / Mỹ An / Mỹ Đông, thành lập KP Phước Hòa từ KP 8 + phần còn lại KP 7 -- http://tamky.danang.gov.vn/chi-tiet-tin/group/111/nid/4608/thong-tin-tom-tat-du-thao-de-an-sap-xep-kien-toan-khoi-pho-tren-dia-ban-phuong-tam-ky (ảnh /Portals/0/image-20260619080926-1.jpeg); Tin cổng phường Tam Kỳ 29/6/2026 'HĐND phường Tam Kỳ thông qua Nghị quyết giảm 1 khối phố sau sắp xếp' (Kỳ họp thứ 3 HĐND phường khóa II, NQ không nêu số): 22 → 21, giữ nguyên 13 KP đủ chuẩn (gồm KP 9 đổi tên Tứ Bàn) + 1 KP đặc thù, KP 7 + KP 8 → KP Phước Hòa, điều chỉnh địa giới một số KP — khớp dự thảo, hiệu lực 01/7/2026 -- http://tamky.danang.gov.vn/chi-tiet-tin/group/147/nid/4627/hdnd-phuong-tam-ky-thong-qua-nghi-quyet-giam-1-khoi-pho-sau-sap-xep; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: phường Tam Kỳ có 21 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf; tin cổng phường 29/6/2026: HĐND thông qua NQ, KP 9 đổi tên Tứ Bàn, KP 7 + KP 8 thành Phước Hòa, 22 → 21. Trạng thái du; theo văn bản 22 -> 21 đơn vị. Không khai: Xuân Nam (bị chia / chỉ đưa một phần: Xuân Nam, Đồng Sim); 7 (bị chia / chỉ đưa một phần: Mỹ Bắc, Phước Hòa); 5 (bị chia / chỉ đưa một phần: 5, Mỹ An); Mỹ Đông (bị chia / chỉ đưa một phần: 5, Mỹ Đông)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "2",
+        "thon_moi": "2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "3",
+        "thon_moi": "3"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "4",
+        "thon_moi": "4"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "6",
+        "thon_moi": "6"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Nam",
+        "thon_moi": "Mỹ Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Trung",
+        "thon_moi": "Mỹ Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Hòa",
+        "thon_moi": "Mỹ Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Hiệp",
+        "thon_moi": "Mỹ Hiệp"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Tây",
+        "thon_moi": "Mỹ Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Đông",
+        "thon_moi": "Xuân Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Bắc",
+        "thon_moi": "Xuân Bắc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Tứ Bàn",
+        "thon_moi": "Tứ Bàn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Tây",
+        "thon_moi": "Xuân Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Đồng Sim",
+        "thon_moi": "Đồng Sim"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Xuân Nam",
+        "thon_moi": "Xuân Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Bắc",
+        "thon_moi": "Mỹ Bắc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phước Hòa",
+        "thon_moi": "Phước Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "5",
+        "thon_moi": "5"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ An",
+        "thon_moi": "Mỹ An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Đông",
+        "thon_moi": "Mỹ Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "9",
+        "thon_moi": "Tứ Bàn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "8",
+        "thon_moi": "Phước Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Mỹ Hoà",
+        "thon_moi": "Mỹ Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Phường Tam Kỳ",
+        "loai": "Tổ dân phố",
+        "thon_cu": "Phước Hoà",
+        "thon_moi": "Phước Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Xơ Ơi",
+        "thon_moi": "Xơ Ơi",
+        "ghi_chu": "Nguồn: Bài 'HĐND xã Avương thông qua thành lập 12 thôn mới sau sắp xếp' trên Trang TTĐT xã Avương (khoảng cuối 6/2026) — thuật lại Nghị quyết của HĐND xã Avương về sắp xếp, kiện toàn tổ chức, hoạt động của thôn (không nêu số, ngày NQ; bản NQ chưa thấy đăng); bài 'Xã Avương công bố 12 thôn sau sắp xếp' (hội nghị 02/7/2026: giải thể 16 chi bộ thôn cũ, thành lập 12 chi bộ), hiệu lực 01/7/2026 -- https://avuong.danang.gov.vn/chi-tiet-tin/group/114/nid/4440/hdnd-xa-avuong-thong-qua-thanh-lap-12-thon-moi-sau-sap-xep; VOV (khoảng 6/2026, 'Sáp nhập thôn, tổ dân phố ở Đà Nẵng: Tôn trọng ý kiến dân và giữ tên làng xã xưa') thuật lại đề án lúc lấy ý kiến: xã từ 16 thôn xuống 12 thôn — chỉ để kiểm số -- https://vov.vn/chinh-tri/sap-nhap-thon-to-dan-pho-o-da-nang-ton-trong-y-kien-dan-va-giu-ten-lang-xa-xua-post1309910.vov; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Avương có 12 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 16 -> 12 đơn vị. Không khai: Ga’lâu (bị chia / chỉ đưa một phần: Aréc, Galâu); L’gôm (bị chia / chỉ đưa một phần: Bhloóc, Tơghêy)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Galâu",
+        "thon_moi": "Galâu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Tơghêy",
+        "thon_moi": "Tơghêy"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Aréc",
+        "thon_moi": "Aréc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Chơrlang",
+        "thon_moi": "Chơrlang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Bhloóc",
+        "thon_moi": "Bhloóc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Agiốc",
+        "thon_moi": "Agiốc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Apát",
+        "thon_moi": "Apát"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Aur",
+        "thon_moi": "Aur"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Azứt",
+        "thon_moi": "Azứt"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Atêếp",
+        "thon_moi": "Atêếp"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Đang",
+        "thon_moi": "Đang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Cr’toonh",
+        "thon_moi": "Xơ Ơi"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Xa’ơi",
+        "thon_moi": "Xơ Ơi"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Bhlố",
+        "thon_moi": "Galâu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "T’ghêy",
+        "thon_moi": "Tơghêy"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "R’cung",
+        "thon_moi": "Chơrlang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Ta Lang",
+        "thon_moi": "Chơrlang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Avương",
+        "loai": "Thôn",
+        "thon_cu": "Adzốc",
+        "thon_moi": "Agiốc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Bến Hiên",
+        "loai": "Thôn",
+        "thon_cu": "Mà Cooih",
+        "thon_moi": "Mà Cooih",
+        "ghi_chu": "Nguồn: Tin cổng xã Bến Hiên 25/6/2026 'Bến Hiên tổ chức phản biện xã hội Đề án sắp xếp, kiện toàn các thôn trên địa bàn' — thuật lại DỰ THẢO đề án do Trưởng phòng VH-XH trình bày tại hội nghị phản biện của UBMTTQ xã ngày 25/6/2026: 6 thôn → 4 -- http://benhien.danang.gov.vn/chi-tiet-tin/group/112/nid/4414/ben-hien-to-chuc-phan-bien-xa-hoi-de-an-sap-xep-kien-toan-cac-thon-tren-dia-ban; Tin cổng xã Bến Hiên 02/7/2026 về Kỳ họp thứ 3 HĐND xã khóa II (30/6/2026): HĐND thông qua 'Nghị quyết về Đề án sắp xếp thôn trên địa bàn xã' (không nêu số, không nêu danh sách); tin 22/9/2026 có 'thôn Kà Dăng' sau sắp xếp — chỉ để xác nhận, hiệu lực 01/7/2026 -- http://benhien.danang.gov.vn/chi-tiet-tin/group/113/nid/4417/hoi-dong-nhan-dan-xa-ben-hien-khoa-ii-to-chuc-ky-hop-thu-ba-ky-hop-thuong-le-giua-nam-2-26; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Bến Hiên có 4 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 6 -> 4 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Bến Hiên",
+        "loai": "Thôn",
+        "thon_cu": "Kà Dăng",
+        "thon_moi": "Kà Dăng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Bến Hiên",
+        "loai": "Thôn",
+        "thon_cu": "Cột Buồm",
+        "thon_moi": "Cột Buồm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Bến Hiên",
+        "loai": "Thôn",
+        "thon_cu": "CutChrun",
+        "thon_moi": "CutChrun"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Bến Hiên",
+        "loai": "Thôn",
+        "thon_cu": "A Xờ",
+        "thon_moi": "Mà Cooih"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Bến Hiên",
+        "loai": "Thôn",
+        "thon_cu": "A Roong",
+        "thon_moi": "Mà Cooih"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Bến Hiên",
+        "loai": "Thôn",
+        "thon_cu": "Bến Hiên",
+        "thon_moi": "Kà Dăng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Bến Hiên",
+        "loai": "Thôn",
+        "thon_cu": "Dốc Gợp",
+        "thon_moi": "Kà Dăng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Khánh Thọ",
+        "thon_moi": "Khánh Thọ",
+        "ghi_chu": "Nguồn: Thông báo số 208/TB-UBND ngày 30/6/2026 của UBND xã Chiên Đàn về việc thực hiện Nghị quyết của HĐND xã về sắp xếp, tổ chức lại, đặt tên thôn — thuật lại Nghị quyết số 22/NQ-HĐND ngày 26/6/2026 của HĐND xã Chiên Đàn (PDF ký số, có lớp chữ; bản NQ chưa thấy đăng). Kèm CV 22/TTHĐND-VP ngày 29/6/2026 của Thường trực HĐND xã (tuyên truyền NQ, không có danh sách), hiệu lực 01/7/2026 -- https://chiendan.danang.gov.vn/Portals/0/208_TB_UBND_30_06_2026_signed_signed_signed_signed.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Chiên Đàn có 13 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 13 đơn vị. Không khai: Khánh Thọ (bị chia / chỉ đưa một phần: Khánh Thịnh, Khánh Thọ); Trường Mỹ (bị chia / chỉ đưa một phần: Trường Mỹ, Xuân Phú)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Trường Mỹ",
+        "thon_moi": "Trường Mỹ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Tú Bình",
+        "thon_moi": "Tú Bình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Tam Cẩm",
+        "thon_moi": "Tam Cẩm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Phú",
+        "thon_moi": "Xuân Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Khánh Thịnh",
+        "thon_moi": "Khánh Thịnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Đàn Long",
+        "thon_moi": "Đàn Long"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Đàn Trung",
+        "thon_moi": "Đàn Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Phú Yên",
+        "thon_moi": "Phú Yên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Tân Quý",
+        "thon_moi": "Tân Quý"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Đức",
+        "thon_moi": "Thạnh Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Hòa",
+        "thon_moi": "Thạnh Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Định",
+        "thon_moi": "Xuân Định"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Bình",
+        "thon_moi": "Khánh Thọ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Phước Lộc",
+        "thon_moi": "Trường Mỹ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Lâm Môn",
+        "thon_moi": "Tú Bình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Bình Thạnh",
+        "thon_moi": "Tú Bình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Tân Thịnh",
+        "thon_moi": "Tam Cẩm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Hoà",
+        "thon_moi": "Thạnh Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Chiên Đàn",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Bình",
+        "thon_moi": "Khánh Thọ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "56",
+        "thon_moi": "56",
+        "ghi_chu": "Nguồn: Nghị quyết số 15/NQ-HĐND ngày 29/6/2026 của HĐND xã Đắc Pring khóa XIII, kỳ họp thứ Ba (kỳ họp chuyên đề) về việc sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Đắc Pring (PDF có lớp chữ; căn cứ Đề án 03/ĐA-UBND ngày 26/6/2026, Tờ trình 53/TTr-UBND ngày 26/6/2026). Đăng trên Trang TTĐT xã Đắc Pring mục Tiếp cận thông tin., hiệu lực 01/7/2026 -- https://storage-vnportal.vnpt.vn/qnm-ubnd/7338/HI%E1%BB%80N/15.NQ.HDND.29.06.2026.%20TH%C3%80NH%20L%E1%BA%ACP%20TH%C3%94N.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Đắc Pring có 4 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 4 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "58",
+        "thon_moi": "58"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "49",
+        "thon_moi": "49"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "48",
+        "thon_moi": "48"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "56A",
+        "thon_moi": "56"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "56B",
+        "thon_moi": "56"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "57",
+        "thon_moi": "58"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "49A",
+        "thon_moi": "49"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "49B",
+        "thon_moi": "49"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đắc Pring",
+        "loai": "Thôn",
+        "thon_cu": "47",
+        "thon_moi": "48"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "An Đông",
+        "thon_moi": "An Đông",
+        "ghi_chu": "Nguồn: Nghị quyết số 20/NQ-HĐND ngày 25/6/2026 của HĐND xã Đại Lộc khóa II, kỳ họp thứ Ba, về việc sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Đại Lộc (trên cơ sở Đề án 07/ĐA-UBND ngày 24/6/2026, Tờ trình 119/TTr-UBND ngày 24/6/2026). PDF ký số có lớp chữ; tải ở mục Tài liệu kỳ họp HĐND > Nghị quyết kỳ họp (Default.aspx?tabid=234&ID=1109, nút Tải về)., hiệu lực 01/7/2026 -- https://dailoc.danang.gov.vn/Default.aspx?tabid=234&ID=1109; Bài 'HĐND xã Đại Lộc tổ chức kỳ họp chuyên đề, thông qua chủ trương sắp xếp các thôn' (kỳ họp sáng 25/6/2026): xã hiện có 33 thôn, sau sắp xếp còn 16 thôn — dùng cho số thôn cũ. Kèm bản đồ ranh giới thôn sau sắp xếp (16 thôn). -- http://dailoc.danang.gov.vn/chi-tiet-tin/group/146/nid/4438/hdnd-xa-dai-loc-to-chuc-ky-hop-chuyen-de-thong-qua-chu-truong-sap-xep-cac-thon-tren-dia-ban-xa; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Đại Lộc có 16 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 33 -> 16 đơn vị. Không khai: Song Mỹ (bị chia / chỉ đưa một phần: An Đông, Nghĩa Mỹ)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Mỹ",
+        "thon_moi": "Nghĩa Mỹ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đại Phước",
+        "thon_moi": "Đại Phước"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Ái Nghĩa",
+        "thon_moi": "Ái Nghĩa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Đông",
+        "thon_moi": "Hòa Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đại Nghĩa",
+        "thon_moi": "Đại Nghĩa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Đức",
+        "thon_moi": "Nghĩa Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phiếm Ái",
+        "thon_moi": "Phiếm Ái"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đại Hiệp Đông",
+        "thon_moi": "Đại Hiệp Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đại Hiệp Nam",
+        "thon_moi": "Đại Hiệp Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đại Hiệp",
+        "thon_moi": "Đại Hiệp"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đại Hòa",
+        "thon_moi": "Đại Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Thạch Bộ",
+        "thon_moi": "Thạch Bộ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đại An",
+        "thon_moi": "Đại An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Quảng Huế",
+        "thon_moi": "Quảng Huế"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "An Lợi Tây",
+        "thon_moi": "An Lợi Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phước Mỹ",
+        "thon_moi": "Đại Phước"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Hiệp",
+        "thon_moi": "Đại Phước"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Trung",
+        "thon_moi": "Ái Nghĩa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Phước",
+        "thon_moi": "Ái Nghĩa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Đông",
+        "thon_moi": "Hòa Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Mỹ",
+        "thon_moi": "Đại Nghĩa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đại Phú",
+        "thon_moi": "Đại Nghĩa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Liên Thuận",
+        "thon_moi": "Đại Nghĩa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Tây",
+        "thon_moi": "Nghĩa Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Bắc",
+        "thon_moi": "Nghĩa Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phiếm Ái 1",
+        "thon_moi": "Phiếm Ái"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phiếm Ái 2",
+        "thon_moi": "Phiếm Ái"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đông Phú",
+        "thon_moi": "Đại Hiệp Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Đông",
+        "thon_moi": "Đại Hiệp Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Tích Phú",
+        "thon_moi": "Đại Hiệp Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Quý",
+        "thon_moi": "Đại Hiệp Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Mỹ",
+        "thon_moi": "Đại Hiệp Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Hải",
+        "thon_moi": "Đại Hiệp"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Trung",
+        "thon_moi": "Đại Hiệp"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "Đại Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "Đại Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "Thạch Bộ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "4",
+        "thon_moi": "Thạch Bộ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Hòa",
+        "thon_moi": "Đại An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Nghĩa",
+        "thon_moi": "Đại An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Phước",
+        "thon_moi": "Đại An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Mỹ 1",
+        "thon_moi": "Quảng Huế"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Đông",
+        "thon_moi": "Hòa Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Đại Hoà",
+        "thon_moi": "Đại Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Mỹ",
+        "thon_moi": "Đại Nghĩa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Bắc",
+        "thon_moi": "Nghĩa Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "1 Phiếm Ái",
+        "thon_moi": "Phiếm Ái"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "2 Phiếm Ái",
+        "thon_moi": "Phiếm Ái"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "Phú Hoà",
+        "thon_moi": "Đại An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đại Lộc",
+        "loai": "Thôn",
+        "thon_cu": "1 Phú Mỹ",
+        "thon_moi": "Quảng Huế"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Cẩm Văn",
+        "thon_moi": "Cẩm Văn",
+        "ghi_chu": "Nguồn: Nghị quyết số 25/NQ-HĐND ngày 24/6/2026 của HĐND xã Điện Bàn Tây khóa II, kỳ họp chuyên đề, về việc sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Điện Bàn Tây (trên cơ sở Đề án 03/ĐA-UBND, Tờ trình 95/TTr-UBND ngày 22/6/2026). PDF có lớp chữ; tải ở mục Văn bản > Nghị quyết HĐND của Trang TTĐT xã (Default.aspx?tabid=135&ID=120, nút Tải về)., hiệu lực 01/7/2026 -- https://dienbantay.danang.gov.vn/Default.aspx?tabid=135&ID=120; Bài 'Lễ công bố Nghị quyết thành lập các thôn thuộc xã Điện Bàn Tây' trên Trang TTĐT xã Điện Bàn Tây (lễ chiều 30/6/2026): thuật lại đủ nội dung Nghị quyết số 25/NQ-HĐND ngày 24/6/2026 của HĐND xã Điện Bàn Tây khóa II về sắp xếp, kiện toàn tổ chức, hoạt động của thôn (trên cơ sở Đề án 03/ĐA-UBND). Nội dung trùng NQ., hiệu lực 01/7/2026 -- http://dienbantay.danang.gov.vn/chi-tiet-tin/group/112/nid/4642/le-cong-bo-nghi-quyet-thanh-lap-cac-thon-thuoc-xa-dien-ban-tay; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Điện Bàn Tây có 12 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 12 đơn vị. Không khai: Nhị Dinh 3 (bị chia / chỉ đưa một phần: Bất Nhị, Nhị Dinh)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Thành",
+        "thon_moi": "Lạc Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Giáo Ái",
+        "thon_moi": "Giáo Ái"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Đa Hòa",
+        "thon_moi": "Đa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Kỳ Lam",
+        "thon_moi": "Kỳ Lam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Phong Thử",
+        "thon_moi": "Phong Thử"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "La Huân",
+        "thon_moi": "La Huân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Nông Sơn",
+        "thon_moi": "Nông Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Nhị Dinh",
+        "thon_moi": "Nhị Dinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Bất Nhị",
+        "thon_moi": "Bất Nhị"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Hạ Nông",
+        "thon_moi": "Hạ Nông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Đông Đức",
+        "thon_moi": "Đông Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Cẩm Văn Bắc",
+        "thon_moi": "Cẩm Văn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Cẩm Văn Tây",
+        "thon_moi": "Cẩm Văn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Cẩm Văn Nam",
+        "thon_moi": "Cẩm Văn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Thành Đông",
+        "thon_moi": "Lạc Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Thành Tây",
+        "thon_moi": "Lạc Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Lạc Thành Nam",
+        "thon_moi": "Lạc Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Ba",
+        "thon_moi": "Giáo Ái"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Tư",
+        "thon_moi": "Giáo Ái"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Hòa An",
+        "thon_moi": "Đa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Thanh An",
+        "thon_moi": "Đa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Đa Hòa Nam",
+        "thon_moi": "Đa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Đa Hòa Bắc",
+        "thon_moi": "Đa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Kỳ Bì",
+        "thon_moi": "Kỳ Lam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Phong Thử 1",
+        "thon_moi": "Phong Thử"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Phong Thử 2",
+        "thon_moi": "Phong Thử"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Phong Thử 3",
+        "thon_moi": "Phong Thử"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Châu Thủy",
+        "thon_moi": "Phong Thử"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Châu Lâu",
+        "thon_moi": "La Huân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Nông Sơn 1",
+        "thon_moi": "Nông Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Nông Sơn 2",
+        "thon_moi": "Nông Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "La Hòa",
+        "thon_moi": "Nông Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Nhị Dinh 1",
+        "thon_moi": "Nhị Dinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Nhị Dinh 2",
+        "thon_moi": "Bất Nhị"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Hạ Nông Tây",
+        "thon_moi": "Hạ Nông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Hạ Nông Đông",
+        "thon_moi": "Hạ Nông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Đa Hoà",
+        "thon_moi": "Đa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Hoà An",
+        "thon_moi": "Đa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Đa Hoà Nam",
+        "thon_moi": "Đa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Đa Hoà Bắc",
+        "thon_moi": "Đa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "1 Phong Thử",
+        "thon_moi": "Phong Thử"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "2 Phong Thử",
+        "thon_moi": "Phong Thử"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "3 Phong Thử",
+        "thon_moi": "Phong Thử"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "Châu Thuỷ",
+        "thon_moi": "Phong Thử"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "1 Nông Sơn",
+        "thon_moi": "Nông Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "2 Nông Sơn",
+        "thon_moi": "Nông Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "La Hoà",
+        "thon_moi": "Nông Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "1 Nhị Dinh",
+        "thon_moi": "Nhị Dinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Điện Bàn Tây",
+        "loai": "Thôn",
+        "thon_cu": "2 Nhị Dinh",
+        "thon_moi": "Bất Nhị"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Cao Ngạn",
+        "thon_moi": "Cao Ngạn",
+        "ghi_chu": "Nguồn: Nghị quyết số 21/NQ-HĐND ngày 29/6/2026 của HĐND xã Đồng Dương khóa II, kỳ họp thứ 4 (chuyên đề) về việc sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Đồng Dương (trên cơ sở Đề án 02/ĐA-UBND ngày 24/6/2026, Tờ trình 92/TTr-UBND ngày 25/6/2026). PDF scan 2 trang, đọc bằng mắt; tải từ mục Nghị quyết HĐND của Trang TTĐT xã (Default.aspx?tabid=243&ID=236, nút Tải về)., hiệu lực 01/7/2026 -- https://dongduong.danang.gov.vn/Default.aspx?tabid=243&ID=236; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Đồng Dương có 12 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 12 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Bình Sơn",
+        "thon_moi": "Bình Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Hiền Lộc",
+        "thon_moi": "Hiền Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Châu Xuân",
+        "thon_moi": "Châu Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Thanh Sơn",
+        "thon_moi": "Đồng Thanh Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "An Lộc",
+        "thon_moi": "An Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Bình An",
+        "thon_moi": "Bình An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Xuân An",
+        "thon_moi": "Xuân An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Thái",
+        "thon_moi": "Xuân Thái"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Châu Lâm",
+        "thon_moi": "Châu Lâm"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Vinh Huy",
+        "thon_moi": "Vinh Huy"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Việt Sơn",
+        "thon_moi": "Việt Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Sơn Cẩm Nga",
+        "thon_moi": "Cao Ngạn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Nam Bình Sơn",
+        "thon_moi": "Bình Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Bắc Bình Sơn",
+        "thon_moi": "Bình Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đồng Dương",
+        "loai": "Thôn",
+        "thon_cu": "Hiền Phong",
+        "thon_moi": "Hiền Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đông Giang",
+        "loai": "Thôn",
+        "thon_cu": "Prao",
+        "thon_moi": "Prao",
+        "ghi_chu": "Nguồn: Bài 'HĐND xã Đông Giang thông qua Nghị quyết thành lập 7 thôn' trên Trang TTĐT xã Đông Giang (kỳ họp thứ ba, kỳ họp chuyên đề, HĐND xã khóa II ngày 26/6/2026): thuật lại Nghị quyết về Đề án thành lập, đặt tên thôn, kiện toàn tổ chức, hoạt động các thôn (không nêu số NQ); 15 thôn → 7 thôn. Chưa tìm thấy tệp NQ., hiệu lực 01/7/2026 -- https://donggiang.danang.gov.vn/tin-tuc-su-kien/hdnd-xa-dong-giang-thong-qua-nghi-quyet-thanh-lap-7-thon-343747; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Đông Giang có 7 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái mot_phan; theo văn bản 15 -> 7 đơn vị. Không khai: Tà Vạc (bị chia / chỉ đưa một phần: Prao, Trung Sơn); Prao (bị chia / chỉ đưa một phần: Prao, Trung Sơn); Gừng (bị chia / chỉ đưa một phần: Trung Sơn, Trường Sơn); A Duông (bị chia / chỉ đưa một phần: La Bớ, Trường Sơn)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đông Giang",
+        "loai": "Thôn",
+        "thon_cu": "Trung Sơn",
+        "thon_moi": "Trung Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đông Giang",
+        "loai": "Thôn",
+        "thon_cu": "Trường Sơn",
+        "thon_moi": "Trường Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đông Giang",
+        "loai": "Thôn",
+        "thon_cu": "La Bớ",
+        "thon_moi": "La Bớ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đông Giang",
+        "loai": "Thôn",
+        "thon_cu": "Ngã Ba",
+        "thon_moi": "Trung Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đông Giang",
+        "loai": "Thôn",
+        "thon_cu": "A Dinh",
+        "thon_moi": "La Bớ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Thuận Sơn",
+        "thon_moi": "Thuận Sơn",
+        "ghi_chu": "Nguồn: Nghị quyết số 22/NQ-HĐND ngày 30/6/2026 của HĐND xã Đức Phú khóa II, kỳ họp thứ Ba (thông qua ngày 29/6/2026) về việc sắp xếp, kiện toàn tổ chức, hoạt động các thôn trên địa bàn xã Đức Phú (PDF ký số, có lớp chữ). Căn cứ Đề án 02/ĐA-UBND ngày 18/6/2026, Tờ trình 44/TTr-UBND ngày 25/6/2026, hiệu lực 01/7/2026 -- https://ducphu.danang.gov.vn/wp-content/uploads/2026/06/22.NQ_.HDND_.30.06.2026.signed.signed.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Đức Phú có 6 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 6 đơn vị. Không khai: Thuận Yên Đông (bị chia / chỉ đưa một phần: Tam Sơn, Thuận Đông); Tam Thạnh (bị chia / chỉ đưa một phần: Kỳ Thạnh, Tam Thạnh); Trung Hòa (bị chia / chỉ đưa một phần: Kỳ Thạnh, Tam Thạnh)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Thuận Đông",
+        "thon_moi": "Thuận Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Tam Sơn",
+        "thon_moi": "Tam Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Kỳ Thạnh",
+        "thon_moi": "Kỳ Thạnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Tam Thạnh",
+        "thon_moi": "Tam Thạnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phước Thạnh",
+        "thon_moi": "Phước Thạnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Danh Sơn",
+        "thon_moi": "Thuận Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Thuận Yên Tây",
+        "thon_moi": "Thuận Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Đông",
+        "thon_moi": "Thuận Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Đức Phú",
+        "loai": "Thôn",
+        "thon_cu": "Trường Thạnh",
+        "thon_moi": "Kỳ Thạnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "An Lương",
+        "thon_moi": "An Lương",
+        "ghi_chu": "Nguồn: Thông báo số 301/TB-UBND ngày 03/7/2026 của UBND xã Duy Nghĩa 'Thực hiện Nghị quyết của HĐND xã sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Duy Nghĩa' — thuật lại Nghị quyết số 24/NQ-HĐND ngày 24/6/2026 của HĐND xã Duy Nghĩa (PDF ký số, có lớp chữ; NQ 24 chưa tìm thấy bản đăng), hiệu lực 01/7/2026 -- https://duynghia.danang.gov.vn/documents/37638/164901/301.TB.UBND.03.07.2026.signed.signed.signed.signed.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Duy Nghĩa có 11 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 11 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Trung Phường",
+        "thon_moi": "Trung Phường"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Tây Sơn",
+        "thon_moi": "Tây Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Thuận An",
+        "thon_moi": "Thuận An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Lệ Sơn",
+        "thon_moi": "Lệ Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Sơn Viên",
+        "thon_moi": "Sơn Viên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Hội Sơn",
+        "thon_moi": "Hội Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Thành Triều",
+        "thon_moi": "Thành Triều"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "An Nhơn",
+        "thon_moi": "An Nhơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Thi Thại",
+        "thon_moi": "Thi Thại"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Vân Quật",
+        "thon_moi": "Vân Quật"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Thuận Trì",
+        "thon_moi": "Trung Phường"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Tây Sơn Đông",
+        "thon_moi": "Tây Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Tây Sơn Tây",
+        "thon_moi": "Tây Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "Nhơn Bồi",
+        "thon_moi": "An Nhơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Duy Nghĩa",
+        "loai": "Thôn",
+        "thon_cu": "An Lạc",
+        "thon_moi": "An Nhơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "An Bình",
+        "thon_moi": "An Bình",
+        "ghi_chu": "Nguồn: Thông báo số 98/TB-UBND ngày 02/7/2026 của UBND xã Hà Nha về việc triển khai thực hiện Nghị quyết sắp xếp thôn và thông báo danh sách Trưởng thôn — thuật lại Nghị quyết số 21/NQ-HĐND ngày 29/6/2026 của HĐND xã Hà Nha về việc sắp xếp, kiện toàn tổ chức, hoạt động của các thôn (PDF ký số, có lớp chữ; bản NQ chưa thấy đăng), hiệu lực 01/7/2026 -- https://storage-vnportal.vnpt.vn/qnm-ubnd/7402/KIỆN TOÀN THÔN/98.TB.UBND.02.07.2026.signed.signed.signed.signed.pdf; Tin cổng xã Hà Nha 02/7/2026 'Xã Hà Nha công bố các nghị quyết, quyết định về sắp xếp, kiện toàn tổ chức, hoạt động của thôn' (hội nghị 01/7/2026: 12 thôn mới, miễn nhiệm 26 trưởng thôn, kết thúc 25 chi bộ thôn) — chỉ dùng kiểm số -- https://hanha.danang.gov.vn/hoat-dong-dang-chinh-quyen/xa-ha-nha-cong-bo-cac-nghi-quyet-quyet-dinh-ve-sap-xep-kien-toan-to-chuc-hoat-dong-cua-thon-343871; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Hà Nha có 12 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 12 đơn vị. Không khai: Phú Hương (bị chia / chỉ đưa một phần: Phú Lộc, Đại Đồng); Hà Vy (bị chia / chỉ đưa một phần: Ngọc Kinh, Đại Hồng)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "An Hoà",
+        "thon_moi": "An Hoà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Đại Quang",
+        "thon_moi": "Đại Quang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Phú Lộc",
+        "thon_moi": "Phú Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Tân Phụng",
+        "thon_moi": "Tân Phụng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Đại Đồng",
+        "thon_moi": "Đại Đồng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hà Nha",
+        "thon_moi": "Hà Nha"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Vĩnh Hà",
+        "thon_moi": "Vĩnh Hà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Ngọc Kinh",
+        "thon_moi": "Ngọc Kinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Đại Hồng",
+        "thon_moi": "Đại Hồng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Hữu",
+        "thon_moi": "Hòa Hữu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Lục Nam",
+        "thon_moi": "Lục Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Trường An",
+        "thon_moi": "An Bình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Song Bình",
+        "thon_moi": "An Bình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Tam Hoà",
+        "thon_moi": "An Hoà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ An",
+        "thon_moi": "An Hoà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Thạch",
+        "thon_moi": "Đại Quang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Đông Lâm",
+        "thon_moi": "Đại Quang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Phước Lộc",
+        "thon_moi": "Phú Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Phương Trung",
+        "thon_moi": "Phú Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Bàng Tân",
+        "thon_moi": "Tân Phụng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Lam Phụng",
+        "thon_moi": "Tân Phụng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Phước Định",
+        "thon_moi": "Đại Đồng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Lâm Tây",
+        "thon_moi": "Đại Đồng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hà Thanh",
+        "thon_moi": "Vĩnh Hà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Vĩnh Phước",
+        "thon_moi": "Vĩnh Hà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Ngọc Thạch",
+        "thon_moi": "Ngọc Kinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Ngọc Kinh Đông",
+        "thon_moi": "Ngọc Kinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Ngọc Kinh Tây",
+        "thon_moi": "Ngọc Kinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Lập Thuận",
+        "thon_moi": "Đại Hồng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Phước Lâm",
+        "thon_moi": "Đại Hồng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Hữu Đông",
+        "thon_moi": "Hòa Hữu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Hữu Tây",
+        "thon_moi": "Hòa Hữu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Dục Tịnh",
+        "thon_moi": "Lục Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Đông Phước",
+        "thon_moi": "Lục Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "An Hòa",
+        "thon_moi": "An Hoà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Hữu",
+        "thon_moi": "Hòa Hữu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Tam Hòa",
+        "thon_moi": "An Hoà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Thạch",
+        "thon_moi": "Đại Quang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Hữu Đông",
+        "thon_moi": "Hòa Hữu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hà Nha",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Hữu Tây",
+        "thon_moi": "Hòa Hữu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "An Đông",
+        "thon_moi": "An Đông",
+        "ghi_chu": "Nguồn: Thông báo số 147/TB-UBND ngày 07/7/2026 của UBND xã Hiệp Đức về việc thực hiện Nghị quyết của HĐND xã về sắp xếp thôn — thuật lại Nghị quyết số 19/NQ-HĐND ngày 29/6/2026 của HĐND xã Hiệp Đức (PDF có lớp chữ, tệp '40_ thong tin sx den nhan dan.pdf' đính kèm bài cổng xã; bản NQ chưa thấy đăng), hiệu lực 01/7/2026 -- https://hiepduc.danang.gov.vn/Portals/0/40_%20thong%20tin%20sx%20den%20nhan%20dan.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Hiệp Đức có 9 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 9 đơn vị. Không khai: An Nam (bị chia / chỉ đưa một phần: An Tây, An Đông); An Tây (bị chia / chỉ đưa một phần: An Tây, An Đông); Bình Hòa (bị chia / chỉ đưa một phần: Bình An, Bình Hòa); Trà Linh Đông (bị chia / chỉ đưa một phần: Bình Kiều, Trà Linh)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "An Tây",
+        "thon_moi": "An Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Bình An",
+        "thon_moi": "Bình An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Bình Hòa",
+        "thon_moi": "Bình Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Lưu",
+        "thon_moi": "Mỹ Lưu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Tam Phú",
+        "thon_moi": "Tam Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Hiệp Thuận",
+        "thon_moi": "Hiệp Thuận"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Bình Kiều",
+        "thon_moi": "Bình Kiều"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Trà Linh",
+        "thon_moi": "Trà Linh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Phước Sơn",
+        "thon_moi": "Bình Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Nhất Mỹ",
+        "thon_moi": "Mỹ Lưu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Nhì Lưu",
+        "thon_moi": "Mỹ Lưu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Tam Tú",
+        "thon_moi": "Tam Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Phú Nhơn",
+        "thon_moi": "Tam Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Tân Thuận",
+        "thon_moi": "Hiệp Thuận"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Thuận An",
+        "thon_moi": "Hiệp Thuận"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Hiệp Đức",
+        "loai": "Thôn",
+        "thon_cu": "Trà Linh Tây",
+        "thon_moi": "Trà Linh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Duy Vinh",
+        "thon_moi": "Duy Vinh",
+        "ghi_chu": "Nguồn: Bài 'Xã Nam Phước công bố các Nghị quyết, Quyết định về tổ chức bộ máy công tác cán bộ và kiện toàn thôn sau sắp xếp' (Trang TTĐT xã Nam Phước, 01/7/2026) — thuật lại Nghị quyết của HĐND xã về việc thành lập, sắp xếp, tổ chức lại, giải thể thôn (không nêu số, ngày NQ), hiệu lực 01/7/2026 -- http://namphuoc.danang.gov.vn/chi-tiet-tin/group/144/nid/4659/xa-nam-phuoc-cong-bo-cac-nghi-quyet-quyet-dinh-ve-to-chuc-bo-may-cong-tac-can-bo-va-kien-toan-thon-sau-sap-xep; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng (số thôn, TDP theo xã) — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái mot_phan; theo văn bản 23 -> 17 đơn vị. Không khai: Phước Mỹ (bị chia / chỉ đưa một phần: Châu Hiệp, Long Xuyên 1, Phước Xuyên)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Triều Châu",
+        "thon_moi": "Triều Châu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Duy Phước",
+        "thon_moi": "Duy Phước"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Lang Châu",
+        "thon_moi": "Lang Châu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Câu Lâu",
+        "thon_moi": "Câu Lâu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Long Xuyên 1",
+        "thon_moi": "Long Xuyên 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Phước Xuyên",
+        "thon_moi": "Phước Xuyên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Châu Hiệp",
+        "thon_moi": "Châu Hiệp"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Hà Mỹ",
+        "thon_moi": "Duy Vinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Đông Bình",
+        "thon_moi": "Duy Vinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Bình",
+        "thon_moi": "Triều Châu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Hà Nhuận",
+        "thon_moi": "Duy Phước"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Phước",
+        "thon_moi": "Duy Phước"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Lang Châu Bắc",
+        "thon_moi": "Lang Châu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Lang Châu Nam",
+        "thon_moi": "Lang Châu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Câu Lâu Đông",
+        "thon_moi": "Câu Lâu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Câu Lâu Tây",
+        "thon_moi": "Câu Lâu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "1 Long Xuyên",
+        "thon_moi": "Long Xuyên 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Nam Phước",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Bình",
+        "thon_moi": "Triều Châu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Bồng Miêu",
+        "thon_moi": "Bồng Miêu",
+        "ghi_chu": "Nguồn: Bài cổng xã Phú Ninh ngày 29/6/2026 'HĐND xã Phú Ninh thông qua Đề án sắp xếp, kiện toàn tổ chức thôn, giảm từ 15 xuống còn 7 thôn' — thuật lại Đề án được HĐND xã khóa II thông qua tại kỳ họp thứ 3 (chuyên đề) sáng 26/6/2026, liệt kê đủ 7 thôn mới và thôn cũ hình thành (đều 'nhập toàn bộ diện tích, dân số'); chưa tìm thấy bản nghị quyết -- http://phuninh.danang.gov.vn/chi-tiet-tin/group/112/nid/4738/hdnd-xa-phu-ninh-thong-qua-de-an-sap-xep-kien-toan-to-chuc-thon-giam-tu-15-xuong-con-7-thon; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Phú Ninh có 7 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 15 -> 7 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Kỳ Sơn",
+        "thon_moi": "Kỳ Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Ngọc Tú",
+        "thon_moi": "Ngọc Tú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Dương Đàn",
+        "thon_moi": "Dương Đàn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Cây Sanh",
+        "thon_moi": "Cây Sanh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Long Sơn",
+        "thon_moi": "Long Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Đại An",
+        "thon_moi": "Đại An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "An Lâu",
+        "thon_moi": "Bồng Miêu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Trung Sơn",
+        "thon_moi": "Kỳ Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Đàn Thượng",
+        "thon_moi": "Kỳ Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "An Mỹ",
+        "thon_moi": "Kỳ Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Phước Bắc",
+        "thon_moi": "Ngọc Tú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Đàn Trung",
+        "thon_moi": "Dương Đàn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Khánh Tân",
+        "thon_moi": "Cây Sanh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Kỳ Tân",
+        "thon_moi": "Long Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Long Khánh",
+        "thon_moi": "Long Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Ninh",
+        "loai": "Thôn",
+        "thon_cu": "Trung Đàn",
+        "thon_moi": "Đại An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Phú Long",
+        "thon_moi": "Phú Long",
+        "ghi_chu": "Nguồn: Nghị quyết số 15/NQ-HĐND ngày 29/6/2026 của HĐND xã Phú Thuận khóa II, kỳ họp thứ tư, về việc sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Phú Thuận (trên cơ sở Đề án 02/ĐA-UBND ngày 25/6/2026, Tờ trình 87/TTr-UBND ngày 25/6/2026; cổng xã đăng ảnh 2 trang bản ký, đọc bằng mắt), hiệu lực 01/7/2026 -- https://phuthuan.danang.gov.vn/hoat-dong-cua-hdnd-xa/nghi-quyet-ve-sap-xep-kien-toan-to-chuc-hoat-dong-cua-thon-tren-dia-ban-xa-phu-thuan-344040; Đề án sắp xếp, kiện toàn tổ chức, hoạt động các thôn trên địa bàn xã Phú Thuận của UBND xã Phú Thuận (cổng xã đăng ảnh 15 trang bản ký; trang 9 bảng thôn giữ nguyên: Phú An giảm 38 hộ tổ 7 chuyển sang Phú Phong, Thạnh Phú thêm 34 hộ Đội 14 thôn Đại Khương) — chỉ dùng cho phần hộ chuyển giữa Phú An / Phú Phong -- https://phuthuan.danang.gov.vn/hoat-dong-cua-hdnd-xa/de-an-sap-xep-kien-toan-to-chuc-hoat-dong-cac-thon-tren-dia-ban-xa-phu-thuan-344038; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Phú Thuận có 14 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 14 đơn vị. Không khai: Đại Khương (bị chia / chỉ đưa một phần: Thạnh Phú, Tập Phước); Phú An (bị chia / chỉ đưa một phần: Phú An, Phú Phong)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh An",
+        "thon_moi": "Thạnh An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Tập Phước",
+        "thon_moi": "Tập Phước"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Tân",
+        "thon_moi": "Thạnh Tân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "An Bằng",
+        "thon_moi": "An Bằng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Hanh Tây",
+        "thon_moi": "Hanh Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Phú Bình",
+        "thon_moi": "Phú Bình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Phú Xuân",
+        "thon_moi": "Phú Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Nam",
+        "thon_moi": "Mỹ Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Tây",
+        "thon_moi": "Xuân Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Hanh Đông",
+        "thon_moi": "Hanh Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Phú An",
+        "thon_moi": "Phú An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Phú Phong",
+        "thon_moi": "Phú Phong"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Phú",
+        "thon_moi": "Thạnh Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Thuận Hòa",
+        "thon_moi": "Phú Long"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Nam Phước",
+        "thon_moi": "Thạnh An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "An Chánh",
+        "thon_moi": "Thạnh An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Trung",
+        "thon_moi": "Thạnh Tân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Lễ",
+        "thon_moi": "An Bằng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Tây Lễ",
+        "thon_moi": "Hanh Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phú Thuận",
+        "loai": "Thôn",
+        "thon_cu": "Thuận Hoà",
+        "thon_moi": "Phú Long"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "Tà Dê",
+        "thon_moi": "Tà Dê",
+        "ghi_chu": "Nguồn: Bài cổng xã Phước Chánh ngày 07/7/2026 'Xã Phước Chánh tổ chức hội nghị công bố các quyết định về công tác tổ chức, nhân sự các thôn sau sắp xếp' (VP HĐND & UBND) — nêu: từ 01/7/2026 giảm từ 7 thôn xuống 4 thôn, liệt kê đủ thôn cũ → mới; bài không nêu số, ngày nghị quyết HĐND, hiệu lực 01/7/2026 -- https://phuocchanh.danang.gov.vn/web/xa-phuoc-chanh/-/xa-phuoc-chanh-to-chuc-hoi-nghi-cong-bo-cac-quyet-dinh-ve-cong-tac-to-chuc-nhan-su-cac-thon-sau-sap-xep; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Phước Chánh có 4 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 7 -> 4 đơn vị. Không khai: 1 (tên số, xã còn thôn \"1 <địa danh>\" cùng số (sang \"Tà Dê\")); 2 (tên số, xã còn thôn \"2 <địa danh>\" cùng số (sang \"Nước Non\"))."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "Nước Non",
+        "thon_moi": "Nước Non"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "Xà Bau",
+        "thon_moi": "Xà Bau"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "Phước Công",
+        "thon_moi": "Phước Công"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "Nước Non"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "4",
+        "thon_moi": "Xà Bau"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "5",
+        "thon_moi": "Xà Bau"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "Phước Công 1",
+        "thon_moi": "Phước Công"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "Phước Công 2",
+        "thon_moi": "Phước Công"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "1 Phước Công",
+        "thon_moi": "Phước Công"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Chánh",
+        "loai": "Thôn",
+        "thon_cu": "2 Phước Công",
+        "thon_moi": "Phước Công"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "Làng Hồi",
+        "thon_moi": "Làng Hồi",
+        "ghi_chu": "Nguồn: Bài cổng xã Phước Hiệp 'Xã Phước Hiệp sắp xếp, sáp nhập và kiện toàn cán bộ tại các thôn' (hội nghị công bố sáng 30/6/2026) — thuật lại Nghị quyết số 14/NQ-HĐND ngày 25/6/2026 của HĐND xã Phước Hiệp: 7 thôn → 4 thôn, liệt kê đủ thôn cũ → mới -- https://phuochiep.danang.gov.vn/news/tin-tuc-dang-uy/xa-phuoc-hiep-sap-xep-sap-nhap-va-kien-toan-can-bo-tai-cac-thon-765.html; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Phước Hiệp có 4 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 7 -> 4 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "Gia Ngàn",
+        "thon_moi": "Gia Ngàn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hiệp",
+        "thon_moi": "Tân Hiệp"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "Phước Hòa",
+        "thon_moi": "Phước Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "Làng Hồi"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "7",
+        "thon_moi": "Làng Hồi"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "Gia Ngàn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "Gia Ngàn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "4",
+        "thon_moi": "Tân Hiệp"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "5",
+        "thon_moi": "Tân Hiệp"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "6",
+        "thon_moi": "Phước Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Hiệp",
+        "loai": "Thôn",
+        "thon_cu": "Phước Hoà",
+        "thon_moi": "Phước Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "Phước Sơn",
+        "thon_moi": "Phước Sơn",
+        "ghi_chu": "Nguồn: Bài cổng xã Phước Thành ngày 09/7/2026 'Xã Phước Thành công bố quyết định sắp xếp, kiện toàn tổ chức hoạt động các thôn và Trạm Y tế xã' — thuật lại Nghị quyết của HĐND xã về sắp xếp, tổ chức lại các thôn (UBND xã công bố tại hội nghị 09/7/2026; bài không nêu số, ngày NQ) -- http://phuocthanh.danang.gov.vn/chi-tiet-tin/group/112/nid/4427/xa-phuoc-thanh-cong-bo-quyet-dinh-sap-xep-kien-toan-to-chuc-hoat-dong-cac-thon-va-tram-y-te-xa; Bài cổng xã Phước Thành ngày 26/6/2026 về Hội nghị phản biện xã hội (25/6/2026) đối với Đề án sắp xếp, kiện toàn tổ chức và hoạt động các thôn — nêu phương án y hệt bài công bố -- http://phuocthanh.danang.gov.vn/chi-tiet-tin/group/119/nid/4420/uy-ban-mttq-viet-nam-xa-phuoc-thanh-to-chuc-hoi-nghi-phan-bien-xa-hoi-doi-voi-de-an-sap-xep-kien-toan-to-chuc-va-hoat-dong-cac-thon-tren-dia-ban-xa; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Phước Thành có 4 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 10 -> 4 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "Phước Kim",
+        "thon_moi": "Phước Kim"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "Phước Lộc",
+        "thon_moi": "Phước Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "Phước Long",
+        "thon_moi": "Phước Long"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "Phước Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "Phước Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "Phước Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "4",
+        "thon_moi": "Phước Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "5",
+        "thon_moi": "Phước Kim"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "6",
+        "thon_moi": "Phước Kim"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "7",
+        "thon_moi": "Phước Kim"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "8",
+        "thon_moi": "Phước Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "9",
+        "thon_moi": "Phước Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Phước Thành",
+        "loai": "Thôn",
+        "thon_cu": "10",
+        "thon_moi": "Phước Long"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "Khánh Bình",
+        "thon_moi": "Khánh Bình",
+        "ghi_chu": "Nguồn: Bài 'Quế Phước công bố quyết định thành lập thôn mới và kiện toàn công tác cán bộ' (Trang TTĐT xã Quế Phước, 01/7/2026) — thuật lại Nghị quyết của HĐND xã Quế Phước thông qua Đề án sắp xếp, kiện toàn tổ chức và hoạt động các thôn (không nêu số, ngày NQ), hiệu lực 01/7/2026 -- http://quephuoc.danang.gov.vn/chi-tiet-tin/group/95/nid/4496/que-phuoc-cong-bo-quyet-dinh-thanh-lap-thon-moi-va-kien-toan-cong-tac-can-bo; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng (số thôn, TDP theo xã) — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái mot_phan; theo văn bản 13 -> 10 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "Phú Gia",
+        "thon_moi": "Phú Gia"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "Bình Yên",
+        "thon_moi": "Bình Yên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "Thạch Bích",
+        "thon_moi": "Thạch Bích"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "Tứ Nhũ",
+        "thon_moi": "Tứ Nhũ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "Đông An",
+        "thon_moi": "Khánh Bình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "Phú Gia 1",
+        "thon_moi": "Phú Gia"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "Phú Gia 2",
+        "thon_moi": "Phú Gia"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "Dùi Chiêng",
+        "thon_moi": "Bình Yên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "1 Phú Gia",
+        "thon_moi": "Phú Gia"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Phước",
+        "loai": "Thôn",
+        "thon_cu": "2 Phú Gia",
+        "thon_moi": "Phú Gia"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phước Xuân",
+        "thon_moi": "Phước Xuân",
+        "ghi_chu": "Nguồn: Nghị quyết số 24/NQ-HĐND ngày 26/6/2026 của HĐND xã Quế Sơn Trung khóa II, kỳ họp thứ ba, về việc sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Quế Sơn Trung (trên cơ sở Đề án 04/ĐA-UBND ngày 23/6/2026, Tờ trình 112/TTr-UBND ngày 23/6/2026; PDF có lớp chữ, kèm phụ lục số hộ / diện tích 20 thôn; tải từ mục văn bản cổng xã), hiệu lực 01/7/2026 -- https://storage-vnportal.vnpt.vn/qnm-ubnd/7314/tintuc/v%C4%83n%20b%E1%BA%A3n%20H%C4%90ND/24.NQ.HDND.26.06.2026.%20S%E1%BA%AFp%20x%E1%BA%BFp-%20ki%E1%BB%87n%20to%C3%A0n%20th%C3%B4n.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Quế Sơn Trung có 20 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 20 đơn vị. Không khai: Phú Cường 2 (bị chia / chỉ đưa một phần: Phú Cường, Thạch Khê, Xuân Lư); An Thành (bị chia / chỉ đưa một phần: An Thành, Đồng Thành); Phước Đức (bị chia / chỉ đưa một phần: Phú Đa, Phước Đức)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Trung Sơn",
+        "thon_moi": "Trung Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Thượng Đức",
+        "thon_moi": "Thượng Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phú Cường",
+        "thon_moi": "Phú Cường"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Lư",
+        "thon_moi": "Xuân Lư"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Thạch Khê",
+        "thon_moi": "Thạch Khê"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Thành",
+        "thon_moi": "Đồng Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "An Thành",
+        "thon_moi": "An Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phú Đa",
+        "thon_moi": "Phú Đa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phước Đức",
+        "thon_moi": "Phước Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "An Phú",
+        "thon_moi": "An Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Đông Nam",
+        "thon_moi": "Đông Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Tây Nam",
+        "thon_moi": "Tây Nam"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phong Phú",
+        "thon_moi": "Phong Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phước Dương",
+        "thon_moi": "Phước Dương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phước Thượng",
+        "thon_moi": "Phước Thượng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Lộc Thượng",
+        "thon_moi": "Lộc Thượng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phước Ninh",
+        "thon_moi": "Phước Ninh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phước Thành",
+        "thon_moi": "Phước Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Cang Đông",
+        "thon_moi": "Cang Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phước Chánh",
+        "thon_moi": "Phước Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phước Phú Đông",
+        "thon_moi": "Phước Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Trung Hạ",
+        "thon_moi": "Trung Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Nghi Sơn",
+        "thon_moi": "Trung Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Khánh Đức",
+        "thon_moi": "Thượng Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Thượng",
+        "thon_moi": "Thượng Đức"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "Phú Cường 1",
+        "thon_moi": "Phú Cường"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Quế Sơn Trung",
+        "loai": "Thôn",
+        "thon_cu": "1 Phú Cường",
+        "thon_moi": "Phú Cường"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Thuận An",
+        "thon_moi": "Thuận An",
+        "ghi_chu": "Nguồn: Infographic 'Tóm tắt dự thảo Đề án sắp xếp, kiện toàn tổ chức, hoạt động các thôn trên địa bàn xã Tam Anh' của UBND xã Tam Anh, đăng cổng xã 23/6/2026 (ảnh, đọc bằng mắt) — bảng tóm tắt phương án: nhóm 1 giữ nguyên 10 thôn, nhóm 2 giữ nguyên 3 thôn đặc thù, nhóm 3 sáp nhập 4 thôn thành 2 -- https://tamanh.danang.gov.vn/kinh-te-chinh-tri/-infographic-tom-tat-du-thao-de-an-sap-xep-kien-toan-to-chuc-hoat-dong-cac-thon-tren-dia-ban-xa--342792; Bài cổng xã Tam Anh ngày 26/6/2026 'HĐND xã Tam Anh thông qua đề án sắp xếp thôn trên địa bàn': HĐND xã khóa II kỳ họp thứ 4 (chuyên đề) sáng 25/6/2026 thông qua Nghị quyết sắp xếp, từ 17 thôn xuống 15 thôn (bài không liệt kê tên, không nêu số NQ) — chỉ dùng để kiểm số -- https://tamanh.danang.gov.vn/hoat-dong-hdnd-ubnd/hdnd-xa-tam-anh-thong-qua-de-an-sap-xep-thon-tren-dia-ban-343041; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Tam Anh có 15 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 17 -> 15 đơn vị. Không khai: Mỹ Sơn (bị chia / chỉ đưa một phần: An Lương, Mỹ Sơn)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Trà Lý",
+        "thon_moi": "Trà Lý"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Ngọc",
+        "thon_moi": "Xuân Ngọc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Diêm Phổ",
+        "thon_moi": "Diêm Phổ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Tiên Xuân 1",
+        "thon_moi": "Tiên Xuân 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Tiên Xuân 2",
+        "thon_moi": "Tiên Xuân 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Đông Thạnh",
+        "thon_moi": "Đông Thạnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Phú Vinh",
+        "thon_moi": "Phú Vinh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Bình",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Tân",
+        "thon_moi": "Xuân Tân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Hòa An",
+        "thon_moi": "Hòa An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Bình An",
+        "thon_moi": "Bình An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "An Lương",
+        "thon_moi": "An Lương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Đức Bố",
+        "thon_moi": "Đức Bố"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Sơn",
+        "thon_moi": "Mỹ Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Đức Bố 1",
+        "thon_moi": "Đức Bố"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Đức Bố 2",
+        "thon_moi": "Đức Bố"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Nam Định",
+        "thon_moi": "Mỹ Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "1 Tiên Xuân",
+        "thon_moi": "Tiên Xuân 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "2 Tiên Xuân",
+        "thon_moi": "Tiên Xuân 2"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Bình",
+        "thon_moi": "Hòa Bình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "Hoà An",
+        "thon_moi": "Hòa An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "1 Đức Bố",
+        "thon_moi": "Đức Bố"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Anh",
+        "loai": "Thôn",
+        "thon_cu": "2 Đức Bố",
+        "thon_moi": "Đức Bố"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Trà Tây",
+        "thon_moi": "Trà Tây",
+        "ghi_chu": "Nguồn: Bài cổng xã Tam Mỹ 01/7/2026 'Xã Tam Mỹ công bố các nghị quyết, quyết định về sắp xếp thôn và công tác cán bộ' — thuật lại NQ HĐND xã (không số/ngày): 16 → 10 thôn; thành lập 6 thôn Trà Tây, Phú Quý, Đa Phú, Trung Chánh, Trung Lương, Phú Tứ; giữ nguyên Tịnh Sơn, Phú Tân, Phú Trường, Phú Thọ (không nêu thành phần), hiệu lực 01/7/2026 -- https://tammy.danang.gov.vn/xa-tam-my-cong-bo-cac-nghi-quyet-quyet-dinh-ve-sap-xep-thon-va-cong-tac-can-bo/; Bài cổng xã Tam Mỹ 06/6/2026 'Xã Tam Mỹ dự kiến sắp xếp 16 thôn giảm xuống còn 10 thôn' — thuật lại dự thảo phương án: sáp nhập Trà Tây vào Phú Quý 1; Đa Phú 1 vào Đa Phú 2; Phú Quý 2 vào Phú Quý 3; Thạnh Mỹ và một phần Tú Mỹ vào Trung Lương; Trung Thành vào Trung Chánh; phần còn lại của Tú Mỹ vào Phú Tứ — nguồn của ánh xạ -- https://tammy.danang.gov.vn/xa-tam-my-du-kien-sap-xep-16-thon-giam-xuong-con-10-thon/; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng (số thôn, TDP từng xã) — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 16 -> 10 đơn vị. Không khai: Tú Mỹ (bị chia / chỉ đưa một phần: Phú Tứ, Trung Lương)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Phú Quý",
+        "thon_moi": "Phú Quý"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Đa Phú",
+        "thon_moi": "Đa Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Trung Lương",
+        "thon_moi": "Trung Lương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Trung Chánh",
+        "thon_moi": "Trung Chánh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Phú Tứ",
+        "thon_moi": "Phú Tứ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Tịnh Sơn",
+        "thon_moi": "Tịnh Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Phú Tân",
+        "thon_moi": "Phú Tân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Phú Trường",
+        "thon_moi": "Phú Trường"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Phú Thọ",
+        "thon_moi": "Phú Thọ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Phú Quý 1",
+        "thon_moi": "Trà Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Phú Quý 2",
+        "thon_moi": "Phú Quý"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Phú Quý 3",
+        "thon_moi": "Phú Quý"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Đa Phú 1",
+        "thon_moi": "Đa Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Đa Phú 2",
+        "thon_moi": "Đa Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Mỹ",
+        "thon_moi": "Trung Lương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "Trung Thành",
+        "thon_moi": "Trung Chánh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "1 Phú Quý",
+        "thon_moi": "Trà Tây"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "2 Phú Quý",
+        "thon_moi": "Phú Quý"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "3 Phú Quý",
+        "thon_moi": "Phú Quý"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "1 Đa Phú",
+        "thon_moi": "Đa Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Tam Mỹ",
+        "loai": "Thôn",
+        "thon_cu": "2 Đa Phú",
+        "thon_moi": "Đa Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "An Thành",
+        "thon_moi": "An Thành",
+        "ghi_chu": "Nguồn: Bài cổng xã Thăng Điền 02/7/2026 'Xã Thăng Điền công bố nghị quyết, quyết định về việc sắp xếp, kiện toàn tổ chức, hoạt động của các thôn…' — thuật lại NQ của HĐND xã (không nêu số/ngày): 22 thôn còn 12; 10 thôn mới Bình Trung, Kế Xuyên, Xuân Phú, Bình An, An Thành, Phước Mỹ, Phước An, Tú Ngọc, Bình Tú, Nghĩa Phương; giữ nguyên Trà Long, An Thành 1 (KHÔNG nêu thôn cũ nào vào thôn mới nào), hiệu lực 01/7/2026 -- http://thangdien.danang.gov.vn/chi-tiet-tin/group/119/nid/4469/xa-thang-dien-cong-bo-nghi-quyet-quyet-dinh-ve-viec-sap-xep-kien-toan-to-chuc-hoat-dong-cua-cac-thon-va-thanh-lap-tram-y-te-xa; Infographic 'Dự kiến phương án sắp xếp thôn' xã Thăng Điền đăng cổng xã 24/6/2026 (trước kỳ họp HĐND): bảng 10 cặp thôn cũ → thôn mới + 2 thôn giữ nguyên (ảnh, đọc bằng mắt) — nguồn của ánh xạ -- http://thangdien.danang.gov.vn/Portals/0/info-2406_1.png; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng (số thôn, TDP từng xã) — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 22 -> 12 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Bình An",
+        "thon_moi": "Bình An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Bình Tú",
+        "thon_moi": "Bình Tú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Kế Xuyên",
+        "thon_moi": "Kế Xuyên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Phương",
+        "thon_moi": "Nghĩa Phương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Phước An",
+        "thon_moi": "Phước An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Phước Mỹ",
+        "thon_moi": "Phước Mỹ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Tú Ngọc",
+        "thon_moi": "Tú Ngọc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Phú",
+        "thon_moi": "Xuân Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Bình Trung",
+        "thon_moi": "Bình Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "An Thành 1",
+        "thon_moi": "An Thành 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Trà Long",
+        "thon_moi": "Trà Long"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "An Thành 2",
+        "thon_moi": "An Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "An Thành 3",
+        "thon_moi": "An Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "An Thái",
+        "thon_moi": "Bình An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "An Dưỡng",
+        "thon_moi": "Bình An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Tú Mỹ",
+        "thon_moi": "Bình Tú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Tú Cẩm",
+        "thon_moi": "Bình Tú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Kế Xuyên 1",
+        "thon_moi": "Kế Xuyên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Kế Xuyên 2",
+        "thon_moi": "Kế Xuyên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Tú Nghĩa",
+        "thon_moi": "Nghĩa Phương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Tú Phương",
+        "thon_moi": "Nghĩa Phương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Trường An",
+        "thon_moi": "Phước An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Phước Cẩm",
+        "thon_moi": "Phước An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "An Mỹ",
+        "thon_moi": "Phước Mỹ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "An Phước",
+        "thon_moi": "Phước Mỹ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Tú Ngọc A",
+        "thon_moi": "Tú Ngọc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Tú Ngọc B",
+        "thon_moi": "Tú Ngọc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Vĩnh Phú",
+        "thon_moi": "Xuân Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Vĩnh Xuân",
+        "thon_moi": "Xuân Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Xuân",
+        "thon_moi": "Bình Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "Tứ Sơn",
+        "thon_moi": "Bình Trung"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "1 An Thành",
+        "thon_moi": "An Thành 1"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "2 An Thành",
+        "thon_moi": "An Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "3 An Thành",
+        "thon_moi": "An Thành"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "1 Kế Xuyên",
+        "thon_moi": "Kế Xuyên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Điền",
+        "loai": "Thôn",
+        "thon_cu": "2 Kế Xuyên",
+        "thon_moi": "Kế Xuyên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phước An",
+        "thon_moi": "Phước An",
+        "ghi_chu": "Nguồn: Thông báo của UBND xã Thăng Phú đăng cổng xã ngày 07/7/2026 'về việc thực hiện sắp xếp, tổ chức lại và sử dụng tên thôn mới trên địa bàn xã Thăng Phú' — thuật lại Nghị quyết số 26/NQ-HĐND ngày 30/6/2026 của HĐND xã Thăng Phú (bản NQ chưa thấy đăng), hiệu lực 01/7/2026 -- http://thangphu.danang.gov.vn/chi-tiet-tin/group/155/nid/398/thong-bao-ve-viec-thuc-hien-sap-xep-to-chuc-lai-va-su-dung-ten-thon-moi-tren-dia-ban-xa-thang-phu; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng (số thôn, TDP từng xã) — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 11 đơn vị. Không khai: Lý Trường (bị chia / chỉ đưa một phần: Long Hội, Lý Trường)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Long Hội",
+        "thon_moi": "Long Hội"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Lý Trường",
+        "thon_moi": "Lý Trường"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Linh Cang",
+        "thon_moi": "Linh Cang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Ngũ Xã",
+        "thon_moi": "Ngũ Xã"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Tú Trà",
+        "thon_moi": "Tú Trà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Mỹ Trà",
+        "thon_moi": "Mỹ Trà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Bình Hội",
+        "thon_moi": "Bình Hội"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Bình Quang",
+        "thon_moi": "Bình Quang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Bình Xá",
+        "thon_moi": "Bình Xá"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Bình Phụng",
+        "thon_moi": "Bình Phụng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phước Hà",
+        "thon_moi": "Phước An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Phú",
+        "loai": "Thôn",
+        "thon_cu": "Đức An",
+        "thon_moi": "Phước An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Tây Giang",
+        "thon_moi": "Tây Giang",
+        "ghi_chu": "Nguồn: Nghị quyết số 18/NQ-HĐND ngày 26/6/2026 của HĐND xã Thăng Trường về việc sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Thăng Trường (thông qua Đề án 02/ĐA-UBND ngày 22/6/2026; PDF ký số có lớp chữ, nhúng trong bài cổng xã 27/6/2026), hiệu lực 01/7/2026 -- http://thangtruong.danang.gov.vn/Portals/0/Van_ban/2026_NQ18.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng (số thôn, TDP từng xã) — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 14 đơn vị."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Thái Đông",
+        "thon_moi": "Thái Đông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Đông Tác",
+        "thon_moi": "Đông Tác"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Hòa",
+        "thon_moi": "Nghĩa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Phương Tân",
+        "thon_moi": "Phương Tân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Vịnh Giang",
+        "thon_moi": "Vịnh Giang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Bình Trúc",
+        "thon_moi": "Bình Trúc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Châu Khê",
+        "thon_moi": "Châu Khê"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Tiên Đỏa",
+        "thon_moi": "Tiên Đỏa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "An Trân",
+        "thon_moi": "An Trân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Trì",
+        "thon_moi": "Đồng Trì"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Hiệp Hưng",
+        "thon_moi": "Hiệp Hưng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Phước An",
+        "thon_moi": "Phước An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Tịch Yên",
+        "thon_moi": "Tịch Yên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Cổ Linh",
+        "thon_moi": "Tây Giang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Nghĩa Hoà",
+        "thon_moi": "Nghĩa Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thăng Trường",
+        "loai": "Thôn",
+        "thon_cu": "Tiên Đoả",
+        "thon_moi": "Tiên Đỏa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Đại Sơn",
+        "thon_moi": "Đại Sơn",
+        "ghi_chu": "Nguồn: Nghị quyết số 18/NQ-HĐND ngày 26/6/2026 của HĐND xã Thượng Đức về việc sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Thượng Đức (PDF ký số có lớp chữ, mục 'Nghị quyết HĐND' cổng xã), hiệu lực 01/7/2026 -- https://storage-vnportal.vnpt.vn/qnm-ubnd/7474/DoLeHuy1/NGHI%20QUYET%20SAP%20SEP%20THON-.signed.signed.signed.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng (số thôn, TDP từng xã) — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 10 đơn vị. Không khai: An Tân (bị chia / chỉ đưa một phần: Hà Tân, Đại Hưng, Đại Mỹ)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Hội Khách",
+        "thon_moi": "Hội Khách"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Lộc Bắc",
+        "thon_moi": "Lộc Bắc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Đại Lãnh",
+        "thon_moi": "Đại Lãnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Hà Tân",
+        "thon_moi": "Hà Tân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Trúc Hà",
+        "thon_moi": "Trúc Hà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Đại Hưng",
+        "thon_moi": "Đại Hưng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Đại Mỹ",
+        "thon_moi": "Đại Mỹ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Thái Chấn Sơn",
+        "thon_moi": "Thái Chấn Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Yều",
+        "thon_moi": "Yều"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Đầu Gò",
+        "thon_moi": "Đại Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Chàm",
+        "thon_moi": "Đại Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Tân Đợi",
+        "thon_moi": "Đại Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Hội Khách Tây",
+        "thon_moi": "Hội Khách"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Hội Khách Đông",
+        "thon_moi": "Hội Khách"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Hà Dục Đông",
+        "thon_moi": "Lộc Bắc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Tịnh Đông Tây",
+        "thon_moi": "Lộc Bắc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Hà Dục Tây",
+        "thon_moi": "Đại Lãnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Đại An",
+        "thon_moi": "Đại Lãnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Tân An",
+        "thon_moi": "Đại Lãnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hà",
+        "thon_moi": "Hà Tân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Hoằng Phước Bắc",
+        "thon_moi": "Trúc Hà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Trung Đạo",
+        "thon_moi": "Đại Hưng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Mậu Lâm",
+        "thon_moi": "Đại Hưng"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Thượng Đức",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Đại",
+        "thon_moi": "Đại Mỹ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà Linh",
+        "loai": "Thôn",
+        "thon_cu": "Long Linh",
+        "thon_moi": "Long Linh",
+        "ghi_chu": "Nguồn: Bài cổng xã Trà Linh 09/7/2026 'HĐND xã Trà Linh khóa XIII tổ chức kỳ họp thứ ba (kỳ họp chuyên đề), thông qua Nghị quyết về sắp xếp các thôn' — kỳ họp 29/6/2026, thuật lại nội dung NQ (không nêu số): 07 → 05 thôn, có thành phần từng thôn mới theo số hộ / khu dân cư -- http://tralinh.danang.gov.vn/chi-tiet-tin/group/112/nid/4446/hdnd-xa-tra-linh-khoa-xiii-to-chuc-ky-hop-thu-ba-ky-hop-chuyen-de--thong-qua-nghi-quyet-ve-sap-xep-cac-thon-tren-dia-ban-xa; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng (số thôn, TDP từng xã) — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 7 -> 5 đơn vị. Không khai: 5 (bị chia / chỉ đưa một phần: Long Linh, Đak Di); 1 (bị chia / chỉ đưa một phần: Long Linh, Ngọc Linh); 6 (bị chia / chỉ đưa một phần: Long Túc, Đak Di); 7 (bị chia / chỉ đưa một phần: Long Túc, Đak Di)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà Linh",
+        "loai": "Thôn",
+        "thon_cu": "Ngọc Linh",
+        "thon_moi": "Ngọc Linh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà Linh",
+        "loai": "Thôn",
+        "thon_cu": "Hy Ló",
+        "thon_moi": "Hy Ló"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà Linh",
+        "loai": "Thôn",
+        "thon_cu": "Đak Di",
+        "thon_moi": "Đak Di"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà Linh",
+        "loai": "Thôn",
+        "thon_cu": "Long Túc",
+        "thon_moi": "Long Túc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà Linh",
+        "loai": "Thôn",
+        "thon_cu": "4",
+        "thon_moi": "Long Linh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà Linh",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "Ngọc Linh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà Linh",
+        "loai": "Thôn",
+        "thon_cu": "3",
+        "thon_moi": "Hy Ló"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Dương Yên",
+        "thon_moi": "Dương Yên",
+        "ghi_chu": "Nguồn: Nghị quyết số 18/NQ-HĐND ngày 27/6/2026 của HĐND xã Trà My khóa II, kỳ họp thứ ba (kỳ họp chuyên đề, thông qua ngày 25/6/2026) về việc sắp xếp, đổi tên, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Trà My (PDF ký số, có lớp chữ; căn cứ Đề án 02/ĐA-UBND ngày 22/6/2026), hiệu lực 01/7/2026 -- https://tramy.danang.gov.vn/Portals/0/18_NQ_HDND_27_06_2026_signed_signed.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Trà My có 11 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản 17 -> 11 đơn vị. Không khai: Dương Trung (bị chia / chỉ đưa một phần: Dương Yên, Trà Dương); Trung Thị (bị chia / chỉ đưa một phần: Trung Thị, Đàng Bộ); Trấn Dương (bị chia / chỉ đưa một phần: Long Sơn, Đồng Trường); 3 (bị chia / chỉ đưa một phần: Dương Hòa, Đồng Trầu)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Trà Dương",
+        "thon_moi": "Trà Dương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Trà Sơn",
+        "thon_moi": "Trà Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Trung Thị",
+        "thon_moi": "Trung Thị"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Đàng Bộ",
+        "thon_moi": "Đàng Bộ"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Trường",
+        "thon_moi": "Đồng Trường"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Long Sơn",
+        "thon_moi": "Long Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Dương Hòa",
+        "thon_moi": "Dương Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Trầu",
+        "thon_moi": "Đồng Trầu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Trà Giang",
+        "thon_moi": "Trà Giang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Mậu Cà",
+        "thon_moi": "Mậu Cà"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Dương Đông",
+        "thon_moi": "Dương Yên"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Dương Lâm",
+        "thon_moi": "Trà Dương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Dương Thạnh",
+        "thon_moi": "Trà Dương"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hiệp",
+        "thon_moi": "Trà Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Lâm Bình Phương",
+        "thon_moi": "Trà Sơn"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Bàu",
+        "thon_moi": "Trung Thị"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "2",
+        "thon_moi": "Đồng Trầu"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "1",
+        "thon_moi": "Trà Giang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Trà My",
+        "loai": "Thôn",
+        "thon_cu": "Dương Hoà",
+        "thon_moi": "Dương Hòa"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Tràm",
+        "thon_moi": "Đồng Tràm",
+        "ghi_chu": "Nguồn: Nghị quyết số 25/NQ-HĐND ngày 29/6/2026 của HĐND xã Xuân Phú khóa II, kỳ họp thứ 3, về việc sắp xếp, kiện toàn tổ chức, hoạt động của thôn trên địa bàn xã Xuân Phú (PDF ký số, có lớp chữ; căn cứ Đề án 03/ĐA-UBND ngày 29/6/2026, Tờ trình 239/TTr-UBND ngày 29/6/2026), hiệu lực 01/7/2026 -- https://xuanphu.danang.gov.vn/Portals/0/25_NQ_HDNDXXP_29_06_2026_signed_signed.pdf; Phụ lục QĐ 5160/QĐ-UBND ngày 09/11/2026 của UBND thành phố Đà Nẵng: xã Xuân Phú có 15 thôn, tổ dân phố — chỉ dùng để kiểm số -- https://cttdt.danangportal.gov.vn/documents/37638/164901/5160pl.signed.pdf. Trạng thái du; theo văn bản ? -> 15 đơn vị. Không khai: Bà Rén (bị chia / chỉ đưa một phần: Bà Rén, Dưỡng Mông); Phù Sa (bị chia / chỉ đưa một phần: Mông Lãnh, Phú Trang); Mông Nghệ (bị chia / chỉ đưa một phần: Mộc Bài, Quế Phú); Hương Quế Đông (bị chia / chỉ đưa một phần: Hương Quế, Mộc Bài); Hương An (bị chia / chỉ đưa một phần: Hương An, Hương Lộc, Yên Lư)."
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Phú",
+        "thon_moi": "Hoà Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phú Xuân",
+        "thon_moi": "Phú Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Quế Xuân",
+        "thon_moi": "Quế Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Trà Đình",
+        "thon_moi": "Trà Đình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Dưỡng Mông",
+        "thon_moi": "Dưỡng Mông"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Bà Rén",
+        "thon_moi": "Bà Rén"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phú Trang",
+        "thon_moi": "Phú Trang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Mông Lãnh",
+        "thon_moi": "Mông Lãnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Mộc Bài",
+        "thon_moi": "Mộc Bài"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hương Quế",
+        "thon_moi": "Hương Quế"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Quế Phú",
+        "thon_moi": "Quế Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hương Lộc",
+        "thon_moi": "Hương Lộc"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Yên Lư",
+        "thon_moi": "Yên Lư"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hương An",
+        "thon_moi": "Hương An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phú Lộc",
+        "thon_moi": "Hoà Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hoà Mỹ",
+        "thon_moi": "Hoà Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Phú",
+        "thon_moi": "Phú Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Dưỡng Xuân",
+        "thon_moi": "Phú Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phú Bình",
+        "thon_moi": "Quế Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phú Nguyên",
+        "thon_moi": "Quế Xuân"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Trà Đình 2",
+        "thon_moi": "Trà Đình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Trà Đình 1",
+        "thon_moi": "Trà Đình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Hoà",
+        "thon_moi": "Bà Rén"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phú Mỹ",
+        "thon_moi": "Phú Trang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phú Vĩnh",
+        "thon_moi": "Phú Trang"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Trung Vĩnh",
+        "thon_moi": "Mông Lãnh"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hương Quế Nam",
+        "thon_moi": "Hương Quế"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phương Nghệ",
+        "thon_moi": "Quế Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hương Yên",
+        "thon_moi": "Yên Lư"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Tràm Tây",
+        "thon_moi": "Hương An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hương An Đông",
+        "thon_moi": "Hương An"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Phú",
+        "thon_moi": "Hoà Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Mỹ",
+        "thon_moi": "Hoà Phú"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "2 Trà Đình",
+        "thon_moi": "Trà Đình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "1 Trà Đình",
+        "thon_moi": "Trà Đình"
+    },
+    {
+        "tinh": "Đà Nẵng",
+        "xa": "Xã Xuân Phú",
+        "loai": "Thôn",
+        "thon_cu": "Thạnh Hòa",
+        "thon_moi": "Bà Rén"
+    }
+]

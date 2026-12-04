@@ -186,8 +186,8 @@ async def _requester_context(documents: list[dict], options: dict) -> str:
 
 async def _owner_only_context(documents: list[dict], options: dict) -> str:
     """Mode owner_as_submitter: KHÔNG đưa mỏ neo UI vào prompt. Gắn result="missing_ui_anchor" để prompt
-    sẵn có tự bỏ NguoiNop_* (mapper lấy người đứng ra mai táng làm người nộp, người chết làm chủ hồ sơ);
-    chỉ khoanh mục II.2 cho ChuHoSo_*."""
+    sẵn có tự bỏ NguoiNop_* (mapper lấy người đứng ra mai táng làm người nộp, người chết làm chủ hồ sơ — tài khoản cờ
+    declarantAsOwner thì người đứng ra mai táng làm cả chủ hồ sơ); chỉ khoanh mục II.2 cho ChuHoSo_*."""
     _ = options
     owner_scopes = [
         (index, scope)
@@ -217,7 +217,8 @@ async def _owner_only_context(documents: list[dict], options: dict) -> str:
 async def run(files_by_role: dict[str, list[dict]], options: dict) -> dict:
     # Toggle extension: "owner_as_submitter" bỏ mỏ neo UI; người đề nghị trên tờ khai là người nộp.
     owner_mode = str((options or {}).get("submitterMode") or "") == "owner_as_submitter"
-    # Cờ theo tài khoản (phường Cam Đường, xã Bình Chương) hoặc toggle trên: người chết là chủ hồ sơ nên trích thêm NguoiMat_*.
+    # Cờ theo tài khoản (phường Cam Đường, xã Bình Chương) hoặc toggle trên: người chết là chủ hồ sơ nên trích thêm NguoiMat_*
+    # (trừ tài khoản cờ declarantAsOwner — Bắc Nha Trang: người đề nghị trên tờ khai làm chủ hồ sơ, không cần người chết).
     deceased_owner = mapper.is_deceased_owner(options)
     # Điền đợt 2 cần OCR từng tài liệu và field TRƯỚC mapper — runner chung chỉ trả chuỗi OCR đã nối.
     second_pass = bool((options or {}).get("_secondPass"))

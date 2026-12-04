@@ -1726,8 +1726,9 @@ _THON_FIELDS = ("tinh", "xa", "loai", "thon_cu", "thon_moi")
 
 # Tiền tố đơn vị dưới xã đứng ngay trước tên ("TDP.Ngọc Tỉnh", "Khu phố Ngọc Lâm"). "Tổ" trần là
 # cách viết tắt tổ dân phố đánh số ("Tổ 3" ở Đồng Sơn), đặt sau "tổ dân phố" để ưu tiên khớp đủ.
+# "Khối phố" là tổ dân phố cũ của Quảng Nam (nay Đà Nẵng), đợt 2026 đổi thành tổ dân phố.
 _TO_DAN_PHO_PREFIX = (
-    r"thôn|xóm|làng|bản|ấp|khóm|buôn|tổ\s+dân\s+phố|tdp|khu\s+phố|kp|khu\s+dân\s+cư|kdc|tổ"
+    r"thôn|xóm|làng|bản|ấp|khóm|buôn|tổ\s+dân\s+phố|tdp|khu\s+phố|khối\s+phố|kp|khu\s+dân\s+cư|kdc|tổ"
 )
 # Các "loai" dùng được trong data/thon_*.json -> cách viết đã đúng loại đơn vị thì giữ nguyên ("TDP
 # Ngọc Tỉnh" ra "TDP Liễu Khê"). Thêm loại mới thì thêm cả ở đây lẫn vào _TO_DAN_PHO_PREFIX.
@@ -1867,6 +1868,15 @@ def _ten_trong_match(m: re.Match) -> str:
     return m.group(3) if m.group(1) else m.group(4)
 
 
+def _to_tran_khac_loai(m: re.Match, loai: str) -> bool:
+    """"Tổ" trần chỉ là viết tắt tổ dân phố khi bảng khai loại "Tổ dân phố" ("Tổ 3" ở Đồng Sơn).
+
+    Xã có thôn / bản mới thì "Tổ 1" là tổ trong thôn, khu ("Tổ 1, Khu …, thị trấn Ái Nghĩa"), không phải
+    "Thôn 1" cũ của bảng (Đại Lộc: thôn 1 → Đại Hòa) -> giữ nguyên.
+    """
+    return bool(m.group(1)) and re.sub(r"\s+", " ", _thon_key(m.group(2))) == "tổ" and loai != "Tổ dân phố"
+
+
 def _remap_thon(tinh: object, xa: object, dia_chi: object) -> object:
     """Đổi thôn/tổ dân phố cũ trong địa chỉ chi tiết sang tổ dân phố sau sáp nhập (xem _TO_DAN_PHO_MOI)."""
     if not isinstance(dia_chi, str) or not dia_chi or not tinh or not xa:
@@ -1879,6 +1889,8 @@ def _remap_thon(tinh: object, xa: object, dia_chi: object) -> object:
     def _doi(m: re.Match) -> str:
         goc = _ten_trong_match(m)
         ten, tien_to = bang.get(_thon_key(goc), (goc, ""))
+        if _to_tran_khac_loai(m, tien_to):
+            return m.group(0)
         # "Thôn 8 Xuân Trạch": số đi liền tên xã cũ là thôn 8 của xã đó, không chắc là "Thôn 8" trong bảng.
         if goc.isdigit() and re.match(r"\s+[^\W\d_]", m.string[m.end():]):
             return m.group(0)
@@ -1917,6 +1929,9 @@ def _bo_to_trung(pattern: re.Pattern, bang: dict[str, tuple[str, str]], dia_chi:
             continue
         goc = _ten_trong_match(m)
         ten, tien_to = bang.get(_thon_key(goc), (goc, ""))
+        if _to_tran_khac_loai(m, tien_to):
+            giu.append(d)
+            continue
         if ten not in vi_tri:
             vi_tri[ten] = len(giu)
             giu.append(d)

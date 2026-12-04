@@ -357,6 +357,57 @@ def test_mapper_keeps_known_ethnicity_as_direct_select():
     assert "ChaDantocKhac" not in values
 
 
+# Tên gốc (không kèm nhóm địa phương trong ngoặc) của danh mục dân tộc trên cổng liên thông khai sinh / khai tử,
+# chép từ monitor-fe/src/simulations/mau-angular/lien-thong-khai-sinh.json (ô MaDanToc, 328 option).
+_LIEN_THONG_DAN_TOC_GOC = {
+    "Kinh", "Tày", "Thái", "Hoa", "Khơ Me", "Mường", "Nùng", "Mông", "Dao", "Gia Rai", "Ngái", "Ê Đê", "Ba Na",
+    "Xơ Đăng", "Sán Chay", "Cơ Ho", "Chăm", "Sán Dìu", "Hrê", "Mnông", "RaGlay", "Xtiêng", "Bru Vân Kiều", "Thổ",
+    "Giáy", "Cơ Tu", "Giẻ-Triêng", "Mạ", "Khơ mú", "Co", "Tà Ôi", "Chơ Ro", "Kháng", "Xinh Mun", "Hà Nhì", "Chu Ru",
+    "Lào", "La Chí", "La Ha", "Phù Lá", "La Hủ", "Lự", "Lô Lô", "Chứt", "Mảng", "Pà Thẻn", "Cơ Lao", "Cống", "Bố Y",
+    "Si La", "Pu Péo", "Brâu", "Ơ Đu", "Rơ Măm", "Người nước ngoài", "Khác",
+}
+
+
+def test_lien_thong_ethnic_khop_dung_chu_option_cua_cong():
+    """Mọi nhãn chuẩn BE gửi phải trùng (không phân biệt hoa thường) một option của cổng liên thông.
+
+    "Mông (Hmông)" là nhóm địa phương có option riêng trên cổng nên được phép.
+    """
+    from app.pipelines._shared.ethnic_normalize import _ETHNIC_MAP, lien_thong_ethnic
+
+    goc = {ten.lower() for ten in _LIEN_THONG_DAN_TOC_GOC} | {"mông (hmông)"}
+    lech = sorted({v for v in _ETHNIC_MAP.values() if lien_thong_ethnic(v).lower() not in goc})
+    assert lech == []
+    assert lien_thong_ethnic("Bru Vân Kiều") == "Bru Vân Kiều"
+    assert lien_thong_ethnic("Vân Kiều") == "Bru Vân Kiều"
+    assert lien_thong_ethnic("Ra-glai") == "RaGlay"
+    assert lien_thong_ethnic("Gié Triêng") == "Giẻ-Triêng"
+    assert lien_thong_ethnic("Khmer") == "Khơ Me"
+
+
+def test_mapper_bru_van_kieu_dung_chu_cong_lien_thong_ca_con_suy_luan():
+    """req_fc7786a871a7: giấy chứng sinh + giấy kết hôn ghi "Bru Vân Kiều", tờ khai không có.
+
+    BE từng gửi "Bru - Vân Kiều" → ng-select của cổng gõ lọc ra rỗng, ô dân tộc con bỏ trống.
+    """
+    out = mapper.enrich(_fields({
+        "Gcs_NgaySinhCon": "20/11/2026",
+        "Gcs_GioiTinhCon": "Nữ",
+        "ThongTinMe_HoTen": "HỒ THỊ THỬ",
+        "ThongTinMe_SoDinhDanh": "045304000111",
+        "ThongTinMe_DanToc": "Bru Vân Kiều",
+        "ThongTinBo_HoTen": "HỒ VĂN THỬ",
+        "ThongTinBo_SoDinhDanh": "045202000222",
+        "ThongTinBo_DanToc": "Bru Vân Kiều",
+    }))
+    rows = {field["name"]: field for field in out}
+
+    assert rows["MaDanToc"] == {"name": "MaDanToc", "comp": "select", "value": "Bru Vân Kiều", "default": True}
+    assert rows["MeMaDanToc"]["value"] == "Bru Vân Kiều"
+    assert rows["ChaMaDanToc"]["value"] == "Bru Vân Kiều"
+    assert "DantocKhac" not in rows
+
+
 def test_mapper_routes_lam_dong_child_inferred_cil_to_other_as_default():
     out = mapper.enrich(_fields({
         "Gcs_NgaySinhCon": "24/04/2026",

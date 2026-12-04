@@ -113,8 +113,55 @@ test("content: frame không có nút thì im, chặn bấm 2 lần liền, khôn
   const fn = code.match(/function clickPortalBackWithoutReload\(button\) \{[\s\S]*?\n  \}/);
   assert.ok(fn, "không tìm thấy clickPortalBackWithoutReload");
   assert.match(fn[0], /addEventListener\("submit", block, true\)/);
-  assert.match(fn[0], /e\.target === form\) e\.preventDefault\(\)/);
+  assert.match(fn[0], /e\.target !== form\) return;\s*e\.preventDefault\(\);\s*e\.stopImmediatePropagation\(\);/);
   assert.match(fn[0], /button\.click\(\);[\s\S]*removeEventListener\("submit", block, true\)/);
+});
+
+// Mô phỏng cổng: nút Quay lại (type=submit mặc định) chung form với "Gửi hồ sơ"; click() của extension phát submit
+// ĐỒNG BỘ khi nút còn trong form cũ → submit lan tới handler onSubmit của trang (= nộp hồ sơ) nếu không chặn trọn.
+function backClickOnSubmitForm(code, fnName) {
+  const fn = code.match(new RegExp(`function ${fnName}\\(button\\) \\{[\\s\\S]*?\\n  \\}`));
+  assert.ok(fn, `không tìm thấy ${fnName}`);
+  const listeners = [];
+  const window = {
+    addEventListener: (type, cb, capture) => listeners.push({ type, cb, capture }),
+    removeEventListener: (type, cb, capture) => {
+      const i = listeners.findIndex((l) => l.type === type && l.cb === cb && l.capture === capture);
+      if (i >= 0) listeners.splice(i, 1);
+    },
+  };
+  const page = { back: 0, sent: 0, reloaded: 0 };
+  const form = {};
+  const submit = () => {
+    const e = {
+      target: form, defaultPrevented: false, stopped: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopPropagation() { this.stopped = true; },
+      stopImmediatePropagation() { this.stopped = true; },
+    };
+    for (const l of listeners.filter((x) => x.type === "submit" && x.capture)) {
+      l.cb(e); // window, pha capture: chạy trước mọi listener của trang (React gắn ở khung gốc)
+      if (e.stopped) break;
+    }
+    if (!e.stopped) page.sent += 1; // onSubmit của form bước Nhận kết quả = Gửi hồ sơ
+    if (!e.defaultPrevented) page.reloaded += 1;
+  };
+  const button = { form, click() { page.back += 1; submit(); } };
+  const ctx = vm.createContext({ window });
+  vm.runInContext(`${fn[0]}\nthis.run = ${fnName};`, ctx);
+  ctx.run(button);
+  const after = { ...page };
+  submit(); // cán bộ tự bấm "Gửi hồ sơ" sau đó: trang phải nhận submit như thường
+  return { after, listeners, sentLater: page.sent - after.sent };
+}
+
+test("Quay lại ở bước Nhận kết quả KHÔNG nộp hồ sơ: chặn trọn submit kéo theo cú bấm, gỡ chặn ngay sau", () => {
+  const { after, listeners, sentLater } = backClickOnSubmitForm(content, "clickPortalBackWithoutReload");
+  assert.equal(after.back, 1, "onClick của nút Quay lại vẫn chạy");
+  assert.equal(after.sent, 0, "không được gọi onSubmit (Gửi hồ sơ) của trang");
+  assert.equal(after.reloaded, 0, "không tải lại trang");
+  assert.equal(listeners.length, 0, "gỡ listener chặn submit");
+  assert.equal(sentLater, 1, "submit sau đó (cán bộ tự bấm Gửi hồ sơ) không bị chặn");
 });
 
 test("Bước tiếp theo: chỉ bấm nút đúng chữ đi tiếp, KHÔNG BAO GIỜ bấm Gửi / Nộp hồ sơ hay Xem trước", () => {

@@ -1,6 +1,6 @@
 """Kết hôn có yếu tố nước ngoài: nhóm nhân thân Nam_*/Nu_* và tên quốc gia theo danh mục cổng."""
 from app.pipelines.ket_hon_nuoc_ngoai.process import mapper
-from app.pipelines.ket_hon_nuoc_ngoai.process.schema import ALLOWED
+from app.pipelines.ket_hon_nuoc_ngoai.process.schema import ALLOWED, COMPACT_COMP_BY_NAME
 
 _NU_NUOC_NGOAI = {
     "Nu_HoTen": "TRAN THI A",
@@ -38,6 +38,20 @@ def test_ket_hon_lan_dau_khong_nhan_ly_hon_cua_ben_kia():
 def test_ten_nhom_khong_mang_nghia_cccd():
     assert not [name for name in ALLOWED if name.startswith("Cccd")]
     assert {"Nam_HoTen", "Nu_HoTen", "ToKhaiNu_HoTen"} <= ALLOWED
+
+
+def test_cot_to_khai_du_cac_dong_de_bu_nhom_nhan_than():
+    for side in ("Nam", "Nu"):
+        for key in mapper._DECLARATION_KEYS:
+            assert f"ToKhai{side}_{key}" in ALLOWED
+    assert COMPACT_COMP_BY_NAME["ToKhaiNam_NoiCuTru"] == "x-select-area"
+    assert COMPACT_COMP_BY_NAME["ToKhaiNu_NgayCap"] == "x-date"
+
+
+def test_quoc_tich_han_quoc_ghi_tieng_anh():
+    assert mapper._nationality("REPUBLIC OF KOREA") == "Hàn Quốc"
+    assert mapper._nationality("Korea, Republic of") == "Hàn Quốc"
+    assert mapper._nationality("South Korea") == "Hàn Quốc"
 
 
 def test_my_doi_thanh_hoa_ky_ca_quoc_tich_lan_noi_cu_tru():

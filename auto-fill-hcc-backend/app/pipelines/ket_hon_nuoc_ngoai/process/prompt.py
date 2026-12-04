@@ -105,5 +105,7 @@ KHÔNG trả field UI/default (HoTenBenNam, LoaiGiayToDinhDanh_*, LoaiCuTru_*, N
 QuocTichBenNam/BenNu dạng UI, tình trạng hôn nhân, loại đăng ký...). Chỉ trả các trường Nam_*/Nu_* ở trên.
 Mỗi nhóm Nam_*/Nu_* chỉ chứa thông tin của đúng người đó, không trộn giữa hai người.
 Có tờ khai đăng ký kết hôn thì BẮT BUỘC trả thêm ToKhaiNam_*/ToKhaiNu_* CHÉP NGUYÊN VĂN từ tờ khai, KỂ CẢ
-khi giấy tờ tùy thân ghi khác; KHÔNG chép từ giấy tờ tùy thân sang. Python tự đối chiếu.
+khi giấy tờ tùy thân ghi khác; KHÔNG chép từ giấy tờ tùy thân sang. Python tự đối chiếu. Đủ MỌI dòng có chữ của
+cột người đó: họ tên, ngày sinh, dân tộc, quốc tịch, nơi cư trú, giấy tờ tùy thân (tên giấy, số, ngày cấp, cơ quan
+cấp), kết hôn lần thứ mấy.
 """

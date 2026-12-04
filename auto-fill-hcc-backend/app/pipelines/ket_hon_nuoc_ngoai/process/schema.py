@@ -74,6 +74,14 @@ for _side, _label in (("Nam", "bên nam"), ("Nu", "bên nữ")):
         {"name": f"ToKhai{_side}_SoGiayTo", "desc": f"Số giấy tờ tùy thân {_label} CHÉP NGUYÊN VĂN từ tờ khai; không lấy từ giấy tờ tùy thân."},
         {"name": f"ToKhai{_side}_NgaySinh", "desc": f"Ngày sinh {_label} trên tờ khai, dd/mm/yyyy; không lấy từ giấy tờ tùy thân."},
         {"name": f"ToKhai{_side}_DanToc", "desc": f"Dân tộc {_label} CHÉP NGUYÊN VĂN từ dòng 'Dân tộc' của tờ khai (vd 'Kinh', 'Hoa', 'Hán'), kể cả người nước ngoài; không quy đổi."},
+        # Các dòng còn lại của cột tờ khai: hồ sơ không có giấy tờ tùy thân của một bên (thường là bên nước ngoài,
+        # chỉ có tờ khai) mà LLM bỏ trống nhóm Nam_*/Nu_* thì mapper bù nhân thân từ đây.
+        {"name": f"ToKhai{_side}_QuocTich", "desc": f"Quốc tịch {_label} CHÉP NGUYÊN VĂN từ dòng 'Quốc tịch' của tờ khai (vd 'Việt Nam', 'REPUBLIC OF KOREA')."},
+        {"name": f"ToKhai{_side}_NoiCuTru", "desc": f"Nơi cư trú {_label} theo dòng 'Nơi cư trú' của tờ khai, object {{quocGia,tinh,xa,chiTietDuoiXa}} như {_side}_NoiCuTru (địa chỉ nước ngoài: toàn bộ địa chỉ vào chiTietDuoiXa, quocGia = tên nước)."},
+        {"name": f"ToKhai{_side}_TenGiayTo", "desc": f"Tên loại giấy tờ tùy thân {_label} ghi ở dòng 'Giấy tờ tùy thân' của tờ khai (vd 'Hộ chiếu', 'CCCD')."},
+        {"name": f"ToKhai{_side}_NgayCap", "desc": f"Ngày cấp giấy tờ tùy thân {_label} ghi ở dòng 'Giấy tờ tùy thân' của tờ khai, dd/mm/yyyy."},
+        {"name": f"ToKhai{_side}_NoiCap", "desc": f"Cơ quan cấp giấy tờ tùy thân {_label} ghi ở dòng 'Giấy tờ tùy thân' của tờ khai, chép nguyên văn (vd 'MINISTRY OF FOREIGN AFFAIRS')."},
+        {"name": f"ToKhai{_side}_SoLanKetHon", "desc": f"Số lần kết hôn {_label} theo dòng 'Kết hôn lần thứ mấy' của tờ khai. Số nguyên; trống thì bỏ qua."},
     ]
 
 ALLOWED = {f["name"] for f in FIELDS}
@@ -87,9 +95,11 @@ for _name in (
     "Nu_NgayCap",
     "Nam_BanAnLyHon_Ngay",
     "Nu_BanAnLyHon_Ngay",
+    "ToKhaiNam_NgayCap",
+    "ToKhaiNu_NgayCap",
 ):
     COMPACT_COMP_BY_NAME[_name] = "x-date"
-for _name in ("Nam_NoiCuTru", "Nu_NoiCuTru"):
+for _name in ("Nam_NoiCuTru", "Nu_NoiCuTru", "ToKhaiNam_NoiCuTru", "ToKhaiNu_NoiCuTru"):
     COMPACT_COMP_BY_NAME[_name] = "x-select-area"
 
 UI_COMP_BY_NAME = {

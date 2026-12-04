@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
 
-from app.attachments import wallet_pick
+from app.attachments import llm_pages, wallet_pick
 from app.attachments.schemas import (
     AttachmentPlanReq,
     AttachmentPlanResp,
@@ -178,7 +178,8 @@ async def plan_attachments(body: AttachmentPlanReq, user: dict = Depends(require
             # Bọc cả planner: OCR/LLM bên trong tự tách thành bước riêng; phần còn lại của span này
             # là luật hậu xử lý của planner (gộp CCCD, tách trang, bỏ trang trắng, gán ô…).
             async with mon.span("post.plan", procedure=body.procedure):
-                result = await attach_fn(body.files, options, session=session)
+                with llm_pages.scope(attach_fn, options):
+                    result = await attach_fn(body.files, options, session=session)
         except Exception as e:
             # Không ghi traces (giữ cách đếm cũ) — chỉ trace_steps outcome=error; ném lại y như cũ.
             if rec is not None:

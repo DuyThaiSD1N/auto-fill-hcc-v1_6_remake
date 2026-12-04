@@ -1,4 +1,5 @@
 """Shared document helpers that do not import OCR/LLM stacks."""
+import functools
 import re
 
 # Vạch chia trang các provider OCR chèn vào: "───── Trang 3/24 ─────" / "--- Trang 3/24 ---".
@@ -22,6 +23,43 @@ def first_ocr_pages(text: str, count: int) -> str:
         return raw
     index = count if not raw[:marks[0].start()].strip() else count - 1
     return raw[:marks[index].start()] if index < len(marks) else raw
+
+
+def page_head_tail(text: str, head: int = 1000, tail: int = 300) -> str:
+    """Chữ một trang gửi LLM CHIA GIẤY: đầu trang (quốc hiệu + tiêu đề — đo trên OCR prod 99% tiêu đề nằm trong 1.000
+    ký tự đầu) + cuối trang (dòng ký / ngày tháng / MRZ mặt sau thẻ — dấu hiệu trang thuộc giấy trước). Phần giữa
+    trang không đổi ranh giới giấy mà chiếm phần lớn token ở hồ sơ dài."""
+    value = str(text or "")
+    if len(value) <= head + tail:
+        return value
+    return f"{value[:head]} … {value[-tail:]}"
+
+
+def dedupe_identical_files(segment_fn):
+    """Bọc hàm chia giấy ``fn(pages_by_file, ...) -> documents``: tệp có chữ OCR trùng hệt một tệp trước (cán bộ
+    tải cùng một tệp hai lần) chỉ gửi LLM một bản, rồi chép cách chia của bản gốc sang tệp trùng — tệp trùng vẫn
+    được đính đủ như trước, hồ sơ dài không tốn gấp đôi token."""
+    @functools.wraps(segment_fn)
+    async def wrapper(pages_by_file: dict[int, list[str]], *args, **kwargs):
+        first_of: dict[tuple[str, ...], int] = {}
+        copy_of: dict[int, int] = {}
+        for index, pages in pages_by_file.items():
+            copy_of_index = first_of.setdefault(tuple(pages), index)
+            if copy_of_index != index:
+                copy_of[index] = copy_of_index
+        if not copy_of:
+            return await segment_fn(pages_by_file, *args, **kwargs)
+        documents = await segment_fn({i: p for i, p in pages_by_file.items() if i not in copy_of}, *args, **kwargs)
+
+        def _index(doc: dict) -> int | None:
+            try:
+                return int(doc.get("fileIndex"))
+            except (TypeError, ValueError):
+                return None
+
+        return [*documents, *({**doc, "fileIndex": index}
+                              for index, source in copy_of.items() for doc in documents if _index(doc) == source)]
+    return wrapper
 
 
 def representative_excerpt(text: str, limit: int = 3000) -> str:
