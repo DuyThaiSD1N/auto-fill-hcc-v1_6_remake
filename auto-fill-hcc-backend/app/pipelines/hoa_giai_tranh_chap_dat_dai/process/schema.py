@@ -40,8 +40,11 @@ FIELDS: list[dict] = [
     {"name": "NguoiYeuCau_NoiCap", "desc": "Cơ quan cấp của đúng số căn cước đó (mặt sau thẻ, hoặc '… cấp tại …' đi "
         "liền số). 'Cấp tại công an …' của CMND cũ thì KHÔNG dùng cho số căn cước 12 số. Không có thì bỏ field."},
     {"name": "NguoiYeuCau_DiaChi", "desc": "Nơi cư trú HIỆN TẠI của người yêu cầu, object {quocGia,tinh,xa,chiTietDuoiXa}"
-        ": Đơn 'Địa chỉ'/'Trú tại' (mới nhất) → CCCD → sổ hộ khẩu/giấy tờ cũ. KHÔNG lấy địa chỉ thửa đất tranh chấp."},
-    {"name": "NguoiYeuCau_DienThoai", "desc": "Số điện thoại của người yêu cầu ghi trên Đơn; chỉ chữ số."},
+        ": Đơn 'Thường trú tại'/'Trú tại'/'Địa chỉ' dưới họ tên người viết đơn (mới nhất) → CCCD → sổ hộ khẩu/giấy tờ "
+        "cũ. Đơn ghi thiếu xã thì lấy xã từ giấy tờ khác của đúng người đó ghi cùng thôn. KHÔNG lấy xã/phường ở dòng "
+        "'Kính gửi' (nơi nhận đơn) hay địa chỉ thửa đất tranh chấp."},
+    {"name": "NguoiYeuCau_DienThoai", "desc": "Số điện thoại của người yêu cầu ghi trên Đơn; chỉ chữ số. Tên field đúng "
+        "là NguoiYeuCau_DienThoai."},
     {"name": "NguoiYeuCau_Email", "desc": "Email của người yêu cầu nếu Đơn ghi; không có thì bỏ field."},
     # Nội dung đơn → ô Ghi chú.
     {"name": "Don_NoiDung", "desc": "Chép NGUYÊN VĂN thân Đơn yêu cầu hòa giải: từ câu đầu tiên sau phần thông tin "

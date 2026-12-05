@@ -7,7 +7,8 @@ from app.pipelines.hoa_giai_tranh_chap_dat_dai.attach.dinh_kem_khong_tach import
 from app.pipelines.hoa_giai_tranh_chap_dat_dai.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT
 from app.pipelines.hoa_giai_tranh_chap_dat_dai.process import mapper
 from app.pipelines.hoa_giai_tranh_chap_dat_dai.process.prompt import EXTRA_RULES
-from app.pipelines.hoa_giai_tranh_chap_dat_dai.process.schema import ALLOWED, UI_COMP_BY_NAME
+from app.pipelines._shared.compact_agent.runner import validate
+from app.pipelines.hoa_giai_tranh_chap_dat_dai.process.schema import ALLOWED, COMPACT_COMP_BY_NAME, UI_COMP_BY_NAME
 from app.procedures.ke_khai_links import KE_KHAI_LINKS, procedure_province_slugs
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure
 
@@ -263,20 +264,115 @@ def test_declaration_mode_puts_requester_in_part_one_even_when_account_differs()
     assert (values["data[province]"], values["data[district]"], values["data[address]"]) == (
         "Tỉnh Khánh Hòa", "Phường Nha Trang", "12 Đường A")
     assert values["data[isOwnerDossierCheck]"] is True
-    assert not any(name.startswith("data[owner") for name in values)
+    # Tích ô cổng chỉ chép CCCD/địa chỉ/SĐT; họ tên, ngày sinh, giới tính, ngày cấp Phần II giữ theo tài khoản
+    # (req_4a664f9ce806) → phát riêng theo người viết đơn. Ô cổng tự chép thì không phát.
+    assert values["data[ownerFullname]"] == "Lê Văn An"
+    assert values["data[ownerBirthday]"] == "05/06/1980"
+    assert values["data[ownerGender]"] == "Nam"
+    assert values["data[ownerIdentityDate]"] == "02/12/2024"
+    owner_cells = {name for name in values if name.startswith("data[owner")}
+    assert owner_cells == {"data[ownerFullname]", "data[ownerBirthday]", "data[ownerGender]",
+                           "data[ownerIdentityDate]"}
     assert warnings == []
 
 
 def test_declaration_mode_clears_locked_cells_the_form_lacks():
     facts = {key: value for key, value in _REQUESTER.items()
              if key not in ("NguoiYeuCau_NgaySinh", "NguoiYeuCau_SoDinhDanh", "NguoiYeuCau_NgayCap")}
-    fields, warnings = mapper.enrich(_facts(**facts), _DECLARATION)
+    fields, warnings = mapper.enrich(_facts(**facts, NguoiYeuCau_NgaySinh="1946"), _DECLARATION)
     by_name = {item["name"]: item for item in fields}
     for name in ("data[birthday]", "data[identityNumber]"):
         assert by_name[name]["clear"] is True and by_name[name]["markEmpty"] is True
         assert by_name[name]["enableInput"] is True and by_name[name]["value"] == ""
     assert by_name["data[fullname]"]["value"] == "Lê Văn An"
+    # Ngày sinh tài khoản cổng đổ sẵn ở Phần II cũng phải xoá, không để dưới tên người viết đơn.
+    assert by_name["data[ownerFullname]"]["value"] == "Lê Văn An"
+    owner_birthday = by_name["data[ownerBirthday]"]
+    assert owner_birthday["value"] == "" and owner_birthday["clear"] is True and owner_birthday["markEmpty"] is True
+    assert by_name["data[ownerIdentityDate]"].get("clear") is True
     assert any("ngày sinh, số CC/CCCD" in warning for warning in warnings)
+
+
+# Ca req_4a664f9ce806 (dữ liệu bịa): Đơn ghi nơi cư trú tắt, thiếu xã; hợp đồng ủy quyền của cùng người ghi đủ.
+_DON_THIEU_XA = """CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
+ĐƠN YÊU CẦU HÒA GIẢI TRANH CHẤP ĐẤT ĐAI
+Kính gửi : Ủy Ban Nhân Dân phường Nam Đông Hà
+Tôi tên là: Lê Văn Bình ; Sinh năm :1950
+CCCD số : 045050009999
+Thường trú tại: Phú Hải, Hải Lăng, Quảng Trị
+SĐT : 0912000111
+Tôi hiện đang sử dụng thửa đất tại phường 5 Đông Hà."""
+_HOP_DONG = """HỢP ĐỒNG ỦY QUYỀN
+Ông: LÊ VĂN BÌNH ; Năm sinh: 1950
+Căn cước công dân số: 045 050 009 999
+Nơi thường trú: Thôn Phú Hải, xã Hải An, huyện Hải Lăng, tỉnh Quảng Trị.
+LỜI CHỨNG CỦA CÔNG CHỨNG VIÊN
+Hôm nay, ngày 12 tháng 08 năm 2024"""
+_DOCS = [{"name": "don.pdf", "text": _DON_THIEU_XA}, {"name": "hop_dong.pdf", "text": _HOP_DONG}]
+_LLM_THIEU_XA = {
+    "NguoiYeuCau_LoaiChuThe": "Cá nhân", "NguoiYeuCau_HoTen": "Lê Văn Bình",
+    "NguoiYeuCau_SoDinhDanh": "045050009999",
+    "NguoiYeuCau_DiaChi": {"quocGia": "Việt Nam", "tinh": "Quảng Trị", "xa": "Nam Đông Hà", "diaChi": "Phú Hải"},
+    "NguoiYeuCau_SoDienThoai": "0912000111",
+    "Don_NoiDung": "Tôi hiện đang sử dụng thửa đất tại phường 5 Đông Hà.",
+    # "Thẻ" LLM dựng từ hợp đồng ủy quyền: ngày công chứng thành ngày cấp, nơi cấp bịa.
+    "Cccd1_HoTen": "LÊ VĂN BÌNH", "Cccd1_SoDinhDanh": "045050009999", "Cccd1_NgaySinh": "1950",
+    "Cccd1_NgayCap": "12/08/2024", "Cccd1_NoiCap": "Cục Cảnh sát QLHC về TTXH",
+    "Cccd1_ThuongTru": {"quocGia": "Việt Nam", "tinh": "Quảng Trị", "xa": "Hải An", "diaChi": "Thôn Phú Hải"},
+}
+
+
+def test_guard_drops_recipient_ward_and_fake_card_issue_and_fixes_keys():
+    guarded = mapper.guard_llm_fields(dict(_LLM_THIEU_XA), _DOCS)
+    assert guarded["NguoiYeuCau_DiaChi"]["xa"] == ""
+    assert guarded["NguoiYeuCau_DiaChi"]["diaChi"] == "Phú Hải"
+    assert guarded["NguoiYeuCau_DienThoai"] == "0912000111" and "NguoiYeuCau_SoDienThoai" not in guarded
+    assert "Cccd1_NgayCap" not in guarded and "Cccd1_NoiCap" not in guarded
+    assert guarded["Cccd1_ThuongTru"]["xa"] == "Hải An"
+
+
+def test_guard_keeps_ward_when_residence_line_names_it_or_any_ward():
+    for line in ("Thường trú tại: Khu phố 7, Nam Đông Hà, Quảng Trị",
+                 "Thường trú tại: Khu phố 7, phường 5, Đông Hà, Quảng Trị"):
+        docs = [{"name": "don.pdf", "text": _DON_THIEU_XA.replace(
+            "Thường trú tại: Phú Hải, Hải Lăng, Quảng Trị", line)}]
+        guarded = mapper.guard_llm_fields(dict(_LLM_THIEU_XA), docs)
+        assert guarded["NguoiYeuCau_DiaChi"]["xa"] == "Nam Đông Hà", line
+    # "Địa chỉ thửa đất" không phải dòng cư trú.
+    docs = [{"name": "don.pdf", "text": _DON_THIEU_XA.replace("Thường trú tại: Phú Hải, Hải Lăng, Quảng Trị",
+                                                              "Địa chỉ thửa đất: Phú Hải")}]
+    assert mapper.guard_llm_fields(dict(_LLM_THIEU_XA), docs)["NguoiYeuCau_DiaChi"]["xa"] == "Nam Đông Hà"
+
+
+def test_guard_keeps_card_issue_when_a_real_card_is_scanned():
+    card = {"name": "cccd.jpg", "text": "CĂN CƯỚC CÔNG DÂN\nCitizen Identity Card\nSố / No.: 045050009999"}
+    guarded = mapper.guard_llm_fields(dict(_LLM_THIEU_XA), _DOCS + [card])
+    assert guarded["Cccd1_NgayCap"] == "12/08/2024"
+
+
+def test_incomplete_don_address_is_completed_from_same_person_paper_and_owner_follows_writer():
+    raw = mapper.guard_llm_fields(dict(_LLM_THIEU_XA), _DOCS)
+    fields, warnings = mapper.enrich(validate(raw, ALLOWED, COMPACT_COMP_BY_NAME), _DECLARATION)
+    values = _values(fields)
+    # Hải An (Hải Lăng) cũ → Xã Mỹ Thủy; chi tiết lấy theo bản đủ của hợp đồng ủy quyền.
+    assert (values["data[province]"], values["data[district]"], values["data[address]"]) == (
+        "Tỉnh Quảng Trị", "Xã Mỹ Thủy", "Thôn Phú Hải")
+    assert values["data[phoneNumber]"] == "0912000111"
+    assert "data[identityDate]" not in values and "data[idIssuePlace]" not in values
+    assert values["data[ownerFullname]"] == "Lê Văn Bình" and values["data[ownerBirthday]"] == ""
+    assert values["data[isOwnerDossierCheck]"] is True
+    assert any("ngày sinh" in warning for warning in warnings)
+
+
+def test_don_address_with_other_ward_is_not_overridden_by_old_paper():
+    card = dict(Cccd1_HoTen="Lê Văn An", Cccd1_SoDinhDanh="056080012345",
+                Cccd1_ThuongTru={"tinh": "Khánh Hòa", "xa": "Phường Nam Nha Trang", "diaChi": "Tổ 2"})
+    facts = dict(_REQUESTER, NguoiYeuCau_DiaChi={"tinh": "Khánh Hòa", "xa": "Phường Nha Trang", "diaChi": ""})
+    values = _values(mapper.enrich(_facts(**facts, **card), _DECLARATION)[0])
+    assert values["data[district]"] == "Phường Nha Trang" and "data[address]" not in values
+    same_ward = dict(card, Cccd1_ThuongTru={"tinh": "Khánh Hòa", "xa": "Nha Trang", "diaChi": "Tổ 9"})
+    values = _values(mapper.enrich(_facts(**facts, **same_ward), _DECLARATION)[0])
+    assert (values["data[district]"], values["data[address]"]) == ("Phường Nha Trang", "Tổ 9")
 
 
 def test_declaration_mode_without_requester_falls_back_to_account():

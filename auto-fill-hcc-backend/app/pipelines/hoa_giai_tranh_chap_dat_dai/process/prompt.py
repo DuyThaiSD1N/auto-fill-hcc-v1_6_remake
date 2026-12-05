@@ -19,8 +19,15 @@ PHÂN BIỆT VAI:
 NGUỒN VÀ CHUẨN HÓA:
 - Số căn cước 12 số (Đơn/thẻ) thắng số CMND 9 số trong giấy tờ cũ. Ngày cấp, nơi cấp phải đi cùng đúng số đó.
 - Ngày sinh chỉ trả khi đủ ngày-tháng-năm; "Sinh năm 1980" thì bỏ.
-- Nơi cư trú hiện tại theo Đơn (mới nhất). Sổ hộ khẩu, hợp đồng, phiếu đo đạc thường ghi địa chỉ CŨ — chỉ dùng khi
-  Đơn không ghi. Địa chỉ thửa đất tranh chấp không phải nơi cư trú.
+- Nơi cư trú hiện tại theo Đơn (mới nhất): dòng "Thường trú tại"/"Trú tại"/"Địa chỉ"/"Nơi ở" ngay dưới họ tên người
+  viết đơn. Sổ hộ khẩu, hợp đồng, phiếu đo đạc thường ghi địa chỉ CŨ — chỉ dùng khi Đơn không ghi.
+- KHÔNG phải nơi cư trú: xã/phường ở dòng "Kính gửi: UBND …" (cơ quan NHẬN đơn), địa chỉ thửa đất tranh chấp, nơi ở
+  của người bị yêu cầu hòa giải, nơi lập đơn ("Đông Hà, ngày …"). Đơn ghi nơi cư trú thiếu thì vẫn không lấy chúng.
+- Đơn ghi nơi cư trú tắt, thiếu xã (vd "Phú Thịnh, Cam Lộ, Quảng Trị" = thôn, huyện cũ, tỉnh): tìm giấy tờ khác của
+  ĐÚNG người viết đơn (cùng họ tên hoặc cùng số căn cước: hợp đồng ủy quyền, lời chứng, CCCD) ghi đủ cùng thôn đó
+  (vd "Thôn Phú Thịnh, xã Cam Hiếu, huyện Cam Lộ, tỉnh Quảng Trị") và trả bản đủ: {tinh:"Quảng Trị", xa:"Cam Hiếu",
+  chiTietDuoiXa:"Thôn Phú Thịnh"}. Không có bản đủ thì xa để trống, chiTietDuoiXa = thôn/xóm đọc được; tên huyện
+  không phải xa.
 - Địa chỉ dạng "12 Đường A, phường B, tỉnh C" → {quocGia:"Việt Nam", tinh:"Tỉnh C", xa:"Phường B",
   chiTietDuoiXa:"12 Đường A"}; không đưa huyện/thành phố cũ vào xa hay chiTietDuoiXa.
 - Don_NoiDung chép nguyên văn thân Đơn; chữ in sẵn bị gạch bỏ thì không chép.

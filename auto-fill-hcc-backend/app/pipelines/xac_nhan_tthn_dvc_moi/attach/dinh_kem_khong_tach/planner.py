@@ -219,15 +219,7 @@ def _max_tokens(texts: dict[int, str]) -> int:
     return max(1200, min(4000, pages * 180))
 
 
-async def _classify_all(texts: dict[int, str]) -> dict[int, dict]:
-    """MỘT lượt LLM cho cả hồ sơ (như planner form cũ); mỗi tệp đúng một phần tử, ghép lại theo index.
-
-    Tệp trùng nội dung (cùng tệp tải lên hai lần) chỉ gửi một bản rồi dùng chung kết quả: gửi cả hai thì LLM hay
-    trả một phần tử cho cả hai, tệp kia mất tên/dòng."""
-    first_of: dict[str, int] = {}
-    for i, t in texts.items():
-        first_of.setdefault(t, i)
-    sent = {i: t for t, i in first_of.items()}
+async def _ask_types(sent: dict[int, str]) -> dict[int, dict]:
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_user_prompt([{"index": i, "text": t[:12000]} for i, t in sent.items()])},
@@ -241,6 +233,27 @@ async def _classify_all(texts: dict[int, str]) -> dict[int, dict]:
             continue
         if index in sent and index not in answers:
             answers[index] = item
+    return answers
+
+
+async def _classify_all(texts: dict[int, str]) -> dict[int, dict]:
+    """MỘT lượt LLM cho cả hồ sơ (như planner form cũ); mỗi tệp đúng một phần tử, ghép lại theo index.
+
+    Tệp trùng nội dung (cùng tệp tải lên hai lần) chỉ gửi một bản rồi dùng chung kết quả: gửi cả hai thì LLM hay
+    trả một phần tử cho cả hai, tệp kia mất tên/dòng."""
+    first_of: dict[str, int] = {}
+    for i, t in texts.items():
+        first_of.setdefault(t, i)
+    sent = {i: t for t, i in first_of.items()}
+    answers = await _ask_types(sent)
+    # Model bỏ sót hẳn một tệp → tệp đó không loại, rơi vào dòng giấy tờ hôn nhân (Giấy XNTTHN cũ phải vào dòng 1).
+    # Hỏi bù MỘT lượt chỉ với các tệp sót; lỗi thì giữ kết quả đang có.
+    missed = {i: t for i, t in sent.items() if i not in answers}
+    if missed and len(missed) < len(sent):
+        try:
+            answers.update(await _ask_types(missed))
+        except Exception:  # noqa: BLE001
+            pass
     for i, t in texts.items():
         if i not in answers and first_of[t] in answers:
             answers[i] = answers[first_of[t]]

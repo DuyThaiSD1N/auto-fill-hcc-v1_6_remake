@@ -47,7 +47,7 @@ def _max_tokens(pages_by_file: dict[int, list[str]]) -> int:
     return max(1200, min(6000, sum(len(p) for p in pages_by_file.values()) * 220))
 
 
-async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
+async def _ask_segments(pages_by_file: dict[int, list[str]]) -> dict:
     payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": t[:2500]} for n, t in enumerate(pages)]}
                for i, pages in pages_by_file.items()]
     messages = [
@@ -66,8 +66,32 @@ async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
             continue
         if any(isinstance(d, dict) and d.get("pages") for d in data.get("documents") or []):
             break
+    return data
+
+
+def _missed_files(pages_by_file: dict[int, list[str]], documents: list[dict]) -> list[int]:
+    """Tệp không có phần tử "documents" nào nhận được dù một trang hợp lệ của nó."""
+    covered = {f for d in documents if (f := _file_index(d)) in pages_by_file
+               and any(1 <= p <= len(pages_by_file[f]) for p in _page_numbers(d))}
+    return [f for f in pages_by_file if f not in covered]
+
+
+async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
+    data = await _ask_segments(pages_by_file)
     documents = [d for d in data.get("documents") or [] if isinstance(d, dict)]
-    titles = _page_titles(pages_by_file, data.get("tep"))
+    files = [t for t in data.get("tep") or [] if isinstance(t, dict)]
+    # Model hay bỏ sót HẲN một tệp (req_040a395b4346: Giấy XNTTHN cũ 1 trang đứng cạnh tệp CCCD 2 trang — chỉ trả
+    # phần tử của CCCD) → tệp sót không loại, rơi vào dòng giấy tờ hôn nhân. Hỏi bù MỘT lượt chỉ với các tệp đó; lỗi
+    # thì giữ kết quả đang có (tệp sót vẫn đính đủ vào dòng mặc định như trước).
+    missed = _missed_files(pages_by_file, documents)
+    if missed and len(missed) < len(pages_by_file):
+        try:
+            extra = await _ask_segments({f: pages_by_file[f] for f in missed})
+        except Exception:  # noqa: BLE001
+            extra = {}
+        documents += [d for d in extra.get("documents") or [] if isinstance(d, dict) and _file_index(d) in missed]
+        files += [t for t in extra.get("tep") or [] if isinstance(t, dict) and _file_index(t) in missed]
+    titles = _page_titles(pages_by_file, files)
     disputed = _disputed_starts(documents, titles)
     confirmed = await _confirm_starts(pages_by_file, disputed) if disputed else set()
     return _by_page_titles(documents, titles, {(f, p) for f, p, _ in disputed} - confirmed)

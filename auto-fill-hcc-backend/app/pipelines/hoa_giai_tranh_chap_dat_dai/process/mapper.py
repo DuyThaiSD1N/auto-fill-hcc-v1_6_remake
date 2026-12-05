@@ -10,7 +10,8 @@
     Phần II điền người viết đơn, ô giấy tờ không có thì xoá trắng (không để lại số của người khác).
   * THEO TỜ KHAI (cài đặt "Lấy người nộp theo tờ khai" → ``options.submitterMode="owner_as_submitter"``): bỏ so khớp
     tài khoản, Phần I = người viết đơn kể cả họ tên/ngày sinh/CC/CCCD (ô khoá, phát kèm ``enableInput``; Đơn không
-    có thì xoá + tô đỏ) + tích chủ hồ sơ. Đơn của cơ quan nhà nước: Phần I = người ký đơn, Phần II = cơ quan.
+    có thì xoá + tô đỏ) + tích chủ hồ sơ. Tích ô cổng KHÔNG chép họ tên/ngày sinh/giới tính/ngày cấp (giữ theo tài
+    khoản) nên các ô đó của Phần II phát riêng. Đơn của cơ quan nhà nước: Phần I = người ký đơn, Phần II = cơ quan.
 - ``data[ghiChu]``: nguyên văn thân Đơn (file mapping).
 """
 
@@ -21,6 +22,7 @@ from typing import Any
 
 from app.pipelines._shared.cccd import id_gender
 from app.pipelines._shared.compact_agent.issuer import default_issuer
+from app.pipelines._shared.identity_merge import _looks_like_cccd
 from app.pipelines.hoa_giai_tranh_chap_dat_dai.process.schema import UI_COMP_BY_NAME
 from app.pipelines.ho_tro_co_so_san_xuat_thiet_hai_dich_benh_dong_vat.process.mapper import _cap_prefix, _gender, _phone
 from app.pipelines.xoa_dang_ky_tau_ca.process.mapper import (
@@ -39,6 +41,75 @@ _ORGANIZATION = "Tổ chức/Doanh nghiệp"
 _STATE_AGENCY = "Cơ quan nhà nước"
 _CARD_PARTS = ("HoTen", "SoDinhDanh", "NgaySinh", "GioiTinh", "NgayCap", "NoiCap", "ThuongTru")
 _FULL_DATE = re.compile(r"\d{2}/\d{2}/\d{4}")
+
+
+# --- Chốt chặn trên câu trả lời thô của LLM (compact_field_fallback, chạy trước validate) ---
+# LLM thỉnh thoảng tự đặt tên khoá gần đúng (req_4a664f9ce806 chạy lại: NguoiYeuCau_SoDienThoai) → validate loại, mất SĐT.
+_KEY_FIXES = {"NguoiYeuCau_SoDienThoai": "NguoiYeuCau_DienThoai", "NguoiYeuCau_TenDanhXung": "NguoiYeuCau_DanhXung"}
+_RECIPIENT_WARD = re.compile(r"\b(?:phuong|xa|thi tran)\s+([a-z0-9][a-z0-9 ]*)")
+_RESIDENCE_LINE = re.compile(r"^\W*(?P<label>(?:noi )?(?:thuong tru|tru tai|dia chi|noi o|cho o)[^:]{0,20}):\s*(?P<value>.+)$")
+_NOT_RESIDENCE_LABEL = re.compile(r"\b(?:thua|dat|tranh chap)\b")  # "Địa chỉ thửa đất:" không phải nơi cư trú
+_WARD_TOKEN = re.compile(r"\b(?:xa|phuong|thi tran|dac khu)\b|\b(?:p|x|tt)\s*\.")
+# Thẻ CMND cũ không có tiêu đề tiếng Anh như CCCD: nhận theo mục chỉ in trên thẻ.
+_CMND_MARKERS = ("dau vet rieng", "noi dkhk", "nguyen quan")
+
+
+def _recipient_ward_and_residence(text: str) -> tuple[set[str], str | None]:
+    """Xã/phường ở dòng "Kính gửi" (cơ quan nhận đơn) và dòng nơi cư trú đầu tiên SAU nó trong cùng tài liệu."""
+    wards: set[str] = set()
+    residence = None
+    for line in (text or "").splitlines():
+        folded = _fold(line)
+        if "kinh gui" in folded:
+            wards |= {match.strip() for match in _RECIPIENT_WARD.findall(folded)}
+        elif wards and residence is None:
+            match = _RESIDENCE_LINE.match(folded)
+            if match and not _NOT_RESIDENCE_LABEL.search(match.group("label")):
+                residence = match.group("value")
+    return wards, residence
+
+
+def _real_id_card(documents: list[dict]) -> bool:
+    for doc in documents or []:
+        text = doc.get("text") or ""
+        folded = _fold(text)
+        if _looks_like_cccd(text) or ("chung minh nhan dan" in folded and any(m in folded for m in _CMND_MARKERS)):
+            return True
+    return False
+
+
+def guard_llm_fields(raw_fields: Any, documents: list[dict] | None = None) -> Any:
+    if isinstance(raw_fields, list):
+        as_dict: dict = {}
+        for item in raw_fields:
+            if isinstance(item, dict) and item.get("name") and item["name"] not in as_dict:
+                as_dict[item["name"]] = item.get("value")
+        raw_fields = as_dict
+    if not isinstance(raw_fields, dict):
+        return raw_fields
+    values = {(_KEY_FIXES[k] if k in _KEY_FIXES and _KEY_FIXES[k] not in raw_fields else k): v
+              for k, v in raw_fields.items()}
+
+    # req_4a664f9ce806: Đơn ghi "Thường trú tại: Mỹ Thủy, Hải Lăng, Quảng Trị" (thiếu xã) → LLM điền xã của dòng
+    # "Kính gửi: UBND phường Nam Đông Hà" (nơi NHẬN đơn). Dòng cư trú không ghi xã nào và không nhắc tên xã đó thì bỏ
+    # xã LLM trả; mapper bổ sung xã + thôn từ giấy tờ của cùng người (hợp đồng ủy quyền, CCCD) nếu khớp.
+    area = values.get("NguoiYeuCau_DiaChi")
+    if isinstance(area, dict) and _text(area.get("xa")):
+        ward = _ward_key(area.get("xa"))
+        for doc in documents or []:
+            recipients, residence = _recipient_ward_and_residence(doc.get("text") or "")
+            if (residence is not None and ward in recipients and not _WARD_TOKEN.search(residence)
+                    and ward not in residence):
+                values["NguoiYeuCau_DiaChi"] = {**area, "xa": ""}
+                break
+
+    # Hồ sơ không có ảnh thẻ mà LLM vẫn dựng "thẻ" từ hợp đồng ủy quyền: ngày công chứng thành ngày cấp, nơi cấp bịa
+    # (req_4a664f9ce806 chạy lại) → bỏ ngày cấp / nơi cấp của thẻ; họ tên, số, địa chỉ vẫn đối chiếu theo người.
+    if documents and not _real_id_card(documents):
+        for prefix in ("Cccd1", "Cccd2"):
+            values.pop(f"{prefix}_NgayCap", None)
+            values.pop(f"{prefix}_NoiCap", None)
+    return values
 
 
 def _full_date(value: Any) -> str | None:
@@ -91,6 +162,26 @@ def _default_issuer(identity: str | None, issue_date: str | None) -> str | None:
     return default_issuer(issue_date) if identity and len(identity) == 12 and issue_date else None
 
 
+def _ward_key(value: Any) -> str:
+    return re.sub(r"^(xa|phuong|thi tran|dac khu)\s+", "", _fold(value))
+
+
+def _residence(declared: dict | None, card: dict | None) -> dict | None:
+    """Đơn hay ghi nơi cư trú tắt ("Mỹ Thủy, Hải Lăng, Quảng Trị": thiếu xã) còn giấy tờ của ĐÚNG người đó ghi đủ
+    (req_4a664f9ce806) → Đơn thiếu xã hoặc thiếu chi tiết mà giấy tờ kia không mâu thuẫn (cùng xã, hoặc Đơn không có xã
+    mà chi tiết Đơn nằm trong chi tiết giấy tờ) thì lấy bản đủ. Hai bên khác xã thì giữ Đơn (mới nhất)."""
+    if not declared or not card or not (_text(card.get("xa")) and _text(card.get("diaChi"))):
+        return declared or card
+    ward, detail = _ward_key(declared.get("xa")), _fold(declared.get("diaChi"))
+    if ward and detail:
+        return declared
+    if ward:
+        return card if ward == _ward_key(card.get("xa")) else declared
+    if not detail or detail in _fold(card.get("diaChi")):
+        return card
+    return declared
+
+
 def _requester(values: dict, cards: list[dict]) -> dict:
     name = _text(values.get("NguoiYeuCau_HoTen"))
     identity = _identity(values.get("NguoiYeuCau_SoDinhDanh"))
@@ -110,7 +201,7 @@ def _requester(values: dict, cards: list[dict]) -> dict:
                    or _gender(None, values.get("NguoiYeuCau_DanhXung")) or id_gender(identity) or None),
         "issue_date": issue_date,
         "issuer": issuer,
-        "residence": _area(values.get("NguoiYeuCau_DiaChi")) or _area(card.get("ThuongTru")),
+        "residence": _residence(_area(values.get("NguoiYeuCau_DiaChi")), _area(card.get("ThuongTru"))),
         "phone": _phone(values.get("NguoiYeuCau_DienThoai")),
         "email": _email(values.get("NguoiYeuCau_Email")),
     }
@@ -226,6 +317,19 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
                 out.append(item)
                 seen.add(name)
             requester_part_one(with_issue=True)
+            if subject == _INDIVIDUAL:
+                # Tích "Người nộp hồ sơ là chủ hồ sơ" cổng chỉ chép CCCD/nơi cấp/địa chỉ/SĐT/email sang Phần II; Họ tên,
+                # Ngày sinh, Giới tính, Ngày cấp chủ hồ sơ GIỮ theo tài khoản VNeID (req_4a664f9ce806: chủ hồ sơ vẫn là
+                # tài khoản) → ghi thẳng người viết đơn. Đơn không có ngày sinh thì xoá + tô đỏ như Phần I.
+                add("data[ownerFullname]", person["name"])
+                birthday = {"name": "data[ownerBirthday]", "comp": UI_COMP_BY_NAME["data[ownerBirthday]"],
+                            "value": person["birthday"] or ""}
+                if not person["birthday"]:
+                    birthday.update({"clear": True, "markEmpty": True})
+                out.append(birthday)
+                seen.add("data[ownerBirthday]")
+                add("data[ownerGender]", person["gender"])
+                put("data[ownerIdentityDate]", person["issue_date"])
             missing = [label for label, value in (("ngày sinh", person["birthday"]), ("số CC/CCCD", person["identity"]))
                        if not value]
             if missing:
