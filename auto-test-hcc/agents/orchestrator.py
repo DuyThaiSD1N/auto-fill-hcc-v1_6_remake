@@ -4,6 +4,10 @@ Phân vai: agent phân tích và viết code; mọi việc quyết định kết
 ở đây làm. Trọng tài chỉ đề ra tiêu chí, đạt hay không là do scoring.py chấm trên output thật của backend.
 Code agent viết chỉ được build lên Docker và nạp vào extension sau khi người vận hành đọc patch và bấm đồng ý
 (_await_approval). Không có cờ bỏ qua bước duyệt.
+
+Hai vai (config.account_role, 06/12/2026): ca của tester dừng ở khung duyệt kế hoạch, tester gửi feedback cho dev (HANDOFF) thì
+ca nhả luồng với status "handoff"; dev bấm Nhận feedback (server.claim_job) thì ca chạy tiếp từ đúng kế hoạch đó
+(run(resume=True)): sửa → test → dev duyệt bản sửa → build → chạy kiểm.
 """
 from __future__ import annotations
 
@@ -77,11 +81,26 @@ class NotApproved(Exception):
     """Người duyệt bấm dừng hoặc quá giờ không ai duyệt: hoàn tác rồi kết thúc job, không sang vòng sau."""
 
 
+class HandedOff(Exception):
+    """Tester gửi feedback cho dev ở khung duyệt kế hoạch: ca nhả luồng, chờ dev bấm Nhận feedback (server.claim_job) rồi
+    chạy tiếp từ đúng kế hoạch đó (Orchestrator.run(resume=True))."""
+
+    def __init__(self, round_no: int, revision: int, verdict: dict, notes: list[str]):
+        super().__init__("handoff")
+        self.round = round_no
+        self.revision = revision
+        self.verdict = verdict
+        self.notes = notes
+
+
 # Quyết định của người duyệt (POST /agent-api/jobs/{id}/approval).
 APPROVE, RETRY, REJECT = "approve", "retry", "reject"
+# Khung duyệt kế hoạch còn một lựa chọn: gửi feedback cho dev (tester không được cho agent sửa code).
+HANDOFF = "handoff"
 # Số lần tối đa người dùng được yêu cầu trọng tài lập lại kế hoạch trong một vòng (mỗi lần là một lượt agent tốn tiền).
 _PLAN_REVISIONS = 3
 VERDICTS = (APPROVE, RETRY, REJECT)
+PLAN_VERDICTS = (*VERDICTS, HANDOFF)
 
 
 def now() -> str:
@@ -101,7 +120,8 @@ class Job:
         self._saved_at = 0.0
 
     @classmethod
-    def create(cls, *, request_id: str, description: str, created_by: str, settings: dict, preview: dict, warnings: list[str]) -> "Job":
+    def create(cls, *, request_id: str, description: str, created_by: str, settings: dict, preview: dict, warnings: list[str],
+               created_role: str = "dev") -> "Job":
         job_id = f"at_{datetime.now().strftime('%y%m%d%H%M%S')}{uuid.uuid4().hex[:4]}"
         job = cls({
             "id": job_id,
@@ -109,6 +129,10 @@ class Job:
             "description": description,
             "createdAt": now(),
             "createdBy": created_by,
+            # Vai của người tạo ca (config.account_role): ca của tester quá giờ duyệt kế hoạch thì tự chuyển dev thay vì dừng.
+            "createdByRole": created_role,
+            # Tester gửi feedback cho dev: {round, revision, note, by, at, auto, canRevise, claim}; claim = dev đã nhận.
+            "handoff": None,
             "settings": settings,
             "status": "queued",
             "stage": "collect",
@@ -138,6 +162,7 @@ class Job:
         with self.lock:
             data = self.data
             case = data.get("case") or {}
+            handoff = data.get("handoff") or None
             return {
                 "id": data["id"],
                 "requestId": data["requestId"],
@@ -147,6 +172,10 @@ class Job:
                 "stage": data["stage"],
                 "outcome": data["outcome"],
                 "createdAt": data["createdAt"],
+                "createdBy": data.get("createdBy"),
+                "createdByRole": data.get("createdByRole") or "dev",
+                "handoff": {"by": handoff.get("by"), "at": handoff.get("at"), "auto": handoff.get("auto"),
+                            "claimedBy": (handoff.get("claim") or {}).get("by")} if handoff else None,
                 "rounds": len(data["rounds"]),
                 "cost": data["cost"],
             }
@@ -215,11 +244,17 @@ class Orchestrator:
 
     # ---- vòng đời ------------------------------------------------------------------------------------------
 
-    def run(self) -> None:
+    def run(self, resume: bool = False) -> None:
+        """resume=True: dev vừa nhận feedback của ca đã gửi dev (status handoff → queued), chạy tiếp từ kế hoạch đó."""
         job = self.job
         job.update(status="running")
         try:
-            self._run()
+            if resume:
+                self._resume()
+            else:
+                self._run()
+        except HandedOff as handed:
+            self._handed_off(handed)
         except Stopped:
             self._cleanup()
             job.log("Đã dừng theo yêu cầu.")
@@ -242,11 +277,58 @@ class Orchestrator:
         self._collect()
         self._start_baselines()
         self._reproduce()
-        for number in range(1, self.settings["maxRounds"] + 1):
-            round_ = self._new_round(number)
-            self._meeting(round_)
-            decision = self._arbiter(round_)
-            plan_notes: list[str] = []
+        self._rounds(1)
+
+    def _resume(self) -> None:
+        """Dev nhận feedback: dựng lại khu làm việc + chứng cứ (luồng có thể đã chạy ca khác), dùng lại kết quả chạy lại trước khi
+        sửa đã ghi đĩa (không chạy lại, không họp lại), rồi đi tiếp vòng đã gửi dev với quyết định dev chọn lúc nhận."""
+        job = self.job
+        handoff = job.data.get("handoff") or {}
+        claim = handoff.get("claim") or {}
+        state = job.data.get("resumeState") or {}
+        round_ = next((r for r in job.data["rounds"] if r.get("n") == handoff.get("round")), None)
+        if round_ is None or not round_.get("decision") or claim.get("decision") not in (APPROVE, RETRY):
+            raise JobError("Ca không còn đủ dữ liệu của lần gửi dev để chạy tiếp: hãy tạo lại ca.")
+        self.attempts = list(state.get("attempts") or [])
+        job.log(f"Đã nhận feedback, dựng lại khu làm việc để chạy tiếp vòng {round_['n']}…", who=claim.get("by") or "Dev")
+        self._prepare_workspace()
+        self._collect()
+        self._start_baselines()
+        self._reload_reproduce()
+        verdict = {"decision": claim["decision"], "note": str(claim.get("note") or ""), "by": str(claim.get("by") or ""),
+                   "at": claim.get("at") or now(), "revision": handoff.get("revision") or 1, "claim": True}
+        with job.lock:
+            round_.setdefault("planReviews", []).append(verdict)
+        job.save()
+        self._rounds(round_["n"], resumed=(round_, list(state.get("planNotes") or []), verdict))
+
+    def _reload_reproduce(self) -> None:
+        """Kết quả chạy lại trước khi sửa của lần chạy trước (job.dir/replay, ngoài khu làm việc) → pre_runs + chứng cứ agent đọc."""
+        runs_file = self.job.dir / "replay" / "reproduce" / "runs.json"
+        if self.settings.get("reproduce") and runs_file.is_file():
+            try:
+                self.pre_runs = json.loads(runs_file.read_text(encoding="utf-8"))
+            except ValueError:
+                self.pre_runs = []
+        replay_dir = self.job.dir / "replay"
+        for folder in sorted(replay_dir.iterdir()) if replay_dir.is_dir() else []:
+            if folder.is_dir():
+                self._share_replay(folder.name)
+        self._write_reproduce(self._table(self.pre_runs))
+
+    def _rounds(self, first: int, resumed: tuple[dict, list[str], dict] | None = None) -> None:
+        """Các vòng họp → trọng tài → duyệt kế hoạch → sửa. ``resumed`` = (vòng đã gửi dev, góp ý kế hoạch trước đó, quyết định
+        dev chọn lúc nhận feedback): vòng đó không họp lại, đi thẳng vào quyết định của dev."""
+        for number in range(first, self.settings["maxRounds"] + 1):
+            pending: dict | None = None
+            if resumed is not None and number == first:
+                round_, plan_notes, pending = resumed
+                decision = {k: v for k, v in (round_.get("decision") or {}).items() if k not in ("cost", "seconds", "sessionId")}
+            else:
+                round_ = self._new_round(number)
+                self._meeting(round_)
+                decision = self._arbiter(round_)
+                plan_notes = []
             while True:
                 kind = decision.get("decision")
                 if kind == "skip_ocr":
@@ -265,10 +347,13 @@ class Orchestrator:
                         f"Tiêu chí của trọng tài đã đạt {precheck['passed']}/{precheck['total']} lần với code hiện tại, nên không sửa gì. "
                         "Lỗi có thể đã được sửa từ sau lượt gốc, hoặc chỉ thỉnh thoảng mới xảy ra.",
                     )
-                # Kế hoạch sửa phải có người đồng ý trước khi agent đụng vào code.
-                verdict = self._await_plan(round_, decision, revision=len(plan_notes) + 1)
+                # Kế hoạch sửa phải có người đồng ý trước khi agent đụng vào code (dev nhận feedback = dev đã chọn ở lúc nhận).
+                verdict = pending or self._await_plan(round_, decision, revision=len(plan_notes) + 1)
+                pending = None
                 if verdict["decision"] == APPROVE:
                     break
+                if verdict["decision"] == HANDOFF:
+                    raise HandedOff(round_["n"], len(plan_notes) + 1, verdict, list(plan_notes))
                 if verdict["decision"] == REJECT:
                     note = verdict.get("note") or ""
                     reason = verdict.get("timeoutNote") or ("Người dùng không đồng ý kế hoạch sửa" + (f": {note}" if note else "."))
@@ -304,16 +389,26 @@ class Orchestrator:
             self.job.log(text)
 
     def _finish(self, outcome: str, reason: str) -> None:
-        job = self.job
         # Vòng trước có thể đã build bản sửa rồi trượt: code đã hoàn tác nhưng stack vẫn chạy bản đó.
         self._restore_stack()
-        report = {"outcome": outcome, "headline": HEADLINES[outcome], "reason": reason, "finishedAt": now()}
-        # Câu đời thường của trọng tài vòng cuối: web hiện cho tester trước, lý do kỹ thuật thu gọn bên dưới.
-        decision = next((r.get("decision") for r in reversed(job.data.get("rounds") or []) if r.get("decision")), None) or {}
-        if decision.get("plain"):
-            report["plain"] = decision["plain"]
-        job.update(stage="report", status="done", outcome=outcome, report=report)
-        job.log(f"Kết luận: {report['headline']}.")
+        finish_job(self.job, outcome, reason)
+
+    def _handed_off(self, handed: HandedOff) -> None:
+        """Tester gửi feedback cho dev: trả code + backend thử về như lúc đầu, nhả luồng (status handoff không chiếm luồng nào),
+        giữ những gì cần để dev nhận rồi chạy tiếp mà không họp lại."""
+        job = self.job
+        verdict = handed.verdict
+        self._cleanup()
+        handoff = {
+            "round": handed.round, "revision": handed.revision, "note": str(verdict.get("note") or ""),
+            "by": str(verdict.get("by") or ""), "at": verdict.get("at") or now(), "auto": bool(verdict.get("timeout")),
+            "canRevise": handed.revision <= _PLAN_REVISIONS, "claim": None,
+        }
+        with job.lock:
+            job.data["resumeState"] = {"attempts": self.attempts, "planNotes": handed.notes}
+        job.update(status="handoff", stage="handoff", handoff=handoff, planApproval=None, approval=None)
+        job.log("Ca đã chuyển cho dev và nhả luồng chạy. Dev bấm Nhận feedback thì ca chạy tiếp từ kế hoạch này.",
+                who=handoff["by"] or None)
 
     def _cleanup(self) -> None:
         """Dừng hay lỗi giữa chừng đều trả code và stack Docker về như lúc đầu."""
@@ -468,6 +563,10 @@ class Orchestrator:
                     table=table, ocrFresh=fresh, coverage=coverage, faithful=faithful, phase="reproduce",
                 )
             self.job.save()
+        self._write_reproduce(table)
+
+    def _write_reproduce(self, table: list[dict]) -> None:
+        """reproduce.json trong chứng cứ: agent lấy tên field cho tiêu chí từ đây."""
         (self.case_dir / "reproduce.json").write_text(
             json.dumps({"runs": [replay.strip_response(r) for r in self.pre_runs], "table": table}, ensure_ascii=False, indent=2),
             encoding="utf-8",
@@ -720,16 +819,19 @@ class Orchestrator:
         return self._retest(round_, decision, changes)
 
     def _await_plan(self, round_: dict, decision: dict, revision: int) -> dict:
-        """Trọng tài chọn sửa: dừng chờ người dùng đọc kế hoạch. approve = sửa theo kế hoạch; retry = trọng tài lập lại theo góp ý
-        (tối đa _PLAN_REVISIONS lần mỗi vòng); reject hoặc quá giờ = kết thúc, chưa đụng dòng code nào."""
+        """Trọng tài chọn sửa: dừng chờ người dùng đọc kế hoạch. approve = sửa theo kế hoạch (chỉ dev); retry = trọng tài lập lại
+        theo góp ý (tối đa _PLAN_REVISIONS lần mỗi vòng); handoff = tester gửi feedback cho dev (ca nhả luồng, chờ dev nhận);
+        reject = kết thúc, chưa đụng dòng code nào. Quá giờ: ca của tester tự chuyển dev, ca của dev kết thúc."""
         job = self.job
         can_revise = revision <= _PLAN_REVISIONS
-        self._stage("plan", "Trọng tài đã lập kế hoạch sửa. Chờ bạn xác nhận trước khi agent sửa code…")
+        tester = job.data.get("createdByRole") == "tester"
+        self._stage("plan", "Trọng tài đã lập kế hoạch sửa. Chờ bạn xác nhận trước khi agent sửa code…" if not tester else
+                    "Trọng tài đã lập kế hoạch sửa. Chờ tester đọc kế hoạch và gửi feedback cho dev…")
         with job.lock:
             job.verdict = None
             job.decided.clear()
         job.update(planApproval={"round": round_["n"], "revision": revision, "since": now(), "canRevise": can_revise,
-                                 "timeoutMin": APPROVAL_TIMEOUT_S // 60})
+                                 "timeoutMin": APPROVAL_TIMEOUT_S // 60, "tester": tester})
         job.log(f"Chờ duyệt kế hoạch sửa vòng {round_['n']}" + (f" (bản {revision})" if revision > 1 else "") + ".", level="warn")
         deadline = time.monotonic() + APPROVAL_TIMEOUT_S
         verdict: dict | None = None
@@ -737,7 +839,11 @@ class Orchestrator:
             while verdict is None:
                 if job.cancel.is_set():
                     raise Stopped()
-                if time.monotonic() > deadline:
+                if time.monotonic() > deadline and tester:
+                    # Ca của tester: hội đồng đã tốn tiền lập kế hoạch, chuyển cho dev xem thay vì bỏ.
+                    verdict = {"decision": HANDOFF, "timeout": True, "note": "",
+                               "timeoutNote": f"Quá {APPROVAL_TIMEOUT_S // 60} phút tester chưa gửi, ca tự chuyển cho dev."}
+                elif time.monotonic() > deadline:
                     verdict = {"decision": REJECT, "timeout": True,
                                "timeoutNote": f"Quá {APPROVAL_TIMEOUT_S // 60} phút không ai duyệt kế hoạch sửa."}
                 elif job.decided.wait(1):
@@ -745,15 +851,18 @@ class Orchestrator:
                         verdict = dict(job.verdict or {})
         finally:
             job.update(planApproval=None)
-        if verdict.get("decision") not in VERDICTS or (verdict["decision"] == RETRY and not (can_revise and verdict.get("note"))):
-            verdict["decision"] = REJECT if verdict.get("decision") not in (APPROVE,) else APPROVE
+        if verdict.get("decision") not in PLAN_VERDICTS or (verdict["decision"] == RETRY and not (can_revise and verdict.get("note"))):
+            verdict["decision"] = REJECT
         verdict["at"] = now()
         verdict["revision"] = revision
         with job.lock:
             round_.setdefault("planReviews", []).append(verdict)
         job.save()
-        said = {APPROVE: "đồng ý kế hoạch, cho sửa", RETRY: "yêu cầu lập lại kế hoạch", REJECT: "không đồng ý kế hoạch, dừng"}
-        job.log(said[verdict["decision"]] + (f" · {verdict['note']}" if verdict.get("note") else ""), who=verdict.get("by") or "Người duyệt")
+        said = {APPROVE: "đồng ý kế hoạch, cho sửa", RETRY: "yêu cầu lập lại kế hoạch", REJECT: "không đồng ý kế hoạch, dừng",
+                HANDOFF: "gửi feedback cho dev"}
+        job.log(said[verdict["decision"]] + (f" · {verdict['note']}" if verdict.get("note") else "")
+                + (f" · {verdict['timeoutNote']}" if verdict.get("timeout") and verdict["decision"] == HANDOFF else ""),
+                who=verdict.get("by") or ("Hết giờ" if verdict.get("timeout") else "Người duyệt"))
         return verdict
 
     def _await_approval(self, round_: dict, changes: list[codeguard.Change]) -> dict:
@@ -1163,6 +1272,32 @@ def _read(path: Path) -> bytes | None:
     return path.read_bytes() if path.is_file() else None
 
 
+def finish_job(job: Job, outcome: str, reason: str) -> None:
+    """Ghi kết luận của ca (không đụng code, không build)."""
+    report = {"outcome": outcome, "headline": HEADLINES[outcome], "reason": reason, "finishedAt": now()}
+    # Câu đời thường của trọng tài vòng cuối: web hiện cho tester trước, lý do kỹ thuật thu gọn bên dưới.
+    decision = next((r.get("decision") for r in reversed(job.data.get("rounds") or []) if r.get("decision")), None) or {}
+    if decision.get("plain"):
+        report["plain"] = decision["plain"]
+    job.update(stage="report", status="done", outcome=outcome, report=report)
+    job.log(f"Kết luận: {report['headline']}.")
+
+
+def close_handoff(job: Job, by: str, note: str) -> None:
+    """Dev không nhận sửa ca tester đã gửi: kết thúc ngay (ca đang nhả luồng, khu làm việc + backend thử đã trả về như cũ lúc
+    gửi dev nên không có gì phải hoàn tác). Ghi như một lần không đồng ý kế hoạch."""
+    at = now()
+    with job.lock:
+        handoff = job.data["handoff"]
+        handoff["claim"] = {"decision": REJECT, "note": note, "by": by, "at": at}
+        round_ = next((r for r in job.data["rounds"] if r.get("n") == handoff.get("round")), None)
+        if round_ is not None:
+            round_.setdefault("planReviews", []).append(
+                {"decision": REJECT, "note": note, "by": by, "at": at, "revision": handoff.get("revision") or 1, "claim": True})
+    job.log("Không nhận sửa, đóng ca" + (f" · {note}" if note else ""), who=by or "Dev")
+    finish_job(job, "not_approved", f"Dev {by} không nhận sửa theo kế hoạch" + (f": {note}" if note else ".") + " Chưa sửa dòng code nào.")
+
+
 def revert_fix(job: Job) -> None:
     """Người dùng không giữ bản sửa đã đạt. File bị sửa tiếp sau đó thì giữ nguyên và báo lại."""
     guard = codeguard.Guard(job.dir)
@@ -1219,7 +1354,7 @@ def deliver_verdict(job: Job, verdict: dict) -> bool:
     định cũ còn sót (bấm hai lần, trang cũ) thì bỏ: không bao giờ được duyệt nhầm khung sau."""
     kind = verdict.get("kind")
     with job.lock:
-        if job.decided.is_set() or verdict.get("decision") not in VERDICTS:
+        if job.decided.is_set() or verdict.get("decision") not in (PLAN_VERDICTS if kind == "plan" else VERDICTS):
             return False
         pending = job.data.get("planApproval" if kind == "plan" else "approval")
         if not pending or pending.get("round") != verdict.get("round"):
@@ -1252,12 +1387,12 @@ def watch_control(job: Job, done: threading.Event, interval: float = 0.5) -> Non
 
 
 def child_main(argv: list[str]) -> int:
-    """python orchestrator.py <mã ca> run|revert|recover — một việc của một ca ở luồng AUTOTEST_SLOT. Mật khẩu tài khoản
-    chạy lại đi qua stdin (một dòng JSON), không bao giờ ghi đĩa."""
+    """python orchestrator.py <mã ca> run|resume|revert|recover — một việc của một ca ở luồng AUTOTEST_SLOT (resume = chạy tiếp
+    ca dev vừa nhận feedback). Mật khẩu tài khoản chạy lại đi qua stdin (một dòng JSON), không bao giờ ghi đĩa."""
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    if len(argv) != 3 or argv[2] not in ("run", "revert", "recover"):
-        print("Dùng: python orchestrator.py <mã ca> run|revert|recover")
+    if len(argv) != 3 or argv[2] not in ("run", "resume", "revert", "recover"):
+        print("Dùng: python orchestrator.py <mã ca> run|resume|revert|recover")
         return 2
     job_id, task = argv[1], argv[2]
     line = sys.stdin.readline()
@@ -1270,9 +1405,9 @@ def child_main(argv: list[str]) -> int:
     done = threading.Event()
     threading.Thread(target=watch_control, args=(job, done), daemon=True, name="control").start()
     try:
-        if task == "run":
+        if task in ("run", "resume"):
             if job.data["status"] == "queued":  # đã dừng lúc còn xếp hàng thì thôi
-                Orchestrator(job, credentials).run()
+                Orchestrator(job, credentials).run(resume=task == "resume")
         elif task == "revert":
             revert_fix(job)
         else:

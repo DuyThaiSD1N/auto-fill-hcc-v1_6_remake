@@ -178,6 +178,35 @@ def slot_backend(slot: int) -> str:
     """Backend thử của luồng ``slot``; luồng của chính tiến trình này thì theo BACKEND_URL (có thể đặt tay)."""
     return BACKEND_URL if slot == SLOT or not USE_WORKSPACE else f"http://127.0.0.1:{slot_port(slot)}"
 
+def _names(value: str) -> frozenset[str]:
+    return frozenset(name.strip().lower() for name in value.split(",") if name.strip())
+
+
+# Hai loại tài khoản của Agent tự sửa (người dùng yêu cầu 06/12/2026). Tester: tạo ca (mã req + lỗi + số lần chạy / vòng sửa),
+# đọc kế hoạch của trọng tài rồi gửi feedback cho dev; không cho agent sửa code, không duyệt bản sửa (tester thường không có
+# GitHub để đẩy nhánh). Dev: mọi quyền của tester, nhận feedback rồi cho agent sửa code, duyệt, build, hoàn tác. Đăng nhập vẫn là
+# tài khoản super_admin của Monitor; dịch vụ phân vai theo tên đăng nhập trong hai biến dưới (cách nhau dấu phẩy, đặt trong
+# server.env). Đặt AUTOTEST_DEVS thì ai không có tên là tester; chỉ đặt AUTOTEST_TESTERS thì ai không có tên là dev; không đặt
+# biến nào thì ai cũng là dev, như trước khi chia vai.
+DEV_USERS = _names(os.environ.get("AUTOTEST_DEVS", ""))
+TESTER_USERS = _names(os.environ.get("AUTOTEST_TESTERS", ""))
+
+
+def account_role(username: str | None) -> str:
+    """'dev' hoặc 'tester' của một tài khoản Monitor."""
+    name = (username or "").strip().lower()
+    if name in DEV_USERS:
+        return "dev"
+    if name in TESTER_USERS or DEV_USERS:
+        return "tester"
+    return "dev"
+
+
+def roles_split() -> bool:
+    """Máy này có chia vai tester / dev không (có đặt một trong hai biến)."""
+    return bool(DEV_USERS or TESTER_USERS)
+
+
 # Bản sửa đạt: commit vào nhánh <tiền tố><mã ca> rồi push lên remote này. Trống = không commit (máy local).
 GIT_REMOTE = os.environ.get("AUTOTEST_GIT_REMOTE", "")
 GIT_BRANCH_PREFIX = os.environ.get("AUTOTEST_GIT_BRANCH_PREFIX", "agent/")

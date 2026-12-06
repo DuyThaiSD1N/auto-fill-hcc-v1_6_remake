@@ -6,9 +6,9 @@ import { formatClock, formatDateTime } from "../../format";
 import type { Batch } from "../engine";
 import Results from "../Results";
 import {
-  agentApi, errorText, jobDocs, toBatch,
-  type ApprovalResult, type Check, type Decision, type Evaluation, type ExtensionTests, type FullTests, type Job, type Opinion,
-  type Outcome, type Round, type RunBrief, type Verdict,
+  agentApi, errorText, jobDocs, toBatch, useAgentMe,
+  type AgentRole, type ApprovalResult, type Check, type Decision, type Evaluation, type ExtensionTests, type FullTests, type Job,
+  type Opinion, type Outcome, type Round, type RunBrief, type Verdict,
 } from "./api";
 
 const POLL_MS = 2000;
@@ -19,6 +19,8 @@ const STAGES: { key: string; label: string; visited: (job: Job) => boolean }[] =
   { key: "meeting", label: "Họp", visited: (j) => j.rounds.length > 0 },
   { key: "arbiter", label: "Trọng tài", visited: (j) => j.rounds.some((r) => r.decision) },
   { key: "plan", label: "Duyệt kế hoạch", visited: (j) => j.rounds.some((r) => r.planReviews?.length) },
+  // Ca của tester: gửi feedback cho dev ở bước duyệt kế hoạch, chờ dev nhận rồi mới sửa.
+  { key: "handoff", label: "Chờ dev", visited: (j) => !!j.handoff },
   { key: "fix", label: "Sửa", visited: (j) => j.rounds.some((r) => r.fix) },
   { key: "test", label: "Test", visited: (j) => j.rounds.some((r) => r.tests) },
   { key: "approve", label: "Duyệt", visited: (j) => j.rounds.some((r) => r.approval) },
@@ -71,6 +73,7 @@ const STATUS_LABEL: Record<Job["status"], string> = {
   done: "Xong",
   failed: "Lỗi",
   stopped: "Đã dừng",
+  handoff: "Chờ dev nhận",
 };
 
 // ---- Lời giải thích cho tester không biết code -------------------------------------------------------------------
@@ -117,6 +120,7 @@ function stagePlain(stage: string, runs: number): string {
     meeting: "Các AI phân tích đang đọc giấy tờ và code để tìm lỗi nằm ở bước nào.",
     arbiter: "AI trọng tài đang cân các ý kiến và quyết định có sửa hay không.",
     plan: "Đang chờ bạn duyệt kế hoạch sửa.",
+    handoff: "Tester đã gửi feedback, đang chờ dev nhận.",
     fix: "AI đang sửa code theo kế hoạch đã duyệt.",
     test: "Đang chạy test tự động để chắc bản sửa không làm hỏng chỗ khác.",
     approve: "Đang chờ bạn duyệt bản sửa.",
@@ -180,7 +184,7 @@ function thanhTraOriginal(job: Job): string | null {
 }
 
 /** Khung đầu trang cho tester: lỗi ở bước nào, hệ thống đang / đã làm gì, bạn cần làm gì. Không thuật ngữ, không tên file. */
-function PlainSummary({ job }: { job: Job }) {
+function PlainSummary({ job, role }: { job: Job; role: AgentRole }) {
   const attach = job.settings.kind === "attach";
   const thanhTra = !attach && !!job.case.thanhTra?.has;
   const picked = currentCause(job);
@@ -190,10 +194,21 @@ function PlainSummary({ job }: { job: Job }) {
   const before = job.rounds.find((r) => r.precheck)?.precheck;
   const after = [...job.rounds].reverse().find((r) => r.retest?.evaluation)?.retest?.evaluation;
   const conclusion = job.report?.plain ?? decision?.plain ?? null;
+  const dev = role === "dev";
   let next = "";
-  if (job.planApproval && running) next = "Bạn cần đọc kế hoạch sửa ở khung vàng bên dưới rồi chọn Đồng ý, Lập lại theo góp ý, hoặc Dừng.";
-  else if (job.approval && running) next = "Bạn cần đọc bản sửa ở khung vàng bên dưới rồi chọn Đồng ý, Làm lại theo góp ý, hoặc Dừng.";
-  else if (running) next = stagePlain(job.stage, job.settings.runs);
+  if (job.status === "handoff") {
+    next = dev
+      ? "Tester đã gửi feedback cho dev. Đọc feedback và kế hoạch ở khung vàng bên dưới rồi bấm Nhận feedback để agent sửa code."
+      : "Đã gửi cho dev. Ca không chạy gì cho tới khi dev bấm Nhận feedback; dev nhận rồi agent mới sửa code và dev duyệt bản sửa.";
+  } else if (job.planApproval && running) {
+    next = dev
+      ? "Bạn cần đọc kế hoạch sửa ở khung vàng bên dưới rồi chọn Đồng ý, Lập lại theo góp ý, hoặc Dừng."
+      : "Bạn đọc kế hoạch sửa ở khung vàng bên dưới, ghi feedback rồi bấm Gửi feedback cho dev (hoặc Lập lại theo góp ý / Dừng).";
+  } else if (job.approval && running) {
+    next = dev
+      ? "Bạn cần đọc bản sửa ở khung vàng bên dưới rồi chọn Đồng ý, Làm lại theo góp ý, hoặc Dừng."
+      : "Agent đã sửa xong và test đã qua, đang chờ dev duyệt bản sửa.";
+  } else if (running) next = stagePlain(job.stage, job.settings.runs);
   else if (job.outcome) next = outcomePlain(job.outcome, job.settings.runs);
   else if (job.status === "failed") next = "Ca dừng vì lỗi hệ thống (xem dòng đỏ bên dưới). Báo người phát triển kèm mã ca.";
   else if (job.status === "stopped") next = "Ca đã dừng, mọi thay đổi đã hoàn tác.";
@@ -240,7 +255,7 @@ function PlainSummary({ job }: { job: Job }) {
         ) : null}
         {next ? (
           <div>
-            <dt>{running ? "Đang làm" : "Tiếp theo"}</dt>
+            <dt>{running || job.status === "handoff" ? "Đang làm" : "Tiếp theo"}</dt>
             <dd>{next}</dd>
           </div>
         ) : null}
@@ -305,8 +320,11 @@ export function OutcomeTag({ outcome }: { outcome: Outcome }) {
   return <span className={`at-tag at-tag--${item.tone}`}>{item.label}</span>;
 }
 
-export function StatusTag({ status, stage }: { status: Job["status"]; stage: string }) {
-  if (status === "running" && stage === "approve") return <span className="at-tag at-tag--warn">Chờ bạn duyệt bản sửa</span>;
+export function StatusTag({ status, stage, role = "dev" }: { status: Job["status"]; stage: string; role?: AgentRole }) {
+  if (status === "handoff") return <span className="at-tag at-tag--warn">Chờ dev nhận</span>;
+  if (status === "running" && stage === "approve") {
+    return <span className="at-tag at-tag--warn">{role === "dev" ? "Chờ bạn duyệt bản sửa" : "Chờ dev duyệt bản sửa"}</span>;
+  }
   if (status === "running" && stage === "plan") return <span className="at-tag at-tag--warn">Chờ bạn duyệt kế hoạch</span>;
   const tone = status === "failed" ? "bad" : "plain";
   const name = STAGES.find((s) => s.key === stage)?.label;
@@ -314,8 +332,9 @@ export function StatusTag({ status, stage }: { status: Job["status"]; stage: str
 }
 
 function StageRail({ job }: { job: Job }) {
-  const live = job.status === "running" || job.status === "queued";
-  const relevant = STAGES;
+  const live = job.status === "running" || job.status === "queued" || job.status === "handoff";
+  // Bước Chờ dev chỉ có ở ca của tester (hoặc ca đã từng gửi dev).
+  const relevant = STAGES.filter((s) => s.key !== "handoff" || !!job.handoff || job.createdByRole === "tester");
   // Ca đã xong: chỉ giữ các bước đã đi qua (ca Chỉ báo cáo không hiện Sửa / Test / Duyệt / Build rỗng).
   const stages = live ? relevant : relevant.filter((s) => s.visited(job) || s.key === job.stage);
   const index = stages.findIndex((s) => s.key === job.stage);
@@ -335,8 +354,48 @@ function StageRail({ job }: { job: Job }) {
   );
 }
 
-/** Trọng tài chọn sửa code: dừng lại để người dùng đọc kế hoạch, đồng ý thì agent mới sửa. */
-function PlanBox({ job, busy, simple, onDecide }: { job: Job; busy: boolean; simple: boolean; onDecide: (decision: Verdict, note: string) => void }) {
+/** Nội dung kế hoạch của trọng tài: dùng chung cho khung duyệt kế hoạch và khung feedback gửi dev. */
+function PlanDetails({ decision, simple }: { decision: Decision; simple: boolean }) {
+  return (
+    <div className="at-plan-box__body">
+      <p className="at-plan-box__cause">
+        <span className="at-tag at-tag--plain">{CAUSES[decision.cause] ?? decision.cause}</span>
+      </p>
+      {decision.plain ? <p className="at-plain__lead">{decision.plain}</p> : null}
+      {decision.balance ? <p className="muted"><b>Vì sao sửa ở bước này (thủ tục có thanh tra):</b> {decision.balance}</p> : null}
+      {decision.acceptance?.length ? (
+        <div>
+          <b>Máy sẽ tự kiểm sau khi sửa</b>
+          <ul className="at-plan-box__checks">
+            {decision.acceptance.map((c, i) => (
+              simple && c.why
+                ? <li key={i}>{c.why} <span className="faint mono">({c.field} {checkText(c)})</span></li>
+                : <li key={i}><span className="mono">{c.field}</span> {OPS[c.op] ?? c.op} {c.expected ? <b>{c.expected}</b> : null}{c.why ? <span className="faint"> · {c.why}</span> : null}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <Tech simple={simple} label="Chi tiết kỹ thuật của kế hoạch">
+        <Clamp text={decision.reason} />
+        {decision.plan ? (
+          <div className="at-plan">
+            <b>Kế hoạch:</b> {decision.plan.summary}
+            <ol>{decision.plan.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+            {decision.plan.files.length ? <p className="mono at-refs">{decision.plan.files.join("  ")}</p> : null}
+            {decision.plan.test ? <p className="muted"><b>Test:</b> {decision.plan.test}</p> : null}
+          </div>
+        ) : null}
+        {decision.risk ? <p className="muted"><b>Rủi ro:</b> {decision.risk}</p> : null}
+      </Tech>
+    </div>
+  );
+}
+
+/** Trọng tài chọn sửa code: dừng lại để người dùng đọc kế hoạch. Dev đồng ý thì agent mới sửa; tester không cho sửa mà gửi
+ * feedback cho dev (ca nhả luồng, chờ dev nhận). */
+function PlanBox({ job, role, canReject, busy, simple, onDecide }: {
+  job: Job; role: AgentRole; canReject: boolean; busy: boolean; simple: boolean; onDecide: (decision: Verdict | "handoff", note: string) => void;
+}) {
   const [note, setNote] = useState("");
   const pending = job.planApproval;
   if (!pending || job.status !== "running") return null;
@@ -344,60 +403,49 @@ function PlanBox({ job, busy, simple, onDecide }: { job: Job; busy: boolean; sim
   if (!decision) return null;
   const deadline = new Date(new Date(pending.since).getTime() + pending.timeoutMin * 60_000).toISOString();
   const text = note.trim();
+  const dev = role === "dev";
   return (
     <section className="at-approve at-plan-box" role="alert" aria-label="Duyệt kế hoạch sửa">
       <div>
         <strong>Chờ bạn duyệt kế hoạch sửa vòng {pending.round}{pending.revision > 1 ? ` · bản lập lại lần ${pending.revision - 1}` : ""}</strong>
-        <p>Trọng tài đề nghị sửa code theo kế hoạch dưới đây. Agent chỉ bắt đầu sửa khi bạn đồng ý; chưa có dòng code nào bị đổi.</p>
-        <p className="faint">Quá {formatClock(deadline)} không ai duyệt thì ca tự dừng.</p>
-      </div>
-      <div className="at-plan-box__body">
-        <p className="at-plan-box__cause">
-          <span className="at-tag at-tag--plain">{CAUSES[decision.cause] ?? decision.cause}</span>
+        {dev ? (
+          <p>Trọng tài đề nghị sửa code theo kế hoạch dưới đây. Agent chỉ bắt đầu sửa khi bạn đồng ý; chưa có dòng code nào bị đổi.</p>
+        ) : (
+          <p>
+            Trọng tài đề nghị sửa code theo kế hoạch dưới đây. Bạn đọc kế hoạch, ghi feedback rồi gửi cho dev: dev nhận thì agent mới sửa
+            code, dev duyệt bản sửa. Chưa có dòng code nào bị đổi.
+          </p>
+        )}
+        <p className="faint">
+          Quá {formatClock(deadline)} {pending.tester ? "chưa ai gửi thì ca tự chuyển cho dev." : "không ai duyệt thì ca tự dừng."}
         </p>
-        {decision.plain ? <p className="at-plain__lead">{decision.plain}</p> : null}
-        {decision.balance ? <p className="muted"><b>Vì sao sửa ở bước này (thủ tục có thanh tra):</b> {decision.balance}</p> : null}
-        {decision.acceptance?.length ? (
-          <div>
-            <b>Máy sẽ tự kiểm sau khi sửa</b>
-            <ul className="at-plan-box__checks">
-              {decision.acceptance.map((c, i) => (
-                simple && c.why
-                  ? <li key={i}>{c.why} <span className="faint mono">({c.field} {checkText(c)})</span></li>
-                  : <li key={i}><span className="mono">{c.field}</span> {OPS[c.op] ?? c.op} {c.expected ? <b>{c.expected}</b> : null}{c.why ? <span className="faint"> · {c.why}</span> : null}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        <Tech simple={simple} label="Chi tiết kỹ thuật của kế hoạch">
-          <Clamp text={decision.reason} />
-          {decision.plan ? (
-            <div className="at-plan">
-              <b>Kế hoạch:</b> {decision.plan.summary}
-              <ol>{decision.plan.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
-              {decision.plan.files.length ? <p className="mono at-refs">{decision.plan.files.join("  ")}</p> : null}
-              {decision.plan.test ? <p className="muted"><b>Test:</b> {decision.plan.test}</p> : null}
-            </div>
-          ) : null}
-          {decision.risk ? <p className="muted"><b>Rủi ro:</b> {decision.risk}</p> : null}
-        </Tech>
       </div>
+      <PlanDetails decision={decision} simple={simple} />
       <div className="at-decide-bar">
       <label className="field">
-        <span>Góp ý cho trọng tài (bắt buộc khi yêu cầu lập lại)</span>
+        <span>{dev ? "Góp ý cho trọng tài (bắt buộc khi yêu cầu lập lại)" : "Feedback cho dev (bắt buộc khi gửi), hoặc góp ý khi yêu cầu lập lại"}</span>
         <textarea
           className="input at-textarea"
-          rows={2}
+          rows={dev ? 2 : 3}
           maxLength={3000}
-          placeholder="Ví dụ: chỉ sửa mapper của thủ tục này, không đụng engine điền chung"
+          placeholder={dev
+            ? "Ví dụ: chỉ sửa mapper của thủ tục này, không đụng engine điền chung"
+            : "Ví dụ: kế hoạch đúng, giấy khai sinh ghi Nữ; lưu ý tài khoản Phường X còn lỗi tương tự ở ô nơi sinh"}
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
       </label>
       <div className="at-approve__actions">
-        <button className="btn btn--primary" type="button" disabled={busy} onClick={() => onDecide("approve", text)}>
-          <Icon name="check" size={14} /> Đồng ý kế hoạch vòng {pending.round}, cho sửa
-        </button>
+        {dev ? (
+          <button className="btn btn--primary" type="button" disabled={busy} onClick={() => onDecide("approve", text)}>
+            <Icon name="check" size={14} /> Đồng ý kế hoạch vòng {pending.round}, cho sửa
+          </button>
+        ) : (
+          <button className="btn btn--primary" type="button" disabled={busy || !text} title={!text ? "Ghi feedback trước" : undefined}
+                  onClick={() => onDecide("handoff", text)}>
+            <Icon name="chevron-right" size={14} /> Gửi feedback cho dev
+          </button>
+        )}
         <button
           className="btn"
           type="button"
@@ -407,28 +455,121 @@ function PlanBox({ job, busy, simple, onDecide }: { job: Job; busy: boolean; sim
         >
           <Icon name="refresh" size={14} /> Lập lại kế hoạch theo góp ý
         </button>
-        <button
-          className="btn"
-          type="button"
-          disabled={busy}
-          onClick={() => { if (window.confirm("Không sửa theo kế hoạch này và dừng ca?")) onDecide("reject", text); }}
-        >
-          <Icon name="x" size={14} /> Không sửa, dừng
-        </button>
+        {canReject ? (
+          <button
+            className="btn"
+            type="button"
+            disabled={busy}
+            onClick={() => { if (window.confirm("Không sửa theo kế hoạch này và dừng ca?")) onDecide("reject", text); }}
+          >
+            <Icon name="x" size={14} /> Không sửa, dừng
+          </button>
+        ) : null}
       </div>
       </div>
     </section>
   );
 }
 
-/** Bản sửa đã qua test nhưng chưa build, chưa nạp extension: phải có người đọc patch và bấm một trong ba nút. */
-function ApprovalBox({ job, busy, simple, onDecide }: { job: Job; busy: boolean; simple: boolean; onDecide: (decision: Verdict, note: string) => void }) {
+/** Ca tester đã gửi feedback: ca nhả luồng, không chạy gì. Dev đọc feedback + kế hoạch rồi bấm Nhận ở cuối khung để ca chạy tiếp
+ * (agent sửa → test → dev duyệt bản sửa → build → chạy kiểm), hoặc đóng ca. */
+function HandoffBox({ job, role, busy, simple, onClaim }: {
+  job: Job; role: AgentRole; busy: boolean; simple: boolean; onClaim: (decision: Verdict, note: string) => void;
+}) {
+  const [note, setNote] = useState("");
+  const handoff = job.handoff;
+  if (job.status !== "handoff" || !handoff) return null;
+  const decision = job.rounds.find((r) => r.n === handoff.round)?.decision;
+  const text = note.trim();
+  const dev = role === "dev";
+  return (
+    <section className="at-approve at-plan-box at-handoff" role="alert" aria-label="Feedback của tester">
+      <div>
+        <strong>{dev ? `Feedback tester gửi, chờ dev nhận · vòng ${handoff.round}` : `Đã gửi cho dev, chờ dev nhận · vòng ${handoff.round}`}</strong>
+        <p>
+          {handoff.auto
+            ? "Quá giờ tester chưa gửi nên ca tự chuyển cho dev. "
+            : <>{handoff.by ? <b>{handoff.by}</b> : "Tester"} gửi lúc {formatDateTime(handoff.at)}. </>}
+          Ca đã nhả luồng chạy, chưa có dòng code nào bị đổi.
+        </p>
+      </div>
+      {handoff.note ? (
+        <div className="at-handoff__note">
+          <span className="faint">Feedback của tester</span>
+          <blockquote className="at-quote">{handoff.note}</blockquote>
+        </div>
+      ) : null}
+      {decision ? <PlanDetails decision={decision} simple={simple} /> : null}
+      {dev ? (
+        <div className="at-decide-bar">
+          <label className="field">
+            <span>Ghi chú của dev (bắt buộc khi yêu cầu lập lại kế hoạch)</span>
+            <textarea
+              className="input at-textarea"
+              rows={2}
+              maxLength={3000}
+              placeholder="Ví dụ: làm theo feedback, chỉ sửa mapper của thủ tục này"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          <div className="at-approve__actions">
+            <button className="btn btn--primary" type="button" disabled={busy} onClick={() => onClaim("approve", text)}>
+              <Icon name="check" size={14} /> Nhận feedback, cho agent sửa theo kế hoạch
+            </button>
+            <button
+              className="btn"
+              type="button"
+              disabled={busy || !handoff.canRevise || !text}
+              title={!handoff.canRevise ? "Đã hết lượt lập lại trong vòng này" : !text ? "Ghi góp ý trước" : undefined}
+              onClick={() => onClaim("retry", text)}
+            >
+              <Icon name="refresh" size={14} /> Nhận, yêu cầu trọng tài lập lại kế hoạch
+            </button>
+            <button
+              className="btn"
+              type="button"
+              disabled={busy}
+              onClick={() => { if (window.confirm("Không sửa theo feedback này và đóng ca?")) onClaim("reject", text); }}
+            >
+              <Icon name="x" size={14} /> Không sửa, đóng ca
+            </button>
+          </div>
+          <p className="faint">
+            Nhận thì ca xếp hàng chờ luồng rảnh, dựng lại khu làm việc rồi agent sửa code vào backend; bạn duyệt bản sửa (sửa tay được
+            trong khu làm việc trước khi bấm Đồng ý) rồi mới build và chạy kiểm.
+          </p>
+        </div>
+      ) : (
+        <p className="faint">Dev bấm Nhận feedback thì ca chạy tiếp: agent sửa code, dev duyệt bản sửa rồi mới build và chạy kiểm.</p>
+      )}
+    </section>
+  );
+}
+
+/** Bản sửa đã qua test nhưng chưa build, chưa nạp extension: phải có người đọc patch và bấm một trong ba nút. Chỉ dev duyệt;
+ * tester chỉ xem. */
+function ApprovalBox({ job, role, busy, simple, onDecide }: {
+  job: Job; role: AgentRole; busy: boolean; simple: boolean; onDecide: (decision: Verdict, note: string) => void;
+}) {
   const [note, setNote] = useState("");
   const pending = job.approval;
   if (!pending || job.status !== "running") return null;
   const round = job.rounds.find((r) => r.n === pending.round);
   const deadline = new Date(new Date(pending.since).getTime() + pending.timeoutMin * 60_000).toISOString();
   const text = note.trim();
+  if (role !== "dev") {
+    return (
+      <section className="at-approve" role="status" aria-label="Chờ dev duyệt bản sửa">
+        <div>
+          <strong>Chờ dev duyệt bản sửa{job.rounds.length > 1 ? ` vòng ${pending.round}` : ""}</strong>
+          <p>Agent đã sửa xong và test đã qua. Dev đọc bản sửa rồi đồng ý thì hệ thống mới build và chạy lại {job.settings.runs} lần để chấm.</p>
+        </div>
+        {round?.fix?.plain ? <p className="at-plain__lead">{round.fix.plain}</p> : null}
+        {round ? <ChecksLine round={round} /> : null}
+      </section>
+    );
+  }
   return (
     <section className="at-approve" role="alert" aria-label="Duyệt bản sửa">
       <div>
@@ -438,6 +579,11 @@ function ApprovalBox({ job, busy, simple, onDecide }: { job: Job; busy: boolean;
           thì hệ thống mới build rồi chạy lại {job.settings.runs} lần để chấm.
         </p>
         <p className="faint">Quá {formatClock(deadline)} không ai duyệt thì tự hoàn tác và kết thúc job.</p>
+        <p className="faint">
+          Muốn sửa tay thì sửa thẳng file trong khu làm việc của luồng {(job.slot ?? 0) + 1} trên máy chạy dịch vụ (mặc định
+          <span className="mono"> ~/.autotest-hcc/{job.slot ? `workspace-${job.slot + 1}` : "workspace"}</span>) rồi bấm Đồng ý: hệ thống
+          build đúng nội dung trên đĩa và ghi lại patch.
+        </p>
       </div>
       {round?.fix?.plain ? <p className="at-plain__lead">{round.fix.plain}</p> : null}
       {round ? <ChecksLine round={round} /> : null}
@@ -751,6 +897,17 @@ function ChecksLine({ round }: { round: Pick<Round, "tests" | "deploy"> }) {
   );
 }
 
+function planReviewLabel(r: NonNullable<Round["planReviews"]>[number]): string {
+  if (r.decision === "handoff") return r.timeout ? "Hết giờ tester chưa gửi, ca tự chuyển cho dev" : "Gửi feedback cho dev";
+  if (r.claim) {
+    if (r.decision === "approve") return "Dev nhận feedback, cho agent sửa";
+    if (r.decision === "retry") return "Dev nhận feedback, yêu cầu lập lại kế hoạch";
+    return "Dev không nhận sửa, đóng ca";
+  }
+  if (r.timeout) return "Hết giờ, không ai duyệt kế hoạch";
+  return r.decision === "approve" ? "Đồng ý kế hoạch" : r.decision === "retry" ? "Yêu cầu lập lại kế hoạch" : "Không đồng ý kế hoạch";
+}
+
 function RoundView({ job, round, single, simple }: { job: Job; round: Round; single: boolean; simple: boolean }) {
   const retest = round.retest;
   const council = round.opinions.length + round.reviews.length;
@@ -778,12 +935,12 @@ function RoundView({ job, round, single, simple }: { job: Job; round: Round; sin
           {round.planHistory.map((d, i) => <DecisionCard key={i} decision={d} simple={simple} />)}
         </details>
       ) : null}
-      {round.decision && job.planApproval?.round !== round.n ? (
+      {round.decision && job.planApproval?.round !== round.n && !(job.status === "handoff" && job.handoff?.round === round.n) ? (
         <DecisionCard decision={round.decision} simple={simple} shownAbove={!!job.report && job.report.reason === round.decision.reason} />
       ) : null}
-      {round.planReviews?.map((r) => (
-        <p key={r.revision} className={`at-verdict is-${r.decision}`}>
-          <b>{r.timeout ? "Hết giờ, không ai duyệt kế hoạch" : r.decision === "approve" ? "Đồng ý kế hoạch" : r.decision === "retry" ? "Yêu cầu lập lại kế hoạch" : "Không đồng ý kế hoạch"}</b>
+      {round.planReviews?.map((r, i) => (
+        <p key={`${r.revision}-${i}`} className={`at-verdict is-${r.decision}`}>
+          <b>{planReviewLabel(r)}</b>
           {r.by ? <span className="faint"> · {r.by}</span> : null}
           {r.at ? <span className="faint num"> · {formatClock(r.at)}</span> : null}
           {r.note ? <span>: {r.note}</span> : null}
@@ -874,6 +1031,9 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
   const [acting, setActing] = useState(false);
   const [view, setView] = useView();
   const simple = view === "simple";
+  const me = useAgentMe();
+  // Dịch vụ bản cũ (chưa chia vai) hoặc chưa tải xong: như trước, mọi nút hiện (dịch vụ vẫn tự chặn theo vai).
+  const role = me?.role ?? "dev";
 
   const refresh = useCallback(() => {
     agentApi.get(id).then((data) => { setJob(data); setError(""); }).catch((reason) => setError(errorText(reason)));
@@ -881,7 +1041,8 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
 
   useEffect(refresh, [refresh]);
 
-  const live = !job || job.status === "queued" || job.status === "running" || !!job.fix?.reverting;
+  // Ca chờ dev nhận vẫn thăm dò để thấy lúc có dev nhận (tester đang mở trang).
+  const live = !job || job.status === "queued" || job.status === "running" || job.status === "handoff" || !!job.fix?.reverting;
   useEffect(() => {
     if (!live) return;
     const timer = window.setInterval(refresh, POLL_MS);
@@ -904,6 +1065,10 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
   if (!job) return error ? <ErrorNotice message={error} onRetry={refresh} /> : <PageLoading label="Đang tải job…" />;
 
   const running = job.status === "queued" || job.status === "running";
+  const dev = role === "dev";
+  // Tester chỉ dừng được ca mình tạo khi dev chưa nhận (dịch vụ chặn y như vậy).
+  const mine = !!me?.username && job.createdBy === me.username;
+  const canStop = running && (dev || (mine && !job.handoff?.claim));
   const account = job.case.account;
   const tabs: { key: Tab; label: string }[] = [
     { key: "flow", label: "Diễn biến" },
@@ -916,16 +1081,16 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
       <div className="page-head">
         <button className="btn btn--sm" type="button" onClick={onBack}><Icon name="arrow-left" size={14} /> Trở lại</button>
         <h1>{job.case.label ?? job.requestId}</h1>
-        {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} />}
+        {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} role={role} />}
         <span className="mono faint">{job.requestId}</span>
         <CopyButton text={job.requestId} label="Chép mã" />
         <div className="page-head__actions">
-          {running ? (
+          {canStop ? (
             <button className="btn btn--sm" type="button" disabled={acting} onClick={() => void act(() => agentApi.stop(job.id))}>
               <Icon name="x" size={14} /> Dừng và hoàn tác
             </button>
           ) : null}
-          {job.fix && !job.fix.reverted ? (
+          {dev && job.fix && !job.fix.reverted ? (
             <button
               className="btn btn--sm"
               type="button"
@@ -945,6 +1110,7 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
         {job.case.thanhTra?.has ? <span>Có thanh tra soát lại</span> : null}
         {job.settings.mode === "portal" ? <span>Cổng thật (chế độ cũ)</span> : null}
         <span>Chạy lại bằng {job.settings.replayAccount}</span>
+        {job.createdBy ? <span>Tạo bởi {job.createdBy}{job.createdByRole === "tester" ? " (tester)" : ""}</span> : null}
         {job.slot != null ? <span title="Chạy song song: mỗi luồng một khu làm việc và một backend thử riêng">Luồng {job.slot + 1}</span> : null}
         {job.workspace?.["auto-fill-hcc-backend"] ? <span className="mono">BE {job.workspace["auto-fill-hcc-backend"].ref}</span> : null}
         <span>Bắt đầu {formatDateTime(job.createdAt)}</span>
@@ -968,10 +1134,12 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
             : lastEvent ? `${lastEvent.who ? `${lastEvent.who}: ` : ""}${lastEvent.text}` : "Đang chạy"} />
         </p>
       ) : null}
-      <PlainSummary job={job} />
+      <PlainSummary job={job} role={role} />
       <PlanBox
         key={`plan-${job.planApproval?.round ?? 0}-${job.planApproval?.revision ?? 0}`}
         job={job}
+        role={role}
+        canReject={dev || mine}
         busy={acting}
         simple={simple}
         onDecide={(decision, note) => void act(async () => ({
@@ -979,9 +1147,18 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
           planApproval: null,
         }))}
       />
+      <HandoffBox
+        key={`handoff-${job.handoff?.round ?? 0}-${job.handoff?.revision ?? 0}`}
+        job={job}
+        role={role}
+        busy={acting}
+        simple={simple}
+        onClaim={(decision, note) => void act(() => agentApi.claim(job.id, { decision, note }))}
+      />
       <ApprovalBox
         key={job.approval?.round ?? 0}
         job={job}
+        role={role}
         busy={acting}
         simple={simple}
         onDecide={(decision, note) => void act(async () => ({
@@ -989,6 +1166,13 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
           approval: null,
         }))}
       />
+      {job.handoff && job.status !== "handoff" ? (
+        <p className="at-verdict is-handoff at-handoff__trail">
+          <b>Feedback của tester{job.handoff.by ? ` ${job.handoff.by}` : ""}</b>
+          {job.handoff.note ? <span>: {job.handoff.note}</span> : <span className="faint">: (quá giờ, ca tự chuyển dev)</span>}
+          {job.handoff.claim ? <span className="faint"> · dev {job.handoff.claim.by} nhận lúc {formatClock(job.handoff.claim.at)}</span> : null}
+        </p>
+      ) : null}
       <Banner job={job} simple={simple} />
       {job.fix?.reverted ? (
         <div className="at-banner at-banner--plain">

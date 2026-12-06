@@ -33,9 +33,10 @@ import workspace
 from config import (
     PUBLISH_WEB,
     AGENTS_DIR, AUTH_BACKEND_URL, BACKEND_URL, DEFAULT_ROUNDS, DEFAULT_RUNS, GIT_REMOTE, HOST, MAX_ROUNDS, MAX_RUNS, PORT, RUNS,
-    CASES, SERVER_MODE, SLOT, SLOTS, USE_WORKSPACE, WORKSPACE_PUSH, server_problems, slot_backend, slot_cases,
+    CASES, SERVER_MODE, SLOT, SLOTS, USE_WORKSPACE, WORKSPACE_PUSH, account_role, roles_split, server_problems, slot_backend,
+    slot_cases,
 )
-from orchestrator import Job, control_dir, now
+from orchestrator import Job, close_handoff, control_dir, now
 from typing import Literal
 
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
@@ -68,7 +69,22 @@ def require_operator(authorization: str = Header("")) -> dict:
     return user
 
 
+def role_of(user: dict) -> str:
+    """Vai trong Agent tự sửa: 'dev' hoặc 'tester' (config.account_role theo tên đăng nhập)."""
+    return account_role(user.get("username"))
+
+
+def require_dev(user: dict = Depends(require_operator)) -> dict:
+    """Cho agent sửa code, duyệt / hoàn tác bản sửa, nhận feedback của tester: chỉ tài khoản dev (bản sửa đạt được đẩy lên
+    nhánh GitHub)."""
+    if role_of(user) != "dev":
+        raise HTTPException(403, "Tài khoản tester không cho agent sửa code: gửi feedback để dev nhận và sửa.")
+    return user
+
+
 _ACTIVE = ("queued", "running")
+# Tester đã gửi feedback cho dev: ca nhả luồng, không chạy gì, chờ dev nhận (POST /claim) hoặc đóng.
+_HANDOFF = "handoff"
 # Tiến trình con không nhận Ctrl+C của cửa sổ dịch vụ, và sống tiếp khi dịch vụ tắt: lần khởi động sau nhận lại (Service._adopt).
 _DETACH = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32" else {"start_new_session": True})
 
@@ -163,6 +179,14 @@ class Service:
         (hoàn tác code sửa dở, build lại backend thử) ngay trên luồng của ca."""
         job_id = job.data["id"]
         pid = _worker_pid(job)
+        if not pid and job.data["status"] == "queued" and (job.data.get("handoff") or {}).get("claim"):
+            # Dev đã nhận feedback nhưng ca còn chờ luồng: mật khẩu chạy lại chỉ nằm trong RAM, trả về chờ dev nhận lại.
+            with job.lock:
+                job.data["handoff"]["claim"] = None
+            job.log("Dịch vụ agent khởi động lại khi ca dev vừa nhận còn chờ luồng: ca trở lại Chờ dev nhận, bấm Nhận feedback lại.",
+                    level="warn")
+            job.update(status=_HANDOFF, stage=_HANDOFF)
+            return
         if not pid and job.data.get("slot") is None and job.data["status"] == "queued":
             # Chưa kịp chạy gì; mật khẩu tài khoản chạy lại chỉ nằm trong RAM của lần chạy trước nên không chạy tiếp được.
             job.update(status="failed", error="Dịch vụ agent khởi động lại khi ca còn xếp hàng: hãy tạo lại ca.")
@@ -208,16 +232,17 @@ class Service:
         while True:
             kind, job_id = self._next(slot)
             job = self.jobs[job_id]
+            starts = kind in ("run", "resume")  # ca mới, hoặc ca dev vừa nhận feedback: luồng nào rảnh cũng chạy được
             with self.lock:
                 if job_id in self.waiting:
                     self.waiting.remove(job_id)
-                if kind == "run" and (job.cancel.is_set() or job.data["status"] != "queued"):
+                if starts and (job.cancel.is_set() or job.data["status"] != "queued"):
                     self.secrets.pop(job_id, None)
                     continue  # đã dừng lúc còn xếp hàng
                 self.slots[slot] = job_id
                 # Từ đây lệnh dừng đi qua control/ của tiến trình con (stop_job xét attached trong cùng khoá).
                 self._claim(job)
-                if kind == "run":
+                if starts:
                     job.update(slot=slot)
             try:
                 credentials = self.secrets.get(job_id) or {}
@@ -227,7 +252,7 @@ class Service:
                 job.log(f"{type(reason).__name__}: {reason}", level="error")
             finally:
                 with self.lock:
-                    if kind == "run":
+                    if starts:
                         self.secrets.pop(job_id, None)
                     self.slots[slot] = None
 
@@ -261,7 +286,7 @@ class Service:
             with self.lock:
                 self.attached.discard(job_id)
         self.refresh(job, force=True)
-        if job.data["status"] in _ACTIVE and task == "run":
+        if job.data["status"] in _ACTIVE and task in ("run", "resume"):
             # Tiến trình chết giữa chừng (lỗi lạ, bị giết): hoàn tác code sửa dở + build lại backend thử của luồng này.
             self._run_child(job, "recover", slot)
             job.update(error=f"Tiến trình chạy ca dừng bất thường (mã {code}), xem runs/{job_id}/worker.log.")
@@ -320,13 +345,18 @@ class Service:
                 return job
         return None
 
-    def enqueue(self, job: Job, credentials: dict) -> None:
+    def enqueue(self, job: Job, credentials: dict, task: str = "run") -> None:
+        """task: run = ca mới; resume = ca dev vừa nhận feedback, chạy tiếp từ kế hoạch đã gửi dev."""
         job_id = job.data["id"]
         with self.lock:
             self.jobs[job_id] = job
             self.secrets[job_id] = credentials
             self.waiting.append(job_id)
-        self.tasks.put(("run", job_id))
+        self.tasks.put((task, job_id))
+
+    def inbox(self) -> int:
+        """Số ca tester đã gửi feedback, chưa dev nào nhận."""
+        return sum(1 for job in list(self.jobs.values()) if job.data.get("status") == _HANDOFF)
 
     def shadow_credentials(self, account: dict, slot: int) -> dict:
         """Tài khoản chạy lại tự dựng. Ca khác đang chạy cùng tài khoản thì dùng lại đúng mật khẩu đó: dựng lại là đặt mật khẩu
@@ -415,6 +445,13 @@ def health() -> dict:
     }
 
 
+@app.get("/agent-api/me")
+def me(user: dict = Depends(require_operator)) -> dict:
+    """Vai của tài khoản đang đăng nhập (web ẩn nút theo vai) + số feedback tester gửi chưa dev nào nhận."""
+    return {"username": user.get("username"), "name": user.get("name"), "role": role_of(user), "split": roles_split(),
+            "inbox": service.inbox()}
+
+
 @app.get("/agent-api/requests/{request_id}")
 def request_preview(request_id: str, _: dict = Depends(require_operator)) -> dict:
     return _lookup(request_id)
@@ -464,6 +501,7 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
         request_id=preview["requestId"],
         description=body.description.strip(),
         created_by=user.get("username", ""),
+        created_role=role_of(user),
         settings={
             "runs": body.runs, "maxRounds": body.maxRounds, "reproduce": body.reproduce,
             "replayAccount": credentials["username"], "replayShadow": not username, "applicant": applicant, "mode": body.mode,
@@ -666,7 +704,7 @@ class Approval(BaseModel):
 
 
 @app.post("/agent-api/jobs/{job_id}/approval")
-def approve_fix(job_id: str, body: Approval, user: dict = Depends(require_operator)) -> dict:
+def approve_fix(job_id: str, body: Approval, user: dict = Depends(require_dev)) -> dict:
     """Người vận hành duyệt bản sửa đã qua test. Chỉ sau bước này mã mới build Docker, nạp extension và chạy kiểm."""
     job = service.get(job_id)
     note = body.note.strip()
@@ -698,15 +736,24 @@ def approve_fix(job_id: str, body: Approval, user: dict = Depends(require_operat
 class PlanReview(BaseModel):
     round: int = Field(ge=1)
     revision: int = Field(ge=1)
-    decision: Literal["approve", "retry", "reject"]
+    # handoff = gửi feedback cho dev (ghi trong note): ca nhả luồng, chờ dev nhận rồi mới sửa code.
+    decision: Literal["approve", "retry", "reject", "handoff"]
     note: str = Field("", max_length=3000)
 
 
 @app.post("/agent-api/jobs/{job_id}/plan")
 def review_plan(job_id: str, body: PlanReview, user: dict = Depends(require_operator)) -> dict:
-    """Người vận hành duyệt kế hoạch sửa của trọng tài, trước khi agent đụng vào code."""
+    """Người vận hành duyệt kế hoạch sửa của trọng tài, trước khi agent đụng vào code. Đồng ý cho sửa chỉ dev bấm được;
+    tester gửi feedback cho dev (handoff), yêu cầu lập lại hoặc dừng."""
     job = service.get(job_id)
     note = body.note.strip()
+    if body.decision == "approve" and role_of(user) != "dev":
+        raise HTTPException(403, "Tài khoản tester không cho agent sửa code: bấm Gửi feedback cho dev.")
+    if body.decision == "reject" and role_of(user) != "dev" and job.data.get("createdBy") != user.get("username"):
+        # Như nút Dừng: tester chỉ kết thúc được ca mình tạo.
+        raise HTTPException(403, "Tester chỉ dừng được ca mình tạo: gửi feedback để dev quyết.")
+    if body.decision == "handoff" and not note:
+        raise HTTPException(400, "Ghi feedback cho dev trước khi gửi: kế hoạch đúng / sai chỗ nào, cần lưu ý gì.")
     with service.lock, job.lock:
         pending = job.data.get("planApproval")
         sent = ("plan", pending.get("round"), pending.get("revision")) if pending else None
@@ -732,8 +779,12 @@ def review_plan(job_id: str, body: PlanReview, user: dict = Depends(require_oper
 
 
 @app.post("/agent-api/jobs/{job_id}/stop")
-def stop_job(job_id: str, _: dict = Depends(require_operator)) -> dict:
+def stop_job(job_id: str, user: dict = Depends(require_operator)) -> dict:
     job = service.get(job_id)
+    if role_of(user) != "dev" and (
+        job.data.get("createdBy") != user.get("username") or (job.data.get("handoff") or {}).get("claim")
+    ):
+        raise HTTPException(403, "Tester chỉ dừng được ca mình tạo, khi dev chưa nhận sửa.")
     with service.lock:
         if job.data["status"] not in _ACTIVE:
             raise HTTPException(409, "Job không còn chạy")
@@ -753,8 +804,57 @@ def stop_job(job_id: str, _: dict = Depends(require_operator)) -> dict:
     return service.view(job)
 
 
+class Claim(BaseModel):
+    # approve = nhận và cho agent sửa theo kế hoạch; retry = nhận, trọng tài lập lại kế hoạch theo góp ý; reject = đóng ca.
+    decision: Literal["approve", "retry", "reject"]
+    note: str = Field("", max_length=3000)
+
+
+@app.post("/agent-api/jobs/{job_id}/claim")
+def claim_job(job_id: str, body: Claim, user: dict = Depends(require_dev)) -> dict:
+    """Dev nhận feedback tester gửi: ca xếp hàng lại và chạy tiếp từ kế hoạch đã gửi (không họp lại), rồi sửa → test → dev duyệt
+    bản sửa → build → chạy kiểm như ca thường. Đóng ca thì kết thúc ngay, chưa sửa dòng code nào."""
+    job = service.get(job_id)
+    note = body.note.strip()
+    by = user.get("username", "")
+    with service.lock, job.lock:
+        handoff = job.data.get("handoff")
+        if job.data["status"] != _HANDOFF or not handoff or handoff.get("claim"):
+            raise HTTPException(409, "Ca không chờ dev nhận (đã có người nhận hoặc ca đã đóng): tải lại trang.")
+        if body.decision == "retry" and not handoff.get("canRevise"):
+            raise HTTPException(400, "Đã hết lượt yêu cầu lập lại kế hoạch trong vòng này: chọn nhận để sửa hoặc đóng ca.")
+        if body.decision == "retry" and not note:
+            raise HTTPException(400, "Yêu cầu lập lại thì cần ghi góp ý để trọng tài biết phải đổi kế hoạch thế nào.")
+        if body.decision == "reject":
+            close_handoff(job, by, note)
+            return service.view(job)
+    if not (job.data.get("settings") or {}).get("replayShadow", True):
+        raise HTTPException(409, "Ca này chạy lại bằng tài khoản gửi kèm qua API, dịch vụ không giữ mật khẩu: tạo lại ca.")
+    other = service.active_for(job.data["requestId"])
+    if other:
+        raise HTTPException(409, f"Req này đang có ca {other.data['id']} chạy hoặc xếp hàng. Chờ ca đó xong (hoặc dừng nó) rồi nhận.")
+    try:
+        slot, backend = _live_slot()
+        credentials = service.shadow_credentials((job.data.get("case") or {}).get("account") or {}, slot)
+        replay.login(credentials["username"], credentials["password"], backend)
+    except replay.LoginError as reason:
+        raise HTTPException(400, str(reason)) from reason
+    with service.lock, job.lock:
+        handoff = job.data.get("handoff")
+        if job.data["status"] != _HANDOFF or not handoff or handoff.get("claim"):
+            raise HTTPException(409, "Ca vừa được người khác nhận: tải lại trang.")
+        handoff["claim"] = {"decision": body.decision, "note": note, "by": by, "at": now()}
+        job.cancel.clear()
+        job.log("Nhận feedback, " + ("cho agent sửa theo kế hoạch" if body.decision == "approve" else "yêu cầu lập lại kế hoạch")
+                + (f" · {note}" if note else "") + ". Ca xếp hàng chờ luồng rảnh.", who=by)
+        job.update(status="queued", error=None)
+        secret = {k: credentials[k] for k in ("username", "password", "shadowOf", "renamed") if credentials.get(k)}
+        service.enqueue(job, secret, task="resume")
+    return service.view(job)
+
+
 @app.post("/agent-api/jobs/{job_id}/revert")
-def revert_job(job_id: str, _: dict = Depends(require_operator)) -> dict:
+def revert_job(job_id: str, _: dict = Depends(require_dev)) -> dict:
     job = service.get(job_id)
     fix = job.data.get("fix")
     if not fix or fix.get("reverted") or fix.get("reverting"):

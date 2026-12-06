@@ -1,5 +1,6 @@
 // API của dịch vụ agent (auto-test-hcc/agents/server.py), đi qua nginx ở /agent-api/.
-import { ApiError } from "../../api";
+import { useEffect, useState } from "react";
+import { ApiError, monitorSession as agentSession } from "../../api";
 import { apiBlob, apiRequest as request } from "../../api";
 import type { Batch, DocFile, DocSource, LabRun, RunOcr } from "./engine";
 
@@ -122,8 +123,9 @@ export interface Round {
   decision: Decision | null;
   /** Các kế hoạch trước mà người dùng yêu cầu trọng tài lập lại. */
   planHistory?: Decision[];
-  /** Người dùng duyệt kế hoạch sửa (mỗi lần lập lại một mục). */
-  planReviews?: (ApprovalResult & { revision: number })[];
+  /** Người dùng duyệt kế hoạch sửa (mỗi lần lập lại một mục); decision handoff = tester gửi feedback cho dev, claim = dev chọn
+   * lúc nhận feedback. */
+  planReviews?: (Omit<ApprovalResult, "decision"> & { decision: Verdict | "handoff"; revision: number; claim?: boolean })[];
   precheck?: Evaluation;
   fix: { summary: string; plain?: string; files?: string[]; patch?: string; repairs?: number; notes?: string } | null;
   tests: { pipeline?: { ok: boolean; skipped?: boolean; summary: string; files?: string[] }; full?: FullTests; extension?: ExtensionTests;
@@ -154,6 +156,35 @@ export interface PendingPlan {
   since: string;
   canRevise: boolean;
   timeoutMin: number;
+  /** Ca do tester tạo: quá giờ thì tự chuyển cho dev thay vì dừng. */
+  tester?: boolean;
+}
+
+/** Hai vai của Agent tự sửa (06/12/2026). Tester: tạo ca, đọc kế hoạch rồi gửi feedback cho dev. Dev: mọi quyền của tester, nhận
+ * feedback, cho agent sửa code, duyệt bản sửa. */
+export type AgentRole = "dev" | "tester";
+
+export interface AgentMe {
+  username?: string;
+  name?: string | null;
+  role: AgentRole;
+  /** Máy chạy dịch vụ có chia vai không (AUTOTEST_DEVS / AUTOTEST_TESTERS); không chia thì ai cũng là dev. */
+  split: boolean;
+  /** Số ca tester đã gửi, chưa dev nào nhận. */
+  inbox: number;
+}
+
+/** Tester gửi feedback cho dev ở khung duyệt kế hoạch; ca nhả luồng, chờ dev nhận. */
+export interface Handoff {
+  round: number;
+  revision: number;
+  note: string;
+  by: string;
+  at: string;
+  /** Quá giờ tester chưa gửi nên ca tự chuyển cho dev. */
+  auto?: boolean;
+  canRevise: boolean;
+  claim: { decision: Verdict; note?: string; by: string; at: string } | null;
 }
 
 export interface PendingApproval {
@@ -226,10 +257,13 @@ export interface Job {
   description: string;
   createdAt: string;
   createdBy: string;
+  createdByRole?: AgentRole;
   settings: { runs: number; maxRounds: number; reproduce: boolean; replayAccount: string; mode?: RunMode; target?: FixTarget; kind?: "autofill" | "attach" };
   approval?: PendingApproval | null;
   planApproval?: PendingPlan | null;
-  status: "queued" | "running" | "done" | "failed" | "stopped";
+  handoff?: Handoff | null;
+  /** handoff: tester đã gửi feedback, ca không chạy gì, chờ dev nhận. */
+  status: "queued" | "running" | "done" | "failed" | "stopped" | "handoff";
   stage: string;
   outcome: Outcome | null;
   error: string | null;
@@ -275,6 +309,9 @@ export interface JobSummary {
   stage: string;
   outcome: Outcome | null;
   createdAt: string;
+  createdBy?: string;
+  createdByRole?: AgentRole;
+  handoff?: { by: string; at: string; auto?: boolean; claimedBy?: string | null } | null;
   rounds: number;
   cost: { usd: number; calls: number };
   slot?: number | null;
@@ -316,11 +353,61 @@ export const agentApi = {
   stop: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/stop`, { method: "POST" }),
   revert: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/revert`, { method: "POST" }),
   ready: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/ready`, { method: "POST" }),
-  plan: (id: string, body: { round: number; revision: number; decision: Verdict; note: string }) =>
+  /** decision handoff = tester gửi feedback (note) cho dev. */
+  plan: (id: string, body: { round: number; revision: number; decision: Verdict | "handoff"; note: string }) =>
     request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/plan`, json(body)),
   approve: (id: string, body: { round: number; decision: Verdict; note: string }) =>
     request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/approval`, json(body)),
+  /** Dev nhận feedback tester gửi: approve = cho agent sửa theo kế hoạch, retry = trọng tài lập lại, reject = đóng ca. */
+  claim: (id: string, body: { decision: Verdict; note: string }) =>
+    request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/claim`, json(body)),
 };
+
+// Gắn với access token: đăng xuất rồi đăng nhập tài khoản khác trên cùng trang (web một trang, không tải lại) thì phải hỏi lại,
+// không được dùng vai của tài khoản trước (lỗi gặp 06/12/2026: đăng nhập tester vẫn hiện Dev).
+let meCache: { token: string | null; value: Promise<AgentMe> } | null = null;
+
+/** Hỏi vai bằng fetch riêng, KHÔNG qua request(): thanh bên hỏi mỗi 30 giây ở mọi trang, mà 401 của request() là đăng xuất
+ * khỏi web. Dịch vụ agent kiểm token với backend khác (cấu hình lệch) thì chỉ là không thấy vai, không được đá người dùng ra. */
+async function fetchMe(): Promise<AgentMe> {
+  const headers = new Headers({ Accept: "application/json" });
+  if (agentSession.access) headers.set("Authorization", `Bearer ${agentSession.access}`);
+  const response = await fetch("/agent-api/me", { headers });
+  // Dịch vụ bản cũ chưa có /agent-api/me → dev, như trước khi chia vai.
+  if (response.status === 404) return { role: "dev", split: false, inbox: 0 };
+  if (!response.ok) throw new ApiError(response.status, `Không lấy được vai (HTTP ${response.status}).`);
+  return (await response.json()) as AgentMe;
+}
+
+/** Vai của tài khoản đang đăng nhập (lưu tạm theo phiên đăng nhập; fresh = hỏi lại). */
+export function agentMe(fresh = false): Promise<AgentMe> {
+  const token = agentSession.access;
+  if (!meCache || fresh || meCache.token !== token) {
+    const loading = fetchMe().catch((reason: unknown): AgentMe => {
+      if (meCache?.value === loading) meCache = null;
+      throw reason;
+    });
+    meCache = { token, value: loading };
+  }
+  return meCache.value;
+}
+
+/** Vai + số feedback chờ nhận; pollMs > 0 thì tải lại định kỳ (thanh bên trái hiện số feedback mới). */
+export function useAgentMe(enabled = true, pollMs = 0): AgentMe | null {
+  const [me, setMe] = useState<AgentMe | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const load = (fresh: boolean) => agentMe(fresh).then((value) => { if (alive) setMe(value); }).catch(() => undefined);
+    void load(false);
+    const timer = pollMs > 0 ? window.setInterval(() => void load(true), pollMs) : 0;
+    return () => {
+      alive = false;
+      if (timer) window.clearInterval(timer);
+    };
+  }, [enabled, pollMs]);
+  return me;
+}
 
 /** Tệp gốc của ca + OCR từng lần chạy cho tab "Tệp & OCR". Lỗi thì quên để lần sau thử lại. */
 export function jobDocs(jobId: string): DocSource {

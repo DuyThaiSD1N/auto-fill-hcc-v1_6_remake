@@ -20,7 +20,7 @@ from pymongo.database import Database
 import archive
 import remote
 import scoring
-from config import BE, REPO, SOURCE_DB, SOURCE_MONGO_URI, SOURCE_UPLOADS, TEST_DB, TEST_MONGO_URI, backend_env
+from config import BE, MAIN_BE, REPO, SOURCE_DB, SOURCE_MONGO_URI, SOURCE_UPLOADS, TEST_DB, TEST_MONGO_URI, backend_env
 
 
 class CaseError(Exception):
@@ -117,9 +117,15 @@ def _copy_file(rel: str, target: Path) -> None:
         shutil.copy2(_storage_dir() / rel, target)
 
 
+def _code() -> Path:
+    """Cây backend để tra registry / pipeline: khu làm việc (đúng bản production) nếu đã có. Chưa có (server mới cài: khu làm việc
+    chỉ được clone khi ca đầu tiên chạy, mà tra mã req để tạo ca đầu tiên đã cần registry) thì bản clone đang cài (MAIN_BE)."""
+    return BE if (BE / "app").is_dir() else MAIN_BE
+
+
 def pipeline_folder(procedure: str) -> str | None:
     """Folder pipeline của thủ tục, suy từ _PIPELINE trong registry (key không phải lúc nào cũng trùng folder)."""
-    registry = (BE / "app/procedures/registry.py").read_text(encoding="utf-8")
+    registry = (_code() / "app/procedures/registry.py").read_text(encoding="utf-8")
     entry = re.search(rf'^\s*"{re.escape(procedure)}":\s*(\w+),\s*$', registry, re.M)
     if entry:
         alias = re.escape(entry.group(1))
@@ -127,13 +133,13 @@ def pipeline_folder(procedure: str) -> str | None:
         if source:
             return source.group(1)
     guess = procedure.replace("-", "_")
-    return guess if (BE / "app/pipelines" / guess).is_dir() else None
+    return guess if (_code() / "app/pipelines" / guess).is_dir() else None
 
 
 def second_pass_kind(procedure: str) -> str | None:
     """Giá trị "secondPass" của thủ tục trong registry (True → "surveyjs", hoặc "legacy" / "formio" / "hkd"...).
     None = thủ tục không có lớp thanh tra (điền đợt 2)."""
-    registry = (BE / "app/procedures/registry.py").read_text(encoding="utf-8")
+    registry = (_code() / "app/procedures/registry.py").read_text(encoding="utf-8")
     start = re.search(rf'^\s*"key":\s*"{re.escape(procedure)}",\s*$', registry, re.M)
     if not start:
         return None
@@ -154,7 +160,8 @@ def _second_pass_record(request: dict | None) -> dict | None:
 def thanh_tra_info(procedure: str, pipeline: str | None, request: dict | None) -> dict:
     """Thủ tục có lớp thanh tra không, code nằm đâu, lượt gốc thanh tra đã chạy chưa và ghi lại bao nhiêu ô."""
     kind = second_pass_kind(procedure)
-    folder = BE / "app/pipelines" / (pipeline or "").replace(".", "/") / "thanh_tra" if pipeline else None
+    code = _code()
+    folder = code / "app/pipelines" / (pipeline or "").replace(".", "/") / "thanh_tra" if pipeline else None
     record = _second_pass_record(request)
     outcomes: dict[str, int] = {}
     for ruling in (record or {}).get("rulings") or []:
@@ -163,7 +170,8 @@ def thanh_tra_info(procedure: str, pipeline: str | None, request: dict | None) -
     return {
         "has": kind is not None,
         "kind": kind,
-        "dir": (folder.relative_to(BE.parent).as_posix() + "/") if folder and folder.is_dir() else None,
+        # Đường dẫn tính từ thư mục làm việc của agent (auto-fill-hcc-backend/...), kể cả khi tra trên bản clone.
+        "dir": f"auto-fill-hcc-backend/{folder.relative_to(code).as_posix()}/" if folder and folder.is_dir() else None,
         # done / failed (lỗi hoặc quá giờ) / None = lượt gốc không chạy thanh tra (extension cũ, tài khoản ngoài thí điểm...)
         "ran": (record or {}).get("status"),
         "reason": (record or {}).get("reason"),
@@ -336,7 +344,7 @@ def page_count(path: Path, mime: str | None) -> int | None:
 
 
 def _procedure_link(procedure: str) -> str | None:
-    links = json.loads((BE / "app/procedures/data/ke_khai_links.json").read_text(encoding="utf-8")).get("links", [])
+    links = json.loads((_code() / "app/procedures/data/ke_khai_links.json").read_text(encoding="utf-8")).get("links", [])
     return next((item.get("url") for item in links if item.get("key") == procedure), None)
 
 

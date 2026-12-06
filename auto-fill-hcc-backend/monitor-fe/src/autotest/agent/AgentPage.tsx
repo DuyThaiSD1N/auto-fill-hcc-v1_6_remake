@@ -4,20 +4,26 @@ import Icon from "../../components/Icon";
 import { Spinner } from "../../components/Status";
 import { formatDateTime } from "../../format";
 import { navigate } from "../../router";
-import { agentApi, errorText, serviceDown, type FixTarget, type JobSummary, type RequestInfo } from "./api";
+import { agentApi, errorText, serviceDown, useAgentMe, type AgentRole, type FixTarget, type JobSummary, type RequestInfo } from "./api";
 import JobDetail, { OutcomeTag, StatusTag } from "./JobDetail";
 
 const LIST_POLL_MS = 4000;
 
-type Filter = "all" | "running" | "approve" | "fixed" | "attention";
+type Filter = "all" | "running" | "approve" | "handoff" | "fixed" | "attention";
 
 const FILTERS: { key: Filter; label: string; match: (job: JobSummary) => boolean }[] = [
   { key: "all", label: "Tất cả", match: () => true },
   { key: "running", label: "Đang chạy", match: (j) => j.status === "running" || j.status === "queued" },
   { key: "approve", label: "Chờ duyệt", match: (j) => j.status === "running" && (j.stage === "approve" || j.stage === "plan") },
+  // Hộp feedback của dev: ca tester đã gửi, chưa ai nhận.
+  { key: "handoff", label: "Chờ dev", match: (j) => j.status === "handoff" },
   { key: "fixed", label: "Đã sửa", match: (j) => j.outcome === "fixed" },
   { key: "attention", label: "Cần xem", match: (j) => j.outcome === "need_human" || j.status === "failed" },
 ];
+
+const isFilter = (value: string | null | undefined): value is Filter => FILTERS.some((f) => f.key === value);
+
+const ROLE_LABEL: Record<AgentRole, string> = { dev: "Dev", tester: "Tester" };
 
 const TARGETS: { value: FixTarget; label: string; hint: string }[] = [
   { value: "autofill", label: "Auto Fill", hint: "Sửa backend hoặc extension Auto Fill." },
@@ -120,7 +126,7 @@ const GUIDE_CLOSED_KEY = "at_guide_closed";
 
 /** Hướng dẫn chạy ngay trong form tạo ca, cho tester / người duyệt không phải mở tài liệu. Mở sẵn lần đầu; đóng thì nhớ trên
  * trình duyệt này. */
-function RunGuide({ slots }: { slots: number }) {
+function RunGuide({ slots, role }: { slots: number; role: AgentRole }) {
   const [open] = useState(() => {
     try {
       return window.localStorage.getItem(GUIDE_CLOSED_KEY) !== "1";
@@ -157,15 +163,38 @@ function RunGuide({ slots }: { slots: number }) {
         <li>
           <b>Bấm Bắt đầu</b> rồi mở ca để theo dõi. Ca tự chạy: dựng khu làm việc, lấy chứng cứ, chạy lại, hội đồng họp, trọng tài quyết.
         </li>
-        <li>
-          <b>Duyệt hai lần</b>: kế hoạch sửa của trọng tài (Đồng ý / Lập lại theo góp ý / Dừng), rồi bản sửa đã qua test (có Đồng ý thì
-          mới build backend thử và chạy lại để chấm). Mỗi khung chờ tối đa 60 phút, quá giờ ca tự dừng và hoàn tác. Ca cần duyệt có
-          nút Duyệt ngay trong danh sách.
-        </li>
-        <li>
-          <b>Đọc kết quả</b>: Đã sửa (code nằm trong khu làm việc, chưa commit, có nút Hoàn tác), Bỏ qua do OCR, Chỉ báo cáo, Không tái
-          hiện được, hoặc Cần người xem. Tab Kết quả điền cho thấy từng ô ở lượt gốc và ở từng lần chạy lại.
-        </li>
+        {role === "tester" ? (
+          <>
+            <li>
+              <b>Gửi feedback cho dev</b>: trọng tài lập xong kế hoạch sửa thì ca dừng ở khung vàng. Đọc kế hoạch, ghi feedback (kế hoạch
+              đúng hay sai chỗ nào, cần lưu ý gì) rồi bấm <i>Gửi feedback cho dev</i>. Tài khoản tester không cho agent sửa code; muốn
+              trọng tài đổi kế hoạch thì ghi góp ý và bấm Lập lại. Quá 60 phút chưa gửi thì ca tự chuyển cho dev. Gửi rồi ca nhả luồng,
+              không giữ chỗ của ca khác.
+            </li>
+            <li>
+              <b>Theo dõi</b>: ca đã gửi nằm ở mục <i>Chờ dev</i>. Dev nhận thì agent sửa code, dev duyệt bản sửa rồi mới build và chạy
+              kiểm; kết quả hiện lại ngay trong ca này. Ca kết thúc sớm (Bỏ qua do OCR, Chỉ báo cáo, Không tái hiện được) thì không cần gửi.
+            </li>
+          </>
+        ) : (
+          <>
+            <li>
+              <b>Duyệt hai lần</b>: kế hoạch sửa của trọng tài (Đồng ý / Lập lại theo góp ý / Dừng), rồi bản sửa đã qua test (có Đồng ý
+              thì mới build backend thử và chạy lại để chấm). Mỗi khung chờ tối đa 60 phút, quá giờ ca tự dừng và hoàn tác. Ca cần duyệt
+              có nút Duyệt ngay trong danh sách.
+            </li>
+            <li>
+              <b>Nhận feedback của tester</b>: ca tester gửi nằm ở mục <i>Chờ dev</i> (bấm nút Feedback từ tester).
+              Mở ca, đọc feedback và kế hoạch rồi bấm <i>Nhận feedback</i> ở cuối khung vàng: ca chạy tiếp từ đúng kế hoạch đó (không họp
+              lại), agent sửa code vào backend, bạn duyệt bản sửa (sửa tay được trong khu làm việc trước khi Đồng ý) rồi mới build và chạy
+              kiểm. Không sửa thì bấm Đóng ca.
+            </li>
+            <li>
+              <b>Đọc kết quả</b>: Đã sửa (code nằm trong khu làm việc, chưa commit, có nút Hoàn tác), Bỏ qua do OCR, Chỉ báo cáo, Không
+              tái hiện được, hoặc Cần người xem. Tab Kết quả điền cho thấy từng ô ở lượt gốc và ở từng lần chạy lại.
+            </li>
+          </>
+        )}
       </ol>
       <p className="at-guide__note">
         <b>Chạy nhiều ca cùng lúc:</b>{" "}
@@ -179,8 +208,8 @@ function RunGuide({ slots }: { slots: number }) {
   );
 }
 
-function StartForm({ onCreated, onCancel, initialRequest, slots }: {
-  onCreated: (id: string) => void; onCancel?: () => void; initialRequest?: string; slots: number;
+function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
+  onCreated: (id: string) => void; onCancel?: () => void; initialRequest?: string; slots: number; role: AgentRole;
 }) {
   const [requestId, setRequestId] = useState(initialRequest ?? "");
   const [description, setDescription] = useState("");
@@ -258,9 +287,13 @@ function StartForm({ onCreated, onCancel, initialRequest, slots }: {
     <form className="panel at-new" onSubmit={submit}>
       <div className="at-new__head">
         <h2>Tạo ca mới</h2>
-        <p className="faint">Hội đồng agent đọc lượt điền, tìm nguyên nhân; lỗi code thì sửa, chờ bạn duyệt rồi chạy lại để kiểm.</p>
+        <p className="faint">
+          {role === "tester"
+            ? "Hội đồng agent đọc lượt điền, tìm nguyên nhân và lập kế hoạch sửa; bạn đọc kế hoạch rồi gửi feedback cho dev sửa."
+            : "Hội đồng agent đọc lượt điền, tìm nguyên nhân; lỗi code thì sửa, chờ bạn duyệt rồi chạy lại để kiểm."}
+        </p>
       </div>
-      <RunGuide slots={slots} />
+      <RunGuide slots={slots} role={role} />
       <div className="at-new__req">
         <label className="field">
           <span>Mã req</span>
@@ -350,7 +383,7 @@ function StartForm({ onCreated, onCancel, initialRequest, slots }: {
   );
 }
 
-function JobList({ jobs, onOpen }: { jobs: JobSummary[]; onOpen: (id: string) => void }) {
+function JobList({ jobs, onOpen, role }: { jobs: JobSummary[]; onOpen: (id: string) => void; role: AgentRole }) {
   if (!jobs.length) return <p className="faint at-empty">Không có ca nào ở mục này.</p>;
   return (
     <div className="table-wrap panel">
@@ -374,10 +407,16 @@ function JobList({ jobs, onOpen }: { jobs: JobSummary[]; onOpen: (id: string) =>
               <td className="at-clip at-col-desc" title={job.description}>{job.description}</td>
               <td>
                 <span className="at-jobs__state">
-                  {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} />}
+                  {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} role={role} />}
                   {job.status === "queued" && job.queuePos ? <span className="faint at-nowrap">thứ {job.queuePos}</span> : null}
-                  {job.status === "running" && (job.stage === "plan" || job.stage === "approve") ? (
-                    <button className="btn btn--sm btn--primary" type="button" onClick={(e) => { e.stopPropagation(); onOpen(job.id); }}>Duyệt</button>
+                  {job.status === "handoff" && job.handoff?.by ? <span className="faint at-nowrap">từ {job.handoff.by}</span> : null}
+                  {job.status === "handoff" && role === "dev" ? (
+                    <button className="btn btn--sm btn--primary" type="button" onClick={(e) => { e.stopPropagation(); onOpen(job.id); }}>Nhận</button>
+                  ) : null}
+                  {job.status === "running" && (job.stage === "plan" || (job.stage === "approve" && role === "dev")) ? (
+                    <button className="btn btn--sm btn--primary" type="button" onClick={(e) => { e.stopPropagation(); onOpen(job.id); }}>
+                      {job.stage === "plan" && role !== "dev" ? "Xem kế hoạch" : "Duyệt"}
+                    </button>
                   ) : null}
                 </span>
               </td>
@@ -395,14 +434,18 @@ const AGENT_HOME = "/autotest/agent";
 const openJob = (id: string) => navigate(`${AGENT_HOME}/${encodeURIComponent(id)}`);
 
 /** Monitor › Auto test › Agent tự sửa. Ca đang mở nằm trên URL (/autotest/agent/<mã ca>) để gửi link cho người duyệt;
- * ?req=<mã req> mở sẵn form tạo ca với mã req đó. */
-export default function AgentPage({ jobId = null, initialRequest }: { jobId?: string | null; initialRequest?: string }) {
+ * ?req=<mã req> mở sẵn form tạo ca với mã req đó; ?filter=handoff mở thẳng mục Chờ dev (nút Feedback từ tester ở thanh bên). */
+export default function AgentPage({ jobId = null, initialRequest, initialFilter }: {
+  jobId?: string | null; initialRequest?: string; initialFilter?: string | null;
+}) {
   const open = jobId;
   const [jobs, setJobs] = useState<JobSummary[] | null>(null);
   const [listError, setListError] = useState("");
   const [blocked, setBlocked] = useState(false);
-  const [showForm, setShowForm] = useState<boolean | null>(initialRequest ? true : null);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [showForm, setShowForm] = useState<boolean | null>(initialRequest ? true : initialFilter ? false : null);
+  const [filter, setFilter] = useState<Filter>(isFilter(initialFilter) ? initialFilter : "all");
+  const me = useAgentMe();
+  const role: AgentRole = me?.role ?? "dev";
   // Chạy song song: số luồng của dịch vụ (ca chạy cùng lúc tối đa) và số luồng đang có ca.
   const [slots, setSlots] = useState(1);
   const [busySlots, setBusySlots] = useState(0);
@@ -448,21 +491,41 @@ export default function AgentPage({ jobId = null, initialRequest }: { jobId?: st
           <div className="at-stats">
             <span><b className="num">{counts.running}</b> đang chạy</span>
             <span className={counts.approve ? "is-warn" : undefined}><b className="num">{counts.approve}</b> chờ duyệt</span>
+            <span className={counts.handoff && role === "dev" ? "is-warn" : undefined}
+                  title="Ca tester đã gửi feedback, chưa dev nào nhận; không giữ luồng chạy.">
+              <b className="num">{counts.handoff}</b> chờ dev
+            </span>
             <span><b className="num">{counts.fixed}</b> đã sửa</span>
             <span title="Mỗi ca chạy trong một khu làm việc và một backend thử riêng; đủ chỗ thì ca mới xếp hàng.">
               <b className="num">{busySlots}/{slots}</b> luồng đang dùng
             </span>
           </div>
+          {me?.split ? (
+            <p className="faint at-role-line">
+              Bạn đăng nhập với vai <span className={`at-role at-role--${role}`}>{ROLE_LABEL[role]}</span>
+              {role === "tester"
+                ? " · tạo ca, đọc kế hoạch của trọng tài rồi gửi feedback cho dev; agent chỉ sửa code khi dev nhận."
+                : " · nhận feedback của tester, cho agent sửa code, duyệt bản sửa."}
+            </p>
+          ) : null}
         </div>
-        {blocked || showForm ? null : (
-          <button className="btn btn--primary" type="button" onClick={() => setShowForm(true)}>
-            <Icon name="plus" size={14} /> Tạo ca mới
-          </button>
-        )}
+        <div className="at-head__actions">
+          {role === "dev" && counts.handoff ? (
+            <button className="btn" type="button" aria-pressed={filter === "handoff"} onClick={() => setFilter("handoff")}
+                    title="Ca tester đã gửi feedback, chưa dev nào nhận">
+              <Icon name="document" size={14} /> Feedback từ tester <span className="at-count num">{counts.handoff}</span>
+            </button>
+          ) : null}
+          {blocked || showForm ? null : (
+            <button className="btn btn--primary" type="button" onClick={() => setShowForm(true)}>
+              <Icon name="plus" size={14} /> Tạo ca mới
+            </button>
+          )}
+        </div>
       </header>
       {listError ? <ServiceNotice message={listError} /> : null}
       {!blocked && showForm ? (
-        <StartForm onCreated={openJob} initialRequest={initialRequest} slots={slots}
+        <StartForm onCreated={openJob} initialRequest={initialRequest} slots={slots} role={role}
                    onCancel={jobs?.length ? () => { setShowForm(false); if (initialRequest) navigate(AGENT_HOME, { replace: true }); } : undefined} />
       ) : null}
       {jobs ? (
@@ -474,7 +537,7 @@ export default function AgentPage({ jobId = null, initialRequest }: { jobId?: st
               </button>
             ))}
           </div>
-          <JobList jobs={shown} onOpen={openJob} />
+          <JobList jobs={shown} onOpen={openJob} role={role} />
         </div>
       ) : null}
     </section>

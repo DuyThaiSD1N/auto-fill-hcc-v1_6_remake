@@ -152,6 +152,19 @@ Khi trọng tài quyết định sửa code, khung vàng **Chờ bạn duyệt k
 
 Quá 60 phút không ai duyệt thì ca tự dừng.
 
+### Tài khoản tester và tài khoản dev (từ 06/12/2026)
+
+Máy chạy dịch vụ có chia vai (biến `AUTOTEST_DEVS` / `AUTOTEST_TESTERS`) thì góc trên Monitor hiện nhãn **Tester** hoặc **Dev**.
+
+- **Tester**: nhập mã req, ghi lỗi, chọn số lần chạy và số vòng sửa rồi bấm Bắt đầu như trên. Khi trọng tài lập xong kế hoạch, khung
+  vàng không có nút Đồng ý: đọc kế hoạch, ghi **feedback cho dev** (kế hoạch đúng hay sai chỗ nào, cần lưu ý gì) rồi bấm **Gửi feedback
+  cho dev**. Ca chuyển sang **Chờ dev nhận** và nhả luồng. Muốn trọng tài đổi kế hoạch thì ghi góp ý, bấm Lập lại. Quá 60 phút chưa gửi
+  thì ca tự chuyển cho dev. Tester không duyệt bản sửa, không hoàn tác; chỉ dừng được ca mình tạo khi dev chưa nhận.
+- **Dev**: làm được mọi việc của tester. Nút **Feedback từ tester** ở cuối thanh bên trái (kèm số ca) mở mục Chờ dev. Mở ca, đọc
+  feedback và kế hoạch, rồi ở cuối khung vàng chọn **Nhận feedback, cho agent sửa theo kế hoạch** / **Nhận, yêu cầu trọng tài lập lại
+  kế hoạch** / **Không sửa, đóng ca**. Nhận thì ca chạy tiếp từ đúng kế hoạch đó (không chạy lại, không họp lại): agent sửa code vào
+  backend, chạy test, dev duyệt bản sửa (sửa tay được trong khu làm việc trước khi Đồng ý), build, chạy kiểm.
+
 ### Duyệt bản sửa
 
 Khi khung vàng **Chờ bạn duyệt bản sửa** hiện, code agent viết đã nằm trong khu làm việc và test đã qua, nhưng chưa build. Đọc patch rồi chọn:

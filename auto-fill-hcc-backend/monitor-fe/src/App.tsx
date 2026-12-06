@@ -81,7 +81,10 @@ function Routes() {
   if (path === "/autotest/runs") return <LabRunsPage />;
   if ((params = match("/autotest/runs/:no", path)) && /^\d+$/.test(params.no)) return <LabRunResultPage key={params.no} no={Number(params.no)} />;
   if (path === "/autotest/config") return <ConfigPage />;
-  if (path === "/autotest/agent") return <AgentPage key={query.get("req") ?? ""} initialRequest={query.get("req") ?? undefined} />;
+  if (path === "/autotest/agent") {
+    return <AgentPage key={`${query.get("req") ?? ""}|${query.get("filter") ?? ""}`} initialRequest={query.get("req") ?? undefined}
+                      initialFilter={query.get("filter")} />;
+  }
   if ((params = match("/autotest/agent/:job", path))) return <AgentPage key={params.job} jobId={params.job} />;
   return <ErrorNotice message="Không có trang này." />;
 }

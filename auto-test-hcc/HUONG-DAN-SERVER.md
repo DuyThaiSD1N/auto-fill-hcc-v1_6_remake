@@ -156,6 +156,7 @@ claude setup-token          # đăng nhập tài khoản Claude của bạn, in 
 nano ~/autotest-hcc/auto-test-hcc/server.env
 #   CLAUDE_CODE_OAUTH_TOKEN=<token>
 #   AUTOTEST_ARCHIVE_URL=<địa chỉ kho>   AUTOTEST_ARCHIVE_USER=<tài khoản dịch vụ>   AUTOTEST_ARCHIVE_PASSWORD=<mật khẩu>
+#   AUTOTEST_DEVS=<tên đăng nhập Monitor của dev, cách nhau dấu phẩy>   (ai không có tên là tester; bỏ trống = ai cũng là dev)
 sudo systemctl restart autotest-agent
 bash ~/autotest-hcc/auto-test-hcc/deploy/setup.sh check
 ```
@@ -166,7 +167,7 @@ Chi phí agent tính vào tài khoản Claude này. Một ca thường tốn 2 �
 
 ### B4. Nối Monitor production với dịch vụ agent
 
-Monitor build từ nhánh có thư mục `monitor-fe/src/autotest/` (nhánh `auto-fix` sau khi gộp vào `main` và phát hành tag). Dịch vụ agent chỉ nghe `127.0.0.1:12009`, container Monitor không gọi được loopback của máy host, nên Monitor đi qua web 12008 (mạng host):
+Monitor build từ nhánh có thư mục `monitor-fe/src/autotest/`: có trên `auto-fix` từ 06/12/2026, production có sau khi PR `auto-fix` → `main` được gộp và deploy. Dịch vụ agent chỉ nghe `127.0.0.1:12009`, container Monitor không gọi được loopback của máy host, nên Monitor đi qua web 12008 (mạng host):
 
 1. Trong `compose.prod.yml` của server, service `monitor-fe` phải có `AGENT_URL=${AGENT_URL:-...}` và `extra_hosts: ["host.docker.internal:host-gateway"]` (bản trong repo đã có).
 2. Thêm vào `<PROD_DIR>/.env`: `AGENT_URL=http://host.docker.internal:12008`

@@ -3,6 +3,7 @@ import Icon from "../components/Icon";
 import { PageLoading, Spinner } from "../components/Status";
 import { LAB_AUTH_EXPIRED_EVENT, labSession, loginLab, validateLabSession, type LabUser } from "./api";
 import AutoTest from "./auto/AutoTest";
+import { useAgentMe } from "./auto/api";
 
 const THEME_KEY = "hcc_monitor_theme";
 
@@ -112,6 +113,8 @@ export default function LabApp() {
 
 function Shell({ user, onLogout }: { user: LabUser; onLogout: () => void }) {
   const { dark, toggle } = useTheme();
+  // Vai trong Agent tự sửa (tester / dev); máy không chia vai thì không hiện.
+  const me = useAgentMe();
   return (
     <div className="lab-shell">
       <header className="lab-top">
@@ -122,6 +125,7 @@ function Shell({ user, onLogout }: { user: LabUser; onLogout: () => void }) {
             <Icon name={dark ? "sun" : "moon"} size={16} />
           </button>
           <span className="account" title={user.username}>{user.name || user.username}</span>
+          {me?.split ? <span className={`at-role at-role--${me.role}`}>{me.role === "dev" ? "Dev" : "Tester"}</span> : null}
           <button className="btn btn--icon btn--ghost" type="button" onClick={onLogout} aria-label="Đăng xuất">
             <Icon name="logout" size={16} />
           </button>

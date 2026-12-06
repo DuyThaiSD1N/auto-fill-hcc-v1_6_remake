@@ -82,6 +82,7 @@ Dịch vụ đọc thêm `auto-test-hcc/server.env` (gitignore) nếu có.
 | `AUTOTEST_EXTENSION_BACKEND` | `http://localhost:12015` | `workspace.point_extension` trỏ extension khu làm việc về backend thử |
 | `AUTOTEST_GIT_REMOTE` | `origin` | `publish.py` commit bản sửa đạt lên nhánh `agent/<mã ca>` bằng index tạm, không đụng thư mục làm việc |
 | `AUTOTEST_DENY_READ_DIRS` | `/opt/autofill-hcc` | Agent không được Read, dù ngoài repo |
+| `AUTOTEST_DEVS`, `AUTOTEST_TESTERS` | tên đăng nhập, cách nhau dấu phẩy | Vai trong Agent tự sửa (mục Hai vai tester / dev). Đặt `AUTOTEST_DEVS` thì ai không có tên là tester; không đặt biến nào thì ai cũng là dev |
 
 | Thư mục | Nội dung |
 | --- | --- |
@@ -188,6 +189,29 @@ file, patch, từng bộ test vào mục mở được (`Tech`).
   rồi hỏi lại; tối đa `_PLAN_REVISIONS` (3) lần mỗi vòng, kế hoạch cũ lưu ở `rounds[].planHistory`. `reject` hoặc quá giờ: kết luận
   `not_approved`, chưa đụng dòng code nào. Kết quả từng lần duyệt ở `rounds[].planReviews`.
 - API từ chối khi `round` / `revision` không khớp: trang cũ không duyệt nhầm kế hoạch đã lập lại.
+
+## Hai vai tester / dev (từ 06/12/2026)
+
+Người dùng yêu cầu chia đôi luồng vì tester thường không có GitHub để đẩy nhánh bản sửa. Đăng nhập vẫn là tài khoản super_admin
+của Monitor; dịch vụ phân vai theo tên đăng nhập (`config.account_role`, biến `AUTOTEST_DEVS` / `AUTOTEST_TESTERS` trong server.env).
+`GET /agent-api/me` trả `{username, role: dev | tester, split, inbox}` (inbox = số ca chờ dev nhận); dịch vụ bản cũ không có API này
+thì web coi là dev.
+
+- **Tester**: tạo ca (mã req, lỗi, số lần chạy / vòng sửa), xem mọi ca và màn Auto test. Ở khung duyệt kế hoạch không có nút Đồng ý:
+  ghi feedback rồi gửi `POST /plan` với `decision: handoff` (bắt buộc có `note`), hoặc yêu cầu lập lại / dừng. Không duyệt bản sửa,
+  không hoàn tác; chỉ dừng được ca mình tạo khi dev chưa nhận. Ca của tester quá giờ duyệt kế hoạch thì tự chuyển dev (`handoff.auto`).
+- **Gửi dev**: `_await_plan` trả `handoff` → `HandedOff` → `Orchestrator._handed_off` hoàn tác, build trả backend thử nếu vòng trước đã
+  build, ghi `job.handoff` (`round`, `revision`, `note`, `by`, `at`, `auto`, `canRevise`, `claim`) + `job.resumeState` (`attempts`,
+  `planNotes`), status `handoff`. Ca nhả luồng (không thuộc `_ACTIVE`), không chạy gì.
+- **Dev nhận**: `POST /agent-api/jobs/{id}/claim` với `{decision: approve | retry | reject, note}` (chỉ dev). `reject` đóng ca ngay
+  (`orchestrator.close_handoff`, `not_approved`). `approve` / `retry` dựng tài khoản chạy lại, ghi `handoff.claim`, xếp hàng việc
+  `resume` (`python orchestrator.py <ca> resume`): dựng lại khu làm việc + chứng cứ, đọc lại `job.dir/replay/reproduce/runs.json`
+  (không chạy lại, không họp lại), ghi quyết định vào `planReviews` (`claim: true`) rồi đi tiếp vòng đó: sửa → test → dev duyệt
+  bản sửa → build → chạy kiểm. Dịch vụ khởi động lại khi ca dev vừa nhận còn chờ luồng thì ca trở về `handoff` (mật khẩu chỉ ở RAM).
+- Chỉ dev: `approve` kế hoạch, `/approval`, `/revert`, `/claim` (`server.require_dev`). Web ẩn nút theo vai, dịch vụ vẫn tự chặn.
+- Monitor: cuối thanh bên trái có nút **Feedback từ tester** (dev, kèm số ca chờ nhận) mở `/autotest/agent?filter=handoff`; tester thấy
+  vai của mình. Danh sách ca có mục **Chờ dev**, khung vàng của ca đã gửi có nút **Nhận feedback** ở cuối. Web 12008 có nút cùng tên ở
+  đầu trang Agent tự sửa.
 
 ## Duyệt bản sửa
 

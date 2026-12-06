@@ -121,6 +121,11 @@ Người sửa code đọc `auto-test-hcc/README.md`, đội tester đọc `auto
 - Chạy trên cổng thật: người dùng chỉ đăng nhập VNeID, bot tự vào thủ tục qua panel như Auto Fill, tự xác nhận, tải lại trang và điền
   5 lần, chấm trên giá trị đọc từ form. Bot KHÔNG được nộp hồ sơ: không gỡ lớp chặn nộp trong `agents/browser.py`, không thêm cờ tắt.
 - Tab "Thêm thủ tục mới" (`agents/devjob.py`) đã gỡ ngày 2026-11-09 theo yêu cầu người dùng; web chỉ còn job sửa lỗi một ca.
+- Hai vai tester / dev (người dùng yêu cầu 06/12/2026, tester thường không có GitHub để đẩy nhánh bản sửa): vẫn đăng nhập super_admin,
+  dịch vụ phân vai theo tên (`AUTOTEST_DEVS` / `AUTOTEST_TESTERS` trong server.env; không đặt = ai cũng dev). Tester tạo ca, đọc kế
+  hoạch của trọng tài rồi gửi feedback cho dev (ca status `handoff`, nhả luồng); dev bấm Nhận feedback (nút ở cuối thanh bên Monitor +
+  cuối khung vàng) thì ca chạy tiếp từ kế hoạch đó, rồi luồng như cũ (sửa → test → dev duyệt → build → chạy kiểm). Không bỏ bước duyệt:
+  nhận feedback = dev duyệt kế hoạch. Chi tiết mục "Hai vai tester / dev" của `auto-test-hcc/README.md`.
 - Chạy nhiều ca cùng lúc (người dùng yêu cầu 06/12/2026): `AUTOTEST_SLOTS` luồng (mặc định 3), mỗi luồng một khu làm việc + một
   backend thử riêng (luồng 1: `workspace`, 12025; luồng k: `workspace-<k>`, 12024+k), mỗi ca một tiến trình con
   `agents/orchestrator.py`; dừng / duyệt gửi xuống `runs/<ca>/control/`. Chi tiết ở mục Khu làm việc của `auto-test-hcc/README.md`.
@@ -136,7 +141,9 @@ Người sửa code đọc `auto-test-hcc/README.md`, đội tester đọc `auto
   vụ riêng do đơn vị cấp. Code đẩy lên repo `dev-f19/auto-fill-hcc-backend` nhánh `auto-fix` (bố cục repo backend: `auto-test-hcc/`
   nằm trong gốc repo backend, `config.BE_REPO_LAYOUT`, luôn bật khu làm việc). Cài server theo mục B của `auto-test-hcc/HUONG-DAN-SERVER.md`
   (`setup.sh` mặc định clone nhánh này). Monitor production gọi dịch vụ qua web 12008: `AGENT_URL=http://host.docker.internal:12008`
-  trong `.env` production. Ca test dựng từ lượt thật (ẩn danh) để ở `auto-test-hcc/runs/_lab` (gitignore),
+  trong `.env` production. Ngày 06/12/2026 người dùng chốt cài trên server và đẩy lại `auto-test-hcc/` vào `auto-fix`, rồi theo yêu cầu
+  gộp nhánh về đúng `main` + 1 commit (Monitor Auto test + chia vai, `auto-test-hcc/`, `.dockerignore`); `thai_dev` giữ nguyên; việc còn lại trên server ở `auto-test-hcc/CON-THIEU-DE-CHAY-PROD.md`.
+  Ca test dựng từ lượt thật (ẩn danh) để ở `auto-test-hcc/runs/_lab` (gitignore),
   khác `regression/cases` (ca của Agent tự sửa, phải luôn đạt). Đợt 2 chưa làm: extension ghi nhật ký thao tác, HTML eform từng bản,
   bật / tắt cấu hình ghi theo đơn vị.
 - Req của trolysoao (người dùng chốt lại 17/11/2026): Agent tự sửa CHẠY TRÊN MÁY LOCAL, chỉ đọc req của server `nlp@<ip-trolysoao>`

@@ -175,7 +175,7 @@ def answer_approvals(job):
         answered = None
         deadline = time_module.monotonic() + 30
         planned = None
-        while job.data["status"] not in ("done", "failed", "stopped") and time_module.monotonic() < deadline:
+        while job.data["status"] not in ("done", "failed", "stopped", "handoff") and time_module.monotonic() < deadline:
             plan = job.data.get("planApproval")
             if plan and (plan["round"], plan["revision"]) != planned and not job.decided.is_set():
                 planned = (plan["round"], plan["revision"])
@@ -199,7 +199,9 @@ def answer_approvals(job):
                     job.decided.set()
             time_module.sleep(0.01)
 
-    threading.Thread(target=loop, daemon=True).start()
+    thread = threading.Thread(target=loop, daemon=True)
+    thread.start()
+    return thread
 
 
 def start(reproduce=True, rounds=3, runs=5):
@@ -1068,6 +1070,23 @@ def test_doc_co_second_pass_trong_registry(monkeypatch, tmp_path):
     assert evidence.second_pass_kind("khong-co") is None
 
 
+def test_chua_co_khu_lam_viec_thi_tra_registry_tren_ban_clone_dang_cai(monkeypatch, tmp_path):
+    """Server mới cài (repo backend nhánh auto-fix): khu làm việc chỉ được clone khi ca đầu tiên chạy, mà tra mã req để tạo ca
+    đầu tiên đã cần registry → đọc registry của bản clone đang cài, không văng FileNotFoundError."""
+    clone = tmp_path / "autotest-hcc"
+    (clone / "app/procedures/data").mkdir(parents=True)
+    (clone / "app/pipelines/a_b/thanh_tra").mkdir(parents=True)
+    (clone / "app/procedures/registry.py").write_text('PROCEDURES = [\n    {\n        "key": "a-b",\n        "secondPass": True,\n'
+                                                       '    },\n]\n', encoding="utf-8")
+    (clone / "app/procedures/data/ke_khai_links.json").write_text('{"links": [{"key": "a-b", "url": "https://x"}]}', encoding="utf-8")
+    monkeypatch.setattr(evidence, "BE", tmp_path / "workspace/auto-fill-hcc-backend")  # chưa clone
+    monkeypatch.setattr(evidence, "MAIN_BE", clone)
+    assert evidence.second_pass_kind("a-b") == "surveyjs" and evidence.pipeline_folder("a-b") == "a_b"
+    assert evidence._procedure_link("a-b") == "https://x"
+    info = evidence.thanh_tra_info("a-b", "a_b", None)
+    assert info["has"] is True and info["dir"] == "auto-fill-hcc-backend/app/pipelines/a_b/thanh_tra/"
+
+
 # ---- chạy nhiều ca cùng lúc (06/12/2026): tiến trình con mỗi ca, lệnh qua control/, nhiều luồng ----------------------------
 
 
@@ -1261,5 +1280,296 @@ def test_duyet_ca_o_tien_trinh_con_thi_gui_xuong_control(world, monkeypatch, tmp
         assert stop.status_code == 200 and (orchestrator.control_dir(job.dir) / "stop").exists() and not job.cancel.is_set()
         assert orchestrator.deliver_verdict(job, sent) is True and job.verdict["by"] == "duyet-vien"
         assert orchestrator.deliver_verdict(job, sent) is False  # đã nhận rồi
+    finally:
+        sys.modules.pop("server", None)
+
+
+# ---- hai vai tester / dev (06/12/2026): tester gửi feedback ở khung kế hoạch, dev nhận rồi ca mới sửa code ------------------
+
+CREDS = {"username": "u", "password": "mat-khau"}
+
+
+def _ca_tester(rounds=2, runs=2):
+    return Job.create(
+        request_id="req_tester", description="ô giới tính bị trống", created_by="tester1", created_role="tester",
+        settings={"runs": runs, "maxRounds": rounds, "reproduce": True, "replayAccount": "u", "replayShadow": True},
+        preview={"label": "Thủ tục", "account": {"username": "u"}}, warnings=[],
+    )
+
+
+def _gui_dev(job, note="Kế hoạch đúng, giấy khai sinh ghi Nam"):
+    """Chạy ca tới khung duyệt kế hoạch, tester bấm Gửi feedback cho dev."""
+    REVIEWER["plans"] = [{"decision": "handoff", "note": note}]
+    thread = answer_approvals(job)
+    Orchestrator(job, CREDS).run()
+    thread.join(5)
+
+
+def _nhan(job, decision="approve", note="", by="dev1"):
+    """Như server.claim_job: dev nhận feedback, ca xếp hàng chạy tiếp."""
+    with job.lock:
+        job.data["handoff"]["claim"] = {"decision": decision, "note": note, "by": by, "at": "t"}
+    job.update(status="queued")
+
+
+def test_tester_gui_feedback_thi_ca_nha_luong_chua_sua_code(world, reviewer):
+    job = _ca_tester()
+    _gui_dev(job)
+    data = job.data
+    assert data["status"] == "handoff" and data["stage"] == "handoff" and data["outcome"] is None, data["error"]
+    assert "fixer" not in world.calls and world.code() == "x = 1\n" and world.deploys == 0
+    handoff = data["handoff"]
+    assert handoff["note"] == "Kế hoạch đúng, giấy khai sinh ghi Nam" and handoff["by"] == "nguoi-duyet" and handoff["claim"] is None
+    assert (handoff["round"], handoff["revision"], handoff["auto"], handoff["canRevise"]) == (1, 1, False, True)
+    assert reviewer["plans_seen"][0]["tester"] is True and data["planApproval"] is None
+    assert data["rounds"][0]["planReviews"][0]["decision"] == "handoff"
+    assert json.loads((job.dir / "job.json").read_text(encoding="utf-8"))["status"] == "handoff"
+
+
+def test_dev_nhan_feedback_thi_ca_chay_tiep_tu_ke_hoach_khong_hop_lai(world, reviewer, monkeypatch):
+    import io  # noqa: PLC0415
+
+    job = _ca_tester()
+    _gui_dev(job)
+    before = len(world.calls)
+    _nhan(job, note="sửa luôn")
+    seen = _duyet_qua_file(job.dir)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(CREDS) + "\n"))
+    assert orchestrator.child_main(["orchestrator.py", job.data["id"], "resume"]) == 0
+    data = _doc_job(job.dir)
+    assert data["outcome"] == "fixed", data["error"]
+    after = world.calls[before:]
+    # Không họp lại, không chạy lại trước khi sửa: dùng đúng kế hoạch tester đã gửi + kết quả chạy lại đã ghi đĩa.
+    assert not any(c.startswith("analyst:") or c in ("arbiter", "replay:reproduce") for c in after)
+    assert [c for c in after if c in ("fixer", "deploy", "replay:round1")] == ["fixer", "deploy", "replay:round1"]
+    assert seen == [("approval", 1)]  # dev chỉ còn duyệt bản sửa
+    reviews = data["rounds"][0]["planReviews"]
+    assert [r["decision"] for r in reviews] == ["handoff", "approve"] and reviews[1]["by"] == "dev1" and reviews[1]["claim"] is True
+    assert data["rounds"][0]["precheck"]["allPass"] is False and world.code() == "x = 2\n"
+
+
+def test_dev_nhan_va_yeu_cau_lap_lai_ke_hoach_thi_trong_tai_lap_lai(world, reviewer):
+    revised = {**world.decisions[0], "reason": "kế hoạch mới", "plan": {**PLAN, "summary": "khoanh riêng thủ tục"}}
+    world.decisions = [world.decisions[0], revised]
+    job = _ca_tester()
+    _gui_dev(job)
+    _nhan(job, "retry", "khoanh riêng thủ tục này")
+    reviewer["plans"] = [{"decision": "approve", "note": ""}]
+    thread = answer_approvals(job)
+    Orchestrator(job, CREDS).run(resume=True)
+    thread.join(5)
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    round_ = job.data["rounds"][0]
+    assert world.calls.count("arbiter") == 2 and reviewer["plans_seen"][-1]["revision"] == 2
+    assert [r["decision"] for r in round_["planReviews"]] == ["handoff", "retry", "approve"]
+    assert round_["decision"]["plan"]["summary"] == "khoanh riêng thủ tục" and len(round_["planHistory"]) == 1
+
+
+def test_ca_cua_tester_qua_gio_duyet_ke_hoach_thi_tu_chuyen_dev(world, reviewer, monkeypatch):
+    monkeypatch.setattr(orchestrator, "APPROVAL_TIMEOUT_S", 0)
+    reviewer["plans"] = [None]
+    job = _ca_tester()
+    thread = answer_approvals(job)
+    Orchestrator(job, CREDS).run()
+    thread.join(5)
+    assert job.data["status"] == "handoff" and job.data["handoff"]["auto"] is True and job.data["handoff"]["note"] == ""
+    assert "fixer" not in world.calls
+
+
+def test_gui_dev_o_vong_sau_thi_tra_backend_thu_ve_code_goc(world, reviewer):
+    world.after_runs = [[BAD] * 5]  # vòng 1 build bản sửa, chạy kiểm vẫn trượt
+    reviewer["plans"] = [{"decision": "approve", "note": ""}, {"decision": "handoff", "note": "vòng 2 nhờ dev xem"}]
+    job, orch = start()
+    orch.run()
+    assert job.data["status"] == "handoff" and job.data["handoff"]["round"] == 2, job.data["error"]
+    # Build bản sửa vòng 1, rồi build trả backend thử về code gốc trước khi nhả luồng.
+    assert world.code() == "x = 1\n" and job.data["stackDirty"] is False and world.deploys == 2
+    assert job.data["resumeState"]["attempts"][0]["vong"] == 1
+
+
+def test_dev_dong_ca_da_gui_thi_ket_thuc_khong_sua(world):
+    job = _ca_tester()
+    _gui_dev(job)
+    orchestrator.close_handoff(job, "dev1", "không phải lỗi")
+    data = job.data
+    assert data["status"] == "done" and data["outcome"] == "not_approved" and "không phải lỗi" in data["report"]["reason"]
+    assert data["handoff"]["claim"]["decision"] == "reject" and data["rounds"][0]["planReviews"][-1]["by"] == "dev1"
+    assert "fixer" not in world.calls and world.code() == "x = 1\n"
+
+
+def test_api_vai_tester_va_dev(world, monkeypatch, tmp_path):
+    import config
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "server-runs")
+    monkeypatch.setattr(config, "DEV_USERS", frozenset({"dev1"}))
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        tester, dev = {"username": "tester1", "role": "super_admin"}, {"username": "dev1", "role": "super_admin"}
+        who = {"user": tester}
+        server.app.dependency_overrides[server.require_operator] = lambda: who["user"]
+        client = TestClient(server.app)
+        assert client.get("/agent-api/me").json() == {"username": "tester1", "name": None, "role": "tester", "split": True, "inbox": 0}
+
+        job = _ca_tester()
+        job_id = job.data["id"]
+        server.service.jobs[job_id] = job
+        job.update(status="running", planApproval={"round": 1, "revision": 1, "since": "t", "canRevise": True, "timeoutMin": 60,
+                                                   "tester": True})
+        base = f"/agent-api/jobs/{job_id}"
+        assert client.post(f"{base}/plan", json={"round": 1, "revision": 1, "decision": "approve"}).status_code == 403
+        who["user"] = {"username": "tester2", "role": "super_admin"}  # tester khác không dừng được ca này
+        assert client.post(f"{base}/plan", json={"round": 1, "revision": 1, "decision": "reject"}).status_code == 403
+        assert client.post(f"{base}/stop").status_code == 403
+        who["user"] = tester
+        assert client.post(f"{base}/plan", json={"round": 1, "revision": 1, "decision": "handoff", "note": "  "}).status_code == 400
+        response = client.post(f"{base}/plan", json={"round": 1, "revision": 1, "decision": "handoff", "note": " kế hoạch đúng "})
+        assert response.status_code == 200 and job.verdict == {"decision": "handoff", "note": "kế hoạch đúng", "by": "tester1"}
+        for path, body in (("approval", {"round": 1, "decision": "approve"}), ("revert", None), ("claim", {"decision": "approve"})):
+            assert client.post(f"{base}/{path}", json=body).status_code == 403, path
+
+        # Tiến trình chạy ca nhả luồng sau khi tester gửi: dev thấy ca trong hộp feedback và nhận.
+        job.decided.clear()
+        job.update(status="handoff", stage="handoff", planApproval=None, handoff={
+            "round": 1, "revision": 1, "note": "kế hoạch đúng", "by": "tester1", "at": "t", "auto": False, "canRevise": True, "claim": None,
+        })
+        who["user"] = dev
+        assert client.get("/agent-api/me").json()["role"] == "dev" and client.get("/agent-api/me").json()["inbox"] == 1
+        assert client.post(f"{base}/claim", json={"decision": "retry", "note": " "}).status_code == 400
+        queued = []
+        monkeypatch.setattr(server, "_live_slot", lambda: (0, "http://test"))
+        monkeypatch.setattr(server.service, "shadow_credentials", lambda account, slot: {"username": "u", "password": "mk", "shadowOf": "u"})
+        monkeypatch.setattr(replay, "login", lambda username, password, backend=None: {"user": {}})
+        monkeypatch.setattr(server.service, "enqueue", lambda job, secret, task="run": queued.append((job.data["id"], secret, task)))
+        response = client.post(f"{base}/claim", json={"decision": "approve", "note": "ok"})
+        assert response.status_code == 200 and response.json()["status"] == "queued"
+        assert queued == [(job_id, {"username": "u", "password": "mk", "shadowOf": "u"}, "resume")]
+        assert job.data["handoff"]["claim"]["by"] == "dev1" and server.service.inbox() == 0
+        assert client.post(f"{base}/claim", json={"decision": "approve"}).status_code == 409  # đã có người nhận
+        who["user"] = tester
+        assert client.post(f"{base}/stop").status_code == 403  # tester không dừng ca dev đã nhận
+
+        # Dev đóng ca khác đã gửi: kết thúc ngay, không xếp hàng.
+        other = _ca_tester()
+        other.data["rounds"] = [{"n": 1, "decision": {"plain": "Sửa ô giới tính"}}]
+        other.update(status="handoff", stage="handoff", handoff={
+            "round": 1, "revision": 1, "note": "x", "by": "tester1", "at": "t", "auto": False, "canRevise": True, "claim": None,
+        })
+        server.service.jobs[other.data["id"]] = other
+        who["user"] = dev
+        closed = client.post(f"/agent-api/jobs/{other.data['id']}/claim", json={"decision": "reject", "note": "không phải lỗi"}).json()
+        assert closed["status"] == "done" and closed["outcome"] == "not_approved" and len(queued) == 1
+    finally:
+        sys.modules.pop("server", None)
+
+
+def test_khoi_dong_lai_khi_ca_dev_vua_nhan_con_cho_luong_thi_tra_ve_cho_dev(world, monkeypatch, tmp_path):
+    import config
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "server-runs")
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        job = _ca_tester()
+        job.update(status="queued", slot=0, handoff={"round": 1, "revision": 1, "note": "x", "by": "tester1", "at": "t",
+                                                     "auto": False, "canRevise": True, "claim": {"decision": "approve", "by": "dev1"}})
+        server.service._resume(job)
+        assert job.data["status"] == "handoff" and job.data["handoff"]["claim"] is None
+    finally:
+        sys.modules.pop("server", None)
+
+
+def _cho(client, url, ok, giay=20):
+    """Thăm dò GET url (như web mỗi 2 giây) tới khi ok(job) đúng."""
+    deadline = time_module.monotonic() + giay
+    job = {}
+    while time_module.monotonic() < deadline:
+        job = client.get(url).json()
+        if ok(job):
+            return job
+        time_module.sleep(0.05)
+    raise AssertionError(f"Hết giờ chờ, ca đang: {job.get('status')} / {job.get('stage')} / {job.get('error')}")
+
+
+def test_dau_cuoi_tester_gui_dev_nhan_qua_api(world, monkeypatch, tmp_path):
+    """Đầu-cuối như trên web: tester tạo ca → trọng tài lập kế hoạch → tester gửi feedback (ca nhả luồng) → dev nhận → agent
+    sửa → dev duyệt bản sửa → build → chạy kiểm đạt. Tiến trình chạy ca chạy ngay trong luồng của dịch vụ (child_main), mọi
+    quyết định duyệt đi qua control/ như khi chạy thật."""
+    import io  # noqa: PLC0415
+
+    import config
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "runs")  # cùng thư mục orchestrator.RUNS của world
+    monkeypatch.setattr(config, "SLOTS", 1)
+    monkeypatch.setattr(config, "DEV_USERS", frozenset({"dev1"}))
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        tester, dev = {"username": "tester1", "role": "super_admin"}, {"username": "dev1", "role": "super_admin"}
+        who = {"user": tester}
+        server.app.dependency_overrides[server.require_operator] = lambda: who["user"]
+        children = []
+
+        def child(self, job, task, slot, credentials=None, claimed=False):
+            children.append(task)
+            if not claimed:
+                with self.lock:
+                    self._claim(job)
+            monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(credentials or {}) + "\n"))
+            orchestrator.child_main(["orchestrator.py", job.data["id"], task])
+            with self.lock:
+                self.attached.discard(job.data["id"])
+            self.refresh(job, force=True)
+
+        monkeypatch.setattr(server.Service, "_run_child", child)
+        account = {"username": "u", "xa": "Xã A", "tinh": "Tỉnh B"}
+        monkeypatch.setattr(server, "_lookup", lambda request_id: {
+            "requestId": request_id, "missingFiles": [], "account": account, "label": "Thủ tục", "kind": "autofill"})
+        monkeypatch.setattr(server.claude_runner, "available", lambda: "claude")
+        monkeypatch.setattr(server, "_live_slot", lambda: (0, "http://test"))
+        monkeypatch.setattr(server.service, "shadow_credentials", lambda acc, slot: {**CREDS, "shadowOf": "u"})
+        monkeypatch.setattr(replay, "login", lambda username, password, backend=None: {"user": account})
+        client = TestClient(server.app)
+
+        created = client.post("/agent-api/jobs", json={"requestId": "req_daucuoi", "description": "ô giới tính bị trống",
+                                                       "runs": 2, "maxRounds": 2})
+        assert created.status_code == 200, created.text
+        job_id = created.json()["id"]
+        url = f"/agent-api/jobs/{job_id}"
+        job = _cho(client, url, lambda j: j.get("planApproval"))
+        assert job["createdByRole"] == "tester" and job["planApproval"]["tester"] is True and "fixer" not in world.calls
+        plan = {"round": 1, "revision": job["planApproval"]["revision"]}
+        assert client.post(f"{url}/plan", json={**plan, "decision": "approve"}).status_code == 403
+        assert client.post(f"{url}/plan", json={**plan, "decision": "handoff", "note": "Kế hoạch đúng"}).status_code == 200
+
+        job = _cho(client, url, lambda j: j["status"] == "handoff")
+        assert job["handoff"]["by"] == "tester1" and job["handoff"]["note"] == "Kế hoạch đúng"
+        assert server.service.running() == []  # đã nhả luồng
+        assert "fixer" not in world.calls and world.code() == "x = 1\n"
+        listing = client.get("/agent-api/jobs").json()["items"]
+        assert listing[0]["status"] == "handoff" and listing[0]["handoff"]["by"] == "tester1"
+
+        who["user"] = dev
+        assert client.get("/agent-api/me").json()["inbox"] == 1
+        claimed = client.post(f"{url}/claim", json={"decision": "approve", "note": ""})
+        assert claimed.status_code == 200, claimed.text
+        job = _cho(client, url, lambda j: j.get("approval"))
+        assert world.code() == "x = 2\n" and world.deploys == 0  # agent đã sửa, chưa build: chờ dev duyệt
+        who["user"] = tester
+        assert client.post(f"{url}/approval", json={"round": 1, "decision": "approve"}).status_code == 403
+        who["user"] = dev
+        assert client.post(f"{url}/approval", json={"round": 1, "decision": "approve", "note": ""}).status_code == 200
+
+        job = _cho(client, url, lambda j: j["status"] in ("done", "failed", "stopped"))
+        assert job["outcome"] == "fixed", job.get("error")
+        assert children == ["run", "resume"] and world.deploys == 1 and world.code() == "x = 2\n"
+        assert [c for c in world.calls if c.startswith("replay:")] == ["replay:reproduce", "replay:round1"]
+        assert world.calls.count("arbiter") == 1  # nhận feedback không họp lại
+        reviews = job["rounds"][0]["planReviews"]
+        assert [(r["decision"], r["by"]) for r in reviews] == [("handoff", "tester1"), ("approve", "dev1")]
+        assert job["rounds"][0]["approval"]["by"] == "dev1" and client.get("/agent-api/me").json()["inbox"] == 0
+        assert "mat-khau" not in (orchestrator.RUNS / job_id / "job.json").read_text(encoding="utf-8")
     finally:
         sys.modules.pop("server", None)
