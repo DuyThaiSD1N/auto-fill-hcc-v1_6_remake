@@ -38,11 +38,13 @@ _GIAY_TO_OPTIONS = {
 }
 _HCM_PROVINCE_KEYS = {"hochiminh", "tphochiminh", "thanhphohochiminh", "tphcm", "hcm"}
 
-# Cấu hình theo tài khoản: phường Xuân Hương (Lâm Đồng) luôn để "Số lượng bản sao" = 0. Mapper không biết
+# Cấu hình theo tài khoản: phường Xuân Hương (Lâm Đồng) luôn để "Số lượng bản sao" = 0 và chép ĐỦ dòng "Nội dung"
+# của tờ khai (không rút gọn thành "Cải chính <thông tin> từ X thành Y" như nơi khác). Mapper không biết
 # tài khoản nên router (Auto Fill) và pipeline_runner (Handfree) gọi with_account_process_options để server
 # tự đặt cờ; cờ luôn bị ghi đè theo tài khoản, client không tự bật được cho xã khác.
 PROCEDURE_KEY = "thay-doi-cai-chinh-ho-tich"
 ZERO_COPIES_OPTION = "zeroCopies"
+FULL_CONTENT_OPTION = "fullNoiDung"
 _WARD_PREFIXES = ("xa ", "phuong ", "thi tran ")
 
 
@@ -66,12 +68,19 @@ def is_lam_dong_xuan_huong(user: dict | None) -> bool:
 
 
 def with_account_process_options(options: dict | None, user: dict | None, procedure: str) -> dict:
-    """Trả bản sao options với cờ số lượng bản sao = 0 do server quyết theo tài khoản."""
+    """Trả bản sao options với cờ số lượng bản sao = 0 và cờ chép đủ nội dung do server quyết theo tài khoản."""
     result = dict(options or {})
     result.pop(ZERO_COPIES_OPTION, None)
+    result.pop(FULL_CONTENT_OPTION, None)
     if procedure == PROCEDURE_KEY and is_lam_dong_xuan_huong(user):
         result[ZERO_COPIES_OPTION] = True
+        result[FULL_CONTENT_OPTION] = True
     return result
+
+
+def full_content(options: dict | None) -> bool:
+    """Tài khoản chép đủ dòng "Nội dung" của tờ khai vào ô nội dung (không rút gọn)."""
+    return (options or {}).get(FULL_CONTENT_OPTION) is True
 
 
 def _digits(value) -> str:

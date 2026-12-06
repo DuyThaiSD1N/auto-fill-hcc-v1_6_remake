@@ -107,3 +107,18 @@ người nộp.
 <khong_bia>
 12. Ngày chỉ trả khi đủ ngày-tháng-năm. Giấy tờ không ghi → bỏ field. Không suy diễn.
 </khong_bia>"""
+
+
+# Nối sau EXTRA_RULES khi tài khoản bật cờ fullNoiDung (mapper.with_account_process_options, phường Xuân Hương).
+FULL_CONTENT_RULES = """
+
+<cau_hinh_tai_khoan>
+CẤU HÌNH TÀI KHOẢN — NoiDung KHÔNG RÚT GỌN, ghi đè chỗ mục 8 và mô tả field NoiDung bảo "viết lại thành câu có nghĩa":
+có tờ khai thì NoiDung CHÉP ĐỦ dòng "Nội dung" của tờ khai (kể cả phần viết tràn sang dòng sau), giữ nguyên câu chữ và
+thứ tự của người khai. KHÔNG viết lại theo khuôn ngắn "Cải chính <thông tin> từ X thành Y", KHÔNG bỏ cụm nào: tên giấy /
+sổ hộ tịch (vd "trong giấy đăng ký kết hôn và sổ đăng ký kết hôn"), "thông tin của <ai>", nhãn thông tin ("ngày, tháng,
+năm sinh"), chữ "ngày" trước ngày tháng... Chỉ được: sửa lỗi OCR ở từ thông thường, thêm dấu chấm phẩy giữa hai mục thay
+đổi khi OCR làm dính liền, bỏ phần lý do lạc vào (mục TÁCH NỘI DUNG / LÝ DO), thay giá trị cũ / mới theo các mục SOÁT của
+mục 8. Không có tờ khai (dựng từ <viec_dang_ky> / bản cam đoan) → vẫn theo mục 8.
+</cau_hinh_tai_khoan>
+"""

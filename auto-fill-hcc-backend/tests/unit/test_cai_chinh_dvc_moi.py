@@ -267,6 +267,38 @@ def test_noi_dung_bo_muc_cu_moi_giong_nhau():
     assert _drop_no_change(text) == "Cải chính tên mẹ từ A thành B; cải chính năm sinh bố từ 1968 thành 1964"
 
 
+def test_xuan_huong_chep_du_noi_dung_noi_khac_van_rut_gon(monkeypatch):
+    import asyncio
+
+    from app.pipelines.cai_chinh_dvc_moi.process import runner as cc_runner
+    from app.pipelines.cai_chinh_dvc_moi.process.prompt import EXTRA_RULES, FULL_CONTENT_RULES
+
+    xuan_huong = {"tinh": "Lâm Đồng", "xa": "Phường Xuân Hương - Đà Lạt"}
+    khac = {"tinh": "Lâm Đồng", "xa": "Phường Lâm Viên - Đà Lạt"}
+    opts = mapper.with_account_process_options({}, xuan_huong, KEY)
+    assert mapper.full_content(opts) and opts[mapper.ZERO_COPIES_OPTION] is True
+    # Phường khác / thủ tục khác không bật; client tự gửi cờ cũng bị server gỡ.
+    assert not mapper.full_content(mapper.with_account_process_options({"fullNoiDung": True}, khac, KEY))
+    assert not mapper.full_content(mapper.with_account_process_options({}, xuan_huong, "trich-luc-ks"))
+    assert "Viết lại thành câu có nghĩa" in EXTRA_RULES  # nơi khác giữ luật rút gọn cũ
+
+    seen = []
+
+    async def fake_run(files_by_role, **kwargs):
+        seen.append(kwargs["extra_rules"])
+        return {"fields": []}
+    monkeypatch.setattr(cc_runner.runner, "run", fake_run)
+    asyncio.run(cc_runner.run({}, opts))
+    asyncio.run(cc_runner.run({}, mapper.with_account_process_options({}, khac, KEY)))
+    assert seen == [EXTRA_RULES + FULL_CONTENT_RULES, EXTRA_RULES]
+
+    # Nội dung đủ của tờ khai đi thẳng vào ô, mapper không cắt cụm nào.
+    full = ("Cải chính thông tin hộ tịch trong giấy đăng ký kết hôn và sổ đăng ký kết hôn thông tin của người chồng "
+            "tên từ TRAN VAN C thành TRAN VAN D; ngày, tháng, năm sinh của người chồng từ ngày 01/02/1950 thành 02/02/1950")
+    out, _ = _enrich({**SUBJECT, "NoiDung": full}, _context(relation="Khác", giay_to="kết hôn"))
+    assert next(f["value"] for f in out if f["name"] == "citizenTTNoidungdk") == full
+
+
 def test_quan_he_cu_the_chi_dien_khi_khac_va_nguoi_yeu_cau_la_tai_khoan():
     def ctx(relation="Khác", requester_id=ACCOUNT["applicantIdentityNumber"], requester="NGUYEN VAN A"):
         return _context(relation=relation).replace(
