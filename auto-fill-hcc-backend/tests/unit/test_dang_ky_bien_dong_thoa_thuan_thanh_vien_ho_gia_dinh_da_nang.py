@@ -212,10 +212,12 @@ def test_file_gop_ca_bo_ho_so_chi_dinh_dong_1():
     assert cls[0]["source"] == "llm"
 
 
-def test_file_gop_llm_doan_nham_van_ve_don():
+def test_file_gop_llm_da_tra_loi_thi_luat_do_chu_khong_de():
+    # Ưu tiên Đơn ở trang đầu tệp gộp nằm ở prompt; luật dò chữ chỉ dự phòng khi LLM không trả gì.
     items, _, cls = _plan([_DON + "\nGiấy chứng nhận quyền sử dụng đất"], {0: "giay_chung_nhan"}, {0: 40})
-    assert items[0]["detectedType"] == "don_bien_dong"
-    assert cls[0]["source"] == "priority-don"
+    assert items[0]["detectedType"] == "giay_chung_nhan" and cls[0]["source"] == "llm"
+    items, _, cls = _plan([_DON + "\nGiấy chứng nhận quyền sử dụng đất"], {}, {0: 40})
+    assert items[0]["detectedType"] == "don_bien_dong" and cls[0]["source"] == "rule"
 
 
 def test_tach_rieng_tung_giay_to_vao_dung_dong_dau():
@@ -258,8 +260,13 @@ def test_rule_doc_type(text, expected):
     assert P._rule_doc_type(text) == expected
 
 
-def test_llm_bao_other_thi_rule_quyet():
-    items, _, cls = _plan(["GIẤY ỦY QUYỀN\nbên được ủy quyền"], {0: "other"})
+def test_llm_bao_other_thi_giu_other_dinh_dong_don_ten_theo_tieu_de():
+    files = [{"name": "f0.pdf"}]
+    ocr = [{"name": "f0.pdf", "text": "GIẤY ỦY QUYỀN\nbên được ủy quyền"}]
+    items, _, cls = P.build_plan_items(files, ocr, {0: "other"}, {}, {0: "Giấy xác nhận (bản sao)"})
+    assert items[0]["componentIndex"] == 1 and cls[0]["source"] == "llm"
+    assert items[0]["documentName"] == "Giấy xác nhận bản sao"
+    items, _, cls = _plan(["GIẤY ỦY QUYỀN\nbên được ủy quyền"])
     assert items[0]["componentIndex"] == 3 and cls[0]["source"] == "rule"
 
 

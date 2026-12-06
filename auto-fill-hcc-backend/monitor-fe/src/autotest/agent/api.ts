@@ -233,6 +233,10 @@ export interface Job {
   stage: string;
   outcome: Outcome | null;
   error: string | null;
+  /** Luồng chạy song song đã nhận ca (0 = luồng 1); chưa có khi còn xếp hàng. */
+  slot?: number | null;
+  /** Thứ tự trong hàng đợi khi đủ ca chạy cùng lúc (1 = chạy kế tiếp). */
+  queuePos?: number;
   warnings: string[];
   case: Partial<RequestInfo>;
   reproduce: { runs: RunBrief[]; total: number; ocrFresh?: number; faithful?: boolean; coverage?: { original: number; matched: number }; table?: { field: string; original: string; runs: (string | null)[]; stable: boolean; dot1?: (string | null)[]; originalDot1?: string | null }[] } | null;
@@ -273,6 +277,8 @@ export interface JobSummary {
   createdAt: string;
   rounds: number;
   cost: { usd: number; calls: number };
+  slot?: number | null;
+  queuePos?: number;
 }
 
 export interface NewJob {
@@ -301,9 +307,9 @@ const json = (body: unknown): RequestInit => ({
 });
 
 export const agentApi = {
-  health: () => request<{ ok: boolean; claude: boolean; busy: string | null; queued: number; server?: boolean; git?: boolean }>("/agent-api/health"),
+  health: () => request<{ ok: boolean; claude: boolean; busy: string | null; queued: number; server?: boolean; git?: boolean; slots?: number; running?: string[] }>("/agent-api/health"),
   lookup: (id: string) => request<RequestInfo>(`/agent-api/requests/${encodeURIComponent(id)}`),
-  list: () => request<{ items: JobSummary[]; busy: string | null }>("/agent-api/jobs"),
+  list: () => request<{ items: JobSummary[]; busy: string | null; slots?: number; running?: string[]; waiting?: number }>("/agent-api/jobs"),
   get: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}`),
   runs: (id: string) => request<{ phases: Phase[] }>(`/agent-api/jobs/${encodeURIComponent(id)}/runs`),
   create: (body: NewJob) => request<Job>("/agent-api/jobs", json(body)),

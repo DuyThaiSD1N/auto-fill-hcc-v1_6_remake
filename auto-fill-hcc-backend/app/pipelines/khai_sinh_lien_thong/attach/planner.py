@@ -6,7 +6,8 @@ Form bước đính kèm có thể có tới 2 ô (2 dòng):
   STT2 (tùy trường hợp): Tờ khai thay đổi thông tin cư trú (mẫu CT01) — khi trẻ không ở cùng
                   bố/mẹ/người giám hộ.
 OCR + phân loại để tìm ĐÚNG từng file trong số file người dùng tải lên, rồi gắn vào đúng ô theo
-vị trí (slotIndex 0 = chứng sinh, slotIndex 1 = tờ khai cư trú). Các giấy tờ "other" (CCCD cha/mẹ,
+vị trí (slotIndex 0 = chứng sinh, slotIndex 1 = tờ khai cư trú). LLM quyết loại giấy và đọc tiêu đề đặt tên; luật dò
+chữ chỉ dự phòng cho tệp LLM không trả loại hợp lệ. Các giấy tờ "other" (CCCD cha/mẹ,
 giấy kết hôn…) KHÔNG bị bỏ qua và KHÔNG gộp thành 1 PDF: mỗi tệp là một item repeatUpload cùng
 trỏ ô STT1 để FE đính NHIỀU TỆP RỜI vào cùng hàng giấy chứng sinh (trang cho phép nhiều tệp/hàng).
 
@@ -39,6 +40,7 @@ from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import (
     shrink_merged,
     shrink_oversized,
 )
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tai_lieu, ten_tu_tep
 from app.pipelines.khai_sinh_lien_thong.attach import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -159,24 +161,19 @@ def _is_residence_form_text(text: str) -> bool:
     return False
 
 
-def _is_explicit_other_text(text: str) -> bool:
-    """Khóa các giấy tờ chắc chắn không thuộc 2 ô cố định.
-
-    LLM chỉ là fallback cho tài liệu OCR chưa rõ. Không được để một nhãn LLM sai biến
-    CCCD/CMND hoặc giấy kết hôn thành giấy chứng sinh/tờ khai cư trú.
-    """
-    folded = _fold(text)
-    head = folded[:1200]
-    is_identity_card = (
-        ("identity card" in head or "citizen identity card" in head)
-        and ("full name" in head or "personal identification number" in head or "so / no" in head)
-    ) or (
-        ("can cuoc cong dan" in head or re.search(r"\bcan cuoc\b", head))
-        and ("ho va ten" in head or "ho, chu dem va ten khai sinh" in head or "so / no" in head)
-    )
-    is_identity_paper = "chung minh nhan dan" in head or "passport" in head or "ho chieu" in head
-    is_marriage_certificate = "giay chung nhan ket hon" in folded or "chung nhan ket hon" in folded
-    return bool(is_identity_card or is_identity_paper or is_marriage_certificate)
+def _rule_type(text: str, omit_declaration: bool, only_birth_proof: bool) -> str:
+    """Lưới dự phòng khi LLM không trả loại hợp lệ cho tệp — giữ thứ tự luật cũ."""
+    if omit_declaration and _is_birth_declaration_text(text):
+        return _DOC_DECLARATION
+    if only_birth_proof and _is_birth_declaration_text(text) and not _has_birth_form_markers(text):
+        # Tờ khai có câu "cam đoan ... khai sinh" nên luật chứng sinh nhận nhầm → chỉ đính khi là tệp ghép có trang
+        # giấy chứng sinh thật, hoặc tệp ghép có tờ khai cư trú CT01 (STT2).
+        return _DOC_RESIDENCE if _is_residence_form_text(text) else _DOC_OTHER
+    if _is_birth_proof_text(text):
+        return _DOC_BIRTH
+    if _is_residence_form_text(text):
+        return _DOC_RESIDENCE
+    return _DOC_OTHER
 
 
 # Tên tệp cổng liên thông nhận: chữ (kể cả có dấu), số, dấu cách, "-" (vd "image-5"). Dấu chấm giữa tên,
@@ -197,31 +194,18 @@ def _is_messy_stem(stem: str) -> bool:
     return False
 
 
-def _original_document_names(raw_files: list[dict], doc_types: dict[int, str] | None = None) -> dict[int, str]:
-    """documentName = TÊN FILE GỐC cho mọi tệp, không đặt theo loại giấy.
-
-    Extension (bật đổi tên) đặt tên tệp tải lên theo documentName; nhiều tệp cùng ô STT1 mà cùng
-    nhãn "Giấy chứng sinh" thì cổng liên thông chặn trùng TÊN trong dsFile → chỉ giữ tệp đầu.
-    Hai file gốc trùng tên cũng bị chặn như vậy nên tệp sau mới thêm số " 2", " 3".
-    Bỏ đuôi ".pdf"/".jpg": extension tự gắn lại đuôi của tệp gốc khi tải lên.
-    Tên gốc linh tinh (ký tự đặc biệt, chuỗi ngẫu nhiên) cổng không nhận → đặt lại theo loại giấy.
-    """
-    doc_types = doc_types or {}
-    used: set[str] = set()
-    names: dict[int, str] = {}
-    for idx, f in enumerate(raw_files):
-        original = str(f.get("name") or "").strip()
-        dot = original.rfind(".")
-        stem = (original[:dot] if dot > 0 else original).strip()
-        if _is_messy_stem(stem):
-            stem = _DOC_TYPE_NAMES.get(doc_types.get(idx, _DOC_OTHER), "Giấy tờ khác")
-        name, n = stem, 2
-        while _fold(name) in used:
-            name = f"{stem} {n}"
-            n += 1
-        used.add(_fold(name))
-        names[idx] = name
-    return names
+def document_name(file_name: str, doc_type: str, answer: dict | None) -> str:
+    """Tên tài liệu (extension đặt tên tệp tải lên theo nó): thẻ CCCD → "Căn cước công dân <tên riêng> [mặt]"; giấy
+    khác → tiêu đề LLM đọc trên giấy; LLM không đặt tên → tên tệp gốc đã làm sạch (cổng chỉ nhận chữ, số, dấu cách,
+    "-"); tên tệp do máy sinh / chuỗi ngẫu nhiên → nhãn theo loại giấy. ``file_name`` rỗng = phần cắt từ tệp gộp,
+    không lấy tên tệp."""
+    name = ten_tai_lieu("", answer)
+    if name != TEN_DU_PHONG:
+        return name
+    name = ten_tu_tep(file_name) if file_name else TEN_DU_PHONG
+    if name == TEN_DU_PHONG or _is_messy_stem(name):
+        return _DOC_TYPE_NAMES.get(doc_type, TEN_DU_PHONG)
+    return name
 
 
 # Loại tài liệu LLM gán cho mỗi file ở bước đính kèm khai sinh.
@@ -230,13 +214,14 @@ _DOC_RESIDENCE = "residence_form"
 _DOC_OTHER = "other"
 _DOC_DECLARATION = "birth_declaration"  # chỉ gán khi có cờ omitBirthDeclaration
 
-# Tên đặt lại cho tệp có tên gốc linh tinh (xem _original_document_names).
+# Tên theo loại giấy khi LLM không đặt tên và tên tệp gốc không dùng được (xem document_name).
 _DOC_TYPE_NAMES = {
     _DOC_BIRTH: _BIRTH_PROOF_LABEL,
     _DOC_RESIDENCE: "Tờ khai thay đổi thông tin cư trú",
     _DOC_DECLARATION: "Tờ khai đăng ký khai sinh",
-    _DOC_OTHER: "Giấy tờ khác",
+    _DOC_OTHER: TEN_DU_PHONG,
 }
+_LLM_TYPES = {_DOC_BIRTH, _DOC_RESIDENCE, _DOC_DECLARATION, _DOC_OTHER}
 
 
 # Cổng liên thông chặn TỔNG dung lượng các tệp của MỘT dòng giấy tờ ("không được quá 2.6MB"); từng tệp dưới 2 MB
@@ -332,8 +317,9 @@ async def _fit_slot_budget(raw_files: list[dict], attachments: list[dict], repla
             )
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
-    """Trả về {fileIndex: docType} với docType ∈ {birth_proof, residence_form, other}."""
+async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
+    """Trả về {fileIndex: câu trả lời}; ``type`` ∈ {birth_proof, residence_form, birth_declaration, other}, loại ngoài
+    danh sách → "" để bên gọi dùng lưới dự phòng."""
     if not documents:
         return {}
 
@@ -341,16 +327,18 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
         {"role": "system", "content": prompt.SYSTEM_PROMPT},
         {"role": "user", "content": prompt.build_user_prompt(documents)},
     ]
-    raw = await client.chat(messages, max_tokens=400, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=200 + 120 * len(documents), enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     parsed_docs = parsed.get("documents", []) or []
-    out: dict[int, str] = {}
+    out: dict[int, dict[str, str]] = {}
 
-    def _norm(item: dict) -> str:
+    def _norm(item: dict) -> dict[str, str]:
         dt = _fold(str(item.get("docType", "")))
-        if dt in (_DOC_BIRTH, _DOC_RESIDENCE):
-            return dt
-        return _DOC_OTHER
+        return {
+            "type": dt if dt in _LLM_TYPES else "",
+            **{k: str(item.get(k) or "").strip() for k in ("documentName", "chuThe", "nguoiKhaiSinh")},
+            "matThe": str(item.get("matThe") or "").strip().lower(),
+        }
 
     # `index` là định danh file trong request, không phải vị trí của item trong output.
     # LLM có thể sắp xếp lại kết quả theo loại; map theo thứ tự sẽ gán nhãn của giấy
@@ -387,8 +375,8 @@ async def plan_khai_sinh_attachments(
             errors.append(f"OCR {r.get('name')}: {r['error']}")
 
     ocr_by_name = {r.get("name"): r for r in ocr_results}
-    # LLM chạy trước và phân loại TOÀN BỘ file thành một trong 3 loại, gồm `other`.
-    # Rule phía dưới chỉ kiểm tra kết quả rõ ràng sai và fallback khi LLM thiếu/trượt.
+    # LLM phân loại TOÀN BỘ file (gồm `other`) và đọc tiêu đề; rule phía dưới chỉ dự phòng cho tệp LLM không trả
+    # loại hợp lệ (LLM lỗi, thiếu index).
     llm_docs = [
         {
             "index": idx,
@@ -399,7 +387,7 @@ async def plan_khai_sinh_attachments(
     ]
 
     t1 = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, dict[str, str]] = {}
     if llm_docs:
         try:
             llm_types = await _classify_with_llm(llm_docs)
@@ -411,37 +399,16 @@ async def plan_khai_sinh_attachments(
     classification_sources: dict[int, str] = {}
     for idx, file in enumerate(raw_files):
         text = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
-        llm_type = llm_types.get(idx, _DOC_OTHER)
-
-        # LLM vẫn chạy trước, nhưng nhãn trái hẳn loại giấy tờ rõ ràng phải bị chặn.
-        # Đây là validation an toàn, không phải phân loại trước LLM.
-        if omit_declaration and _is_birth_declaration_text(text):
-            final_types[idx] = _DOC_DECLARATION
-            classification_sources[idx] = "rule_omit_declaration"
-        elif only_birth_proof and _is_birth_declaration_text(text) and not _has_birth_form_markers(text):
-            # Tờ khai có câu "cam đoan ... khai sinh" nên rule chứng sinh nhận nhầm → chỉ đính nó khi
-            # là tệp ghép có trang giấy chứng sinh thật (còn ô của mẫu chứng sinh), hoặc tệp ghép có
-            # tờ khai cư trú CT01 (đính vào STT2).
-            if _is_residence_form_text(text):
-                final_types[idx] = _DOC_RESIDENCE
-                classification_sources[idx] = "rule_declaration_residence"
-            else:
-                final_types[idx] = _DOC_OTHER
-                classification_sources[idx] = "rule_declaration_other"
-        elif _is_birth_proof_text(text):
-            final_types[idx] = _DOC_BIRTH
-            classification_sources[idx] = "rule_fallback" if llm_type != _DOC_BIRTH else "llm"
-        elif _is_residence_form_text(text):
-            final_types[idx] = _DOC_RESIDENCE
-            classification_sources[idx] = "rule_fallback" if llm_type != _DOC_RESIDENCE else "llm"
-        elif _is_explicit_other_text(text):
-            final_types[idx] = _DOC_OTHER
-            classification_sources[idx] = "rule_override_other" if llm_type != _DOC_OTHER else "llm"
+        llm_type = (llm_types.get(idx) or {}).get("type") or ""
+        if llm_type:
+            # Tờ khai đăng ký khai sinh chỉ tách riêng khi có cấu hình địa bàn; còn lại đi như giấy khác (STT1).
+            final_types[idx] = _DOC_OTHER if llm_type == _DOC_DECLARATION and not omit_declaration else llm_type
+            classification_sources[idx] = "llm"
         else:
-            final_types[idx] = llm_type
-            classification_sources[idx] = "llm" if idx in llm_types else "default"
+            final_types[idx] = _rule_type(text, omit_declaration, only_birth_proof)
+            classification_sources[idx] = "rule_fallback"
 
-    # Tìm 1 file cho mỗi ô từ kết quả LLM đã được validation. `other` là kết quả bình
+    # Tìm 1 file cho mỗi ô từ kết quả LLM. `other` là kết quả bình
     # thường: có thể không tìm thấy một hoặc cả hai loại đích, tuyệt đối không ép gán.
     # MỌI tệp giấy chứng sinh (kể cả tệp ghép có giấy chứng sinh, sinh đôi nhiều giấy) → STT1, MỌI tờ
     # khai cư trú → STT2. Chỉ lấy tệp đầu thì tệp cùng loại thứ hai rơi xuống "other": chứng sinh có
@@ -452,7 +419,13 @@ async def plan_khai_sinh_attachments(
     residence_index = residence_indices[0] if residence_indices else None
 
     attachments: list[dict] = []
-    document_names = _original_document_names(raw_files, final_types)
+    used_names: set[str] = set()
+    # Nhiều tệp cùng ô: cổng liên thông chặn trùng TÊN trong dsFile → khử trùng theo thứ tự tệp.
+    document_names = {
+        idx: ten_moi(document_name(str(f.get("name") or ""), final_types[idx], llm_types.get(idx)), used_names,
+                     _DOC_TYPE_NAMES[final_types[idx]])
+        for idx, f in enumerate(raw_files)
+    }
     declaration_indices = [i for i in range(len(raw_files)) if final_types[i] == _DOC_DECLARATION]
     for idx in declaration_indices:
         errors.append(f"{OMITTED_DECLARATION_NOTE}: {raw_files[idx]['name']}")

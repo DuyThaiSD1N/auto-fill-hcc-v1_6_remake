@@ -121,16 +121,16 @@ def _chon_nhom(resolved: list[tuple[int, str, str, list[str]]], ocr_by_name: dic
 def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
-    llm_types: dict[int, tuple[str, list[str]] | str] | None = None,
+    llm_types: dict[int, tuple[str, list[str], str] | tuple[str, list[str]] | str] | None = None,
     components: list[dict] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
     ocr_by_name = {item.get("name"): item for item in ocr_results}
 
     resolved: list[tuple[int, str, str, list[str]]] = []
+    ten_giay_of: dict[int, str] = {}
     for index, file in enumerate(files):
-        raw = llm_types.get(index)
-        doc_type, also = raw if isinstance(raw, tuple) else (raw, [])
+        doc_type, also, ten_giay_of[index] = _goc.unpack_llm_type(llm_types.get(index))
         if doc_type not in _goc._ALLOWED:
             doc_type = "other"
         also = _goc._normalize_also(also, doc_type) if doc_type != "other" else []
@@ -158,7 +158,7 @@ def build_plan_items(
     da_dung: set[str] = set()
     for index, file_name, doc_type, also in resolved:
         if doc_type == "other":
-            chon, row, document_name = "other", don, _goc._other_component_name(file_name)
+            chon, row, document_name = "other", don, _goc._other_component_name(file_name, ten_giay_of[index])
             unknown.append(file_name)
         else:
             # MỖI TỆP MỘT DÒNG như cổng cũ: bản scan gộp dùng để PHỦ dòng còn trống của nhóm theo thứ tự ưu tiên.
@@ -236,7 +236,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     ]
     started = time.monotonic()
-    llm_types: dict[int, tuple[str, list[str]]] = {}
+    llm_types: dict[int, tuple[str, list[str], str]] = {}
     if llm_documents:
         try:
             llm_types = await _goc._classify_with_llm(llm_documents, errors)

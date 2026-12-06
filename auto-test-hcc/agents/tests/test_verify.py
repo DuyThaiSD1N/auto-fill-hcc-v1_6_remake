@@ -112,3 +112,42 @@ def test_bien_compose_chi_truyen_khi_build_bang_file_rieng(monkeypatch, tmp_path
     assert env["AUTOTEST_BE_DIR"].endswith("auto-fill-hcc-backend")
     assert env["AUTOTEST_MAIN_ENV"] == str(tmp_path / "clone" / ".env")
     assert env["AUTOTEST_DATA_DIR"].endswith("_backend_data")
+
+
+
+def test_moi_luong_song_song_mot_khu_lam_viec_va_backend_thu_rieng(tmp_path):
+    """AUTOTEST_SLOT = 2 (luồng 3): khu làm việc, cổng, project compose, tag image, file đánh dấu riêng; agent bị chặn đọc
+    khu làm việc của luồng khác. Chạy ở tiến trình riêng vì config đọc biến môi trường lúc import."""
+    import json
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    agents = Path(__file__).resolve().parents[1]
+    probe = (
+        "import json, config, verify, claude_runner, workspace\n"
+        "cmd, cwd, service = verify._compose()\n"
+        "env = verify._compose_env()\n"
+        "zero = verify._compose(0)[0]\n"
+        "print(json.dumps({'ws': str(config.WORKSPACE), 'be': config.BACKEND_URL, 'ext': config.EXTENSION_BACKEND,"
+        " 'cases': str(config.CASES), 'slots': config.SLOTS, 'cmd': cmd, 'zero': zero, 'port': env['AUTOTEST_TEST_PORT'],"
+        " 'tag': env['AUTOTEST_IMAGE_TAG'], 'data': env['AUTOTEST_DATA_DIR'], 'mark': verify._STACK_MARK.name,"
+        " 'deny': claude_runner._DENY_READ, 'other': str(config.slot_cases(0)), 'back0': config.slot_backend(0)}))\n"
+    )
+    base = tmp_path / "ws"
+    env = {**os.environ, "AUTOTEST_NO_ENV_FILE": "1", "AUTOTEST_WORKSPACE": "1", "AUTOTEST_SLOT": "2",
+           "AUTOTEST_WORKSPACE_DIR": str(base), "AUTOTEST_SLOTS": "4", "PYTHONUTF8": "1"}
+    for key in ("AUTOTEST_BACKEND", "AUTOTEST_SOURCE_MONGO_URI", "AUTOTEST_COMPOSE_FILE", "AUTOTEST_EXTENSION_BACKEND"):
+        env.pop(key, None)
+    out = subprocess.run([sys.executable, "-c", probe], cwd=agents, env=env, capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout.strip().splitlines()[-1])
+    assert Path(got["ws"]) == base.with_name("ws-3").resolve() and Path(got["cases"]) == base.with_name("ws-3").resolve() / "auto-test-hcc/runs"
+    assert got["be"] == "http://127.0.0.1:12027" and got["ext"] == "http://localhost:12027" and got["slots"] == 4
+    assert got["cmd"][-2:] == ["-p", "auto-test-hcc-be-3"] and "-p" not in got["zero"]  # luồng 1 giữ project cũ
+    assert (got["port"], got["tag"], got["mark"]) == ("12027", "autotest-3", "_stack-3.json")
+    assert got["data"].endswith("_backend_data-3") and got["back0"] == "http://127.0.0.1:12025"
+    assert Path(got["other"]) == base.resolve() / "auto-test-hcc/runs"
+    deny = " ".join(got["deny"])
+    assert "/ws/**" in deny and "/ws-2/**" in deny and "/ws-3/**" not in deny  # cấm luồng khác, không cấm chính mình

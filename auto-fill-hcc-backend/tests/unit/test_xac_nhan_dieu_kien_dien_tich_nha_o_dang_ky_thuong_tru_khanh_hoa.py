@@ -367,7 +367,7 @@ def test_moi_tep_dinh_mot_lan_vao_dong_duy_nhat():
         (i, 1, _ROW_NAME) for i in range(4)]
     assert [item["documentName"] for item in attachments] == [
         "Tờ khai xác nhận tình trạng chỗ ở hợp pháp", "Căn cước công dân", "Giấy tờ chứng minh chỗ ở hợp pháp",
-        "la.pdf"]
+        "la"]
     assert all(item["target"] == "attp-row" and "loaiBan" not in item for item in attachments)
     assert len(warnings) == 1 and "la.pdf" in warnings[0]
 

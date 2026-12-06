@@ -2,12 +2,13 @@
 Angular mat-table, engine FE `attp-row`, CÙNG cổng #114 tham_dinh_bcnckt).
 
 Bảng có 5 dòng thành phần hồ sơ; FE khớp dòng bằng componentName substring fold, tick + chọn loaiBan +
-set file. Phân loại **LLM-primary**; rule keyword chỉ DỰ PHÒNG. CCCD/ủy quyền → other → đính chung dòng Đơn, giữ
-tên file gốc + cảnh báo.
+set file. Phân loại **LLM-primary**; rule keyword chỉ DỰ PHÒNG. CCCD/ủy quyền → other → đính chung dòng Đơn, mang
+tiêu đề LLM đọc trên giấy + cảnh báo.
 """
 
 import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -47,20 +48,47 @@ _ROWS: dict[str, dict[str, str]] = {
     _THAM_DINH: {
         "componentName": "Báo cáo kết quả thẩm định và văn bản phê duyệt thiết kế xây dựng điều chỉnh",
         "loaiBan": "Bản chính",
-        "documentName": "Báo cáo thẩm định + văn bản phê duyệt thiết kế điều chỉnh",
+        "documentName": "Thẩm định, phê duyệt thiết kế điều chỉnh",
     },
     _DAT_DAI: {
         "componentName": "Giấy tờ hợp pháp về đất đai",
         "loaiBan": "Bản chính",
-        "documentName": "Giấy tờ hợp pháp về đất đai (GCN QSDĐ)",
+        "documentName": "Giấy tờ hợp pháp về đất đai",
     },
     _DON: {
         "componentName": "Đơn đề nghị điều chỉnh, gia hạn, cấp lại giấy phép xây dựng",
         "loaiBan": "Bản chính",
-        "documentName": "Đơn đề nghị điều chỉnh GPXD (Mẫu số 02)",
+        "documentName": "Đơn đề nghị điều chỉnh giấy phép xây dựng",
     },
 }
 _ALLOWED_DOC_TYPES = set(_ROWS) | {_OTHER}
+
+
+# Tên giấy gửi lên cổng: ≤45 ký tự, không ngoặc / "/" / dấu chấm (cổng cắt tên dài, hiểu nhầm dấu chấm là đuôi tệp).
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa xếp loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Trùng tên trong cùng dòng → đánh số " 2", " 3" để cán bộ phân biệt từng tệp."""
+    counts: dict[tuple, int] = {}
+    for item in items:
+        key = (item.get("target"), item.get("componentName"), item["documentName"])
+        counts[key] = counts.get(key, 0) + 1
+        if counts[key] > 1:
+            item["documentName"] = f"{item['documentName'][:_TITLE_MAX - 3].strip()} {counts[key]}"
 
 
 def _rule_doc_type(text: str) -> str:
@@ -101,7 +129,7 @@ def _normalize_doc_type(value: str) -> str:
     return _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -117,6 +145,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
         except Exception:  # noqa: BLE001
             continue
         out[idx] = _normalize_doc_type(str(item.get("docType") or item.get("type") or ""))
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return out
 
 
@@ -173,8 +203,10 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     by_name = {item.get("name"): item for item in ocr_results}
     items: list[dict] = []
     warnings: list[str] = []
@@ -189,15 +221,17 @@ def build_plan_items(
         texts[idx] = text
         llm_type = llm_types.get(idx, "")
         rule_type = _rule_doc_type(text)
-        if llm_type in _ROWS:
-            doc_type, source = llm_type, "llm"
+        # LLM-first: tệp LLM đã trả kết quả (kể cả other) giữ phán đoán của LLM; luật dò chữ chỉ dự phòng khi LLM
+        # lỗi / không trả tệp đó.
+        if idx in llm_types:
+            doc_type, source = (llm_type if llm_type in _ROWS else _OTHER), "llm"
         elif rule_type:
             doc_type, source = rule_type, "rule"
         else:
             doc_type, source = _OTHER, "unknown"
-        # Hai bộ bản vẽ (cũ + điều chỉnh) trông gần như nhau nên LLM hay xếp cả hai vào dòng bản vẽ
-        # điều chỉnh; bộ mang dấu cấp phép trên từng tờ là bản ĐÃ ĐƯỢC CẤP → dòng GPXD đã cấp.
-        if doc_type == _HSTK and _is_approved_drawing_set(text):
+        # Bản vẽ cũ / điều chỉnh do prompt phân biệt (dấu cấp phép). Đếm dấu trên toàn tệp chỉ dự phòng khi LLM
+        # không trả tệp này: bộ mang dấu cấp phép trên từng tờ là bản ĐÃ ĐƯỢC CẤP → dòng GPXD đã cấp.
+        if source == "rule" and doc_type == _HSTK and _is_approved_drawing_set(text):
             doc_type, source = _GPXD, f"{source}+approved_drawings"
 
         if doc_type in _ROWS:
@@ -205,10 +239,10 @@ def build_plan_items(
             classified.append({"fileName": file_name, "docType": doc_type, "source": source})
             covered.add(doc_type)
             continue
-        # Không rõ loại → dòng Đơn, giữ tên gốc để FE không coi là trùng tài liệu của dòng. KHÔNG tính vào
-        # `covered`: trang Đơn gộp trong tệp khác vẫn phải được nhận ở vòng dưới.
+        # Không rõ loại → dòng Đơn, tên theo tiêu đề LLM đọc trên giấy (khác tên Đơn nên FE không coi là trùng tài
+        # liệu của dòng). KHÔNG tính vào `covered`: trang Đơn gộp trong tệp khác vẫn phải được nhận ở vòng dưới.
         item = _build_row_item(file, idx, _DON)
-        item["documentName"] = file_name
+        item["documentName"] = _other_name(file_name, llm_titles.get(idx))
         item["detectedType"] = _OTHER
         items.append(item)
         extra_files.append(file_name)
@@ -218,6 +252,9 @@ def build_plan_items(
     # có trang mang đúng tiêu đề của dòng đó → đính CÙNG tệp vào dòng đó (engine attp-row nhận
     # một tệp ở nhiều dòng). Dòng đã có tệp riêng thì thôi, không đính trùng.
     for idx, file in enumerate(files):
+        # LLM đã đọc tệp và trả other → giữ other, không để tiêu đề trang dò chữ xếp lại tệp vào dòng khác.
+        if llm_types.get(idx) == _OTHER:
+            continue
         page_types = {_page_doc_type(page) for page in split_ocr_pages(texts.get(idx, ""))}
         for doc_type in [t for t in _ROWS if t in page_types and t not in covered]:
             items.append(_build_row_item(file, idx, doc_type))
@@ -225,6 +262,7 @@ def build_plan_items(
             file_name = str(file.get("name") or f"file-{idx + 1}")
             classified.append({"fileName": file_name, "docType": doc_type, "source": "bundled_page"})
 
+    _dedupe_names(items)
     for doc_type in _REQUIRED_ROWS:
         if doc_type not in covered:
             warnings.append(
@@ -265,14 +303,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     t1 = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types = await _classify_with_llm(llm_docs, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     skipped_ocr = [f["name"] for f in raw_files if f.get("type") not in _OCR_TYPES]
 

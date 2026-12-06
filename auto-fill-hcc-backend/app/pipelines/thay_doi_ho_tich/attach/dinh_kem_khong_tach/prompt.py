@@ -69,12 +69,13 @@ Khối tiêu đề thật > cấu trúc đặc trưng của giấy > nội dung 
 - identity dùng "Căn cước công dân", "Chứng minh nhân dân" hoặc "Hộ chiếu" theo nội dung;
   subjectName chỉ chứa họ tên, không kèm nhãn hoặc số định danh.
 - paper_declaration dùng đúng "Tờ khai cải chính hộ tịch bản giấy".
-- supporting_evidence dùng tên tài liệu cụ thể đọc được như "Giấy khai sinh", "Trích lục kết hôn",
-  "Học bạ", "Bằng tốt nghiệp", "Quyết định".
+- supporting_evidence và other một giấy tờ dùng tên tài liệu cụ thể đọc được như "Giấy khai sinh",
+  "Trích lục kết hôn", "Học bạ", "Bằng tốt nghiệp", "Quyết định về việc cải chính hộ tịch"; viết NGẮN GỌN:
+  bỏ số hiệu, ngày tháng, họ tên người trong giấy.
 - authorization dùng "Văn bản ủy quyền" hoặc "Giấy ủy quyền" theo tiêu đề.
 - other chứa nhiều nhóm giấy tờ dùng đúng "Hồ sơ cải chính hộ tịch".
 - Không dùng tên chung chung "Tài liệu", "Tài liệu khác", "Giấy tờ" khi OCR nhận diện được nội dung.
-- Không tự thêm số thứ tự; backend xử lý trùng tên. Tên tối đa khoảng 50 ký tự.
+- Không tự thêm số thứ tự; backend xử lý trùng tên. Tên tối đa 45 ký tự.
 </document_name_rules>
 
 <output_contract>

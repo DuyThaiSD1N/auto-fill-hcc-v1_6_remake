@@ -129,9 +129,29 @@ def test_plan_don_vao_dong_1_con_lai_them_giay_to():
     ]
     items, warnings, _ = planner.build_plan_items(files, ocr, {})
     assert items[0]["target"] == "fixed-slot" and items[0]["slotIndex"] == 0
-    assert [i["documentName"] for i in items[1:]] == ["Giấy chứng nhận đã cấp", "Căn cước công dân", "Giấy tờ kèm theo"]
+    # Giấy lạ không có tiêu đề LLM → tên tệp bỏ đuôi, không đặt "Giấy tờ kèm theo" chung chung.
+    assert [i["documentName"] for i in items[1:]] == ["Giấy chứng nhận đã cấp", "Căn cước công dân", "la"]
     assert all(i["target"] == "new" for i in items[1:])
+    assert items[3]["componentName"] == "la"
     assert any("la.pdf" in w for w in warnings)
+
+
+def test_plan_giay_la_mang_tieu_de_llm_va_llm_other_khong_bi_luat_do_chu_de():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}, {"name": "c.pdf"}]
+    ocr = [{"name": n, "text": "Mẫu số 25 ĐƠN ĐỀ NGHỊ Cấp bổ sung hoặc cấp lại giấy chứng nhận Người làm đơn"}
+           for n in ("a.pdf", "b.pdf", "c.pdf")]
+    titles = {0: "Biên bản họp gia đình (bản sao).pdf", 1: "Biên bản họp gia đình"}
+    items, _, classified = planner.build_plan_items(files, ocr, {0: "other", 1: "other", 2: "other"}, titles)
+    # LLM đã trả other thì giữ other dù chữ OCR khớp luật dò Đơn M25.
+    assert [c["docType"] for c in classified] == ["other", "other", "other"]
+    assert [i["documentName"] for i in items] == ["Biên bản họp gia đình bản sao", "Biên bản họp gia đình", "c"]
+    assert all(i["componentName"] == i["documentName"] for i in items)
+
+
+def test_plan_hai_cccd_cung_dong_danh_so():
+    files = [{"name": "a.jpg"}, {"name": "b.jpg"}]
+    items, _, _ = planner.build_plan_items(files, [], {0: "identity_document", 1: "identity_document"})
+    assert [i["documentName"] for i in items] == ["Căn cước công dân", "Căn cước công dân 2"]
 
 
 def test_plan_thieu_don_canh_bao():

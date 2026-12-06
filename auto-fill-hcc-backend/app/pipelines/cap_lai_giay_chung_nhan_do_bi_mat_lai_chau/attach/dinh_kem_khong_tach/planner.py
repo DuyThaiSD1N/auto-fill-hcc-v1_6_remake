@@ -15,12 +15,12 @@ tách trang:
   - "Giấy tờ khác" để trống khi mọi giấy đã nằm trong file chung; "Ghi chú" đề xuất câu liệt kê nội dung file chung
     (trả trong cảnh báo — extension chưa có nhánh điền ô Ghi chú của cổng Lai Châu).
 
-Cách làm: OCR đủ trang (bước điền đã OCR đúng các tệp này → trúng cache), tách theo dòng "Trang i/N" của OCR rồi nhận loại
-TỪNG TRANG theo tiêu đề; trang không có tiêu đề nối theo trang trước. Một file chứa nhiều loại giấy thì mang mọi dòng
-của các loại đó. Các tệp TRÙNG NỘI DUNG gộp một nhóm: bản thứ i nhận dòng thứ i của nhóm (hai bản file chung → dòng 1 và
+Cách làm: OCR đủ trang (bước điền đã OCR đúng các tệp này → trúng cache); LLM liệt kê MỌI loại giấy trong từng tệp
+(``docTypes``). LLM không trả gì cho tệp thì dự phòng: tách theo dòng "Trang i/N" của OCR rồi nhận loại TỪNG TRANG theo
+tiêu đề, trang không có tiêu đề nối theo trang trước. Một file chứa nhiều loại giấy thì mang mọi dòng của các loại đó,
+tên tài liệu giữ tên tệp gốc (bỏ đuôi). Các tệp TRÙNG NỘI DUNG gộp một nhóm: bản thứ i nhận dòng thứ i của nhóm (hai bản file chung → dòng 1 và
 dòng 2 như ảnh ánh xạ; chỉ một bản → đính cả hai dòng), bản thừa bỏ qua. Bảng 16a / Sổ địa chính đứng riêng chỉ lên
-dòng 1 / dòng 2 khi dòng đó chưa có tệp nào khác, không thì vào "Giấy tờ khác". LLM chỉ gọi cho tệp mà luật không nhận
-ra.
+dòng 1 / dòng 2 khi dòng đó chưa có tệp nào khác, không thì vào "Giấy tờ khác" (tên giấy lạ = tiêu đề LLM đọc trên giấy).
 
 Cổng chặn 6 MB/tệp mà file scan chung 12 trang của hồ sơ mẫu nặng ~8,5 MB → tệp vượt được vẽ lại thành JPEG theo thang
 nén dùng chung với ``cai_chinh_dvc_moi`` cho tới khi lọt ``_SHRINK_TARGET_BYTES``, trả ở ``replaceFiles`` để extension
@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import shrink_file
@@ -94,15 +94,15 @@ _SLOT_BY_INDEX = {slot["slotIndex"]: slot for slot in SLOTS}
 _PRIMARY_ROW = {_DON: 0, _GCN: 1, _TRICH_DO: 2}
 _SECONDARY_ROW = {_BANG_16A: 0, _SO_DIA_CHINH: 1}
 _ROW_DOCUMENT = {
-    0: "Đơn đăng ký biến động đất đai (Mẫu số 16)",
+    0: "Đơn đăng ký biến động đất đai Mẫu số 16",
     1: "Giấy chứng nhận đã cấp",
     2: "Mảnh trích đo bản đồ địa chính thửa đất",
 }
 _OTHER_NAMES = {
     _BANG_16A: "Bảng 16a - Danh sách người sử dụng đất",
     _SO_DIA_CHINH: "Trang sổ địa chính",
-    _MAU_03A: "Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm (Mẫu số 03a)",
-    _MAU_09: "Đơn xin xác nhận lại thời hạn sử dụng đất nông nghiệp (Mẫu số 09)",
+    _MAU_03A: "Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm",
+    _MAU_09: "Đơn xin xác nhận lại thời hạn sử dụng đất",
     _UY_QUYEN: "Văn bản ủy quyền",
 }
 # Tên ngắn từng loại để ghép câu Ghi chú đề xuất.
@@ -131,11 +131,8 @@ _TRICH_DO_MARKERS = (
 )
 _IDENTITY_MARKERS = ("can cuoc", "chung minh nhan dan", "identity card", "passport")
 
-_IDENTITY_NAME_RE = re.compile(
-    r"(?:full\s*name|h[ọo],?\s*ch[ữu]\s*đ[ệe]m\s*v[àa]\s*t[êe]n(?:\s*khai\s*sinh)?|h[ọo]\s*v[àa]\s*t[êe]n)"
-    r"[^\n:]*:?[ \t]*([^\n]*)(?:\n[ \t]*([^\n]*))?",
-    re.IGNORECASE,
-)
+_CCCD_NAME = "Căn cước công dân"
+_TITLE_MAX = 45
 
 
 def split_pages(text: str) -> list[str]:
@@ -200,14 +197,43 @@ def _normalize_doc_type(value: Any) -> str:
     return _OTHER
 
 
-def _identity_holder_name(text: str) -> str | None:
-    """Họ tên chủ thẻ đọc từ OCR CCCD ("Họ và tên / Full name: ...") → "Nguyễn Văn A"."""
-    for match in _IDENTITY_NAME_RE.finditer(text or ""):
-        for candidate in match.groups():
-            name = " ".join(re.sub(r"[^\w\s]", " ", candidate or "").split())
-            if name and not re.search(r"\d", name) and 2 <= len(name.split()) <= 6 and "name" not in name.lower():
-                return name.title()
-    return None
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _stem_name(file_name: str) -> str:
+    """Tên tệp gốc bỏ đuôi, đã làm sạch (tệp scan chung nhiều giấy giữ tên gốc)."""
+    return _clip_title(Path(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _stem_name(file_name)
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Tên trùng trong cùng dòng (cùng ô bảng, hoặc cùng khối "Giấy tờ khác") đánh số " 2", " 3"; dòng "Giấy tờ
+    khác" lấy tên làm ô tên nên đổi cả componentName."""
+    seen: dict[tuple, int] = {}
+    for item in items:
+        key = (item.get("target"), item.get("slotIndex"), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+            if item.get("target") == "new":
+                item["componentName"] = item["documentName"]
 
 
 def _data_url_size(data_url: str) -> int:
@@ -269,7 +295,22 @@ def _page_ranges(kinds: list[str]) -> str:
     return ", ".join(parts)
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+def _llm_kinds(raw: Any) -> list[str]:
+    """docTypes LLM trả cho một tệp → các loại đã học, theo thứ tự, mỗi loại một lần ("other" bỏ ra)."""
+    values = raw if isinstance(raw, list) else [raw]
+    out: list[str] = []
+    for value in values:
+        kind = _normalize_doc_type(value)
+        if kind != _OTHER and kind not in out:
+            out.append(kind)
+    return out
+
+
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, list[str]]:
+    """→ {index: [loại giấy có trong tệp]}; ``[]`` = LLM trả other. ``titles`` (tuỳ chọn) nhận ``tenGiay`` của tệp
+    other."""
     if not documents:
         return {}
     messages = [
@@ -278,11 +319,14 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     ]
     raw = await client.chat(messages, max_tokens=700, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
-    result: dict[int, str] = {}
+    result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_type(item.get("docType") or item.get("type"))
-        except (TypeError, ValueError):
+            index = int(item.get("index"))
+            result[index] = _llm_kinds(item.get("docTypes") or item.get("docType") or item.get("type"))
+            if titles is not None and not result[index] and str(item.get("tenGiay") or "").strip():
+                titles[index] = str(item["tenGiay"]).strip()
+        except (TypeError, ValueError, AttributeError):
             continue
     return result
 
@@ -358,11 +402,15 @@ def _group_files(files: list[dict], text_by_name: dict[str, str], warnings: list
 def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, list[str] | str] | None = None,
     replaced: dict[str, dict] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
-    """``replaced`` = bản nén theo fileIndex (``replaceFiles``): tệp gốc vượt 6 MB mà bản nén lọt thì vẫn đính."""
+    """``replaced`` = bản nén theo fileIndex (``replaceFiles``): tệp gốc vượt 6 MB mà bản nén lọt thì vẫn đính.
+    ``llm_types`` = {fileIndex: [loại giấy]} của LLM (LLM-first; luật dò tiêu đề trang chỉ chạy cho tệp LLM không trả
+    gì); ``llm_titles`` = tiêu đề LLM đọc trên giấy lạ."""
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     text_by_name = {item.get("name"): str(item.get("text") or "") for item in ocr_results or []}
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -371,12 +419,12 @@ def build_plan_items(
     groups = _group_files(files, text_by_name, warnings, classified, replaced or {})
     for group in groups:
         kinds = page_kinds(group["text"])
-        found = _unique(kinds)
-        source = "rule"
-        if not found:
-            llm_type = llm_types.get(group["members"][0][0], "")
-            found = [llm_type] if llm_type in _KIND_LABELS else []
-            source = "llm" if found else "unknown"
+        first = group["members"][0][0]
+        if first in llm_types:
+            found, source = _llm_kinds(llm_types[first]), "llm"
+        else:
+            found = _unique(kinds)
+            source = "rule" if found else "unknown"
         group.update(kinds=kinds, found=found, source=source,
                      primary=sorted({_PRIMARY_ROW[kind] for kind in found if kind in _PRIMARY_ROW}))
 
@@ -397,9 +445,8 @@ def build_plan_items(
         if rows:
             for position, row in enumerate(rows):
                 index, file_name = members[min(position, len(members) - 1)]
-                document_name = _ROW_DOCUMENT[row]
-                if compound:
-                    document_name += " (file scan chung: " + ", ".join(_KIND_LABELS[kind] for kind in found) + ")"
+                # File scan chung nhiều giấy giữ tên tệp gốc; nội dung liệt kê ở Ghi chú đề xuất.
+                document_name = _stem_name(file_name) if compound else _ROW_DOCUMENT[row]
                 kind_for_row = next(
                     (kind for kind in found if _PRIMARY_ROW.get(kind, _SECONDARY_ROW.get(kind)) == row), main_kind
                 )
@@ -420,15 +467,11 @@ def build_plan_items(
             index, file_name = members[0]
             if found:
                 kind = found[0]
-                if kind == _IDENTITY:
-                    holder = _identity_holder_name(group["text"])
-                    name = f"Căn cước công dân - {holder}" if holder else "Căn cước công dân"
-                else:
-                    name = _OTHER_NAMES[kind]
+                name = _CCCD_NAME if kind == _IDENTITY else _OTHER_NAMES[kind]
             else:
                 kind = _OTHER
-                # Không rõ loại: vẫn đính vào "Giấy tờ khác" với tên tệp gốc, cảnh báo để cán bộ kiểm tra.
-                name = normalize_document_name(Path(file_name).stem, "Giấy tờ khác")
+                # Không rõ loại: vẫn đính vào "Giấy tờ khác" mang tiêu đề LLM đọc trên giấy, cảnh báo để cán bộ kiểm tra.
+                name = _other_name(file_name, llm_titles.get(index))
                 warnings.append(
                     f"Không xác định được loại giấy tờ của file '{file_name}' — đã đính vào \"Giấy tờ khác\"; "
                     "vui lòng kiểm tra và chuyển sang đúng dòng nếu cần."
@@ -450,6 +493,7 @@ def build_plan_items(
         )
     if notes:
         warnings.append("Ghi chú đề xuất (ô \"Ghi chú\" bước đính kèm): " + " ".join(notes))
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -472,25 +516,26 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if item.get("error"):
             errors.append(f"OCR {item.get('name')}: {item['error']}")
 
-    # LLM chỉ cho tệp có chữ mà luật theo tiêu đề trang không nhận ra.
+    # LLM-first: mọi tệp có chữ; luật theo tiêu đề trang chỉ dự phòng cho tệp LLM không trả gì.
     by_name = {item.get("name"): item for item in ocr_results}
     llm_documents = []
     for index, file in enumerate(raw_files):
         text = str(by_name.get(file.get("name"), {}).get("text") or "")
-        if text.strip() and not _unique(page_kinds(text)):
+        if text.strip():
             llm_documents.append({"index": index, "name": file["name"], "text": text})
 
     started = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
     replace_files = await shrink_task
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, replace_files)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, replace_files, llm_titles)
     errors.extend(warnings)
 
     return {

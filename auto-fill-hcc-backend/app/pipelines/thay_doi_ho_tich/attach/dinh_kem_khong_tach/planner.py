@@ -10,9 +10,9 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_tu_tep
 from app.pipelines.thay_doi_ho_tich.attach.dinh_kem_khong_tach.prompt import (
     SYSTEM_PROMPT,
     build_user_prompt,
@@ -82,38 +82,15 @@ def _identity_document_name(
     subject_name: Any = "",
     identity_type: Any = "",
 ) -> str:
-    """Chuẩn hóa tên từ kết quả LLM, không tự phân loại lại bằng OCR."""
-    proposed = str(document_name or "").strip()
-    folded_type = _fold(str(identity_type or proposed))
-    if "chung minh nhan dan" in folded_type or "cmnd" in folded_type:
-        label, fallback = "CMND", "Chứng minh nhân dân"
-    elif "ho chieu" in folded_type or "passport" in folded_type:
-        label = fallback = "Hộ chiếu"
-    elif "can cuoc" in folded_type or "cccd" in folded_type or "identity card" in folded_type:
-        label, fallback = "CCCD", "Căn cước công dân"
-    else:
-        label = fallback = _IDENTITY_LABEL
-    subject = _clean_subject_name(subject_name)
-    if subject:
-        return normalize_document_name(f"{label} {subject}", fallback)
-    return normalize_document_name(proposed, fallback)
+    """Chuẩn hóa tên từ kết quả LLM, không tự phân loại lại bằng OCR. Thẻ CCCD/CMND gọi chung "Căn cước công dân"
+    + tên riêng chủ thẻ (không ghi cả họ tên)."""
+    folded_type = _fold(str(identity_type or document_name or ""))
+    title = "Hộ chiếu" if "ho chieu" in folded_type or "passport" in folded_type else TEN_THE
+    return f"{title} {ten_rieng(_clean_subject_name(subject_name))}".strip()
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip()
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
 
 
 def _slot_score(doc_type: str, component_name: str) -> int:
@@ -271,7 +248,7 @@ async def plan_thay_doi_ho_tich_attachments_without_split(
             bundle_file_indexes.append(file_index)
             target, component_index, component_name, needs_add = "new", None, document_name, True
         else:
-            proposed = llm_item.get("documentName")
+            proposed = llm_item.get("documentName") or ten_tu_tep(file.get("name") or "")
             document_name = _unique_document_name(proposed, used_names, _OTHER_LABEL)
             target, component_index, component_name, needs_add = "new", None, document_name, True
 

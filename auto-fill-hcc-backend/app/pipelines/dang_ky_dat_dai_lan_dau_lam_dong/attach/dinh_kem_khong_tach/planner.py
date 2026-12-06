@@ -34,10 +34,10 @@ thì luôn là application, tên cố định theo `_DANH_SACH_KEM_DON`.
 import re
 import time
 import unicodedata
+from pathlib import Path
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -121,10 +121,10 @@ _TYPE_PRIORITY = {
 }
 
 _LABELS = {
-    _T_APPLICATION: "Đơn đăng ký đất đai Mẫu 15",
+    _T_APPLICATION: "Đơn đăng ký đất đai Mẫu số 15",
     _T_IDENTITY: "Căn cước công dân",
     _T_AUTHORIZATION: "Giấy ủy quyền",
-    _T_HOUSEHOLD_RIGHTS: "Văn bản xác định quyền sử dụng đất của hộ gia đình",
+    _T_HOUSEHOLD_RIGHTS: "Văn bản xác định thành viên hộ gia đình",
     _T_BOUNDARY_DESC: "Bản mô tả ranh giới, mốc giới thửa đất",
     _T_SURVEY_ADJUST: "Mảnh trích đo bản đồ địa chính thửa đất",
     _T_MAP_EXTRACT: "Trích lục bản đồ địa chính",
@@ -134,8 +134,7 @@ _LABELS = {
 }
 
 
-# Bảng kèm Đơn Mẫu 15 → tên hiển thị cố định (không để LLM tự đặt mỗi lần một kiểu). Viết sẵn đúng
-# khuôn `normalize_document_name` (chỉ chữ/số/khoảng trắng/gạch, ≤ 50 ký tự) để không bị cắt.
+# Bảng kèm Đơn Mẫu 15 → tên hiển thị cố định (không để LLM tự đặt mỗi lần một kiểu), ≤45 ký tự, không ngoặc.
 _DANH_SACH_KEM_DON = {
     "a": "Danh sách người cùng sử dụng đất Mẫu số 15a",
     "b": "Danh sách các thửa đất Mẫu số 15b",
@@ -163,6 +162,44 @@ def _danh_sach_kem_don(text: str) -> str | None:
     return match.group(1).lower()
 
 
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(Path(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Tên trùng trong cùng dòng (cùng ô bảng, hoặc cùng khối "Giấy tờ khác") đánh số " 2", " 3"; dòng "Giấy tờ
+    khác" lấy tên làm ô tên nên đổi cả componentName."""
+    seen: dict[tuple, int] = {}
+    for item in items:
+        key = (item.get("target"), item.get("slotIndex"), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+            if item.get("target") == "new":
+                item["componentName"] = item["documentName"]
+
+
+
 def _truncate_text(text: str, limit: int = 3000) -> str:
     text = re.sub(r"\s+", " ", text or "").strip()
     return text if len(text) <= limit else text[:limit] + "..."
@@ -175,10 +212,10 @@ def _canonical_type(value: str) -> str:
 
 def _label_for_type(doc_type: str, title: str = "", file_name: str = "") -> str:
     """Tên hiển thị trong kế hoạch/trace (FE upload vẫn dùng tên file GỐC ở nhánh fixed-slot)."""
-    title = normalize_document_name(title, "") if title else ""
     if doc_type == _T_OTHER:
-        # Ghi rõ là tài liệu KHÔNG nhận ra loại để cán bộ soát lại đúng file nào.
-        return f"Tài liệu khác - {title or file_name}".strip(" -")
+        # Giấy chưa rõ loại: tiêu đề LLM đọc trên giấy, không có thì tên tệp bỏ đuôi (cảnh báo nêu tên tệp).
+        return _other_name(file_name, title)
+    title = _clip_title(title)
     if title and doc_type != _T_IDENTITY:
         return title
     return _LABELS.get(doc_type, _LABELS[_T_OTHER])
@@ -299,6 +336,9 @@ def build_plan_items(
         )
     if not attachments:
         warnings.append("Không có tài liệu nào để đính kèm.")
+    _dedupe_names(attachments)
+    for item, row in zip(attachments, classified):
+        row["documentName"] = item["detectedType"] = item["documentName"]
     return attachments, warnings, classified
 
 

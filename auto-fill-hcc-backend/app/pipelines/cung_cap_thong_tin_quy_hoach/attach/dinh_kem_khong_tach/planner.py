@@ -96,8 +96,16 @@ def _rule_doc_type(ocr_text: str, file_name: str = "") -> str | None:
     return None
 
 
+def _clip_45(text: str) -> str:
+    """Cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → ≤45, cắt ở ranh giới chữ."""
+    text = text.strip()
+    if len(text) > 45:
+        text = text[:46].rsplit(" ", 1)[0][:45]
+    return text.strip(" -_,")
+
+
 def _label_for_type(doc_type: str, title: str = "") -> str:
-    title = normalize_document_name(title, "") if title else ""
+    title = _clip_45(normalize_document_name(title, "")) if title else ""
     if title and doc_type not in {_T_IDENTITY}:
         return title
     return _LABELS.get(doc_type, _LABELS[_T_OTHER])

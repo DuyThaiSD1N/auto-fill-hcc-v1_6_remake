@@ -40,13 +40,13 @@ quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đ�
 </critical_rules>
 
 <document_name_rules>
-- documentName: tên tiếng Việt ngắn gọn theo nội dung (vd "Đơn đăng ký đất đai Ban QLRPH Bát Xát", "Trích lục
-  thửa 591 tờ 228", "QĐ 2733/QĐ-UBND thành lập Ban QLRPH"), tối đa khoảng 60 ký tự. Nhiều tài liệu cùng loại
-  → tên khác nhau. OCR quá thiếu thì để trống.
+- documentName: tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ quan), có thể thêm đối
+  tượng ngắn để phân biệt nhiều giấy cùng loại; viết hoa chữ đầu như câu thường, KHÔNG viết tắt, tối đa 45 ký tự,
+  không ngoặc, không "/", không dấu chấm, không đuôi tệp. OCR quá thiếu / không có tiêu đề đọc được thì để trống.
 </document_name_rules>
 
 <output_contract>
-{{"documents":[{{"index":0,"label":"don_dang_ky","documentName":"Đơn đăng ký đất đai Ban QLRPH Bát Xát"}}]}}
+{{"documents":[{{"index":0,"label":"don_dang_ky","documentName":""}}]}}
 </output_contract>
 """.strip()
 

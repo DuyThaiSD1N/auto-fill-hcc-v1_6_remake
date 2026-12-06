@@ -56,7 +56,7 @@ def test_identity_and_unknown_go_to_row_4_and_missing_warnings():
     attachments, warnings, _ = planner.build_plan_items(_files(["cccd.jpg", "la.pdf"]), None,
                                                         {0: ["identity"], 1: ["other"]})
     assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [
-        (4, "Căn cước công dân"), (4, "la.pdf")]
+        (4, "Căn cước công dân"), (4, "la")]
     assert any("Đơn đăng ký biến động" in w for w in warnings) and any("Giấy chứng nhận đã cấp" in w for w in warnings)
 
 

@@ -12,20 +12,26 @@ Bạn đọc CÁC tài liệu đính kèm của hồ sơ cấp bản sao trích 
 1. Chỉ dùng OCR_TEXT; KHÔNG dùng tên file.
 2. documentName: tên giấy tờ theo TIÊU ĐỀ in trên giấy (vd "Văn bản ủy quyền", "Căn cước công dân",
    "Giấy khai sinh"); giấy không có tiêu đề thì gọi đúng loại giấy; tệp gộp nhiều giấy tờ → tên giấy tờ ở trang
-   đầu. Tối đa 50 ký tự, không ngoặc, không dấu chấm, không đuôi tệp. KHÔNG ghi chung chung "Tài liệu khác".
+   đầu. Tên NGẮN GỌN của loại giấy, tối đa 45 ký tự:
+   BỎ số hiệu, ngày tháng, họ tên người ghi trên giấy (vd "Quyết định số …/QĐ-UBND về việc cải chính hộ tịch" →
+   "Quyết định về việc cải chính hộ tịch"; "Tờ khai đăng ký việc thay đổi, cải chính, bổ sung thông tin hộ tịch" →
+   "Tờ khai thay đổi cải chính hộ tịch"). Không ngoặc, không dấu chấm, không "/", không đuôi tệp.
+   KHÔNG ghi chung chung "Tài liệu khác".
    Không xác định được → "".
    Riêng thẻ CCCD / thẻ căn cước / CMND (kể cả CMND cũ 9 số): BẮT BUỘC trả "matThe" khác rỗng = "truoc" (mặt có
    ảnh, họ tên), "sau" (mặt có đặc điểm nhận dạng, vân tay, 3 dòng MRZ) hoặc "ca_hai" (MỘT trang/ảnh chụp cả hai
    mặt: vừa có họ tên vừa có vân tay / MRZ) và "chuThe" = họ tên chủ thẻ — có dòng "Họ và tên" thì chép nguyên dấu,
    mặt sau lấy dòng MRZ cuối (vd "NGUYEN<<VAN<A" → "NGUYEN VAN A") — KHÔNG lấy tên người ký in trên mặt sau
    (tên dưới "CỤC TRƯỞNG CỤC CẢNH SÁT…" / "DIRECTOR GENERAL…"); không đọc được → "". Giấy khác: "matThe" = "".
+   Giấy khai sinh (bản chính, bản sao) / trích lục khai sinh: "nguoiKhaiSinh" = họ tên NGƯỜI ĐƯỢC KHAI SINH ghi
+   trên giấy, chép nguyên dấu (KHÔNG lấy tên cha, mẹ, người đi khai); giấy khác → "".
 3. Trả DUY NHẤT một JSON object, không markdown, không giải thích. "documents" có ĐÚNG MỘT phần tử cho
    MỖI tài liệu đầu vào (index như đầu vào) — tệp gộp nhiều giấy tờ vẫn chỉ một phần tử theo giấy ở trang đầu,
    KHÔNG liệt kê từng giấy/từng trang.
 </critical_rules>
 
 <output_contract>
-{"documents":[{"index":0,"documentName":"Văn bản ủy quyền","matThe":"","chuThe":""}]}
+{"documents":[{"index":0,"documentName":"Văn bản ủy quyền","matThe":"","chuThe":"","nguoiKhaiSinh":""}]}
 </output_contract>
 """.strip()
 

@@ -4,8 +4,9 @@ import re
 import unicodedata
 
 from app.pipelines._shared.compact_agent import runner
+from app.pipelines.cai_chinh_dvc_moi.process.mapper import verbatim_content
 from app.pipelines.thay_doi_ho_tich.process import declaration, mapper
-from app.pipelines.thay_doi_ho_tich.process.prompt import EXTRA_RULES
+from app.pipelines.thay_doi_ho_tich.process.prompt import EXTRA_RULES, NOI_DUNG_NGUYEN_VAN_RULES
 from app.pipelines.thay_doi_ho_tich.process.schema import (
     ALIASES,
     ALLOWED,
@@ -109,6 +110,11 @@ async def _identity_context(documents: list[dict], options: dict) -> str:
     )
 
 
+def extra_rules(options: dict | None) -> str:
+    """Quy tắc trích riêng; tài khoản Xuân Hương thêm luật chép nguyên văn mục "Nội dung" của tờ khai."""
+    return EXTRA_RULES + (NOI_DUNG_NGUYEN_VAN_RULES if verbatim_content(options) else "")
+
+
 async def run(files_by_role: dict[str, list[dict]], options: dict) -> dict:
     res = await runner.run(
         files_by_role,
@@ -116,7 +122,7 @@ async def run(files_by_role: dict[str, list[dict]], options: dict) -> dict:
         allowed=ALLOWED,
         comp_by_name=COMPACT_COMP_BY_NAME,
         aliases=ALIASES,
-        extra_rules=EXTRA_RULES,
+        extra_rules=extra_rules(options),
         options=options,
         context_builder=_identity_context,
     )

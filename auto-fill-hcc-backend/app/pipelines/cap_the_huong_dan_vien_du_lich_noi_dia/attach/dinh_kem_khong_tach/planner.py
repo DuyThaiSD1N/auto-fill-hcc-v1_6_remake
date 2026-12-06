@@ -42,7 +42,7 @@ _T_OTHER = "other"
 
 _SLOT_ANH, _SLOT_DON, _SLOT_BANG = 0, 1, 2
 
-_SLOT_NAMES = {
+_SLOT_TEXT = {
     _SLOT_ANH: "01 ảnh chân dung màu 3cm x 4cm hoặc bản điện tử ảnh màu",
     _SLOT_DON: "Đơn đề nghị cấp thẻ hướng dẫn viên du lịch nội địa (Mẫu số 04)",
     _SLOT_BANG: (
@@ -63,10 +63,14 @@ _ROUTES: dict[str, int] = {
 }
 _DISPLAY = {
     _T_ANH: "Ảnh chân dung màu 3cm x 4cm",
-    _T_DON: "Đơn đề nghị cấp thẻ hướng dẫn viên du lịch nội địa (Mẫu số 04)",
+    _T_DON: "Đơn đề nghị cấp thẻ hướng dẫn viên du lịch",
     _T_VAN_BANG: "Bản sao bằng tốt nghiệp",
-    _T_CHUNG_CHI: "Bản sao chứng chỉ nghiệp vụ hướng dẫn du lịch nội địa",
+    _T_CHUNG_CHI: "Chứng chỉ nghiệp vụ hướng dẫn du lịch nội địa",
 }
+# Cổng cắt / từ chối tên tệp từ 50 ký tự tính cả ".pdf"; ngoặc, "/" và dấu chấm làm hỏng tên tệp.
+_TITLE_MAX = 45
+_GIAY_TO_KEM = "Giấy tờ kèm theo"
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
 _ALLOWED = set(_ROUTES) | {_T_OTHER}
 
 # Thứ tự phủ dòng cho tệp gộp: Đơn đề nghị trước, rồi văn bằng/chứng chỉ, ảnh sau cùng.
@@ -110,6 +114,39 @@ def _normalize_also(values: Any, primary: str) -> list[str]:
     return out
 
 
+def _clip_title(value: Any) -> str:
+    """Tiêu đề LLM đọc trên giấy → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ ≤45."""
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    return _clip_title(title) or _clip_title(_EXT_RE.sub("", file_name)) or _GIAY_TO_KEM
+
+
+def _numbered(name: str, n: int) -> str:
+    """Tên trùng thứ n trong cùng dòng: cắt phần gốc ở ranh giới chữ để cả hậu tố vẫn ≤45."""
+    suffix = f" {n}"
+    base = name
+    if len(base) + len(suffix) > _TITLE_MAX:
+        base = base[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" -,;:")
+    return base + suffix
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Hai tệp cùng dòng cùng tên → engine FE coi là trùng tài liệu; đánh số " 2", " 3"."""
+    seen: dict[tuple[int, str], int] = {}
+    for item in items:
+        key = (item["slotIndex"], item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+
+
 def _looks_like_photo(file: dict, text: str) -> bool:
     kind = str(file.get("type") or "").lower()
     if not (kind.startswith("image/") or kind == "application/pdf"):
@@ -117,7 +154,7 @@ def _looks_like_photo(file: dict, text: str) -> bool:
     return len(re.sub(r"[\W_]+", "", text or "")) < _PHOTO_MAX_TEXT_CHARS
 
 
-async def _classify_one(document: dict[str, Any]) -> tuple[int, str, list[str]]:
+async def _classify_one(document: dict[str, Any]) -> tuple[int, str, list[str], str]:
     index = int(document.get("index"))
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -125,16 +162,18 @@ async def _classify_one(document: dict[str, Any]) -> tuple[int, str, list[str]]:
             [{"index": index, "text": str(document.get("text") or "")[:14000]}]
         )},
     ]
-    raw = await client.chat(messages, max_tokens=180, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=260, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     first = next(iter(parsed.get("documents", []) or []), {})
     doc_type = _normalize_doc_type(first.get("docType") or first.get("type"))
-    return index, doc_type, _normalize_also(first.get("alsoTypes"), doc_type)
+    title = str(first.get("tenGiay") or "").strip() if doc_type == _T_OTHER else ""
+    return index, doc_type, _normalize_also(first.get("alsoTypes"), doc_type), title
 
 
 async def _classify_with_llm(
     documents: list[dict[str, Any]],
     errors: list[str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> dict[int, tuple[str, list[str]]]:
     if not documents:
         return {}
@@ -145,8 +184,10 @@ async def _classify_with_llm(
             if errors is not None:
                 errors.append(f"attachment_agent file {document.get('index')}: {outcome}")
             continue
-        index, doc_type, also = outcome
+        index, doc_type, also, title = outcome
         result[index] = (doc_type, also)
+        if titles is not None and title:
+            titles[index] = title
     return result
 
 
@@ -155,13 +196,13 @@ def _item(index: int, file_name: str, slot_index: int, document_name: str, doc_t
         "fileIndex": index,
         "fileName": file_name,
         "documentName": document_name,
-        "componentName": _SLOT_NAMES[slot_index],
+        "componentName": _SLOT_TEXT[slot_index],
         "loaiBan": _LOAI_BAN[slot_index],
         "target": "fixed-slot",
         "needsAddComponent": False,
         "slotKey": _SLOT_KEYS[slot_index],
         "slotIndex": slot_index,
-        "slotName": _SLOT_NAMES[slot_index],
+        "slotName": _SLOT_TEXT[slot_index],
         "detectedType": doc_type,
     }
 
@@ -169,9 +210,12 @@ def _item(index: int, file_name: str, slot_index: int, document_name: str, doc_t
 def build_plan_items(
     files: list[dict],
     llm_types: dict[int, tuple[str, list[str]] | str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
-    """`llm_types[index]` = (docType, alsoTypes). Tệp ảnh chân dung đã được planner gán sẵn `anh_chan_dung`."""
+    """`llm_types[index]` = (docType, alsoTypes). Tệp ảnh chân dung đã được planner gán sẵn `anh_chan_dung`.
+    `llm_titles[index]` = tiêu đề LLM đọc trên giấy lạ (other) — làm tên tài liệu thay tên tệp."""
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
 
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -191,7 +235,8 @@ def build_plan_items(
         source = "llm" if index in llm_types else "default"
 
         if doc_type == _T_OTHER:
-            attachments.append(_item(index, file_name, _SLOT_GIAY_TO_LA, file_name, doc_type))
+            attachments.append(_item(index, file_name, _SLOT_GIAY_TO_LA,
+                                     _other_name(file_name, llm_titles.get(index)), doc_type))
             by_slot.setdefault(_SLOT_GIAY_TO_LA, []).append(file_name)
             la.append(file_name)
             classified.append({
@@ -214,10 +259,11 @@ def build_plan_items(
             "assignedType": chon, "source": source, "slotIndex": slot,
         })
 
+    _dedupe_names(attachments)
     if la:
         warnings.append(
             "Trang này chỉ có 3 ô đính kèm, KHÔNG có dòng \"Giấy tờ khác\", nên các tệp chưa nhận ra loại "
-            f"đã được đưa vào dòng \"{_SLOT_NAMES[_SLOT_GIAY_TO_LA]}\": {', '.join(la)}. Cán bộ đối chiếu "
+            f"đã được đưa vào dòng \"{_SLOT_TEXT[_SLOT_GIAY_TO_LA]}\": {', '.join(la)}. Cán bộ đối chiếu "
             "lại, bỏ tệp nếu nơi tiếp nhận không yêu cầu."
         )
     if _SLOT_ANH not in by_slot:
@@ -247,7 +293,7 @@ def build_plan_items(
         unique = list(dict.fromkeys(names))
         if len(unique) > 1 and slot_index != _SLOT_BANG:
             warnings.append(
-                f"Dòng \"{_SLOT_NAMES[slot_index]}\" nhận {len(unique)} tệp ({', '.join(unique)}) — "
+                f"Dòng \"{_SLOT_TEXT[slot_index]}\" nhận {len(unique)} tệp ({', '.join(unique)}) — "
                 "kiểm tra lại số bản khai trên bảng thành phần hồ sơ."
             )
     return attachments, warnings, classified
@@ -270,6 +316,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     by_name = {item.get("name"): item for item in ocr_results}
     llm_types: dict[int, tuple[str, list[str]]] = {}
+    llm_titles: dict[int, str] = {}
     llm_documents: list[dict[str, Any]] = []
     for index, file in enumerate(raw_files):
         entry = by_name.get(file.get("name"), {})
@@ -283,12 +330,12 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     started = time.monotonic()
     if llm_documents:
         try:
-            llm_types.update(await _classify_with_llm(llm_documents, errors))
+            llm_types.update(await _classify_with_llm(llm_documents, errors, llm_titles))
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

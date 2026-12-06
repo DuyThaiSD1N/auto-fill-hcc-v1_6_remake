@@ -16,4 +16,5 @@ SYSTEM_PROMPT = build_system_prompt(
     '{"documents":[{"index":0,"docTypes":["ban_khai_mau_01"]},{"index":1,"docTypes":["trich_luc_khai_tu"]},'
     '{"index":2,"docTypes":["xac_nhan_cuu_chien_binh"]},'
     '{"index":3,"docTypes":["ban_khai_mau_01","trich_luc_khai_tu","xac_nhan_cuu_chien_binh"]}]}',
+    ten_giay=True,
 )

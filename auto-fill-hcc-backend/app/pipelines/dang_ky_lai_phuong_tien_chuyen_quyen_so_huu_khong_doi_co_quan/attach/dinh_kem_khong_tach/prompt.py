@@ -19,4 +19,5 @@ SYSTEM_PROMPT = build_system_prompt(
     '{"documents":[{"index":0,"docTypes":["don_dang_ky_lai","gcn_dang_ky","hop_dong"]},'
     '{"index":1,"docTypes":["gcn_an_toan_ky_thuat"]},{"index":2,"docTypes":["bien_lai_le_phi"]}]}',
     ("Lời chứng của công chứng viên, trang chứng thực bản sao đi kèm một giấy thuộc chính giấy đó.",),
+    ten_giay=True,
 )

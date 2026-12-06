@@ -16,6 +16,9 @@ của từng file và xếp vào đúng MỘT loại giấy tờ tương ứng d
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -33,17 +36,17 @@ của từng file và xếp vào đúng MỘT loại giấy tờ tương ứng d
 - cchn_cu: CHỨNG CHỈ HÀNH NGHỀ THÚ Y đã được cấp trước đó — có "CHỨNG CHỈ HÀNH NGHỀ THÚ Y", "Số đăng
   ký", "Chứng chỉ có giá trị đến ngày".
 - anh_the: ảnh chân dung 4x6 (nền xanh) — OCR gần như KHÔNG có chữ, chỉ là ảnh người.
-- cccd: Thẻ Căn cước công dân / Căn cước / CMND / hộ chiếu (chỉ đối chiếu thông tin, KHÔNG có dòng riêng
-  ở bảng thành phần hồ sơ).
+- cccd: Thẻ Căn cước công dân / Căn cước / CMND / hộ chiếu (KHÔNG có dòng riêng ở bảng thành phần hồ
+  sơ, đính chung dòng Đơn).
 - other: tài liệu khác hoặc không đủ bằng chứng.
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_cap_lai"}]}
+{"documents":[{"index":0,"docType":"don_cap_lai","tenGiay":""}]}
 </output_contract>
 
-<reminder>Chỉ dựa vào OCR_TEXT. Đơn 03.HNTY (don_cap_lai) là giấy tờ chính đính kèm; CCCD → cccd (sẽ bỏ
-qua, không đính ở bước này).</reminder>
+<reminder>Chỉ dựa vào OCR_TEXT. Đơn 03.HNTY (don_cap_lai) là giấy tờ chính đính kèm; CCCD → cccd (đính
+chung dòng Đơn).</reminder>
 """.strip()
 
 

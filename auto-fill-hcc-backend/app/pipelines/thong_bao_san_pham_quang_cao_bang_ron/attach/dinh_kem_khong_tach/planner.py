@@ -26,6 +26,7 @@ import asyncio
 import re
 import time
 import unicodedata
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -36,7 +37,7 @@ from .prompt import PICK_PHOI_CANH_PROMPT, SYSTEM_PROMPT, build_pick_prompt, bui
 
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 
-_SLOT_NAMES = {
+_SLOT_TEXTS = {
     0: "Bản sao giấy tờ chứng minh sự hợp chuẩn, hợp quy của sản phẩm, hàng hoá, dịch vụ",
     1: "Bản sao văn bản về việc tổ chức sự kiện của đơn vị tổ chức",
     2: "Ma-két sản phẩm quảng cáo in mầu",
@@ -81,13 +82,48 @@ _DISPLAY = {
     "thong_bao_khuyen_mai": "Thông báo thực hiện khuyến mại",
     "van_ban_su_kien": "Văn bản về việc tổ chức sự kiện",
     "maket": "Ma-két sản phẩm quảng cáo",
-    "quyen_su_dung_dia_diem": "Văn bản chứng minh quyền sử dụng địa điểm quảng cáo",
+    "quyen_su_dung_dia_diem": "Văn bản chứng minh quyền sử dụng địa điểm",
     "phoi_canh": "Bản phối cảnh vị trí đặt quảng cáo",
     "giay_phep_xay_dung": "Giấy phép xây dựng công trình quảng cáo",
-    "thong_bao_mau_01": "Thông báo sản phẩm quảng cáo trên bảng quảng cáo, băng-rôn",
+    "thong_bao_mau_01": "Thông báo sản phẩm quảng cáo",
 }
 _ALLOWED = set(_ROUTES) | {_T_OTHER}
 _SLOT_KHONG_RO = _ROUTES["thong_bao_mau_01"]
+
+
+# Cổng cắt / từ chối tên tệp từ 50 ký tự tính cả ".pdf"; ngoặc, "/" và dấu chấm làm hỏng tên tệp tải lên.
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng ô → trùng đánh số " 2"."""
+    seen: dict[tuple[int, str], int] = {}
+    for item in items:
+        key = (item["slotIndex"], item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def _fold(value: Any) -> str:
@@ -105,7 +141,7 @@ def _normalize_doc_type(value: Any) -> str:
     return next((t for t in _ALLOWED if canon == _canon(t)), _T_OTHER)
 
 
-async def _classify_one(document: dict[str, Any]) -> tuple[int, str]:
+async def _classify_one(document: dict[str, Any]) -> tuple[int, str, str]:
     index = int(document["index"])
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -113,13 +149,14 @@ async def _classify_one(document: dict[str, Any]) -> tuple[int, str]:
             [{"index": index, "text": str(document.get("text") or "")[:14000]}]
         )},
     ]
-    raw = await client.chat(messages, max_tokens=220, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=300, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     first = next(iter(parsed.get("documents", []) or []), {})
-    return index, _normalize_doc_type(first.get("docType") or first.get("type"))
+    return index, _normalize_doc_type(first.get("docType") or first.get("type")), str(first.get("tenGiay") or "").strip()
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]], errors: list[str]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], errors: list[str],
+                             titles: dict[int, str] | None = None) -> dict[int, str]:
     outcomes = await asyncio.gather(*(_classify_one(d) for d in documents), return_exceptions=True)
     result: dict[int, str] = {}
     for document, outcome in zip(documents, outcomes, strict=True):
@@ -127,6 +164,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]], errors: list[str])
             errors.append(f"attachment_agent file {document.get('index')}: {outcome}")
             continue
         result[outcome[0]] = outcome[1]
+        if titles is not None and outcome[2]:
+            titles[outcome[0]] = outcome[2]
     return result
 
 
@@ -166,8 +205,10 @@ async def _chon_phoi_canh(documents: list[dict[str, Any]], fallback: int, errors
     return fallback
 
 
-def build_plan_items(files: list[dict], llm_types: dict[int, str] | None = None) -> tuple[list[dict], list[str], list[dict]]:
+def build_plan_items(files: list[dict], llm_types: dict[int, str] | None = None,
+                     llm_titles: dict[int, str] | None = None) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     classified: list[dict] = []
     unknown: list[str] = []
@@ -183,8 +224,8 @@ def build_plan_items(files: list[dict], llm_types: dict[int, str] | None = None)
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,
-            "documentName": _DISPLAY.get(doc_type, file_name),
-            "componentName": _SLOT_NAMES[slot],
+            "documentName": _DISPLAY.get(doc_type) or _other_name(file_name, llm_titles.get(index)),
+            "componentName": _SLOT_TEXTS[slot],
             "loaiBan": _LOAI_BAN[slot],
             "target": "fixed-slot",
             "needsAddComponent": False,
@@ -192,7 +233,7 @@ def build_plan_items(files: list[dict], llm_types: dict[int, str] | None = None)
             # của dòng (1) thành 3 nhóm tranh một ô, nhóm sau báo "không tìm thấy ô".
             "slotKey": f"spqc_row_{slot}",
             "slotIndex": slot,
-            "slotName": _SLOT_NAMES[slot],
+            "slotName": _SLOT_TEXTS[slot],
             "sectionHeader": _BANG_HEADER,
             "slotKeywords": _SLOT_KEYWORDS[slot],
             "detectedType": doc_type,
@@ -202,6 +243,7 @@ def build_plan_items(files: list[dict], llm_types: dict[int, str] | None = None)
             "source": "llm" if index in llm_types else "default", "slotIndex": slot,
         })
 
+    _dedupe_names(attachments)
     warnings: list[str] = []
     if unknown:
         warnings.append(
@@ -231,7 +273,8 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     llm_documents = [{"index": i, "text": t} for i, t in text_by_index.items() if t.strip()]
     started = time.monotonic()
-    llm_types = await _classify_with_llm(llm_documents, errors) if llm_documents else {}
+    llm_titles: dict[int, str] = {}
+    llm_types = await _classify_with_llm(llm_documents, errors, llm_titles) if llm_documents else {}
     warnings: list[str] = []
     ung_vien = _ung_vien_phoi_canh(llm_types, len(raw_files))
     if ung_vien:
@@ -247,7 +290,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         )
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, plan_warnings, classified = build_plan_items(raw_files, llm_types)
+    attachments, plan_warnings, classified = build_plan_items(raw_files, llm_types, llm_titles)
     warnings.extend(plan_warnings)
     errors.extend(warnings)
     return {

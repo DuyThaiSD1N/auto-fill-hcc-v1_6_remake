@@ -5,7 +5,9 @@ Form KHÔNG có dòng CCCD hay "Giấy tờ khác": CCCD, file "other"/không ph
 Rule keyword chỉ dùng khi LLM không trả gì, không bao giờ đè kết quả LLM (kể cả "other").
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -48,13 +50,58 @@ _ROUTES: dict[str, list[dict[str, Any]]] = {
 _DON_ROW_TYPES = {"cccd"}
 _ALLOWED = set(_ROUTES) | _DON_ROW_TYPES | {"other"}
 
+# Tên tài liệu ≤45 ký tự — chữ dòng cổng (route "name") dài / chung chung, chỉ dùng để khớp dòng.
 _DISPLAY = {
+    "ket_qua_lua_chon_nha_dau_tu": "Văn bản phê duyệt kết quả lựa chọn nhà đầu tư",
+    "van_ban_phe_duyet_dau_tu": "Văn bản phê duyệt dự án đầu tư",
     "gcn": "Giấy chứng nhận quyền sử dụng đất",
     "don_mau_01": "Đơn theo Mẫu số 01",
+    "phuong_an_tang_dat_mat": "Phương án sử dụng tầng đất mặt Mẫu số 26",
+    "du_an_giao_rung": "Dự án đầu tư khu rừng đề nghị giao",
+    "dau_gia_thue_rung": "Kết quả đấu giá thuê rừng",
+    "giay_to_dau_tu_tong_hop": "Văn bản về dự án đầu tư",
+    "phuong_an_cong_ty_nong_lam": "Phương án sử dụng đất công ty nông lâm nghiệp",
+    "phuong_an_dat_thu_hoi": "Phương án sử dụng đất đối với đất thu hồi",
+    "phuong_an_to_chuc_kinh_te": "Phương án sử dụng đất của tổ chức kinh tế",
     "don_mau_04": "Đơn theo Mẫu số 04",
     "uy_quyen": "Văn bản ủy quyền",
     "cccd": "Căn cước công dân",
 }
+
+
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text.strip(" -,;:")
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentIndex") or item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def _normalize_doc_type(value: Any) -> str:
@@ -89,7 +136,7 @@ def _rule_doc_type(text: str) -> str:
     return ""
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_user_prompt(documents)},
@@ -99,9 +146,12 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     result: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_type(item.get("docType") or item.get("type"))
+            idx = int(item.get("index"))
+            result[idx] = _normalize_doc_type(item.get("docType") or item.get("type"))
         except (TypeError, ValueError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return result
 
 
@@ -147,8 +197,10 @@ def _build_items(
     ]
 
 
-def build_plan_items(files: list[dict], ocr_results: list[dict], llm_types: dict[int, str] | None = None):
+def build_plan_items(files: list[dict], ocr_results: list[dict], llm_types: dict[int, str] | None = None,
+                     llm_titles: dict[int, str] | None = None):
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     ocr_by_name = {item.get("name"): item for item in ocr_results}
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -183,8 +235,7 @@ def build_plan_items(files: list[dict], ocr_results: list[dict], llm_types: dict
         elif doc_type in _DON_ROW_TYPES:
             routes = [don_route]
         else:
-            # Giữ tên file gốc để cán bộ nhận ra giấy lạ khi soát (cùng cách các thủ tục đất đai Ninh Bình khác).
-            routes, document_name = [don_route], file_name
+            routes, document_name = [don_route], _other_name(file_name, llm_titles.get(index))
             warnings.append(
                 f"Chưa nhận diện chắc loại giấy tờ cho '{file_name}' — tạm đính vào dòng {don_route['name']}; "
                 "cán bộ kiểm tra lại."
@@ -193,6 +244,7 @@ def build_plan_items(files: list[dict], ocr_results: list[dict], llm_types: dict
         attachments.extend(items)
         classified.append({"fileName": file_name, "docType": doc_type, "source": source,
                            "componentIndexes": [item["componentIndex"] for item in items]})
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -219,14 +271,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

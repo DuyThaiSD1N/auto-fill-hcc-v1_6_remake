@@ -24,7 +24,10 @@ from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import (
     _LLM_TEXT_MAX_CHARS,
+    _dedupe_names,
     _ocr_for_classify,
+    _other_name,
+    _titles_from,
     plan_theo_cai_dat_tach,
 )
 from app.process.schemas import FileItem
@@ -58,7 +61,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
 }
 # Bản thứ hai của file Giấy chứng nhận ở dòng 2: trang IV "Những thay đổi…" ghi rõ nội dung sai sót.
 _GCN_COPY = {"row": _SAI_SOT_ROW, "name": _SAI_SOT_NAME,
-             "documentName": "Giấy chứng nhận đã cấp (thể hiện thông tin sai sót)"}
+             "documentName": "Giấy chứng nhận đã cấp có thông tin sai sót"}
 
 # Đơn không có dòng trong bảng -> tạo dòng qua modal "Thêm giấy tờ". FE thử lần lượt formOptionHints rồi componentName;
 # không tạo được dòng thì đính chung dòng 2 (fallbackComponentName).
@@ -66,7 +69,7 @@ _ADD_DOCUMENT = {
     "componentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất",
     "formOptionHints": ["Đơn đăng ký biến động đất đai", "Đơn đăng ký biến động", "Đơn đề nghị đính chính",
                         "Giấy tờ khác"],
-    "documentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 27)",
+    "documentName": "Đơn đăng ký biến động đất đai",
 }
 
 # File gộp nhiều giấy: chỗ của giấy ĐỨNG TRƯỚC nhận nguyên file.
@@ -139,7 +142,8 @@ def _row_item(index: int, file_name: str, route: dict, doc_type: str) -> dict:
     }
 
 
-async def _classify_once(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_once(documents: list[dict[str, Any]],
+                         titles: dict[int, str] | None = None) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [
@@ -148,6 +152,7 @@ async def _classify_once(documents: list[dict[str, Any]]) -> dict[int, list[str]
     ]
     raw = await client.chat(messages, max_tokens=600, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
+    _titles_from(parsed, titles)
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
@@ -157,13 +162,15 @@ async def _classify_once(documents: list[dict[str, Any]]) -> dict[int, list[str]
     return result
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
-    result = await _classify_once(documents)
+async def _classify_with_llm(documents: list[dict[str, Any]],
+                             titles: dict[int, str] | None = None) -> dict[int, list[str]]:
+    result = await _classify_once(documents, titles)
     # Gọi chung nhiều tệp, model đôi khi trả thiếu tệp (chữ OCR một tệp lặp vô nghĩa làm model dồn mọi tệp vào
     # tệp đầu) → hỏi lại RIÊNG từng tệp thiếu, không để tệp đó rơi về dòng mặc định.
     missing = [item for item in documents if item.get("index") not in result]
     if len(documents) > 1 and missing:
-        retried = await asyncio.gather(*(_classify_once([item]) for item in missing), return_exceptions=True)
+        retried = await asyncio.gather(*(_classify_once([item], titles) for item in missing),
+                                       return_exceptions=True)
         for item, found in zip(missing, retried):
             if isinstance(found, dict) and found.get(item["index"]):
                 result[item["index"]] = found[item["index"]]
@@ -174,9 +181,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
     llm_types = llm_types or {}
+    titles = titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -212,8 +221,8 @@ def build_plan_items(
             classified.append({"fileName": file_name, "docType": doc_type, "docTypes": doc_types, "source": "llm",
                                "componentIndex": _ROUTES[doc_type]["row"]})
         else:
-            # Không nhận diện được: không bỏ file mà đính chung dòng 2, giữ TÊN FILE GỐC để cán bộ soát.
-            attachments.append(_row_item(index, file_name, {**_ROUTES[_BANG_CHUNG], "documentName": file_name}, _OTHER))
+            # Không nhận diện được: không bỏ file mà đính chung dòng 2, tên theo tiêu đề LLM đọc trên giấy.
+            attachments.append(_row_item(index, file_name, {**_ROUTES[_BANG_CHUNG], "documentName": _other_name(file_name, titles.get(index))}, _OTHER))
             warnings.append(
                 f"Chưa nhận diện chắc loại giấy tờ cho '{file_name}' — tạm đính vào dòng {_SAI_SOT_ROW} (Giấy tờ chứng "
                 "minh sai sót); cán bộ kiểm tra lại."
@@ -235,6 +244,7 @@ def build_plan_items(
     # Dòng 3 cổng tick sẵn: tự nộp (không có văn bản ủy quyền) thì FE bỏ tick, không chặn chuyển bước.
     if attachments and _AUTHORIZATION not in present:
         attachments[0]["untickRows"] = [_UY_QUYEN_NAME]
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -259,14 +269,15 @@ async def _plan_theo_tep(files: list[FileItem], options: dict | None = None, ses
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

@@ -10,9 +10,9 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_sach, ten_tu_tep
 from app.pipelines.xac_nhan_tthn.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT, build_user_prompt
 from app.pipelines.xac_nhan_tthn.attach.nghia_hung import OMITTED_DECLARATION_NOTE, omits_paper_declaration
 from app.process.schemas import FileItem
@@ -274,38 +274,18 @@ def _identity_document_name(text: str, subject_name: str = "") -> str:
     has_passport = "passport" in folded or "ho chieu" in folded
     has_cccd = "can cuoc" in folded or "citizen identity" in folded or "idvnm" in folded
     has_cmnd = "chung minh nhan dan" in folded or "cmnd" in folded
-    if has_cccd and not has_passport and not has_cmnd:
-        subject = _clean_subject_name(subject_name)
-        if subject and len(set(_CCCD_RE.findall(str(text or "")))) <= 1:
-            return normalize_document_name(f"CCCD {subject}", "Căn cước công dân")
-        return "Căn cước công dân"
-    if has_passport and not has_cccd and not has_cmnd:
-        return "Hộ chiếu"
-    if has_cmnd and not has_cccd and not has_passport:
-        return "Chứng minh nhân dân"
-    return _IDENTITY_LABEL
+    # Thẻ CCCD/CMND gọi chung "Căn cước công dân" + tên riêng chủ thẻ (không ghi cả họ tên); file có thẻ của
+    # nhiều người giữ tên chung.
+    title = "Hộ chiếu" if has_passport and not has_cccd and not has_cmnd else TEN_THE
+    if len(set(_CCCD_RE.findall(str(text or "")))) > 1:
+        return title
+    return f"{title} {ten_rieng(_clean_subject_name(subject_name))}".strip()
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    # Helper dùng chung giới hạn 50 ký tự bằng phép cắt cứng. Riêng tên do LLM sinh, lùi về ranh
-    # giới từ và bỏ liên từ treo để tên component luôn là một cụm hoàn chỉnh.
-    if len(str(base or "").strip()) > 50 and len(normalized) == 50 and " " in normalized:
-        normalized = normalized.rsplit(" ", 1)[0].strip()
-        normalized = _TRAILING_CONNECTOR_RE.sub("", normalized).strip() or fallback
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    # Tên LLM dài bị cắt ở ranh giới chữ: bỏ liên từ treo cuối để tên component luôn là một cụm hoàn chỉnh.
+    name = ten_sach(base, fallback)
+    return ten_moi(_TRAILING_CONNECTOR_RE.sub("", name).strip() or fallback, used, fallback)
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> list[dict]:
@@ -397,9 +377,10 @@ async def plan_xac_nhan_tthn_attachments_without_split(
         llm_item = classified_by_index.get(file_index) or {}
         doc_type = llm_item.get("type") if file_index in classified_by_index else _rule_doc_type(ocr_text)
         declaration_bundle = _is_declaration_bundle(ocr_text)
-        # LLM có thể chỉ nhìn trang đầu và trả paper_declaration. Khi OCR chứng minh có thêm tài liệu
-        # độc lập, ép về other; riêng type STT 2-5 vẫn được giữ để không làm sai hàng đính kèm.
-        if declaration_bundle and doc_type in {"identity", "paper_declaration", "other"}:
+        # Dò chữ "bộ hồ sơ có Tờ khai" chỉ đỡ khi LLM không trả kết quả cho file này; LLM đã trả thì giữ loại và tên
+        # của LLM. Cấu hình bỏ Tờ khai (omit_declaration) vẫn cần nhận bộ hồ sơ để cắt trang Tờ khai.
+        bundle_by_rule = declaration_bundle and (omit_declaration or file_index not in classified_by_index)
+        if bundle_by_rule and doc_type in {"identity", "paper_declaration", "other"}:
             doc_type = "other"
 
         # Xã Nghĩa Hưng: Tờ khai (giấy hay scan) không đính. File chỉ là Tờ khai thì bỏ hẳn; file
@@ -443,8 +424,10 @@ async def plan_xac_nhan_tthn_attachments_without_split(
         elif doc_type == "paper_declaration":
             document_name = _unique_document_name(_PAPER_DECLARATION_LABEL, used_names, _PAPER_DECLARATION_LABEL)
         else:
-            proposed = llm_item.get("documentName") or _fallback_document_name(ocr_text)
-            if declaration_bundle:
+            proposed = (
+                llm_item.get("documentName") or _fallback_document_name(ocr_text) or ten_tu_tep(file_name)
+            )
+            if bundle_by_rule:
                 # Đã cắt Tờ khai thì file chỉ còn giấy tờ đi kèm, không gọi là "Hồ sơ" nữa.
                 proposed = _RELATED_BUNDLE_LABEL if kept_pages else _DECLARATION_BUNDLE_LABEL
             fallback = _OTHER_LABEL if doc_type == "other" else proposed or _OTHER_LABEL

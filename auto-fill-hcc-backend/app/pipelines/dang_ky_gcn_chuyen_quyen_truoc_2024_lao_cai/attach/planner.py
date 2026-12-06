@@ -35,7 +35,6 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -61,8 +60,11 @@ _ROUTES: dict[str, dict[str, int]] = {
     "van_ban_chuyen_quyen": {_NHANH_A: 2, _NHANH_B: 6},
     "gcn_ban_goc": {_NHANH_A: 5, _NHANH_B: 5},
 }
+# Tên tài liệu thành tên tệp khi FE dựng file: ≤45 ký tự (cổng cắt / từ chối từ 50 tính cả ".pdf"), không ngoặc.
+_MAX_TEN = 45
+_TEN_DU_PHONG = "Giấy tờ kèm theo"
 _DISPLAY = {
-    "don_mau_24": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 24)",
+    "don_mau_24": "Đơn đăng ký biến động Mẫu số 24",
     "van_ban_chuyen_quyen": "Văn bản về việc chuyển quyền sử dụng đất",
     "gcn_ban_goc": "Bản gốc Giấy chứng nhận đã cấp",
 }
@@ -90,12 +92,28 @@ def _normalize_doc_type(value: Any) -> str:
     return "other"
 
 
-def _other_component_name(file_name: str) -> str:
-    """Tên dòng 'Giấy tờ khác' — engine otherListFile điền chuỗi này vào ô tên tài liệu."""
-    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).strip()
-    stem = re.sub(r"[_]+", " ", stem)
-    stem = re.sub(r"\s+", " ", stem).strip()
-    return normalize_document_name(stem, "Tài liệu khác kèm theo") if stem else "Tài liệu khác kèm theo"
+def _clip(text: Any, limit: int = _MAX_TEN) -> str:
+    # Ngoặc, "/", dấu chấm làm cổng / hệ điều hành hiểu sai tên tệp → thay bằng dấu cách; cắt ở ranh giới chữ.
+    text = re.sub(r"\s+", " ", re.sub(r"[()\[\]{}/\\.]", " ", str(text or ""))).strip(" -,_;:")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,_;:")
+
+
+def _other_component_name(file_name: str, title: str = "") -> str:
+    """Tên dòng 'Giấy tờ khác' — engine otherListFile điền chuỗi này vào ô tên tài liệu. Ưu tiên tiêu đề LLM đọc trên
+    giấy; không có thì tên tệp bỏ đuôi."""
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).replace("_", " ")
+    return _clip(title) or _clip(stem) or _TEN_DU_PHONG
+
+
+def _unique_name(base: str, used: set[str]) -> str:
+    """Hai dòng 'Giấy tờ khác' cùng tên → engine FE coi là một dòng; đánh số " 2", " 3" mà vẫn ≤45 ký tự."""
+    name, n = base, 2
+    while _fold(name) in used:
+        name, n = f"{_clip(base, _MAX_TEN - len(f' {n}'))} {n}", n + 1
+    used.add(_fold(name))
+    return name
 
 
 def _chon_nhanh(doc_types: list[str]) -> str:
@@ -103,7 +121,7 @@ def _chon_nhanh(doc_types: list[str]) -> str:
     return _NHANH_A if "van_ban_chuyen_quyen" in doc_types else _NHANH_B
 
 
-async def _classify_one(document: dict[str, Any]) -> tuple[int, str]:
+async def _classify_one(document: dict[str, Any]) -> tuple[int, str, str]:
     index = int(document.get("index"))
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -111,16 +129,18 @@ async def _classify_one(document: dict[str, Any]) -> tuple[int, str]:
             [{"index": index, "text": str(document.get("text") or "")[:12000]}]
         )},
     ]
-    raw = await client.chat(messages, max_tokens=120, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=160, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     first = next(iter(parsed.get("documents", []) or []), {})
-    return index, _normalize_doc_type(first.get("docType") or first.get("type"))
+    return index, _normalize_doc_type(first.get("docType") or first.get("type")), str(first.get("tenGiay") or "")
 
 
 async def _classify_with_llm(
     documents: list[dict[str, Any]],
     errors: list[str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> dict[int, str]:
+    """→ {index: docType}; ``titles`` (nếu truyền) nhận tiêu đề LLM đọc trên giấy lạ."""
     if not documents:
         return {}
     outcomes = await asyncio.gather(*(_classify_one(d) for d in documents), return_exceptions=True)
@@ -130,16 +150,21 @@ async def _classify_with_llm(
             if errors is not None:
                 errors.append(f"attachment_agent file {document.get('index')}: {outcome}")
             continue
-        index, doc_type = outcome
+        index, doc_type, title = outcome
         result[index] = doc_type
+        if titles is not None and title:
+            titles[index] = title
     return result
 
 
 def build_plan_items(
     files: list[dict],
     llm_types: dict[int, str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    titles = titles or {}
+    used_names: set[str] = set()
     resolved = [
         (index, str(file.get("name") or f"file-{index + 1}"),
          llm_types.get(index) if llm_types.get(index) in _ALLOWED else "other")
@@ -156,7 +181,7 @@ def build_plan_items(
     for index, file_name, doc_type in resolved:
         source = "llm" if index in llm_types else "default"
         if doc_type == "other":
-            component_name = _other_component_name(file_name)
+            component_name = _unique_name(_other_component_name(file_name, titles.get(index, "")), used_names)
             item = {
                 "fileIndex": index,
                 "fileName": file_name,
@@ -205,7 +230,7 @@ def build_plan_items(
         )
     if unknown:
         warnings.append(
-            "Chưa nhận ra loại giấy tờ, đã thêm dòng \"Giấy tờ khác\" đặt tên theo tệp để không bỏ sót — "
+            "Chưa nhận ra loại giấy tờ, đã thêm dòng \"Giấy tờ khác\" đặt tên theo tiêu đề giấy để không bỏ sót — "
             f"cán bộ kiểm tra lại: {', '.join(unknown)}."
         )
     for slot_index, names in by_slot.items():
@@ -240,14 +265,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents, errors)
+            llm_types = await _classify_with_llm(llm_documents, errors, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, llm_types, titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

@@ -16,6 +16,9 @@ mua tàu cá". Đọc OCR_TEXT của từng file và xếp vào đúng MỘT lo�
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -29,17 +32,17 @@ mua tàu cá". Đọc OCR_TEXT của từng file và xếp vào đúng MỘT lo�
   đề "TỜ KHAI", "Về việc chấp thuận đóng mới/cải hoán tàu cá", mục "Kính gửi", "Trường hợp đóng mới tàu
   cá" / "Trường hợp cải hoán/thuê/mua tàu cá", "Vật liệu vỏ", "Nghề khai thác thủy sản", "Vùng hoạt
   động", cuối có "CHỦ CƠ SỞ/CÁ NHÂN ĐỀ NGHỊ".
-- cccd: Thẻ Căn cước công dân / Căn cước / CMND / hộ chiếu (chỉ đối chiếu thông tin, KHÔNG có dòng riêng
-  ở bảng thành phần hồ sơ).
+- cccd: Thẻ Căn cước công dân / Căn cước / CMND / hộ chiếu (KHÔNG có dòng riêng ở bảng thành phần hồ sơ,
+  đính chung dòng Tờ khai).
 - other: tài liệu khác hoặc không đủ bằng chứng.
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"to_khai"}]}
+{"documents":[{"index":0,"docType":"to_khai","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Tờ khai Mẫu 12 (to_khai) là giấy tờ chính đính kèm; CCCD/căn cước → cccd
-(sẽ bỏ qua, không đính ở bước này).</reminder>
+(đính chung dòng Tờ khai).</reminder>
 """.strip()
 
 

@@ -16,6 +16,9 @@ trên cổng dịch vụ công tỉnh Quảng Ngãi. Đọc OCR_TEXT của từn
 2. Mỗi file trả đúng một docType trong allowed_types, theo TÀI LIỆU CHÍNH ở trang đầu nếu PDF gộp.
 3. Không đủ bằng chứng thì trả other. KHÔNG mặc định tài liệu lạ vào một dòng gần giống.
 4. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <doc_type_definitions>
@@ -59,7 +62,7 @@ to_khai_ca_nhan | to_khai_to_chuc | hop_dong_hoa_tang | hoa_don_hoa_tang | trich
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"to_khai_ca_nhan"}]}
+{"documents":[{"index":0,"docType":"to_khai_ca_nhan","tenGiay":""}]}
 </output_contract>
 """.strip()
 

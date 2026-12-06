@@ -69,14 +69,15 @@ ROUTES: dict[str, int] = {
     "qd_quoc_phong": ROW_QUOC_PHONG,
 }
 
-# (label, tên hiển thị mặc định, mô tả cho LLM)
+# (label, tên hiển thị mặc định, mô tả cho LLM). Tên hiển thị thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50
+# ký tự tính cả ".pdf" → ≤45, chừa chỗ hậu tố " 2"; không ngoặc / "/" / dấu chấm.
 LABELS: list[tuple[str, str, str]] = [
-    ("don_dang_ky", "Đơn đăng ký đất đai, tài sản gắn liền với đất",
+    ("don_dang_ky", "Đơn đăng ký đất đai",
      "ĐƠN ĐĂNG KÝ ĐẤT ĐAI, TÀI SẢN GẮN LIỀN VỚI ĐẤT (Mẫu số 15 hoặc Mẫu số 21) — có 'Kính gửi: Ủy ban nhân "
      "dân…', mục '1. Người sử dụng đất, chủ sở hữu tài sản gắn liền với đất', '2. Thửa đất đăng ký', "
      "'4. Đề nghị của người sử dụng đất', ký 'Người sử dụng đất kê khai'. Bản quét gộp cả Đơn lẫn các danh "
      "sách Mẫu 15a/15b hay báo cáo kèm theo vẫn là 'don_dang_ky' vì Đơn là giấy tờ chính"),
-    ("danh_sach_kem_don", "Danh sách kèm theo Đơn đăng ký (Mẫu 15a/15b)",
+    ("danh_sach_kem_don", "Danh sách kèm theo Đơn Mẫu 15a, 15b",
      "DANH SÁCH quét RIÊNG, không kèm Đơn: 'DANH SÁCH NHỮNG NGƯỜI SỬ DỤNG CHUNG THỬA ĐẤT, SỞ HỮU CHUNG TÀI "
      "SẢN' (Mẫu số 15a) hoặc 'DANH SÁCH CÁC THỬA ĐẤT' (Mẫu số 15b) — bảng nhiều dòng, ghi 'Kèm theo đơn đăng "
      "ký đất đai, tài sản gắn liền với đất'"),
@@ -85,14 +86,14 @@ LABELS: list[tuple[str, str, str]] = [
      "cũ cấp, giấy giao đất/cấp đất cho HỘ GIA ĐÌNH - CÁ NHÂN, sổ mục kê, giấy tờ mua bán/tặng cho/thừa kế "
      "nhà đất lập trước 01/7/2004, giấy phép xây dựng, văn bản nghiệm thu công trình, giấy tờ chứng minh "
      "quyền sở hữu nhà ở/công trình xây dựng"),
-    ("giay_to_thua_ke", "Giấy tờ về việc nhận thừa kế quyền sử dụng đất",
+    ("giay_to_thua_ke", "Giấy tờ nhận thừa kế quyền sử dụng đất",
      "VĂN BẢN THỪA KẾ quyền sử dụng đất theo pháp luật dân sự: di chúc, văn bản khai nhận/thỏa thuận phân "
      "chia di sản thừa kế, văn bản từ chối nhận di sản — thường có công chứng, chứng thực"),
     ("trich_luc", "Trích lục bản đồ địa chính thửa đất",
      "SƠ ĐỒ/TRÍCH LỤC BẢN ĐỒ ĐỊA CHÍNH/MẢNH TRÍCH ĐO ĐỊA CHÍNH thửa đất, bản đồ ranh giới - mốc giới sử dụng "
      "đất, phiếu đo đạc chỉnh lý: có sơ đồ thửa, bảng tọa độ đỉnh thửa VN-2000, số hiệu thửa đất, số tờ bản "
      "đồ, diện tích, tỷ lệ bản đồ, dấu của đơn vị đo đạc"),
-    ("bao_cao_ra_soat", "Báo cáo kết quả rà soát hiện trạng sử dụng đất",
+    ("bao_cao_ra_soat", "Báo cáo rà soát hiện trạng sử dụng đất",
      "BÁO CÁO KẾT QUẢ RÀ SOÁT HIỆN TRẠNG SỬ DỤNG ĐẤT của tổ chức, tổ chức tôn giáo (Mẫu số 15d/21d) — số "
      "hiệu dạng '…/BC-…', có mục 'I. HIỆN TRẠNG QUẢN LÝ, SỬ DỤNG ĐẤT', 'III. NGUỒN GỐC SỬ DỤNG ĐẤT', "
      "'V. KIẾN NGHỊ'"),
@@ -102,7 +103,7 @@ LABELS: list[tuple[str, str, str]] = [
     ("chung_tu_tai_chinh", "Chứng từ thực hiện nghĩa vụ tài chính",
      "BIÊN LAI, phiếu thu, giấy nộp tiền vào ngân sách, thông báo nộp tiền sử dụng đất, tờ khai lệ phí trước "
      "bạ, tờ khai thuế sử dụng đất phi nông nghiệp, giấy tờ miễn/giảm nghĩa vụ tài chính"),
-    ("qd_quoc_phong", "Quyết định vị trí đóng quân, giao cơ sở nhà đất quốc phòng - an ninh",
+    ("qd_quoc_phong", "Quyết định giao đất quốc phòng, an ninh",
      "QUYẾT ĐỊNH VỊ TRÍ ĐÓNG QUÂN hoặc văn bản giao cơ sở nhà đất, địa điểm công trình quốc phòng, an ninh "
      "cho đơn vị quân đội, đơn vị công an"),
     ("qd_phuong_an_su_dung_dat", "Quyết định phê duyệt phương án sử dụng đất",
@@ -112,7 +113,7 @@ LABELS: list[tuple[str, str, str]] = [
      "QUYẾT ĐỊNH THÀNH LẬP tổ chức/đơn vị sự nghiệp, quyết định quy định chức năng nhiệm vụ, GIẤY CHỨNG NHẬN "
      "ĐĂNG KÝ DOANH NGHIỆP, giấy tờ công nhận tổ chức tôn giáo — giấy tờ xác lập tư cách pháp nhân của chủ "
      "hồ sơ"),
-    ("don_de_nghi_xac_nhan", "Đơn đề nghị xác nhận các thành viên có chung quyền sử dụng đất",
+    ("don_de_nghi_xac_nhan", "Đơn đề nghị xác nhận thành viên chung quyền",
      "ĐƠN ĐỀ NGHỊ XÁC NHẬN các thành viên hộ gia đình có chung quyền sử dụng đất, văn bản thỏa thuận cử "
      "người đại diện đứng tên Giấy chứng nhận, bản cam đoan về nguồn gốc đất, giấy xác nhận của UBND xã về "
      "nguồn gốc/không tranh chấp"),
@@ -120,7 +121,7 @@ LABELS: list[tuple[str, str, str]] = [
      "GIẤY UỶ QUYỀN/HỢP ĐỒNG UỶ QUYỀN hoặc văn bản cử người đại diện đi nộp hồ sơ — có 'Bên uỷ quyền (Bên "
      "A)', 'Bên nhận uỷ quyền (Bên B)' hoặc 'tôi uỷ quyền cho ông/bà…'"),
     ("cccd", "Căn cước công dân", "CCCD/CMND/thẻ căn cước/hộ chiếu của bất kỳ ai"),
-    ("khac", "Tài liệu kèm theo", "Giấy tờ khác hoặc không xác định được loại"),
+    ("khac", "Giấy tờ kèm theo", "Giấy tờ khác hoặc không xác định được loại"),
 ]
 
 # CCCD không có dòng riêng trong bảng → planner đính vào dòng hứng chung, không bỏ tệp.
@@ -161,7 +162,7 @@ def row_name(position: int) -> str:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options() -> str:

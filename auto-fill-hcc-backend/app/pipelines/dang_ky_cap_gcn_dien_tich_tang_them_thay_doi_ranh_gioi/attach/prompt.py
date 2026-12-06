@@ -70,10 +70,13 @@ Lào Cai.
    ĐĂNG KÝ DOANH NGHIỆP (cái sau xếp "khac").
 7. Không chắc chắn thì trả "khac" — tuyệt đối không đoán bừa.
 8. Trả về DUY NHẤT một JSON object, không giải thích, không markdown.
+9. tenGiay: CHỈ khi docType = "khac" — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên
+   cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". docType khác "khac" → "".
 </critical_rules>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_bien_dong"}]}
+{"documents":[{"index":0,"docType":"don_bien_dong","tenGiay":""}]}
 </output_contract>
 """.strip()
 

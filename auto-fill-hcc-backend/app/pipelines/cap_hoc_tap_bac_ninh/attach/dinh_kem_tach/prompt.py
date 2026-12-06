@@ -20,7 +20,10 @@ Nhiệm vụ: đọc OCR của từng trang và gán đúng MỘT docType cho tr
 4. Trang bìa/tiếp nối của bằng tốt nghiệp vẫn là "bang_tot_nghiep"; trang 2 của đơn Mẫu 01 vẫn là
    "don_de_nghi".
 5. Trang không đọc được/không rõ loại → "khac".
-6. Trả JSON object duy nhất, không markdown, không giải thích.
+6. Trang ĐẦU của giấy "khac" có thêm "tenGiay" = TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+   chấm, không đuôi tệp. Không có tiêu đề đọc được → "". Trang loại khác không cần "tenGiay".
+7. Trả JSON object duy nhất, không markdown, không giải thích.
 </critical_rules>
 
 <allowed_types>
@@ -28,7 +31,7 @@ Nhiệm vụ: đọc OCR của từng trang và gán đúng MỘT docType cho tr
 </allowed_types>
 
 <output_contract>
-{{"pages":[{{"fileIndex":0,"pageNumber":1,"docType":"don_de_nghi"}}]}}
+{{"pages":[{{"fileIndex":0,"pageNumber":1,"docType":"don_de_nghi"}},{{"fileIndex":0,"pageNumber":2,"docType":"khac","tenGiay":"..."}}]}}
 </output_contract>
 """.strip()
 

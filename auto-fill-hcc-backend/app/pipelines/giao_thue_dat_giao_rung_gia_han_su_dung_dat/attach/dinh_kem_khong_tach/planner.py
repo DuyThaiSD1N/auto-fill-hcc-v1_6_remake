@@ -21,7 +21,9 @@ liệt kê mọi loại giấy trong file để chọn dòng và báo cán bộ 
 dùng lại cách của đăng ký đất đai lần đầu Khánh Hòa (chữ đủ trang từ cache bước điền), gửi LLM trích đoạn đầu từng trang.
 """
 
+import re
 import time
+from pathlib import Path
 from typing import Any
 
 from app.config import settings
@@ -111,32 +113,32 @@ _KEYS[_KHAC_ROW] = (_fold(_ROWS[_KHAC_ROW]), "giay to khac co lien quan", "giay 
 
 # Loại giấy -> (dòng, tên tài liệu khi đính). None = dòng Đơn.
 _ROUTES: dict[str, tuple[int | None, str]] = {
-    _DON_DE_NGHI: (_DON_ROW, "Đơn đề nghị giao đất, cho thuê đất, chuyển mục đích sử dụng đất (Mẫu số 01)"),
+    _DON_DE_NGHI: (_DON_ROW, "Đơn đề nghị giao đất, cho thuê đất Mẫu số 01"),
     _AUTHORIZATION: (None, "Giấy ủy quyền"),
     _IDENTITY: (None, "Căn cước công dân"),
     _GCN: (_KHAC_ROW, "Giấy chứng nhận quyền sử dụng đất"),
     _TRICH_DO: (_KHAC_ROW, "Mảnh trích đo bản đồ địa chính"),
     "to_khai_le_phi_truoc_ba": (1, "Tờ khai lệ phí trước bạ"),
     "to_khai_thue_phi_nong_nghiep": (2, "Tờ khai thuế sử dụng đất phi nông nghiệp"),
-    "giay_to_nguoi_co_cong": (3, "Giấy tờ chứng minh người có công với cách mạng"),
+    "giay_to_nguoi_co_cong": (3, "Giấy tờ người có công với cách mạng"),
     "quyet_dinh_mien_giam": (4, "Quyết định miễn, giảm tiền sử dụng đất"),
     "giay_chung_nhan_dau_tu": (5, "Giấy chứng nhận đăng ký đầu tư"),
     "xac_nhan_cu_tru": (6, "Xác nhận thông tin về cư trú"),
     "xac_nhan_ho_ngheo": (7, "Xác nhận hộ nghèo"),
     "quyet_dinh_giao_dat": (8, "Quyết định giao đất"),
     "van_ban_thuc_hien_du_an": (9, "Văn bản về thực hiện dự án"),
-    "van_ban_de_nghi_mgth": (10, "Văn bản đề nghị miễn, giảm (Mẫu số 01/MGTH)"),
+    "van_ban_de_nghi_mgth": (10, "Văn bản đề nghị miễn, giảm Mẫu số 01-MGTH"),
     "quyet_dinh_tai_dinh_cu": (11, "Quyết định giao đất ở tái định cư"),
-    "phe_duyet_du_an_dau_tu": (14, "Văn bản phê duyệt dự án đầu tư, chấp thuận chủ trương đầu tư"),
+    "phe_duyet_du_an_dau_tu": (14, "Văn bản phê duyệt dự án đầu tư"),
     "nang_luc_tai_chinh": (15, "Tài liệu chứng minh năng lực tài chính"),
-    "dau_gia_khong_thanh": (16, "Văn bản kết quả đấu giá quyền sử dụng đất không thành"),
-    "thu_hoi_dieu_133": (17, "Văn bản thu hồi đất (điểm i khoản 1 Điều 133)"),
-    "phuong_an_to_chuc_kinh_te": (18, "Phương án sử dụng đất của tổ chức kinh tế, đơn vị sự nghiệp công lập"),
-    "phuong_an_cong_ty_nong_lam": (19, "Phương án sử dụng đất của công ty nông, lâm nghiệp"),
-    "phuong_an_dat_thu_hoi": (20, "Phương án sử dụng diện tích đất thu hồi của công ty nông, lâm nghiệp"),
+    "dau_gia_khong_thanh": (16, "Kết quả đấu giá quyền sử dụng đất không thành"),
+    "thu_hoi_dieu_133": (17, "Văn bản thu hồi đất theo Điều 133"),
+    "phuong_an_to_chuc_kinh_te": (18, "Phương án sử dụng đất của tổ chức kinh tế"),
+    "phuong_an_cong_ty_nong_lam": (19, "Phương án đất công ty nông, lâm nghiệp"),
+    "phuong_an_dat_thu_hoi": (20, "Phương án đất thu hồi công ty nông lâm nghiệp"),
     "du_an_lan_bien": (21, "Dự án đầu tư lấn biển"),
-    "chuyen_nhuong_du_an_bds": (22, "Văn bản kết quả nhận chuyển nhượng dự án bất động sản"),
-    "giay_to_mien_giam": (23, "Giấy tờ đề nghị miễn, giảm tiền sử dụng đất, tiền thuê đất"),
+    "chuyen_nhuong_du_an_bds": (22, "Kết quả nhận chuyển nhượng dự án bất động sản"),
+    "giay_to_mien_giam": (23, "Giấy tờ đề nghị miễn, giảm tiền sử dụng đất"),
     "bao_cao_hien_trang_rung": (25, "Báo cáo điều tra, đánh giá hiện trạng rừng"),
     "dau_gia_thue_rung": (26, "Kết quả đấu giá thuê rừng"),
 }
@@ -148,6 +150,35 @@ _PRIORITY: tuple[str, ...] = (
     _GCN, _TRICH_DO, _AUTHORIZATION, _IDENTITY,
 )
 _ALLOWED = set(_ROUTES) | {_OTHER}
+
+
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(Path(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def stem_name(file_name: str) -> str:
+    """Tệp gộp nhiều giấy giữ tên tệp gốc (bỏ đuôi, đã làm sạch) để cán bộ nhận ra."""
+    return _clip_title(Path(file_name).stem) or "Giấy tờ kèm theo"
 
 
 def portal_rows(options: dict | None) -> list[tuple[int, str, str]]:
@@ -237,7 +268,10 @@ def attachment(file_index: int, file_name: str, row: int, row_name: str, name: s
     }
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, list[str]]:
+    """``titles`` (tuỳ chọn) nhận ``tenGiay`` LLM đọc trên giấy khi tệp chỉ có loại other."""
     if not documents:
         return {}
     messages = [
@@ -249,7 +283,10 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _doc_types(item.get("docTypes", item.get("docType")))
+            index = int(item.get("index"))
+            result[index] = _doc_types(item.get("docTypes", item.get("docType")))
+            if titles is not None and result[index] == [_OTHER] and str(item.get("tenGiay") or "").strip():
+                titles[index] = str(item["tenGiay"]).strip()
         except (TypeError, ValueError, AttributeError):
             continue
     return result
@@ -260,9 +297,12 @@ def build_plan_items(
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
     rows: list[tuple[int, str, str]] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
     rows = rows or []
+    llm_titles = llm_titles or {}
+    seen_names: dict[tuple[int, str], int] = {}
     types_by_file = {index: _doc_types(raw) for index, raw in (llm_types or {}).items() if raw}
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -279,8 +319,17 @@ def build_plan_items(
         row, row_name, note = resolve_row(route_row(doc_type), rows)
         warn(note)
         others = sorted({route_row(item) for item in doc_types if item in _ROUTES} - {route_row(doc_type)})
-        # File gộp hoặc không rõ loại giữ TÊN GỐC để cán bộ nhận ra; file một giấy mang tên giấy.
-        name = file_name if others or doc_type == _OTHER else document_name(doc_type)
+        # File gộp giữ tên tệp gốc (bỏ đuôi) để cán bộ nhận ra; giấy lạ = tiêu đề LLM, rỗng thì tên tệp bỏ đuôi;
+        # file một giấy mang tên giấy. Trùng tên trong cùng dòng đánh số " 2" (tên ≤45 ký tự).
+        if others:
+            name = stem_name(file_name)
+        elif doc_type == _OTHER:
+            name = _other_name(file_name, llm_titles.get(index))
+        else:
+            name = document_name(doc_type)
+        seen_names[(row, name)] = seen_names.get((row, name), 0) + 1
+        if seen_names[(row, name)] > 1:
+            name = _numbered(name, seen_names[(row, name)])
         attachments.append(attachment(index, file_name, row, row_name, name, doc_type))
         classified.append({"fileName": file_name, "docType": doc_type, "docTypes": doc_types,
                            "source": "llm" if index in types_by_file else "unknown", "rows": [row]})
@@ -316,14 +365,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, rows)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, rows, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

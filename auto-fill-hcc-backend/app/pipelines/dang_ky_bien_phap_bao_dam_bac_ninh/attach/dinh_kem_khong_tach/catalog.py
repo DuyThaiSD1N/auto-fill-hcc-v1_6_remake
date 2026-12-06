@@ -24,13 +24,13 @@ CATALOG: list[tuple[str, str | None, str, str]] = [
 
 _BY_LABEL = {label: (kq, slot, desc) for label, kq, slot, desc in CATALOG}
 _DISPLAY = {
-    "phieu_01a": "Phiếu yêu cầu đăng ký biện pháp bảo đảm (Mẫu 01a)",
+    "phieu_01a": "Phiếu yêu cầu đăng ký bảo đảm Mẫu 01a",
     "hop_dong_bao_dam": "Hợp đồng bảo đảm",
     "gcn_qsdd": "Giấy chứng nhận quyền sử dụng đất",
     "gcn_dkdn": "Giấy chứng nhận đăng ký doanh nghiệp",
     "giay_gioi_thieu": "Giấy giới thiệu",
     "cccd": "Căn cước công dân",
-    "khac": "Giấy tờ kèm theo hồ sơ đăng ký biện pháp bảo đảm",
+    "khac": "Giấy tờ kèm theo",
 }
 
 

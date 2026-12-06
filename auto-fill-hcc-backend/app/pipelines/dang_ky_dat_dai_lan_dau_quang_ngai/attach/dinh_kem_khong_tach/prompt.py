@@ -18,6 +18,9 @@ Ngãi. Đọc OCR_TEXT của từng file và trả đúng một loại tài li�
    nhiều giấy tờ.
 3. Không đủ bằng chứng thì trả other. KHÔNG mặc định tài liệu lạ vào một dòng gần giống.
 4. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <doc_type_definitions>
@@ -106,7 +109,7 @@ don_dang_ky | authorization | giay_to_dieu_137 | thua_ke | thua_ke_chuyen_quyen 
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_dang_ky"}]}
+{"documents":[{"index":0,"docType":"don_dang_ky","tenGiay":""}]}
 </output_contract>
 """.strip()
 

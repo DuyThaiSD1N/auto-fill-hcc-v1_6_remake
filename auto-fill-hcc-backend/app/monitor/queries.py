@@ -94,7 +94,10 @@ def runs_base_pipeline(
         "procedure_label": "$meta.procedure_label",
         "applicant_name": {"$literal": None},
         "dossier_id": "$meta.dossier_id",
-        "error": {"$arrayElemAt": [{"$split": [{"$ifNull": [{"$arrayElemAt": ["$errors", 0]}, ""]}, ":"]}, 0]},
+        # `errors` chuyển sang kho sau ~30 phút (archive/spec.py) → lượt cũ lấy loại lỗi ở meta.error_kind (không mang
+        # dữ liệu người dân: tên ngoại lệ / mã lỗi / mã HTTP).
+        "error": {"$arrayElemAt": [{"$split": [{"$ifNull": [{"$arrayElemAt": ["$errors", 0]},
+                                                              {"$ifNull": ["$meta.error_kind", ""]}]}, ":"]}, 0]},
         "timing": _timing_projection("timing"),
         "wait_ms": "$timing.wait",
         "legacy": {"$literal": False},

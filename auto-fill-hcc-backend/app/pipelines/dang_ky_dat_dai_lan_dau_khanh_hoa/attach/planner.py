@@ -37,7 +37,9 @@ KHÔNG set Bản chính/Bản sao: cán bộ tự chọn.
 """
 
 import asyncio
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -53,6 +55,8 @@ from .prompt import SYSTEM_PROMPT, build_user_prompt
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 _OCR_MAX_PAGES = 2
 _LLM_TEXT_MAX_CHARS = 12000
+# Cổng cắt / từ chối tên tài liệu từ 50 ký tự tính cả ".pdf" → tên ≤45 ký tự.
+_TITLE_MAX = 45
 
 _DON_DANG_KY = "don_dang_ky"
 _AUTHORIZATION = "authorization"
@@ -94,27 +98,27 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _TO_KHAI_THUE: {
         "index": _CHUNG_TU_TAI_CHINH_INDEX,
         "name": _CHUNG_TU_TAI_CHINH_NAME,
-        "documentName": "Tờ khai lệ phí trước bạ/thuế thu nhập cá nhân",
+        "documentName": "Tờ khai thuế, lệ phí trước bạ",
     },
     _THUA_DAT_LIEN_KE: {
         "index": 2,
         "name": "xác lập quyền đối với thửa đất liền kề",
-        "documentName": "Giấy tờ xác lập quyền đối với thửa đất liền kề",
+        "documentName": "Giấy tờ xác lập quyền với thửa đất liền kề",
     },
     _XU_PHAT_HANH_CHINH: {
         "index": 3,
         "name": "Giấy tờ liên quan đến xử phạt vi phạm hành chính",
-        "documentName": "Giấy tờ liên quan xử phạt vi phạm hành chính về đất đai",
+        "documentName": "Giấy tờ liên quan xử phạt vi phạm hành chính",
     },
     _VAN_BAN_THANH_VIEN_HO_GIA_DINH: {
         "index": 4,
         "name": "Văn bản xác định các thành viên có chung quyền sử dụng đất của hộ gia đình",
-        "documentName": "Văn bản xác định thành viên hộ gia đình có chung QSDĐ",
+        "documentName": "Văn bản xác định thành viên hộ gia đình",
     },
     _THUA_KE_CHUYEN_QUYEN: {
         "index": 5,
         "name": "khoản 4 Điều 45 Luật Đất đai",
-        "documentName": "Giấy tờ thừa kế kèm chuyển quyền (khoản 4 Điều 45)",
+        "documentName": "Giấy tờ thừa kế kèm chuyển quyền",
     },
     _GIAY_TO_DIEU_137: {
         # STT7 và STT16 cùng nhóm Điều 137 (khoản 1 vs khoản 4) -> chỉ dòng chính STT7.
@@ -125,17 +129,17 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _MANH_TRICH_DO: {
         "index": 7,
         "name": "Mảnh trích đo bản đồ địa chính thửa đất",
-        "documentName": "Mảnh trích đo/phiếu đo đạc, bản mô tả ranh giới thửa đất",
+        "documentName": "Mảnh trích đo bản đồ địa chính thửa đất",
     },
     _HO_SO_THIET_KE_XAY_DUNG: {
         "index": 8,
         "name": "Hồ sơ thiết kế xây dựng công trình",
-        "documentName": "Hồ sơ thiết kế xây dựng/nghiệm thu công trình",
+        "documentName": "Hồ sơ thiết kế xây dựng công trình",
     },
     _GIAO_DAT_KHONG_DUNG_THAM_QUYEN: {
         "index": 9,
         "name": "Giấy tờ về giao đất không đúng thẩm quyền",
-        "documentName": "Giấy tờ giao đất không đúng thẩm quyền/mua, thanh lý, hóa giá nhà ở",
+        "documentName": "Giấy tờ giao đất không đúng thẩm quyền",
     },
     _THUA_KE: {
         # STT11 và STT17 trùng nội dung -> chỉ dòng chính STT11.
@@ -146,39 +150,39 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _QUYET_DINH_XU_PHAT: {
         "index": 11,
         "name": "Quyết định xử phạt vi phạm hành chính trong lĩnh vực đất đai; chứng từ nộp phạt",
-        "documentName": "Quyết định xử phạt VPHC và chứng từ nộp phạt",
+        "documentName": "Quyết định xử phạt và chứng từ nộp phạt",
     },
     _GIAY_XAC_NHAN_XAY_DUNG: {
         "index": 12,
         "name": "Giấy xác nhận của cơ quan có chức năng quản lý về xây dựng cấp huyện",
-        "documentName": "Giấy xác nhận đủ điều kiện tồn tại nhà ở, công trình xây dựng",
+        "documentName": "Giấy xác nhận nhà ở, công trình xây dựng",
     },
     _THOA_THUAN_CAP_CHUNG: {
         # STT14 và STT15 chỉ khác dấu chấm cuối; FE lấy dòng khớp ĐẦU TIÊN = STT14.
         "index": 13,
         "name": "Văn bản thỏa thuận về việc cấp chung một Giấy chứng nhận",
-        "documentName": "Văn bản thỏa thuận cấp chung một Giấy chứng nhận",
+        "documentName": "Văn bản thỏa thuận cấp chung Giấy chứng nhận",
     },
     _AUTHORIZATION: {
         "index": 17,
         "name": "Văn bản về việc đại diện theo quy định của pháp luật về dân sự",
-        "documentName": "Văn bản đại diện/ủy quyền",
+        "documentName": "Văn bản đại diện, ủy quyền",
     },
     _DON_DANG_KY: {
         "index": _DON_DANG_KY_INDEX,
         "name": _DON_DANG_KY_NAME,
-        "documentName": "Đơn đăng ký đất đai, tài sản gắn liền với đất (Mẫu số 19)",
+        "documentName": "Đơn đăng ký đất đai, tài sản gắn liền với đất",
     },
     # Bảng không có dòng riêng cho giấy tờ nhân thân -> đính chung dòng Đơn, documentName để cán bộ phân biệt.
     _IDENTITY: {
         "index": _DON_DANG_KY_INDEX,
         "name": _DON_DANG_KY_NAME,
-        "documentName": "Giấy tờ nhân thân (CCCD/giấy khai sinh)",
+        "documentName": "Giấy tờ nhân thân",
     },
     _XAC_NHAN_CMND_CCCD: {
         "index": _DON_DANG_KY_INDEX,
         "name": _DON_DANG_KY_NAME,
-        "documentName": "Giấy xác nhận số định danh cá nhân/số CMND 9 số",
+        "documentName": "Giấy xác nhận số định danh cá nhân",
     },
 }
 
@@ -230,6 +234,55 @@ def _doc_types(item: dict) -> list[str]:
     return out
 
 
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        cut = text[:_TITLE_MAX + 1]
+        text = (cut.rsplit(" ", 1)[0] if " " in cut else cut)[:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        limit = _TITLE_MAX - len(suffix)
+        cut = name[:limit + 1].rsplit(" ", 1)[0] if " " in name[:limit + 1] else name[:limit]
+        name = cut[:limit].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple, int] = {}
+    for item in items:
+        key = (item.get("target"), item.get("componentIndex"), str(item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+
+
+def _titles_from(parsed: dict, titles: dict[int, str] | None) -> None:
+    """Gom ``tenGiay`` (tiêu đề LLM đọc trên giấy lạ) theo index vào ``titles`` nếu nơi gọi cần."""
+    if titles is None:
+        return
+    for item in parsed.get("documents", []) or []:
+        try:
+            index = int(item.get("index"))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        title = str(item.get("tenGiay") or "").strip()
+        if title:
+            titles[index] = title
+
+
 def _primary(doc_types: list[str]) -> str:
     for doc_type in _PRIORITY:
         if doc_type in doc_types:
@@ -237,7 +290,8 @@ def _primary(doc_types: list[str]) -> str:
     return _OTHER
 
 
-async def _classify_once(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_once(documents: list[dict[str, Any]],
+                         titles: dict[int, str] | None = None) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [
@@ -246,6 +300,7 @@ async def _classify_once(documents: list[dict[str, Any]]) -> dict[int, list[str]
     ]
     raw = await client.chat(messages, max_tokens=900, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
+    _titles_from(parsed, titles)
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
@@ -255,13 +310,15 @@ async def _classify_once(documents: list[dict[str, Any]]) -> dict[int, list[str]
     return result
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
-    result = await _classify_once(documents)
+async def _classify_with_llm(documents: list[dict[str, Any]],
+                             titles: dict[int, str] | None = None) -> dict[int, list[str]]:
+    result = await _classify_once(documents, titles)
     # Gọi chung nhiều tệp, model đôi khi trả thiếu tệp (chữ OCR một tệp lặp vô nghĩa làm model dồn mọi tệp vào
     # tệp đầu) → hỏi lại RIÊNG từng tệp thiếu, không để tệp đó rơi về dòng mặc định.
     missing = [item for item in documents if item.get("index") not in result]
     if len(documents) > 1 and missing:
-        retried = await asyncio.gather(*(_classify_once([item]) for item in missing), return_exceptions=True)
+        retried = await asyncio.gather(*(_classify_once([item], titles) for item in missing),
+                                       return_exceptions=True)
         for item, found in zip(missing, retried):
             if isinstance(found, dict) and found.get(item["index"]):
                 result[item["index"]] = found[item["index"]]
@@ -272,9 +329,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
     llm_types = llm_types or {}
+    titles = titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -321,11 +380,11 @@ def build_plan_items(
                 )
             continue
 
-        # Không nhận diện được: không bỏ file mà đính chung dòng Đơn, giữ TÊN FILE GỐC để cán bộ soát lại.
+        # Không nhận diện được: không bỏ file mà đính chung dòng Đơn, tên theo tiêu đề LLM đọc trên giấy.
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,
-            "documentName": file_name,
+            "documentName": _other_name(file_name, titles.get(index)),
             "componentName": _DON_DANG_KY_NAME,
             "componentIndex": _DON_DANG_KY_INDEX,
             "target": "attp-row",
@@ -344,6 +403,7 @@ def build_plan_items(
             "routedTo": _DON_DANG_KY_INDEX,
         })
 
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -411,14 +471,15 @@ async def _plan_theo_tep(files: list[FileItem], options: dict | None = None, ses
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

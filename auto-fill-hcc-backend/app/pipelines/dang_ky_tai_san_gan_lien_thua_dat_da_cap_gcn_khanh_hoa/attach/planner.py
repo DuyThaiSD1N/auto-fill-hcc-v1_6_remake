@@ -30,7 +30,10 @@ from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import (
     _LLM_TEXT_MAX_CHARS,
+    _dedupe_names,
     _ocr_for_classify,
+    _other_name,
+    _titles_from,
     plan_theo_cai_dat_tach,
 )
 from app.process.schemas import FileItem
@@ -60,7 +63,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _DON: {
         "row": _DON_ROW,
         "name": _DON_NAME,
-        "documentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất",
+        "documentName": "Đơn đăng ký biến động đất đai",
     },
     _MANH_TRICH_DO: {
         "row": 2,
@@ -70,12 +73,12 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _AUTHORIZATION: {
         "row": 3,
         "name": "Văn bản về việc đại diện theo quy định của pháp luật về dân sự",
-        "documentName": "Văn bản ủy quyền/đại diện",
+        "documentName": "Văn bản ủy quyền, đại diện",
     },
     _GIA_HAN: {
         "row": 4,
         "name": "Văn bản chấp thuận gia hạn thời hạn sở hữu nhà ở",
-        "documentName": "Văn bản chấp thuận gia hạn thời hạn sở hữu nhà ở",
+        "documentName": "Văn bản chấp thuận gia hạn sở hữu nhà ở",
     },
     _SO_DO: {
         "row": 5,
@@ -86,12 +89,12 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _GIAY_TO_148: {
         "row": 7,
         "name": "Một trong các loại giấy tờ theo quy định tại các Điều 148",
-        "documentName": "Giấy phép xây dựng/giấy tờ về quyền sở hữu tài sản (Điều 148, 149 Luật Đất đai)",
+        "documentName": "Giấy tờ về quyền sở hữu tài sản",
     },
     _THIET_KE: {
         "row": 8,
         "name": "Hồ sơ thiết kế xây dựng",
-        "documentName": "Hồ sơ thiết kế xây dựng đã thẩm định/văn bản chấp thuận nghiệm thu",
+        "documentName": "Hồ sơ thiết kế xây dựng đã thẩm định",
     },
 }
 
@@ -107,12 +110,12 @@ _ADD_DOCUMENTS: dict[str, dict[str, Any]] = {
     _CHUNG_TU_NOP_TIEN: {
         "componentName": "Giấy nộp tiền vào ngân sách nhà nước, biên lai thu thuế",
         "formOptionHints": ["Chứng từ thực hiện nghĩa vụ tài chính", "Giấy nộp tiền", "Biên lai", "Giấy tờ khác"],
-        "documentName": "Giấy nộp tiền vào ngân sách nhà nước/biên lai thu thuế",
+        "documentName": "Chứng từ nộp tiền vào ngân sách nhà nước",
     },
     _IDENTITY: {
         "componentName": "Căn cước công dân",
         "formOptionHints": ["Căn cước công dân", "Căn cước", "Giấy tờ tùy thân", "Giấy tờ khác"],
-        "documentName": "Căn cước công dân (bản sao)",
+        "documentName": "Căn cước công dân",
     },
 }
 
@@ -180,7 +183,8 @@ def _place(doc_type: str) -> str:
     return f"{route['documentName']} (dòng {route['row']})"
 
 
-async def _classify_once(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_once(documents: list[dict[str, Any]],
+                         titles: dict[int, str] | None = None) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [
@@ -189,6 +193,7 @@ async def _classify_once(documents: list[dict[str, Any]]) -> dict[int, list[str]
     ]
     raw = await client.chat(messages, max_tokens=700, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
+    _titles_from(parsed, titles)
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
@@ -198,13 +203,15 @@ async def _classify_once(documents: list[dict[str, Any]]) -> dict[int, list[str]
     return result
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
-    result = await _classify_once(documents)
+async def _classify_with_llm(documents: list[dict[str, Any]],
+                             titles: dict[int, str] | None = None) -> dict[int, list[str]]:
+    result = await _classify_once(documents, titles)
     # Gọi chung nhiều tệp, model đôi khi trả thiếu tệp (chữ OCR một tệp lặp vô nghĩa làm model dồn mọi tệp vào
     # tệp đầu) → hỏi lại RIÊNG từng tệp thiếu, không để tệp đó rơi về dòng mặc định.
     missing = [item for item in documents if item.get("index") not in result]
     if len(documents) > 1 and missing:
-        retried = await asyncio.gather(*(_classify_once([item]) for item in missing), return_exceptions=True)
+        retried = await asyncio.gather(*(_classify_once([item], titles) for item in missing),
+                                       return_exceptions=True)
         for item, found in zip(missing, retried):
             if isinstance(found, dict) and found.get(item["index"]):
                 result[item["index"]] = found[item["index"]]
@@ -215,9 +222,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     """Loại giấy do LLM quyết; chữ OCR chỉ dùng để xem Đơn có liệt kê CCCD mà hồ sơ thiếu file hay không."""
     llm_types = llm_types or {}
+    titles = titles or {}
     text_by_name = {item.get("name"): str(item.get("text") or "") for item in ocr_results or []}
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -266,11 +275,11 @@ def build_plan_items(
             classified.append({"fileName": file_name, "docType": doc_type, "docTypes": doc_types, "source": "llm",
                                "componentIndex": route["row"]})
         else:
-            # Không nhận diện được: không bỏ file mà đính chung dòng Đơn, giữ TÊN FILE GỐC để cán bộ soát.
+            # Không nhận diện được: không bỏ file mà đính chung dòng Đơn, tên theo tiêu đề LLM đọc trên giấy.
             attachments.append({
                 "fileIndex": index,
                 "fileName": file_name,
-                "documentName": file_name,
+                "documentName": _other_name(file_name, titles.get(index)),
                 "componentName": _DON_NAME,
                 "componentIndex": _DON_ROW,
                 "target": "attp-row",
@@ -303,6 +312,7 @@ def build_plan_items(
         warnings.extend(message for doc_types, message in _REQUIRED_DOCS if not present.intersection(doc_types))
         if don_lists_identity and _IDENTITY not in present:
             warnings.append(_IDENTITY_MISSING)
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -327,14 +337,15 @@ async def _plan_theo_tep(files: list[FileItem], options: dict | None = None, ses
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

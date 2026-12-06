@@ -15,6 +15,9 @@ loại giấy có trong file (docTypes).
 2. Mỗi file trả docTypes gồm mọi loại giấy có mặt trong file, mỗi loại một lần, theo thứ tự xuất hiện.
 3. Không đủ bằng chứng thì trả ["other"]. KHÔNG mặc định tài liệu lạ vào một loại gần giống.
 4. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docTypes = ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu /
+   tên cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". docTypes có loại khác other → "".
 </critical_rules>
 
 <doc_type>
@@ -51,7 +54,7 @@ other
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docTypes":["gcn"]},{"index":1,"docTypes":["phieu_yeu_cau"]},{"index":2,"docTypes":["can_cu_khac"]}]}
+{"documents":[{"index":0,"docTypes":["gcn"],"tenGiay":""},{"index":1,"docTypes":["phieu_yeu_cau"],"tenGiay":""},{"index":2,"docTypes":["can_cu_khac"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

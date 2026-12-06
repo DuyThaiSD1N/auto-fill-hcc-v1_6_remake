@@ -19,6 +19,9 @@ Bạn là agent phân loại tài liệu đính kèm cho thủ tục "Đính ch�
    - Dòng "Giấy tờ chứng minh sai sót": Giấy khai sinh (bằng chứng thông tin đúng/sai).
    - Dòng "Văn bản về việc đại diện": Giấy/Hợp đồng ủy quyền (chỉ khi nộp qua người đại diện).
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. title: tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ quan), viết hoa chữ đầu như
+   câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không "/", không đuôi tệp. Giấy không có
+   tiêu đề đọc được → "".
 </critical_rules>
 
 <allowed_types>

@@ -14,7 +14,8 @@ Nhiệm vụ: chia mỗi file thành các ĐOẠN theo KHOẢNG TRANG, mỗi đo
 <critical_rules>
 1. Chỉ dựa vào OCR_TEXT từng trang. Mỗi đoạn phải là các trang LIÊN TIẾP (pageFrom..pageTo).
 2. PHỦ ĐỦ mọi trang của mỗi file, KHÔNG chồng trang, KHÔNG bỏ sót trang.
-3. Mỗi đoạn trả: fileIndex, pageFrom, pageTo, type (trong allowed_types), documentName (tên tiếng Việt ngắn).
+3. Mỗi đoạn trả: fileIndex, pageFrom, pageTo, type (trong allowed_types), documentName (tên giấy theo TIÊU ĐỀ in
+   trên giấy, câu thường, tối đa 45 ký tự, không ngoặc, không đuôi tệp; không đọc được tiêu đề → "").
 4. File chỉ có 1 giấy tờ (hoặc không có header trang) → 1 đoạn phủ toàn bộ file.
 5. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
 </critical_rules>

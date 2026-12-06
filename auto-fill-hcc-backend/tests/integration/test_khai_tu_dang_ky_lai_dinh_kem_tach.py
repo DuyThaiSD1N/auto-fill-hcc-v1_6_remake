@@ -56,16 +56,20 @@ async def test_tep_gop_tach_tung_giay_dung_dong_va_bo_trang_trang(monkeypatch):
     assert result["extracted"]["attachmentMode"] == "split_documents"
 
 
-async def test_luoi_rule_van_chan_to_khai_vao_stt2_khi_llm_xep_nham(monkeypatch):
-    _patch(monkeypatch, {"hoso.pdf": _paged("TỜ KHAI ĐĂNG KÝ LẠI KHAI TỬ\nĐã chết vào lúc", "GIẤY ỦY QUYỀN")}, [
+async def test_llm_quyet_loai_hai_giay_stt2_giay_sau_them_dong_moi(monkeypatch):
+    """LLM-first: tờ khai LLM gọi là giấy chứng tử vẫn theo LLM; trùng dòng STT2 với giấy chứng tử thật thì giấy sau
+    thêm thành phần mới thay vì đè (không mất tệp)."""
+    _patch(monkeypatch, {"hoso.pdf": _paged("TỜ KHAI ĐĂNG KÝ LẠI KHAI TỬ\nĐã chết vào lúc", "GIẤY CHỨNG TỬ",
+                                             "GIẤY ỦY QUYỀN")}, [
         {"fileIndex": 0, "pages": [1], "docType": "death_proof", "documentName": "Trích lục khai tử"},
-        {"fileIndex": 0, "pages": [2], "docType": "authorization", "documentName": "Giấy ủy quyền"},
+        {"fileIndex": 0, "pages": [2], "docType": "death_proof", "documentName": "Giấy chứng tử"},
+        {"fileIndex": 0, "pages": [3], "docType": "authorization", "documentName": "Giấy ủy quyền"},
     ])
 
     items = (await dispatcher.plan([_file("hoso.pdf")], {"splitDocuments": True}, {}))["attachments"]
 
-    assert (items[0]["target"], items[0]["componentName"]) == ("new", "Tờ khai bản giấy")
-    assert (items[1]["target"], items[1]["componentIndex"]) == ("existing", 3)
+    assert [(i["target"], i["componentIndex"]) for i in items] == [("existing", 2), ("new", None), ("existing", 3)]
+    assert [i["sourceSegments"][0]["pageIndexes"] for i in items] == [[0], [1], [2]]
 
 
 async def test_hai_mat_cccd_o_hai_tep_gop_mot_muc_va_trang_lac_theo_giay_truoc(monkeypatch):

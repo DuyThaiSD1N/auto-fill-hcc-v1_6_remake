@@ -64,7 +64,7 @@ def test_bundle_and_unknown_and_missing_to_khai():
                                                         {0: ["gcn", "identity"], 1: ["other"]})
     assert [(item["fileIndex"], _place(item)) for item in attachments] == [
         (1, 1), (0, "Giấy chứng nhận quyền sử dụng đất"), (0, "Căn cước công dân")]
-    assert attachments[0]["documentName"] == "la.pdf"
+    assert attachments[0]["documentName"] == "la"
     assert any("gộp nhiều giấy" in w for w in warnings) and any("Mẫu số 02" in w for w in warnings)
 
 

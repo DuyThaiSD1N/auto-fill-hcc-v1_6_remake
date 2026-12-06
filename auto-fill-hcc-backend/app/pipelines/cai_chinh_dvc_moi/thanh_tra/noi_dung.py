@@ -16,7 +16,7 @@ from app.pipelines._shared.cccd import mrz_records
 from app.pipelines._shared.thanh_tra import engine
 from app.pipelines._shared.thanh_tra.ho_so import Case, Field, Finding, Inspector, Unit, alnum, fold, parse_date
 
-from ..process.mapper import _FROM_TO_RE, _GIAY_TO_OPTIONS, _VIEC_OPTIONS, _drop_no_change, _option, full_content
+from ..process.mapper import _FROM_TO_RE, _GIAY_TO_OPTIONS, _VIEC_OPTIONS, _drop_no_change, _option, verbatim_content
 from ..process.reason import _SUBJECT_ANCHOR_RE, section
 
 RULES = """
@@ -66,14 +66,17 @@ ký <loại> tại ..." của tờ khai, hoặc loại của chính giấy hộ 
 </loai_giay>
 """
 
-# Nối sau RULES khi tài khoản bật cờ fullNoiDung (mapper.with_account_process_options, phường Xuân Hương).
-FULL_CONTENT_RULES = """
-<cau_hinh_tai_khoan>
-CẤU HÌNH TÀI KHOẢN — nội dung KHÔNG RÚT GỌN, ghi đè khuôn "mỗi mục một câu" ở <noi_dung>: có tờ khai thì "NoiDung" CHÉP
-ĐỦ dòng "Nội dung", giữ nguyên câu chữ và thứ tự của người khai; không bỏ cụm tên giấy / sổ hộ tịch, "thông tin của
-<ai>", nhãn thông tin. Chỉ sửa lỗi OCR ở từ thông thường, giá trị cũ / mới theo các quy tắc ở <noi_dung>, thêm dấu chấm
-phẩy giữa hai mục OCR làm dính liền, bỏ phần lý do lạc vào. Không có tờ khai → theo <noi_dung>.
-</cau_hinh_tai_khoan>
+# Tài khoản Xuân Hương (cờ noiDungNguyenVan): ô "Nội dung" là nguyên văn dòng "Nội dung" của tờ khai. Luật này đi theo
+# thanh tra vào cả toà án, để giá trị thay lượt trích (nếu có) cũng không bị viết gọn lại.
+NGUYEN_VAN_RULES = """
+<noi_dung_nguyen_van>
+Hồ sơ này GHI ĐÈ cách viết nội dung ở <noi_dung>: có tờ khai thì "NoiDung" là NGUYÊN VĂN toàn bộ dòng "Nội dung" của
+tờ khai (kể cả phần viết tràn xuống dòng dưới), đủ mọi chữ, đúng thứ tự và cách diễn đạt của người khai. KHÔNG tách
+thành các mục, KHÔNG thêm / bớt chữ, KHÔNG thêm dấu chấm phẩy, không tóm tắt. Chỉ được bỏ nhãn "Nội dung:" và số chú
+thích in sẵn, sửa lỗi OCR ở từ thông thường, thay đúng tại chỗ họ tên / ngày theo chữ in trên giấy như trên, bỏ nhãn
+"Lý do" và câu lý do lạc vào nội dung. Hai cách ghi chỉ khác ở chỗ một bên viết gọn, một bên nguyên văn → chọn bên
+nguyên văn. Không có tờ khai → theo <noi_dung>.
+</noi_dung_nguyen_van>
 """
 
 
@@ -394,12 +397,11 @@ def _printed_spelling(text, case: Case) -> tuple[str, str, int, list[str]] | Non
 async def find(inspector: Inspector, case: Case, title: str) -> list[Finding]:
     if not _has_source(case):
         return []
+    if verbatim_content(case.options):
+        inspector = replace(inspector, rules=f"{inspector.rules}{NGUYEN_VAN_RULES}")
     # Nội dung dựng từ bản cam đoan thì mapper đã bỏ mục "từ A thành A" trước khi điền: xét lỗi trên đúng giá trị form
     # sẽ hiện, không trên bản thô của lượt trích.
     from_commitment = "thông tin cần sửa" in section(case.context, "viec_dang_ky").lower()
-    # Tài khoản chép đủ nội dung: cả lượt đọc lẫn toà (theo rules của inspector trên finding) đều theo khối này.
-    if full_content(case.options):
-        inspector = replace(inspector, rules=inspector.rules + FULL_CONTENT_RULES)
     notes = _code_notes(case)
     # Đối chiếu của mã đặt cuối phần nghiệp vụ (sát câu hỏi), không đặt cạnh khối phân vai đứng trước OCR dài.
     reader = replace(inspector, rules=f"{inspector.rules}\n<doi_chieu_cua_ma>\n{notes}\n</doi_chieu_cua_ma>") \

@@ -30,14 +30,18 @@ cư trú...), nên mỗi trang phải được xếp đúng vào giấy của n�
    - blank_page: trang trắng hoặc chỉ có ký tự rác.
    Không đủ bằng chứng cho birth_proof / residence_form / birth_declaration → other.
 5. documentName: tên giấy theo TIÊU ĐỀ in trên giấy (vd "Giấy chứng sinh", "Giấy chứng nhận kết hôn", "Căn cước công
-   dân", "Tờ khai thay đổi thông tin cư trú"); giấy không có tiêu đề thì gọi đúng loại giấy. Tối đa 50 ký tự, chỉ
-   chữ, số và dấu cách — không ngoặc, không dấu chấm, không gạch dưới, không đuôi tệp, không tên người.
-   KHÔNG dùng tên file, KHÔNG ghi chung chung "Tài liệu khác". Không xác định được → "".
-6. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+   dân", "Tờ khai thay đổi thông tin cư trú"); giấy không có tiêu đề thì gọi đúng loại giấy. Tối đa 45 ký tự, chỉ
+   chữ, số và dấu cách — không ngoặc, không dấu chấm, không gạch dưới, không đuôi tệp, không số hiệu, ngày tháng,
+   tên người. KHÔNG dùng tên file, KHÔNG ghi chung chung "Tài liệu khác". Không xác định được → "".
+6. chuThe, matThe: chỉ với thẻ CCCD / CMND / thẻ căn cước. chuThe = họ tên chủ thẻ in trên chính thẻ (không có dòng họ
+   tên / đọc không chắc → ""); matThe = "truoc" nếu chỉ có mặt trước, "sau" nếu chỉ có mặt sau, "ca_hai" nếu giấy gồm
+   cả hai mặt. Giấy khác → "". nguoiKhaiSinh: chỉ với giấy khai sinh / trích lục khai sinh, họ tên người được khai
+   sinh; giấy khác → "".
+7. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
 </critical_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pages":[1],"docType":"birth_proof","documentName":"Giấy chứng sinh"},{"fileIndex":0,"pages":[2,3],"docType":"other","documentName":"Căn cước công dân"}]}
+{"documents":[{"fileIndex":0,"pages":[1],"docType":"birth_proof","documentName":"Giấy chứng sinh","chuThe":"","matThe":"","nguoiKhaiSinh":""},{"fileIndex":0,"pages":[2,3],"docType":"other","documentName":"Căn cước công dân","chuThe":"<họ tên chủ thẻ>","matThe":"ca_hai","nguoiKhaiSinh":""}]}
 </output_contract>
 """.strip()
 

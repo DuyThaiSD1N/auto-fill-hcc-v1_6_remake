@@ -30,6 +30,9 @@ gắn liền với đất" (đăng ký thế chấp) trên cổng dịch vụ c�
 8. Không đủ bằng chứng để chọn đúng một loại thì trả other; không gán tài liệu lạ vào hàng gần giống.
    Tài liệu trả other vẫn được đính (thêm thành phần hồ sơ mới), không bị bỏ.
 9. Trả duy nhất một JSON object, không markdown, không giải thích.
+10. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -48,7 +51,7 @@ van_ban_sua_doi_hd | van_ban_dai_dien | other
 </type_guide>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"phieu_yeu_cau"}]}
+{"documents":[{"index":0,"docType":"phieu_yeu_cau","tenGiay":""}]}
 </output_contract>
 """.strip()
 

@@ -5,8 +5,13 @@ import copy
 from app.pipelines._shared.compact_agent import runner
 
 from . import mapper, reason
-from .prompt import EXTRA_RULES, FULL_CONTENT_RULES
+from .prompt import EXTRA_RULES, NOI_DUNG_NGUYEN_VAN_RULES
 from .schema import ALIASES, ALLOWED, COMPACT_COMP_BY_NAME, FIELDS
+
+
+def extra_rules(options: dict | None) -> str:
+    """Quy tắc trích riêng; tài khoản Xuân Hương thêm luật chép nguyên văn ô "Nội dung"."""
+    return EXTRA_RULES + (NOI_DUNG_NGUYEN_VAN_RULES if mapper.verbatim_content(options) else "")
 
 
 async def run(files_by_role: dict[str, list[dict]], options: dict) -> dict:
@@ -24,7 +29,7 @@ async def run(files_by_role: dict[str, list[dict]], options: dict) -> dict:
         allowed=ALLOWED,
         comp_by_name=COMPACT_COMP_BY_NAME,
         aliases=ALIASES,
-        extra_rules=EXTRA_RULES + (FULL_CONTENT_RULES if mapper.full_content(options) else ""),
+        extra_rules=extra_rules(options),
         options=options,
         context_builder=build_context,
     )

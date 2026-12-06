@@ -3,8 +3,8 @@
 Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc, LLM
 chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con rồi chạy
 planner không tách trên các giấy đã cắt. Cổng chỉ có một ô Phiếu đăng ký nên mọi giấy vẫn vào ô đó, nhưng mỗi giấy là
-một tệp nhỏ (cổng chặn 6 MB/tệp). Planner không tách không đọc chữ nên đặt tên trung tính "Hồ sơ dự tuyển viên chức N";
-ở chế độ tách, mỗi giấy đã cắt mang tên giấy của bước chia trang (``dat_ten_theo_giay``).
+một tệp nhỏ (cổng chặn 6 MB/tệp). Mỗi giấy đã cắt mang tên giấy của bước chia trang (``dat_ten_theo_giay``); giấy
+bước chia trang không đặt được tên thì giữ tên planner không tách đặt (tiêu đề LLM / tên Phiếu).
 Kế hoạch đổi về tệp gốc bằng ``sourceSegments``. OCR / LLM chia giấy lỗi → chạy chế độ không tách trên tệp gốc.
 """
 

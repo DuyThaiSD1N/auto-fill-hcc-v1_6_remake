@@ -37,7 +37,9 @@ OCR phân loại như đăng ký đất đai lần đầu Khánh Hòa: chữ đ�
 đầu; chữ gửi LLM là trích đoạn đầu TỪNG trang để file gộp 10+ trang vẫn lộ đủ các giấy ở trang sau.
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -98,25 +100,25 @@ _ROW_NAMES: dict[int, str] = {
 # Loại giấy -> (dòng, tên tài liệu hiện trên cổng).
 _ROUTES: dict[str, tuple[int, str]] = {
     _CHUNG_TU_TAI_CHINH: (1, "Chứng từ thực hiện nghĩa vụ tài chính"),
-    _TO_KHAI_THUE: (1, "Tờ khai lệ phí trước bạ/thuế thu nhập cá nhân"),
-    _XU_PHAT_HANH_CHINH: (2, "Giấy tờ liên quan xử phạt vi phạm hành chính về đất đai"),
-    _GIAO_DAT_KHONG_DUNG_THAM_QUYEN: (3, "Giấy tờ giao đất không đúng thẩm quyền/mua, thanh lý, hóa giá nhà ở"),
+    _TO_KHAI_THUE: (1, "Tờ khai lệ phí trước bạ, thuế thu nhập"),
+    _XU_PHAT_HANH_CHINH: (2, "Giấy tờ xử phạt vi phạm hành chính về đất đai"),
+    _GIAO_DAT_KHONG_DUNG_THAM_QUYEN: (3, "Giấy tờ giao đất không đúng thẩm quyền"),
     _GIAY_TO_CHUYEN_QUYEN: (4, "Giấy tờ chuyển quyền có chữ ký hai bên"),
-    _THUA_KE_CHUYEN_QUYEN: (5, "Giấy tờ thừa kế kèm chuyển quyền (khoản 4 Điều 45)"),
+    _THUA_KE_CHUYEN_QUYEN: (5, "Giấy tờ thừa kế kèm chuyển quyền"),
     _THUA_KE: (6, "Giấy tờ nhận thừa kế quyền sử dụng đất"),
-    _GIAY_XAC_NHAN_XAY_DUNG: (7, "Giấy xác nhận đủ điều kiện tồn tại nhà ở, công trình xây dựng"),
-    _HO_SO_THIET_KE_XAY_DUNG: (8, "Hồ sơ thiết kế xây dựng/nghiệm thu công trình"),
-    _THUA_DAT_LIEN_KE: (9, "Giấy tờ xác lập quyền đối với thửa đất liền kề"),
-    _MANH_TRICH_DO: (10, "Mảnh trích đo/phiếu đo đạc, bản mô tả ranh giới thửa đất"),
+    _GIAY_XAC_NHAN_XAY_DUNG: (7, "Giấy xác nhận đủ điều kiện tồn tại nhà ở"),
+    _HO_SO_THIET_KE_XAY_DUNG: (8, "Hồ sơ thiết kế, nghiệm thu công trình"),
+    _THUA_DAT_LIEN_KE: (9, "Giấy tờ xác lập quyền với thửa đất liền kề"),
+    _MANH_TRICH_DO: (10, "Mảnh trích đo, bản mô tả ranh giới thửa đất"),
     _GIAY_TO_DIEU_137: (11, "Giấy tờ về quyền sử dụng đất theo Điều 137"),
-    _QUYET_DINH_XU_PHAT: (12, "Quyết định xử phạt VPHC và chứng từ nộp phạt"),
-    _THOA_THUAN_CAP_CHUNG: (13, "Văn bản thỏa thuận cấp chung một Giấy chứng nhận"),
-    _AUTHORIZATION: (14, "Văn bản đại diện/ủy quyền"),
-    _VAN_BAN_THANH_VIEN_HO_GIA_DINH: (15, "Văn bản xác định thành viên hộ gia đình có chung QSDĐ"),
-    _DON_DANG_KY: (_DON_ROW, "Đơn đăng ký đất đai, tài sản gắn liền với đất (Mẫu số 19)"),
+    _QUYET_DINH_XU_PHAT: (12, "Quyết định xử phạt và chứng từ nộp phạt"),
+    _THOA_THUAN_CAP_CHUNG: (13, "Văn bản thỏa thuận cấp chung Giấy chứng nhận"),
+    _AUTHORIZATION: (14, "Văn bản đại diện, ủy quyền"),
+    _VAN_BAN_THANH_VIEN_HO_GIA_DINH: (15, "Văn bản xác định thành viên hộ gia đình"),
+    _DON_DANG_KY: (_DON_ROW, "Đơn đăng ký đất đai Mẫu số 19"),
     # Bảng không có dòng riêng cho giấy tờ nhân thân -> đính chung dòng Đơn, documentName để cán bộ phân biệt.
-    _IDENTITY: (_DON_ROW, "Giấy tờ nhân thân (CCCD/giấy khai sinh)"),
-    _XAC_NHAN_CMND_CCCD: (_DON_ROW, "Giấy xác nhận số định danh cá nhân/số CMND 9 số"),
+    _IDENTITY: (_DON_ROW, "Giấy tờ nhân thân"),
+    _XAC_NHAN_CMND_CCCD: (_DON_ROW, "Giấy xác nhận số định danh cá nhân"),
 }
 
 # File gộp nhiều giấy: dòng của giấy ĐỨNG TRƯỚC trong danh sách này nhận nguyên file. Đơn luôn thắng (tờ khai đi kèm
@@ -145,6 +147,41 @@ _PRIORITY: tuple[str, ...] = (
 _ALLOWED = set(_ROUTES) | {_OTHER}
 
 
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text.strip(" -,;:")
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentIndex") or item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+
+
 def _normalize_doc_type(value: Any) -> str:
     folded = _fold(str(value or ""))
     for doc_type in _ALLOWED:
@@ -167,7 +204,9 @@ def _doc_types(item: dict) -> list[str]:
     return out
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [
@@ -179,9 +218,12 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _doc_types(item)
+            idx = int(item.get("index"))
+            result[idx] = _doc_types(item)
         except (TypeError, ValueError, AttributeError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return result
 
 
@@ -204,9 +246,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -225,8 +269,9 @@ def build_plan_items(
         doc_type = next((item for item in _PRIORITY if item in doc_types), _OTHER)
 
         if doc_type == _OTHER:
-            # Không nhận diện được: không bỏ file mà đính chung dòng Đơn, giữ TÊN FILE GỐC để cán bộ soát lại.
-            attachments.append(_item(index, file_name, _DON_ROW, file_name, _OTHER))
+            # Không nhận diện được: không bỏ file mà đính chung dòng Đơn, mang tiêu đề LLM đọc trên giấy để cán bộ
+            # soát lại.
+            attachments.append(_item(index, file_name, _DON_ROW, _other_name(file_name, llm_titles.get(index)), _OTHER))
             warnings.append(
                 f"Chưa nhận diện chắc loại giấy tờ cho '{file_name}' — tạm đính vào dòng {_DON_ROW} (Đơn đăng ký "
                 f"đất đai, tài sản gắn liền với đất); cán bộ kiểm tra lại."
@@ -250,6 +295,7 @@ def build_plan_items(
                 f"sang: {rows}."
             )
 
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -277,14 +323,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

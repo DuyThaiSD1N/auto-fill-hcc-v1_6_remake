@@ -30,6 +30,7 @@ from ..dinh_kem_tach.planner import (
     _ROWS,
     _don_group_name,
     _normalize_type,
+    _other_name,
     _unique_name,
 )
 from .prompt import SYSTEM_PROMPT, build_user_prompt
@@ -38,7 +39,7 @@ _PRIORITY: tuple[str, ...] = (_DON, _GCN, _DAI_DIEN, _MO_TA, _CO_QUAN, _DO_DAC, 
 
 
 def build_plan_items(
-    raw_files: list[dict], types_by_file: dict[int, list[str]],
+    raw_files: list[dict], types_by_file: dict[int, list[str]], titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """Mỗi tệp → đúng một mục attp-row (không sourceSegments). Thuần tất định, không gọi OCR/LLM."""
     attachments: list[dict] = []
@@ -53,8 +54,10 @@ def build_plan_items(
         row_idx = _ROW_BY_TYPE.get(doc_type, _ROW_DON)
         spec = _ROWS[row_idx]
         others = sorted({_ROW_BY_TYPE.get(item, _ROW_DON) for item in doc_types if item != _OTHER} - {row_idx})
-        if others or doc_type == _OTHER:
-            base = file_name
+        if others:
+            base = file_name  # tệp gộp giấy của nhiều dòng: giữ tên gốc để cán bộ nhận ra.
+        elif doc_type == _OTHER:
+            base = _other_name(file_name, (titles or {}).get(index))
         elif row_idx == _ROW_DON:
             base = _don_group_name([{"type": item, "documentName": ""} for item in doc_types if item != _OTHER])
         else:
@@ -62,7 +65,8 @@ def build_plan_items(
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,
-            "documentName": _unique_name(base, used_names, spec["documentName"]),
+            # Tên tệp chung chung (scan_0001…) thì giữ nguyên thay vì mượn tên dòng Đơn cho giấy lạ.
+            "documentName": _unique_name(base, used_names, base if doc_type == _OTHER else spec["documentName"]),
             "componentName": spec["componentName"],
             "componentIndex": spec["componentIndex"],
             "loaiBan": "Bản chính",

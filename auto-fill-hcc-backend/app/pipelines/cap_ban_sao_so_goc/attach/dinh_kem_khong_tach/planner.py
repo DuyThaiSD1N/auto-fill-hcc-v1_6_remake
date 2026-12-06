@@ -13,8 +13,8 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_moi
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -44,7 +44,7 @@ def _truncate_text(text: str, limit: int = 3000) -> str:
 
 def _canonical_type(value: str) -> str:
     doc_type = re.sub(r"[\s-]+", "_", str(value or "").strip().lower())
-    return doc_type if doc_type in _ALLOWED_LLM_TYPES else "relationship_proof"
+    return doc_type if doc_type in _ALLOWED_LLM_TYPES else ""
 
 
 def _looks_like_identity(text: str) -> bool:
@@ -110,21 +110,7 @@ def _label_for_type(doc_type: str, document_name: str = "") -> str:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-
-    stem = normalized[:45].strip() or fallback[:45].strip() or _RELATIONSHIP_LABEL
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        n += 1
+    return ten_moi(base, used, fallback)
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -228,12 +214,10 @@ async def plan(
     for idx, file in enumerate(raw_files):
         detected = llm_types.get(idx) or {"type": "", "documentName": ""}
         ocr_text = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
-        # Route TẤT ĐỊNH theo nội dung OCR (không tin type LLM — hay nhầm GKS/kết hôn thành
-        # identity vì có "số định danh"). LLM chỉ dùng cho documentName.
-        doc_type = _detect_route_type(ocr_text)
-        if doc_type is None:
-            llm_type = detected.get("type") or ""
-            doc_type = llm_type if llm_type in _ALLOWED_LLM_TYPES else "relationship_proof"
+        # LLM quyết loại; dò chữ OCR chỉ dự phòng khi LLM không trả loại hợp lệ cho tệp này.
+        llm_type = detected.get("type") or ""
+        doc_type = (llm_type if llm_type in _ALLOWED_LLM_TYPES else None) or _detect_route_type(ocr_text) \
+            or "relationship_proof"
 
         base_name = detected.get("documentName") or _label_for_type(doc_type)
         fallback = _IDENTITY_LABEL if doc_type == "identity" else _RELATIONSHIP_LABEL

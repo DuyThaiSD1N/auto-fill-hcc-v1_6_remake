@@ -51,11 +51,12 @@ test("nút âm thanh khi tắt theo Figma: nhãn Tắt âm thanh, nền hồng, 
   assert.match(html, /<svg class="vx ic-off" viewBox="0 0 24 24"[\s\S]*?<path d="M22 2 2 22"\/>/);
 });
 
-test("phiên bản hiện ở chân màn đăng nhập và dưới tiêu đề Cài đặt (vị trí Figma); màn đăng nhập căn giữa dọc", () => {
+test("phiên bản hiện ở chân màn đăng nhập và dưới tiêu đề Cài đặt (vị trí Figma); màn đăng nhập neo phía trên, đệm trên co được (Figma 1920)", () => {
   assert.match(html, /<\/form>\s*<p class="login-ver" id="login-ver"><\/p>/);
   assert.match(html, /<h1 id="settings-title">Cài đặt<\/h1>\s*<p class="settings-ver" id="settings-ver"><\/p>/);
   assert.match(sidebar, /\$sv\.textContent = `Phiên bản: \$\{\$rm\.textContent\}`/);
-  assert.match(css, /\.login-card \{\s*margin-block: auto;/);
+  assert.match(css, /\.login-scrim::before \{ content: ""; flex: 0 1 116px; \}/);
+  assert.match(css, /\.login-card \{\s*margin-bottom: auto;/);
 });
 
 test("popover tài khoản có dòng phiên bản ở chân (Figma)", () => {
@@ -151,4 +152,13 @@ test("khung chat: hộp xác nhận Cập nhật nằm trên nền trắng của
   const esc = "body:not(.home-mode, .start-mode, .settings-mode, .svc-sheet-mode)".replace(/[.()]/g, "\\$&");
   assert.match(css, new RegExp(`${esc} \\.cap-nhat-xac-nhan \\{ position: relative; z-index: 3; \\}`));
   assert.match(css, new RegExp(`${esc} \\.tlnd-app:has\\(> \\.cap-nhat-xac-nhan:not\\(\\[hidden\\]\\)\\) \\{ background: #fff; \\}`));
+});
+
+test("Figma 1920: màn bắt đầu neo cụm nút đáy, trang chủ neo hai thẻ đáy; dãn dòng 16px chỉ khi khung cao ≥ 800px", () => {
+  assert.match(css, /\.start-btn \{\s*margin-top: auto;/);
+  assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.svc-block \{ flex: 1 0 auto; \}/);
+  assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.svc-cards \{ margin-top: auto; \}/);
+  assert.match(css, /@media \(min-height: 800px\) \{\s*body\.home-mode:not\(\.start-mode, \.settings-mode\) \.svc-block \{ gap: 16px; \}/);
+  assert.doesNotMatch(html, /class="start-mic" type="button">🎤/);
+  assert.match(html, /class="start-mic" type="button"><svg class="vx start-mic-ic"/);
 });

@@ -17,6 +17,8 @@ file và xếp vào đúng MỘT loại giấy tờ.
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), tối đa 50 ký tự, không ngoặc, không đuôi tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -48,7 +50,7 @@ file và xếp vào đúng MỘT loại giấy tờ.
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"to_khai_mau_01"}]}
+{"documents":[{"index":0,"docType":"to_khai_mau_01","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt Tờ khai ĐỀ NGHỊ trợ cấp (to_khai_mau_01) với Tờ khai NHẬN chăm

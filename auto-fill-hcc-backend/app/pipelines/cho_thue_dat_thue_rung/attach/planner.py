@@ -42,7 +42,6 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -67,22 +66,22 @@ _ROUTES: dict[str, dict[str, Any]] = {
     "don_mau_01": {
         "slotIndex": _DON_SLOT_INDEX,
         "slotName": _DON_SLOT_NAME,
-        "display": "Đơn đề nghị giao đất, cho thuê đất (Mẫu số 01)",
+        "display": "Đơn đề nghị giao đất, cho thuê đất Mẫu số 01",
     },
     "quyet_dinh_trung_dau_gia": {
         "slotIndex": _DON_SLOT_INDEX,
         "slotName": _DON_SLOT_NAME,
-        "display": "Quyết định công nhận kết quả trúng đấu giá (kèm danh sách người trúng đấu giá)",
+        "display": "Quyết định công nhận kết quả trúng đấu giá",
     },
     "bien_ban_dau_gia": {
         "slotIndex": _DON_SLOT_INDEX,
         "slotName": _DON_SLOT_NAME,
-        "display": "Biên bản đấu giá (kèm danh sách người tham gia đấu giá và giá trả)",
+        "display": "Biên bản đấu giá quyền sử dụng đất",
     },
     "thong_bao_thue": {
         "slotIndex": _DON_SLOT_INDEX,
         "slotName": _DON_SLOT_NAME,
-        "display": "Thông báo nộp tiền sử dụng đất / lệ phí trước bạ",
+        "display": "Thông báo nộp tiền của cơ quan thuế",
     },
     "chung_tu_nop_tien": {
         "slotIndex": _DON_SLOT_INDEX,
@@ -92,12 +91,12 @@ _ROUTES: dict[str, dict[str, Any]] = {
     "hop_dong_uy_quyen": {
         "slotIndex": _DON_SLOT_INDEX,
         "slotName": _DON_SLOT_NAME,
-        "display": "Hợp đồng ủy quyền (có công chứng)",
+        "display": "Hợp đồng ủy quyền",
     },
     "giay_to_tuy_than": {
         "slotIndex": _DON_SLOT_INDEX,
         "slotName": _DON_SLOT_NAME,
-        "display": "Giấy tờ tùy thân (CCCD/CMND/hộ chiếu)",
+        "display": "Giấy tờ tùy thân",
     },
     # --- Chín dòng còn lại của danh mục, đúng thứ tự trên cổng ---
     "van_ban_chu_truong_dau_tu": {
@@ -109,30 +108,30 @@ _ROUTES: dict[str, dict[str, Any]] = {
         "slotIndex": 2,
         "slotName": "Bản sao văn bản của đơn vị được giao tổ chức thực hiện việc đấu giá quyền sử dụng "
                     "đất về kết quả đấu giá quyền sử dụng đất không thành",
-        "display": "Văn bản về kết quả đấu giá quyền sử dụng đất KHÔNG THÀNH",
+        "display": "Văn bản kết quả đấu giá không thành",
     },
     "van_ban_dieu_133": {
         "slotIndex": 3,
         "slotName": "Bản sao các văn bản theo quy định của pháp luật đối với trường hợp quy định tại "
                     "điểm i khoản 1 Điều 133 Luật Đất đai",
-        "display": "Văn bản theo điểm i khoản 1 Điều 133 Luật Đất đai",
+        "display": "Văn bản theo điểm i khoản 1 Điều 133",
     },
     "phuong_an_sdd_dieu_180": {
         "slotIndex": 4,
         "slotName": "Bản sao Phương án sử dụng đất đã được cơ quan, tổ chức có thẩm quyền phê duyệt đối "
                     "với tổ chức kinh tế, đơn vị sự nghiệp công lập",
-        "display": "Phương án sử dụng đất (Điều 180)",
+        "display": "Phương án sử dụng đất theo Điều 180",
     },
     "phuong_an_sdd_nong_lam_181": {
         "slotIndex": 5,
         "slotName": "Bản sao Phương án sử dụng đất của công ty nông, lâm nghiệp tại địa phương",
-        "display": "Phương án sử dụng đất công ty nông, lâm nghiệp (Điều 181)",
+        "display": "Phương án sử dụng đất theo Điều 181",
     },
     "phuong_an_sdd_dat_thu_hoi": {
         "slotIndex": 6,
         "slotName": "Bản sao Phương án sử dụng đất đã được cơ quan, tổ chức có thẩm quyền phê duyệt đối "
                     "với diện tích đất thu hồi của công ty nông, lâm nghiệp",
-        "display": "Phương án sử dụng đất thu hồi của công ty nông, lâm nghiệp",
+        "display": "Phương án sử dụng đất đối với đất thu hồi",
     },
     "giay_phep_khoang_san": {
         "slotIndex": 7,
@@ -149,7 +148,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
         "slotIndex": 9,
         "slotName": "Bản sao Giấy tờ chứng minh thuộc đối tượng miễn, giảm tiền sử dụng đất theo quy định "
                     "của pháp luật",
-        "display": "Giấy tờ chứng minh miễn, giảm tiền sử dụng đất",
+        "display": "Giấy tờ chứng minh miễn giảm tiền sử dụng đất",
     },
 }
 _ALLOWED = set(_ROUTES) | {"other"}
@@ -196,15 +195,42 @@ def _mb(size: int) -> str:
     return f"{size / 1024 / 1024:.1f} MB"
 
 
-def _other_display(file_name: str) -> str:
-    """Tài liệu chưa rõ loại giữ TÊN THẬT theo tệp để cán bộ biết là giấy gì."""
+_MAX_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
+
+
+def _clean_name(text: Any) -> str:
+    # Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf"; ngoặc, "/" và dấu chấm
+    # làm cổng hiểu nhầm thư mục / đuôi tệp.
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?)\s*$", "", str(text or "").strip(), flags=re.I)
+    text = re.sub(r"[()\[\]{}/\\.]", " ", text)
+    text = re.sub(r"[\s_]+", " ", text).strip(" -,;:")
+    if len(text) > _MAX_NAME:
+        text = text[:_MAX_NAME + 1].rsplit(" ", 1)[0][:_MAX_NAME]
+    return text.strip(" -,;:")
+
+
+def _with_suffix(base: str, n: int) -> str:
+    room = _MAX_NAME - len(f" {n}")
+    if len(base) > room:
+        base = base[:room + 1].rsplit(" ", 1)[0][:room]
+    return f"{base.strip(' -,;:')} {n}"
+
+
+def _other_display(file_name: str, title: str = "") -> str:
+    """Tài liệu chưa rõ loại: tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi → tên chung."""
     stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).strip()
-    stem = re.sub(r"[_]+", " ", stem)
-    stem = re.sub(r"\s+", " ", stem).strip()
-    return normalize_document_name(stem, "Tài liệu khác") if stem else "Tài liệu khác"
+    return _clean_name(title) or _clean_name(stem) or _FALLBACK_NAME
 
 
-async def _classify_one(document: dict[str, Any]) -> tuple[int, str]:
+def _llm_result(value: Any) -> tuple[str, str]:
+    """Kết quả LLM của một tệp: (docType, tenGiay); nhận cả dạng cũ chỉ có docType."""
+    if isinstance(value, tuple):
+        return str(value[0] or ""), str(value[1] or "") if len(value) > 1 else ""
+    return str(value or ""), ""
+
+
+async def _classify_one(document: dict[str, Any]) -> tuple[int, tuple[str, str]]:
     index = int(document.get("index"))
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -212,21 +238,22 @@ async def _classify_one(document: dict[str, Any]) -> tuple[int, str]:
             [{"index": index, "text": str(document.get("text") or "")[:12000]}]
         )},
     ]
-    raw = await client.chat(messages, max_tokens=120, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=200, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     first = next(iter(parsed.get("documents", []) or []), {})
-    return index, _normalize_doc_type(first.get("docType") or first.get("type"))
+    doc_type = _normalize_doc_type(first.get("docType") or first.get("type"))
+    return index, (doc_type, str(first.get("tenGiay") or "") if doc_type == "other" else "")
 
 
 async def _classify_with_llm(
     documents: list[dict[str, Any]],
     errors: list[str] | None = None,
-) -> dict[int, str]:
+) -> dict[int, tuple[str, str]]:
     if not documents:
         return {}
     # Một call cho mỗi file: PDF dài hoặc lỗi provider chỉ làm file đó rơi về other.
     outcomes = await asyncio.gather(*(_classify_one(d) for d in documents), return_exceptions=True)
-    result: dict[int, str] = {}
+    result: dict[int, tuple[str, str]] = {}
     for document, outcome in zip(documents, outcomes, strict=True):
         if isinstance(outcome, BaseException):
             if errors is not None:
@@ -239,10 +266,11 @@ async def _classify_with_llm(
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, tuple[str, str] | str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
     attachments: list[dict] = []
+    used_names: set[str] = set()
     warnings: list[str] = []
     classified: list[dict] = []
     unknown: list[str] = []
@@ -252,7 +280,7 @@ def build_plan_items(
 
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        llm_type = llm_types.get(index, "")
+        llm_type, title = _llm_result(llm_types.get(index))
         doc_type = llm_type if llm_type in _ALLOWED else "other"
         source = "llm" if llm_type else "default"
 
@@ -262,7 +290,7 @@ def build_plan_items(
             other_used += 1
             slot_key = f"laocai_ctdtr_giay_to_khac_{slot_index}"
             slot_name = "Giấy tờ khác"
-            document_name = _other_display(file_name)
+            document_name = _other_display(file_name, title)
             unknown.append(file_name)
         else:
             route = _ROUTES[doc_type]
@@ -272,6 +300,13 @@ def build_plan_items(
             document_name = route["display"]
             if doc_type in _BUNDLE_TYPES:
                 bundled.append(f"{file_name} ({route['display']})")
+
+        # Tên thành tên tệp: hai tệp cùng tên bị bộ chống trùng của FE bỏ qua → " 2", " 3" (tính cả hồ sơ vì tệp
+        # "giấy tờ khác" trải qua nhiều ô).
+        base, n = document_name, 2
+        while _fold(document_name) in used_names:
+            document_name, n = _with_suffix(base, n), n + 1
+        used_names.add(_fold(document_name))
 
         bytes_per_slot[slot_index] = bytes_per_slot.get(slot_index, 0) + _data_url_size(file.get("dataUrl"))
 
@@ -342,7 +377,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     ]
     started = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, tuple[str, str]] = {}
     if llm_documents:
         try:
             llm_types = await _classify_with_llm(llm_documents, errors)

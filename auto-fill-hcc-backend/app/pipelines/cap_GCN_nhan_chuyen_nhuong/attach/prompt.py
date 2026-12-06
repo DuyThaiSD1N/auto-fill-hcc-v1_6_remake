@@ -37,8 +37,8 @@ dựng trong dự án bất động sản" trên cổng dịch vụ công tỉnh
 </critical_rules>
 
 <document_name_rules>
-- documentName: tên tiếng Việt ngắn gọn theo nội dung (vd "Hợp đồng chuyển nhượng lô 16 LK4"), tối đa khoảng
-  60 ký tự. OCR quá thiếu thì để trống.
+- documentName: tên đúng TIÊU ĐỀ in trên giấy, viết hoa chữ đầu như câu thường, viết đầy đủ KHÔNG viết tắt, không
+  kèm tên người/tổ chức/số hiệu, tối đa 45 ký tự, không ngoặc. OCR quá thiếu thì để trống.
 </document_name_rules>
 
 <output_contract>

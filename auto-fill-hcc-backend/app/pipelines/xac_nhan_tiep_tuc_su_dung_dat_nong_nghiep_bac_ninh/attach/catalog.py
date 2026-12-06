@@ -26,7 +26,7 @@ LABELS = [label for label, _, _, _ in CATALOG]
 _BY_LABEL = {label: (code, slot) for label, code, slot, _ in CATALOG}
 
 _DISPLAY = {
-    "don_09": "Đơn xin xác nhận tiếp tục sử dụng đất nông nghiệp",
+    "don_09": "Đơn xác nhận tiếp tục sử dụng đất nông nghiệp",
     "gcn": "Giấy chứng nhận đã cấp",
     "uy_quyen": "Giấy ủy quyền",
     "cccd": "Căn cước công dân",

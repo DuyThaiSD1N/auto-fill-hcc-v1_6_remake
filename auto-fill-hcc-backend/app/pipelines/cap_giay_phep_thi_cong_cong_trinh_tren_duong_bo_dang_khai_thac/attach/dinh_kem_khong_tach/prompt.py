@@ -22,4 +22,5 @@ SYSTEM_PROMPT = build_system_prompt(
         "Một thành phần hồ sơ gồm cả trang bìa, thuyết minh và các tờ bản vẽ của nó — chỉ liệt kê loại của thành phần "
         "đó, không liệt kê thêm loại vì các cụm được nhắc tới trong thân văn bản.",
     ),
+    ten_giay=True,
 )

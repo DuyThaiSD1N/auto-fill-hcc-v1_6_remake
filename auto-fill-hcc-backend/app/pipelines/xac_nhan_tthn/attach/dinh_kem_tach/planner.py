@@ -9,9 +9,9 @@ import fitz
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_records
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_tu_tep
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -32,7 +32,7 @@ _ALLOWED_LLM_TYPES = {
 }
 
 _IDENTITY_LABEL = "Căn cước công dân"
-_DIVORCE_OR_DEATH_LABEL = "Giấy tờ chứng minh đã ly hôn hoặc vợ chồng đã chết"
+_DIVORCE_OR_DEATH_LABEL = "Giấy tờ chứng minh ly hôn hoặc vợ chồng chết"
 _FOREIGN_DIVORCE_NOTE_LABEL = "Trích lục ghi chú ly hôn"
 _PREVIOUS_CERT_LABEL = "Giấy xác nhận tình trạng hôn nhân đã cấp"
 _AUTHORIZATION_LABEL = "Văn bản ủy quyền"
@@ -56,6 +56,7 @@ _PAGE_HEADER_RE = re.compile(
     r"[\t \u2500-\u257f-]*$"
 )
 _CCCD_RE = re.compile(r"(?<!\d)\d{12}(?!\d)")
+_HAS_LETTER_RE = re.compile(r"[^\W\d_]")
 _FACE_FRONT_MARKERS = (
     "can cuoc cong dan", "citizen identity", "identity card", "ho va ten", "full name",
     "ngay sinh", "date of birth", "gia tri den", "date of expiry",
@@ -125,20 +126,7 @@ def _route_for_type(doc_type: str) -> tuple[str, int | None, str]:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
 
 
 def _decode_data_url(data_url: str) -> bytes:
@@ -206,15 +194,15 @@ def _coerce_int(value: Any) -> int | None:
         return None
 
 
-def _fallback_segment(file_index: int, page_from: int, page_to: int, file_name: str) -> dict:
-    suffix = f" trang {page_from}" if page_from == page_to else f" trang {page_from}-{page_to}"
+def _fallback_segment(file_index: int, page_from: int, page_to: int) -> dict:
+    # Không đặt tên ở đây: đoạn chưa phân loại lấy tên tệp đọc được (``ten_tu_tep``) lúc dựng kế hoạch.
     return {
         "fileIndex": file_index,
         "pageFrom": page_from,
         "pageTo": page_to,
         "type": "other",
         "title": "",
-        "documentName": f"{file_name}{suffix}",
+        "documentName": "",
         "subjectName": "",
     }
 
@@ -252,7 +240,7 @@ def _validated_segments(
         page_count = meta["pageCount"]
         items = sorted(by_file[file_index], key=lambda item: (item["pageFrom"], item["pageTo"]))
         if not meta["pageBoundariesAvailable"]:
-            first = items[0] if items else _fallback_segment(file_index, 1, page_count, file.get("name") or "file")
+            first = items[0] if items else _fallback_segment(file_index, 1, page_count)
             valid.append({**first, "pageFrom": 1, "pageTo": page_count})
             continue
 
@@ -278,9 +266,7 @@ def _validated_segments(
                 previous = page
             else:
                 if start is not None:
-                    accepted.append(_fallback_segment(
-                        file_index, start, previous, str(file.get("name") or f"file-{file_index + 1}"),
-                    ))
+                    accepted.append(_fallback_segment(file_index, start, previous))
                 start = previous = page
         valid.extend(sorted(accepted, key=lambda item: item["pageFrom"]))
     return sorted(valid, key=lambda item: (item["fileIndex"], item["pageFrom"]))
@@ -294,6 +280,40 @@ def _segment_text(segment: dict, page_text_by_file: dict[int, dict[int, str]], f
     return "\n".join(
         pages.get(page, "") for page in range(segment["pageFrom"], segment["pageTo"] + 1)
     ).strip()
+
+
+def _absorb_blank_pages(segments: list[dict], has_text) -> list[dict]:
+    """Đoạn LLM gọi trang trắng mà OCR vẫn có chữ cái → nhập vào giấy liền trước cùng tệp (không có thì giấy liền
+    sau; không có giấy nào thì giữ thành giấy riêng loại other). Chỉ đoạn OCR không có chữ cái nào mới được bỏ."""
+    result: list[dict] = []
+    lead: dict | None = None
+
+    def _own(segment: dict) -> dict:
+        return {**segment, "type": "other", "title": "", "documentName": ""}
+
+    for segment in segments:
+        if lead is not None and lead["fileIndex"] != segment["fileIndex"]:
+            result.append(_own(lead))
+            lead = None
+        if segment["type"] == "blank_page" and has_text(segment):
+            previous = result[-1] if result else None
+            if previous and previous["fileIndex"] == segment["fileIndex"] and previous["type"] != "blank_page":
+                previous["pageTo"] = segment["pageTo"]
+            elif lead is not None:
+                lead["pageTo"] = segment["pageTo"]
+            else:
+                lead = dict(segment)
+            continue
+        if lead is not None:
+            if segment["type"] == "blank_page":
+                result.append(_own(lead))
+            else:
+                segment = {**segment, "pageFrom": lead["pageFrom"]}
+            lead = None
+        result.append(segment)
+    if lead is not None:
+        result.append(_own(lead))
+    return result
 
 
 def _face_rank(text: str) -> int:
@@ -414,6 +434,8 @@ async def plan_xac_nhan_tthn_attachments(
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
     segments = _validated_segments(raw_segments, raw_files, file_meta, errors)
+    segments = _absorb_blank_pages(segments, lambda segment: bool(_HAS_LETTER_RE.search(
+        _segment_text(segment, page_text_by_file, full_text_by_file))))
 
     attachments: list[dict] = []
     classified: list[dict] = []
@@ -459,7 +481,7 @@ async def plan_xac_nhan_tthn_attachments(
             continue
         if doc_type == "other":
             fallback = _OTHER_LABEL
-            base_name = segment.get("documentName") or file.get("name") or ""
+            base_name = segment.get("documentName") or ten_tu_tep(file.get("name") or "")
         else:
             fallback = _label_for_type(doc_type)
             base_name = segment.get("documentName") or _label_for_type(doc_type, segment.get("title", ""))
@@ -538,7 +560,8 @@ async def plan_xac_nhan_tthn_attachments(
                     subjects.append(subject)
             base_name = str(item.get("documentName") or _IDENTITY_LABEL)
             if len(subjects) == 1 and "can cuoc" in _fold(base_name):
-                base_name = f"CCCD {subjects[0]}"
+                # Thẻ của đúng một người: "Căn cước công dân" + tên riêng (không ghi cả họ tên).
+                base_name = f"{TEN_THE} {ten_rieng(subjects[0])}"
             document_name = _unique_document_name(base_name, used_identity_names, _IDENTITY_LABEL)
             item["documentName"] = document_name
             item["detectedType"] = document_name

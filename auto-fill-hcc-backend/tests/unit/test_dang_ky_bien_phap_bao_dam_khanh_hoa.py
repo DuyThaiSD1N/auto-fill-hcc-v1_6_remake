@@ -91,21 +91,21 @@ def test_separate_files_go_to_their_rows():
          5: ["identity"], 6: ["van_ban_phap_nhan"]}, {0})
     placed = [(a["fileIndex"], a["componentIndex"], a["documentName"]) for a in attachments]
     assert placed == [
-        (3, 1, "Giấy chứng nhận quyền sử dụng đất (bản gốc)"),
-        (0, 14, "Phiếu yêu cầu đăng ký biện pháp bảo đảm (Mẫu số 01a)"),
+        (3, 1, "Giấy chứng nhận quyền sử dụng đất"),
+        (0, 14, "Phiếu yêu cầu đăng ký biện pháp bảo đảm"),
         (5, 14, "Căn cước công dân"),
         (1, 15, "Hợp đồng thế chấp quyền sử dụng đất"),
         (2, 15, "Biên bản xác định giá trị tài sản bảo đảm"),
-        (6, 17, "Văn bản giao nhiệm vụ / ủy quyền của pháp nhân cho chi nhánh"),
-        (0, 18, "Phiếu yêu cầu đăng ký biện pháp bảo đảm (Mẫu số 01a)"),
-        (4, 19, "Văn bản về việc đại diện/ủy quyền"),
+        (6, 17, "Văn bản giao nhiệm vụ của pháp nhân"),
+        (0, 18, "Phiếu yêu cầu đăng ký biện pháp bảo đảm"),
+        (4, 19, "Văn bản về việc đại diện, ủy quyền"),
     ]
     assert warnings == []
 
 
 def test_unknown_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(14, "la.pdf")]
+    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(14, "la")]
     assert any("la.pdf" in w for w in warnings) and sum("Không thấy" in w for w in warnings) == 3
 
 
@@ -167,7 +167,7 @@ def _split_fixtures(monkeypatch, pages: int, starts: list[tuple[int, str]], type
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return ({item["index"]: types[item["index"]] for item in documents},
                 {item["index"] for item in documents} & (many or set()))
 

@@ -114,13 +114,17 @@ Người sửa code đọc `auto-test-hcc/README.md`, đội tester đọc `auto
 
 - Chỉ super_admin. Nhận mã req + mô tả lỗi; hội đồng agent họp, trọng tài quyết định; lỗi OCR thì bỏ qua và báo cáo; lỗi code thì sửa
   BE hoặc extension, chạy test, rồi DỪNG CHỜ NGƯỜI DUYỆT patch trên web (đồng ý / làm lại theo góp ý / dừng); có đồng ý mới build và
-  chạy lại 5 lần để chấm. Không thêm cờ bỏ qua bước duyệt. Bản sửa đạt nằm trong thư mục làm việc, chưa commit. Hết vòng mà
+  chạy lại để chấm (form mặc định 2 lần chạy, 2 vòng sửa — người dùng chốt 06/12/2026). Không thêm cờ bỏ qua bước duyệt. Bản sửa đạt nằm trong thư mục làm việc, chưa commit. Hết vòng mà
   chưa đạt (Cần người xem) thì để lại code của vòng trượt gần nhất cho người xem, không build, có nút hoàn tác.
 - Giấy tờ chỉ lấy từ req nội bộ trong Mongo local. Mỗi lần chạy phải OCR mới: dịch vụ tự xoá cache OCR của đúng các tệp trong req rồi
   kiểm lại `trace_steps.ocr[].cache`, không cần cờ trong BE.
 - Chạy trên cổng thật: người dùng chỉ đăng nhập VNeID, bot tự vào thủ tục qua panel như Auto Fill, tự xác nhận, tải lại trang và điền
   5 lần, chấm trên giá trị đọc từ form. Bot KHÔNG được nộp hồ sơ: không gỡ lớp chặn nộp trong `agents/browser.py`, không thêm cờ tắt.
 - Tab "Thêm thủ tục mới" (`agents/devjob.py`) đã gỡ ngày 2026-11-09 theo yêu cầu người dùng; web chỉ còn job sửa lỗi một ca.
+- Chạy nhiều ca cùng lúc (người dùng yêu cầu 06/12/2026): `AUTOTEST_SLOTS` luồng (mặc định 3), mỗi luồng một khu làm việc + một
+  backend thử riêng (luồng 1: `workspace`, 12025; luồng k: `workspace-<k>`, 12024+k), mỗi ca một tiến trình con
+  `agents/orchestrator.py`; dừng / duyệt gửi xuống `runs/<ca>/control/`. Chi tiết ở mục Khu làm việc của `auto-test-hcc/README.md`.
+  Form tạo ca có khung "Hướng dẫn chạy" (cả Monitor lẫn web 12008).
 - Thủ tục có thanh tra (người dùng yêu cầu 26/11/2026, xem mục "Thủ tục có thanh tra" trong `auto-test-hcc/README.md`): chạy lại chờ
   thanh tra rồi chấm trên giá trị cuối; hội đồng có vai "Soát thanh tra" và tự cân bằng sửa lượt điền đầu (mapper / prompt) với sửa
   thanh tra. Trang job mặc định cách xem "Dễ hiểu" cho tester không biết code (trọng tài / agent sửa viết thêm câu `plain`).
@@ -207,6 +211,12 @@ riêng. Chỉ đẩy lên thai_dev khi người dùng yêu cầu.
 Chỉ chạy hai cây `tests/unit` và `tests/integration`. Cây `tests/handfree` lỗi collect sẵn, bỏ qua.
 Baseline hiện tại có sẵn một số test đỏ không liên quan đến code mới; so số fail trước và sau khi
 sửa thay vì cố đưa về 0.
+
+Baseline ngày 2026-12-06, sau khi kéo BE thai_dev 44c7fe73b (= main 60a9e5e19; thiet003 đi tiếp hồ sơ mở sẵn handfree nhiều cổng,
+đính kèm LLM-first tên ≤45 ký tự; 6 thủ tục Quảng Trị + cải chính hộ tịch noiDungNguyenVan; máy local, plugin win_socketpair, có
+PYTHONUTF8=1): `24 failed, 9092 passed, 42 skipped, 14 errors`. Vẫn đúng 24 đỏ như dòng dưới; lỗi collect thứ 14 là
+`tests/unit/test_ten_co_dinh_dinh_kem_byt.py` (`inspect.getsourcefile` trả `\` trên Windows nên `split("app/pipelines/")` hỏng; đổi
+`\` thành `/` thì 144/144 pass).
 
 Baseline ngày 2026-12-04 chiều, sau khi kéo BE main 0bbae3f0 (= thai_dev c2d218f0 + thiet003 bớt chữ OCR gửi LLM ở lượt nặng;
 dân tộc cổng liên thông, tên giấy khi tách, area_remap "Tổ N"; máy local, plugin win_socketpair, có PYTHONUTF8=1):

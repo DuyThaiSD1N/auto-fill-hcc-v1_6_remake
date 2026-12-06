@@ -15,7 +15,8 @@ trên 'đính kèm lai châu.html': đúng 20 input file nằm trong bảng theo
 
 Phân loại LLM-FIRST tuyệt đối: docType CHỈ lấy từ LLM, KHÔNG có nhánh rule keyword (tên giấy tờ đất
 đai quá dài/trùng lặp nên keyword sai nhiều hơn đúng). File không nhận diện được -> "other" nhưng
-KHÔNG bị rớt: đính vào dòng 1 (Đơn đăng ký) kèm cảnh báo để cán bộ tự chuyển dòng.
+KHÔNG bị rớt: đính vào dòng 1 (Đơn đăng ký) kèm cảnh báo để cán bộ tự chuyển dòng; tên = tiêu đề LLM đọc
+trên giấy (``tenGiay``), rỗng thì tên tệp bỏ đuôi; tên ≤45 ký tự, trùng trong cùng dòng đánh số " 2".
 
 Định tuyến chốt theo ẢNH ÁNH XẠ 'Anh_xa_thanh_phan_ho_so_HS1_HS2.png' (2 bộ hồ sơ mẫu thật):
   - Đơn Mẫu 13/Mẫu 15 + danh sách người sử dụng chung Mẫu 13a -> DÒNG 1 (13a là phụ lục của Đơn,
@@ -39,7 +40,7 @@ from pathlib import Path
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -119,35 +120,35 @@ _SLOT_BY_INDEX = {slot["slotIndex"]: slot for slot in SLOTS}
 _ROUTES: dict[str, dict[str, Any]] = {
     # --- Dòng 1: Đơn và phụ lục của Đơn.
     "don_dang_ky": {"index": 0, "documentName": "Đơn đăng ký đất đai, tài sản gắn liền với đất"},
-    "danh_sach_su_dung_chung": {"index": 0, "documentName": "Danh sách người sử dụng chung (Mẫu số 13a)"},
+    "danh_sach_su_dung_chung": {"index": 0, "documentName": "Danh sách người sử dụng chung Mẫu số 13a"},
     # Cổng KHÔNG có dòng giấy tờ tùy thân -> CCCD đi chung dòng Đơn (giống các thủ tục đất khác).
     "identity": {"index": 0, "documentName": "Căn cước công dân"},
     # --- Các dòng route theo đúng tên dòng.
     "thong_bao_ket_qua_dang_ky": {"index": 1, "documentName": "Thông báo xác nhận kết quả đăng ký đất đai"},
-    "thoa_thuan_thua_lien_ke": {"index": 2, "documentName": "Văn bản xác lập quyền đối với thửa đất liền kề"},
+    "thoa_thuan_thua_lien_ke": {"index": 2, "documentName": "Văn bản xác lập quyền với thửa đất liền kề"},
     "van_ban_thanh_vien_ho_gia_dinh": {
         "index": 3,
-        "documentName": "Văn bản xác định thành viên hộ gia đình sử dụng đất",
+        "documentName": "Văn bản xác định thành viên hộ gia đình",
     },
     # --- Dòng 5: trích đo + bản mô tả ranh giới + GCN thửa liền kề (ảnh ánh xạ: không có dòng riêng).
-    "so_do_trich_luc_trich_do": {"index": 4, "documentName": "Mảnh trích đo/trích lục bản đồ địa chính thửa đất"},
+    "so_do_trich_luc_trich_do": {"index": 4, "documentName": "Mảnh trích đo, trích lục bản đồ địa chính"},
     "ban_mo_ta_ranh_gioi": {"index": 4, "documentName": "Bản mô tả ranh giới, mốc giới thửa đất"},
-    "gcn_thua_lien_ke": {"index": 4, "documentName": "Giấy chứng nhận thửa đất liền kề (đối chiếu ranh giới)"},
-    "quyet_dinh_xu_phat": {"index": 5, "documentName": "Quyết định xử phạt vi phạm hành chính về đất đai"},
+    "gcn_thua_lien_ke": {"index": 4, "documentName": "Giấy chứng nhận thửa đất liền kề"},
+    "quyet_dinh_xu_phat": {"index": 5, "documentName": "Quyết định xử phạt vi phạm về đất đai"},
     "chung_tu_tai_chinh": {"index": 6, "documentName": "Chứng từ thực hiện nghĩa vụ tài chính"},
     # --- Dòng 8: giấy tờ chuyển quyền + bản cam kết nguồn gốc đất (ảnh ánh xạ HS2).
     "giay_to_chuyen_quyen": {"index": 7, "documentName": "Giấy tờ chuyển quyền sử dụng đất"},
     "cam_ket_nguon_goc_dat": {"index": 7, "documentName": "Bản cam kết nguồn gốc đất"},
-    "xac_nhan_xay_dung": {"index": 8, "documentName": "Giấy xác nhận điều kiện tồn tại công trình xây dựng"},
-    "thua_ke_cong_chung": {"index": 9, "documentName": "Giấy tờ nhận thừa kế QSDĐ (bản sao công chứng)"},
+    "xac_nhan_xay_dung": {"index": 8, "documentName": "Xác nhận đủ điều kiện tồn tại công trình"},
+    "thua_ke_cong_chung": {"index": 9, "documentName": "Văn bản thừa kế quyền sử dụng đất công chứng"},
     "giay_to_dieu_137_khoan1": {"index": 10, "documentName": "Giấy tờ về quyền sử dụng đất theo Điều 137"},
     "gcn_dien_tich_tang_them": {"index": 11, "documentName": "Giấy chứng nhận phần diện tích tăng thêm"},
-    "thua_ke_chua_cap_gcn": {"index": 12, "documentName": "Giấy tờ thừa kế QSDĐ chưa được cấp Giấy chứng nhận"},
+    "thua_ke_chua_cap_gcn": {"index": 12, "documentName": "Giấy tờ thừa kế đất chưa cấp Giấy chứng nhận"},
     "giao_dat_khong_dung_tham_quyen": {"index": 13, "documentName": "Giấy tờ giao đất không đúng thẩm quyền"},
     "giay_to_xu_phat_lien_quan": {"index": 14, "documentName": "Giấy tờ liên quan xử phạt vi phạm về đất đai"},
     "ho_so_thiet_ke_xay_dung": {"index": 15, "documentName": "Hồ sơ thiết kế xây dựng công trình"},
-    "thoa_thuan_cap_chung_gcn": {"index": 16, "documentName": "Văn bản thỏa thuận cấp chung một Giấy chứng nhận"},
-    "van_ban_dai_dien": {"index": 17, "documentName": "Văn bản về việc đại diện/ủy quyền"},
+    "thoa_thuan_cap_chung_gcn": {"index": 16, "documentName": "Thỏa thuận cấp chung một Giấy chứng nhận"},
+    "van_ban_dai_dien": {"index": 17, "documentName": "Văn bản về việc đại diện, ủy quyền"},
     "giay_to_dieu_137_khoan4": {"index": 18, "documentName": "Giấy tờ về quyền sử dụng đất theo khoản 4"},
     "thua_ke_va_chuyen_quyen": {"index": 19, "documentName": "Giấy tờ thừa kế kèm chuyển quyền sử dụng đất"},
 }
@@ -155,6 +156,42 @@ _ROUTES: dict[str, dict[str, Any]] = {
 # File chưa nhận diện KHÔNG được rớt: đính tạm vào dòng Đơn rồi cảnh báo cho cán bộ chuyển dòng.
 _OTHER_SLOT_INDEX = 0
 _ALLOWED = set(_ROUTES) | {_OTHER}
+
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(Path(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Tên trùng trong cùng dòng (cùng ô bảng, hoặc cùng khối "Giấy tờ khác") đánh số " 2", " 3"; dòng "Giấy tờ
+    khác" lấy tên làm ô tên nên đổi cả componentName."""
+    seen: dict[tuple, int] = {}
+    for item in items:
+        key = (item.get("target"), item.get("slotIndex"), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+            if item.get("target") == "new":
+                item["componentName"] = item["documentName"]
 
 
 def _normalize_doc_type(value: Any) -> str:
@@ -176,7 +213,10 @@ def _data_url_size(data_url: str) -> int:
     return max(0, (len(payload) * 3) // 4 - padding)
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, str]:
+    """``titles`` (tuỳ chọn) nhận ``tenGiay`` LLM đọc trên giấy loại other."""
     if not documents:
         return {}
     messages = [
@@ -188,8 +228,11 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     result: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_type(item.get("docType") or item.get("type"))
-        except (TypeError, ValueError):
+            index = int(item.get("index"))
+            result[index] = _normalize_doc_type(item.get("docType") or item.get("type"))
+            if titles is not None and result[index] == _OTHER and str(item.get("tenGiay") or "").strip():
+                titles[index] = str(item["tenGiay"]).strip()
+        except (TypeError, ValueError, AttributeError):
             continue
     return result
 
@@ -215,9 +258,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -252,7 +297,7 @@ def build_plan_items(
             continue
 
         # other: vẫn đính vào dòng Đơn để không bỏ sót giấy tờ, kèm cảnh báo rõ ràng.
-        document_name = normalize_document_name(Path(file_name).stem, "Tài liệu chưa xác định")
+        document_name = _other_name(file_name, llm_titles.get(index))
         item = _build_item(file, index, file_name, _OTHER, _OTHER_SLOT_INDEX, document_name)
         attachments.append(item)
         warnings.append(
@@ -265,6 +310,7 @@ def build_plan_items(
              "slotIndex": _OTHER_SLOT_INDEX, "fallback": True}
         )
 
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -296,14 +342,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
 
     return {

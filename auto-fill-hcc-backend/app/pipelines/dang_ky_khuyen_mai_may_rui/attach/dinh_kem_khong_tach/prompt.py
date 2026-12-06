@@ -16,6 +16,9 @@ khuyến mại mang tính may rủi thực hiện trên địa bàn 01 tỉnh". 
 2. Tệp gộp nhiều văn bản (bản scan hay xếp lẫn trang giữa Đăng ký và Thể lệ) → xếp theo văn bản ở TRANG ĐẦU
    của tệp ("Trang 1/n").
 3. Không chắc → other. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+4. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <type_definitions>
@@ -41,7 +44,7 @@ bang_chung là chính tờ phiếu mẫu.
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"<loại>"}]}
+{"documents":[{"index":0,"docType":"<loại>","tenGiay":""}]}
 </output_contract>
 """.strip()
 

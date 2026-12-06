@@ -60,7 +60,7 @@ def test_sample_five_files_like_mapping_image():
     assert [a["documentName"] for a in attachments] == [
         "Giấy chứng nhận quyền sử dụng đất", "Hồ sơ kỹ thuật thửa đất",
         "Văn bản chứng minh căn cứ đăng ký thay đổi",
-        "Phiếu yêu cầu đăng ký thay đổi nội dung biện pháp bảo đảm (Mẫu số 02a)", "Căn cước công dân",
+        "Phiếu yêu cầu đăng ký thay đổi biện pháp", "Căn cước công dân",
     ]
     assert all(a["target"] == "attp-row" and a["untickUnplannedRows"] is True and not a["needsAddComponent"]
                for a in attachments)
@@ -96,7 +96,7 @@ def test_bundle_inside_one_row_does_not_warn():
 
 def test_unknown_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"], a["loaiBan"]) for a in attachments] == [(2, "la.pdf", "Bản sao")]
+    assert [(a["componentIndex"], a["documentName"], a["loaiBan"]) for a in attachments] == [(2, "la", "Bản sao")]
     assert any("la.pdf" in w for w in warnings)
     assert sum("Không thấy" in w for w in warnings) == 3
 
@@ -158,7 +158,7 @@ def _split_fixtures(monkeypatch, pages: int, starts: list[tuple[int, str]], type
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {item["index"]: types[item["index"]] for item in documents}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

@@ -19,6 +19,9 @@ dụng đất; điều chỉnh thời hạn sử dụng đất của dự án đ
    các giấy đó).
 4. Không đủ bằng chứng thì trả other.
 5. Trả đúng một JSON object, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <doc_type_definitions>
@@ -40,7 +43,7 @@ don_de_nghi | trich_luc_ban_do | giay_chung_nhan | quyet_dinh_dat | van_ban_uy_q
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 </output_contract>
 """.strip()
 

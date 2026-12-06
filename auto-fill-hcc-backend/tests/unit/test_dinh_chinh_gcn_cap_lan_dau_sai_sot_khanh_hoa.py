@@ -92,8 +92,8 @@ def test_sample_bundle_routes_like_attachment_mapping():
     # Cổng tick sẵn 4 dòng → FE bỏ tích hết, tích lại dòng có tệp (dòng 1 bản gốc + dòng 3 ủy quyền còn trống).
     assert all(item["untickUnplannedRows"] is True for item in attachments)
     assert [item["documentName"] for item in attachments] == [
-        "Giấy chứng nhận đã cấp", "Giấy tờ chứng minh sai sót thông tin", "Giấy tờ chứng minh sai sót thông tin",
-        "Đơn đăng ký biến động đất đai (Mẫu số 18)", "Căn cước công dân", "Căn cước công dân"]
+        "Giấy chứng nhận đã cấp", "Giấy tờ chứng minh sai sót thông tin", "Giấy tờ chứng minh sai sót thông tin 2",
+        "Đơn đăng ký biến động đất đai", "Căn cước công dân", "Căn cước công dân 2"]
     assert warnings == []
     assert classified[3]["rows"] == [4]
 
@@ -131,9 +131,9 @@ def test_proof_and_residence_share_row_two_without_bundle_warning():
     assert warnings == []
 
 
-def test_unknown_routed_to_row_two_with_original_name_and_missing_are_reminded():
+def test_unknown_routed_to_row_two_named_by_file_stem_and_missing_are_reminded():
     attachments, warnings, classified = planner.build_plan_items(_files(["la.pdf"]), llm_types={0: ["other"]})
-    assert _rows(attachments) == [(0, 2)] and attachments[0]["documentName"] == "la.pdf"
+    assert _rows(attachments) == [(0, 2)] and attachments[0]["documentName"] == "la"
     assert any("la.pdf" in w and "dòng 2" in w for w in warnings)
     assert any("Giấy chứng nhận đã cấp" in w for w in warnings)
     assert any("Mẫu số 18" in w for w in warnings)
@@ -255,7 +255,7 @@ def test_split_unknown_pages_go_to_row_two_with_warning():
         _files(["a.pdf", "b.pdf"]), {0: [_PAGE, _PAGE]}, {0: [(0, "don_bien_dong", ""), (1, "other", "")]},
     )
     assert [(item["fileIndex"], item["componentIndex"]) for item in attachments] == [(0, 4), (0, 2), (1, 2)]
-    assert [item["documentName"] for item in attachments[1:]] == ["a.pdf", "b.pdf"]
+    assert [item["documentName"] for item in attachments[1:]] == ["a", "b"]
     assert any("a.pdf, trang 2" in w for w in warnings)
     assert any("Giấy chứng nhận đã cấp" in w for w in warnings)  # thiếu GCN vẫn nhắc
 

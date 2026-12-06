@@ -16,6 +16,7 @@ nguyên.
 
 import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -26,6 +27,8 @@ from app.pipelines.tro_cap_tho_cung_liet_si.attach import prompt
 from app.process.schemas import FileItem
 from app.services.llm import client
 
+# Tên tệp đính: cổng Bộ cắt / từ chối tên từ 50 ký tự tính cả ".pdf".
+_TITLE_MAX = 45
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 # Trang trắng / mặt sau in xuyên dấu: OCR chỉ ra vài chữ rác → không đưa vào tệp cắt.
 _MIN_PAGE_CHARS = 40
@@ -56,7 +59,7 @@ SLOTS: list[dict[str, Any]] = [
         "slotName": "Đơn đề nghị Mẫu số 18 Phụ lục I Nghị định số 131/2021/NĐ-CP",
         "slotKeywords": ["mau so 18 phu luc i", "don de nghi theo mau so 18"],
         "detectedType": "Đơn đề nghị giải quyết chế độ trợ cấp thờ cúng liệt sĩ",
-        "documentName": "Đơn đề nghị giải quyết chế độ trợ cấp thờ cúng liệt sĩ (Mẫu số 18)",
+        "documentName": "Đơn đề nghị trợ cấp thờ cúng liệt sĩ Mẫu 18",
     },
     {
         "slotKey": _BANG,
@@ -70,7 +73,7 @@ SLOTS: list[dict[str, Any]] = [
 _SLOT_BY_KEY = {s["slotKey"]: s for s in SLOTS}
 
 _NEW_DOCS: dict[str, dict[str, str]] = {
-    _CCCD: {"documentName": "Căn cước công dân người nộp", "detectedType": "Căn cước công dân"},
+    _CCCD: {"documentName": "Căn cước công dân", "detectedType": "Căn cước công dân"},
     _KHAI_TU: {"documentName": "Trích lục khai tử thân nhân liệt sĩ", "detectedType": "Trích lục khai tử"},
     _DON_THAY_DOI: {"documentName": "Đơn đề nghị thay đổi người thờ cúng liệt sĩ",
                     "detectedType": "Đơn thay đổi người thờ cúng"},
@@ -145,14 +148,15 @@ def _normalize_doc_type(value: str) -> str:
     return value if value in _ALLOWED_DOC_TYPES else _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
+    """``titles`` nhận tiêu đề LLM đọc trên giấy (chỉ giấy other) để đặt tên tệp."""
     if not documents:
         return {}
     messages = [
         {"role": "system", "content": prompt.SYSTEM_PROMPT},
         {"role": "user", "content": prompt.build_user_prompt(documents)},
     ]
-    raw = await client.chat(messages, max_tokens=500, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=800, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     out: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
@@ -161,7 +165,32 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
         except Exception:  # noqa: BLE001
             continue
         out[idx] = _normalize_doc_type(str(item.get("docType") or item.get("type") or ""))
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"])
     return out
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}./]", " ", str(value or "")).split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa xếp loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Hai tệp cùng tên trong một ô → extension coi là trùng và bỏ tệp sau; đánh số " 2", " 3"."""
+    seen: dict[tuple, int] = {}
+    for item in items:
+        key = (item["slotIndex"], item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = f"{item['documentName'][:_TITLE_MAX - 3].strip()} {seen[key]}"
 
 
 def _build_fixed_item(file: dict, file_index: int, slot_key: str) -> dict:
@@ -182,11 +211,11 @@ def _build_fixed_item(file: dict, file_index: int, slot_key: str) -> dict:
     }
 
 
-def _build_extra_item(file: dict, file_index: int, doc_type: str) -> dict:
+def _build_extra_item(file: dict, file_index: int, doc_type: str, title: str = "") -> dict:
     """Giấy kèm thêm (ngoài các ô cố định) và giấy chưa rõ loại đính chung ô Đơn."""
     item = _build_fixed_item(file, file_index, _DON)
-    cfg = _NEW_DOCS.get(doc_type) or {"documentName": "Giấy tờ kèm theo", "detectedType": "Giấy tờ kèm theo"}
-    item["documentName"] = cfg["documentName"]
+    cfg = _NEW_DOCS.get(doc_type) or {"documentName": "", "detectedType": "Giấy tờ kèm theo"}
+    item["documentName"] = cfg["documentName"] or _other_name(item["fileName"], title)
     item["detectedType"] = cfg["detectedType"]
     return item
 
@@ -195,8 +224,10 @@ def _is_blank(page: str) -> bool:
     return len(re.findall(r"\w", page or "")) < _MIN_PAGE_CHARS
 
 
-async def _classify_pages(pages_by_file: dict[int, list[str]]) -> dict[int, list[str]]:
-    """LLM xếp loại TỪNG TRANG (trang nối tiếp mang loại của giấy chứa nó) → {tệp: [docType mỗi trang]}."""
+async def _classify_pages(pages_by_file: dict[int, list[str]],
+                          titles: dict[int, str] | None = None) -> dict[int, list[str]]:
+    """LLM xếp loại TỪNG TRANG (trang nối tiếp mang loại của giấy chứa nó) → {tệp: [docType mỗi trang]}.
+    ``titles`` nhận tiêu đề giấy other của từng tệp để đặt tên tệp cắt."""
     total = sum(len(p) for p in pages_by_file.values())
     messages = [
         {"role": "system", "content": prompt.SPLIT_SYSTEM_PROMPT},
@@ -215,6 +246,8 @@ async def _classify_pages(pages_by_file: dict[int, list[str]]) -> dict[int, list
         # Số phần tử lệch số trang → không biết trang nào là gì, tệp đó đính nguyên như chế độ thường.
         if idx in pages_by_file and idx not in out and len(types) == len(pages_by_file[idx]):
             out[idx] = types
+            if titles is not None and str(item.get("tenGiay") or "").strip():
+                titles[idx] = str(item["tenGiay"])
     return out
 
 
@@ -240,7 +273,8 @@ def _page_runs(types: list[str], pages: list[str]) -> list[dict]:
     return runs
 
 
-def _split_file_items(file: dict, idx: int, pages: list[str], types: list[str]) -> tuple[list[dict], str, dict]:
+def _split_file_items(file: dict, idx: int, pages: list[str], types: list[str],
+                      title: str = "") -> tuple[list[dict], str, dict]:
     """Tệp đã xếp loại theo trang → mỗi giấy một mục chỉ gồm đúng các trang của nó: giấy có ô (ủy quyền, Đơn,
     Bằng) theo thứ tự ô, giấy còn lại theo thứ tự xuất hiện vào ô Đơn như chế độ thường."""
     file_name = str(file.get("name") or f"file-{idx + 1}")
@@ -257,7 +291,7 @@ def _split_file_items(file: dict, idx: int, pages: list[str], types: list[str]) 
         if doc_type in _SLOT_BY_KEY:
             item = _build_fixed_item(file, idx, doc_type)
         else:
-            item = _build_extra_item(file, idx, doc_type)
+            item = _build_extra_item(file, idx, doc_type, title)
         if by_type[doc_type] != list(range(len(pages))):
             item["sourceSegments"] = [{"fileIndex": idx, "pageIndexes": by_type[doc_type]}]
         items.append(item)
@@ -266,7 +300,7 @@ def _split_file_items(file: dict, idx: int, pages: list[str], types: list[str]) 
     warning = ""
     if not items:
         # Mọi trang đều trắng (OCR < _MIN_PAGE_CHARS) → đính NGUYÊN tệp vào ô Đơn, không cắt trang.
-        items.append(_build_extra_item(file, idx, _OTHER))
+        items.append(_build_extra_item(file, idx, _OTHER, title))
         entry["routedTo"] = items[0]["slotKey"]
         warning = f"File '{file_name}' không đọc được chữ ở trang nào — đã đính nguyên tệp vào dòng Đơn, cán bộ kiểm lại."
     elif _OTHER in by_type:
@@ -279,9 +313,13 @@ def build_plan_items(
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
     page_types: dict[int, list[str]] | None = None,
+    llm_titles: dict[int, str] | None = None,
+    page_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
     page_types = page_types or {}
+    llm_titles = llm_titles or {}
+    page_titles = page_titles or {}
     by_name = {item.get("name"): item for item in ocr_results}
     items: list[dict] = []
     warnings: list[str] = []
@@ -291,12 +329,14 @@ def build_plan_items(
         file_name = str(file.get("name") or f"file-{idx + 1}")
         text = str(by_name.get(file_name, {}).get("text") or "")
         if idx in page_types:
-            split_items, warning, entry = _split_file_items(file, idx, split_pages(text), page_types[idx])
+            split_items, warning, entry = _split_file_items(file, idx, split_pages(text), page_types[idx],
+                                                              page_titles.get(idx, ""))
             items.extend(split_items)
             warnings.extend([warning] if warning else [])
             classified.append(entry)
             continue
-        rule_type = _rule_doc_type(text)
+        # LLM-first: luật dò chữ chỉ dự phòng khi LLM không trả kết quả cho tệp (lỗi / bỏ sót), không đè LLM.
+        rule_type = "" if idx in llm_types else _rule_doc_type(text)
         llm_type = llm_types.get(idx, "")
         doc_type = rule_type or (llm_type if llm_type in _ALLOWED_DOC_TYPES else _OTHER)
 
@@ -304,7 +344,7 @@ def build_plan_items(
             items.append(_build_fixed_item(file, idx, doc_type))
             classified.append({"fileName": file_name, "docType": doc_type, "source": "rule" if rule_type else "llm"})
             continue
-        items.append(_build_extra_item(file, idx, doc_type))
+        items.append(_build_extra_item(file, idx, doc_type, llm_titles.get(idx, "")))
         if doc_type in _NEW_DOCS:
             classified.append({"fileName": file_name, "docType": doc_type, "source": "rule" if rule_type else "llm"})
             continue
@@ -312,6 +352,7 @@ def build_plan_items(
         warnings.append(f"Chưa xác định được loại giấy tờ của file '{file_name}' — đã đính vào dòng Đơn, cán bộ kiểm lại.")
         classified.append({"fileName": file_name, "docType": _OTHER, "source": "unknown"})
 
+    _dedupe_names(items)
     return items, warnings, classified
 
 
@@ -341,6 +382,7 @@ async def plan(
 
     t1 = time.monotonic()
     page_types: dict[int, list[str]] = {}
+    page_titles: dict[int, str] = {}
     if split:
         # Tệp gộp hay khớp luật Đơn (trang đầu Mẫu 18) → tách thì xếp loại theo trang mọi tệp có chữ.
         pages_by_file = {
@@ -348,23 +390,25 @@ async def plan(
         }
         if pages_by_file:
             try:
-                page_types = await _classify_pages(pages_by_file)
+                page_types = await _classify_pages(pages_by_file, page_titles)
             except Exception as exc:  # noqa: BLE001 — chia trang hỏng thì đính nguyên tệp
                 errors.append(f"Tách giấy tờ: {exc} — đính nguyên tệp.")
     llm_docs: list[dict[str, Any]] = [
         {"index": idx, "text": text}
         for idx, text in texts.items()
-        if idx not in page_types and text.strip() and not _rule_doc_type(text)
+        if idx not in page_types and text.strip()
     ]
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types = await _classify_with_llm(llm_docs, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, page_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, page_types,
+                                                       llm_titles, page_titles)
     errors.extend(warnings)
     skipped_ocr = [f["name"] for f in raw_files if f.get("type") not in _OCR_TYPES]
 

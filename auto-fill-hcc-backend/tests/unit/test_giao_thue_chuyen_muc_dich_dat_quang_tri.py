@@ -122,7 +122,7 @@ def test_separate_files_each_go_to_their_own_place():
         _files(["don.pdf", "gcn.pdf", "cccd.jpg", "uy-quyen.pdf"]), None,
         {0: ["don_de_nghi"], 1: ["gcn"], 2: ["identity"], 3: ["authorization"]})
     assert [(item["fileIndex"], _place(item), item["documentName"]) for item in attachments] == [
-        (0, 1, "Đơn đề nghị giao đất, cho thuê đất, chuyển mục đích sử dụng đất"),
+        (0, 1, "Đơn đề nghị giao, thuê, chuyển mục đích đất"),
         (1, 6, "Giấy chứng nhận quyền sử dụng đất"), (1, 15, "Giấy chứng nhận quyền sử dụng đất"),
         (2, "Giấy tờ nhân thân", "Giấy tờ nhân thân"), (3, "Văn bản ủy quyền", "Văn bản ủy quyền")]
     assert warnings == []
@@ -130,7 +130,7 @@ def test_separate_files_each_go_to_their_own_place():
 
 def test_unknown_goes_to_don_row_with_original_name_and_missing_don_warns():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(_place(item), item["documentName"]) for item in attachments] == [(1, "la.pdf")]
+    assert [(_place(item), item["documentName"]) for item in attachments] == [(1, "la")]
     assert "la.pdf" in warnings[0] and "Không thấy Đơn" in warnings[1]
 
 
@@ -621,8 +621,10 @@ def test_tro_ly_quang_tri_bang_khu_vuc_vpdk_khop_danh_muc_xa():
         assert [other for other in set(by_ward.values()) if fold(card) in fold(other)] == [card]
     # Thủ tục đất đai Quảng Trị CẤP TỈNH (chỉ chọn Tỉnh) có nút gạt (chỉ cho tài khoản Quảng Trị); thủ tục cấp xã thì không.
     co_nut = {key for key in handfree._DAT_DAI_QUANG_TRI if "agencySoToggle" in handfree.get_procedure(key)}
-    # 12 thủ tục: 11 cũ + 1.012791 thu hồi GCN đã cấp không đúng quy định (03/12/2026).
-    assert _TINH_KEY in co_nut and _KEY not in co_nut and len(co_nut) == 12
+    # 17 thủ tục: 11 cũ + 1.012791 thu hồi GCN đã cấp không đúng quy định (03/12/2026) + 1.012781 diện tích tăng thêm do
+    # thay đổi ranh giới, 1.013980 biến động theo thỏa thuận hộ gia đình, 1.014367 cấp đổi GCN + đăng ký tài sản, 1.014366
+    # cấp đổi GCN + biến động đổi tên / thay đổi thông tin, 1.014365 tách / hợp thửa đồng thời chuyển quyền (05/12/2026).
+    assert _TINH_KEY in co_nut and _KEY not in co_nut and len(co_nut) == 17
     for key in handfree._DAT_DAI_QUANG_TRI:
         proc = handfree.get_procedure(key)
         assert (key in co_nut) is bool(proc.get("agencyProvinceOnly")), key
@@ -826,9 +828,10 @@ def test_auto_fill_lua_chon_phuong_xa_so_dat_dai_quang_tri():
     from app.procedures import router
     from app.procedures.ke_khai_links import AGENCY_SO_TOGGLES, KE_KHAI_LINKS
 
-    # Đúng 12 thủ tục có nút gạt bên trợ lý, link Auto Fill cùng key khai đủ. Link cấp tỉnh mới khai trước khi làm pipeline
+    # Đúng 17 thủ tục có nút gạt bên trợ lý, link Auto Fill cùng key khai đủ. Link cấp tỉnh mới khai trước khi làm pipeline
     # (trợ lý chưa có thủ tục cùng key) đã có lựa chọn ở Auto Fill — làm pipeline + đưa lên trợ lý thì phải thêm key vào
-    # _DAT_DAI_QUANG_TRI để hai bên khớp (1.012791 đã thêm ngày 03/12/2026).
+    # _DAT_DAI_QUANG_TRI để hai bên khớp (1.012791 đã thêm ngày 03/12/2026; 1.012781, 1.013980, 1.014367, 1.014366
+    # và 1.014365 ngày 05/12/2026).
     co_nut = {key for key in handfree._DAT_DAI_QUANG_TRI if "agencySoToggle" in handfree.get_procedure(key)}
     link_co_nut = {link["key"] for link in KE_KHAI_LINKS if link.get("agencySoToggle") == "quangtri"}
     assert {key for key in link_co_nut if handfree.get_procedure(key)} == co_nut

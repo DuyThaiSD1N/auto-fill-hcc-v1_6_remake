@@ -17,9 +17,12 @@ nuôi trồng thủy sản". Đọc OCR_TEXT của từng file và xếp vào đ
    đăng ký) với Giấy chứng nhận XÓA đăng ký (gcn_xoa_dang_ky — nội dung xóa/bãi bỏ đăng ký).
 4. Tờ khai đăng ký Mẫu số 02a.ĐKT (to_khai_02a) là bảng kê thông số tàu do chủ tàu khai để đăng ký.
 5. Hợp đồng mua bán/chuyển nhượng tàu (co bên bán, bên mua) → giay_to_chuyen_nhuong.
-6. CCCD/CMND/hộ chiếu → cccd (chỉ đối chiếu, KHÔNG có dòng đính kèm riêng).
+6. CCCD/CMND/hộ chiếu → cccd (KHÔNG có dòng riêng, đính chung dòng Tờ khai đăng ký).
 7. OCR_TEXT rỗng hoặc không đủ bằng chứng thì trả other.
 8. Trả JSON object duy nhất, không markdown, không giải thích.
+9. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -55,7 +58,7 @@ nuôi trồng thủy sản". Đọc OCR_TEXT của từng file và xếp vào đ
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"to_khai_02a"}]}
+{"documents":[{"index":0,"docType":"to_khai_02a","tenGiay":""}]}
 </output_contract>
 """.strip()
 

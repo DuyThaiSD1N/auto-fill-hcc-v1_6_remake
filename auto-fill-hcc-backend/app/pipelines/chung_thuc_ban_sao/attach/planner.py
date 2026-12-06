@@ -605,26 +605,55 @@ def _has_letters(text: str) -> bool:
 
 
 def _drop_blank_segments(
-    segments: list[dict], raw_files: list[dict], file_meta: dict[int, dict]
+    segments: list[dict],
+    raw_files: list[dict],
+    file_meta: dict[int, dict],
+    page_text_by_file: dict[int, dict[int, str]] | None = None,
+    full_text_by_file: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Bỏ khoảng trang trắng khỏi kế hoạch tách; trả (giữ lại, đã bỏ).
 
-    File mà LLM gắn trang trắng cho MỌI trang nhưng OCR vẫn có chữ thì đính NGUYÊN file — LLM có thể xem
-    nhầm ảnh/giấy mờ là trang trắng. Tệp OCR không ra chữ nào đã bị bỏ trước đó (`_has_letters`).
+    Chỉ bỏ khoảng LLM gọi là trang trắng mà OCR cũng KHÔNG ra chữ cái nào. Khoảng OCR vẫn có chữ (mặt sau có
+    dấu, chữ mờ, ảnh) thì nhập vào giấy liền kề cùng tệp — LLM có thể xem nhầm trang đó là trang trắng.
+    File mà LLM gắn trang trắng cho MỌI trang nhưng OCR vẫn có chữ thì đính NGUYÊN file. Tệp OCR không ra chữ
+    nào đã bị bỏ trước đó (`_has_letters`).
     """
+    page_text_by_file = page_text_by_file or {}
+    full_text_by_file = full_text_by_file or {}
     kept: list[dict] = []
     dropped: list[dict] = []
     for file_index, file in enumerate(raw_files):
-        items = [segment for segment in segments if segment["fileIndex"] == file_index]
-        content = [segment for segment in items if not _is_blank_segment(segment)]
+        items = sorted(
+            (segment for segment in segments if segment["fileIndex"] == file_index),
+            key=lambda segment: segment["pageFrom"],
+        )
+        content = [dict(segment) for segment in items if not _is_blank_segment(segment)]
         if items and not content:
             page_count = int(file_meta[file_index]["pageCount"] or 1)
             kept.append(_fallback_segment(
                 file_index, 1, page_count, str(file.get("name") or f"file-{file_index + 1}")
             ))
             continue
+        file_dropped: list[dict] = []
+        for segment in items:
+            if not _is_blank_segment(segment):
+                continue
+            if not _has_letters(_segment_text(segment, page_text_by_file, full_text_by_file)):
+                file_dropped.append(segment)
+                continue
+            # Nhập vào giấy gần nhất phía trước (đầu tệp thì phía sau); trang trắng thật nằm giữa đi theo luôn
+            # để khoảng trang liền mạch.
+            before = [c for c in content if c["pageTo"] < segment["pageFrom"]]
+            if before:
+                before[-1]["pageTo"] = segment["pageTo"]
+            else:
+                after = next(c for c in content if c["pageFrom"] > segment["pageTo"])
+                after["pageFrom"] = segment["pageFrom"]
+        dropped.extend(
+            segment for segment in file_dropped
+            if not any(c["pageFrom"] <= segment["pageFrom"] and segment["pageTo"] <= c["pageTo"] for c in content)
+        )
         kept.extend(content)
-        dropped.extend(segment for segment in items if _is_blank_segment(segment))
     return kept, dropped
 
 
@@ -1036,7 +1065,9 @@ async def plan(
     blank_segments: list[dict] = [segment for segment in segments if segment["fileIndex"] in blank_files]
     segments = [segment for segment in segments if segment["fileIndex"] not in blank_files]
     if split_documents:
-        segments, dropped = _drop_blank_segments(segments, raw_files, file_meta)
+        segments, dropped = _drop_blank_segments(
+            segments, raw_files, file_meta, page_text_by_file, full_text_by_file
+        )
         blank_segments += dropped
     else:
         segments = _preserve_source_file_segments(

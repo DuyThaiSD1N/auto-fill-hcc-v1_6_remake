@@ -94,6 +94,53 @@ test("trường hợp giải quyết: token tránh nhiều cụm nối \"|\" (qu
 test("noProcess: trang chọn cơ quan không có ô Trường hợp giải quyết thì không chờ ô đó", () => {
   assert.ok(sidebar.includes("noProcess: a.noProcess === true"), "sidebar phải chuyển cờ noProcess của BE xuống content");
   assert.ok(portalMae.includes("noProcess: msg.noProcess === true"), "handler fillMaeAgency phải nhận noProcess");
-  assert.ok(/const processRes = noProcess \? \{ ok: true, skipped: true \} : await pickProcedureProcess\(/.test(portalMae),
+  assert.ok(/const own = noProcess \? \{\} : await provinceFormProcess\(/.test(portalMae)
+    && /noProcess \|\| own\.checked \? \{ ok: true, skipped: true \} : await pickProcedureProcess\(/.test(portalMae),
     "noProcess phải bỏ qua pickProcedureProcess (chờ tới 9s)");
+});
+
+test("trang chọn nơi và loại (Bộ NN&MT): đọc ô Trường hợp sau khi chọn Sở/xã, nhiều trường hợp thì dừng trước Đồng ý", () => {
+  const fn = portalMae.slice(portalMae.indexOf("async function provinceFormProcess"));
+  assert.ok(/pickExactOption\("procedureProcess", processExact/.test(fn), "BE gửi nhãn đã chốt → chọn đúng nhãn");
+  assert.ok(/readMatSelectOptions\("procedureProcess"\)/.test(fn) && /needProcess: true, options: \{ process \}/.test(fn),
+    "từ 2 trường hợp khác tên → trả needProcess kèm danh sách, không bấm Đồng ý");
+  const ward = portalMae.slice(portalMae.indexOf('if (agencyLevel === "ward")'), portalMae.indexOf("const agreeWard"));
+  assert.ok(/provinceFormProcess\(processExact, askProcess, MAE_PROCESS_WAIT_MS\)/.test(ward)
+    && /if \(wardProcess\.stop\) return wardProcess\.stop;/.test(ward), "nhánh cấp xã cũng đọc ô trường hợp trước Đồng ý");
+  assert.ok(/if \(own\.stop\) return own\.stop;/.test(portalMae), "nhánh Sở dừng trước Đồng ý khi cần hỏi");
+});
+
+test("ô Chi nhánh tiếp nhận hồ sơ (receivingBranch, cổng Bộ Y tế): đọc lựa chọn gửi BE và chọn đúng nhãn BE gửi lại", () => {
+  assert.match(portalMae, /\["agency", "agency"\], \["branch", "receivingBranch"\], \["process", "procedureProcess"\]/);
+  // Chọn chi nhánh SAU đơn vị thực hiện, TRƯỚC trường hợp rồi mới bấm Đồng ý.
+  const dialog = portalMae.slice(portalMae.indexOf('form.id === "ngSelectAgencyForm"'), portalMae.indexOf("findAgreeButton, 4000"));
+  const branchAt = dialog.indexOf('pickExactOption("receivingBranch", branchExact');
+  assert.ok(branchAt > dialog.indexOf('pickExactOption("agency"') && branchAt < dialog.indexOf('pickExactOption("procedureProcess"'));
+  assert.match(portalMae, /branchExact: msg\.branchExact \|\| ""/);
+  assert.match(sidebar, /branchExact: a\.branchExact \|\| ""/);
+  assert.match(sidebar, /branch: res\.branch \|\| null/);
+});
+
+test("ô Trường hợp hiện SAU khi chọn đơn vị: engine dừng trước Đồng ý, sidebar gửi lại lựa chọn (mae_dialog_reread)", () => {
+  const dialog = portalMae.slice(portalMae.indexOf('form.id === "ngSelectAgencyForm"'), portalMae.indexOf("findAgreeButton, 4000"));
+  // Đọc lại SAU khi chọn đơn vị + chi nhánh, TRƯỚC khi chọn trường hợp / bấm Đồng ý.
+  const at = dialog.indexOf("if (askProcess && !fold(processExact))");
+  assert.ok(at > dialog.indexOf('pickExactOption("receivingBranch"') && at < dialog.indexOf('pickExactOption("procedureProcess"'));
+  assert.match(dialog, /\(fresh\?\.process\?\.options \|\| \[\]\)\.length > 1\) return \{ ok: true, dialog: true, needProcess: true, options: fresh \}/);
+  assert.match(portalMae, /askProcess: msg\.askProcess === true/);
+  assert.match(sidebar, /askProcess: a\.askProcess === true/);
+  assert.match(sidebar, /supportsMaeProcessReread: true/);
+  // Không await ask trong runActions (khoá sidebar).
+  assert.match(sidebar, /setTimeout\(\(\) => ask\(`__event:mae_dialog_reread:\$\{JSON\.stringify\(fresh\)\}`, "system"\), 0\)/);
+});
+
+test('ô "Cấp thực hiện" (agencyLevel, cổng iGate tỉnh): đọc gửi BE, chọn cấp TRƯỚC đơn vị, đơn vị còn trống thì gửi lại', () => {
+  assert.match(portalMae, /\["level", "agencyLevel"\], \["agency", "agency"\]/);
+  const dialog = portalMae.slice(portalMae.indexOf('form.id === "ngSelectAgencyForm"'), portalMae.indexOf("findAgreeButton, 4000"));
+  const levelAt = dialog.indexOf('pickExactOption("agencyLevel", levelExact');
+  assert.ok(levelAt >= 0 && levelAt < dialog.indexOf('pickExactOption("agency", agencyExact'));
+  assert.match(dialog, /fold\(levelExact\) && !fold\(agencyExact\) && fresh\?\.agency && !fold\(fresh\.agency\.current\)/);
+  assert.match(portalMae, /levelExact: msg\.levelExact \|\| ""/);
+  assert.match(sidebar, /levelExact: a\.levelExact \|\| ""/);
+  assert.match(sidebar, /level: res\.level \|\| null/);
 });

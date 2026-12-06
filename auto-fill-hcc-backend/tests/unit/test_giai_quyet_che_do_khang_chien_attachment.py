@@ -44,23 +44,27 @@ def test_llm_result_has_priority_over_non_declaration_rule():
     assert classified[0]["source"] == "llm"
 
 
-def test_mixed_file_declaration_priority_is_enforced_after_llm():
+def test_llm_ket_qua_khong_bi_luat_do_chu_de_luat_chi_du_phong():
     files = [{"name": "ho-so.pdf"}]
     ocr_results = [{"name": "ho-so.pdf", "text": _MIXED_DECLARATION}]
 
-    attachments, warnings, classified = planner.build_plan_items(
-        files,
-        ocr_results,
-        {0: "giay_bao_tu"},
-    )
+    # Ưu tiên Bản khai cho file gộp nằm trong prompt; LLM đã trả loại khác thì giữ loại LLM.
+    attachments, _, classified = planner.build_plan_items(files, ocr_results, {0: "giay_bao_tu"})
+    assert attachments[0]["slotKey"] == "giay_bao_tu"
+    assert classified[0]["source"] == "llm"
 
+    attachments, warnings, classified = planner.build_plan_items(files, ocr_results, {})
     assert warnings == []
     assert attachments[0]["slotKey"] == "ban_khai"
-    assert classified[0] == {
-        "fileName": "ho-so.pdf",
-        "docType": "ban_khai",
-        "source": "rule-priority",
-    }
+    assert classified[0] == {"fileName": "ho-so.pdf", "docType": "ban_khai", "source": "rule"}
+
+
+def test_giay_la_mang_tieu_de_llm():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    attachments, _, _ = planner.build_plan_items(
+        files, [], {0: "other", 1: "other"}, {0: "Giấy xác nhận cư trú", 1: "Giấy xác nhận cư trú"})
+    assert [a["documentName"] for a in attachments] == ["Giấy xác nhận cư trú", "Giấy xác nhận cư trú 2"]
+    assert all(a["slotKey"] == "ban_khai" for a in attachments)
 
 
 async def test_plan_calls_llm_for_file_already_recognized_by_rule(monkeypatch):
@@ -69,7 +73,7 @@ async def test_plan_calls_llm_for_file_already_recognized_by_rule(monkeypatch):
     async def fake_ocr_per_file(files):
         return [{"name": files[0]["name"], "text": _MIXED_DECLARATION}]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         seen_documents.extend(documents)
         return {0: "ban_khai"}
 
@@ -86,4 +90,5 @@ async def test_plan_calls_llm_for_file_already_recognized_by_rule(monkeypatch):
 
 def test_prompt_states_mixed_file_declaration_priority():
     assert "ban_khai > giay_bao_tu" in prompt.SYSTEM_PROMPT
+    assert '"tenGiay":""' in prompt.SYSTEM_PROMPT
     assert "Bản khai Mẫu 11/12" in prompt.SYSTEM_PROMPT

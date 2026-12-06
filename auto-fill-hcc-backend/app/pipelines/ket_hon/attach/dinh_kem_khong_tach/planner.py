@@ -11,9 +11,9 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_tu_tep
 from app.pipelines.ket_hon.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT, build_user_prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -105,36 +105,17 @@ def _identity_document_name(text: str, subject_name: str = "") -> str:
     has_passport = "passport" in folded or "ho chieu" in folded
     has_cccd = "can cuoc" in folded or "citizen identity" in folded or "idvnm" in folded
     has_cmnd = "chung minh nhan dan" in folded or "cmnd" in folded
-    if has_cccd and not has_passport and not has_cmnd:
-        # Một file nguyên bản có nhiều số định danh là danh sách CCCD của nhiều người: chế độ
-        # không tách phải giữ chung đúng tên tổng quát, dù LLM có trả tên của một người trong file.
-        identity_numbers = set(_IDENTITY_NUMBER_RE.findall(str(text or "")))
-        subject = _clean_subject_name(subject_name)
-        if subject and len(identity_numbers) <= 1:
-            return normalize_document_name(f"CCCD {subject}", "Căn cước công dân")
-        return "Căn cước công dân"
-    if has_passport and not has_cccd and not has_cmnd:
-        return "Hộ chiếu"
-    if has_cmnd and not has_cccd and not has_passport:
-        return "Chứng minh nhân dân"
-    return _IDENTITY_LABEL
+    # Thẻ CCCD/CMND gọi chung "Căn cước công dân" + tên riêng chủ thẻ (không ghi cả họ tên).
+    title = "Hộ chiếu" if has_passport and not has_cccd and not has_cmnd else TEN_THE
+    # Một file nguyên bản có nhiều số định danh là danh sách thẻ của nhiều người: chế độ
+    # không tách phải giữ chung đúng tên tổng quát, dù LLM có trả tên của một người trong file.
+    if len(set(_IDENTITY_NUMBER_RE.findall(str(text or "")))) > 1:
+        return title
+    return f"{title} {ten_rieng(_clean_subject_name(subject_name))}".strip()
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip()
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
 
 
 def _identity_slot(options: dict | None) -> tuple[int, str]:
@@ -312,7 +293,14 @@ async def plan_ket_hon_attachments_without_split(
             document_name = _unique_document_name(_COMMITMENT_LABEL, used_names, _COMMITMENT_LABEL)
             target, component_index, component_name, needs_add = "new", None, document_name, True
         else:
-            proposed = llm_item.get("documentName") or _fallback_document_name(ocr_text)
+            # "Tài liệu đính kèm" là nhãn prompt quy định cho tệp không đọc được tiêu đề → coi như chưa có tên.
+            llm_name = llm_item.get("documentName") or ""
+            if _fold(llm_name).strip() == _fold(_OTHER_LABEL):
+                llm_name = ""
+            proposed = (
+                llm_name or _fallback_document_name(ocr_text)
+                or ten_tu_tep(file.get("name") or "")
+            )
             document_name = _unique_document_name(proposed, used_names, _OTHER_LABEL)
             target, component_index, component_name, needs_add = "new", None, document_name, True
 
@@ -351,7 +339,7 @@ async def plan_ket_hon_attachments_without_split(
     attachments = _merge_two_sided(attachments, classified, classified_by_index, ocr_text_by_index)
     attachments = merge_identity_attachments(attachments, ocr_text_by_index, identity_indexes)
     # Tên được đánh lại SAU KHI gộp: lấy tên đọc được ở bất kỳ mặt nào của cùng người. Component
-    # có sẵn vẫn giữ nguyên tên DOM; chỉ documentName/component mới dùng "CCCD HỌ TÊN".
+    # có sẵn vẫn giữ nguyên tên DOM; chỉ documentName/component mới dùng "Căn cước công dân <tên riêng>".
     used_identity_names: set[str] = set()
     final_identity_name_by_file: dict[int, str] = {}
     for item in attachments:

@@ -244,15 +244,19 @@ def test_moi_field_emit_co_trong_ui_fields():
                 assert known[(f["section"], f["name"])] == f["comp"]
 
 
-def test_dinh_kem_don_vao_dong_1_khong_dinh_cccd_the_hdv():
+def test_dinh_kem_moi_tep_vao_dong_1_ke_ca_cccd_the_hdv():
     names = ["don.pdf", "cccd.jpg", "the.jpg", "la.pdf"]
     types = {0: "don_dang_ky", 1: "cccd", 2: "the_hdv", 3: "other"}
     items, warnings, classified = planner.build_plan_items([{"name": n} for n in names], types, {0: "ĐĂNG KÝ …"})
-    assert [(i["fileName"], i["slotIndex"]) for i in items] == [("don.pdf", 0), ("la.pdf", 0)]
+    # Không bỏ sót tệp: CCCD và thẻ HDV không thuộc thành phần hồ sơ nhưng trang chỉ có một dòng → vào dòng (1).
+    assert [(i["fileName"], i["slotIndex"]) for i in items] == [
+        ("don.pdf", 0), ("cccd.jpg", 0), ("the.jpg", 0), ("la.pdf", 0)]
+    assert [i["documentName"] for i in items[:3]] == [
+        "Đăng ký tham dự khóa cập nhật kiến thức", "Căn cước công dân", "Thẻ hướng dẫn viên du lịch"]
     assert all(i["target"] == "fixed-slot" and i["sectionHeader"] == "Thành phần hồ sơ" for i in items)
     assert len({i["slotKey"] for i in items}) == 1, "cùng dòng → chung slotKey"
     assert items[0]["loaiBan"] == "Bản chính"
-    assert {c["fileName"] for c in classified if c.get("target") == "skip"} == {"cccd.jpg", "the.jpg"}
+    assert not any(c.get("target") == "skip" for c in classified)
     assert any("la.pdf" in w and "dòng (1)" in w for w in warnings)
     assert not any("Chưa thấy" in w or "BẢN MẪU" in w for w in warnings)
 

@@ -16,6 +16,7 @@ from app.archive.config import archive_settings
 from app.config import settings
 from app.monitor import recorder as mon
 from app.services.endpoint_pool import Pool, Target
+from app.services.llm import inflight
 
 logger = logging.getLogger(__name__)
 
@@ -250,7 +251,8 @@ async def _chat(
     temperature = settings.llm_temperature if temperature is None else temperature
     max_tokens = settings.llm_max_tokens if max_tokens is None else max_tokens
 
-    out = await _chat_primary(messages, temperature, max_tokens, enable_thinking)
+    out = await inflight.run(inflight.key_of(messages, temperature, max_tokens, enable_thinking),
+                             lambda: _chat_primary(messages, temperature, max_tokens, enable_thinking))
     if (settings.llm_debug and not archive_settings.enabled):
         logger.info("[LLM OK] model=%s len=%d content=%r", settings.llm_model, len(out), out[:1500])
     return out

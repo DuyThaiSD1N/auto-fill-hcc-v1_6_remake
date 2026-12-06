@@ -7,12 +7,12 @@ nhắc "giấy chứng sinh số…" từng bị luật đẩy nhầm vào dòng
 
 import re
 import time
-from pathlib import Path
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_moi, ten_tai_lieu, ten_tu_tep
 from app.pipelines.khai_sinh_ket_hop_nhan_cmc.attach import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -47,6 +47,7 @@ _GENERIC_NAMES = {
     "tai lieu dinh kem",
     "khong xac dinh",
 }
+_MAT_THE_RE = re.compile(r" mặt (trước|sau)$")
 
 
 def _has(text: str, *markers: str) -> bool:
@@ -107,6 +108,8 @@ def _normalize_llm_type(value: Any) -> str:
     if raw in _ALLOWED_LLM_TYPES:
         return raw
     value_folded = fold(raw)
+    if not value_folded:
+        return ""
     if _has(value_folded, "adn", "dna", "huyet thong", "relationship"):
         return "relationship_proof"
     if _has(value_folded, "chung sinh", "birth proof"):
@@ -123,7 +126,8 @@ def _normalize_llm_type(value: Any) -> str:
         return "witness_commitment"
     if _has(value_folded, "uy quyen", "authorization"):
         return "authorization"
-    return "other"
+    # Mã loại lạ = LLM không trả loại hợp lệ → luật dò chữ dự phòng quyết.
+    return ""
 
 
 def _specific_llm_name(value: Any) -> str:
@@ -134,8 +138,8 @@ def _specific_llm_name(value: Any) -> str:
 
 
 def _filename_fallback(name: str, index: int) -> str:
-    stem = Path(name or "").stem.strip() or f"File {index + 1}"
-    return normalize_document_name(name, stem)
+    # Tên tệp đọc được như chữ; tên máy sinh (IMG_…, mã tải về) → tên dự phòng chung.
+    return ten_tu_tep(name)
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -168,6 +172,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
         result[index] = {
             "type": _normalize_llm_type(item.get("docType") or item.get("type")),
             "documentName": _specific_llm_name(item.get("documentName") or item.get("title")),
+            "matThe": str(item.get("matThe") or "").strip().lower(),
+            "chuThe": str(item.get("chuThe") or "").strip(),
         }
     return result
 
@@ -181,7 +187,7 @@ def build_plan_items(
     by_name = {item.get("name"): item for item in ocr_results}
     attachments: list[dict] = []
     classified: list[dict] = []
-    used_new: set[str] = set()
+    used_names: set[str] = set()
     ocr_text_by_index: dict[int, str] = {}
     identity_indexes: set[int] = set()
 
@@ -203,9 +209,13 @@ def build_plan_items(
             # Tên theo tiêu đề LLM đọc được (bản án / quyết định ly hôn, giấy chứng tử, hộ chiếu…): nhãn chốt sẵn
             # theo loại từng gọi hộ chiếu là "Căn cước công dân".
             label = _specific_llm_name(llm_result.get("documentName")) or label
+        if doc_type == "identity" and llm_result.get("matThe") in ("truoc", "sau", "ca_hai"):
+            # LLM xác nhận là thẻ CCCD/CMND: "Căn cước công dân <tên riêng> [mặt]", không ghi cả họ tên.
+            label = ten_tai_lieu("", {"matThe": llm_result["matThe"], "chuThe": llm_result.get("chuThe")})
         if not label:
             # LLM lỗi/không trả tên: giữ tên file, tuyệt đối không sinh nhãn tài liệu chung.
             label = _filename_fallback(name, index)
+        label = ten_moi(label, used_names, _filename_fallback(name, index))
 
         if doc_type == "birth_proof":
             target, component_index, component_name = "existing", 3, _BIRTH_ROW
@@ -219,14 +229,7 @@ def build_plan_items(
         elif doc_type == "foreign_passport":
             target, component_index, component_name = "existing", None, _FOREIGN_PASSPORT_ROW
         else:
-            target, component_index = "new", None
-            component_name = normalize_document_name(label, _filename_fallback(name, index))
-            base = component_name
-            suffix = 2
-            while fold(component_name) in used_new:
-                component_name = f"{base} {suffix}"[:50]
-                suffix += 1
-            used_new.add(fold(component_name))
+            target, component_index, component_name = "new", None, label
 
         item = {
             "fileIndex": index,
@@ -249,6 +252,12 @@ def build_plan_items(
         })
     # Gộp CCCD 2 mặt CÙNG người thành 1 PDF (mặt trước→sau); nhiều người → khóa số định danh gộp đúng từng người.
     attachments = merge_identity_attachments(attachments, ocr_text_by_index, identity_indexes)
+    for item in attachments:
+        # Hai mặt thẻ đã gộp một tệp → tên bỏ phần "mặt trước/mặt sau" của mặt đứng đầu.
+        if len(item.get("sourceFileIndexes") or []) > 1:
+            item["documentName"] = item["detectedType"] = _MAT_THE_RE.sub("", item["documentName"])
+            if item.get("target") == "new":
+                item["componentName"] = item["documentName"]
     return attachments, classified
 
 

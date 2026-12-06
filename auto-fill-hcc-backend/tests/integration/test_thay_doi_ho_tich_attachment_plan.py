@@ -227,7 +227,7 @@ async def test_llm_failure_keeps_documents_without_semantic_keyword_fallback(mon
     assert [item["componentIndex"] for item in result["attachments"]] == [None, None]
     assert [item["target"] for item in result["attachments"]] == ["new", "new"]
     assert [item["documentName"] for item in result["attachments"]] == [
-        "Tài liệu kèm theo", "Tài liệu kèm theo 2",
+        "khai-sinh", "uy-quyen",
     ]
     assert any("attachment_agent" in error for error in result["errors"])
 
@@ -375,15 +375,15 @@ async def test_preserve_mode_routes_production_eleven_file_contract(monkeypatch)
     llm_documents = [
         ("TỜ KHAI CẢI CHÍNH HỘ TỊCH", "paper_declaration", "", "Tờ khai cải chính hộ tịch bản giấy", ""),
         ("TRÍCH LỤC CẢI CHÍNH HỘ TỊCH", "supporting_evidence", "", "Trích lục cải chính hộ tịch", ""),
-        ("GIẤY CHỨNG NHẬN DÂN", "identity", "cmnd", "Chứng minh nhân dân", "NGUYỄN THỊ Á"),
+        ("GIẤY CHỨNG NHẬN DÂN", "identity", "cmnd", "Chứng minh nhân dân", "TRẦN THỊ GIANG"),
         ("GIẤY ỦY QUYỀN", "authorization", "", "Giấy ủy quyền", ""),
         ("GIẤY KHAI SINH", "supporting_evidence", "", "Giấy khai sinh", ""),
-        ("GIẤY CHỨNG MINH NHÂN DÂN", "identity", "cmnd", "Chứng minh nhân dân", "NGUYỄN HOÀI"),
+        ("GIẤY CHỨNG MINH NHÂN DÂN", "identity", "cmnd", "Chứng minh nhân dân", "NGUYỄN VĂN HÙNG"),
         ("TRÍCH LỤC KHAI TỬ", "supporting_evidence", "", "Trích lục khai tử", ""),
         ("GIẤY KHAI SINH", "supporting_evidence", "", "Giấy khai sinh", ""),
         ("GIẤY CHỨNG TỬ", "supporting_evidence", "", "Giấy chứng tử", ""),
-        ("CĂN CƯỚC CÔNG DÂN", "identity", "cccd", "Căn cước công dân", "NGUYỄN THỊ THÂN"),
-        ("CĂN CƯỚC CÔNG DÂN", "identity", "cccd", "Căn cước công dân", "QUÁCH MẪN TRUNG"),
+        ("CĂN CƯỚC CÔNG DÂN", "identity", "cccd", "Căn cước công dân", "PHẠM THỊ DUNG"),
+        ("CĂN CƯỚC CÔNG DÂN", "identity", "cccd", "Căn cước công dân", "LÊ VĂN EM"),
     ]
 
     async def fake_ocr_per_file(files):
@@ -438,15 +438,15 @@ async def test_preserve_mode_routes_production_eleven_file_contract(monkeypatch)
     assert [item["documentName"] for item in result["attachments"]] == [
         "Tờ khai cải chính hộ tịch bản giấy",
         "Trích lục cải chính hộ tịch",
-        "CMND NGUYỄN THỊ Á",
+        "Căn cước công dân Giang",
         "Giấy ủy quyền",
         "Giấy khai sinh",
-        "CMND NGUYỄN HOÀI",
+        "Căn cước công dân Hùng",
         "Trích lục khai tử",
         "Giấy khai sinh 2",
         "Giấy chứng tử",
-        "CCCD NGUYỄN THỊ THÂN",
-        "CCCD QUÁCH MẪN TRUNG",
+        "Căn cước công dân Dung",
+        "Căn cước công dân Em",
     ]
     assert [item["componentIndex"] for item in result["attachments"]] == [
         None, 1, None, 2, None, None, None, None, None, None, None,
@@ -489,7 +489,7 @@ async def test_preserve_mode_merges_only_same_subject_identity_faces(monkeypatch
     assert result["attachments"][0]["sourceFileIndexes"] == [0, 1]
     assert "sourceFileIndexes" not in result["attachments"][1]
     assert [item["documentName"] for item in result["attachments"]] == [
-        "CCCD NGUYỄN VĂN A", "CCCD TRẦN THỊ B",
+        "Căn cước công dân A", "Căn cước công dân B",
     ]
 
 
@@ -555,7 +555,7 @@ CĂN CƯỚC CÔNG DÂN Số 040203015844 Họ và tên NGUYỄN VĂN A
     )
 
     assert len(result["attachments"]) == 1
-    assert result["attachments"][0]["documentName"] == "CCCD NGUYỄN VĂN A"
+    assert result["attachments"][0]["documentName"] == "Căn cước công dân A"
     assert result["attachments"][0]["sourceSegments"] == [
         {"fileIndex": 0, "pageIndexes": [0]},
         {"fileIndex": 0, "pageIndexes": [1]},
@@ -574,7 +574,7 @@ GIẤY KHAI SINH
 TRÍCH LỤC KHAI TỬ
 ───── Trang 3/3 ─────
 GIẤY CHỨNG MINH NHÂN DÂN
-Họ tên: NGUYỄN XUÂN TRỢ
+Họ tên: NGUYỄN VĂN CƯỜNG
 """,
         }]
 
@@ -590,7 +590,7 @@ Họ tên: NGUYỄN XUÂN TRỢ
             },
             {
                 "fileIndex": 0, "pageFrom": 3, "pageTo": 3, "type": "identity",
-                "documentName": "Chứng minh nhân dân", "subjectName": "NGUYỄN XUÂN TRỢ",
+                "documentName": "Chứng minh nhân dân", "subjectName": "NGUYỄN VĂN CƯỜNG",
             },
         ]})
 
@@ -616,7 +616,7 @@ Họ tên: NGUYỄN XUÂN TRỢ
     )
 
     assert [item["documentName"] for item in result["attachments"]] == [
-        "Giấy khai sinh", "Trích lục khai tử", "CMND NGUYỄN XUÂN TRỢ",
+        "Giấy khai sinh", "Trích lục khai tử", "Căn cước công dân Cường",
     ]
     assert [item["target"] for item in result["attachments"]] == [
         "existing", "new", "new",
@@ -701,7 +701,7 @@ Số Giấy CMND/Hộ chiếu/Giấy tờ hợp lệ thay thế:
         "Trích lục cải chính hộ tịch",
         "Trích lục khai tử",
         "Giấy chứng tử",
-        "Hộ chiếu NGUYỄN VĂN A",
+        "Hộ chiếu A",
     ]
     assert [item["type"] for item in result["extracted"]["classified"]] == [
         "supporting_evidence",
@@ -756,7 +756,7 @@ async def test_preserve_mode_uses_llm_identity_type_for_legacy_cmnd(monkeypatch)
     async def fake_ocr_per_file(files):
         return [{
             "name": "cmnd-cu.pdf",
-            "text": "GIẤY CHỨNG NHẬN DÂN\nHọ tên: NGUYỄN THỊ Á\nNGÓN TRỎ TRÁI",
+            "text": "GIẤY CHỨNG NHẬN DÂN\nHọ tên: TRẦN THỊ GIANG\nNGÓN TRỎ TRÁI",
         }]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
@@ -766,7 +766,7 @@ async def test_preserve_mode_uses_llm_identity_type_for_legacy_cmnd(monkeypatch)
             "type": "identity",
             "identityType": "cmnd",
             "documentName": "Chứng minh nhân dân",
-            "subjectName": "NGUYỄN THỊ Á",
+            "subjectName": "TRẦN THỊ GIANG",
         }]})
 
     monkeypatch.setattr(preserve_planner.ocr, "ocr_per_file", fake_ocr_per_file)
@@ -776,7 +776,7 @@ async def test_preserve_mode_uses_llm_identity_type_for_legacy_cmnd(monkeypatch)
         [_file("cmnd-cu.pdf")], {}, {},
     )
 
-    assert result["attachments"][0]["documentName"] == "CMND NGUYỄN THỊ Á"
+    assert result["attachments"][0]["documentName"] == "Căn cước công dân Giang"
     assert result["attachments"][0]["target"] == "new"
     assert result["extracted"]["classified"][0]["type"] == "identity"
 
@@ -795,7 +795,7 @@ Giấy tờ tùy thân: CCCD số 024078019726
 ───── Trang 3/3 ─────
 CĂN CƯỚC CÔNG DÂN
 Citizen Identity Card
-Họ và tên: NGUYỄN VĂN QUỲNH
+Họ và tên: HOÀNG VĂN KHOA
 Số: 024078019726
 """,
         }]
@@ -811,7 +811,7 @@ Số: 024078019726
             {
                 "fileIndex": 0, "pageFrom": 3, "pageTo": 3,
                 "titleText": "CĂN CƯỚC CÔNG DÂN", "type": "identity", "identityType": "cccd",
-                "documentName": "Căn cước công dân", "subjectName": "NGUYỄN VĂN QUỲNH",
+                "documentName": "Căn cước công dân", "subjectName": "HOÀNG VĂN KHOA",
             },
         ]})
 
@@ -824,7 +824,7 @@ Số: 024078019726
 
     assert [item["documentName"] for item in result["attachments"]] == [
         "Tờ khai cải chính hộ tịch bản giấy",
-        "CCCD NGUYỄN VĂN QUỲNH",
+        "Căn cước công dân Khoa",
     ]
     assert [item["sourceSegments"] for item in result["attachments"]] == [
         [{"fileIndex": 0, "pageIndexes": [0, 1]}],

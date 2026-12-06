@@ -66,7 +66,7 @@ def test_combined_don_file_goes_whole_to_don_row():
     item = attachments[0]
     assert item["componentName"] == _DON_ROW and item["loaiBan"] == "Bản chính"
     assert item["target"] == "add-document-dialog" and item["needsAddComponent"] is True
-    assert item["documentName"] == "Đơn đề nghị + Bản cam kết + Bản sao Giấy chứng nhận"
+    assert item["documentName"] == "Đơn đề nghị, Bản cam kết, Giấy chứng nhận"
     assert "sourceSegments" not in item  # không tách trang
     assert classified[0]["docType"] == "don_de_nghi"
     # Thiếu thông báo nộp tiền + biên lai (mục 4.b, 4.c) → nhắc bổ sung.
@@ -96,7 +96,7 @@ def test_unknown_file_attached_to_don_row_with_original_name():
     attachments, warnings, classified = planner.build_plan_items(files, [], {0: "don_de_nghi", 1: "other"})
 
     other = next(a for a in attachments if a["fileName"] == "la.pdf")
-    assert other["componentName"] == _DON_ROW and other["documentName"] == "la.pdf"
+    assert other["componentName"] == _DON_ROW and other["documentName"] == "la"
     assert any("la.pdf" in w for w in warnings)
     assert classified[1]["docType"] == "other"
 
@@ -196,3 +196,16 @@ def test_schema_and_prompt_guard_known_traps():
     # Ngày cấp GCN không được lẫn vào ngày cấp CCCD.
     assert "ngày cấp GCN" in EXTRA_RULES
     assert "Tôi cam kết chọn thửa đất" in EXTRA_RULES
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    files = _files(["a.pdf", "b.pdf"])
+    attachments, _, _ = planner.build_plan_items(files, [], {0: "other", 1: "other"},
+                                                 {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]
+
+
+def test_ten_tep_gop_khong_qua_45_ky_tu():
+    labels = ["Đơn đề nghị", "Bản cam kết", "Giấy chứng nhận", "Thông báo nộp tiền", "Biên lai nộp tiền"]
+    name = planner._bundle_name(labels)
+    assert name == "Đơn đề nghị, Bản cam kết, Giấy chứng nhận"

@@ -13,7 +13,8 @@ Mỗi file có thể là PDF gộp nhiều mẫu (nhiều trang), phân loại t
 
 <critical_rules>
 1. Chỉ dựa vào OCR_TEXT. Không dùng tên file, thứ tự file, hoặc giả định bên ngoài để phân loại.
-2. Mỗi tài liệu trả đúng một type trong allowed_types.
+2. Mỗi tài liệu trả đúng một type trong allowed_types. Mỗi TỆP đúng MỘT phần tử (số phần tử = số tệp), kể cả tệp scan
+   chung nhiều giấy — KHÔNG liệt kê riêng từng giấy bên trong tệp.
 3. Giấy đề nghị có câu "Căn cứ kết quả bầu ... (có biên bản gửi kèm)" vẫn là proposal, KHÔNG phải election_minutes.
 4. Nếu một file gộp có cả biên bản (Mẫu 01/04) và giấy đề nghị/danh sách (Mẫu 06/07/10), chọn combined.
 5. Không tạo loại ngoài allowed_types. Nếu không đủ bằng chứng, trả other.

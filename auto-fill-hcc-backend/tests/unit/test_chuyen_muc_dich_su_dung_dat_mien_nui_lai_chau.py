@@ -223,7 +223,7 @@ def test_dinh_tuyen_ho_so_mau_theo_rule_khi_khong_co_llm():
     assert slots == [("don.pdf", 0), ("trich-luc.pdf", 1), ("gcn.pdf", 2)]
     assert all(item["tickRow"] for item in attachments if item["target"] == "fixed-slot")
     identity = [item for item in attachments if item["target"] == "new"]
-    assert [item["componentName"] for item in identity] == ["Căn cước người nộp - Lê Văn Mẫu"]
+    assert [item["componentName"] for item in identity] == ["Căn cước công dân"]
     assert identity[0]["needsAddComponent"] is True
     assert warnings == []
 
@@ -237,12 +237,15 @@ def test_quyet_dinh_vao_dong_3_uy_quyen_vao_giay_to_khac():
     assert warnings == []
 
 
-def test_llm_thang_rule_va_llm_other_thi_ve_rule():
+def test_llm_thang_rule_llm_other_giu_other_llm_im_lang_moi_ve_rule():
     names = ["trich-luc.pdf", "gcn.pdf"]
     attachments, _, classified = planner.build_plan_items(
         _files(names), _ocr(names), {0: "trich_luc_ban_do", 1: "other"}
     )
+    assert attachments[1]["target"] == "new" and attachments[1]["documentName"] == "gcn"
+    assert [entry["source"] for entry in classified] == ["llm", "llm"]
 
+    attachments, _, classified = planner.build_plan_items(_files(names), _ocr(names), {0: "trich_luc_ban_do"})
     assert [(item["fileName"], item["slotIndex"]) for item in attachments] == [("trich-luc.pdf", 1), ("gcn.pdf", 2)]
     assert [entry["source"] for entry in classified] == ["llm", "rule"]
 

@@ -6,15 +6,18 @@ Bảng 4 dòng (mat-checkbox + Loại bản + "Scan / Chọn tệp tin", engine 
   dòng 2: … Quyết định thành lập và quy định chức năng, nhiệm vụ bộ phận quản lý an toàn     -> qd_bo_phan_an_toan
   dòng 3: … văn bằng, chứng chỉ của người trực tiếp điều hành hoạt động vận tải (1 Bản sao)  -> van_bang
   dòng 4: … Quyết định giao nhiệm vụ đối với người điều hành vận tải                         -> qd_giao_nhiem_vu
-  GCN đăng ký, CCCD, giấy khác, giấy chưa rõ loại: không có dòng riêng → đính chung dòng 1, kèm cảnh báo.
+  GCN đăng ký, CCCD, giấy khác, giấy chưa rõ loại: không có dòng riêng → đính chung dòng 1, kèm cảnh báo. Tên giấy lạ =
+  tiêu đề LLM đọc trên giấy (``tenGiay``) → tên tệp bỏ đuôi → "Giấy tờ kèm theo"; tệp gộp nhiều giấy mang tên tệp bỏ
+  đuôi.
 
 Mỗi file đính NGUYÊN KHỐI. Tệp gộp cả bộ hồ sơ (ánh xạ: 00_Bo_ho_so… 7 trang = danh mục + Giấy đề nghị + bìa văn bằng +
 2 QĐ) vào dòng của giấy CHÍNH (Giấy đề nghị → dòng 1), và vào các dòng khác của giấy nó chứa CHỈ KHI dòng đó chưa có tệp
 riêng — giấy đã có tệp riêng thì không đính lặp. Hai bản Giấy đề nghị cùng nội dung (mẫu Phụ lục I + mẫu hộ kinh doanh)
-→ giữ bản mẫu Phụ lục I, bỏ bản còn lại (ánh xạ: không đính 01b). Loại bản giữ mặc định của cổng.
+→ đính cả hai vào dòng 1 (không bỏ tệp), bản mẫu Phụ lục I đứng đầu. Loại bản giữ mặc định của cổng.
 Cổng tick sẵn cả 4 dòng → mọi mục gửi ``untickUnplannedRows``: dòng không có tệp (vd dòng 3 khi thiếu văn bằng) bỏ tick.
 """
 
+import re
 import time
 from typing import Any
 
@@ -37,20 +40,46 @@ _FALLBACK_ROW = 1
 # nên tên dòng giữ cụm đặc trưng phía sau.
 _ROWS: dict[int, tuple[str, str]] = {
     1: ("Giấy đề nghị cấp Giấy phép kinh doanh theo mẫu quy định",
-        "Giấy đề nghị cấp Giấy phép kinh doanh vận tải bằng xe ô tô"),
+        "Giấy đề nghị cấp phép kinh doanh vận tải"),
     2: ("Quyết định thành lập và quy định chức năng, nhiệm vụ bộ phận quản lý an toàn",
-        "Quyết định thành lập Bộ phận quản lý an toàn giao thông"),
+        "Quyết định thành lập bộ phận quản lý an toàn"),
     3: ("văn bằng, chứng chỉ của người trực tiếp điều hành hoạt động vận tải",
-        "Văn bằng, chứng chỉ của người điều hành vận tải"),
+        "Văn bằng, chứng chỉ người điều hành vận tải"),
     4: ("Quyết định giao nhiệm vụ đối với người điều hành vận tải",
-        "Quyết định giao nhiệm vụ người điều hành vận tải"),
+        "Quyết định giao nhiệm vụ người điều hành"),
 }
 _ROUTE = {_DE_NGHI: 1, "qd_bo_phan_an_toan": 2, "van_bang": 3, "qd_giao_nhiem_vu": 4}
-_EXTRA = {"gcn_dang_ky": "Giấy chứng nhận đăng ký doanh nghiệp/hộ kinh doanh", "identity": "Căn cước công dân"}
+_EXTRA = {"gcn_dang_ky": "Giấy chứng nhận đăng ký doanh nghiệp", "identity": "Căn cước công dân"}
+_DANH_MUC_NAME = "Danh mục thành phần hồ sơ"
+_FALLBACK_NAME = "Giấy tờ kèm theo"
+# documentName thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
 _ALLOWED = set(_ROUTE) | set(_EXTRA) | {_DANH_MUC, _OTHER}
 _REQUIRED = {1: "Giấy đề nghị cấp Giấy phép kinh doanh vận tải",
              2: "Quyết định thành lập và quy định chức năng, nhiệm vụ Bộ phận quản lý an toàn giao thông",
              4: "Quyết định giao nhiệm vụ người trực tiếp điều hành vận tải"}
+
+
+def _clip(text: str, limit: int = _MAX_NAME) -> str:
+    """Bỏ đuôi tệp, ngoặc, "/", dấu chấm (cổng hiểu nhầm đuôi tệp / thư mục), cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?|heic)\s*$", "", str(text or ""), flags=re.IGNORECASE)
+    text = re.sub(r"\s+", " ", re.sub(r"[()\[\]{}/.\\_]", " ", text)).strip(" -,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,")
+
+
+def _dedupe(attachments: list[dict]) -> None:
+    """Tên trùng trong cùng dòng → " 2", " 3" (FE chống trùng theo tên); tổng vẫn ≤45 ký tự."""
+    used: set[tuple[int, str]] = set()
+    for item in attachments:
+        base, suffix = item["documentName"], 2
+        name = base
+        while (item["componentIndex"], _fold(name)) in used:
+            name = f"{_clip(base, _MAX_NAME - len(f' {suffix}'))} {suffix}"
+            suffix += 1
+        used.add((item["componentIndex"], _fold(name)))
+        item["documentName"] = name
 
 
 def normalize_doc_type(value: Any) -> str:
@@ -88,8 +117,10 @@ def build_plan_items(
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
     phu_luc_i: set[int] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
-    """``phu_luc_i``: chỉ số file có Giấy đề nghị theo mẫu Phụ lục I."""
+    """``phu_luc_i``: chỉ số file có Giấy đề nghị theo mẫu Phụ lục I; ``llm_titles``: tiêu đề LLM đọc trên giấy lạ."""
+    llm_titles = llm_titles or {}
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
     phu_luc_i = phu_luc_i or set()
     types_by_file = {index: doc_types(raw) for index, raw in (llm_types or {}).items() if raw}
@@ -99,26 +130,16 @@ def build_plan_items(
     only_danh_muc = {index for index, types in types_by_file.items() if types == [_DANH_MUC]}
     warnings: list[str] = []
 
-    # Hai bản Giấy đề nghị đứng riêng → giữ bản mẫu Phụ lục I.
     single = {index: types[0] for index, types in known.items() if len(types) == 1}
-    de_nghi_files = [index for index, doc_type in single.items() if doc_type == _DE_NGHI]
-    skipped: set[int] = set()
-    if len(de_nghi_files) > 1 and any(index in phu_luc_i for index in de_nghi_files):
-        skipped = {index for index in de_nghi_files if index not in phu_luc_i}
-        if skipped:
-            warnings.append("Hồ sơ có nhiều bản Giấy đề nghị cùng nội dung — chỉ đính bản theo mẫu Phụ lục I, bỏ: "
-                            + ", ".join(names[index] for index in sorted(skipped)) + ".")
-    covered = {_ROUTE[doc_type] for index, doc_type in single.items() if doc_type in _ROUTE and index not in skipped}
+    covered = {_ROUTE[doc_type] for doc_type in single.values() if doc_type in _ROUTE}
 
     attachments: list[dict] = []
     classified: list[dict] = []
     for index, file_name in enumerate(names):
         types = known[index]
         rows: dict[int, str] = {}
-        if index in skipped:
-            pass
-        elif index in only_danh_muc:
-            rows[_FALLBACK_ROW] = _DANH_MUC  # trang bìa danh mục hồ sơ: đính chung dòng 1, giữ tên gốc
+        if index in only_danh_muc:
+            rows[_FALLBACK_ROW] = _DANH_MUC  # trang bìa danh mục hồ sơ: đính chung dòng 1
         elif not types:
             rows[_FALLBACK_ROW] = _OTHER
             warnings.append(f"Chưa nhận diện chắc loại giấy tờ cho '{file_name}' — tạm đính vào dòng 1 (Giấy đề nghị); "
@@ -142,10 +163,19 @@ def build_plan_items(
                             "phần hồ sơ — đã đính chung dòng 1; có thể bỏ nếu không cần.")
         bundled = len(types) > 1
         for row, doc_type in rows.items():
-            name = file_name if bundled or doc_type not in _ROUTE else _ROWS[row][1]
+            if bundled:
+                name = _clip(file_name) or _FALLBACK_NAME  # tệp gộp nhiều giấy: giữ tên tệp (bỏ đuôi)
+            elif doc_type in _ROUTE:
+                name = _ROWS[row][1]
+            elif doc_type in _EXTRA:
+                name = _EXTRA[doc_type]
+            elif doc_type == _DANH_MUC:
+                name = _DANH_MUC_NAME
+            else:
+                name = _clip(llm_titles.get(index, "")) or _clip(file_name) or _FALLBACK_NAME
             attachments.append(attachment(index, file_name, row, name, doc_type))
         classified.append({"fileName": file_name, "docTypes": types_by_file.get(index, []),
-                           "source": "llm" if index in types_by_file else "unknown", "skipped": index in skipped,
+                           "source": "llm" if index in types_by_file else "unknown", "skipped": False,
                            "places": sorted(rows)})
 
     if files:
@@ -156,11 +186,16 @@ def build_plan_items(
         if 3 not in found:
             warnings.append("Chưa có văn bằng, chứng chỉ của người trực tiếp điều hành hoạt động vận tải (dòng 3, 1 Bản "
                             "sao) — scan bản sao chứng thực rồi đính vào dòng 3.")
-    attachments.sort(key=lambda item: (item["componentIndex"], item["fileIndex"]))
+    # Nhiều bản Giấy đề nghị cùng nội dung: đính cả (không bỏ tệp), bản mẫu Phụ lục I đứng đầu dòng 1 giữ tên gốc.
+    attachments.sort(key=lambda item: (item["componentIndex"], item["fileIndex"] not in phu_luc_i, item["fileIndex"]))
+    _dedupe(attachments)
     return attachments, warnings, classified
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> tuple[dict[int, list[str]], set[int]]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None,
+) -> tuple[dict[int, list[str]], set[int]]:
+    """``titles`` (tuỳ chọn) nhận thêm tiêu đề LLM đọc trên giấy lạ (``tenGiay``)."""
     if not documents:
         return {}, set()
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": build_user_prompt(documents)}]
@@ -176,6 +211,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> tuple[dict[int,
             continue
         if item.get("mauPhuLucI") is True:
             phu_luc_i.add(index)
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[index] = str(item.get("tenGiay"))
     return result, phu_luc_i
 
 
@@ -202,14 +239,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
     phu_luc_i: set[int] = set()
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types, phu_luc_i = await _classify_with_llm(llm_documents)
+            llm_types, phu_luc_i = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, phu_luc_i)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, phu_luc_i, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import traceback
@@ -33,7 +34,7 @@ import workspace
 from claude_runner import AgentError, AgentResult
 from config import (
     AGENT_TIMEOUT_S, APPROVAL_TIMEOUT_S, CASES, FIXER_TIMEOUT_S, JOB_BUDGET_USD, MAIN, MAX_REPAIRS, REGRESSION_CASES, RUNS,
-    USE_WORKSPACE,
+    SLOT, USE_WORKSPACE,
 )
 from verify import Stopped
 
@@ -1201,3 +1202,92 @@ def recover_interrupted(job: Job) -> None:
     guard.discard_snapshot()
     job.update(status="failed", error="Dịch vụ agent bị tắt giữa chừng.", touched=[], stackDirty=False, approval=None,
                planApproval=None)
+
+
+# ---- chạy một việc của ca trong tiến trình con ---------------------------------------------------------------------------
+# Chạy nhiều ca cùng lúc (06/12/2026): server.Service mở mỗi ca một tiến trình `python orchestrator.py <mã ca> <việc>` với
+# AUTOTEST_SLOT = luồng của ca, nên config trỏ đúng khu làm việc + backend thử của luồng đó. Khi tiến trình con chạy, chỉ nó
+# ghi job.json; server gửi lệnh xuống qua runs/<ca>/control/: `stop` (dừng) và `verdict.json` (quyết định duyệt kế hoạch /
+# bản sửa). Tiến trình con ghi `worker.json` (pid) để server khởi động lại còn nhận lại ca đang chạy.
+
+def control_dir(job_dir: Path) -> Path:
+    return job_dir / "control"
+
+
+def deliver_verdict(job: Job, verdict: dict) -> bool:
+    """Giao quyết định duyệt cho ca, CHỈ khi khớp khung đang chờ (kế hoạch / bản sửa, đúng vòng, đúng bản kế hoạch). Quyết
+    định cũ còn sót (bấm hai lần, trang cũ) thì bỏ: không bao giờ được duyệt nhầm khung sau."""
+    kind = verdict.get("kind")
+    with job.lock:
+        if job.decided.is_set() or verdict.get("decision") not in VERDICTS:
+            return False
+        pending = job.data.get("planApproval" if kind == "plan" else "approval")
+        if not pending or pending.get("round") != verdict.get("round"):
+            return False
+        if kind == "plan" and pending.get("revision") != verdict.get("revision"):
+            return False
+        job.verdict = {"decision": verdict["decision"], "note": str(verdict.get("note") or ""), "by": str(verdict.get("by") or "")}
+        job.decided.set()
+    return True
+
+
+def watch_control(job: Job, done: threading.Event, interval: float = 0.5) -> None:
+    """Luồng phụ của tiến trình con: đọc lệnh server gửi xuống thư mục control/ của ca."""
+    folder = control_dir(job.dir)
+    while not done.wait(interval):
+        if not job.cancel.is_set() and (folder / "stop").exists():
+            job.cancel.set()
+            job.log("Đang dừng và hoàn tác…")
+        path = folder / "verdict.json"
+        try:
+            verdict = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        try:
+            path.unlink()
+        except OSError:
+            continue  # server đang thay file: lần sau đọc bản mới
+        if not deliver_verdict(job, verdict):
+            job.log("Bỏ một quyết định duyệt không khớp khung đang chờ (bấm trên trang cũ hoặc bấm hai lần).", level="warn")
+
+
+def child_main(argv: list[str]) -> int:
+    """python orchestrator.py <mã ca> run|revert|recover — một việc của một ca ở luồng AUTOTEST_SLOT. Mật khẩu tài khoản
+    chạy lại đi qua stdin (một dòng JSON), không bao giờ ghi đĩa."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if len(argv) != 3 or argv[2] not in ("run", "revert", "recover"):
+        print("Dùng: python orchestrator.py <mã ca> run|revert|recover")
+        return 2
+    job_id, task = argv[1], argv[2]
+    line = sys.stdin.readline()
+    credentials = json.loads(line) if line.strip() else {}
+    job = Job(json.loads((RUNS / job_id / "job.json").read_text(encoding="utf-8")))
+    folder = control_dir(job.dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    marker = folder / "worker.json"
+    marker.write_text(json.dumps({"pid": os.getpid(), "slot": SLOT, "task": task, "startedAt": now()}), encoding="utf-8")
+    done = threading.Event()
+    threading.Thread(target=watch_control, args=(job, done), daemon=True, name="control").start()
+    try:
+        if task == "run":
+            if job.data["status"] == "queued":  # đã dừng lúc còn xếp hàng thì thôi
+                Orchestrator(job, credentials).run()
+        elif task == "revert":
+            revert_fix(job)
+        else:
+            recover_interrupted(job)
+    except Exception as reason:  # noqa: BLE001 — ghi lỗi vào ca để web thấy, server lo phần khôi phục
+        job.log(f"{type(reason).__name__}: {reason}", level="error")
+        if task == "revert":
+            with job.lock:
+                (job.data.get("fix") or {})["reverting"] = False
+    finally:
+        done.set()
+        job.save()
+        marker.unlink(missing_ok=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(child_main(sys.argv))

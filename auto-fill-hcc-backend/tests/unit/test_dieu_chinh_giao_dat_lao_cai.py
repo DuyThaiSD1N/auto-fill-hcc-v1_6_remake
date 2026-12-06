@@ -89,8 +89,8 @@ def test_giay_to_la_di_duong_giay_to_khac_co_ten_tai_lieu():
     assert item["needsAddComponent"] is True
     assert item["noChooserClick"] is True
     assert "slotIndex" not in item
-    # Tên do LLM đọc nội dung đặt — tên tệp đã bị hệ thống upload bỏ dấu và chèn số.
-    assert item["componentName"] == "GCN đăng ký doanh nghiệp Công ty CP Đầu tư XYZ"
+    # Tên do LLM đọc nội dung đặt — tên tệp đã bị hệ thống upload bỏ dấu và chèn số; cắt ≤45 ở ranh giới chữ.
+    assert item["componentName"] == "GCN đăng ký doanh nghiệp Công ty CP Đầu tư"
     assert item["documentName"] == item["componentName"]
     assert any("không bỏ sót" in w for w in warnings)
 
@@ -117,8 +117,8 @@ def test_khong_bo_sot_file_khi_llm_chet():
 
     assert [i["fileIndex"] for i in items] == [0, 1]
     assert all(i["target"] == "new" for i in items)
-    # Không có tên từ LLM thì vẫn phải có chuỗi để gõ vào ô, và hai dòng không được trùng tên.
-    assert [i["componentName"] for i in items] == ["Tài liệu khác", "Tài liệu khác 2"]
+    # Không có tên từ LLM thì lấy tên tệp bỏ đuôi để vẫn có chuỗi gõ vào ô.
+    assert [i["componentName"] for i in items] == ["a", "b"]
     assert warnings
     assert all(c["source"] == "default" for c in classified)
 

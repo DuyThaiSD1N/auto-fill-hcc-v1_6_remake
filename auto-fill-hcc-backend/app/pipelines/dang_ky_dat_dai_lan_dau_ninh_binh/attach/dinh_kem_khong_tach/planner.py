@@ -15,6 +15,7 @@ về dòng CHÍNH; componentIndex giúp FE chọn đúng dòng khi text trùng n
 
 import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -43,7 +44,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _DON_DANG_KY: {
         "index": 19,
         "name": "Đơn đăng ký đất đai, tài sản gắn liền với đất",
-        "documentName": "Đơn đăng ký đất đai (Mẫu số 15)",
+        "documentName": "Đơn đăng ký đất đai Mẫu số 15",
     },
     # Form KHÔNG có dòng CCCD riêng -> CCCD đi chung dòng Đơn đăng ký.
     _IDENTITY: {
@@ -59,7 +60,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _THUA_KE_QSDD: {
         "index": 5,
         "name": "nhận thừa kế quyền sử dụng đất chưa được cấp Giấy chứng nhận",
-        "documentName": "Giấy tờ nhận thừa kế QSDĐ",
+        "documentName": "Giấy tờ nhận thừa kế quyền sử dụng đất",
     },
     _MANH_TRICH_DO: {
         "index": 9,
@@ -69,7 +70,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _THOA_THUAN_CAP_CHUNG: {
         "index": 12,
         "name": "Văn bản thỏa thuận về việc cấp chung một Giấy chứng nhận",
-        "documentName": "Văn bản thỏa thuận cấp chung một GCN / Danh sách Mẫu 15",
+        "documentName": "Văn bản thỏa thuận cấp chung Giấy chứng nhận",
     },
     _GIAY_TO_DIEU_137: {
         "index": 10,
@@ -79,7 +80,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _VAN_BAN_DAI_DIEN: {
         "index": 13,
         "name": "Văn bản về việc đại diện theo quy định của pháp luật về dân sự",
-        "documentName": "Văn bản đại diện/ủy quyền",
+        "documentName": "Văn bản đại diện, ủy quyền",
     },
     # Giấy chứng nhận kết hôn, xác nhận tình trạng hôn nhân, sổ hộ khẩu, giấy khai sinh — không có dòng riêng.
     _NHAN_THAN: {**_DON_ROW, "documentName": "Giấy tờ nhân thân"},
@@ -87,14 +88,35 @@ _ROUTES: dict[str, dict[str, Any]] = {
 _ALLOWED = set(_ROUTES) | {_OTHER}
 # Tên đặt theo tiêu đề thật do LLM đọc (giấy lạ không có tên cố định theo dòng).
 _LLM_NAMED = {_NHAN_THAN, _OTHER}
-_NAME_MAX = 50
+_NAME_MAX = 45
 
 
 def _clean_document_name(value: Any) -> str | None:
     text = re.sub(r"[()\[\]{}]", " ", str(value or ""))
-    text = re.sub(r"\.(pdf|jpe?g|png|docx?)$", "", text.strip(), flags=re.IGNORECASE)
-    text = re.sub(r"\s+", " ", text.replace(".", " ")).strip(" -,;:")
-    return text[:_NAME_MAX].rstrip() or None
+    text = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)$", "", text.strip(), flags=re.IGNORECASE)
+    text = re.sub(r"\s+", " ", text.replace(".", " ").replace("/", "-")).strip(" -,;:")
+    if len(text) > _NAME_MAX:
+        text = text[:_NAME_MAX + 1].rsplit(" ", 1)[0][:_NAME_MAX].rstrip(" -,;:")
+    return text or None
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _NAME_MAX:
+        name = name[:_NAME_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_NAME_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentIndex")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def _normalize_doc_type(value: Any) -> str:
@@ -129,10 +151,14 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> tuple[dict[int,
 
 def _build_item(file: dict, file_index: int, doc_type: str, llm_name: str | None = None) -> dict:
     route = _ROUTES.get(doc_type) or {**_DON_ROW, "documentName": "Giấy tờ kèm theo"}
+    file_name = str(file.get("name") or f"file-{file_index + 1}")
+    # Giấy lạ LLM không đọc được tiêu đề → tên tệp bỏ đuôi để cán bộ còn nhận ra tệp.
+    name = (_clean_document_name(llm_name) if doc_type in _LLM_NAMED else None) or (
+        _clean_document_name(PurePath(file_name).stem) if doc_type == _OTHER else None)
     return {
         "fileIndex": file_index,
-        "fileName": str(file.get("name") or f"file-{file_index + 1}"),
-        "documentName": (_clean_document_name(llm_name) if doc_type in _LLM_NAMED else None) or route["documentName"],
+        "fileName": file_name,
+        "documentName": name or route["documentName"],
         "componentName": route["name"],
         "componentIndex": route["index"],
         "target": "attp-row",
@@ -176,6 +202,7 @@ def build_plan_items(
             }
         )
 
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 

@@ -24,8 +24,9 @@ giấy tờ.
 3. MỌI trang của MỌI tệp nằm trong đúng MỘT phần tử, kể cả trang trắng. "pages" đánh số theo trang trong tệp (từ 1).
 4. docType:{DOC_TYPES}
    - blank_page: trang trắng / ký tự rác.
-5. documentName: tên theo TIÊU ĐỀ in trên giấy (vd "Giấy đề nghị đăng ký hộ kinh doanh", "Giấy ủy quyền"), tối đa 50
-   ký tự. KHÔNG dùng tên file. Không xác định được → "".
+5. documentName: tên theo TIÊU ĐỀ in trên giấy (vd "Giấy đề nghị đăng ký hộ kinh doanh", "Giấy ủy quyền"), viết đầy
+   đủ KHÔNG viết tắt, tối đa 45 ký tự, không ngoặc, không dấu chấm, không "/", không kèm họ tên / số định danh. KHÔNG
+   dùng tên file. Không xác định được → "".
 {CARD_RULE}
 6. Làm HAI bước trong CÙNG một JSON:
    a. "tep": MỖI tệp có từ 2 trang trở lên một mục {{"fileIndex","tieuDeTrang"}} (tệp 1 trang KHÔNG liệt kê) —

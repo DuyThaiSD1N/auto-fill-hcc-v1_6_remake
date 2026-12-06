@@ -371,8 +371,8 @@ def test_giay_le_vao_dung_dong_hoac_giay_to_khac():
     # Dòng 1 / dòng 2 đã có tệp → Bảng 16a, Sổ địa chính đứng riêng vào "Giấy tờ khác" (ô dòng chỉ 1 tệp).
     others = [item["componentName"] for item in attachments if item["target"] == "new"]
     assert others == [
-        "Căn cước công dân - Lê Văn Mẫu",
-        "Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm (Mẫu số 03a)",
+        "Căn cước công dân",
+        "Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm",
         "Trang sổ địa chính",
         "Bảng 16a - Danh sách người sử dụng đất",
     ]
@@ -400,6 +400,20 @@ def test_llm_chi_cho_tep_luat_khong_nhan_ra():
     attachments, _, classified = planner.build_plan_items(_files(names), _ocr(names), {0: "don_dang_ky_bien_dong"})
     assert _rows(attachments) == [("anh-khac.jpg", 0)]
     assert classified[0]["source"] == "llm"
+
+
+def test_llm_first_llm_other_giu_other_va_nhieu_loai_tep_chung():
+    # LLM trả other cho tệp luật nhận ra là GCN → vẫn "Giấy tờ khác" mang tiêu đề LLM, luật không đè.
+    attachments, _, classified = planner.build_plan_items(
+        _files(["gcn.pdf"]), _ocr(["gcn.pdf"]), {0: []}, None, {0: "Giấy xác nhận thử nghiệm"})
+    assert attachments[0]["target"] == "new" and attachments[0]["documentName"] == "Giấy xác nhận thử nghiệm"
+    assert classified[0]["source"] == "llm"
+
+    # LLM liệt kê nhiều loại trong một tệp → mọi dòng của các loại đó, tên giữ tên tệp gốc bỏ đuôi.
+    attachments, _, _ = planner.build_plan_items(
+        _files(["ho-so-1.pdf"]), _ocr(["ho-so-1.pdf"]), {0: ["don_dang_ky_bien_dong", "giay_chung_nhan"]})
+    assert _rows(attachments) == [("ho-so-1.pdf", 0), ("ho-so-1.pdf", 1)]
+    assert {item["documentName"] for item in attachments} == {"ho-so-1"}
 
 
 def test_tep_qua_6mb_nen_lot_thi_van_dinh_khong_lot_thi_loai():

@@ -15,6 +15,9 @@ nhà)". Đọc OCR_TEXT của từng file và xếp vào đúng MỘT loại gi�
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -35,11 +38,11 @@ nhà)". Đọc OCR_TEXT của từng file và xếp vào đúng MỘT loại gi�
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt Đơn đề nghị cấp GCN số nhà (don_de_nghi) với Giấy chứng nhận
-QSDĐ/biển số nhà (giay_chung_nhan). CCCD → cccd (sẽ bỏ qua).</reminder>
+QSDĐ/biển số nhà (giay_chung_nhan). CCCD → cccd (đính chung dòng chính).</reminder>
 """.strip()
 
 

@@ -15,8 +15,9 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tai_lieu
 from app.pipelines.dang_ky_giam_ho.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -47,7 +48,6 @@ _CONDITION_LABEL = "Giấy tờ chứng minh điều kiện giám hộ"
 _AUTHORIZATION_LABEL = "Văn bản ủy quyền"
 _PAPER_DECLARATION_LABEL = "Tờ khai đăng ký giám hộ bản giấy"
 _OTHER_LABEL = "Tài liệu đăng ký giám hộ"
-_SKIP_LABEL = "Bỏ qua"
 
 _ROW_2_COMPONENT = "- Văn bản cử người giám hộ theo quy định của Bộ luật Dân sự"
 _ROW_3_COMPONENT = "- Giấy tờ chứng minh điều kiện giám hộ đương nhiên theo quy định của Bộ luật Dân sự"
@@ -57,7 +57,7 @@ _PAGE_HEADER_RE = re.compile(
     r"(?im)^[\t \u2500-\u257f-]*(?:trang|page)\s+\d+\s*/\s*\d+"
     r"[\t \u2500-\u257f-]*$"
 )
-_CCCD_RE = re.compile(r"(?<!\d)\d{12}(?!\d)")
+_MAT_THE_RE = re.compile(r" mặt (trước|sau)$")
 _MARITAL_STATUS_LABEL = "Giấy xác nhận tình trạng hôn nhân"
 _IDENTITY_MARKERS = (
     "can cuoc cong dan", "the can cuoc", "citizen identity card", "identity card",
@@ -69,7 +69,21 @@ def _truncate_text(text: str, limit: int = 3000) -> str:
     text = re.sub(r"\s+", " ", text or "").strip()
     if len(text) <= limit:
         return text
-    return text[:limit] + "..."
+    # Giữ cả đầu (tiêu đề) lẫn cuối: quyết định của Tòa ghi phần chỉ định người giám hộ ở cuối văn bản.
+    head = limit // 2
+    return text[:head] + " ... " + text[-(limit - head):]
+
+
+def _text_budgets(texts: list[str], total: int = 24000, floor: int = 3000) -> list[int]:
+    """Chia ngân sách ký tự gửi LLM: tệp ngắn lấy đủ, phần dư dồn cho tệp dài; mỗi tệp tối thiểu ``floor``."""
+    lengths = [len(re.sub(r"\s+", " ", t or "").strip()) for t in texts]
+    budgets = [0] * len(texts)
+    remaining = total
+    order = sorted(range(len(texts)), key=lambda i: lengths[i])
+    for k, i in enumerate(order):
+        budgets[i] = min(lengths[i], max(floor, remaining // (len(texts) - k)))
+        remaining -= budgets[i]
+    return [max(b, floor) for b in budgets]
 
 
 def _normalize_doc_type(value: str) -> str:
@@ -78,7 +92,7 @@ def _normalize_doc_type(value: str) -> str:
         return raw
     text = fold(raw)
     if not text:
-        return _DOC_OTHER
+        return ""
     if "guardian appointment" in text or "cu nguoi giam ho" in text or "thoa thuan" in text:
         return _DOC_APPOINTMENT
     if "guardian condition" in text or "dieu kien giam ho" in text or "identity" in text or "cccd" in text:
@@ -91,7 +105,8 @@ def _normalize_doc_type(value: str) -> str:
         return _DOC_MARITAL_STATUS
     if "skip" in text or "irrelevant" in text or "khong lien quan" in text:
         return _DOC_SKIP
-    return _DOC_OTHER
+    # Mã loại lạ = LLM không trả loại hợp lệ → để luật dò chữ dự phòng quyết.
+    return ""
 
 
 def _has_any(haystack: str, needles: tuple[str, ...]) -> bool:
@@ -249,37 +264,39 @@ def _label_for_type(doc_type: str) -> str:
         _DOC_AUTHORIZATION: _AUTHORIZATION_LABEL,
         _DOC_PAPER_DECLARATION: _PAPER_DECLARATION_LABEL,
         _DOC_MARITAL_STATUS: _MARITAL_STATUS_LABEL,
-        _DOC_SKIP: _SKIP_LABEL,
     }.get(doc_type, _OTHER_LABEL)
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        n += 1
+    return ten_moi(base, used, fallback)
+
+
+def _llm_document_name(file_name: str, detected: dict, label: str) -> str:
+    """Tên theo câu trả lời LLM: thẻ → "Căn cước công dân <tên riêng> [mặt]", giấy khai sinh → kèm tên riêng người
+    được khai sinh; LLM không đặt tên → loại đã học mang tên loại, giấy chưa học → tên tệp đọc được như chữ, tên máy
+    sinh → tên chung."""
+    if label != _OTHER_LABEL:
+        file_name = ""
+    name = ten_tai_lieu(file_name, {
+        "documentName": detected.get("documentName"),
+        "matThe": detected.get("matThe"),
+        "chuThe": detected.get("subjectName"),
+        "nguoiKhaiSinh": detected.get("nguoiKhaiSinh"),
+    })
+    return label if name == TEN_DU_PHONG else name
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
     if not documents:
         return {}
 
+    budgets = _text_budgets([item.get("text", "") for item in documents])
     docs = [
         {
             "index": item["index"],
-            "text": _truncate_text(item.get("text", "")),
+            "text": _truncate_text(item.get("text", ""), limit),
         }
-        for item in documents
+        for item, limit in zip(documents, budgets)
     ]
     messages = [
         {"role": "system", "content": prompt.SYSTEM_PROMPT},
@@ -294,6 +311,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
             "type": _normalize_doc_type(str(item.get("docType") or item.get("type") or "")),
             "documentName": str(item.get("documentName") or item.get("title") or "").strip(),
             "subjectName": str(item.get("subjectName") or "").strip(),
+            "matThe": str(item.get("matThe") or "").strip().lower(),
+            "nguoiKhaiSinh": str(item.get("nguoiKhaiSinh") or "").strip(),
         }
 
     out: dict[int, dict[str, str]] = {}
@@ -310,7 +329,7 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
 
 def _resolve_document_name(file: dict, doc_type: str, detected: dict, used: set[str]) -> str:
     fallback = _label_for_type(doc_type)
-    base = detected.get("documentName") or fallback or file.get("name") or ""
+    base = detected.get("documentName") or fallback
     return _unique_document_name(base, used, fallback)
 
 
@@ -369,25 +388,23 @@ def build_plan_items(
         rule_type = _rule_doc_type(text)
         detected = llm_types.get(idx) or {}
         llm_type = detected.get("type") or ""
-        doc_type = rule_type or llm_type or _DOC_OTHER
-        if doc_type not in _ALLOWED_DOC_TYPES:
-            doc_type = _DOC_OTHER
+        llm_type = llm_type if llm_type in _ALLOWED_DOC_TYPES else ""
+        # LLM quyết loại; luật dò chữ chỉ dự phòng khi LLM không trả loại hợp lệ cho tệp này.
+        doc_type = llm_type or rule_type or _DOC_OTHER
 
-        rule_name = _rule_document_name(doc_type, text) if rule_type else ""
-        if (
-            rule_name == "Căn cước công dân"
-            and detected.get("subjectName")
-            and len(set(_CCCD_RE.findall(text))) <= 1
-        ):
-            rule_name = f"CCCD {detected['subjectName']}"
-        name_source = {"documentName": rule_name} if rule_name else detected
+        if rule_type and not llm_type:
+            name = _rule_document_name(doc_type, text)
+        else:
+            name = _llm_document_name(file_name, detected, _label_for_type(doc_type))
         resolved.append({
             "idx": idx,
             "fileName": file_name,
             "file": file,
             "docType": doc_type,
-            "nameSource": name_source,
-            "source": "rule" if rule_type else ("llm" if llm_type else "default"),
+            "nameSource": {"documentName": name},
+            "identity": (detected.get("matThe") in ("truoc", "sau", "ca_hai")) if llm_type
+            else name == "Căn cước công dân",
+            "source": "llm" if llm_type else ("rule" if rule_type else "default"),
         })
 
     used_names: set[str] = set()
@@ -400,23 +417,13 @@ def build_plan_items(
         file = entry["file"]
         doc_type = entry["docType"]
 
-        if doc_type == _DOC_SKIP:
-            classified.append({
-                "fileName": entry["fileName"],
-                "docType": doc_type,
-                "documentName": _MARITAL_STATUS_LABEL,
-                "target": "skip",
-                "componentIndex": None,
-                "source": entry["source"],
-            })
-            continue
-
+        # skip (LLM cho là kẹp nhầm) vẫn đính: thêm thành phần mới mang tên giấy, không bỏ tệp.
         document_name = _resolve_document_name(file, doc_type, entry["nameSource"], used_names)
         item = _build_item(file, idx, doc_type, document_name)
         attachments.append(item)
         text = str(by_name.get(entry["fileName"], {}).get("text") or "")
         ocr_text_by_index[idx] = text
-        if doc_type == _DOC_CONDITION and _rule_document_name(doc_type, text) == "Căn cước công dân":
+        if doc_type == _DOC_CONDITION and entry["identity"]:
             identity_indexes.add(idx)
         classified.append({
             "fileName": entry["fileName"],
@@ -428,6 +435,12 @@ def build_plan_items(
         })
 
     attachments = merge_identity_attachments(attachments, ocr_text_by_index, identity_indexes)
+    for item in attachments:
+        # Hai mặt thẻ đã gộp một tệp → tên bỏ phần "mặt trước/mặt sau" của mặt đứng đầu.
+        if len(item.get("sourceFileIndexes") or []) > 1:
+            item["documentName"] = item["detectedType"] = _MAT_THE_RE.sub("", item["documentName"])
+            if item.get("target") == "new":
+                item["componentName"] = item["documentName"]
     # Mỗi dòng portal chỉ có một input: nhóm/chứng cứ đầu tiên dùng dòng sẵn, các chủ thể hoặc giấy
     # điều kiện tiếp theo phải thành component mới.
     occupied_slots: set[int] = set()

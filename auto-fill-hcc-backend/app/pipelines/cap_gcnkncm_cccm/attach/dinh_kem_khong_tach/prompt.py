@@ -25,6 +25,9 @@ môn (GCNKNCM), chứng chỉ chuyên môn (CCCM)" của thuyền viên trên c�
 6. cccd: CHỈ khi file BẢN THÂN là thẻ Căn cước công dân/CMND/hộ chiếu (ảnh thẻ, có "Nơi thường trú",
    "Có giá trị đến", "CỤC CẢNH SÁT…"). Là nguồn điền, không có dòng đính riêng.
 7. Không đủ bằng chứng → other. Trả duy nhất một JSON object.
+8. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên
+   cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -32,7 +35,7 @@ don_de_nghi | gcnkncm | giay_kham_suc_khoe | anh_the | cccd | other
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 </output_contract>
 """.strip()
 

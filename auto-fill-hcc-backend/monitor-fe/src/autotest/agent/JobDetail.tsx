@@ -945,6 +945,7 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
         {job.case.thanhTra?.has ? <span>Có thanh tra soát lại</span> : null}
         {job.settings.mode === "portal" ? <span>Cổng thật (chế độ cũ)</span> : null}
         <span>Chạy lại bằng {job.settings.replayAccount}</span>
+        {job.slot != null ? <span title="Chạy song song: mỗi luồng một khu làm việc và một backend thử riêng">Luồng {job.slot + 1}</span> : null}
         {job.workspace?.["auto-fill-hcc-backend"] ? <span className="mono">BE {job.workspace["auto-fill-hcc-backend"].ref}</span> : null}
         <span>Bắt đầu {formatDateTime(job.createdAt)}</span>
         <span className="num">{job.cost.calls} lượt agent</span>
@@ -962,7 +963,9 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
       <StageRail job={job} />
       {running ? (
         <p className="at-live" aria-live="polite">
-          <Spinner label={job.status === "queued" ? "Đang chờ ca trước chạy xong" : lastEvent ? `${lastEvent.who ? `${lastEvent.who}: ` : ""}${lastEvent.text}` : "Đang chạy"} />
+          <Spinner label={job.status === "queued"
+            ? (job.queuePos ? `Đang xếp hàng thứ ${job.queuePos}: đủ ca chạy cùng lúc, có ca xong là tới lượt` : "Đang chờ một luồng rảnh")
+            : lastEvent ? `${lastEvent.who ? `${lastEvent.who}: ` : ""}${lastEvent.text}` : "Đang chạy"} />
         </p>
       ) : null}
       <PlainSummary job={job} />

@@ -27,10 +27,12 @@ _ROW = {
 }
 
 _OTHER = "other"
-# Tên tài liệu theo loại (≤50 ký tự, không ngoặc, không dấu chấm). Cài đặt tài khoản tắt "đổi tên tệp"
-# thì FE tự giữ tên gốc.
+# Tên tài liệu theo loại (≤45 ký tự: cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf"; không ngoặc, "/", dấu chấm).
+# Cài đặt tài khoản tắt "đổi tên tệp" thì FE tự giữ tên gốc.
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
 _LABELS = {
-    "thong_bao_sua_doi": "Thông báo sửa đổi, bổ sung chương trình khuyến mại",
+    "thong_bao_sua_doi": "Thông báo sửa đổi chương trình khuyến mại",
     "cccd": "Căn cước công dân",
 }
 _ALLOWED_DOC_TYPES = set(_LABELS) | {_OTHER}
@@ -42,9 +44,13 @@ def _truncate_text(text: str, limit: int = 3000) -> str:
 
 
 def _clean_title(value: str) -> str:
-    text = re.sub(r"[()\[\]{}.]+", " ", str(value or ""))
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}./]+", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
-    return text[:50].strip()
+    if len(text) <= _TITLE_MAX:
+        return text
+    # Cắt ở ranh giới chữ để không cụt giữa từ.
+    return text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].strip(" ,;:-")
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -85,13 +91,13 @@ def build_plan_items(files: list[dict], llm_types: dict[int, dict[str, str]] | N
         file_name = str(file.get("name") or f"file-{index + 1}")
         detected = llm_types.get(index) or {}
         doc_type = detected.get("docType") or _OTHER
-        document_name = _LABELS.get(doc_type) or detected.get("title") or ""
-        if document_name:
-            name_counts[document_name] = name_counts.get(document_name, 0) + 1
-            if name_counts[document_name] > 1:
-                document_name = f"{document_name} {name_counts[document_name]}"
-        else:
-            document_name = file_name
+        # Giấy lạ không đọc được tiêu đề → tên tệp bỏ đuôi (không mang ".pdf" lên cổng).
+        document_name = (_LABELS.get(doc_type) or detected.get("title")
+                         or _clean_title(file_name) or "Giấy tờ kèm theo")
+        name_counts[document_name] = name_counts.get(document_name, 0) + 1
+        if name_counts[document_name] > 1:
+            suffix = f" {name_counts[document_name]}"
+            document_name = _clean_title(document_name)[:_TITLE_MAX - len(suffix)].strip() + suffix
         items.append({
             "fileIndex": index,
             "fileName": file_name,

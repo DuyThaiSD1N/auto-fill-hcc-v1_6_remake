@@ -131,7 +131,7 @@ def test_separate_files_go_to_their_own_row():
         {0: ["don_mau_11"], 1: ["land_certificate"], 2: ["authorization"], 3: ["identity"]},
     )
     assert [(item["fileIndex"], item["componentIndex"]) for item in attachments] == [(0, 4), (1, 1), (2, 3), (3, 2)]
-    assert attachments[0]["documentName"] == "Đơn đăng ký biến động đất đai (Mẫu số 11/ĐK)"
+    assert attachments[0]["documentName"] == "Đơn đăng ký biến động đất đai Mẫu số 11"
     assert attachments[3]["loaiBan"] == "Bản sao"
     assert warnings == []
 
@@ -156,7 +156,7 @@ def test_bundle_without_don_uses_gcn_row():
 def test_unknown_routed_to_don_row_with_original_name():
     attachments, warnings, classified = planner.build_plan_items(_files(["la.pdf", "trong.pdf"]), None, {0: "abc"})
     assert [item["componentIndex"] for item in attachments] == [8, 8]
-    assert [item["documentName"] for item in attachments] == ["la.pdf", "trong.pdf"]
+    assert [item["documentName"] for item in attachments] == ["la", "trong"]  # không có tiêu đề LLM → tên tệp bỏ đuôi
     assert len(warnings) == 2
     assert [item["source"] for item in classified] == ["llm", "unknown"]
 
@@ -289,7 +289,7 @@ def test_split_unknown_and_missing_text_go_to_don_row_with_warning():
         _files(["a.pdf", "b.pdf"]), {0: [_PAGE, _PAGE]}, {0: [(0, "land_certificate", ""), (1, "other", "")]},
     )
     assert [(item["fileIndex"], item["componentIndex"]) for item in attachments] == [(0, 1), (0, 8), (1, 8)]
-    assert [item["documentName"] for item in attachments[1:]] == ["a.pdf", "b.pdf"]
+    assert [item["documentName"] for item in attachments[1:]] == ["a", "b"]
     assert len(warnings) == 2 and "a.pdf, trang 2" in warnings[0]
 
 
@@ -651,3 +651,23 @@ def test_tro_ly_chi_tai_khoan_tuyen_quang_va_hop_thoai_chon_quy_trinh():
     for label, options in (("Quy trình 5 bước", {}), ("iLis cấp xã", {"quyTrinh": "ilis"})):
         conv = {"mae_dialog_options": {"process": {"options": [label], "current": label}}}
         assert handfree.case_pipeline_options(procedure, conv) == options, label
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    attachments, _, _ = planner.build_plan_items(
+        _files(["a.pdf", "b.pdf"]), None, {0: "other", 1: "other"},
+        {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]
+
+
+def test_split_ten_llm_lam_sach_45_ky_tu_va_tep_gop_giu_ten_goc():
+    long_name = "Hợp đồng chuyển nhượng quyền sử dụng đất (bản sao) và tài sản gắn liền"
+    attachments, _, _ = tach.build_plan_items(
+        _files(["a.pdf", "gop.pdf"]), {0: [_PAGE, _PAGE], 1: [_PAGE]},
+        {0: [(0, "land_certificate", long_name), (1, "identity", "Căn cước công dân")],
+         1: [(0, "don_mau_18", ""), (0, "land_certificate", "")]},
+    )
+    names = [item["documentName"] for item in attachments]
+    assert names[0] == "Hợp đồng chuyển nhượng quyền sử dụng đất bản" and len(names[0]) <= 45
+    assert names[1] == "Căn cước công dân"
+    assert names[2] == "gop.pdf"

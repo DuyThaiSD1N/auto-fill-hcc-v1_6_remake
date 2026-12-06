@@ -14,13 +14,15 @@ import time
 import unicodedata
 
 from app.config import settings
+from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.identity_merge import ho_ten_co_dau, mat_the, so_dinh_danh_the
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import shrink_merged, shrink_oversized
 from app.process.schemas import FileItem
 from app.services.llm import client
 from app.pipelines._shared.documents import dedupe_identical_files, page_head_tail
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_khong_trung, ten_tai_lieu
 
-from ..dinh_kem_khong_tach.planner import DEFAULT_ROW, DOC_TYPES, ROWS, _document_name, _llm_document_name
+from ..dinh_kem_khong_tach.planner import DEFAULT_ROW, DOC_TYPES, ROWS
 from ..dinh_kem_khong_tach.planner import both_sides, join_divorce_pages, pair_card_sides, ten_tren_mat
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 from ..nghia_hung import OMITTED_DECLARATION_NOTE, keep_only_authorization, omits_paper_declaration, only_authorization
@@ -48,8 +50,7 @@ def _max_tokens(pages_by_file: dict[int, list[str]]) -> int:
     return max(1200, min(6000, sum(len(p) for p in pages_by_file.values()) * 220))
 
 
-@dedupe_identical_files
-async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
+async def _ask_segments(pages_by_file: dict[int, list[str]]) -> dict:
     payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": page_head_tail(t)} for n, t in enumerate(pages)]}
                for i, pages in pages_by_file.items()]
     messages = [
@@ -68,8 +69,33 @@ async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
             continue
         if any(isinstance(d, dict) and d.get("pages") for d in data.get("documents") or []):
             break
+    return data
+
+
+def _missed_files(pages_by_file: dict[int, list[str]], documents: list[dict]) -> list[int]:
+    """Tệp không có phần tử "documents" nào nhận được dù một trang hợp lệ của nó."""
+    covered = {f for d in documents if (f := _file_index(d)) in pages_by_file
+               and any(1 <= p <= len(pages_by_file[f]) for p in _page_numbers(d))}
+    return [f for f in pages_by_file if f not in covered]
+
+
+@dedupe_identical_files
+async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
+    data = await _ask_segments(pages_by_file)
     documents = [d for d in data.get("documents") or [] if isinstance(d, dict)]
-    titles = _page_titles(pages_by_file, data.get("tep"))
+    files = [t for t in data.get("tep") or [] if isinstance(t, dict)]
+    # Model hay bỏ sót HẲN một tệp (req_040a395b4346: Giấy XNTTHN cũ 1 trang đứng cạnh tệp CCCD 2 trang — chỉ trả
+    # phần tử của CCCD) → tệp sót không loại, rơi vào dòng giấy tờ hôn nhân. Hỏi bù MỘT lượt chỉ với các tệp đó; lỗi
+    # thì giữ kết quả đang có (tệp sót vẫn đính đủ vào dòng mặc định như trước).
+    missed = _missed_files(pages_by_file, documents)
+    if missed and len(missed) < len(pages_by_file):
+        try:
+            extra = await _ask_segments({f: pages_by_file[f] for f in missed})
+        except Exception:  # noqa: BLE001
+            extra = {}
+        documents += [d for d in extra.get("documents") or [] if isinstance(d, dict) and _file_index(d) in missed]
+        files += [t for t in extra.get("tep") or [] if isinstance(t, dict) and _file_index(t) in missed]
+    titles = _page_titles(pages_by_file, files)
     disputed = _disputed_starts(documents, titles)
     confirmed = await _confirm_starts(pages_by_file, disputed) if disputed else set()
     return _by_page_titles(documents, titles, {(f, p) for f, p, _ in disputed} - confirmed)
@@ -279,6 +305,12 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
             errors.append(f"OCR {file.get('name')}: {result['error']}")
         if str(result.get("text") or "").strip():
             pages_by_file[index] = _pages(str(result["text"]))
+    # Tệp Word không qua OCR: đọc chữ trong tệp (một trang) để LLM đặt tên theo tiêu đề như tệp scan.
+    for index, file in enumerate(raw_files):
+        if _is_docx(file):
+            text = str(_extract_docx_text(file).get("text") or "")
+            if text.strip():
+                pages_by_file[index] = [text]
 
     started = time.monotonic()
     try:
@@ -330,11 +362,8 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         doc = both_sides(parts[0]["doc"]) if tuple(group) in card_pairs else parts[0]["doc"]
         file_index = parts[0]["fileIndex"]
         name = names[file_index]
-        document_name = _document_name(name, _llm_document_name(doc) if doc else "")
         # Hai giấy cùng tên (CCCD hai người...) → đánh số để cổng và cán bộ phân biệt được.
-        seen[document_name.lower()] = seen.get(document_name.lower(), 0) + 1
-        if seen[document_name.lower()] > 1:
-            document_name = f"{document_name} {seen[document_name.lower()]}"
+        document_name = ten_khong_trung(ten_tai_lieu(name, doc), seen)
         # Nhóm phủ đúng mọi phần của MỘT tệp (vd tệp CCCD 2 trang = 2 mặt) → đính nguyên tệp, không dựng lại PDF.
         whole = {p["fileIndex"] for p in parts} == {file_index} and parts_of_file[file_index] == len(parts)
         sources = None if whole else [{"fileIndex": p["fileIndex"], "pageIndexes": p["pages"]} for p in parts]

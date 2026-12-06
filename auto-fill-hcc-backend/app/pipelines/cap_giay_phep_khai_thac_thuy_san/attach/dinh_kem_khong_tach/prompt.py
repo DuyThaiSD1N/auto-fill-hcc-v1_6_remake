@@ -21,6 +21,9 @@ OCR_TEXT của từng TỆP và xếp cả tệp vào đúng MỘT loại giấy
    giấy ở trang đầu. Chỉ trả giay_phep_cu / cccd khi CẢ tệp chỉ có giấy đó.
 4. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 5. Trả JSON object duy nhất, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -41,12 +44,12 @@ OCR_TEXT của từng TỆP và xếp cả tệp vào đúng MỘT loại giấy
 - giay_phep_cu: tờ GIẤY PHÉP KHAI THÁC THỦY SẢN đã được CẤP (không phải đơn đề nghị) — tiêu đề
   "GIẤY PHÉP KHAI THÁC THỦY SẢN", có số giấy phép, cơ quan cấp, thời hạn/có giá trị đến; KHÔNG có
   chữ "ĐƠN ĐỀ NGHỊ". Chỉ đối chiếu, KHÔNG có dòng riêng ở bảng.
-- cccd: Thẻ Căn cước công dân / Căn cước / CMND / hộ chiếu (chỉ đối chiếu, KHÔNG có dòng riêng ở bảng).
+- cccd: Thẻ Căn cước công dân / Căn cước / CMND / hộ chiếu (KHÔNG có dòng riêng ở bảng, đính chung dòng Đơn).
 - other: tài liệu khác hoặc không đủ bằng chứng.
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_cap_moi"}]}
+{"documents":[{"index":0,"docType":"don_cap_moi","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt Đơn CẤP MỚI (don_cap_moi, Mẫu 04.KT) với Đơn CẤP LẠI (don_cap_lai,

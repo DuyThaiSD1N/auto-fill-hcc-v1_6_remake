@@ -22,6 +22,9 @@ chưa thực hiện thủ tục chuyển quyền" trên cổng dịch vụ công
 5. Không đủ bằng chứng → "other". KHÔNG BỊA. Tài liệu "other" vẫn được đính (thêm dòng "Giấy tờ khác"
    kèm TÊN tài liệu), không bị bỏ.
 6. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+7. tenGiay: CHỈ khi docType = "other" — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu /
+   tên cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc,
+   không đuôi tệp. Giấy không có tiêu đề đọc được → "". docType khác "other" → "".
 </critical_rules>
 
 <allowed_types>
@@ -66,7 +69,7 @@ khi tệp CHỈ có Mẫu 39; tệp có cả Mẫu 39 lẫn Mẫu 24 thì trả 
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_mau_24"}]}
+{"documents":[{"index":0,"docType":"don_mau_24","tenGiay":""}]}
 </output_contract>
 """.strip()
 

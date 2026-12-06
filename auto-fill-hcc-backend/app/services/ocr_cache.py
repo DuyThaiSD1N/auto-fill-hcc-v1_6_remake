@@ -113,6 +113,13 @@ async def _bulk_upsert(items: list[tuple[str, str, str | None, int | None]]) -> 
         logger.warning("ocr_cache.bulk_write lỗi (bỏ qua): %s", e)
 
 
+async def put_many(items: list[tuple[str, str, str | None, int | None]]) -> None:
+    """Như ``put_many_bg`` nhưng chờ ghi xong: người ghi phải xoá dấu "đang OCR nền" SAU khi cache đã có."""
+    items = [(k, t, p, m) for k, t, p, m in items if k and (t or "").strip()]
+    if items and settings.ocr_cache_enabled:
+        await _bulk_upsert(items)
+
+
 def put_many_bg(items: list[tuple[str, str, str | None, int | None]]) -> None:
     """Ghi cache CHẠY NỀN. Chỉ lưu item có text thật (bỏ rỗng/lỗi). Không có event loop -> bỏ qua.
 

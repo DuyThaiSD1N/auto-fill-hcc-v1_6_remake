@@ -17,6 +17,9 @@ và liệt kê MỌI loại giấy tờ có mặt trong file đó.
 3. Mảng "documents" có một phần tử cho mỗi tài liệu đầu vào, giữ đúng "index" đầu vào.
 4. OCR_TEXT rỗng hoặc không đủ bằng chứng → docTypes ["other"]. KHÔNG BỊA loại.
 5. Trả JSON object duy nhất, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docTypes = ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên
+   cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Có loại khác other → "".
 </critical_rules>
 
 <doc_type_definitions>
@@ -51,7 +54,7 @@ vay_von_ngan_hang_csxh | other
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docTypes":["mau_02","giay_chung_nhan","cccd","cu_tru","hon_nhan","doi_tuong_thu_nhap"]}]}
+{"documents":[{"index":0,"docTypes":["mau_02","giay_chung_nhan","cccd","cu_tru","hon_nhan","doi_tuong_thu_nhap"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

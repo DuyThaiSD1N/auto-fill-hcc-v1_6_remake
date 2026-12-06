@@ -59,7 +59,7 @@ def test_notice_receipt_and_bundled_notice():
 
 def test_unknown_file_goes_to_row_1_with_original_name():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(_place(item), item["documentName"]) for item in attachments] == [(1, "la.pdf")]
+    assert [(_place(item), item["documentName"]) for item in attachments] == [(1, "la")]
     assert "la.pdf" in warnings[0]
 
 

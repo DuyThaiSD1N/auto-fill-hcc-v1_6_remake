@@ -311,3 +311,16 @@ def test_prompt_uses_source_priority_and_general_address_rules():
     assert "Child_NameOnBirthCertificate" in EXTRA_RULES
     assert "không dùng một danh sách tên mẫu cố định" in EXTRA_RULES
     assert "giấy chứng tử" in EXTRA_RULES.lower()
+
+
+def test_the_cccd_dat_ten_rieng_va_ten_llm_duoc_lam_sach():
+    files = [{"name": "a.pdf", "type": "application/pdf"}, {"name": "b.pdf", "type": "application/pdf"}]
+    ocr_results = [{"name": "a.pdf", "text": "CĂN CƯỚC CÔNG DÂN"}, {"name": "b.pdf", "text": "XÁC NHẬN"}]
+    llm_types = {
+        0: {"type": "identity", "documentName": "Căn cước công dân", "matThe": "truoc", "chuThe": "NGUYỄN VĂN AN"},
+        1: {"type": "other", "documentName": "Giấy xác nhận (bản sao) của Ủy ban nhân dân xã về việc cư trú lâu dài.pdf"},
+    }
+    attachments, _ = planner.build_plan_items(files, ocr_results, llm_types)
+    assert attachments[0]["documentName"] == "Căn cước công dân An mặt trước"
+    name = attachments[1]["documentName"]
+    assert len(name) <= 45 and not any(ch in name for ch in "().") and name == attachments[1]["componentName"]

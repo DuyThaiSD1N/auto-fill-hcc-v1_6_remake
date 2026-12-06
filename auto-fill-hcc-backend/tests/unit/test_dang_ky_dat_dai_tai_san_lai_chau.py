@@ -9,6 +9,7 @@ Dữ liệu trong test là PLACEHOLDER, không phải hồ sơ thật của ngư
 """
 
 import base64
+import re
 
 from app.pipelines.dang_ky_dat_dai_tai_san.attach.dinh_kem_khong_tach import planner
 from app.pipelines.dang_ky_dat_dai_tai_san.process import mapper
@@ -268,6 +269,21 @@ def test_other_file_is_not_dropped():
     assert classified[1]["docType"] == "other"
     assert classified[1]["fallback"] is True
     assert len(warnings) == 1 and "tai-lieu-la.pdf" in warnings[0]
+    assert attachments[1]["documentName"] == "tai-lieu-la"
+
+
+def test_giay_la_lay_tieu_de_llm_ten_trung_danh_so_va_ten_co_dinh_toi_da_45():
+    files = [{"name": n, "type": "application/pdf"} for n in ("a.pdf", "b.pdf", "c.pdf", "d.jpg", "e.jpg")]
+    types = {0: "other", 1: "other", 2: "other", 3: "identity", 4: "identity"}
+    titles = {0: "Biên bản họp gia đình", 1: "Biên bản họp gia đình"}
+
+    attachments, _, _ = planner.build_plan_items(files, None, types, titles)
+
+    assert [item["documentName"] for item in attachments] == [
+        "Biên bản họp gia đình", "Biên bản họp gia đình 2", "c", "Căn cước công dân", "Căn cước công dân 2",
+    ]
+    for route in planner._ROUTES.values():
+        assert len(route["documentName"]) <= 45 and not re.search(r"[()/.]", route["documentName"])
 
 
 def test_missing_or_unknown_llm_type_falls_back_to_other_row_one():

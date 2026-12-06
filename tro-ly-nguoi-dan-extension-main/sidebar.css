@@ -280,7 +280,7 @@ body.hmong-region .start-btn-hm { display: block; }
   display: flex; align-items: center; gap: 12px; text-align: left;
   min-height: 52px; padding: 7px 0;
   background: transparent; border: 0; border-radius: 0;
-  box-shadow: none; font-weight: 600; font-size: 14px; color: var(--navy);
+  box-shadow: none; font-weight: 600; font-size: 16px; color: var(--navy);
 }
 .start-steps li + li { border-top: 1px solid transparent; }
 /* Số bước trong vòng tròn đặc, bước giữa đổi tông — đúng thiết kế, cũng giúp mắt đếm được 3 bước. */
@@ -292,7 +292,10 @@ body.hmong-region .start-btn-hm { display: block; }
   font-variant-numeric: tabular-nums;
 }
 .start-steps li:nth-child(2) b { background: #2da6d5; }
+/* Figma 1920: phần giới thiệu nằm trên, cụm nút Bắt đầu + nút nói + ghi chú neo đáy khung. margin-top:auto nuốt
+   khoảng trống (thắng căn giữa); khung thấp thì auto = 0, cụm nút nối ngay sau các bước và cuộn bình thường. */
 .start-btn {
+  margin-top: auto;
   width: 100%; max-width: 336px; min-height: 48px;
   border: 0; border-radius: 80px; cursor: pointer;
   background: var(--brand-grad); color: #fff;
@@ -311,7 +314,9 @@ body.hmong-region .start-btn-hm { display: block; }
   background: #fff; color: #24231f;
   font-size: 14px; font-weight: 500;
   transition: background .15s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
 }
+.start-mic-ic { width: 20px; height: 20px; flex: none; }
 .start-mic:hover { background: #fff8de; }
 .start-mic.listening { background: #fff8de; box-shadow: 0 0 0 4px rgba(252, 211, 77, .35); }
 /* Lời công dân vừa nói ở màn bắt đầu: cùng dáng bong bóng của công dân trong khung chat. Đang nói thì chữ
@@ -413,6 +418,7 @@ body.start-mode .bot-f { display: none; }
   background: #fff; color: var(--navy); cursor: pointer;
   font-size: 18px; line-height: 1; box-shadow: var(--card-shadow);
 }
+.settings-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .settings-back:hover { background: var(--teal-soft); }
 .settings-head h1 {
   margin: 0; color: var(--navy);
@@ -444,6 +450,12 @@ body.start-mode .bot-f { display: none; }
   content: ""; position: absolute; left: 0; top: 8px;
   width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
 }
+/* Mục máy scan: icon khung quét thay chấm xanh (Figma). */
+.settings-copy-scan { padding-left: 30px; }
+.settings-copy-scan::before {
+  top: 1px; width: 20px; height: 20px; border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2324231f' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M7 12h10'/%3E%3C/svg%3E") center / 20px no-repeat;
+}
 .settings-copy label {
   color: var(--ink);
   font-size: 14px; line-height: 22px; font-weight: 600; cursor: pointer;
@@ -458,6 +470,8 @@ body.start-mode .bot-f { display: none; }
   border-radius: 24px; background: var(--teal); color: #fff;
   font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap;
 }
+/* Dòng không có công tắc (Cỡ chữ, Giọng đọc): nhãn nằm sát mép phải hàng tiêu đề (Figma). */
+.settings-row > .settings-copy .settings-chip { float: right; margin-top: 3px; }
 .settings-switch {
   position: relative; width: 44px; height: 24px; flex: 0 0 44px;
   padding: 0; border: 0; border-radius: 24px;
@@ -485,19 +499,28 @@ body.start-mode .bot-f { display: none; }
   color: var(--teal-d); font-size: 12.5px; font-weight: 750; font-variant-numeric: tabular-nums;
 }
 /* Giọng đọc: ô chọn giọng (danh sách dài do web quản trị cấp) + thanh tốc độ (dùng chung khuôn thanh cỡ chữ). */
+/* Figma: dấu ✓ trước tên giọng đang chọn, mũi tên xuống ở mép phải — bỏ khung mặc định của trình duyệt. */
 .voice-select {
-  width: 100%; margin-top: 12px; padding: 10px;
-  border: 0; border-radius: 8px; background: var(--soft);
+  width: 100%; margin-top: 12px; padding: 10px 36px;
+  border: 0; border-radius: 8px;
+  -webkit-appearance: none; appearance: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310a05b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") 12px center / 16px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 12px center / 18px no-repeat,
+    var(--soft);
   color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
 }
 .voice-select[hidden] { display: none; }
 .voice-select:disabled { opacity: .55; cursor: not-allowed; }
 .voice-tempo-label { flex: 0 0 auto; color: var(--navy); font-size: 12.5px; font-weight: 700; }
+/* Figma: nút viên thuốc có icon loa đỏ, nằm mép phải dưới thanh tốc độ. */
 .voice-try {
-  margin-top: 12px; padding: 5px 12px;
+  display: flex; align-items: center; gap: 6px;
+  margin: 12px 0 0 auto; padding: 5px 12px;
   border: 0; border-radius: 999px; background: var(--soft);
   color: var(--ink); font-size: 14px; font-weight: 400; cursor: pointer;
 }
+.voice-try svg { width: 16px; height: 16px; flex: none; color: #e5484d; }
 .voice-try:hover { background: #e9ebe9; }
 /* Nút hành động trong một dòng cài đặt (đứng chỗ công tắc): mở trang khác, không phải bật/tắt. */
 .settings-action {
@@ -2012,10 +2035,11 @@ body.settings-mode .voice-panel { display: none; }
 .login-close svg.vx { width: 18px; height: 18px; fill: currentColor; stroke: none; }
 .login-close:hover { background: #eef2f6; }
 .login-close[hidden] { display: none; }
-/* Căn giữa theo chiều dọc phần còn lại phía trên dòng phiên bản (màn cao không bị dồn lên đầu); màn thấp thì
-   margin auto = 0 và cuộn bình thường. */
+/* Khối đăng nhập neo phía trên (Figma 1920: robot ở y≈157 của khung 930) — khoảng trống dồn xuống trên dòng phiên
+   bản. Đệm trên co được về 0 nên màn thấp vẫn thấy đủ form, cuộn bình thường. */
+.login-scrim::before { content: ""; flex: 0 1 116px; }
 .login-card {
-  margin-block: auto;
+  margin-bottom: auto;
   width: 100%; max-width: 320px;
   display: flex; flex-direction: column; gap: 8px;
   text-align: center;
@@ -2300,6 +2324,18 @@ body.home-mode:not(.start-mode, .settings-mode) .tbar { margin-top: -14px; paddi
 body.hmong-region.home-mode:not(.start-mode, .settings-mode) .tbar { margin-top: 0; padding-top: 8px; }
 /* Nội dung xếp từ trên (bong bóng chào nằm ngay dưới thanh nút như Figma), không bám đáy như khung chat. */
 body.home-mode:not(.start-mode, .settings-mode) .bot-b > :first-child { margin-top: 0; }
+/* Figma 1920: khối chọn thủ tục cao hết vùng cuộn, hai thẻ lối vào (và công cụ quầy, thẻ đánh giá đi sau) neo đáy ngay
+   trên ô nhập. Khung thấp / nhiều dòng ghim thì auto = 0, xếp liền và cuộn như cũ. */
+body.home-mode:not(.start-mode, .settings-mode) .svc-block { flex: 1 0 auto; }
+body.home-mode:not(.start-mode, .settings-mode) .svc-cards { margin-top: auto; }
+/* Dòng cách 16px + thẻ cao 116px chỉ khi khung đủ cao (màn 1920×1080): máy 1366×768 khung chỉ ~650px, dãn ra thì
+   danh sách tràn, khung tự cuộn xuống đáy che mất lời chào. */
+@media (min-height: 800px) {
+  body.home-mode:not(.start-mode, .settings-mode) .svc-block { gap: 16px; }
+  body.home-mode:not(.start-mode, .settings-mode) .svc-list > .svc-grid { gap: 16px; }
+  body.home-mode:not(.start-mode, .settings-mode) .svc-card { min-height: 116px; }
+  body.home-mode:not(.start-mode, .settings-mode) .svc-card-go { margin-top: auto; }
+}
 body.home-mode:not(.start-mode, .settings-mode) .svc-hero {
   min-height: 126px; margin: -8px 0 6px; padding: 0 0 0 5px; gap: 0;
   background: none; border-radius: 0;

@@ -28,7 +28,7 @@ async def test_tu_choi_di_san_routes_draft_and_groups_required_supporting_docs(m
     async def fake_chat(messages, max_tokens, enable_thinking):
         return json.dumps({
             "documents": [
-                {"index": 0, "type": "asset_ownership_proof", "title": "Giấy chứng nhận quyền sử dụng đất"},
+                {"index": 0, "type": "refusal_draft", "title": "Văn bản từ chối nhận di sản"},
                 {"index": 1, "type": "asset_ownership_proof", "title": "Giấy chứng nhận quyền sử dụng đất"},
                 {"index": 2, "type": "identity_document", "title": "Căn cước công dân"},
                 {"index": 3, "type": "death_proof", "title": "Trích lục khai tử"},
@@ -93,7 +93,7 @@ async def test_tu_choi_di_san_authorization_adds_new_component(monkeypatch):
         return [{"name": "uy-quyen.pdf", "text": "VĂN BẢN ỦY QUYỀN\nBên ủy quyền, bên được ủy quyền.", "provider": "tiengnoi"}]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        return json.dumps({"documents": [{"index": 0, "type": "other", "title": "Tài liệu khác"}]})
+        return json.dumps({"documents": [{"index": 0, "type": "authorization", "title": "Văn bản ủy quyền"}]})
 
     monkeypatch.setattr(planner.ocr, "ocr_per_file", fake_ocr_per_file)
     monkeypatch.setattr(planner.client, "chat", fake_chat)
@@ -137,3 +137,52 @@ def test_tu_choi_di_san_prompt_uses_ocr_text_only():
     assert "VĂN BẢN TỪ CHỐI NHẬN DI SẢN" in user_prompt
     assert "van-ban-tu-choi.pdf" not in user_prompt
     assert "fileName" not in user_prompt
+
+
+async def test_tu_choi_di_san_tep_ca_bo_llm_liet_ke_tung_giay_van_vao_dong_van_ban_tu_choi(monkeypatch):
+    """Một tệp scan cả bộ (trích lục khai tử ở đầu, văn bản từ chối ở cuối): LLM liệt kê từng giấy thành nhiều phần tử
+    cả hai lượt → tệp có văn bản từ chối ở bất kỳ phần nào vẫn vào dòng 1."""
+    calls = []
+
+    async def fake_ocr_per_file(files):
+        return [{"name": "ca-bo.pdf", "text": "TRÍCH LỤC KHAI TỬ ... VĂN BẢN TỪ CHỐI NHẬN DI SẢN", "provider": "tiengnoi"}]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        calls.append(1)
+        return json.dumps({"documents": [
+            {"index": 0, "type": "death_proof", "title": "Trích lục khai tử"},
+            {"index": 1, "type": "identity_document", "title": "Căn cước công dân"},
+            {"index": 2, "type": "refusal_draft", "title": "Văn bản từ chối nhận di sản"},
+        ]})
+
+    monkeypatch.setattr(planner.ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(planner.client, "chat", fake_chat)
+
+    res = await planner.plan([_file("ca-bo.pdf")], {}, None)
+
+    assert len(calls) == 2
+    assert [(i["target"], i["componentIndex"]) for i in res["attachments"]] == [("existing", 1)]
+
+
+async def test_tu_choi_di_san_lech_so_phan_tu_thi_hoi_lai_mot_lan(monkeypatch):
+    answers = [
+        {"documents": [{"index": 0, "type": "death_proof", "title": "Trích lục khai tử"}]},
+        {"documents": [
+            {"index": 0, "type": "refusal_draft", "title": "Văn bản từ chối nhận di sản"},
+            {"index": 1, "type": "death_proof", "title": "Trích lục khai tử"},
+        ]},
+    ]
+
+    async def fake_ocr_per_file(files):
+        return [{"name": f["name"], "text": "Nội dung", "provider": "tiengnoi"} for f in files]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        return json.dumps(answers.pop(0))
+
+    monkeypatch.setattr(planner.ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(planner.client, "chat", fake_chat)
+
+    res = await planner.plan([_file("a.pdf"), _file("b.pdf")], {}, None)
+    by_name = {e["fileName"]: e["docType"] for e in res["extracted"]["classified"]}
+
+    assert by_name == {"a.pdf": "refusal_draft", "b.pdf": "death_proof"}

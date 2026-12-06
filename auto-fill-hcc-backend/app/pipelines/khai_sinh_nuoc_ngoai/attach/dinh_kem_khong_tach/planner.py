@@ -21,10 +21,9 @@ import unicodedata
 
 from app.config import settings
 from app.pipelines._shared.identity_merge import ho_ten_co_dau, mat_the, so_dinh_danh_the
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_khong_trung, ten_tai_lieu, ten_tu_tep
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import shrink_merged, shrink_oversized
 from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_khong_tach.planner import (
-    _document_name,
-    _llm_document_name,
     _max_tokens,
     _merge_groups,
     both_sides,
@@ -124,10 +123,7 @@ def build_plan_items(file_names: list[str], doc_types: dict[int, str],
     seen: dict[str, int] = {}
     for index, name in enumerate(file_names):
         # Hai tệp cùng loại giấy (CCCD hai người, hai bản dịch...) → đánh số để cổng và cán bộ phân biệt được.
-        document_name = _document_name(name, (doc_names or {}).get(index, ""))
-        seen[document_name.lower()] = seen.get(document_name.lower(), 0) + 1
-        if seen[document_name.lower()] > 1:
-            document_name = f"{document_name} {seen[document_name.lower()]}"
+        document_name = ten_khong_trung((doc_names or {}).get(index) or ten_tu_tep(name), seen)
         items.append(plan_item(index, name, document_name, doc_types.get(index, ""), rows))
     return items
 
@@ -188,12 +184,12 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         a["_soThe"] = so_dinh_danh_the(texts.get(i, ""))
         a["_matTheOcr"] = mat_the(texts.get(i, ""))
         a["chuThe"] = ho_ten_co_dau(a.get("chuThe") or "", texts.get(i, ""))
-    doc_names = {i: _llm_document_name(a) for i, a in answers.items()}
+    doc_names = {i: ten_tai_lieu(raw_files[i]["name"], a) for i, a in answers.items()}
     # Hai TỆP là hai mặt thẻ của cùng một người → một mục gộp (extension ghép thành một PDF).
     groups = pair_card_sides([answers.get(i, {}) for i in range(len(raw_files))])
     for group in groups:
         if len(group) > 1:
-            doc_names[group[0]] = _llm_document_name(both_sides(answers[group[0]]))
+            doc_names[group[0]] = ten_tai_lieu(raw_files[group[0]]["name"], both_sides(answers[group[0]]))
 
     replace_files = await shrink_task
     names = [replace_files[str(i)]["name"] if str(i) in replace_files else f["name"] for i, f in enumerate(raw_files)]

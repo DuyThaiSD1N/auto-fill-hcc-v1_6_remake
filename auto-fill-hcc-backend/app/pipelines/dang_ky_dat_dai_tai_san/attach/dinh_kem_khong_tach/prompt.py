@@ -22,6 +22,9 @@ Châu. Đọc OCR_TEXT của từng file và trả đúng MỘT docType cho mỗ
 3. Một PDF gộp nhiều giấy tờ thì phân loại theo TÀI LIỆU CHÍNH ở trang đầu.
 4. Không đủ bằng chứng thì trả other. KHÔNG đoán bừa sang một dòng nghe gần giống.
 5. Trả đúng một JSON object, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <doc_type_definitions>
@@ -105,7 +108,7 @@ thoa_thuan_cap_chung_gcn | van_ban_dai_dien | identity | other
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_dang_ky"}]}
+{"documents":[{"index":0,"docType":"don_dang_ky","tenGiay":""}]}
 </output_contract>
 """.strip()
 

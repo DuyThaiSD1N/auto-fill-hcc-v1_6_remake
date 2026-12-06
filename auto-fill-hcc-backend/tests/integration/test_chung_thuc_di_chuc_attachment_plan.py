@@ -74,7 +74,7 @@ async def test_chung_thuc_di_chuc_multiple_identities_merge_into_will(monkeypatc
     assert items[0]["documentName"] == "Dự thảo di chúc kèm căn cước công dân"
 
 
-async def test_chung_thuc_di_chuc_asset_plus_identity_combined_file_goes_to_asset_row(monkeypatch):
+async def test_chung_thuc_di_chuc_llm_khong_tra_loai_thi_luat_du_phong_dua_ve_dong_tai_san(monkeypatch):
     async def fake_ocr_per_file(files):
         return [
             {
@@ -87,9 +87,7 @@ async def test_chung_thuc_di_chuc_asset_plus_identity_combined_file_goes_to_asse
         ]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        return json.dumps({
-            "documents": [{"index": 0, "type": "identity_document", "title": "Căn cước công dân"}]
-        })
+        return json.dumps({"documents": [{"index": 0, "type": "", "title": ""}]})
 
     monkeypatch.setattr(planner.ocr, "ocr_per_file", fake_ocr_per_file)
     monkeypatch.setattr(planner.client, "chat", fake_chat)
@@ -121,7 +119,7 @@ async def test_chung_thuc_di_chuc_identity_without_will_falls_back_to_new_compon
     assert item["sourceFileIndexes"] == [0]
 
 
-async def test_chung_thuc_di_chuc_will_with_asset_references_stays_on_will_row(monkeypatch):
+async def test_chung_thuc_di_chuc_loai_llm_quyet_khong_bi_luat_de(monkeypatch):
     async def fake_ocr_per_file(files):
         return [
             {
@@ -142,8 +140,8 @@ async def test_chung_thuc_di_chuc_will_with_asset_references_stays_on_will_row(m
             "documents": [
                 {
                     "index": 0,
-                    "type": "asset_ownership_proof",
-                    "title": "Giấy chứng nhận quyền sử dụng đất",
+                    "type": "will_draft",
+                    "title": "Dự thảo di chúc",
                 }
             ]
         })
@@ -160,7 +158,7 @@ async def test_chung_thuc_di_chuc_will_with_asset_references_stays_on_will_row(m
     assert item["documentName"] == "Dự thảo di chúc"
     assert item["needsAddComponent"] is False
     assert res["extracted"]["classified"][0]["type"] == "will_draft"
-    assert res["extracted"]["classified"][0]["source"] == "rule"
+    assert res["extracted"]["classified"][0]["source"] == "llm"
 
 
 async def test_chung_thuc_di_chuc_unknown_document_attached_to_stt1(monkeypatch):

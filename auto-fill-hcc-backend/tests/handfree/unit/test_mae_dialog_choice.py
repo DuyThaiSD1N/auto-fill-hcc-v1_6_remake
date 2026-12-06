@@ -378,3 +378,299 @@ async def test_khanh_hoa_4_thu_tuc_dau_cung_hoi_truong_hop_giai_quyet_roi_chon_h
     action = next(a for a in picked.actions if a["type"] == "fill_mae_agency")
     assert (action["agencyExact"], action["processExact"]) == (KH_NHA_TRANG, cases[1])
     assert case_pipeline_options(flow.get_procedure(key), conv) == {}
+
+
+# Cổng Bộ Y tế: một số Sở có thêm ô bắt buộc "Chi nhánh tiếp nhận hồ sơ" (receivingBranch), cổng để trống.
+BYT_KEY = "cap-moi-giay-phep-hanh-nghe-chuyen-tiep"
+
+
+def _byt_conv(branches: list[str]) -> dict:
+    conv = store.new_conversation()
+    conv.update({"procedure_key": BYT_KEY, "state": "guide_login",
+                 "client_capabilities": {"supportsMaeDialogChoice": True}, "auth_user": {"id": "u1"}})
+    conv["mae_dialog_options"] = {"agency": {"options": ["Sở Y tế A"], "current": "Sở Y tế A"},
+                                  "branch": {"options": branches, "current": ""},
+                                  "process": {"options": ["Trường hợp duy nhất"], "current": "Trường hợp duy nhất"}}
+    return conv
+
+
+def test_chi_nhanh_doc_tu_cong_qua_bo_loc():
+    raw = {"agency": {"options": ["Sở Y tế A"], "current": "Sở Y tế A"},
+           "branch": {"options": ["Chi nhánh 1", "Chi nhánh 2", "Chi nhánh 1"], "current": ""}}
+    assert flow._clean_mae_dialog_options(raw)["branch"] == {"options": ["Chi nhánh 1", "Chi nhánh 2"], "current": ""}
+
+
+def test_mot_chi_nhanh_thi_tu_chon_gui_kem_lenh_dien():
+    conv = _byt_conv(["Chi nhánh 1"])
+    assert flow._mae_dialog_pending(conv["mae_dialog_options"]) == []
+    action = next(a for a in flow._mae_dialog_fill_reply(conv).actions if a["type"] == "fill_mae_agency")
+    assert action["branchExact"] == "Chi nhánh 1" and action["processExact"] == "Trường hợp duy nhất"
+
+
+async def test_nhieu_chi_nhanh_thi_hoi_tren_the_roi_chon_dung_chi_nhanh():
+    conv = _byt_conv(["Chi nhánh 1", "Chi nhánh 2"])
+    reply = flow._to_choose_mae_dialog(conv)
+    (card,) = reply.cards
+    assert [g["key"] for g in card["groups"]] == ["branch"]
+    assert "chi nhánh tiếp nhận hồ sơ" in reply.tts_text
+    picked = await flow.handle_turn(conv, Intent("action", "set_mae_dialog", {"branch": 1}))
+    action = next(a for a in picked.actions if a["type"] == "fill_mae_agency")
+    assert action["branchExact"] == "Chi nhánh 2"
+    assert "chi nhánh **Chi nhánh 2**" in picked.display_md
+
+
+def test_khong_co_o_chi_nhanh_thi_lenh_dien_de_trong():
+    conv = _conv()
+    action = next(a for a in flow._mae_dialog_fill_reply(conv).actions if a["type"] == "fill_mae_agency")
+    assert action["branchExact"] == ""
+
+
+def test_bo_dong_thu_test_cua_cong():
+    raw = {"process": {"options": ["Trường hợp thật", "1.012289-3b-test"], "current": "Trường hợp thật"}}
+    assert flow._clean_mae_dialog_options(raw)["process"]["options"] == ["Trường hợp thật"]
+    # Chữ "test" nằm trong từ khác không bị bỏ.
+    raw = {"process": {"options": ["Kiểm định contestant", "Khác"], "current": ""}}
+    assert flow._clean_mae_dialog_options(raw)["process"]["options"] == ["Kiểm định contestant", "Khác"]
+
+
+HN_BRANCHES = [f"Điểm Hỗ trợ dịch vụ công số {name}" for name in ("Tây Hồ", "Hồng Hà", "Hà Đông", "Hoàng Cầu")]
+
+
+def test_chi_nhanh_trung_ten_phuong_tai_khoan_thi_tu_chon():
+    options = {"branch": {"options": HN_BRANCHES, "current": ""}}
+    narrowed = flow._narrow_mae_branch(options, {"ward": "Phường Hà Đông"})
+    assert narrowed["branch"] == {"options": ["Điểm Hỗ trợ dịch vụ công số Hà Đông"],
+                                  "current": "Điểm Hỗ trợ dịch vụ công số Hà Đông"}
+    # Không khớp (hoặc tài khoản chưa gắn phường) → giữ cả danh sách để hỏi.
+    assert flow._narrow_mae_branch(options, {"ward": "Phường Ba Đình"}) == options
+    assert flow._narrow_mae_branch(options, {}) == options
+
+
+def test_nhieu_chi_nhanh_chi_noi_chung_khong_doc_tung_ten():
+    conv = _byt_conv(HN_BRANCHES)
+    reply = flow._to_choose_mae_dialog(conv)
+    assert "cổng có 4 lựa chọn" in reply.display_md and "Tây Hồ" not in reply.display_md
+    assert "Tây Hồ" not in reply.tts_text
+    (card,) = reply.cards
+    assert [o["label"] for o in card["groups"][0]["options"]] == HN_BRANCHES
+
+
+# Bộ Xây dựng (điều chỉnh / sửa chữa GPXD): cổng để TRỐNG ô đơn vị (~30 Sở các tỉnh + đơn vị kiểm thử), ô Trường hợp chỉ
+# hiện sau khi chọn đơn vị.
+MOC_AGENCIES = ["Sở Xây dựng tỉnh Cà Mau", "Sở Xây dựng thành phố Hà Nội", "Sở Xây dựng - Thành phố Đà Nẵng",
+                "Sở Xây dựng tỉnh Bắc Ninh", "Đơn vị kiểm thử", "UBND Xã Đan Điền", "Sở Xây dựng thành phố Huế"]
+GPXD_CASES = ["Đối với nhà ở riêng lẻ - Cấp điều chỉnh giấy phép xây dựng đối với công trình cấp III, cấp IV",
+              "Đối với công trình - Cấp điều chỉnh giấy phép xây dựng đối với công trình cấp III, cấp IV"]
+
+
+def _moc_conv(key: str, province: str, caps=None) -> dict:
+    conv = store.new_conversation()
+    conv.update({"procedure_key": key, "state": "guide_login", "auth_user": {"id": "u1"},
+                 "client_capabilities": caps or {"supportsMaeDialogChoice": True, "supportsMaeProcessReread": True},
+                 "location": {"province": province, "ward": ""}})
+    return conv
+
+
+def test_don_vi_trong_thi_giu_so_cua_tinh_tai_khoan_va_bo_don_vi_kiem_thu():
+    options = flow._clean_mae_dialog_options({"agency": {"options": MOC_AGENCIES, "current": ""}})
+    assert "Đơn vị kiểm thử" not in options["agency"]["options"]
+    for province, want in (("Thành phố Hà Nội", "Sở Xây dựng thành phố Hà Nội"),
+                           ("Thành phố Đà Nẵng", "Sở Xây dựng - Thành phố Đà Nẵng"), ("Tỉnh Bắc Ninh", "Sở Xây dựng tỉnh Bắc Ninh")):
+        narrowed = flow._narrow_mae_agency(options, {}, {"province": province})
+        assert narrowed["agency"] == {"options": [want], "current": want}, province
+    # Không có Sở của tỉnh → giữ cả danh sách để hỏi.
+    assert flow._narrow_mae_agency(options, {}, {"province": "Tỉnh Lai Châu"}) == options
+    # Cổng đã chọn sẵn đơn vị (thủ tục cấp xã chọn sẵn UBND xã) → không đổi sang Sở.
+    preset = {"agency": {"options": ["UBND Phường A", "Sở Xây dựng thành phố Hà Nội"], "current": "UBND Phường A"}}
+    assert flow._narrow_mae_agency(preset, {}, {"province": "Thành phố Hà Nội"}) == preset
+
+
+def test_nhieu_don_vi_chi_noi_chung_khong_doc_tung_ten():
+    conv = _moc_conv("dieu-chinh-giay-phep-xay-dung", "Tỉnh Lai Châu")
+    conv["mae_dialog_options"] = {"agency": {"options": MOC_AGENCIES[:4] + MOC_AGENCIES[5:], "current": ""}}
+    reply = flow._to_choose_mae_dialog(conv)
+    assert "cổng có 6 lựa chọn" in reply.display_md and "Cà Mau" not in reply.tts_text
+
+
+async def test_chua_doc_duoc_o_truong_hop_thi_lenh_dien_dung_truoc_dong_y_roi_hoi():
+    conv = _moc_conv("dieu-chinh-giay-phep-xay-dung", "Thành phố Hà Nội")
+    page = {"maeAgencyBlock": True, "maeDialogOptions": {"agency": {"options": MOC_AGENCIES, "current": ""}}}
+    reply = await flow.handle_turn(conv, Intent("event", "page_status", page))
+    action = next(a for a in reply.actions if a["type"] == "fill_mae_agency")
+    assert action["agencyExact"] == "Sở Xây dựng thành phố Hà Nội" and action["askProcess"] is True
+    # Engine chọn đơn vị → ô trường hợp hiện 2 lựa chọn → gửi lại, BE hỏi trường hợp (đơn vị giữ nguyên lựa chọn đã chốt).
+    reread = {"agency": {"options": MOC_AGENCIES, "current": "Sở Xây dựng thành phố Hà Nội"},
+              "process": {"options": GPXD_CASES, "current": GPXD_CASES[0]}}
+    asked = await flow.handle_turn(conv, Intent("event", "mae_dialog_reread", reread))
+    assert conv["state"] == "choose_mae_dialog"
+    (card,) = asked.cards
+    assert [g["key"] for g in card["groups"]] == ["process"]
+    picked = await flow.handle_turn(conv, Intent("action", "set_mae_dialog", {"process": 1}))
+    action = next(a for a in picked.actions if a["type"] == "fill_mae_agency")
+    assert action["agencyExact"] == "Sở Xây dựng thành phố Hà Nội" and action["processExact"] == GPXD_CASES[1]
+
+
+async def test_sua_chua_cong_trinh_doc_lai_thi_tu_chon_nhanh_cong_trinh():
+    conv = _moc_conv("sua-chua-cai-tao-gpxd-cong-trinh", "Thành phố Hà Nội")
+    conv["mae_dialog_options"] = {"agency": {"options": ["Sở Xây dựng thành phố Hà Nội"], "current": "Sở Xây dựng thành phố Hà Nội"}}
+    cases = ["Cấp giấy phép xây dựng sửa chữa, cải tạo đối với nhà ở riêng lẻ",
+             "Cấp giấy phép xây dựng sửa chữa, cải tạo đối với công trình cấp III, cấp IV"]
+    reply = await flow.handle_turn(conv, Intent("event", "mae_dialog_reread", {
+        "agency": {"options": ["Sở Xây dựng thành phố Hà Nội"], "current": "Sở Xây dựng thành phố Hà Nội"},
+        "process": {"options": cases, "current": cases[0]}}))
+    action = next(a for a in reply.actions if a["type"] == "fill_mae_agency")
+    assert action["processExact"] == cases[1] and action["askProcess"] is False
+
+
+def test_extension_cu_khong_co_co_doc_lai_thi_lenh_dien_nhu_cu():
+    conv = _moc_conv("dieu-chinh-giay-phep-xay-dung", "Thành phố Hà Nội", caps={"supportsMaeDialogChoice": True})
+    conv["mae_dialog_options"] = {"agency": {"options": ["Sở Xây dựng thành phố Hà Nội"], "current": ""}}
+    action = next(a for a in flow._mae_dialog_fill_reply(conv).actions if a["type"] == "fill_mae_agency")
+    assert action["askProcess"] is False
+
+
+# Cổng Bộ NN&MT, trang "chọn nơi và loại": ô Trường hợp giải quyết chỉ hiện sau khi engine chọn Tỉnh + Sở/xã.
+TAU_CA_CASES = [f"TH{i} - Đối với tàu cá loại {i}" for i in range(1, 8)]
+ATTP_CASES = ["Trường hợp do Chi cục Phát triển nông thôn",
+              "Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm (Cấp Xã)"]
+MAE_CAPS = {"supportsMaeProcessReread": True, "supportsMaeWardAgency": True}
+
+
+def _mae_conv(key: str, caps=None) -> dict:
+    conv = store.new_conversation()
+    conv.update({"procedure_key": key, "state": "guide_login", "auth_user": {"id": "u1"},
+                 "client_capabilities": MAE_CAPS if caps is None else caps,
+                 "location": {"province": "Thành phố Hà Nội", "ward": "Phường A"}})
+    return conv
+
+
+async def _mae_fill(conv) -> dict:
+    reply = await flow.handle_turn(conv, Intent("event", "page_status", {"maeAgencyBlock": True}))
+    return next(a for a in reply.actions if a["type"] == "fill_mae_agency")
+
+
+async def test_mae_nhieu_truong_hop_thi_dung_truoc_dong_y_hoi_roi_chon_lai_dung_tinh_so_va_truong_hop():
+    conv = _mae_conv("cap-gcn-dang-ky-tau-ca")
+    action = await _mae_fill(conv)
+    assert action["province"] == "Hà Nội" and action["agency"] == "Sở Nông nghiệp và Môi trường"
+    assert action["askProcess"] is True
+    asked = await flow.handle_turn(conv, Intent("event", "mae_dialog_reread", {
+        "process": {"options": TAU_CA_CASES, "current": TAU_CA_CASES[0]}}))
+    assert conv["state"] == "choose_mae_dialog"
+    (card,) = asked.cards
+    assert [g["key"] for g in card["groups"]] == ["process"] and len(card["groups"][0]["options"]) == 7
+    picked = await flow.handle_turn(conv, Intent("action", "set_mae_dialog", {"process": 2}))
+    action = next(a for a in picked.actions if a["type"] == "fill_mae_agency")
+    assert action["province"] == "Hà Nội" and action["agency"] == "Sở Nông nghiệp và Môi trường"
+    assert action["processExact"] == TAU_CA_CASES[2] and action["askProcess"] is False
+
+
+async def test_mae_attp_cap_xa_tu_chon_truong_hop_cap_xa_khong_hoi():
+    conv = _mae_conv("cap-gcn-attp-nong-lam-thuy-san")
+    action = await _mae_fill(conv)
+    assert action["agencyLevel"] == "ward" and action["askProcess"] is True
+    reply = await flow.handle_turn(conv, Intent("event", "mae_dialog_reread", {
+        "process": {"options": ATTP_CASES, "current": ATTP_CASES[0]}}))
+    assert conv["state"] != "choose_mae_dialog"
+    action = next(a for a in reply.actions if a["type"] == "fill_mae_agency")
+    assert action["agencyLevel"] == "ward" and action["ward"] == "Phường A"
+    assert action["processExact"] == ATTP_CASES[1] and action["askProcess"] is False
+
+
+async def test_mae_thu_tuc_khai_san_truong_hop_hoac_extension_cu_thi_khong_xin_doc_o_truong_hop():
+    # Khai thác thủy sản: cấp mới / cấp lại đã hỏi từ trước (variants) → giữ đường cũ.
+    conv = _mae_conv("cap-giay-phep-khai-thac-thuy-san")
+    conv["procedure_variant"] = "cap_lai"
+    assert (await _mae_fill(conv))["askProcess"] is False
+    # Extension chưa biết đọc lại ô trường hợp.
+    conv = _mae_conv("xoa-dang-ky-tau-ca", caps={"supportsMaeWardAgency": True})
+    assert (await _mae_fill(conv))["askProcess"] is False
+
+
+# Cổng Bộ Nội vụ, Hà Nội: ô Sở/Ban ngành chỉ có Ban QLCKCNC-KCN, Sở Nội vụ nằm ở ô Trường hợp giải quyết.
+NOI_QUY_CASES = ["Sở Nội vụ - Phòng Lao động việc làm - 7 bước - 07 ngày làm việc",
+                 "Xã - Phòng Văn hóa - Xã hội - 7 bước - 7 ngày",
+                 "BQLCKCNC - Phòng Quản lý Doanh nghiệp - 7 bước - 07 ngày làm việc"]
+
+
+async def test_moha_noi_quy_ha_noi_chon_don_vi_cong_liet_ke_roi_tu_giu_truong_hop_so_noi_vu():
+    conv = _mae_conv("dang-ky-noi-quy-lao-dong")
+    action = await _mae_fill(conv)
+    assert action["agency"] == "Ban QLCKCNC" and action["askProcess"] is True
+    reply = await flow.handle_turn(conv, Intent("event", "mae_dialog_reread", {
+        "process": {"options": NOI_QUY_CASES, "current": NOI_QUY_CASES[0]}}))
+    assert conv["state"] != "choose_mae_dialog"
+    action = next(a for a in reply.actions if a["type"] == "fill_mae_agency")
+    assert action["agency"] == "Ban QLCKCNC"
+    assert action["processExact"] == NOI_QUY_CASES[0] and action["askProcess"] is False
+
+
+async def test_moha_noi_quy_tinh_khac_van_chon_so_noi_vu():
+    conv = _mae_conv("dang-ky-noi-quy-lao-dong")
+    conv["location"] = {"province": "Tỉnh Lai Châu", "ward": "Phường A"}
+    action = await _mae_fill(conv)
+    assert action["province"] == "Lai Châu" and action["agency"] == "Sở Nội vụ"
+
+
+# ── Ô "Cấp thực hiện" (agencyLevel) đứng trước ô đơn vị: Khánh Hòa 1.115148 "Cấp Tỉnh / Cấp Xã" ──
+KH_TIEN_SDD = "tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa"
+KH_LEVELS = ["Cấp Tỉnh", "Cấp Xã"]
+KH_UBND = ["UBND Phường Cam Ranh", "UBND phường Bắc Nha Trang", "UBND phường Nha Trang", "UBND phường Tây Nha Trang"]
+
+
+def _level_conv(ward="Phường Nha Trang"):
+    conv = _kh_conv(ward)
+    conv["procedure_key"] = KH_TIEN_SDD
+    conv["client_capabilities"] = {"supportsMaeDialogChoice": True, "supportsMaeProcessReread": True}
+    return conv
+
+
+async def test_cap_thuc_hien_tu_chon_cap_xa_roi_doc_lai_chon_ubnd_dung_phuong_tai_khoan():
+    conv = _level_conv()
+    page = {"maeAgencyBlock": True, "maeDialogOptions": {"level": {"options": KH_LEVELS, "current": ""}}}
+    reply = await flow.handle_turn(conv, Intent("event", "page_status", page))
+    assert conv["state"] != "choose_mae_dialog"
+    action = next(a for a in reply.actions if a["type"] == "fill_mae_agency")
+    assert (action["levelExact"], action["agencyExact"], action["askProcess"]) == ("Cấp Xã", "", True)
+    # Chọn cấp xong ô đơn vị mới hiện → engine gửi lại; "phường Nha Trang" không được ăn "phường Bắc Nha Trang".
+    reply = await flow.handle_turn(conv, Intent("event", "mae_dialog_reread", {
+        "level": {"options": KH_LEVELS, "current": "Cấp Xã"}, "agency": {"options": KH_UBND, "current": ""}}))
+    action = next(a for a in reply.actions if a["type"] == "fill_mae_agency")
+    assert (action["levelExact"], action["agencyExact"], action["askProcess"]) == ("Cấp Xã", "UBND phường Nha Trang",
+                                                                                   False)
+
+
+async def test_cap_thuc_hien_khong_khop_dung_mot_ubnd_thi_hoi_don_vi_giu_cap_da_chon():
+    conv = _level_conv("Phường Không Có")
+    page = {"maeAgencyBlock": True, "maeDialogOptions": {"level": {"options": KH_LEVELS, "current": ""}}}
+    await flow.handle_turn(conv, Intent("event", "page_status", page))
+    asked = await flow.handle_turn(conv, Intent("event", "mae_dialog_reread", {"agency": {"options": KH_UBND,
+                                                                                            "current": ""}}))
+    assert conv["state"] == "choose_mae_dialog"
+    assert [g["key"] for g in asked.cards[0]["groups"]] == ["agency"]
+    picked = await flow.handle_turn(conv, Intent("action", "set_mae_dialog", {"agency": 2}))
+    action = next(a for a in picked.actions if a["type"] == "fill_mae_agency")
+    assert (action["levelExact"], action["agencyExact"]) == ("Cấp Xã", KH_UBND[2])
+
+
+def test_cap_thuc_hien_thu_tuc_khong_khai_thi_giu_cap_cong_chon_san_hoac_hoi():
+    proc = flow.get_procedure(KH_TAI_SAN)
+    preset = {"level": {"options": KH_LEVELS, "current": "Cấp Tỉnh"}}
+    assert flow._narrow_mae_level(preset, proc)["level"] == {"options": ["Cấp Tỉnh"], "current": "Cấp Tỉnh"}
+    empty = {"level": {"options": KH_LEVELS, "current": ""}}
+    assert flow._mae_dialog_pending(flow._narrow_mae_level(empty, proc)) == ["level"]
+
+
+async def test_cap_thuc_hien_cong_tu_dien_don_vi_dau_danh_sach_thi_van_chon_ubnd_cua_xa_tai_khoan():
+    """Lâm Đồng: cổng tự để sẵn "Phường/ Xã" + đơn vị ĐẦU danh sách (không phải xã của hồ sơ), danh sách >80 đơn vị."""
+    conv = _level_conv("Phường B' Lao")
+    conv["procedure_key"] = "tinh-tien-su-dung-dat-nd-50-2026-lam-dong"
+    conv["location"]["province"] = "Tỉnh Lâm Đồng"
+    units = ["UBND Phường 1 Bảo Lộc"] + [f"UBND xã Số {i}" for i in range(100)] + ["UBND Phường B' Lao"]
+    page = {"maeAgencyBlock": True, "maeDialogOptions": {
+        "level": {"options": ["Tỉnh/ Thành phố", "Phường/ Xã"], "current": "Phường/ Xã"},
+        "agency": {"options": units, "current": units[0]}}}
+    reply = await flow.handle_turn(conv, Intent("event", "page_status", page))
+    assert conv["state"] != "choose_mae_dialog"
+    action = next(a for a in reply.actions if a["type"] == "fill_mae_agency")
+    assert (action["levelExact"], action["agencyExact"]) == ("Phường/ Xã", "UBND Phường B' Lao")

@@ -24,12 +24,16 @@ Với type identity trả thêm:
 - side: "nam" nếu giới tính trên thẻ là Nam, "nu" nếu Nữ, "ca_hai" nếu một file chứa CCCD của cả hai người.
 - face: "ca_hai" nếu file chứa cả mặt trước lẫn mặt sau của thẻ; "truoc" nếu chỉ có mặt trước;
   "sau" nếu chỉ có mặt sau.
+- chuThe: họ tên chủ thẻ in trên chính thẻ; mặt không có dòng họ tên hoặc đọc không chắc → "".
+Type khác: chuThe = "".
 
 documentName:
-- Với type other, bắt buộc đặt tên ngắn gọn, cụ thể theo nội dung đọc được.
+- Với type other, bắt buộc ghi tiêu đề in trên giấy, ngắn gọn (tên loại giấy), tối đa 45 ký tự.
+- Không kèm số hiệu, ngày tháng, họ tên người; không dùng tên file.
 - Tuyệt đối không để chung chung "Tài liệu khác" hoặc "Tài liệu".
-- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa khoảng 50 ký tự.
+- Chỉ dùng chữ, số, khoảng trắng, gạch ngang.
 - Nếu OCR quá thiếu để biết loại giấy tờ thì để rỗng.
+nguoiKhaiSinh: chỉ với giấy khai sinh / trích lục khai sinh — họ tên người được khai sinh; giấy khác → "".
 """.strip()
 
 

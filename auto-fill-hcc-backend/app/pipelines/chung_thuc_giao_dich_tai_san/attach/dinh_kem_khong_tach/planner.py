@@ -13,8 +13,8 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents, representative_excerpt
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_moi
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -29,7 +29,7 @@ _ALLOWED_LLM_TYPES = {
     "other",
 }
 
-_ASSET_LABEL = "Giấy tờ chứng minh quyền sở hữu quyền sử dụng tài sản"
+_ASSET_LABEL = "Giấy tờ chứng minh quyền sở hữu tài sản"
 _TRANSACTION_LABEL = "Dự thảo giao dịch"
 _IDENTITY_LABEL = "Căn cước công dân"
 _AUTHORIZATION_LABEL = "Văn bản ủy quyền"
@@ -81,21 +81,7 @@ def _label_for_type(doc_type: str, title: str = "") -> str:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        n += 1
+    return ten_moi(base, used, fallback)
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:

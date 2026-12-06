@@ -41,7 +41,8 @@ Mỗi tài liệu phải trả type thuộc đúng một trong các enum sau:
 - giay_chung_tu → "Trích lục khai tử" hoặc "Giấy chứng tử" / "Giấy báo tử" theo đúng OCR.
 - quyet_dinh_thoi_huong → "Quyết định thôi hưởng trợ cấp".
 - other → tiêu đề thật in trên giấy (dòng tiêu đề viết hoa đầu giấy, vd giấy ủy quyền ghi "Giấy ủy quyền"),
-  tối đa 50 ký tự, không ngoặc, không dấu chấm. KHÔNG ghi chung chung "Tài liệu khác", không lấy tên file.
+  viết đầy đủ không viết tắt, không kèm tên người / số hiệu, tối đa 45 ký tự, không ngoặc, không dấu chấm. KHÔNG ghi
+  chung chung "Tài liệu khác", không lấy tên file; OCR không có tiêu đề rõ thì để chuỗi rỗng.
 </title_rules>
 
 <output_contract>

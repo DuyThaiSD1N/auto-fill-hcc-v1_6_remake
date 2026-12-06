@@ -236,16 +236,23 @@ def _slot_free(key: str, required_docs: list[dict], files: list[dict]) -> bool:
     return sum(1 for f in files if f.get("doc_key") == key) < int(doc.get("sides") or 1)
 
 
-# Thủ tục CHƯA có bộ phân loại riêng (upload_classification.py) chỉ có bộ từ khoá chung ở trên —
-# vốn chỉ biết giấy hộ tịch/CCCD. Giấy tờ chuyên ngành (đơn xin phép xây dựng, bản vẽ, sổ đỏ…) vì
-# thế rơi hết vào "Giấy tờ khác". Tệp nào bộ từ khoá KHÔNG nhận ra thì hỏi LLM theo chính TÊN các ô
-# trong checklist của thủ tục: không phải viết prompt riêng cho từng thủ tục.
+# Thủ tục CHƯA có bộ phân loại riêng (upload_classification.py): LLM chọn ô theo chính TÊN các ô trong
+# checklist của thủ tục, không phải viết prompt riêng cho từng thủ tục. Bộ từ khoá chung ở trên chỉ là dự phòng
+# khi LLM không trả được ô (lỗi, "unknown", ô đã đủ).
 _SLOT_NAME_SYSTEM_PROMPT = """
 Bạn là bộ phân loại giấy tờ cho một thủ tục hành chính. Mỗi yêu cầu chỉ chứa OCR của ĐÚNG MỘT
 tệp và danh sách các ô giấy tờ của thủ tục. Chọn đúng một doc_key mà tệp này thuộc về, dựa
 vào TIÊU ĐỀ và BẢN CHẤT của tài liệu (không dựa vào việc tài liệu nhắc tới giấy tờ khác: đơn
 đề nghị vẫn là đơn dù có ghi số sổ đỏ hay số căn cước bên trong).
+Ô có ghi ví dụ trong ngoặc: loại giấy trùng một ví dụ đó là thuộc ô đó.
+Một tệp chụp gộp nhiều giấy tờ: chọn ô cụ thể của giấy ĐẦU TIÊN trong OCR khớp được một ô cụ thể; chỉ xếp
+"giấy tờ khác" khi không giấy nào trong tệp khớp ô cụ thể.
+Hợp đồng / giao dịch (kể cả hợp đồng ủy quyền) thuộc ô hợp đồng / giao dịch nếu danh sách có; ô "văn bản
+ủy quyền" chỉ dành cho giấy ủy quyền người khác đi làm thủ tục.
 Tài liệu không thuộc ô nào → doc_key của ô "giấy tờ khác" nếu danh sách có, không thì "unknown".
+Thẻ căn cước / CCCD (mặt trước hay mặt sau) → ô căn cước nếu danh sách có. Danh sách có nhiều ô căn cước
+theo vai (cha/mẹ, bên nam/bên nữ…): chọn ô khớp giới tính in trên thẻ; mặt sau thẻ (không có họ tên, giới
+tính) thì không biết của ai → "unknown".
 OCR trống hoặc quá thiếu để xác định an toàn → "unknown". Không dùng tên tệp làm bằng chứng.
 Chỉ trả JSON object đúng schema, không giải thích: {"doc_key":"..."}
 """.strip()
@@ -266,26 +273,14 @@ def _slot_name_spec(required_docs: list[dict]) -> llm_classifier.ClassificationS
 
 
 async def _classify_by_slot_names(payload_files: list[dict], ocr_results: list[dict],
-                                  infos: list[dict], required_docs: list[dict],
-                                  hint_doc_key: str | None, procedure_key: str) -> dict[int, str]:
-    """{chỉ số tệp: doc_key} cho các tệp bộ từ khoá không nhận ra. Rỗng = giữ luồng cũ.
-
-    Chỉ chạy khi: biết thủ tục, công dân KHÔNG chụp theo dòng cụ thể (hint thắng), và checklist
-    có ít nhất một ô chuyên ngành ngoài "khác"/CCCD — không thì chẳng có gì để phân biệt.
-    """
-    if not procedure_key or hint_doc_key:
+                                  required_docs: list[dict], procedure_key: str) -> dict[int, str]:
+    """{chỉ số tệp: doc_key} LLM chọn cho MỌI tệp có chữ OCR (kể cả khi công dân chụp theo một dòng — dòng đó
+    chỉ là dự phòng như từ khoá, giống thủ tục có bộ phân loại riêng). Rỗng = chưa biết thủ tục."""
+    if not procedure_key:
         return {}
-    named_slots = [d for d in required_docs
-                   if d.get("key") != "khac" and not str(d.get("key") or "").startswith("cccd")]
-    if not named_slots:
-        return {}
-    # Từ khoá chung có nhận ra loại nhưng checklist không có ô cho loại đó (vd đơn xin phép xây
-    # dựng có cụm "cam đoan" → cam_doan) thì vẫn rơi xuống "khác" — tệp đó cũng phải hỏi LLM.
     pending = [
         index for index, result in enumerate(ocr_results)
         if (result.get("text") or "").strip() and index < len(payload_files)
-        and (not infos[index].get("doc_type")
-             or route_to_slot(infos[index], required_docs, [], None)[0] in (None, "khac"))
     ]
     if not pending:
         return {}
@@ -332,14 +327,14 @@ async def classify_files(payload_files: list[dict], required_docs: list[dict],
         )
 
     # Phân loại realtime vẫn dùng provider duy nhất Tiếng Nói, với giới hạn token ngắn.
-    ocr_results = await ocr.ocr_per_file(payload_files, classify=True)
+    ocr_results = await ocr.ocr_per_file(payload_files, classify=True, head_pages=llm_classifier.CLASSIFY_PAGES)
     infos = [classify_text(r.get("text") or "") for r in ocr_results]
     portraits = _portrait_indexes(payload_files, ocr_results, required_docs, hint_doc_key)
     vehicles = _vehicle_photo_indexes(payload_files, ocr_results, required_docs, hint_doc_key) - portraits
     # Ảnh chân dung / ảnh xe không cần hỏi LLM theo tên ô (chữ OCR vài ký tự lạc, LLM dễ xếp nhầm vào tờ khai).
     by_slot_name = await _classify_by_slot_names(
-        payload_files, [{} if i in portraits or i in vehicles else r for i, r in enumerate(ocr_results)], infos,
-        required_docs, hint_doc_key, procedure_key,
+        payload_files, [{} if i in portraits or i in vehicles else r for i, r in enumerate(ocr_results)],
+        required_docs, procedure_key,
     )
     out = []
     # files tích lũy dần trong lô: ảnh sau biết ảnh trước đã chiếm ô nào.
@@ -352,7 +347,9 @@ async def classify_files(payload_files: list[dict], required_docs: list[dict],
         elif index in vehicles and _slot_free(_VEHICLE_KEY, required_docs, acc):
             doc_key, side, note = _VEHICLE_KEY, None, "ảnh chụp phương tiện (ảnh ít chữ)"
         elif named and _slot_free(named, required_docs, acc):
-            doc_key, side, note = named, None, "LLM theo tên ô checklist"
+            # Mặt trước / sau chỉ để hiển thị và ghép hai mặt; ô do LLM quyết.
+            side = info["side"] if named.startswith("cccd") else None
+            doc_key, side, note = named, side, "LLM theo tên ô checklist"
         else:
             doc_key, side, note = route_to_slot(info, required_docs, acc, hint_doc_key)
         item = {"doc_key": doc_key, "side": side, "note": note, "ocr_ok": bool(r.get("text"))}

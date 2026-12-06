@@ -60,7 +60,7 @@ def test_consent_letter_goes_to_row_1_and_identity_to_add_document():
 
 def test_unknown_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(2, "la.pdf")]
+    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(2, "la")]
     assert any("la.pdf" in w for w in warnings) and any("dòng 3" in w for w in warnings)
 
 
@@ -111,7 +111,7 @@ def test_split_bundle_to_rows_without_missing_pages(monkeypatch):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["phieu_yeu_cau"], 1: ["gcn"]}
         return {item["index"]: types[item["index"]] for item in documents}
 

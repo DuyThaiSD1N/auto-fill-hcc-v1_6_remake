@@ -38,7 +38,7 @@ def test_combined_pdf_attached_to_row_1_and_row_3_without_split():
     assert {item["fileIndex"] for item in attachments} == {0}
     assert [item["componentName"] for item in attachments] == [_ROW_DON, _ROW_HOP_DONG]
     assert [item["loaiBan"] for item in attachments] == ["Bản chính", "Bản sao"]
-    assert attachments[1]["documentName"] == "Hợp đồng hỏa táng và biên bản giao nhận hũ tro cốt"
+    assert attachments[1]["documentName"] == "Hợp đồng hỏa táng, biên bản giao nhận tro cốt"
     assert all(item["target"] == "attp-row" and item["needsAddComponent"] is False for item in attachments)
     assert all(item["untickRows"] == [_ROW_QUYET_DINH] for item in attachments)
     assert classified[0]["componentIndexes"] == [0, 2]
@@ -58,7 +58,7 @@ def test_separate_files_route_to_their_rows():
     assert warnings == []
     assert [(item["fileIndex"], item["componentIndex"]) for item in attachments] == [(0, 0), (1, 2), (2, 2), (3, 0)]
     assert [item["documentName"] for item in attachments] == [
-        "Đơn đề nghị hỗ trợ chi phí vận chuyển người tử vong đến cơ sở hỏa táng",
+        "Đơn đề nghị hỗ trợ chi phí vận chuyển",
         "Hợp đồng dịch vụ hỏa táng",
         "Biên bản giao nhận hũ đựng tro cốt",
         "Căn cước công dân",
@@ -83,7 +83,7 @@ def test_quyet_dinh_never_goes_to_result_row_but_kept_on_don_row():
 
     qd = [item for item in attachments if item["fileIndex"] == 1]
     assert [(item["componentIndex"], item["componentName"], item["documentName"]) for item in qd] == [
-        (0, _ROW_DON, "quyet-dinh.pdf")
+        (0, _ROW_DON, "quyet-dinh")
     ]
     assert qd[0]["detectedType"] == "quyet_dinh_ho_tro"
     assert all(item["componentName"] != _ROW_QUYET_DINH for item in attachments)
@@ -112,9 +112,29 @@ def test_unknown_file_is_kept_on_don_row_with_warning():
 
     other = next(item for item in attachments if item["fileIndex"] == 1)
     assert other["componentIndex"] == 0
-    assert other["documentName"] == "la.pdf"
+    # LLM không đọc được tiêu đề → tên tệp bỏ đuôi.
+    assert other["documentName"] == "la"
     assert len(warnings) == 1 and "la.pdf" in warnings[0]
     assert classified[1]["source"] == "unknown"
+
+
+def test_giay_khong_ten_chuan_lay_tieu_de_llm_va_khu_trung():
+    files = _files(["scan_1.pdf", "scan_2.pdf", "IMG_3.jpg"])
+    attachments, _, _ = planner.build_plan_items(
+        files, None, {0: ["other"], 1: ["other"], 2: ["quyet_dinh_ho_tro"]},
+        {0: "Giấy ủy quyền", 1: "Giấy ủy quyền", 2: "Quyết định (bản sao).pdf"},
+    )
+    assert [item["documentName"] for item in attachments] == ["Giấy ủy quyền", "Giấy ủy quyền 2", "Quyết định bản sao"]
+
+
+async def test_llm_tra_ten_giay(monkeypatch):
+    async def fake_chat(messages, **kwargs):
+        return '{"documents":[{"index":2,"docTypes":["other"],"tenGiay":"Giấy ủy quyền"}]}'
+
+    monkeypatch.setattr(planner.client, "chat", fake_chat)
+    titles: dict[int, str] = {}
+    types = await planner._classify_with_llm([{"index": 2, "text": "x"}], titles)
+    assert types == {2: ["other"]} and titles == {2: "Giấy ủy quyền"}
 
 
 def test_missing_required_components_warn():

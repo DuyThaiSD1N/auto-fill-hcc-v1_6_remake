@@ -23,6 +23,9 @@ Bạn phân loại tài liệu đính kèm cho thủ tục ĐĂNG KÝ (hoặc đ
 7. don_dang_ky: Đơn đăng ký biến động đất đai/đăng ký tài sản gắn liền với đất (Mẫu số 11/26…).
 8. giay_to_so_huu: giấy tờ chứng minh quyền sở hữu tài sản gắn liền với đất.
 9. Không khớp loại nào → other. Trả duy nhất một JSON object.
+10. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -31,7 +34,7 @@ to_khai_01_lptb | to_khai_04_sddpnn | to_khai_03_bds_tncn | other
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"gcn_da_cap"}]}
+{"documents":[{"index":0,"docType":"gcn_da_cap","tenGiay":""}]}
 </output_contract>
 """.strip()
 

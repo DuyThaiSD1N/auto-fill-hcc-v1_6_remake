@@ -185,6 +185,7 @@ async def plan_attachments(body: AttachmentPlanReq, user: dict = Depends(require
             if rec is not None:
                 rec.set_outcome("error")
                 rec.meta["steps_only"] = True  # lượt hỏng không ghi traces
+                rec.meta["error_kind"] = str(getattr(e, "code", type(e).__name__))[:80]
                 rec.error(f"{getattr(e, 'code', type(e).__name__)}: {e}")
                 rec.mark_wait_end()
                 monitor_persist.schedule(rec, request_id)

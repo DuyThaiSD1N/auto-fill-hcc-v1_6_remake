@@ -38,13 +38,15 @@ _GIAY_TO_OPTIONS = {
 }
 _HCM_PROVINCE_KEYS = {"hochiminh", "tphochiminh", "thanhphohochiminh", "tphcm", "hcm"}
 
-# Cấu hình theo tài khoản: phường Xuân Hương (Lâm Đồng) luôn để "Số lượng bản sao" = 0 và chép ĐỦ dòng "Nội dung"
-# của tờ khai (không rút gọn thành "Cải chính <thông tin> từ X thành Y" như nơi khác). Mapper không biết
-# tài khoản nên router (Auto Fill) và pipeline_runner (Handfree) gọi with_account_process_options để server
-# tự đặt cờ; cờ luôn bị ghi đè theo tài khoản, client không tự bật được cho xã khác.
+# Cấu hình theo tài khoản: phường Xuân Hương (Lâm Đồng) luôn để "Số lượng bản sao" = 0, và ô "Nội dung" chép NGUYÊN
+# VĂN dòng "Nội dung" của tờ khai, không viết gọn thành các mục "… từ … thành …" như nơi khác (cả form cũ eForm Bộ Tư
+# pháp mà Xuân Hương vẫn nộp). Mapper không biết tài khoản nên router (Auto Fill) và pipeline_runner (Handfree) gọi
+# with_account_process_options để server tự đặt cờ; cờ luôn bị ghi đè theo tài khoản, client không tự bật được cho
+# xã khác.
 PROCEDURE_KEY = "thay-doi-cai-chinh-ho-tich"
+EFORM_PROCEDURE_KEY = "thay-doi-cai-chinh-ho-tich-eform"
 ZERO_COPIES_OPTION = "zeroCopies"
-FULL_CONTENT_OPTION = "fullNoiDung"
+VERBATIM_CONTENT_OPTION = "noiDungNguyenVan"
 _WARD_PREFIXES = ("xa ", "phuong ", "thi tran ")
 
 
@@ -68,19 +70,21 @@ def is_lam_dong_xuan_huong(user: dict | None) -> bool:
 
 
 def with_account_process_options(options: dict | None, user: dict | None, procedure: str) -> dict:
-    """Trả bản sao options với cờ số lượng bản sao = 0 và cờ chép đủ nội dung do server quyết theo tài khoản."""
+    """Trả bản sao options với các cờ riêng của Xuân Hương (số lượng bản sao = 0, nội dung nguyên văn) do server quyết
+    theo tài khoản."""
     result = dict(options or {})
     result.pop(ZERO_COPIES_OPTION, None)
-    result.pop(FULL_CONTENT_OPTION, None)
-    if procedure == PROCEDURE_KEY and is_lam_dong_xuan_huong(user):
-        result[ZERO_COPIES_OPTION] = True
-        result[FULL_CONTENT_OPTION] = True
+    result.pop(VERBATIM_CONTENT_OPTION, None)
+    if procedure in (PROCEDURE_KEY, EFORM_PROCEDURE_KEY) and is_lam_dong_xuan_huong(user):
+        result[VERBATIM_CONTENT_OPTION] = True
+        if procedure == PROCEDURE_KEY:
+            result[ZERO_COPIES_OPTION] = True
     return result
 
 
-def full_content(options: dict | None) -> bool:
-    """Tài khoản chép đủ dòng "Nội dung" của tờ khai vào ô nội dung (không rút gọn)."""
-    return (options or {}).get(FULL_CONTENT_OPTION) is True
+def verbatim_content(options: dict | None) -> bool:
+    """Ô "Nội dung" chép nguyên văn dòng "Nội dung" của tờ khai (cờ server đặt theo tài khoản Xuân Hương)."""
+    return (options or {}).get(VERBATIM_CONTENT_OPTION) is True
 
 
 def _digits(value) -> str:

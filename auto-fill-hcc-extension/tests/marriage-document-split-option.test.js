@@ -14,7 +14,7 @@ assert.match(
   /id="guideBtn"[\s\S]*?id="settingsBtn"/,
   "Bánh răng cài đặt phải nằm cạnh nút Hướng dẫn"
 );
-assert.match(popup, /chrome\.runtime\.getURL\("settings\.html"\)/);
+assert.match(popup, /chrome\.runtime\.getURL\(`settings\.html/);
 
 assert.match(settingsHtml, /<title>Cài đặt extension<\/title>/);
 assert.match(settingsHtml, /id="splitDocumentsSetting" type="checkbox"/);

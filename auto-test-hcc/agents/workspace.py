@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from config import COMPONENTS, EXTENSION_BACKEND, RUNS, USE_WORKSPACE, WORKSPACE
+from config import COMPONENTS, EXTENSION_BACKEND, RUNS, SLOT, USE_WORKSPACE, WORKSPACE, slot_workspace
 
 EXT_DIR = "auto-fill-hcc-extension"
 _GIT = ["git", "-c", "core.autocrlf=false", "-c", "core.longpaths=true"]
@@ -39,10 +39,11 @@ def git(cwd: Path, *args: str, timeout: int = 600, env: dict | None = None, data
     return proc.stdout.decode("utf-8", "replace").strip()
 
 
-def owner() -> str | None:
-    """Ca đang giữ khu làm việc (code trong đó là của ca này)."""
+def owner(slot: int | None = None) -> str | None:
+    """Ca đang giữ khu làm việc (code trong đó là của ca này). ``slot``: khu làm việc của luồng chạy song song khác."""
+    path = _OWNER if slot is None or slot == SLOT else slot_workspace(slot) / _OWNER.name
     try:
-        return _OWNER.read_text(encoding="utf-8").strip() or None
+        return path.read_text(encoding="utf-8").strip() or None
     except OSError:
         return None
 
@@ -80,7 +81,10 @@ def _clone(component: dict, log: Callable[[str], None]) -> Path:
         return path
     WORKSPACE.mkdir(parents=True, exist_ok=True)
     log(f"Clone {component['url']} vào khu làm việc (lần đầu, có thể mất vài phút)…")
-    git(WORKSPACE, "clone", "--quiet", "--no-checkout", component["url"], component["dir"], timeout=3600)
+    # Luồng chạy song song mới: mượn object của bản clone luồng 0 rồi chép hẳn sang (--dissociate), khỏi tải lại cả repo.
+    first = slot_workspace(0) / component["dir"]
+    borrow = ["--reference-if-able", str(first), "--dissociate"] if path != first and (first / ".git").exists() else []
+    git(WORKSPACE, "clone", "--quiet", "--no-checkout", *borrow, component["url"], component["dir"], timeout=3600)
     git(path, "config", "core.autocrlf", "false")
     git(path, "config", "core.longpaths", "true")
     return path

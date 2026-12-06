@@ -4863,6 +4863,69 @@
         "Xã Phước Dinh": "Chi nhánh Văn phòng Đăng ký đất đai Thuận Nam"
       },
       "autoConfirm": true
+    },
+    {
+      "key": "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri",
+      "code": "1.014365",
+      "label": "Quảng Trị - Đăng ký tách thửa, hợp thửa đất đồng thời với chuyển quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất cho cá nhân",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019ed4dc-a97e-74c5-a740-1a0f18755a29",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "agencySoToggle": "quangtri",
+      "autoConfirm": true
+    },
+    {
+      "key": "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri",
+      "code": "1.014366",
+      "label": "Quảng Trị - Đăng ký cấp đổi Giấy chứng nhận (theo quy định tại điểm h Mục 1 Phần VII của “Phần C. Trình tự, thủ tục đăng ký đất đai, tài sản gắn liền với đất) và đăng ký biến động đổi tên hoặc thay đổi thông tin về người sử dụng đất, chủ sở hữu tài sản gắn liền với đất",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019ed4f5-939d-7568-a97f-402dafdf72f5",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "agencySoToggle": "quangtri",
+      "autoConfirm": true
+    },
+    {
+      "key": "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri",
+      "code": "1.014367",
+      "label": "Quảng Trị - Đăng ký cấp đổi Giấy chứng nhận (theo quy định tại điểm h Mục 1 Phần VII của “Phần C. TRÌNH TỰ, THỦ TỤC ĐĂNG KÝ ĐẤT ĐAI, TÀI SẢN GẮN LIỀN VỚI ĐẤT) và đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019ed504-e24b-716a-abe9-7927796ee850",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "agencySoToggle": "quangtri",
+      "autoConfirm": true
+    },
+    {
+      "key": "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri",
+      "code": "1.013980",
+      "label": "Quảng Trị - Đăng ký biến động đối với trường hợp thay đổi quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất theo thỏa thuận của các thành viên hộ gia đình hoặc của vợ và chồng; quyền sử dụng đất xây dựng công trình trên mặt đất phục vụ cho việc vận hành, khai thác sử dụng công trình ngầm, quyền sở hữu công trình ngầm; bán tài sản, điều chuyển, chuyển nhượng quyền sử dụng đất là tài sản công theo quy định của pháp luật về quản lý, sử dụng tài sản công; nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất theo kết quả giải quyết tranh chấp, khiếu nại, tố cáo về đất đai hoặc bản án, quyết định của Tòa án, quyết định thi hành án của cơ quan thi hành án đã được thi hành; quyết định hoặc phán quyết của Trọng tài thương mại Việt Nam về giải quyết tranh chấp giữa các bên phát sinh từ hoạt động thương mại liên quan đến đất đai; nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất do xử lý tài sản thế chấp là quyền sử dụng đất, tài sản gắn liền với đất đã được đăng ký, bao gồm cả xử lý khoản nợ có nguồn gốc từ khoản nợ xấu của tổ chức tín dụng, chi nhánh ngân hàng nước ngoài",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-8678-7030-8757-6ff69db130e3",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "agencySoToggle": "quangtri",
+      "autoConfirm": true
+    },
+    {
+      "key": "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri",
+      "code": "1.012781",
+      "label": "Quảng Trị - Đăng ký, cấp Giấy chứng nhận đối với thửa đất có diện tích tăng thêm do thay đổi ranh giới so với Giấy chứng nhận đã cấp",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f56-7319-be2d-b8dad4668ce3",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "agencySoToggle": "quangtri",
+      "autoConfirm": true
+    },
+    {
+      "key": "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri",
+      "code": "1.009645",
+      "label": "Quảng Trị - Thủ tục chấp thuận chủ trương đầu tư thuộc thẩm quyền của Chủ tịch Uỷ ban nhân dân cấp tỉnh",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-93b7-742b-aca6-1793c4d7f9ad",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "selectSo": true,
+      "soAgencyByProvince": {
+        "quangtri": "Sở Tài chính"
+      },
+      "autoConfirm": true
     }
   ]
 }

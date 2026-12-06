@@ -262,6 +262,10 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         "supportsProcedureFirst": raw.get("supportsProcedureFirst") is True,
         # Gửi tên thủ tục + bước theo nút đi tiếp của wizard tư pháp → đi tiếp từ hồ sơ mở sẵn (chat/page_resume.py).
         "supportsPageResume": raw.get("supportsPageResume") is True,
+        # Đi tiếp hồ sơ mở sẵn trên cổng iGate (Bộ Y tế): extension đọc tên thủ tục ở h2 trang kê khai.
+        "supportsPageResumeIgate": raw.get("supportsPageResumeIgate") is True,
+        # Hộp thoại chọn trường hợp: ô Trường hợp hiện sau khi chọn đơn vị → engine dừng trước Đồng ý, gửi lại lựa chọn.
+        "supportsMaeProcessReread": raw.get("supportsMaeProcessReread") is True,
         # Có engine gạt công tắc "cách nhận kết quả" trên cổng. Cờ RIÊNG chứ không dựa
         # supportsGuidedSteps: bản khai guided steps mà chưa có engine sẽ nhận action lạ rồi
         # im lặng, công dân ngồi chờ một cú bấm không bao giờ xảy ra.

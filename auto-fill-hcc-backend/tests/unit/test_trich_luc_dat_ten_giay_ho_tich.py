@@ -91,7 +91,8 @@ async def test_llm_loi_trich_luc_khong_bi_goi_la_giay_khai_sinh(monkeypatch):
 
     item = result["attachments"][0]
     assert item["documentName"] != "Giấy khai sinh"
-    assert item["documentName"] == "Tài liệu trích lục hộ tịch"
+    # Không có tiêu đề LLM → tên tệp đọc được như chữ.
+    assert item["documentName"] == "scan-0"
     assert result["extracted"]["classified"][0]["source"] == "rule"
 
 

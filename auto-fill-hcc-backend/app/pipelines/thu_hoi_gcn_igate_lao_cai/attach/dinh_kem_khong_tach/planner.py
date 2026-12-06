@@ -71,7 +71,7 @@ def build_plan_items(
         label = detected.get("label") or "khac"
         if not catalog.is_valid(label):
             label = "khac"
-        fallback = catalog.display_name(label)
+        fallback = _goc.fallback_name(label, file_name)
         document_name = _goc._unique_document_name(detected.get("documentName") or fallback, used_names, fallback)
         base = {"fileName": file_name, "label": label, "documentName": document_name,
                 "source": "llm" if index in llm_types else "default"}

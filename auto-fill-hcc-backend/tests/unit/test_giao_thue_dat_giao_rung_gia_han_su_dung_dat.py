@@ -163,7 +163,7 @@ def test_bo_ho_so_mau_dinh_dung_dong():
     assert [(item["fileIndex"], item["componentIndex"]) for item in attachments] == [(0, 24), (1, 24), (2, 13), (3, 13)]
     assert [item["documentName"] for item in attachments] == [
         "Giấy chứng nhận quyền sử dụng đất", "Mảnh trích đo bản đồ địa chính", "Căn cước công dân",
-        "Đơn đề nghị giao đất, cho thuê đất, chuyển mục đích sử dụng đất (Mẫu số 01)"]
+        "Đơn đề nghị giao đất, cho thuê đất Mẫu số 01"]
     assert all(item["target"] == "attp-row" and "loaiBan" not in item for item in attachments)
     assert warnings == []
 
@@ -173,16 +173,26 @@ def test_uy_quyen_di_chung_dong_don_giay_la_di_dong_giay_to_khac():
         _files(["uq.pdf", "la.pdf", "trong.pdf"]), None, {0: ["authorization"], 1: "abc"},
     )
     assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [
-        (13, "Giấy ủy quyền"), (24, "la.pdf"), (24, "trong.pdf")]
+        (13, "Giấy ủy quyền"), (24, "la"), (24, "trong")]
     assert len(warnings) == 2
     assert [item["source"] for item in classified] == ["llm", "llm", "unknown"]
+
+
+def test_giay_la_lay_tieu_de_llm_ten_trung_danh_so_ten_co_dinh_toi_da_45():
+    attachments, _, _ = planner.build_plan_items(
+        _files(["a.pdf", "b.pdf", "c.pdf", "d.pdf"]), None,
+        {0: ["identity"], 1: ["identity"], 2: ["other"], 3: ["other"]}, None, {2: "Biên bản kiểm tra (hiện trạng)"},
+    )
+    assert [item["documentName"] for item in attachments] == [
+        "Căn cước công dân", "Căn cước công dân 2", "Biên bản kiểm tra hiện trạng", "d"]
+    assert all(len(name) <= 45 and "(" not in name for _row, name in planner._ROUTES.values())
 
 
 def test_file_gop_dinh_nguyen_mot_lan_vao_dong_don():
     attachments, warnings, _classified = planner.build_plan_items(
         _files(["ho-so.pdf"]), None, {0: ["gcn", "identity", "don_de_nghi", "xac_nhan_ho_ngheo"]},
     )
-    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(13, "ho-so.pdf")]
+    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(13, "ho-so")]
     assert len(warnings) == 1 and "dòng 13" in warnings[0] and "không tách sang dòng 7, 24" in warnings[0]
 
 
@@ -290,8 +300,8 @@ def test_tach_tep_mot_giay_khong_cat_va_tep_khong_cat_duoc_dinh_nguyen():
         {0: [(0, "don_de_nghi", "")], 1: [(0, "gcn", ""), (0, "don_de_nghi", ""), (0, "identity", "")]},
     )
     assert [(item["componentIndex"], item["documentName"], "sourceSegments" in item) for item in attachments] == [
-        (13, "Đơn đề nghị giao đất, cho thuê đất, chuyển mục đích sử dụng đất (Mẫu số 01)", False),
-        (13, "gop.jpg", False)]
+        (13, "Đơn đề nghị giao đất, cho thuê đất Mẫu số 01", False),
+        (13, "gop", False)]
     assert len(warnings) == 1 and "dòng 24" in warnings[0]
 
 
@@ -340,6 +350,30 @@ def test_tach_loi_quay_ve_khong_tach(monkeypatch):
     assert [item["componentIndex"] for item in result["attachments"]] == [13]
     assert "sourceSegments" not in result["attachments"][0]
     assert result["errors"][0].startswith("Tách giấy tờ: JSON hỏng")
+
+
+def test_tach_llm_khong_tra_cach_chia_quay_ve_khong_tach(monkeypatch):
+    from app.services import ocr
+
+    async def fake_ocr(files):
+        return [{"name": item["name"], "type": item["type"], "text": "ocr"} for item in files]
+
+    async def empty_segment(units):
+        return {}
+
+    async def fake_chat(messages, **kwargs):
+        return '{"documents":[{"index":0,"docTypes":["other"],"tenGiay":"Biên bản họp"}]}'
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(planner, "_ocr_for_classify", fake_ocr)
+    monkeypatch.setattr(tach, "_segment", empty_segment)
+    monkeypatch.setattr(planner.client, "chat", fake_chat)
+    files = [SimpleNamespace(name="ho-so.pdf", type="application/pdf", dataUrl="x")]
+
+    result = asyncio.run(attach.plan(files, {"splitDocuments": True}))
+
+    assert [(item["componentIndex"], item["documentName"]) for item in result["attachments"]] == [(24, "Biên bản họp")]
+    assert result["errors"][0].startswith("Tách giấy tờ: LLM không trả cách chia giấy")
 
 
 def test_tat_tach_dinh_nguyen_tep(monkeypatch):

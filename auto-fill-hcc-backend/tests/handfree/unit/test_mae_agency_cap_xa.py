@@ -112,6 +112,7 @@ def test_hop_thoai_cong_bo_gui_lenh_chon_phuong_xa(key):
         "variant": "",
         "variantMatch": "",
         "variantAvoid": "",
+        "askProcess": False,  # client chưa khai supportsMaeProcessReread
     }]
     assert "Phường Nghĩa Lộ" in r.display_md
     assert "Sở" not in r.display_md, "cấp xã mà đọc tên Sở là sai cơ quan"
@@ -226,7 +227,8 @@ def test_khuyen_mai_cong_bo_cong_thuong_chon_tinh_roi_dong_y():
     loc = {"province": "Tỉnh Quảng Trị", "ward": "Phường Đông Hà"}
     r = flow._variant_fill_agency_reply(_conv(OLD_CLIENT, key), _proc(key), loc)
     assert r.actions == [{"type": "fill_mae_agency", "province": "Quảng Trị", "agency": "Sở Công Thương",
-                          "variant": "", "variantMatch": "", "variantAvoid": "", "noProcess": True}]
+                          "variant": "", "variantMatch": "", "variantAvoid": "", "askProcess": False,
+                          "noProcess": True}]
     assert r.display_md == vi.AGENCY_DEPT_DIALOG_AUTOFILL_GUIDE["md"].format(
         province="Tỉnh Quảng Trị", agency="Sở Công Thương")
     # Trang MAE vẫn có ô Trường hợp giải quyết (cổng tự chọn sẵn) → không được bỏ qua.

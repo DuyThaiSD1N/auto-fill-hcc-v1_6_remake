@@ -6,6 +6,7 @@ from functools import lru_cache
 
 # Pipeline đính kèm theo thủ tục (package-by-feature, app/pipelines/<thủ tục>/attach).
 from app.procedures import agency_plans, attach_compress
+from app.pipelines._shared.lao_cai_nen_tep import nen_tep_qua_6mb
 from app.pipelines.cap_ban_sao_so_goc.attach import plan as cap_ban_sao_so_goc_attach
 from app.pipelines.an_toan_thuc_pham.attach import plan as an_toan_thuc_pham_attach
 from app.pipelines.an_toan_thuc_pham.process import run as an_toan_thuc_pham_process
@@ -246,6 +247,18 @@ from app.pipelines.thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri.process
 from app.pipelines.thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri.attach import plan as thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_attach
 from app.pipelines.thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri.process import run as thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_process
 from app.pipelines.thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri.attach import plan as thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_attach
+from app.pipelines.chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri.process import run as chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri_process
+from app.pipelines.chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri.attach import plan as chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri_attach
+from app.pipelines.dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri.process import run as dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri_process
+from app.pipelines.dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri.attach import plan as dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri_attach
+from app.pipelines.dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri.process import run as dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri_process
+from app.pipelines.dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri.attach import plan as dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri_attach
+from app.pipelines.cap_doi_gcn_va_dang_ky_tai_san_gan_lien_thua_dat_quang_tri.process import run as cap_doi_gcn_va_dang_ky_tai_san_gan_lien_thua_dat_quang_tri_process
+from app.pipelines.cap_doi_gcn_va_dang_ky_tai_san_gan_lien_thua_dat_quang_tri.attach import plan as cap_doi_gcn_va_dang_ky_tai_san_gan_lien_thua_dat_quang_tri_attach
+from app.pipelines.cap_doi_gcn_va_dang_ky_bien_dong_doi_ten_quang_tri.process import run as cap_doi_gcn_va_dang_ky_bien_dong_doi_ten_quang_tri_process
+from app.pipelines.cap_doi_gcn_va_dang_ky_bien_dong_doi_ten_quang_tri.attach import plan as cap_doi_gcn_va_dang_ky_bien_dong_doi_ten_quang_tri_attach
+from app.pipelines.tach_thua_hop_thua_dong_thoi_chuyen_quyen_su_dung_dat_quang_tri.process import run as tach_thua_hop_thua_dong_thoi_chuyen_quyen_su_dung_dat_quang_tri_process
+from app.pipelines.tach_thua_hop_thua_dong_thoi_chuyen_quyen_su_dung_dat_quang_tri.attach import plan as tach_thua_hop_thua_dong_thoi_chuyen_quyen_su_dung_dat_quang_tri_attach
 from app.pipelines.giao_dat_o_khong_dau_gia_quang_tri.process import run as giao_dat_o_khong_dau_gia_quang_tri_process
 from app.pipelines.giao_dat_o_khong_dau_gia_quang_tri.attach import plan as giao_dat_o_khong_dau_gia_quang_tri_attach
 from app.pipelines.dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri.process import run as dang_ky_bien_dong_chuyen_nhuong_quang_tri_process
@@ -3722,6 +3735,243 @@ PROCEDURES: list[dict] = [
             "dòng 2 (đều 1 Bản chính); CCCD, giấy ủy quyền để riêng → nút '+ Thêm giấy tờ'. Không tách (mặc định): mỗi "
             "file đính nguyên vào chỗ của các giấy trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp "
             "riêng.\n"
+        ),
+    },
+    {
+        "key": "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri",
+        # Mã TTHC 1.009645 (05/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + selectSo, ô thứ hai Sở Tài
+        # chính). Cổng iGate Quảng Trị, bước 1 cùng template Form.io Phần I/II với các thủ tục Quảng Trị, không có khối
+        # eform thửa đất (file Mapping_ChapThuanChuTruongDauTu_NDTDeXuat_NhamDacDat_DVC_QuangTri_STC); bảng đính kèm 8 dòng
+        # cổng tick sẵn. Tên thủ tục trùng bản Lào Cai (iGate Lào Cai) nên urlScope theo tên miền tỉnh là chốt chặn chống
+        # tráo; "chấp thuận ĐIỀU CHỈNH chủ trương đầu tư" không chứa cụm nhận diện.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["chấp thuận chủ trương đầu tư thuộc thẩm quyền", "nhân dân cấp tỉnh"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Quảng Trị - Thủ tục chấp thuận chủ trương đầu tư thuộc thẩm quyền của Chủ tịch Uỷ ban nhân dân cấp tỉnh",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Văn bản đề nghị thực hiện dự án đầu tư (Mẫu I.1.1) đã ký — nhà đầu tư, số định danh / mã số doanh nghiệp, "
+            "địa chỉ, điện thoại, email, tên và địa điểm dự án.\n"
+            "2. Đề xuất dự án đầu tư (Mẫu I.1.3; hồ sơ do cơ quan nhà nước lập: Tờ trình + Đề xuất Mẫu I.1.2); nội dung giải "
+            "trình về công nghệ (nếu có).\n"
+            "3. Bản sao CCCD của nhà đầu tư cá nhân (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp / quyết định thành lập).\n"
+            "4. Tài liệu năng lực tài chính (xác nhận số dư, cam kết cấp tín dụng, báo cáo tài chính).\n"
+            "5. Bản sao Giấy chứng nhận quyền sử dụng đất, văn bản của cơ quan nhà nước về dự án / khu đất.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 8 dòng — Đề xuất dự án + giải trình công nghệ → dòng 1, năng lực tài chính → dòng 2 (Bản sao), "
+            "Giấy chứng nhận + văn bản về dự án → dòng 3 (Bản sao), Tờ trình → dòng 7, Văn bản đề nghị + CCCD → dòng 8; "
+            "dòng không có giấy bỏ tick, bìa – danh mục hồ sơ không đính. Không tách (mặc định): mỗi file đính nguyên vào "
+            "dòng của các giấy trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp riêng.\n"
+        ),
+    },
+    {
+        "key": "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri",
+        # Mã TTHC 1.012781 (05/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + agencySoToggle: Chi nhánh VPĐK
+        # đất đai khu vực, thủ tục cấp tỉnh). Cổng iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục đất đai
+        # Quảng Trị (file Mapping_DangKyBienDong_TangDienTich_NhanCQ_MotPhanThua_NhamDacDat_DVC_QuangTri_KV6); bảng đính kèm 8
+        # dòng chung hai trường hợp (a: nhận chuyển quyền một phần thửa → dòng 1, 2, 3, 4, 8; b: phần tăng thêm chưa cấp Giấy
+        # chứng nhận → dòng 1, 2, 5, 6, 7). Tên trùng bản Lào Cai / Lâm Đồng nên urlScope theo tên miền tỉnh chặn tráo.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["có diện tích tăng thêm do thay đổi ranh giới", "so với Giấy chứng nhận đã cấp"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Quảng Trị - Đăng ký, cấp Giấy chứng nhận đối với thửa đất có diện tích tăng thêm do thay đổi ranh giới so với "
+            "Giấy chứng nhận đã cấp"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18) đã ký — người sử dụng đất, CCCD, địa chỉ, "
+            "số điện thoại, nội dung biến động.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp của thửa đất (chụp đủ các trang) — số thửa, số tờ, người cùng đứng tên.\n"
+            "3. Mảnh trích đo bản đồ địa chính thửa đất.\n"
+            "4. Nhận chuyển quyền một phần thửa liền kề: hợp đồng chuyển nhượng / tặng cho (kèm lời chứng công chứng). Phần "
+            "diện tích tăng thêm chưa cấp Giấy chứng nhận: giấy xác nhận nguồn gốc, biên bản xác định ranh giới.\n"
+            "5. CCCD (nếu có); nộp thay: văn bản ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 8 dòng (đều 1 Bản chính) — Mảnh trích đo → dòng 1, Đơn → dòng 2, hợp đồng nhận chuyển quyền → "
+            "dòng 3, Giấy chứng nhận → dòng 8 (trường hợp phần tăng thêm chưa cấp Giấy chứng nhận: dòng 6), giấy xác nhận "
+            "nguồn gốc + biên bản ranh giới → dòng 7, văn bản đại diện → dòng 4 / 5; dòng không có giấy bỏ tick. Không tách "
+            "(mặc định): mỗi file đính nguyên vào dòng của các giấy trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy "
+            "cắt thành tệp riêng.\n"
+        ),
+    },
+    {
+        "key": "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri",
+        # Mã TTHC 1.013980 (05/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + agencySoToggle: Chi nhánh VPĐK
+        # đất đai khu vực, thủ tục cấp tỉnh). Cổng iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục đất đai
+        # Quảng Trị (file Mapping_DangKyBienDong_ThoaThuanChiaTaiSanChungHoGiaDinh_NgoMinhTruong_DVC_QuangTri_KV6); bảng
+        # đính kèm đổi theo trường hợp giải quyết → planner dò dòng theo attachmentContext. Tên trùng bản Đà Nẵng / Lào
+        # Cai / Bắc Ninh / Lâm Đồng nên urlScope theo tên miền tỉnh chặn tráo.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["theo thỏa thuận của các thành viên hộ gia đình hoặc của vợ và chồng", "công trình ngầm"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Quảng Trị - Đăng ký biến động đối với trường hợp thay đổi quyền sử dụng đất, quyền sở hữu tài sản gắn "
+            "liền với đất theo thỏa thuận của các thành viên hộ gia đình hoặc của vợ và chồng; quyền sử dụng đất xây "
+            "dựng công trình trên mặt đất phục vụ cho việc vận hành, khai thác sử dụng công trình ngầm, quyền sở hữu "
+            "công trình ngầm; bán tài sản, điều chuyển, chuyển nhượng quyền sử dụng đất là tài sản công theo quy "
+            "định của pháp luật về quản lý, sử dụng tài sản công; nhận quyền sử dụng đất, quyền sở hữu tài sản gắn "
+            "liền với đất theo kết quả giải quyết tranh chấp, khiếu nại, tố cáo về đất đai hoặc bản án, quyết định "
+            "của Tòa án, quyết định thi hành án của cơ quan thi hành án đã được thi hành; quyết định hoặc phán quyết "
+            "của Trọng tài thương mại Việt Nam về giải quyết tranh chấp giữa các bên phát sinh từ hoạt động thương "
+            "mại liên quan đến đất đai; nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất do xử lý tài "
+            "sản thế chấp là quyền sử dụng đất, tài sản gắn liền với đất đã được đăng ký, bao gồm cả xử lý khoản nợ "
+            "có nguồn gốc từ khoản nợ xấu của tổ chức tín dụng, chi nhánh ngân hàng nước ngoài"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký, kèm danh sách người sử dụng chung (Mẫu số 18a) nếu có — "
+            "người sử dụng đất, CCCD, địa chỉ, nội dung biến động.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang) — số thửa, số tờ, địa chỉ thửa.\n"
+            "3. Văn bản căn cứ: văn bản thỏa thuận chia tài sản chung của hộ gia đình / vợ chồng (kèm lời chứng công chứng), "
+            "hoặc bản án, quyết định, biên bản hòa giải thành, hợp đồng xử lý tài sản thế chấp.\n"
+            "4. Văn bản cam kết về tài sản, giấy cam kết thành viên hộ gia đình; tờ khai thuế, lệ phí trước bạ; CCCD, giấy "
+            "khai sinh (nếu có).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng thành phần hồ sơ đổi theo trường hợp giải quyết chọn trên cổng — văn bản căn cứ vào dòng căn cứ "
+            "của trường hợp đó; Đơn, Giấy chứng nhận vào dòng riêng nếu cổng có, không thì cùng văn bản cam kết, tờ khai "
+            "thuế, căn cước qua nút '+ Thêm giấy tờ'. Không tách (mặc định): mỗi file đính nguyên vào chỗ của các giấy "
+            "trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp riêng.\n"
+        ),
+    },
+    {
+        "key": "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri",
+        # Mã TTHC 1.014367 (05/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + agencySoToggle: Chi nhánh VPĐK
+        # đất đai khu vực, thủ tục cấp tỉnh). Cổng iGate Quảng Trị, quy trình 28-ĐĐ-TC.CN-VPĐKĐĐ, bước 1 cùng template
+        # Form.io với các thủ tục đất đai Quảng Trị (file Mapping_DangKyTaiSan_BoSungNhaO_NhamDacDat_DVC_QuangTri_KV6); bảng
+        # đính kèm 7 dòng: Đơn Mẫu 18 → 2, Giấy chứng nhận → 4, sơ đồ nhà ở → 6, giấy phép xây dựng kèm bản vẽ → 7. Cụm
+        # nhận diện dài hơn cụm của 1.013995 ("tài sản gắn liền với thửa đất đã được cấp …") nên trang này không tráo.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Đăng ký cấp đổi Giấy chứng nhận",
+                             "và đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Quảng Trị - Đăng ký cấp đổi Giấy chứng nhận (theo quy định tại điểm h Mục 1 Phần VII của “Phần C. TRÌNH "
+            "TỰ, THỦ TỤC ĐĂNG KÝ ĐẤT ĐAI, TÀI SẢN GẮN LIỀN VỚI ĐẤT) và đăng ký tài sản gắn liền với thửa đất đã được "
+            "cấp Giấy chứng nhận"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18) đã ký — người sử dụng đất, CCCD, địa chỉ, "
+            "số điện thoại, nội dung biến động (tài sản đề nghị chứng nhận).\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang) — số thửa, số tờ.\n"
+            "3. Giấy tờ về tài sản theo Điều 148, 149 Luật Đất đai (giấy phép xây dựng kèm bản vẽ, hợp đồng mua bán nhà …).\n"
+            "4. Sơ đồ nhà ở, công trình xây dựng (nếu có); CCCD (nếu có); nộp thay: văn bản ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 7 dòng (đều 1 Bản chính) — Đơn Mẫu 18 (kèm phiếu, đơn bổ sung) → dòng 2, Giấy chứng nhận → "
+            "dòng 4, sơ đồ nhà ở → dòng 6, giấy phép xây dựng kèm bản vẽ → dòng 7, văn bản đại diện → dòng 1; dòng không có "
+            "giấy bỏ tick. Không tách (mặc định): mỗi file đính nguyên vào dòng của các giấy trong file. Bật 'Có tách hồ sơ "
+            "khi đính kèm': mỗi giấy cắt thành tệp riêng.\n"
+        ),
+    },
+    {
+        "key": "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri",
+        # Mã TTHC 1.014366 (05/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + agencySoToggle: Chi nhánh VPĐK
+        # đất đai khu vực, thủ tục cấp tỉnh). Cổng iGate Quảng Trị, quy trình 27-ĐĐ-TC.CN-VPĐKĐĐ, bước 1 cùng template
+        # Form.io với các thủ tục đất đai Quảng Trị (file Mapping_DangKyBienDong_ThayDoiThongTin_NhamDacDat_DVC_QuangTri_KV6);
+        # bảng đính kèm 5 dòng: Đơn Mẫu 18 → 1, Giấy chứng nhận → 2, mảnh trích đo → 3, giấy tờ chứng minh thay đổi thông
+        # tin (CCCD, giấy xác nhận cư trú) → 4, văn bản đại diện → 5. Cụm nhận diện khác cụm của 1.013833 ("Đăng ký biến
+        # động đối với trường hợp đổi tên …") và 1.014367 ("… và đăng ký tài sản gắn liền …") nên ba trang không tráo.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Đăng ký cấp đổi Giấy chứng nhận",
+                             "và đăng ký biến động đổi tên hoặc thay đổi thông tin về người sử dụng đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Quảng Trị - Đăng ký cấp đổi Giấy chứng nhận (theo quy định tại điểm h Mục 1 Phần VII của “Phần C. Trình "
+            "tự, thủ tục đăng ký đất đai, tài sản gắn liền với đất) và đăng ký biến động đổi tên hoặc thay đổi thông "
+            "tin về người sử dụng đất, chủ sở hữu tài sản gắn liền với đất"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18) đã ký — người sử dụng đất, số điện "
+            "thoại, nội dung biến động (thông tin thay đổi từ … thành …).\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang) — số thửa, số tờ.\n"
+            "3. Giấy tờ chứng minh việc đổi tên, thay đổi thông tin: căn cước công dân, giấy xác nhận thông tin về cư trú "
+            "(CT07), trích lục cải chính hộ tịch…\n"
+            "4. Mảnh trích đo bản đồ địa chính (nếu đo đạc xác định lại diện tích); nộp thay: văn bản ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 5 dòng (đều Bản chính) — Đơn Mẫu 18 (kèm phiếu, đơn bổ sung) → dòng 1, Giấy chứng nhận → "
+            "dòng 2, mảnh trích đo → dòng 3, căn cước + giấy xác nhận cư trú → dòng 4, văn bản đại diện → dòng 5; dòng "
+            "không có giấy bỏ tick. Không tách (mặc định): mỗi file đính nguyên vào dòng của các giấy trong file. Bật 'Có "
+            "tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp riêng.\n"
+        ),
+    },
+    {
+        "key": "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri",
+        # Mã TTHC 1.014365 (05/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + agencySoToggle: Chi nhánh VPĐK
+        # đất đai khu vực, thủ tục cấp tỉnh). Cổng iGate Quảng Trị, quy trình 26-ĐĐ-TC.CN-VPĐKĐĐ, bước 1 cùng template
+        # Form.io với các thủ tục đất đai Quảng Trị (file Mapping_TachThua_ChuyenQuyen_NhamDacDat_DVC_QuangTri_KV6): chủ hồ
+        # sơ = người đề nghị tách thửa (Đơn Mẫu 21, bên chuyển quyền), KHÔNG phải người đứng tên Đơn Mẫu 18 (bên nhận);
+        # bảng đính kèm 12 dòng: Đơn 21 → 1, Bản vẽ 22 → 2, Đơn 18 → 3, Giấy chứng nhận → 4, hợp đồng chuyển quyền → 6.
+        # Cụm nhận diện khác cụm "Tách thửa hoặc hợp thửa đất" của 1.012784 nên hai trang không tráo.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Đăng ký tách thửa, hợp thửa đất đồng thời với chuyển quyền sử dụng đất",
+                             "gắn liền với đất cho cá nhân"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Quảng Trị - Đăng ký tách thửa, hợp thửa đất đồng thời với chuyển quyền sử dụng đất, quyền sở hữu tài "
+            "sản gắn liền với đất cho cá nhân"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký — người sử dụng đất (bên chuyển quyền), CCCD, "
+            "địa chỉ, số điện thoại, thửa đất gốc và các thửa sau tách.\n"
+            "2. Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22).\n"
+            "3. Đơn đăng ký biến động (Mẫu số 18) của bên nhận chuyển quyền.\n"
+            "4. Bản gốc Giấy chứng nhận đã cấp; hợp đồng / văn bản chuyển nhượng, tặng cho, thừa kế đã công chứng.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 12 dòng (đều Bản chính) — Đơn Mẫu 21 → dòng 1, Bản vẽ Mẫu 22 → dòng 2, Đơn Mẫu 18 → dòng 3, "
+            "Giấy chứng nhận → dòng 4, hợp đồng chuyển quyền → dòng 6, các văn bản 'nếu có' → dòng 5, 7–12; dòng không "
+            "có giấy bỏ tick; bảng kê thành phần hồ sơ không đính. Không tách (mặc định): mỗi file đính nguyên vào dòng "
+            "của các giấy trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp riêng.\n"
         ),
     },
     {
@@ -14070,6 +14320,12 @@ _PIPELINE = {
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": dang_ky_dat_dai_lan_dau_to_chuc_quang_tri_process,
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_process,
     "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_process,
+    "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri_process,
+    "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri_process,
+    "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri": dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri_process,
+    "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri": cap_doi_gcn_va_dang_ky_tai_san_gan_lien_thua_dat_quang_tri_process,
+    "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri": cap_doi_gcn_va_dang_ky_bien_dong_doi_ten_quang_tri_process,
+    "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri": tach_thua_hop_thua_dong_thoi_chuyen_quyen_su_dung_dat_quang_tri_process,
     "giao-dat-o-khong-dau-gia-quang-tri": giao_dat_o_khong_dau_gia_quang_tri_process,
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": dang_ky_bien_dong_chuyen_nhuong_quang_tri_process,
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": xoa_dang_ky_bien_phap_bao_dam_quang_tri_process,
@@ -14421,6 +14677,12 @@ _ATTACH_PIPELINE = {
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": dang_ky_dat_dai_lan_dau_to_chuc_quang_tri_attach,
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_attach,
     "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_attach,
+    "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri_attach,
+    "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri_attach,
+    "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri": dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri_attach,
+    "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri": cap_doi_gcn_va_dang_ky_tai_san_gan_lien_thua_dat_quang_tri_attach,
+    "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri": cap_doi_gcn_va_dang_ky_bien_dong_doi_ten_quang_tri_attach,
+    "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri": tach_thua_hop_thua_dong_thoi_chuyen_quyen_su_dung_dat_quang_tri_attach,
     "giao-dat-o-khong-dau-gia-quang-tri": giao_dat_o_khong_dau_gia_quang_tri_attach,
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": dang_ky_bien_dong_chuyen_nhuong_quang_tri_attach,
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": xoa_dang_ky_bien_phap_bao_dam_quang_tri_attach,
@@ -14741,6 +15003,15 @@ _ATTACH_PIPELINE = {
 }
 
 _BY_KEY = {p["key"]: p for p in PROCEDURES}
+
+# Cổng Lào Cai chặn tệp trên 6 MB: nén tệp vượt trước khi planner chạy, bản nén trả ở replaceFiles (xem lao_cai_nen_tep).
+# Cùng một planner (cổng chính + cổng thử) dùng chung một lớp bọc.
+_NEN_TEP: dict = {}
+for _key, _proc in _BY_KEY.items():
+    if _key in _ATTACH_PIPELINE and any("laocai.gov.vn" in str(scope)
+                                        for scope in (_proc.get("detect") or {}).get("urlScope") or []):
+        _plan = _ATTACH_PIPELINE[_key]
+        _ATTACH_PIPELINE[_key] = _NEN_TEP.setdefault(_plan, nen_tep_qua_6mb(_plan))
 
 
 def get_procedure(key: str) -> dict | None:

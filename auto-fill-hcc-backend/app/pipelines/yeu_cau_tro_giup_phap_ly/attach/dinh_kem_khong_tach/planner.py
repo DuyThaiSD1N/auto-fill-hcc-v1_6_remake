@@ -20,6 +20,7 @@ from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner
     _clean_subject_name,
     _coerce_int,
     _unique_document_name,
+    _untitled_name,
 )
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -172,8 +173,10 @@ def build_plan_items(
         doc_type = types[index]
         if doc_type in ("proof", "identity"):
             continue
-        base = (llm_by_index.get(index) or {}).get("documentName") if doc_type == "other" else ""
-        document_name = _unique_document_name(base or _LABELS[doc_type], used_names, _LABELS[doc_type])
+        base = _LABELS[doc_type]
+        if doc_type == "other":
+            base = (llm_by_index.get(index) or {}).get("documentName") or _untitled_name(file.get("name"), base)
+        document_name = _unique_document_name(base, used_names, _LABELS[doc_type])
         attachments.append({
             "fileIndex": index,
             "fileName": str(file.get("name") or f"file-{index + 1}"),

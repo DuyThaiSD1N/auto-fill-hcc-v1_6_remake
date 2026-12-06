@@ -795,3 +795,113 @@ def test_ngay_cap_mat_sau_cua_nguoi_khac_hoac_ngay_het_han_thi_khong_lay():
     moi = ("Ngày, tháng, năm hết hạn / Date of expiry: 05/03/2040\nNgày, tháng, năm cấp / Date of issue:\n"
            "10/08/2024\nIDVNM0900000022001090000002<<2\n")
     assert mapper._card_back_issue_date(_ocr(("a.jpg", moi)), "001090000002") == "10/08/2024"
+
+
+GIAY_XNTTHN_CU = ("UBND PHƯỜNG HOÀN KIẾM\nSố: 12/2026/UBND-XNTTHN\nGIẤY XÁC NHẬN TÌNH TRẠNG HÔN NHÂN\n"
+                  "Họ, chữ đệm, tên: NGUYỄN VĂN B\nTình trạng hôn nhân: Có vợ nhưng vợ đã chết theo (Trích lục khai tử "
+                  "số 5/2025/TLKT-BS); hiện tại chưa đăng ký kết hôn với ai.\nGiấy được sử dụng để: Giao dịch nhà đất.")
+CCCD_HAI_MAT = ("───── Trang 1/2 ─────\n" + CCCD_MAT_TRUOC + "───── Trang 2/2 ─────\nĐặc điểm nhận dạng: nốt ruồi\n"
+                "IDVNM0900000022001090000002<<2\nNGUYEN<<VAN<B<<<<<<<<")
+
+
+async def test_tach_llm_bo_sot_giay_xnttthn_cu_thi_hoi_bu_va_vao_dong_1(monkeypatch):
+    """req_040a395b4346: lượt chia trang chỉ trả tệp CCCD, bỏ sót tệp Giấy XNTTHN cũ 1 trang → hỏi bù riêng tệp đó."""
+    import json
+
+    from app.pipelines.xac_nhan_tthn_dvc_moi.attach.dinh_kem_tach import planner as split_planner
+    from app.services import ocr
+
+    asked = []
+
+    async def fake_ocr_per_file(files):
+        return [{"name": f["name"], "text": t} for f, t in zip(files, [GIAY_XNTTHN_CU, CCCD_HAI_MAT])]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        payload = json.loads(messages[-1]["content"].split("\n", 1)[1].rsplit("\n\nHồ sơ có", 1)[0])
+        asked.append([f["fileIndex"] for f in payload])
+        if len(asked) == 1:
+            return json.dumps({"tep": [{"fileIndex": 1, "tieuDeTrang": ["Căn cước công dân", ""]}], "documents": [
+                {"fileIndex": 1, "pages": [1, 2], "docType": "identity", "documentName": "Căn cước công dân",
+                 "matThe": "ca_hai", "chuThe": "NGUYEN VAN B"}]}, ensure_ascii=False)
+        return json.dumps({"documents": [{"fileIndex": 0, "pages": [1], "docType": "previous_certificate",
+                                          "documentName": "Giấy xác nhận tình trạng hôn nhân"}]}, ensure_ascii=False)
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(split_planner.client, "chat", fake_chat)
+    result = await split_planner.plan(_files(2), {"splitDocuments": True})
+    assert asked == [[0, 1], [0]]  # lượt bù chỉ gửi tệp bị sót
+    got = [(a["fileIndex"], a["documentName"], a["slotIndex"], a["detectedType"]) for a in result["attachments"]]
+    assert got == [(0, "Giấy xác nhận tình trạng hôn nhân", 0, "previous_certificate"),
+                   (1, "Căn cước công dân B", 1, "identity")]
+
+
+async def test_tach_luot_hoi_bu_loi_thi_van_dinh_du_tep_vao_dong_mac_dinh(monkeypatch):
+    import json
+
+    from app.pipelines.xac_nhan_tthn_dvc_moi.attach.dinh_kem_tach import planner as split_planner
+    from app.services import ocr
+
+    calls = []
+
+    async def fake_ocr_per_file(files):
+        return [{"name": f["name"], "text": t} for f, t in zip(files, [GIAY_XNTTHN_CU, CCCD_HAI_MAT])]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        calls.append(1)
+        if len(calls) > 1:
+            raise RuntimeError("LLM timeout")
+        return json.dumps({"documents": [{"fileIndex": 1, "pages": [1, 2], "docType": "identity",
+                                          "matThe": "ca_hai", "chuThe": "NGUYEN VAN B"}]})
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(split_planner.client, "chat", fake_chat)
+    result = await split_planner.plan(_files(2), {"splitDocuments": True})
+    assert len(calls) == 2
+    # Không mất tệp: tệp sót vẫn đính (dòng giấy tờ hôn nhân, như trước khi có lượt bù).
+    assert [(a["fileIndex"], a["slotIndex"]) for a in result["attachments"]] == [(0, 1), (1, 1)]
+
+
+async def test_tach_llm_khong_bo_sot_thi_khong_hoi_bu(monkeypatch):
+    calls = []
+    from app.pipelines.xac_nhan_tthn_dvc_moi.attach.dinh_kem_tach import planner as split_planner
+
+    _fake_portal(monkeypatch, split_planner, {"documents": [
+        {"fileIndex": 0, "pages": [1], "docType": "previous_certificate", "documentName": "Giấy XNTTHN"},
+        {"fileIndex": 1, "pages": [1, 2], "docType": "identity", "matThe": "ca_hai", "chuThe": "NGUYEN VAN B"},
+    ]}, [GIAY_XNTTHN_CU, CCCD_HAI_MAT])
+    chat = split_planner.client.chat
+
+    async def counting_chat(*a, **k):
+        calls.append(1)
+        return await chat(*a, **k)
+
+    monkeypatch.setattr(split_planner.client, "chat", counting_chat)
+    result = await split_planner.plan(_files(2), {"splitDocuments": True})
+    assert len(calls) == 1
+    assert [(a["fileIndex"], a["slotIndex"]) for a in result["attachments"]] == [(0, 0), (1, 1)]
+
+
+async def test_khong_tach_llm_bo_sot_giay_xnttthn_cu_thi_hoi_bu_va_vao_dong_1(monkeypatch):
+    import json
+
+    from app.services import ocr
+
+    asked = []
+
+    async def fake_ocr_per_file(files):
+        return [{"name": f["name"], "text": t} for f, t in zip(files, [GIAY_XNTTHN_CU, CCCD_HAI_MAT])]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        payload = json.loads(messages[-1]["content"].split("\n", 1)[1].rsplit("\n\nPhân loại", 1)[0])
+        asked.append([d["index"] for d in payload])
+        if len(asked) == 1:
+            return json.dumps({"documents": [{"index": 1, "docType": "identity", "matThe": "ca_hai",
+                                              "chuThe": "NGUYEN VAN B"}]})
+        return json.dumps({"documents": [{"index": 0, "docType": "previous_certificate",
+                                          "documentName": "Giấy xác nhận tình trạng hôn nhân"}]}, ensure_ascii=False)
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(planner.client, "chat", fake_chat)
+    result = await planner.plan(_files(2), {})
+    assert asked == [[0, 1], [0]]
+    assert [(a["fileIndex"], a["slotIndex"]) for a in result["attachments"]] == [(0, 0), (1, 1)]

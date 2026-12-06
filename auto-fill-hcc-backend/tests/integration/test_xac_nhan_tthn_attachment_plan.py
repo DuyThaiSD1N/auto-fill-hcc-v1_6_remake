@@ -368,13 +368,14 @@ async def test_tthn_preserve_mode_keeps_mixed_pdf_as_one_attachment(monkeypatch)
 
     assert len(result["attachments"]) == 1
     assert item["componentIndex"] == 2
-    assert item["documentName"] == "Hồ sơ xác nhận tình trạng hôn nhân"
+    # LLM đã trả loại và tên cho file → giữ tên LLM, dò chữ "bộ hồ sơ" không đè.
+    assert item["documentName"] == "Tờ khai bản giấy và Trích lục khai tử"
     assert "sourceSegments" not in item
     assert "sourceFileIndexes" not in item
     assert result["extracted"]["attachmentMode"] == "preserve_files"
 
 
-async def test_tthn_preserve_mode_uses_short_general_name_for_mixed_other_file(monkeypatch):
+async def test_tthn_preserve_mode_bundle_rule_only_when_llm_gives_no_answer(monkeypatch):
     async def fake_ocr_per_file(_files):
         return [{
             "name": "mixed.pdf",
@@ -391,7 +392,6 @@ async def test_tthn_preserve_mode_uses_short_general_name_for_mixed_other_file(m
         return json.dumps({
             "documents": [{
                 "fileIndex": 0,
-                # Tái hiện provider chỉ nhìn trang đầu và nhận nhầm cả bộ hồ sơ là một Tờ khai.
                 "type": "paper_declaration",
                 "documentName": "Tờ khai bản giấy",
                 "subjectName": "",
@@ -403,6 +403,17 @@ async def test_tthn_preserve_mode_uses_short_general_name_for_mixed_other_file(m
 
     result = await dispatcher.plan([_file("mixed.pdf")], {}, {})
 
+    # LLM đã trả loại → giữ nguyên, luật dò đầu trang không đè.
+    assert result["attachments"][0]["documentName"] == "Tờ khai bản giấy"
+    assert result["extracted"]["classified"][0]["type"] == "paper_declaration"
+
+    async def failing_chat(messages, max_tokens, enable_thinking):
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(preserve_planner.client, "chat", failing_chat)
+    result = await dispatcher.plan([_file("mixed.pdf")], {}, {})
+
+    # LLM không trả gì → luật dò đầu trang mới đỡ, nhận bộ hồ sơ có Tờ khai.
     assert result["attachments"][0]["documentName"] == "Hồ sơ xác nhận tình trạng hôn nhân"
     assert result["attachments"][0]["componentName"] == "Hồ sơ xác nhận tình trạng hôn nhân"
     assert result["extracted"]["classified"][0]["type"] == "other"
@@ -488,9 +499,9 @@ async def test_tthn_preserve_mode_merges_only_same_subject_cccd_faces(monkeypatc
     assert len(result["attachments"]) == 2
     first, second = result["attachments"]
     assert first["sourceFileIndexes"] == [0, 1]
-    assert first["documentName"] == "CCCD NGUYỄN VĂN A"
+    assert first["documentName"] == "Căn cước công dân A"
     assert second["fileIndex"] == 2
-    assert second["documentName"] == "CCCD TRẦN THỊ B"
+    assert second["documentName"] == "Căn cước công dân B"
 
 
 async def test_tthn_preserve_mode_keeps_multiple_cccds_inside_one_original_file(monkeypatch):
@@ -568,7 +579,7 @@ async def test_tthn_split_mode_ignores_blank_page_and_names_cccd_subject(monkeyp
 
     assert len(serialized["attachments"]) == 2
     identity, death = serialized["attachments"]
-    assert identity["documentName"] == "CCCD NGUYỄN VĂN A"
+    assert identity["documentName"] == "Căn cước công dân A"
     assert identity["sourceSegments"] == [
         {"fileIndex": 0, "pageIndexes": [0]},
         {"fileIndex": 0, "pageIndexes": [1]},
@@ -588,7 +599,7 @@ def test_tthn_prompts_lock_file_indexes_pages_and_document_boundaries():
     assert "không mượn loại, tên hoặc chủ thể" in preserve_prompt.SYSTEM_PROMPT
     assert "giấy tờ chỉ được kể" in preserve_prompt.SYSTEM_PROMPT
     assert '"Đặc điểm nhận dạng" không đủ' in preserve_prompt.SYSTEM_PROMPT
-    assert "Tài liệu xác nhận tình trạng hôn nhân" in preserve_prompt.SYSTEM_PROMPT
+    assert "để documentName rỗng" in preserve_prompt.SYSTEM_PROMPT
 
     split_user_prompt = prompt.build_user_prompt([{
         "fileIndex": 4,
@@ -603,7 +614,7 @@ def test_tthn_prompts_lock_file_indexes_pages_and_document_boundaries():
     assert "trang nội dung tiếp nối" in prompt.SYSTEM_PROMPT
     assert "KHÔNG tạo thành tài liệu mới" in prompt.SYSTEM_PROMPT
     assert 'Riêng cụm "Đặc điểm nhận dạng" không đủ' in prompt.SYSTEM_PROMPT
-    assert "Tài liệu xác nhận tình trạng hôn nhân" in prompt.SYSTEM_PROMPT
+    assert "để documentName rỗng" in prompt.SYSTEM_PROMPT
 
 
 def test_tthn_preserve_identity_fallback_requires_strong_back_evidence():

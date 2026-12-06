@@ -3,13 +3,19 @@
 Mọi pipeline gọi module này để dùng chung cache theo nội dung file và không thể tự chọn
 provider/fallback khác. Tiếng Nói tự tách trang PDF, xoay ảnh và OCR nhiều tệp multipart.
 """
+import asyncio
+import contextvars
+import logging
 import re
+import weakref
 from contextlib import contextmanager
 from contextvars import ContextVar
 
 from app.config import settings
 from app.monitor import recorder as mon
-from app.services import ocr_tiengnoi
+from app.services import ocr_inflight, ocr_tiengnoi
+
+logger = logging.getLogger(__name__)
 
 # Chữ OCR đã có sẵn theo dataUrl: planner chạy lại trên các đoạn trang đã cắt từ tệp vừa OCR thì lấy
 # chữ của đúng các trang đó, không gửi OCR lần hai.
@@ -149,33 +155,158 @@ def _cache_key(item: dict):
     return ocr_cache.content_key_from_path((item or {}).get("path") or "")
 
 
-async def ocr_per_file(files: list[dict], *, classify: bool = False) -> list[dict]:
+async def ocr_per_file(files: list[dict], *, classify: bool = False, head_pages: int | None = None) -> list[dict]:
     """OCR từng file, có cache theo hash nội dung.
 
     Khi cache bật, phân loại và trích xuất DÙNG CHUNG một lượt OCR ở trần token của trích xuất:
     text cắt ở trần phân loại (thấp hơn) không đủ dày cho trích xuất nên cache nó là bẫy — lượt
     sau vẫn phải OCR lại mà lại tưởng là đã có. ``classify`` chỉ còn tác dụng khi cache tắt.
+
+    ``head_pages``: người gọi chỉ đọc ngần ấy trang đầu (phân loại). PDF chưa có cache mà dài hơn thì chỉ OCR các
+    trang đầu rồi trả ngay; phần còn lại OCR nền vào cache cho lượt điền / đính kèm sau.
     """
-    return _limit_pages(await _ocr_per_file_preset(files, classify=classify))
+    return _limit_pages(await _ocr_per_file_preset(files, classify=classify, head_pages=head_pages))
 
 
-async def _ocr_per_file_preset(files: list[dict], *, classify: bool) -> list[dict]:
+async def _ocr_per_file_preset(files: list[dict], *, classify: bool, head_pages: int | None = None) -> list[dict]:
     preset = _preset_texts.get()
     if preset:
         hits = {i: preset[f.get("dataUrl")] for i, f in enumerate(files or []) if f.get("dataUrl") in preset}
         if hits:
             misses = [f for i, f in enumerate(files) if i not in hits]
-            fresh = iter(await _ocr_per_file_preset(misses, classify=classify) if misses else [])
+            fresh = iter(await _ocr_per_file_preset(misses, classify=classify, head_pages=head_pages)
+                         if misses else [])
             return [
                 {"name": f.get("name"), "type": f.get("type"), "text": hits[i], "provider": "tiengnoi"}
                 if i in hits else next(fresh)
                 for i, f in enumerate(files)
             ]
     async with mon.span("ocr.call", files=len(files or []), classify=classify):
-        return await _ocr_per_file(files, classify=classify)
+        # Chỉ phân loại truyền head_pages: lượt điền / đính kèm gọi đúng chữ ký cũ.
+        return await _ocr_per_file(files, classify=classify, **({"head_pages": head_pages} if head_pages else {}))
 
 
-async def _ocr_per_file(files: list[dict], *, classify: bool) -> list[dict]:
+def _cache_state(value: dict | None, need_tokens: int) -> tuple[str, str | None]:
+    if value is None:
+        return ("miss", "not_found")
+    if value.get("provider") != "tiengnoi":
+        return ("miss", "provider")
+    if not _has_meaningful_ocr_text(value.get("text")):
+        return ("miss", "empty")
+    # Bản ghi cũ chưa có max_tokens đều do luồng fill ghi (chỉ upload-session dùng trần
+    # phân loại, mà đường đó trước đây không ghi cache được) → coi như đã đủ dày.
+    if (value.get("max_tokens") or need_tokens) < need_tokens:
+        return ("miss", "thin")
+    return ("hit", None)
+
+
+_bg_tasks: set[asyncio.Task] = set()
+
+
+async def _ocr_rest(item: dict, key: str, at, known: list[dict], total: int, need_tokens: int) -> None:
+    """OCR nền các trang còn lại → ghép với trang đã có → ghi cache (chờ ghi xong) → xoá dấu."""
+    beat = asyncio.create_task(ocr_inflight.keep_alive(key, at))
+    try:
+        rest = await ocr_tiengnoi.ocr_page_range(item, len(known), total - 1, need_tokens)
+        pages = known + rest
+        text = ocr_tiengnoi.join_pages(pages, total)
+        # Thiếu trang không vào cache: lượt sau OCR lại đủ, không nhận mãi bản thiếu.
+        if all(page["ok"] for page in pages) and _has_meaningful_ocr_text(text):
+            from app.services import ocr_cache
+
+            await ocr_cache.put_many([(key, text, "tiengnoi", need_tokens)])
+        else:
+            logger.warning("OCR nền thiếu trang, không ghi cache (%d trang)", total)
+    except Exception as e:  # noqa: BLE001 — lượt sau tự OCR như cũ
+        logger.warning("OCR nền lỗi: %r", e)
+    finally:
+        beat.cancel()
+        await ocr_inflight.release(key, at)
+
+
+async def _ocr_head(item: dict, key: str, total: int, head: int, need_tokens: int) -> dict:
+    """OCR ``head`` trang đầu của một PDF dài (chữ đánh số theo tổng trang thật) và giao phần còn lại cho OCR nền."""
+    out = {"name": (item or {}).get("name"), "type": (item or {}).get("type"), "provider": "tiengnoi",
+           "_head": (head, total)}
+    # Giữ dấu TRƯỚC khi OCR: lượt điền đến trong lúc đang đọc trang đầu cũng phải chờ thay vì OCR cả tệp.
+    at = await ocr_inflight.claim(key)
+    try:
+        async with mon.span("ocr.remote_head", pages=head, total=total):
+            pages = await ocr_tiengnoi.ocr_page_range(item, 0, head - 1, need_tokens)
+    except Exception as e:  # noqa: BLE001 — tệp hỏng: trả lỗi như OCR thường
+        if at is not None:
+            await ocr_inflight.release(key, at)
+        return {**out, "text": "", "error": str(e)}
+    out["text"] = ocr_tiengnoi.join_pages(pages, total)
+    if not _has_meaningful_ocr_text(out["text"]):
+        out["error"] = "OCR Tiếng Nói không đọc được nội dung"
+    if at is not None:
+        # Chạy ngoài ngữ cảnh lượt phân loại (lượt đó đã trả và ghi Monitor xong); trang đầu lỗi thì nền đọc lại cả tệp.
+        known = pages if all(page["ok"] for page in pages) else []
+        task = asyncio.create_task(_ocr_rest(item, key, at, known, total, need_tokens), context=contextvars.Context())
+        _bg_tasks.add(task)
+        task.add_done_callback(_bg_tasks.discard)
+    return out
+
+
+# OCR nền cả tệp ngay khi nhận chạy ngoài request tải lên nên không chịu giới hạn lượt của phiên: tự giới hạn theo
+# worker để một phiên gửi dồn hàng trăm tệp không đè OCR dùng chung (lô chưa tới lượt thì lượt sau tự OCR như cũ).
+_BG_FULL_PARALLEL = 4
+_bg_full_slots: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore]" = weakref.WeakKeyDictionary()
+
+
+def ocr_in_background(files: list[dict]) -> None:
+    """OCR nền cả tệp (trần token của lượt điền / đính kèm) vào cache, không chờ. Lượt sau thấy dấu ``ocr_inflight``
+    thì chờ nền, nền xong thì trúng cache."""
+    if not settings.ocr_cache_enabled or not files:
+        return
+    mon.flag("ocr_bg_upload")
+    task = asyncio.create_task(_ocr_full_bg(list(files)), context=contextvars.Context())
+    _bg_tasks.add(task)
+    task.add_done_callback(_bg_tasks.discard)
+
+
+async def _ocr_full_bg(files: list[dict]) -> None:
+    from app.services import ocr_cache
+
+    need_tokens = settings.ocr_tiengnoi_fill_max_tokens
+    slots = _bg_full_slots.setdefault(asyncio.get_running_loop(), asyncio.Semaphore(_BG_FULL_PARALLEL))
+    claimed: list[tuple[str, object]] = []
+    beats: list[asyncio.Task] = []
+    try:
+        async with slots:
+            keys = await asyncio.to_thread(lambda: [_cache_key(item) for item in files])
+            cached = await ocr_cache.get_many([key for key in keys if key])
+            todo: list[dict] = []
+            for item, key in zip(files, keys):
+                if not key or _cache_state(cached.get(key), need_tokens)[0] == "hit":
+                    continue
+                # Giữ dấu chỉ khi bắt đầu OCR thật: dấu lúc còn xếp hàng bắt lượt sau chờ lâu hơn tự OCR. Tệp trùng
+                # trong lô / đang OCR ở lượt khác thì claim trả None → bỏ qua.
+                at = await ocr_inflight.claim(key)
+                if at is None:
+                    continue
+                claimed.append((key, at))
+                beats.append(asyncio.create_task(ocr_inflight.keep_alive(key, at)))
+                todo.append(item)
+            if not todo:
+                return
+            results = await _run_uncached(todo, classify=False)
+            to_cache = [(key, result["text"], "tiengnoi", need_tokens)
+                        for (key, _at), result in zip(claimed, results)
+                        if not result.get("error") and _has_meaningful_ocr_text(result.get("text"))]
+            if to_cache:
+                await ocr_cache.put_many(to_cache)
+    except Exception as e:  # noqa: BLE001 — lượt sau tự OCR như cũ
+        logger.warning("OCR nền lúc nhận tệp lỗi: %r", e)
+    finally:
+        for beat in beats:
+            beat.cancel()
+        for key, at in claimed:
+            await ocr_inflight.release(key, at)
+
+
+async def _ocr_per_file(files: list[dict], *, classify: bool, head_pages: int | None = None) -> list[dict]:
     from app.services import ocr_cache
 
     rec = mon.current()
@@ -196,38 +327,60 @@ async def _ocr_per_file(files: list[dict], *, classify: bool) -> list[dict]:
     cached: dict = {}
     states: list[tuple[str, str | None]] = []
     for key in keys:
-        value = raw_cached.get(key) if key else None
-        if not key:
-            states.append(("miss", "no_key"))
-        elif value is None:
-            states.append(("miss", "not_found"))
-        elif value.get("provider") != "tiengnoi":
-            states.append(("miss", "provider"))
-        elif not _has_meaningful_ocr_text(value.get("text")):
-            states.append(("miss", "empty"))
-        # Bản ghi cũ chưa có max_tokens đều do luồng fill ghi (chỉ upload-session dùng trần
-        # phân loại, mà đường đó trước đây không ghi cache được) → coi như đã đủ dày.
-        elif (value.get("max_tokens") or need_tokens) < need_tokens:
-            states.append(("miss", "thin"))
-        else:
-            cached[key] = value
-            states.append(("hit", None))
+        state = _cache_state(raw_cached.get(key), need_tokens) if key else ("miss", "no_key")
+        if state[0] == "hit":
+            cached[key] = raw_cached[key]
+        states.append(state)
+    if not head_pages:
+        # Tệp đang OCR nền (phân loại vừa đọc trang đầu, thường ở tiến trình khác): chờ bản đủ thay vì OCR lại cả tệp.
+        waiting = [key for key, (state, _) in zip(keys, states) if key and state == "miss"]
+        ready = await ocr_inflight.wait_cached(waiting, lambda v: _cache_state(v, need_tokens)[0] == "hit") \
+            if waiting else {}
+        for idx, key in enumerate(keys):
+            if key in ready:
+                cached[key] = ready[key]
+                states[idx] = ("hit", "bg")
+    # Cùng một tệp có mặt hai lần trong một lượt (cán bộ chọn trùng): chỉ OCR bản đầu, bản sau dùng chung kết quả.
+    first_miss: dict[str, int] = {}
+    for idx, key in enumerate(keys):
+        if key and key not in cached:
+            if key in first_miss:
+                states[idx] = ("hit", "dup_in_request")
+            else:
+                first_miss[key] = idx
     hits = sum(1 for state, _ in states if state == "hit")
     cache_span.attrs["hit"] = hits
     cache_span.attrs["miss"] = len(states) - hits
 
-    miss_files = [item for item, key in zip(files, keys) if not key or key not in cached]
+    miss_idx = [idx for idx, (state, _) in enumerate(states) if state != "hit"]
+    totals: dict[int, int] = {}
+    if head_pages and miss_idx:
+        counted = await asyncio.to_thread(
+            lambda: {idx: ocr_tiengnoi.pdf_page_count(files[idx]) for idx in miss_idx if keys[idx]})
+        totals = {idx: total for idx, total in counted.items() if total > head_pages}
+        for idx in totals:
+            states[idx] = ("miss", "head")
+    miss_files = [files[idx] for idx in miss_idx if idx not in totals]
     remote = None
-    if miss_files:
+
+    async def full() -> list[dict]:
+        nonlocal remote
+        if not miss_files:
+            return []
         async with mon.span("ocr.remote", files=len(miss_files), max_tokens=need_tokens) as remote:
-            fresh = await _run_uncached(miss_files, classify=False)
-    else:
-        fresh = []
+            return await _run_uncached(miss_files, classify=False)
+
+    heads_order = sorted(totals)
+    fresh, head_results = await asyncio.gather(full(), asyncio.gather(*(
+        _ocr_head(files[idx], keys[idx], totals[idx], head_pages, need_tokens) for idx in heads_order)))
+    heads = dict(zip(heads_order, head_results))
+    if heads:
+        mon.flag("ocr_head")
 
     results: list[dict] = []
     fresh_iter = iter(fresh)
     to_cache: list[tuple[str, str, str | None, int | None]] = []
-    for item, key in zip(files, keys):
+    for idx, (item, key) in enumerate(zip(files, keys)):
         if key and key in cached:
             results.append({
                 "name": (item or {}).get("name"),
@@ -236,6 +389,13 @@ async def _ocr_per_file(files: list[dict], *, classify: bool) -> list[dict]:
                 "provider": "tiengnoi",
                 "_cached": True,
             })
+            continue
+        if states[idx] == ("hit", "dup_in_request"):
+            results.append({**results[first_miss[key]],
+                            "name": (item or {}).get("name"), "type": (item or {}).get("type")})
+            continue
+        if idx in heads:
+            results.append(heads[idx])
             continue
 
         result = next(fresh_iter)
@@ -262,7 +422,9 @@ def _record_files(rec, files: list[dict], results: list[dict], keys: list,
     for idx, (item, result, key, (state, reason)) in enumerate(zip(files, results, keys, states)):
         text = (result or {}).get("text") or ""
         pages = None
-        if state != "hit":
+        if state != "hit" and (result or {}).get("_head"):
+            pages = result["_head"][1]
+        elif state != "hit":
             pages = pages_of_miss[miss_idx] if miss_idx < len(pages_of_miss) else None
             miss_idx += 1
         else:

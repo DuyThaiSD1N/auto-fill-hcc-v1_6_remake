@@ -26,6 +26,9 @@ nông nghiệp, lệ phí trước bạ...).
    bảng kê tọa độ).
 7. van_ban_dai_dien chỉ khi TÀI LIỆU CHÍNH là hợp đồng/giấy/văn bản ủy quyền hoặc văn bản đại diện.
 8. Không đủ bằng chứng thì trả other. Trả duy nhất một JSON object, không markdown, không giải thích.
+9. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -46,7 +49,7 @@ to_khai_sddpnn | to_khai_03_bds_tncn | other
 </type_guide>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_mau_18"}]}
+{"documents":[{"index":0,"docType":"don_mau_18","tenGiay":""}]}
 </output_contract>
 """.strip()
 

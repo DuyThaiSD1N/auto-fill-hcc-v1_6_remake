@@ -9,11 +9,11 @@ thành phần theo mã TP (bền hơn mô tả dài dễ trùng).
 """
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -133,21 +133,34 @@ def _detect_cum(labels: list[str]) -> str:
     return catalog.CUM_MAC_DINH
 
 
+_NAME_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|docx?|xlsx?)$", re.I)
+
+
+def _clip(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1]
+    return (head.rsplit(" ", 1)[0] if " " in head else text[:limit]).strip(" -_")
+
+
+def _clean_name(raw: str) -> str:
+    """Tên tài liệu: chỉ chữ, số, khoảng trắng, "_", "-" (cổng báo "Tên tài liệu không hợp lệ" với ký tự khác); ≤45 ký
+    tự cắt ở ranh giới từ — cổng cắt / từ chối tên dài, dấu chấm bị hiểu nhầm là đuôi tệp."""
+    text = unicodedata.normalize("NFC", _EXT_RE.sub("", (raw or "").strip()))
+    text = "".join(ch if ch.isalnum() or ch in " _-" else " " for ch in text)
+    return _clip(re.sub(r"\s+", " ", text).strip(), _NAME_MAX)
+
+
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or "Tài liệu"
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
+    name = _clean_name(base) or _clean_name(fallback) or "Giấy tờ kèm theo"
+    candidate, n = name, 2
+    while _fold(candidate) in used:
+        suffix = f" {n}"
+        candidate = _clip(name, _NAME_MAX - len(suffix)) + suffix
         n += 1
+    used.add(_fold(candidate))
+    return candidate
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -239,14 +252,14 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     # mà cụm lại suy từ đơn (có thể nằm ở file sau GCN).
     labeled: list[tuple[str, str, dict[str, str]]] = []
     for idx, file in enumerate(raw_files):
-        detected = llm_types.get(idx) or {"label": "", "documentName": ""}
+        detected = llm_types.get(idx)
         ocr_text = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
 
-        # LLM LÀ CHÍNH: dùng nhãn LLM nếu hợp lệ và không phải "khac".
-        label = detected.get("label") or ""
-        route_src = "llm" if (catalog.is_valid(label) and label != "khac") else ""
-        # Fallback khi LLM không chắc (khac/lạ) hoặc OCR rỗng: từ khóa nội dung → tên file.
-        if not route_src:
+        # LLM LÀ CHÍNH: LLM đã trả cho tệp (kể cả "khac"/nhãn lạ) thì giữ.
+        label = (detected or {}).get("label") or ""
+        route_src = "llm" if detected is not None else ""
+        # LLM không trả kết quả cho tệp (lỗi / thiếu): từ khóa nội dung → tên file.
+        if detected is None:
             fb = _label_by_keywords(ocr_text) or _label_by_filename(file.get("name"))
             if fb:
                 label = fb
@@ -254,8 +267,10 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if not catalog.is_valid(label):
             label = "khac"
         route_src = route_src or "default"
-        label = _refine_don(label, ocr_text)
-        labeled.append((label, route_src, detected))
+        if route_src != "llm":
+            # Chốt loại đơn theo tiêu đề chỉ ở đường dự phòng; LLM đã phân biệt 3 loại đơn theo tiêu đề trong prompt.
+            label = _refine_don(label, ocr_text)
+        labeled.append((label, route_src, detected or {}))
 
     cum = _detect_cum([label for label, _, _ in labeled])
 
@@ -265,10 +280,9 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     for idx, file in enumerate(raw_files):
         label, route_src, detected = labeled[idx]
         fallback_label = catalog.display_name(label)
-        # documentName: tin LLM khi chính nó phân loại (hoặc "khac" không fallback được nhưng LLM vẫn
-        # đọc ra tên giấy tờ); fallback từ khóa thì dùng nhãn hiển thị.
-        base = detected.get("documentName") if route_src in ("llm", "default") else ""
-        base = base or fallback_label
+        # documentName: tiêu đề LLM đọc trên giấy; giấy lạ không có tiêu đề → tên tệp bỏ đuôi; còn lại nhãn hiển thị.
+        title = str(detected.get("documentName") or "")
+        base = title or (str(file.get("name") or "") if label == "khac" else fallback_label)
         document_name = _unique_document_name(base, used_names, fallback_label)
 
         item = _build_item(file, idx, label, document_name, cum)

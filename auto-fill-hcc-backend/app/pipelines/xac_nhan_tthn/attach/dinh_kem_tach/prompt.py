@@ -74,7 +74,7 @@ cho toàn bộ hồ sơ trong một JSON. Một PDF có thể chứa nhiều gi�
 <document_name_rules>
 - title và documentName là tên tiếng Việt ngắn, cụ thể theo nội dung OCR.
 - Với identity dùng "Căn cước công dân" nếu là CCCD/Thẻ căn cước và trả subjectName khi đọc chắc
-  họ tên; backend sẽ đặt tên "CCCD HỌ TÊN" cho giấy của đúng một người.
+  họ tên; backend tự thêm tên riêng chủ thẻ vào tên tài liệu, không đưa họ tên vào documentName.
 - Với blank_page dùng "Trang trắng".
 - Với paper_declaration dùng đúng "Tờ khai bản giấy".
 - Với authorization dùng "Văn bản ủy quyền".
@@ -83,10 +83,11 @@ cho toàn bộ hồ sơ trong một JSON. Một PDF có thể chứa nhiều gi�
   "Bản án ly hôn", "Trích lục khai tử", không dùng tên nhóm chung nếu OCR nhận biết được.
 - Với type other có tiêu đề chính rõ ràng trong nội dung, lấy chính tiêu đề đó làm documentName;
   chuẩn hóa viết hoa/thường nếu cần nhưng không đổi nghĩa và không tự đặt tên nhóm chung.
+- Viết NGẮN GỌN: bỏ số hiệu, ngày tháng, họ tên người trong giấy.
 - Không đặt tên chung chung "Tài liệu khác", "Tài liệu", "Giấy tờ".
-- Nếu OCR không đủ nhận diện thì dùng đúng "Tài liệu xác nhận tình trạng hôn nhân".
-- Nếu nhiều tài liệu cùng loại, thêm số hiệu, năm hoặc tên người khi OCR có để phân biệt.
-- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa khoảng 50 ký tự.
+- Nếu OCR không đủ nhận diện thì để documentName rỗng (backend tự đặt tên).
+- Nhiều tài liệu cùng loại vẫn dùng cùng tên loại; backend tự đánh số tên trùng.
+- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa 45 ký tự.
 </document_name_rules>
 
 <output_contract>

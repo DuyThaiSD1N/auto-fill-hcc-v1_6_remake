@@ -54,12 +54,15 @@ có trong từng file (docTypes) và xác định trường hợp (A/B/C) của 
    xuất hiện.
 3. PHẢI trả đúng một mục cho MỖI index đầu vào. Không đủ bằng chứng thì trả ["other"].
 4. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docTypes = ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), tối đa 50 ký tự, không ngoặc, không đuôi tệp, KHÔNG dùng tên file. Không có tiêu đề đọc được → "". Trường
+   hợp khác → "".
 </critical_rules>
 
 {DOC_TYPE_DEFINITIONS}
 
 <output_contract>
-{{"truongHop":"C","documents":[{{"index":0,"docTypes":["danh_muc_ho_so","bao_cao_thay_doi","tai_lieu_ky_thuat_thay_doi","ho_so_tong_the"]}}]}}
+{{"truongHop":"C","documents":[{{"index":0,"docTypes":["danh_muc_ho_so","bao_cao_thay_doi","tai_lieu_ky_thuat_thay_doi","ho_so_tong_the"],"tenGiay":""}}]}}
 </output_contract>
 
 {REMINDER}

@@ -15,25 +15,22 @@ Gom file theo CHÚ GIẢI hồ sơ mẫu:
 Ô Bản chính của mỗi nhóm CHỈ NHẬN 1 FILE: dồn 2 file vào cùng một ô thì file thứ hai không lên.
 Mỗi nhóm giữ đúng 1 file (file route chắc nhất), file thừa chuyển sang "File đính kèm khác".
 
-Route TẤT ĐỊNH theo nội dung OCR; LLM chỉ dùng để đặt documentName hiển thị.
+LLM phân loại là chính; từ khóa nội dung OCR / tên file chỉ dự phòng khi LLM không trả kết quả cho tệp.
 """
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
 from .prompt import SYSTEM_PROMPT, build_user_prompt
 
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
-_ALLOWED_LLM_TYPES = {"identity", "application", "land_certificate", "authorization", "error_proof"}
-# type LLM "chắc chắn" (route được ngay). error_proof là "loại mặc định khi KHÔNG rõ" → coi như
-# chưa quyết, để xét tiếp tên file thay vì đính nhầm vào ô "Giấy tờ chứng minh sai sót".
-_CONFIDENT_LLM_TYPES = {"identity", "application", "land_certificate", "authorization"}
+_ALLOWED_LLM_TYPES = {"identity", "application", "land_certificate", "authorization", "error_proof", "other"}
 
 # Nhãn nhận dạng NHÓM thành phần hồ sơ (FE khớp theo substring đã fold dấu).
 _COMP_APPLICATION = "Đơn đăng ký biến động đất đai"
@@ -45,7 +42,7 @@ _COMP_AUTHORIZATION = "Văn bản về việc ủy quyền"
 _ROUTE = {
     "application": (_COMP_APPLICATION, "Đơn đăng ký biến động Mẫu số 18"),
     "identity": ("", "Căn cước công dân"),
-    "land_certificate": (_COMP_LAND_CERT, "Giấy chứng nhận QSDĐ"),
+    "land_certificate": (_COMP_LAND_CERT, "Giấy chứng nhận quyền sử dụng đất"),
     "authorization": (_COMP_AUTHORIZATION, "Văn bản ủy quyền"),
     "error_proof": (_COMP_ERROR_PROOF, "Giấy tờ chứng minh sai sót"),
     "other": ("", "Giấy tờ kèm theo đơn"),
@@ -77,7 +74,7 @@ def _looks_like_identity(haystack: str) -> bool:
 
 
 def _detect_route_type(ocr_text: str) -> str | None:
-    """Route TẤT ĐỊNH theo nội dung OCR. None = không rõ (để LLM/mặc định quyết)."""
+    """Dự phòng khi LLM không trả kết quả cho tệp: route theo nội dung OCR. None = không rõ."""
     haystack = _fold(ocr_text or "")
     if not haystack.strip():
         return None
@@ -115,21 +112,34 @@ def _detect_route_by_filename(name: str) -> str | None:
     return None
 
 
+_NAME_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|docx?|xlsx?)$", re.I)
+
+
+def _clip(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1]
+    return (head.rsplit(" ", 1)[0] if " " in head else text[:limit]).strip(" -_")
+
+
+def _clean_name(raw: str) -> str:
+    """Tên tài liệu: chỉ chữ, số, khoảng trắng, "_", "-" (cổng báo "Tên tài liệu không hợp lệ" với ký tự khác); ≤45 ký
+    tự cắt ở ranh giới từ — cổng cắt / từ chối tên dài, dấu chấm bị hiểu nhầm là đuôi tệp."""
+    text = unicodedata.normalize("NFC", _EXT_RE.sub("", (raw or "").strip()))
+    text = "".join(ch if ch.isalnum() or ch in " _-" else " " for ch in text)
+    return _clip(re.sub(r"\s+", " ", text).strip(), _NAME_MAX)
+
+
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or "Tài liệu"
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
+    name = _clean_name(base) or _clean_name(fallback) or "Giấy tờ kèm theo"
+    candidate, n = name, 2
+    while _fold(candidate) in used:
+        suffix = f" {n}"
+        candidate = _clip(name, _NAME_MAX - len(suffix)) + suffix
         n += 1
+    used.add(_fold(candidate))
+    return candidate
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -218,18 +228,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     routed: list[tuple[int, dict, str, str, dict]] = []
     for idx, file in enumerate(raw_files):
-        detected = llm_types.get(idx) or {"type": "", "documentName": ""}
+        detected = llm_types.get(idx)
         ocr_text = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
-        # Thứ tự route: (1) từ khóa nội dung OCR (chắc nhất) → (2) LLM detect nếu ra type CHẮC CHẮN
-        # (bỏ error_proof vì đó là "không rõ") → (3) đoán theo TÊN FILE (khi OCR mờ/thiếu) →
-        # (4) mặc định error_proof. Nhờ vậy LLM được dùng thật, còn khi LLM lưỡng lự thì không đính nhầm.
-        doc_type = _detect_route_type(ocr_text)
-        route_src = "ocr" if doc_type else None
+        # LLM LÀ CHÍNH: LLM đã trả cho tệp thì giữ (type lạ đã quy về error_proof). LLM không trả kết quả cho tệp
+        # (lỗi / thiếu) mới dò từ khóa nội dung OCR → tên file → mặc định error_proof.
+        doc_type = (detected.get("type") or "error_proof") if detected is not None else None
+        route_src = "llm" if doc_type else None
         if doc_type is None:
-            llm_type = detected.get("type") or ""
-            if llm_type in _CONFIDENT_LLM_TYPES:
-                doc_type = llm_type
-                route_src = "llm"
+            doc_type = _detect_route_type(ocr_text)
+            route_src = "ocr" if doc_type else None
         if doc_type is None:
             doc_type = _detect_route_by_filename(file.get("name"))
             if doc_type:
@@ -256,12 +263,10 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     used_names: set[str] = set()
     for idx, file, doc_type, route_src, detected in routed:
         _, fallback_label = _ROUTE.get(doc_type, _ROUTE["error_proof"])
-        # documentName: chỉ tin LLM khi route theo nội dung/LLM chắc chắn; route theo tên file/mặc
-        # định thì dùng nhãn nhóm (LLM đoán mù, tên dễ lệch).
-        if route_src in ("ocr", "llm"):
-            base_name = detected.get("documentName") or fallback_label
-        else:
-            base_name = fallback_label
+        # documentName: tiêu đề LLM đọc trên giấy; giấy chưa rõ loại không có tiêu đề → tên tệp bỏ đuôi.
+        title = str((detected or {}).get("documentName") or "")
+        unclear = doc_type in ("error_proof", "other")
+        base_name = title or (str(file.get("name") or "") if unclear else fallback_label)
         document_name = _unique_document_name(base_name, used_names, fallback_label)
 
         item = _build_item(file, idx, component_of[idx], document_name)

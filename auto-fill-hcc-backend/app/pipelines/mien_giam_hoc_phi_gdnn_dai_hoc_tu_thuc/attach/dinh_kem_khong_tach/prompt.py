@@ -52,8 +52,14 @@ loại giấy tờ.
 - other: tài liệu khác hoặc không đủ bằng chứng.
 </type_definitions>
 
+<ten_giay>
+CHỈ khi docType là other: trả thêm "tenGiay" = tên đúng TIÊU ĐỀ in trên giấy, viết hoa chữ đầu như câu thường, viết đầy
+đủ KHÔNG viết tắt, không kèm tên người/tổ chức/số hiệu, tối đa 45 ký tự, không ngoặc. Không đọc được tiêu đề → "".
+Loại khác không có khoá này.
+</ten_giay>
+
 <output_contract>
-{"documents":[{"index":0,"docType":"don_pl4"}]}
+{"documents":[{"index":0,"docType":"don_pl4"},{"index":1,"docType":"other","tenGiay":"<tiêu đề in trên giấy hoặc rỗng>"}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Có "PHỤ LỤC V" → gxn_pl5; giấy xác nhận không có "PHỤ LỤC V" → gxn_truong.

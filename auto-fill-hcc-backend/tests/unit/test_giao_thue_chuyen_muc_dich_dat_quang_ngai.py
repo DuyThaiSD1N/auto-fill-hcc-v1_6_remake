@@ -119,9 +119,9 @@ def test_no_dedicated_row_docs_merge_into_don_row():
     assert {item["componentIndex"] for item in attachments} == {13}
     assert {item["componentName"] for item in attachments} == {_DON_NAME}
     assert {item["documentName"] for item in attachments} == {
-        "Tờ khai thuế/lệ phí trước bạ",
-        "Đơn đăng ký biến động đất đai (Mẫu số 18)",
-        "Đơn đề nghị thẩm định nhu cầu sử dụng đất/chuyển mục đích",
+        "Tờ khai thuế, lệ phí trước bạ",
+        "Đơn đăng ký biến động đất đai Mẫu số 18",
+        "Đơn đề nghị thẩm định nhu cầu sử dụng đất",
     }
 
 
@@ -137,7 +137,7 @@ def test_other_is_routed_to_don_row_not_skipped():
     other_item = next(item for item in attachments if item["fileIndex"] == 1)
     assert other_item["componentIndex"] == 13
     assert other_item["detectedType"] == "other"
-    assert other_item["documentName"] == "bien-ban-la.pdf"  # giữ tên gốc
+    assert other_item["documentName"] == "bien-ban-la"  # LLM không đọc được tiêu đề → tên tệp bỏ đuôi
     assert len(warnings) == 1 and "bien-ban-la.pdf" in warnings[0]
     assert classified[1]["docType"] == "other"
     assert classified[1].get("routedTo") == 13
@@ -532,3 +532,10 @@ def test_xa_khong_nam_tren_dong_dia_chi_ocr_thi_lay_theo_cccd():
     ok = "2. Địa chỉ: 1 Đường X, phường Đăk Bla, tỉnh Quảng Ngãi\n"
     fields, _ = qn_mapper.enrich([{"name": k, "value": v} for k, v in values.items()], {}, ok)
     assert "Bla" in {f["name"]: f["value"] for f in fields}["data[district]"]
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    attachments, _, _ = planner.build_plan_items(files, [], {0: "other", 1: "other"},
+                                                 {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]

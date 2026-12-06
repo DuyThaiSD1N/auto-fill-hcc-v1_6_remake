@@ -3,8 +3,8 @@
 LLM đọc đầu từng trang trong MỘT lượt, chỉ ra trang nào mở giấy mới và loại giấy; mỗi giấy thành một mục có
 `sourceSegments` (extension cắt đúng các trang) vào dòng duy nhất của bảng ("Văn bản đề nghị tính hoặc tính lại tiền sử
 dụng đất", ô multiple nhận nhiều tệp). Trang trắng bỏ. Tệp không cắt được (ảnh, số trang OCR lệch PDF) → nguyên tệp một
-lần; LLM chia giấy lỗi → đính như chế độ không tách. Hàm chia trang dùng lại của thủ tục cùng nền iGate (đính chính GCN
-Tuyên Quang, giao đất Lâm Đồng 1.116366), chỉ prompt và bảng dòng là riêng.
+lần; LLM chia giấy lỗi hoặc không trả cách chia nào → đính như chế độ không tách. Hàm chia trang dùng lại của thủ tục
+cùng nền iGate (đính chính GCN Tuyên Quang, giao đất Lâm Đồng 1.116366), chỉ prompt và bảng dòng là riêng.
 """
 
 import time
@@ -25,13 +25,17 @@ from app.services.llm import client
 from ..dinh_kem_khong_tach.planner import (
     _NAMES,
     _OTHER,
+    _clip_title,
+    _numbered,
+    _other_name,
+    attach_name,
     attachment,
-    document_name,
     missing_request_warning,
     normalize_doc_type,
     portal_rows,
     primary,
     resolve_row,
+    stem_name,
 )
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 from .prompt import SYSTEM_PROMPT, build_user_prompt
@@ -102,12 +106,13 @@ def build_plan_items(
 
     def add(file_index: int, doc_type: str, name: str, pages: list[int] | None) -> None:
         file_name = str(files[file_index].get("name") or f"file-{file_index + 1}")
-        name = name or (file_name if doc_type == _OTHER else document_name(doc_type))
+        # Tên ≤45 ký tự, không ngoặc/"/"; giấy lạ không có tên LLM → tên tệp bỏ đuôi.
+        name = _other_name(file_name, name) if doc_type == _OTHER else (_clip_title(name) or attach_name(doc_type))
         # Hai giấy cùng tên (CCCD hai người...) → đánh số để cổng và cán bộ phân biệt được.
         key = _fold(name)
         seen_names[key] = seen_names.get(key, 0) + 1
         if seen_names[key] > 1:
-            name = f"{name} {seen_names[key]}"
+            name = _numbered(name, seen_names[key])
         item = attachment(file_index, file_name, row, row_name, name, doc_type)
         if pages is not None:
             item["sourceSegments"] = [{"fileIndex": file_index, "pageIndexes": pages}]
@@ -129,7 +134,8 @@ def build_plan_items(
             doc_type = primary(types)
             file_name = str(files[index].get("name") or f"file-{index + 1}")
             bundled = {item for item in types if item in _NAMES}
-            name = file_name if len(bundled) > 1 else next((n for _, item, n in docs if item == doc_type), "")
+            name = (stem_name(file_name) if len(bundled) > 1
+                    else next((n for _, item, n in docs if item == doc_type), ""))
             add(index, doc_type, name, None)
             continue
         starts: dict[int, tuple[str, str]] = {}
@@ -174,6 +180,9 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     started = time.monotonic()
     try:
         documents = await _segment(pages_by_file) if pages_by_file else {}
+        if pages_by_file and not documents:
+            # JSON hợp lệ nhưng không có cách chia nào → mọi tệp sẽ thành giấy lạ mất tên; phân loại cả tệp thay thế.
+            raise ValueError("LLM không trả cách chia giấy")
     except Exception as exc:  # noqa: BLE001 — chia giấy hỏng thì đính nguyên tệp như chế độ không tách
         result = await plan_without_split(files, options, session)
         result["errors"] = [f"Tách giấy tờ: {exc} — đính nguyên tệp.", *errors, *result.get("errors", [])]

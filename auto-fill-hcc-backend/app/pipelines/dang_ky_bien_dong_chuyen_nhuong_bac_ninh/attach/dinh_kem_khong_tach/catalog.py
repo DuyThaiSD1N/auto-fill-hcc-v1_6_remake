@@ -48,20 +48,20 @@ LABELS = [label for label, _, _ in CATALOG]
 # Nhãn hiển thị mặc định (documentName) khi không có tên cụ thể.
 _DISPLAY = {
     "don_bien_dong": "Đơn đăng ký biến động đất đai",
-    "gcn": "Giấy chứng nhận QSDĐ (bản gốc)",
+    "gcn": "Bản gốc Giấy chứng nhận quyền sử dụng đất",
     "hop_dong_chuyen_quyen": "Hợp đồng chuyển quyền sử dụng đất",
     "van_ban_dai_dien": "Văn bản đại diện theo pháp luật",
-    "ban_ve_tach_thua": "Bản vẽ tách/hợp thửa (Mẫu 22)",
+    "ban_ve_tach_thua": "Bản vẽ tách thửa, hợp thửa Mẫu 22",
     "manh_trich_do": "Mảnh trích đo địa chính",
     "vb_the_chap_dong_y": "Văn bản bên nhận thế chấp đồng ý",
-    "vb_nguoi_sdd_dong_y": "Văn bản người SDĐ đồng ý",
-    "vb_thoa_thuan_chung_gcn": "Văn bản thỏa thuận cấp chung 1 GCN",
-    "vb_tang_cho": "Văn bản tặng cho QSDĐ",
-    "bien_ban_hop_xa_tang_cho": "Biên bản họp UBND xã (tặng cho)",
+    "vb_nguoi_sdd_dong_y": "Văn bản đồng ý của người sử dụng đất",
+    "vb_thoa_thuan_chung_gcn": "Văn bản thỏa thuận cấp chung Giấy chứng nhận",
+    "vb_tang_cho": "Văn bản tặng cho quyền sử dụng đất",
+    "bien_ban_hop_xa_tang_cho": "Biên bản họp Ủy ban nhân dân xã về tặng cho",
     "hd_tai_san_thue": "Hợp đồng tài sản trên đất thuê",
-    "vb_cho_thue_lai": "Văn bản cho thuê lại QSDĐ",
+    "vb_cho_thue_lai": "Văn bản cho thuê lại quyền sử dụng đất",
     "cccd": "Căn cước công dân",
-    "khac": "Tài liệu kèm theo",
+    "khac": "Giấy tờ kèm theo",
 }
 
 
@@ -78,7 +78,7 @@ def resolve(label: str) -> tuple[str, str]:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options() -> str:

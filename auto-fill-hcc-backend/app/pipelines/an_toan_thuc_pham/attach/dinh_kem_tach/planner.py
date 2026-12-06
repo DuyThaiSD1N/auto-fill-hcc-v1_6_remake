@@ -210,7 +210,7 @@ def ve_tep_goc(attachments: list[dict], doan: list[dict], names: list[str]) -> t
     return out, bo_qua
 
 
-_MAX_TEN = 50
+_MAX_TEN = 45
 
 # Mục đầu tiêu đề: "B. TỔNG KẾT BỆNH ÁN", "II/ …", "1) …". Không nhận "-" ("X-QUANG" không phải mục).
 _MUC_DAU = re.compile(r"^(?:[A-ZĐ]|[IVX]+|\d{1,2})\s*[.)/:]\s*(?=\S)")
@@ -246,7 +246,7 @@ def ten_giay_de_doc(name: str) -> str:
         text = " ".join(_chu_thuong(w) for w in text.split(" "))
         text = text[:1].upper() + text[1:]
     if len(text) > _MAX_TEN:  # cắt ở ranh giới chữ, không để "… khuyết t"
-        text = text[:_MAX_TEN + 1].rsplit(" ", 1)[0].strip(" ,;-")
+        text = text[:_MAX_TEN + 1].rsplit(" ", 1)[0][:_MAX_TEN].strip(" ,;-")
     return text
 
 

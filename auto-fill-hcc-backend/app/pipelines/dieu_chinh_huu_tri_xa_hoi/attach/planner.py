@@ -19,6 +19,7 @@ cùng dòng 1, Văn bản đề nghị đứng đầu. Chia trang lỗi / số t
 
 import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -38,8 +39,10 @@ _SHORT_OTHER_CHARS = 200
 _TYPE_GIAY_TO_TUY_THAN = "giay_to_tuy_than"
 _TYPE_UY_QUYEN = "giay_uy_quyen"
 _TYPE_OTHER = "other"
+# Cổng BYT cắt / từ chối tên tệp từ 50 ký tự (tính cả đuôi ".pdf").
+_TITLE_MAX = 45
 
-_IDENTITY_LABEL = "Giấy tờ tùy thân có ảnh (CCCD/CMND/Hộ chiếu)"
+_IDENTITY_LABEL = "Giấy tờ tùy thân có ảnh"
 # Tên tệp cắt khi tách (extension đặt tên tệp = documentName) → không chứa "/".
 _SPLIT_LABELS = {
     _TYPE_UY_QUYEN: "Giấy ủy quyền",
@@ -139,7 +142,23 @@ def _slot_from_llm_type(value: str) -> str:
     return ""
 
 
-async def _classify_documents_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa nhận ra: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or _SPLIT_LABELS[_TYPE_OTHER]
+
+
+async def _classify_documents_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None,
+) -> dict[int, str]:
+    """``titles`` nhận tiêu đề LLM đọc trên giấy (đặt tên cho giấy chưa nhận ra)."""
     if not documents:
         return {}
     messages = [
@@ -155,6 +174,8 @@ async def _classify_documents_with_llm(documents: list[dict[str, Any]]) -> dict[
         except Exception:  # noqa: BLE001
             continue
         out[idx] = _slot_from_llm_type(str(item.get("type") or ""))
+        if titles is not None and str(item.get("title") or "").strip():
+            titles[idx] = str(item["title"])
     return out
 
 
@@ -274,6 +295,7 @@ def build_plan_items(
     ocr_results: list[dict],
     llm_slots: dict[int, str] | None = None,
     page_types: dict[int, list[str]] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str]]:
     """MỌI FILE đều đính vào dòng 1 — bảng của thủ tục này chỉ còn đúng một dòng.
 
@@ -283,6 +305,8 @@ def build_plan_items(
     """
     llm_slots = llm_slots or {}
     page_types = page_types or {}
+    llm_titles = llm_titles or {}
+    other_names: dict[str, int] = {}
     by_name = {item.get("name"): item for item in ocr_results}
     items: list[dict] = []
     warnings: list[str] = []
@@ -307,7 +331,11 @@ def build_plan_items(
             label = _IDENTITY_LABEL
             reason = "là giấy tờ tùy thân"
         else:
-            label = f"Tài liệu khác - {file_name}"
+            # Hai giấy lạ cùng tiêu đề → đánh số để cán bộ soát được trong danh sách kế hoạch.
+            label = _other_name(file_name, llm_titles.get(idx))
+            other_names[label.casefold()] = other_names.get(label.casefold(), 0) + 1
+            if other_names[label.casefold()] > 1:
+                label = f"{label} {other_names[label.casefold()]}"
             reason = "chưa nhận diện chắc loại giấy tờ"
         items.append(_build_item(file, idx, label))
         warnings.append(
@@ -362,14 +390,15 @@ async def plan(
     ]
 
     llm_slots: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_slots = await _classify_documents_with_llm(llm_docs)
+            llm_slots = await _classify_documents_with_llm(llm_docs, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, warnings = build_plan_items(raw_files, ocr_results, llm_slots, page_types)
+    attachments, warnings = build_plan_items(raw_files, ocr_results, llm_slots, page_types, llm_titles)
     errors.extend(warnings)
     skipped_ocr = [f["name"] for f in raw_files if f.get("type") not in _OCR_TYPES]
     ocr_text = "\n\n---\n\n".join(

@@ -95,7 +95,8 @@ def test_attach_llm_first_routes_va_component_index():
 
 
 def test_attach_cccd_va_other_dinh_chung_dong_don():
-    """CCCD/other không có dòng riêng → đính chung dòng Đơn (4), giữ tên file gốc, cảnh báo liệt kê tệp."""
+    """CCCD/other không có dòng riêng → đính chung dòng Đơn (4): CCCD tên chuẩn, giấy lạ không tiêu đề = tên tệp bỏ
+    đuôi; cảnh báo liệt kê tệp."""
     files = [{"name": "cccd.jpg", "type": "image/jpeg"}, {"name": "la.pdf", "type": "application/pdf"}]
     llm_types = {0: "cccd", 1: "other"}
     attachments, warnings, classified = planner.build_plan_items(files, [], llm_types)
@@ -104,7 +105,8 @@ def test_attach_cccd_va_other_dinh_chung_dong_don():
     for name, doc_type in (("cccd.jpg", "cccd"), ("la.pdf", "other")):
         assert by[name]["componentIndex"] == 4 and by[name]["componentName"] == "Đơn đề nghị theo quy định"
         assert by[name]["target"] == "attp-row" and by[name]["detectedType"] == doc_type
-        assert by[name]["documentName"] == name
+    assert by["cccd.jpg"]["documentName"] == "Căn cước công dân"
+    assert by["la.pdf"]["documentName"] == "la"
     assert all(c.get("routedTo") == "don_de_nghi" and not c.get("skipped") for c in classified)
     assert len(warnings) == 1 and "cccd.jpg" in warnings[0] and "la.pdf" in warnings[0]
 

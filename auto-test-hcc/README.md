@@ -39,6 +39,21 @@ làm việc vì không có code extension.
      `autotest-app`. Không đặt tên `app`, vì trùng alias với stack 12005. Dùng chung Mongo local nên tài khoản test như cũ. 12005 của người
      phát triển và 12015 (stack toàn trình) không bị đụng. Cây khu làm việc đổi thì `verify.ensure_stack` build lại trước khi chạy lại req.
    - Baseline test khoá theo commit git, nên mọi ca cùng tag dùng chung một baseline.
+   - **Chạy nhiều ca cùng lúc** (từ 06/12/2026): dịch vụ có `AUTOTEST_SLOTS` luồng (mặc định 3, trần 5, đặt trong `server.env`).
+     Mỗi luồng một khu làm việc + một backend thử riêng: luồng 1 giữ nguyên `~/.autotest-hcc/workspace`, 12025, project
+     `auto-test-hcc-be`, image `autotest`; luồng k ≥ 2 dùng `workspace-<k>`, cổng `12024+k`, project `auto-test-hcc-be-<k>`, image
+     `autotest-<k>`, `runs/_stack-<k>.json`, `runs/_backend_data-<k>` (`config.slot_*`, `-p` ở `verify._compose`). Luồng mới clone
+     mượn object của luồng 1 (`--reference-if-able … --dissociate`), lần đầu build image có cache nên nhanh. Agent của luồng này bị
+     cấm đọc / sửa khu làm việc luồng khác (`claude_runner`). Chỉ máy local có khu làm việc mới chạy song song; kiểu cũ
+     (`AUTOTEST_WORKSPACE=0`), server (`compose.server.yml`) và khi đặt `AUTOTEST_BACKEND` thì một luồng.
+   - Mỗi ca chạy trong một **tiến trình con** `python agents/orchestrator.py <mã ca> run|revert|recover` với `AUTOTEST_SLOT` = luồng
+     (`server.Service._run_child`), log ở `runs/<ca>/worker.log`; mật khẩu tài khoản chạy lại đi qua stdin, không ghi đĩa. Khi tiến
+     trình con chạy, chỉ nó ghi `job.json`; server đọc lại file để trả web và gửi lệnh xuống `runs/<ca>/control/`: `stop` (dừng),
+     `verdict.json` (duyệt kế hoạch / bản sửa — tiến trình con chỉ nhận khi đúng khung, vòng, bản đang chờ: `deliver_verdict`).
+     `control/worker.json` giữ PID: tắt dịch vụ không giết ca, khởi động lại thì nhận lại tiến trình còn sống (`Service._resume`),
+     tiến trình đã chết thì chạy `recover` trên đúng luồng của ca. Ca còn xếp hàng lúc tắt dịch vụ thì báo lỗi, phải tạo lại (mật
+     khẩu chỉ ở RAM). Hai ca cùng req không chạy cùng lúc (xoá cache OCR của nhau); hai ca cùng tài khoản thì dùng chung mật khẩu
+     tài khoản bóng (`Service.shadow_credentials`). Hoàn tác bản sửa chạy đúng luồng giữ code của ca (`slot_tasks`).
 2. **Ca hồi quy** (`agents/regression_case.py`, `regression/`): ca đạt có đụng backend → ca ẩn danh trong `regression/cases`, chỉ khi phát lại
    đạt trên bản sửa. Mỗi bản sửa sau phải giữ đạt các ca đang đạt (`verify.compare_regression`). Chạy được trong CI, xem
    [regression/README.md](regression/README.md).
@@ -78,8 +93,8 @@ Dịch vụ đọc thêm `auto-test-hcc/server.env` (gitignore) nếu có.
 
 | File | Việc |
 | --- | --- |
-| `server.py` | API, xác thực super_admin, hàng đợi một luồng |
-| `orchestrator.py` | Máy trạng thái của một job |
+| `server.py` | API, xác thực super_admin, hàng đợi + nhiều luồng chạy song song (mỗi ca một tiến trình con) |
+| `orchestrator.py` | Máy trạng thái của một job; chạy như tiến trình con của một ca (`child_main`, đọc lệnh ở `control/`) |
 | `claude_runner.py` | Chạy agent bằng `claude -p`, giới hạn tool và phạm vi sửa |
 | `roles.py` | Prompt và schema từng vai |
 | `scoring.py` | Chấm tiêu chí, dò hồi quy |

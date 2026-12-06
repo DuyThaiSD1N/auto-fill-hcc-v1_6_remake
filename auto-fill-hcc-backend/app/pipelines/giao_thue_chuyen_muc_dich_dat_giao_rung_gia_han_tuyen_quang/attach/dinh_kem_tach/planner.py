@@ -27,6 +27,9 @@ from app.services.llm import client
 from ..dinh_kem_khong_tach.planner import (
     _OTHER,
     _ROUTES,
+    _clip_title,
+    _numbered,
+    _other_name,
     attachment,
     document_name,
     is_gia_han,
@@ -99,15 +102,19 @@ def build_plan_items(
     segments: list[dict] = []
     seen_names: dict[str, int] = {}
 
-    def add(file_index: int, doc_type: str, name: str, pages: list[int] | None) -> None:
+    def add(file_index: int, doc_type: str, name: str, pages: list[int] | None, bundled: bool = False) -> None:
         file_name = str(files[file_index].get("name") or f"file-{file_index + 1}")
         row = route_row(doc_type, gia_han)
-        name = name or (file_name if doc_type == _OTHER else document_name(doc_type))
+        # Tệp gộp nhiều giấy giữ tên gốc; giấy LLM không đặt được tên → tên cố định của loại, giấy lạ → tên tệp bỏ đuôi.
+        if bundled:
+            name = file_name
+        else:
+            name = _clip_title(name) or (_other_name(file_name) if doc_type == _OTHER else document_name(doc_type))
         # Hai giấy cùng tên (CCCD hai người...) → đánh số để cổng và cán bộ phân biệt được.
         key = _fold(name)
         seen_names[key] = seen_names.get(key, 0) + 1
         if seen_names[key] > 1:
-            name = f"{name} {seen_names[key]}"
+            name = _numbered(name, seen_names[key])
         item = attachment(file_index, file_name, row, name, doc_type)
         if pages is not None:
             item["sourceSegments"] = [{"fileIndex": file_index, "pageIndexes": pages}]
@@ -129,8 +136,8 @@ def build_plan_items(
             row = route_row(doc_type, gia_han)
             others = sorted({route_row(item, gia_han) for item in types if item in _ROUTES} - {row})
             file_name = str(files[index].get("name") or f"file-{index + 1}")
-            name = file_name if others else next((n for _, item, n in docs if item == doc_type), "")
-            add(index, doc_type, name, None)
+            name = next((n for _, item, n in docs if item == doc_type), "")
+            add(index, doc_type, name, None, bundled=bool(others))
             if others:
                 warnings.append(f"'{file_name}' gộp nhiều giấy tờ nhưng không tách được trang — đính nguyên tệp một "
                                 f"lần vào dòng {row}, không tách sang dòng {', '.join(map(str, others))}.")
@@ -172,6 +179,8 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     started = time.monotonic()
     try:
         documents = await _segment(pages_by_file) if pages_by_file else {}
+        if pages_by_file and not any(documents.values()):
+            raise ValueError("LLM không trả bảng chia giấy")
     except Exception as exc:  # noqa: BLE001 — chia giấy hỏng thì đính nguyên tệp như chế độ không tách
         result = await plan_without_split(files, options, session)
         result["errors"] = [f"Tách giấy tờ: {exc} — đính nguyên tệp.", *errors, *result.get("errors", [])]

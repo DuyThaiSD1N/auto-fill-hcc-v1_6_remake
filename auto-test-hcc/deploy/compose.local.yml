@@ -2,6 +2,8 @@
 #   AUTOTEST_BE_DIR    backend trong khu làm việc (~/.autotest-hcc/workspace/auto-fill-hcc-backend, đặt đúng tag release)
 #   AUTOTEST_MAIN_ENV  .env của backend local (OCR, LLM, Mongo) — không chép sang khu làm việc
 #   AUTOTEST_DATA_DIR  thư mục upload riêng của backend thử (auto-test-hcc/runs/_backend_data)
+#   AUTOTEST_TEST_PORT cổng host (12025; luồng chạy song song k ≥ 1: 12025+k, kèm `-p auto-test-hcc-be-<k+1>`)
+#   AUTOTEST_IMAGE_TAG tag image (autotest; luồng k ≥ 1: autotest-<k+1>, để các luồng không đè image của nhau)
 #
 # Không đụng stack 12005 của người phát triển: project riêng, image tag riêng (autotest), service tên `autotest-app` (KHÔNG
 # đặt `app`: cùng mạng autofill_hcc_net mà trùng alias thì nginx của fe/monitor-fe 12005 sẽ chia request sang bản thử).
@@ -11,7 +13,7 @@ name: auto-test-hcc-be
 services:
   autotest-app:
     build: ${AUTOTEST_BE_DIR:?dịch vụ agent truyền đường dẫn backend trong khu làm việc}
-    image: autofill-hcc-be:autotest
+    image: autofill-hcc-be:${AUTOTEST_IMAGE_TAG:-autotest}
     env_file: ${AUTOTEST_MAIN_ENV:?dịch vụ agent truyền .env của backend local}
     environment:
       - MONGO_HOST=mongo
@@ -30,7 +32,7 @@ services:
       - SECOND_PASS_TIMEOUT_SECONDS=60
       - SECOND_PASS_MAX_RUNNING=10
     ports:
-      - "127.0.0.1:12025:12025"
+      - "127.0.0.1:${AUTOTEST_TEST_PORT:-12025}:12025"
     volumes:
       - ${AUTOTEST_DATA_DIR:?dịch vụ agent truyền thư mục dữ liệu}:/app/data
     restart: unless-stopped

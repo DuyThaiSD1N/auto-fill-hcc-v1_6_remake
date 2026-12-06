@@ -17,7 +17,8 @@ và phân loại từng giấy để xếp vào đúng dòng của bước Thàn
    thẻ căn cước / CMND nằm liền nhau trong cùng tệp là MỘT giấy, không tách.
 3. Tên giấy chỉ được NHẮC trong tờ khai hay văn bản khác (vd "kèm theo giấy chứng sinh số…") không tạo ra giấy mới.
 4. MỌI trang của MỌI tệp nằm trong đúng MỘT phần tử, kể cả trang trắng. "pages" đánh số theo trang trong tệp (từ 1).
-5. Trang thực sự trắng hoặc chỉ có ký tự rác → docType "blank_page", đứng riêng. Không chắc thì dùng other để không
+5. Trang thực sự trắng hoặc chỉ có ký tự rác → docType "blank_page", đứng riêng. Trang có dấu, chữ ký, chữ mờ là
+   một phần của giấy liền kề, không phải blank_page. Không chắc thì dùng other để không
    mất tài liệu.
 6. Mỗi giấy trả đúng một docType trong allowed_types.
 7. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
@@ -39,13 +40,20 @@ và phân loại từng giấy để xếp vào đúng dòng của bước Thàn
 </allowed_types>
 
 <document_name_rules>
-documentName: tên giấy theo TIÊU ĐỀ in trên giấy (vd "Kết quả xét nghiệm ADN", "Giấy chứng sinh", "Giấy khai sinh",
-"Căn cước công dân", "Văn bản cam đoan"); giấy không có tiêu đề thì gọi đúng loại giấy. Tối đa 50 ký tự, không ngoặc,
-không dấu chấm, không đuôi tệp; không dùng tên file, không ghi chung chung "Tài liệu khác". Không xác định được → "".
+- documentName: tên giấy theo TIÊU ĐỀ in trên giấy (vd "Kết quả xét nghiệm ADN", "Giấy chứng sinh", "Giấy khai
+  sinh", "Căn cước công dân", "Văn bản cam đoan"); giấy không có tiêu đề thì gọi đúng loại giấy. Ngắn gọn, tối
+  đa 45 ký tự; không ghi họ tên, số hiệu, ngày tháng; không ngoặc, không dấu chấm, không đuôi tệp; không dùng tên file, không ghi chung chung "Tài liệu khác". Không xác định được → "".
+- identity (thẻ CCCD/CMND/thẻ căn cước): documentName "Căn cước công dân"; matThe = "truoc" (mặt có ảnh, họ tên),
+  "sau" (mặt có đặc điểm nhận dạng, vân tay, MRZ "IDVNM") hoặc "ca_hai" (có cả hai mặt hoặc thẻ của nhiều người);
+  chuThe = họ tên chủ thẻ chép từ dòng "Họ và tên" (không đọc được hoặc nhiều người thì ""). Giấy khác: matThe = "",
+  chuThe = "".
+- birth_document: nguoiKhaiSinh = họ tên người được khai sinh / người con ghi trên giấy (không đọc được thì "").
+  Giấy khác: nguoiKhaiSinh = "".
+- skip vẫn được đính thành thành phần mới mang documentName của nó, nên vẫn đặt documentName đúng tiêu đề giấy.
 </document_name_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pages":[1,2],"docType":"relationship_proof","documentName":"Kết quả xét nghiệm ADN"},{"fileIndex":0,"pages":[3],"docType":"identity","documentName":"Căn cước công dân"}]}
+{"documents":[{"fileIndex":0,"pages":[1,2],"docType":"relationship_proof","documentName":"Kết quả xét nghiệm ADN","matThe":"","chuThe":"","nguoiKhaiSinh":""},{"fileIndex":0,"pages":[3],"docType":"identity","documentName":"Căn cước công dân","matThe":"truoc","chuThe":"NGUYỄN VĂN A","nguoiKhaiSinh":""}]}
 </output_contract>
 """.strip()
 

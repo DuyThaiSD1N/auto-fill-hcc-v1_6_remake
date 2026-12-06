@@ -15,7 +15,7 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -43,20 +43,28 @@ def _data_url_size(data_url: str) -> int:
     return max(0, (len(payload) * 3) // 4 - padding)
 
 
-def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    value = normalize_document_name(base, fallback)
-    key = fold(value)
-    if key and key not in used:
-        used.add(key)
-        return value
-    stem = value[:52].strip() or fallback[:52].strip()
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:60].strip()
-        if fold(candidate) not in used:
-            used.add(fold(candidate))
-            return candidate
-        suffix += 1
+# Tên tài liệu thành tên tệp khi FE dựng file: ≤45 ký tự (cổng cắt / từ chối từ 50 tính cả ".pdf"), không ngoặc.
+_MAX_TEN = 45
+_TEN_DU_PHONG = "Giấy tờ kèm theo"
+
+
+def _clip(text: Any, limit: int = _MAX_TEN) -> str:
+    # Ngoặc, "/", dấu chấm làm cổng / hệ điều hành hiểu sai tên tệp → thay bằng dấu cách; cắt ở ranh giới chữ.
+    text = re.sub(r"\s+", " ", re.sub(r"[()\[\]{}/\\.]", " ", str(text or ""))).strip(" -,_;:")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,_;:")
+
+
+def _unique_document_name(base: str, used: set[str], fallback: str, file_name: str = "") -> str:
+    """Tên LLM đọc trên giấy → tên mặc định của loại → tên tệp bỏ đuôi; trùng → " 2", " 3" mà vẫn ≤45 ký tự."""
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).replace("_", " ")
+    value = _clip(base) or _clip(fallback) or _clip(stem) or _TEN_DU_PHONG
+    name, n = value, 2
+    while fold(name) in used:
+        name, n = f"{_clip(value, _MAX_TEN - len(f' {n}'))} {n}", n + 1
+    used.add(fold(name))
+    return name
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> tuple[str, dict[int, dict[str, str]]]:
@@ -141,7 +149,7 @@ def build_plan_items(
             "fileName": file_name,
             "label": label,
             "text": str(ocr_by_name.get(file_name, {}).get("text") or ""),
-            "documentName": _unique_document_name(detected.get("documentName") or fallback, used_names, fallback),
+            "documentName": _unique_document_name(detected.get("documentName") or "", used_names, fallback, file_name),
         })
 
     attachments: list[dict] = []

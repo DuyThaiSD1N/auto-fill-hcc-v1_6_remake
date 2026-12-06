@@ -281,12 +281,12 @@ def test_dinh_kem_moi_tep_mot_item_dung_thu_tu_dong_phieu_tiep_nhan_item_rieng_d
         assert "sourceFileIndexes" not in item and "sourceSegments" not in item
         assert item["target"] == "attp-row" and item["loaiBan"] == "Bản chính"
         assert item["untickUnplannedRows"] is True
-        assert len(item["documentName"]) <= 50
+        assert len(item["documentName"]) <= 45
     assert len({item["documentName"] for item in items}) == len(items)
     # Phiếu tiếp nhận không bị bỏ: item riêng ở dòng 1.
     phieu = next(item for item in items if item["detectedType"] == "phieu_tiep_nhan")
     assert phieu["fileIndex"] == 3 and phieu["componentName"] == row1_name
-    assert phieu["documentName"] == "phieu_tn.jpg"
+    assert phieu["documentName"] == "Giấy tiếp nhận hồ sơ và hẹn trả kết quả"
     assert not any(c.get("skipped") for c in classified)
     assert any("phieu_tn.jpg" in w and "đính chung dòng" in w for w in warnings)
     assert not any("bắt buộc" in w for w in warnings)
@@ -319,3 +319,14 @@ def test_dinh_kem_canh_bao_thieu_don_va_giay_chung_minh():
     assert [(i["fileIndex"], i.get("sourceFileIndexes")) for i in items] == [(0, None)]
     assert any("Phụ lục IV" in w and "bắt buộc" in w for w in warnings)
     assert any("giấy tờ chứng minh" in w and "bắt buộc" in w for w in warnings)
+
+
+def test_dinh_kem_giay_la_ten_theo_tieu_de_llm_roi_ten_tep():
+    files = [{"name": "a.pdf"}, {"name": "giay_bo_sung.pdf"}, {"name": "c.pdf"}, {"name": "d.pdf"}]
+    texts = {i: "Một văn bản không thuộc loại nào trong danh mục của thủ tục này" for i in range(4)}
+    llm = {i: "other" for i in range(4)}
+    titles = {0: "Giấy xác nhận (bản sao) số 12/GXN.pdf", 2: "Giấy xác nhận (bản sao) số 12/GXN.pdf"}
+    items, _, _ = planner.build_plan_items(files, texts, llm, titles)
+    names = {item["fileIndex"]: item["documentName"] for item in items}
+    assert names == {0: "Giấy xác nhận bản sao số 12 GXN", 1: "giay bo sung", 2: "Giấy xác nhận bản sao số 12 GXN 2",
+                     3: "d"}

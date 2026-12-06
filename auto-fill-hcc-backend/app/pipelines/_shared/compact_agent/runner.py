@@ -222,6 +222,20 @@ def validate(raw_fields, allowed: set[str], comp_by_name: dict[str, str],
     return out
 
 
+def _drop_duplicate_documents(documents: list[dict]) -> list[dict]:
+    """Cán bộ tải cùng một tệp hai lần → chữ OCR trùng hệt: chỉ gửi LLM một bản. Bản trùng không thêm thông tin mà
+    nhân đôi token (bộ 110 trang tải hai lần ~200k token một lượt, chiếm LLM gần một phút). Trace vẫn giữ đủ OCR."""
+    seen: set[str] = set()
+    kept = []
+    for document in documents:
+        key = str(document.get("text") or "").strip()
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(document)
+    return kept
+
+
 async def run(
     files_by_role: dict[str, list[dict]],
     *,
@@ -312,6 +326,7 @@ async def run(
             llm_documents = document_filter(documents) or documents
         except Exception as e:  # noqa: BLE001
             errors.append(f"filter: {e}")
+    llm_documents = _drop_duplicate_documents(llm_documents)
 
     # Tầng suy luận (PA1): chốt vai trò từng người TRƯỚC khi trích, nối vào prompt trích xuất.
     # Lỗi/không suy được -> context rỗng, bước trích chạy như cũ.

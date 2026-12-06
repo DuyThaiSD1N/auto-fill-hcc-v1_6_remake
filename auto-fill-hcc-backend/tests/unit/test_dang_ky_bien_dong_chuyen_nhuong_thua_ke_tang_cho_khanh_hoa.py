@@ -140,8 +140,8 @@ def test_bundle_file_stays_whole_on_highest_priority_place():
     bundled = [warning for warning in warnings if "gộp nhiều giấy tờ" in warning]
     assert len(bundled) == 1
     # File nằm ở dòng 3 (GCN): báo cán bộ cả hợp đồng lẫn tờ khai thuế thuộc dòng 4, không nhắc nút Thêm giấy tờ.
-    assert "Hợp đồng/văn bản chuyển quyền sử dụng đất (dòng 4)" in bundled[0]
-    assert "Tờ khai lệ phí trước bạ, thuế thu nhập cá nhân (dòng 4)" in bundled[0]
+    assert "Hợp đồng chuyển quyền sử dụng đất (dòng 4)" in bundled[0]
+    assert "Tờ khai thuế, lệ phí trước bạ (dòng 4)" in bundled[0]
     assert "Thêm giấy tờ" not in bundled[0] and "nhân thân" not in bundled[0]
     # Thiếu Đơn -> nhắc; GCN và hợp đồng đã có trong file gộp -> không nhắc.
     assert [warning for warning in warnings if "chưa có" in warning] == [planner._REQUIRED_DOCS[2][1]]
@@ -153,13 +153,13 @@ def test_missing_core_documents_are_reminded_but_empty_upload_is_silent():
     assert planner.build_plan_items([], None, {}) == ([], [], [])
 
 
-def test_unknown_routed_to_don_row_with_original_name():
+def test_unknown_routed_to_don_row_named_by_file_stem_without_llm_title():
     attachments, warnings, classified = planner.build_plan_items(
         _files(["g.pdf", "vb.pdf", "d.pdf", "la.pdf", "trong.pdf"]), None,
         {0: ["gcn"], 1: ["hop_dong_chuyen_quyen"], 2: ["don_bien_dong"], 3: "abc"},
     )
     assert [item["componentIndex"] for item in attachments[3:]] == [_DON_ROW, _DON_ROW]
-    assert [item["documentName"] for item in attachments[3:]] == ["la.pdf", "trong.pdf"]
+    assert [item["documentName"] for item in attachments[3:]] == ["la", "trong"]
     assert sum("Chưa nhận diện chắc" in warning for warning in warnings) == 2
     assert [item["source"] for item in classified[3:]] == ["llm", "unknown"]
 

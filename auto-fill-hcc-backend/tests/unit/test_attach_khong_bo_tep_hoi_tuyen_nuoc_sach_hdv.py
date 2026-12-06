@@ -82,9 +82,32 @@ def test_tuyen_giay_la_va_cccd_dinh_chung_o_phieu(mod):
     assert [(i["fileIndex"], i["slotIndex"], i["target"]) for i in items] == [
         (0, 0, "fixed-slot"), (1, 0, "fixed-slot"), (2, 0, "fixed-slot")
     ]
-    assert [i["documentName"] for i in items[1:]] == ["f1.pdf", "f2.pdf"]
+    # LLM không trả tệp 1, 2 → tên tệp bỏ đuôi.
+    assert [i["documentName"] for i in items[1:]] == ["f1", "f2"]
     assert [i["detectedType"] for i in items[1:]] == ["other", "other"]
     assert len(warnings) == 1 and "f1.pdf, f2.pdf" in warnings[0]
+
+
+@pytest.mark.parametrize("mod", [thi_tuyen, thi_tuyen_moha, xet_tuyen_cc, xet_tuyen_vc])
+def test_tuyen_llm_first_giay_la_mang_tieu_de_llm(mod):
+    files = _files(3)
+    ocr = [{"name": "f0.pdf", "text": "PHIẾU ĐĂNG KÝ DỰ TUYỂN"}, {"name": "f1.pdf", "text": "PHIẾU ĐĂNG KÝ DỰ TUYỂN"},
+           {"name": "f2.pdf", "text": _LA}]
+    # LLM trả other cho tệp có chữ "Phiếu đăng ký dự tuyển" → giữ other (dò chữ không đè LLM).
+    items, _ = mod.build_plan_items(files, ocr, {0: "phieu_dang_ky_du_tuyen", 1: "", 2: ""},
+                                    {1: "Bản sao (công chứng) bằng tốt nghiệp đại học.pdf", 2: "Giấy khám sức khỏe"})
+    assert [i["detectedType"] for i in items] == ["Phiếu đăng ký dự tuyển", "other", "other"]
+    assert [i["documentName"] for i in items] == [
+        "Phiếu đăng ký dự tuyển", "Bản sao công chứng bằng tốt nghiệp đại học", "Giấy khám sức khỏe"]
+    assert all(i["slotIndex"] == 0 for i in items)
+
+
+@pytest.mark.parametrize("mod", [thi_tuyen, thi_tuyen_moha, xet_tuyen_cc, xet_tuyen_vc])
+def test_tuyen_trung_ten_cung_o_danh_so(mod):
+    files = _files(2)
+    ocr = [{"name": "f0.pdf", "text": "PHIẾU ĐĂNG KÝ DỰ TUYỂN"}, {"name": "f1.pdf", "text": "PHIẾU ĐĂNG KÝ DỰ TUYỂN"}]
+    items, _ = mod.build_plan_items(files, ocr, {0: "phieu_dang_ky_du_tuyen", 1: "phieu_dang_ky_du_tuyen"})
+    assert [i["documentName"] for i in items] == ["Phiếu đăng ký dự tuyển", "Phiếu đăng ký dự tuyển 2"]
 
 
 # ---------------- Nước sạch (fixed-slot) ----------------
@@ -96,7 +119,7 @@ def test_cap_nuoc_sach_giay_la_vao_o_don_ho_gia_dinh_cccd_giu_dong_moi():
     assert [(i["fileIndex"], i["target"], i.get("slotIndex")) for i in items] == [
         (0, "fixed-slot", 0), (1, "fixed-slot", 0), (2, "new", None)
     ]
-    assert items[1]["documentName"] == "f1.pdf" and items[1]["detectedType"] == "other"
+    assert items[1]["documentName"] == "f1" and items[1]["detectedType"] == "other"
     assert classified[1]["routedTo"] == "household_application"
     assert "f1.pdf" in warnings[0]
 
@@ -118,7 +141,25 @@ def test_doi_ten_nuoc_sach_giay_la_vao_o_don_cccd_giu_dong_moi():
 
 def test_doi_ten_nuoc_sach_chua_co_don_thi_vao_o_don_co_xac_nhan():
     items, _, _ = doi_ten_nuoc_sach.build_plan_items(_files(1), [], {0: "other"})
-    assert [(i["slotIndex"], i["documentName"]) for i in items] == [(1, "f0.pdf")]
+    assert [(i["slotIndex"], i["documentName"]) for i in items] == [(1, "f0")]
+
+
+def test_nuoc_sach_llm_other_giu_other_ten_theo_tieu_de_danh_so_trung():
+    """LLM trả other thì luật dò chữ không xếp lại tệp (dù OCR có cụm Đơn cấp nước); giấy lạ mang tiêu đề LLM đọc
+    trên giấy, trùng tên cùng ô đánh số; LLM im lặng với tệp thì luật dò chữ mới chạy."""
+    don = "ĐƠN ĐỀ NGHỊ CẤP NƯỚC SẠCH\nChủ hộ: NGUYEN VAN A"
+    ocr = [{"name": f"f{i}.pdf", "text": t} for i, t in enumerate([don, _LA, _LA, don])]
+    items, _, _ = cap_nuoc_sach.build_plan_items(
+        _files(4), ocr, {0: "other", 1: "other", 2: "other"}, {0: "Giấy xác nhận (bản sao).pdf", 1: "Giấy xác nhận"}
+    )
+    assert [i["documentName"] for i in items] == [
+        "Giấy xác nhận bản sao", "Giấy xác nhận", "f2", "Đơn đề nghị cấp nước sạch hộ gia đình"
+    ]
+    assert [i["detectedType"] for i in items[:3]] == ["other"] * 3
+    items, _, _ = doi_ten_nuoc_sach.build_plan_items(
+        _files(2), [], {0: "other", 1: "other"}, {0: "Giấy xác nhận", 1: "Giấy xác nhận"}
+    )
+    assert [i["documentName"] for i in items] == ["Giấy xác nhận", "Giấy xác nhận 2"]
 
 
 # ---------------- Cấp lại thẻ HDV du lịch Đà Nẵng (fixed-slot) ----------------
@@ -129,7 +170,8 @@ def test_hdv_da_nang_giay_la_va_cccd_dinh_chung_dong_giay_to():
     assert [(i["fileIndex"], i["slotIndex"], i["target"]) for i in items] == [
         (0, 1, "fixed-slot"), (1, 0, "fixed-slot"), (2, 0, "fixed-slot")
     ]
-    assert [i["documentName"] for i in items[1:]] == ["f1.pdf", "f2.pdf"]
+    # Giấy lạ LLM không đọc được tiêu đề → tên gốc tệp bỏ đuôi; CCCD → tên cố định.
+    assert [i["documentName"] for i in items[1:]] == ["f1", "Căn cước công dân"]
     assert items[2]["detectedType"] == "cccd"
     assert not any(c.get("target") == "skip" for c in classified)
     assert any("đã đính chung dòng" in w and "f1.pdf" in w and "f2.pdf" in w for w in warnings)

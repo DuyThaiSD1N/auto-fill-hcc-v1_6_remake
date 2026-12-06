@@ -66,7 +66,7 @@ CASES = {
     ),
     "yeu_cau_tro_giup_phap_ly": (
         ("yeu-cau-tro-giup-phap-ly",),
-        ["THÔNG BÁO VỀ TRỢ GIÚP PHÁP LÝ (Mẫu 03)", _CCCD, "ĐƠN YÊU CẦU TRỢ GIÚP PHÁP LÝ (Mẫu 02-TP-TGPL)"],
+        ["THÔNG BÁO VỀ TRỢ GIÚP PHÁP LÝ (Mẫu 03)", "VĂN BẢN ỦY QUYỀN", "ĐƠN YÊU CẦU TRỢ GIÚP PHÁP LÝ (Mẫu 02-TP-TGPL)"],
         None,
     ),
     "khai_tu_lien_thong": (
@@ -76,7 +76,7 @@ CASES = {
     ),
     "cap_chung_chi_hanh_nghe_luat_su_mien_dao_tao_tap_su": (
         ("cap-chung-chi-hanh-nghe-luat-su-mien-dao-tao-tap-su",),
-        ["GIẤY ĐỀ NGHỊ CẤP CHỨNG CHỈ HÀNH NGHỀ LUẬT SƯ", "BẰNG CỬ NHÂN LUẬT", "QUYẾT ĐỊNH BỔ NHIỆM THẨM PHÁN"],
+        ["GIẤY CHỨNG NHẬN SỨC KHỎE", "BẰNG CỬ NHÂN LUẬT", "QUYẾT ĐỊNH BỔ NHIỆM THẨM PHÁN"],
         None,
     ),
     "dang_ky_tham_du_kiem_tra_ket_qua_tap_su_hanh_nghe_cong_chung": (
@@ -212,8 +212,9 @@ def test_ten_tai_lieu_chu_ky_nguoi_dich_bo_ky_tu_cong_khong_nhan():
 
 @pytest.mark.asyncio
 async def test_ho_tich_tach_cuu_giay_khai_sinh_trong_tep_gop_co_to_khai(monkeypatch):
-    """Không tách: tệp gộp Tờ khai + Giấy khai sinh + CCCD bị nhận là tờ khai bản giấy nên bỏ CẢ tệp. Bật tách: chỉ trang
-    tờ khai bị bỏ, Giấy khai sinh và CCCD vào dòng 2 "Giấy tờ, tài liệu có liên quan"."""
+    """Không tách: tệp gộp Tờ khai + Giấy khai sinh + CCCD bị nhận là tờ khai bản giấy → cả tệp thành thành phần mới
+    mang tên tờ khai (không bỏ tệp). Bật tách: trang tờ khai thành thành phần mới, Giấy khai sinh và CCCD vào dòng 2
+    "Giấy tờ, tài liệu có liên quan"."""
     pipeline = "xac_nhan_thong_tin_ho_tich"
     dispatcher, _, _ = modules(pipeline)
     giay = chung._giay(CASES[pipeline][1])
@@ -221,7 +222,10 @@ async def test_ho_tich_tach_cuu_giay_khai_sinh_trong_tep_gop_co_to_khai(monkeypa
     text = {"bo.pdf": chung._paged([t for g in giay for t in g])}
 
     chung._mock(monkeypatch, pipeline, text, AssertionError("không gọi chia giấy"))
-    assert (await dispatcher.plan(files, {}, None))["attachments"] == []
+    items = (await dispatcher.plan(files, {}, None))["attachments"]
+    assert [(i["fileIndex"], i["target"], i["documentName"]) for i in items] == [
+        (0, "new", "Tờ khai đề nghị xác nhận thông tin hộ tịch")]
 
     items = await kiem_bat_tach(monkeypatch, pipeline, CASES[pipeline][1], None)
-    assert {tuple(i["sourceSegments"][0]["pageIndexes"]): i["componentIndex"] for i in items} == {(2,): 2, (3,): 2}
+    assert {tuple(i["sourceSegments"][0]["pageIndexes"]): i["componentIndex"] for i in items} == {
+        (0, 1): None, (2,): 2, (3,): 2}

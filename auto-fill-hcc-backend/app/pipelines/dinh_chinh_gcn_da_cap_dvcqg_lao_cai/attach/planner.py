@@ -28,6 +28,7 @@ from app.pipelines.dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_dvcqg_lao_ca
 from app.pipelines.xac_nhan_tiep_tuc_dat_nong_nghiep.attach.planner import (
     _canon,
     _data_url_size,
+    _llm_entry,
     _other_display,
     _unique_document_name,
 )
@@ -83,37 +84,38 @@ def _normalize_doc_type(value) -> str:
     return _OTHER
 
 
-async def _classify_one(document: dict) -> tuple[int, str]:
+async def _classify_one(document: dict) -> tuple[int, str, str]:
     index = int(document.get("index"))
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user",
          "content": build_user_prompt([{"index": index, "text": str(document.get("text") or "")[:12000]}])},
     ]
-    raw = await client.chat(messages, max_tokens=120, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=200, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     first = next(iter(parsed.get("documents", []) or []), {})
-    return index, _normalize_doc_type(first.get("docType") or first.get("type"))
+    doc_type = _normalize_doc_type(first.get("docType") or first.get("type"))
+    return index, doc_type, str(first.get("tenGiay") or "")
 
 
-async def _classify_with_llm(documents: list[dict], errors: list[str] | None = None) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict], errors: list[str] | None = None) -> dict[int, tuple[str, str]]:
     if not documents:
         return {}
     outcomes = await asyncio.gather(*(_classify_one(d) for d in documents), return_exceptions=True)
-    result: dict[int, str] = {}
+    result: dict[int, tuple[str, str]] = {}
     for document, outcome in zip(documents, outcomes, strict=True):
         if isinstance(outcome, BaseException):
             if errors is not None:
                 errors.append(f"attachment_agent file {document.get('index')}: {outcome}")
             continue
-        index, doc_type = outcome
-        result[index] = doc_type
+        index, doc_type, title = outcome
+        result[index] = (doc_type, title)
     return result
 
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, tuple[str, str] | str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
     attachments: list[dict] = []
@@ -122,11 +124,12 @@ def build_plan_items(
     unknown: list[str] = []
     trung_lap: list[str] = []
     used_other_names: set[str] = set()
+    used_slot_names: dict[int, set[str]] = {}
     seen_payloads: dict[str, str] = {}
 
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        llm_type = llm_types.get(index, "")
+        llm_type, llm_title = _llm_entry(llm_types.get(index))
         doc_type = llm_type if llm_type in _ALLOWED else _OTHER
         source = "llm" if llm_type else "default"
 
@@ -143,6 +146,7 @@ def build_plan_items(
 
         if doc_type in _ROUTES:
             slot_index, document_name = _ROUTES[doc_type]
+            document_name = _unique_document_name(document_name, used_slot_names.setdefault(slot_index, set()))
             attachments.append({
                 "fileIndex": index,
                 "fileName": file_name,
@@ -162,7 +166,7 @@ def build_plan_items(
             })
             continue
 
-        base_name = _other_display(file_name) if doc_type == _OTHER else _OTHER_ROUTES[doc_type]
+        base_name = _other_display(file_name, llm_title) if doc_type == _OTHER else _OTHER_ROUTES[doc_type]
         document_name = _unique_document_name(base_name, used_other_names)
         if doc_type == _OTHER:
             unknown.append(file_name)
@@ -254,7 +258,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     ]
     started = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, tuple[str, str]] = {}
     if llm_documents:
         try:
             llm_types = await _classify_with_llm(llm_documents, errors)

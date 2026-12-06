@@ -13,7 +13,8 @@ from pathlib import Path
 
 import fitz
 
-from app.pipelines.dang_ky_bien_dong_chuyen_muc_dich_sdd_khong_xin_phep_quang_ninh.attach.dinh_kem_khong_tach import planner
+from app.pipelines.dang_ky_bien_dong_chuyen_muc_dich_sdd_khong_xin_phep_quang_ninh.attach.dinh_kem_khong_tach import planner
+
 from app.pipelines.dang_ky_bien_dong_chuyen_muc_dich_sdd_khong_xin_phep_quang_ninh.attach import planner as dieu_phoi
 from app.process.schemas import FileItem
 from app.procedures.registry import get_attach_pipeline, get_procedure
@@ -125,15 +126,20 @@ def test_llm_type_wins_and_missing_required_warns():
         {"name": "khac.pdf", "text": "Biên lai thu tiền"},
     ]
 
-    attachments, warnings, _ = planner.build_plan_items(files, ocr, {0: "manh_trich_do", 1: "other"})
+    attachments, warnings, _ = planner.build_plan_items(files, ocr, {0: "manh_trich_do", 2: "other"})
 
     by_name = {item["fileName"]: item for item in attachments}
     assert by_name["trich-do.jpg"]["componentIndex"] == 1
-    # LLM trả other → rule nhận ra hợp đồng ủy quyền → hàng 2 có sẵn trên cổng, không thêm dòng.
+    # LLM không trả kết quả cho tệp → luật dò chữ dự phòng nhận ra hợp đồng ủy quyền → hàng 2 có sẵn trên cổng.
     assert by_name["uy-quyen.pdf"]["componentIndex"] == 2
     assert by_name["uy-quyen.pdf"]["needsAddComponent"] is False
     assert by_name["khac.pdf"]["target"] == "new"
     assert by_name["khac.pdf"]["componentName"] == "khac"
+
+    # LLM trả other → giữ other (luật dò chữ không đè LLM).
+    attachments, _, _ = planner.build_plan_items(files, ocr, {0: "manh_trich_do", 1: "other", 2: "other"})
+    uy_quyen = next(item for item in attachments if item["fileName"] == "uy-quyen.pdf")
+    assert uy_quyen["detectedType"] == "other" and uy_quyen["target"] == "new"
     assert attachments[-1]["fileName"] == "khac.pdf"
     assert any("hàng 3" in w for w in warnings)
     assert any("hàng 4" in w for w in warnings)

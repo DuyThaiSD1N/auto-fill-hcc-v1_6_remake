@@ -114,7 +114,8 @@ async def test_khai_sinh_attach_residence_form_rule_fallback(monkeypatch):
 
     assert by_slot[0]["fileName"] == "f1.pdf"
     assert by_slot[1]["fileName"] == "f2.pdf"
-    assert by_slot[1]["documentName"] == "f2"
+    # LLM không đặt tên, tên tệp không đọc được như chữ → nhãn theo loại giấy.
+    assert by_slot[1]["documentName"] == "Tờ khai thay đổi thông tin cư trú"
 
 
 async def test_khai_sinh_attach_rule_fallback_when_llm_fails(monkeypatch):
@@ -156,68 +157,61 @@ async def test_khai_sinh_attach_no_birth_proof(monkeypatch):
     assert any("Không tìm thấy giấy chứng sinh" in e and "cần bổ sung" in e for e in res["errors"])
 
 
-async def test_khai_sinh_attach_keeps_identity_and_marriage_as_other(monkeypatch):
-    """LLM chạy trước, nhưng CCCD/giấy kết hôn không được chiếm 2 ô cố định."""
+async def test_khai_sinh_attach_llm_quyet_loai_va_dat_ten_theo_tieu_de(monkeypatch):
+    """LLM quyết loại cho mọi tệp (luật dò chữ không đè); tên tài liệu theo tiêu đề LLM đọc, thẻ CCCD theo tên riêng
+    chủ thẻ, không lấy tên tệp."""
     async def fake_ocr_per_file(files):
         return [
-            {
-                "name": "cccd-kiet.pdf",
-                "text": "CĂN CƯỚC CÔNG DÂN Citizen Identity Card\nHọ và tên / Full name: VÕ TUẤN KIỆT",
-            },
-            {
-                "name": "cccd-vi.pdf",
-                "text": "CĂN CƯỚC CÔNG DÂN Citizen Identity Card\nHọ và tên / Full name: KIỀU THỊ THÙY VI",
-            },
-            {
-                "name": "ket-hon.pdf",
-                "text": "GIẤY CHỨNG NHẬN KẾT HÔN\nHọ, chữ đệm, tên vợ: KIỀU THỊ THÙY VI",
-            },
+            {"name": "cccd-1.pdf", "text": "CĂN CƯỚC CÔNG DÂN Citizen Identity Card\nHọ và tên / Full name: NGUYỄN VĂN AN"},
+            {"name": "cccd-2.pdf", "text": "CĂN CƯỚC CÔNG DÂN Citizen Identity Card\nHọ và tên / Full name: TRẦN THỊ BÌNH"},
+            {"name": "ket-hon.pdf", "text": "GIẤY CHỨNG NHẬN KẾT HÔN"},
             {"name": "chung-sinh.pdf", "text": "GIẤY CHỨNG SINH\nĐã sinh con vào lúc 03 giờ 15"},
             {"name": "ct01.pdf", "text": "TỜ KHAI THAY ĐỔI THÔNG TIN CƯ TRÚ\nMẫu CT01"},
         ]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        # Cố tình mô phỏng LLM trả sai để chứng minh validation sau LLM không ép
-        # CCCD/giấy kết hôn vào hai ô và rule vẫn cứu giấy tờ đích rõ ràng.
         return json.dumps({"documents": [
-            {"index": 0, "docType": "birth_proof"},
-            {"index": 1, "docType": "residence_form"},
-            {"index": 2, "docType": "birth_proof"},
-            {"index": 3, "docType": "other"},
-            {"index": 4, "docType": "other"},
+            {"index": 0, "docType": "other", "documentName": "Căn cước công dân", "chuThe": "NGUYỄN VĂN AN",
+             "matThe": "truoc"},
+            {"index": 1, "docType": "other", "documentName": "Căn cước công dân", "chuThe": "TRẦN THỊ BÌNH",
+             "matThe": "ca_hai"},
+            {"index": 2, "docType": "other", "documentName": "GIẤY CHỨNG NHẬN KẾT HÔN"},
+            {"index": 3, "docType": "birth_proof", "documentName": "Giấy chứng sinh"},
+            {"index": 4, "docType": "residence_form", "documentName": "Tờ khai thay đổi thông tin cư trú"},
         ]})
 
     monkeypatch.setattr(khai_sinh.ocr, "ocr_per_file", fake_ocr_per_file)
     monkeypatch.setattr(khai_sinh.client, "chat", fake_chat)
 
-    res = await khai_sinh.plan_khai_sinh_attachments(
-        [
-            _file("cccd-kiet.pdf"),
-            _file("cccd-vi.pdf"),
-            _file("ket-hon.pdf"),
-            _file("chung-sinh.pdf"),
-            _file("ct01.pdf"),
-        ],
-        {},
-        _session(),
-    )
+    names = ["cccd-1.pdf", "cccd-2.pdf", "ket-hon.pdf", "chung-sinh.pdf", "ct01.pdf"]
+    res = await khai_sinh.plan_khai_sinh_attachments([_file(n) for n in names], {}, _session())
 
     items = res["attachments"]
-    stt1 = [it for it in items if it["slotIndex"] == 0]
-    stt2 = [it for it in items if it["slotIndex"] == 1]
-    # chứng sinh (idx3) trước, rồi CCCD×2 + kết hôn (idx0,1,2 = "other") — mỗi tệp RỜI vào STT1.
-    assert [it["fileIndex"] for it in stt1] == [3, 0, 1, 2]
-    assert all(it["repeatUpload"] is True and "sourceFileIndexes" not in it for it in stt1)
-    assert stt1[0]["fileName"] == "chung-sinh.pdf"
-    assert len(stt2) == 1 and stt2[0]["fileName"] == "ct01.pdf"
-    assert res["extracted"]["skipped"] == []
-    by_name = {item["fileName"]: item["docType"] for item in res["extracted"]["classified"]}
-    assert by_name["cccd-kiet.pdf"] == "other"
-    assert by_name["cccd-vi.pdf"] == "other"
-    assert by_name["ket-hon.pdf"] == "other"
-    assert res["extracted"]["llmDocuments"] == [
-        "cccd-kiet.pdf", "cccd-vi.pdf", "ket-hon.pdf", "chung-sinh.pdf", "ct01.pdf"
+    assert [(it["fileIndex"], it["slotIndex"], it["documentName"]) for it in items] == [
+        (3, 0, "Giấy chứng sinh"),
+        (0, 0, "Căn cước công dân An mặt trước"),
+        (1, 0, "Căn cước công dân Bình"),
+        (2, 0, "Giấy chứng nhận kết hôn"),
+        (4, 1, "Tờ khai thay đổi thông tin cư trú"),
     ]
+    assert {c["source"] for c in res["extracted"]["classified"]} == {"llm"}
+    assert res["extracted"]["llmDocuments"] == names
+
+
+async def test_khai_sinh_llm_xep_other_thi_giu_other_van_dinh_stt1(monkeypatch):
+    """LLM xếp giấy có tiêu đề GIẤY CHỨNG SINH là other → theo LLM (không bị dò chữ đè), tệp vẫn đính STT1."""
+    async def fake_ocr_per_file(files):
+        return [{"name": "a.pdf", "text": "GIẤY CHỨNG SINH\nĐã sinh con vào lúc 03 giờ 15"}]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        return json.dumps({"documents": [{"index": 0, "docType": "other", "documentName": "Giấy xác nhận thử nghiệm"}]})
+
+    monkeypatch.setattr(khai_sinh.ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(khai_sinh.client, "chat", fake_chat)
+    res = await khai_sinh.plan_khai_sinh_attachments([_file("a.pdf")], {}, _session())
+
+    assert res["extracted"]["classified"][0]["docType"] == "other"
+    assert [(it["slotIndex"], it["documentName"]) for it in res["attachments"]] == [(0, "Giấy xác nhận thử nghiệm")]
 
 
 async def test_khai_sinh_llm_result_uses_explicit_index_not_output_order(monkeypatch):
@@ -237,9 +231,9 @@ async def test_khai_sinh_llm_result_uses_explicit_index_not_output_order(monkeyp
 
     classified = await khai_sinh._classify_with_llm(docs)
 
-    assert classified[3] == "birth_proof"
-    assert classified[5] == "residence_form"
-    assert classified[0] == "other"
+    assert classified[3]["type"] == "birth_proof"
+    assert classified[5]["type"] == "residence_form"
+    assert classified[0]["type"] == "other"
 
 
 async def test_khai_sinh_attach_keeps_original_names_and_numbers_duplicates(monkeypatch):
@@ -271,7 +265,8 @@ async def test_khai_sinh_attach_keeps_original_names_and_numbers_duplicates(monk
 
 
 async def test_khai_sinh_attach_renames_messy_file_names(monkeypatch):
-    """Tên gốc có ký tự đặc biệt / chuỗi ngẫu nhiên cổng không nhận → đặt lại theo loại giấy, vẫn khác tên nhau."""
+    """LLM không đặt tên: tên gốc đã làm sạch nếu đọc được như chữ; tên máy sinh / chuỗi ngẫu nhiên → nhãn theo loại
+    giấy, vẫn khác tên nhau."""
     names = [
         "att.x9Kq2LmZ_Pw7Rt3Vb8YnQ4.pdf",  # dấu chấm giữa tên + "_" (tên tệp tải từ Zalo)
         "IMG_20261112_101010.pdf",
@@ -299,10 +294,10 @@ async def test_khai_sinh_attach_renames_messy_file_names(monkeypatch):
     by_index = {it["fileIndex"]: it["documentName"] for it in res["attachments"]}
 
     assert by_index == {
-        0: "Giấy tờ khác",
+        0: "Giấy tờ kèm theo",
         1: "Giấy chứng sinh",
-        2: "Giấy tờ khác 2",
-        3: "image-5",
+        2: "Scan 1",
+        3: "Giấy tờ kèm theo 2",
         4: "Tờ khai thay đổi thông tin cư trú",
     }
     # fileName vẫn là tên gốc để extension tìm đúng tệp người dùng tải lên.
@@ -379,13 +374,13 @@ _GHEP_KET_HON_CHUNG_SINH = (
 
 
 async def test_khai_sinh_scan_ghep_ket_hon_va_chung_sinh_mat_tieu_de_van_vao_o_chung_sinh(monkeypatch):
-    """Một PDF ghép: trang đầu giấy kết hôn, trang sau giấy chứng sinh (OCR mất tiêu đề). Trước đây
-    cả tệp bị xếp `other` → không có ô chứng sinh → kế hoạch đính kèm rỗng."""
+    """Một PDF ghép: trang đầu giấy kết hôn, trang sau giấy chứng sinh (OCR mất tiêu đề). LLM lỗi → luật dự phòng
+    vẫn nhận ra mẫu giấy chứng sinh qua các ô riêng của nó."""
     async def fake_ocr_per_file(files):
         return [{"name": "Scan_0001.pdf", "text": _GHEP_KET_HON_CHUNG_SINH}]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        return json.dumps({"documents": [{"index": 0, "docType": "other"}]})  # LLM trượt như trace thật
+        raise RuntimeError("llm down")
 
     monkeypatch.setattr(khai_sinh.ocr, "ocr_per_file", fake_ocr_per_file)
     monkeypatch.setattr(khai_sinh.client, "chat", fake_chat)
@@ -416,7 +411,8 @@ async def test_khai_sinh_moi_chung_sinh_vao_stt1_moi_to_khai_cu_tru_vao_stt2_con
         ]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        return json.dumps({"documents": [{"index": i, "docType": "other"} for i in range(6)]})
+        types = ["other", "birth_proof", "residence_form", "birth_proof", "residence_form", "other"]
+        return json.dumps({"documents": [{"index": i, "docType": t} for i, t in enumerate(types)]})
 
     monkeypatch.setattr(khai_sinh.ocr, "ocr_per_file", fake_ocr_per_file)
     monkeypatch.setattr(khai_sinh.client, "chat", fake_chat)
@@ -525,10 +521,9 @@ async def test_song_lieu_chi_dinh_giay_chung_sinh_va_to_khai_cu_tru(monkeypatch)
         ]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        # LLM nhận nhầm tờ khai là chứng sinh — rule vẫn phải giữ tờ khai ngoài ô.
         return json.dumps({"documents": [
             {"index": 0, "docType": "other"},
-            {"index": 1, "docType": "birth_proof"},
+            {"index": 1, "docType": "birth_declaration"},
             {"index": 2, "docType": "birth_proof"},
             {"index": 3, "docType": "residence_form"},
             {"index": 4, "docType": "other"},
@@ -561,7 +556,7 @@ async def test_song_lieu_tep_ghep_to_khai_va_chung_sinh_van_dinh(monkeypatch):
         return [{"name": "ghep.pdf", "text": _TO_KHAI_KHAI_SINH + "\n" + _GHEP_KET_HON_CHUNG_SINH}]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        return json.dumps({"documents": [{"index": 0, "docType": "other"}]})
+        return json.dumps({"documents": [{"index": 0, "docType": "birth_proof"}]})
 
     monkeypatch.setattr(khai_sinh.ocr, "ocr_per_file", fake_ocr_per_file)
     monkeypatch.setattr(khai_sinh.client, "chat", fake_chat)
@@ -572,7 +567,8 @@ async def test_song_lieu_tep_ghep_to_khai_va_chung_sinh_van_dinh(monkeypatch):
 
 
 async def test_song_lieu_tep_ghep_to_khai_khai_sinh_va_ct01_dinh_stt2(monkeypatch):
-    """Tệp ghép tờ khai khai sinh + CT01 (không có trang chứng sinh) → đính như tờ khai cư trú vào STT2."""
+    """Tệp ghép tờ khai khai sinh + CT01 (không có trang chứng sinh) → đính như tờ khai cư trú vào STT2. LLM lỗi
+    → luật dự phòng giữ đúng hành vi đó."""
     async def fake_ocr_per_file(files):
         return [
             {"name": "chung-sinh.pdf", "text": "GIẤY CHỨNG SINH"},
@@ -580,7 +576,7 @@ async def test_song_lieu_tep_ghep_to_khai_khai_sinh_va_ct01_dinh_stt2(monkeypatc
         ]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        return json.dumps({"documents": [{"index": 0, "docType": "birth_proof"}, {"index": 1, "docType": "other"}]})
+        raise RuntimeError("llm down")
 
     monkeypatch.setattr(khai_sinh.ocr, "ocr_per_file", fake_ocr_per_file)
     monkeypatch.setattr(khai_sinh.client, "chat", fake_chat)
@@ -601,7 +597,8 @@ async def test_song_lieu_khong_co_chung_sinh_chi_dinh_ct01(monkeypatch):
         ]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        return json.dumps({"documents": [{"index": i, "docType": "other"} for i in range(3)]})
+        types = ["other", "birth_declaration", "residence_form"]
+        return json.dumps({"documents": [{"index": i, "docType": t} for i, t in enumerate(types)]})
 
     monkeypatch.setattr(khai_sinh.ocr, "ocr_per_file", fake_ocr_per_file)
     monkeypatch.setattr(khai_sinh.client, "chat", fake_chat)

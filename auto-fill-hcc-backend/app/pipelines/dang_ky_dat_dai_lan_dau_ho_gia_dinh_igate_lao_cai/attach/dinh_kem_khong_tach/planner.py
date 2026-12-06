@@ -54,8 +54,10 @@ def build_plan_items(
     files: list[dict],
     llm_types: dict[int, tuple[str, list[str]] | str] | None = None,
     components: list[dict] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    titles = titles or {}
     rows = _rows(components)
     by_index = {row[0]: row for row in rows}
     warnings: list[str] = []
@@ -88,7 +90,7 @@ def build_plan_items(
             chon = ung_vien[0] if ung_vien else (doc_type if nhom in _goc._ROUTES[doc_type] else None)
         if chon is None:
             row = don
-            document_name = (_goc._other_component_name(file_name) if doc_type == "other"
+            document_name = (_goc._other_component_name(file_name, titles.get(index, "")) if doc_type == "other"
                              else _goc._DISPLAY[doc_type])
             ngoai_bang.append(f"{file_name} → \"{document_name}\"")
         else:
@@ -163,14 +165,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, tuple[str, list[str]]] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _goc._classify_with_llm(llm_documents, errors)
+            llm_types = await _goc._classify_with_llm(llm_documents, errors, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, llm_types, components)
+    attachments, warnings, classified = build_plan_items(raw_files, llm_types, components, titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

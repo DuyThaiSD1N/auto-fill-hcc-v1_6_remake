@@ -13,6 +13,9 @@ cáo, băng-rôn" (Bộ VHTTDL). Đọc OCR_TEXT của MỘT tệp và xếp và
 1. Chỉ dựa vào OCR_TEXT, không dùng tên tệp.
 2. Trả đúng một docType trong allowed_types. Không chắc → other.
 3. Trả JSON object duy nhất, không markdown, không giải thích.
+4. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -60,7 +63,7 @@ cáo, băng-rôn" (Bộ VHTTDL). Đọc OCR_TEXT của MỘT tệp và xếp và
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"reason":"<một câu: dấu hiệu nào trong OCR_TEXT>","docType":"<một loại trong allowed_types>"}]}
+{"documents":[{"index":0,"reason":"<một câu: dấu hiệu nào trong OCR_TEXT>","docType":"<một loại trong allowed_types>","tenGiay":""}]}
 Ghi reason TRƯỚC rồi mới chọn docType.
 </output_contract>
 """.strip()

@@ -43,12 +43,15 @@ giấy có trong file (docTypes).
 1. Chỉ dựa vào OCR_TEXT; không dùng tên file, thứ tự file hoặc giả định bên ngoài.
 2. Mỗi file trả docTypes gồm mọi loại giấy có mặt trong file, mỗi loại một lần, theo thứ tự xuất hiện.
 3. Không đủ bằng chứng thì trả ["other"]. Trả một JSON object duy nhất, không markdown, không giải thích.
+4. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 {DOC_TYPE_DEFINITIONS}
 
 <output_contract>
-{{"documents":[{{"index":0,"docTypes":["don_de_nghi"]}},{{"index":1,"docTypes":["authorization"]}}]}}
+{{"documents":[{{"index":0,"docTypes":["don_de_nghi"],"tenGiay":""}},{{"index":1,"docTypes":["authorization"]}}]}}
 </output_contract>
 """.strip()
 

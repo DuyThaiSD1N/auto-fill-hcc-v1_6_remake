@@ -324,3 +324,25 @@ def test_registry_bat_cai_dat_tach_ho_so():
 
     cfg = next(p for p in PROCEDURES if p["key"] == "dieu-chinh-huu-tri-xa-hoi")
     assert cfg["supportsSplitDocuments"] is True
+
+
+def test_giay_la_ten_theo_tieu_de_llm_va_khu_trung():
+    files = [{"name": n, "type": "application/pdf"} for n in ("scan_1.pdf", "scan_2.pdf", "IMG_3.jpg", "la.pdf")]
+    items, _ = planner.build_plan_items(
+        files, [], {0: "", 1: "", 2: "", 3: ""}, None,
+        {0: "Trích lục khai tử", 1: "Trích lục khai tử", 2: "Quyết định (bản sao).pdf"},
+    )
+    assert [i["documentName"] for i in items] == ["Trích lục khai tử", "Trích lục khai tử 2", "Quyết định bản sao", "la"]
+    assert not any("Tài liệu khác" in i["documentName"] for i in items)
+
+
+async def test_llm_tra_tieu_de_giay_la(monkeypatch):
+    from app.services.llm import client
+
+    async def fake_chat(messages, **kwargs):
+        return '{"documents":[{"index":1,"type":"other","title":"Trích lục khai tử"}]}'
+
+    monkeypatch.setattr(client, "chat", fake_chat)
+    titles: dict[int, str] = {}
+    slots = await planner._classify_documents_with_llm([{"index": 1, "text": "x"}], titles)
+    assert slots == {1: ""} and titles == {1: "Trích lục khai tử"}

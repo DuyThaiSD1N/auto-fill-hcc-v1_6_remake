@@ -21,6 +21,9 @@ tệp như gợi ý phụ) rồi cho biết tệp đó LÀ giấy tờ loại n�
 3. Giấy tờ chỉ được NHẮC TÊN (trong danh mục hồ sơ gửi kèm, căn cứ, trích yếu…) KHÔNG tính là có mặt.
 4. Không đủ bằng chứng → ["other"]. KHÔNG BỊA. Tệp other vẫn được đính (vào dòng giấy tờ chứng minh).
 5. Trả JSON object duy nhất, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docTypes = ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên
+   cơ quan), tối đa 50 ký tự, không ngoặc, không đuôi tệp, KHÔNG dùng tên tệp. Giấy không có tiêu đề đọc được → "".
+   docTypes khác ["other"] → "".
 </critical_rules>
 
 <allowed_types>
@@ -94,8 +97,8 @@ cccd. Chỉ trả cccd khi tệp THỰC SỰ là ảnh/bản sao chiếc thẻ.
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docTypes":["gphn"]}]}
-Tệp gộp: {"documents":[{"index":0,"docTypes":["chung_chi_dao_tao","ban_ke_khai","danh_muc_ky_thuat"]}]}
+{"documents":[{"index":0,"docTypes":["gphn"],"tenGiay":""}]}
+Tệp gộp: {"documents":[{"index":0,"docTypes":["chung_chi_dao_tao","ban_ke_khai","danh_muc_ky_thuat"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

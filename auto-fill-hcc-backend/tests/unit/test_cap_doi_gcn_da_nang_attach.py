@@ -1,7 +1,8 @@
 """Unit test attach planner "Cấp đổi GCN" (Đà Nẵng).
 
 Trọng tâm: (1) file KHÔNG khớp dòng nào (CCCD/QĐ giải thể/không xác định) → MẶC ĐỊNH đưa vào dòng "Đơn
-đăng ký biến động" để không bỏ sót file; (2) documentName để RỖNG (giữ tên file gốc + dedup theo fileName)."""
+đăng ký biến động" để không bỏ sót file; (2) giấy lạ mang tiêu đề LLM đọc trên giấy (không có thì tên tệp bỏ đuôi),
+tên trùng trong dòng đánh số."""
 
 from app.pipelines.cap_doi_gcn_da_nang.attach.dinh_kem_khong_tach import planner as P
 
@@ -52,3 +53,10 @@ def test_nhieu_file_cung_dong_don():
     # FE dedup theo documentName → các tệp cùng dòng phải KHÁC tên, không bị coi là trùng.
     assert len(set(names)) == 3
     assert names[1] == f"{names[0]} 2" and names[2] == "Căn cước công dân"
+
+
+def test_giay_la_mang_tieu_de_llm_hoac_ten_tep_bo_duoi():
+    files = [{"name": "qd.pdf"}, {"name": "scan 01.jpg"}]
+    ocr = [{"name": "qd.pdf", "text": "QUYẾT ĐỊNH"}, {"name": "scan 01.jpg", "text": "x"}]
+    items, _, _ = P.build_plan_items(files, ocr, {0: "other", 1: "other"}, {0: "Quyết định giải thể (bản sao)", 1: ""})
+    assert [it["documentName"] for it in items] == ["Quyết định giải thể bản sao", "scan 01"]

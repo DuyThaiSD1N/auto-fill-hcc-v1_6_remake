@@ -64,8 +64,8 @@ def test_cccd_and_other_go_supplementary():
 
 def test_ten_hien_thi_dung_so_hieu_mau():
     """documentName trở thành TÊN TỆP trên cổng: Mẫu 22 là ĐƠN, Mẫu 22a là BẢN VẼ."""
-    assert catalog.display_name("don_tach_thua") == "Đơn đề nghị tách/hợp thửa (Mẫu 22)"
-    assert catalog.display_name("ban_ve_tach_thua") == "Bản vẽ tách/hợp thửa (Mẫu 22a)"
+    assert catalog.display_name("don_tach_thua") == "Đơn đề nghị tách thửa, hợp thửa Mẫu 22"
+    assert catalog.display_name("ban_ve_tach_thua") == "Bản vẽ tách thửa, hợp thửa Mẫu 22a"
     assert catalog.display_name("uy_quyen") == "Giấy ủy quyền"
     assert catalog.display_name("giay_phep_do_dac") == "Giấy phép hoạt động đo đạc và bản đồ"
 
@@ -107,9 +107,9 @@ def test_giu_ten_that_cua_tai_lieu_chua_ro_loai():
 
     assert items[0]["documentName"] == "Giấy phép hoạt động đo đạc và bản đồ"
 
-    # LLM không đọc được tên → mới dùng nhãn mặc định.
+    # LLM không đọc được tiêu đề → tên tệp bỏ đuôi.
     items, _, _ = planner.build_plan_items(_files(["x.pdf"]), _llm(("khac", "")))
-    assert items[0]["documentName"] == "Tài liệu kèm theo"
+    assert items[0]["documentName"] == "x"
 
 
 def test_khong_bo_sot_file_nao():

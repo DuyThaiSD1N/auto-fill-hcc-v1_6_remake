@@ -1,11 +1,16 @@
+import asyncio
 import re
 import unicodedata
 from pathlib import Path
 
 import pytest
 
+from app.pipelines._shared.thanh_tra.ho_so import Case
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import ROW_CAN_CU, ROW_UY_QUYEN, build_plan_items
 from app.pipelines.cai_chinh_dvc_moi.process import mapper, reason
+from app.pipelines.cai_chinh_dvc_moi.process import runner as runner_moi
+from app.pipelines.cai_chinh_dvc_moi.thanh_tra import noi_dung as thanh_tra_noi_dung
+from app.pipelines.thay_doi_ho_tich.process import runner as runner_eform
 from app.pipelines.cai_chinh_dvc_moi.process.schema import UI_COMP_BY_NAME
 from app.procedures.registry import PROCEDURES
 
@@ -218,23 +223,24 @@ def test_attach_routes_authorization_and_everything_else():
 def test_attach_ten_tep_theo_ten_giay_to_llm_doc():
     items = build_plan_items(["IMG_1.jpg", "IMG_2.jpg", "scan.pdf", "z123.pdf"], {},
                              {0: "Căn cước công dân", 1: "Căn cước công dân", 2: "Giấy khai sinh"})
-    # Trùng loại giấy → đánh số; LLM không đọc ra tên → giữ tên tệp gốc.
-    assert [i["documentName"] for i in items] == ["Căn cước công dân", "Căn cước công dân 2", "Giấy khai sinh", "z123"]
+    # Trùng loại giấy → đánh số; LLM không đọc ra tên → tên tệp khi đọc được như chữ, mã vô nghĩa → tên chung.
+    assert [i["documentName"] for i in items] == ["Căn cước công dân", "Căn cước công dân 2", "Giấy khai sinh",
+                                                  "Giấy tờ kèm theo"]
 
 
 def test_attach_ten_cccd_theo_chu_the_giu_dau_va_mat_the():
-    from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import _llm_document_name
-    front = _llm_document_name({"documentName": "CĂN CƯỚC CÔNG DÂN", "matThe": "truoc", "chuThe": "NGUYỄN VĂN AN"})
-    back = _llm_document_name({"documentName": "Căn cước công dân", "matThe": "sau", "chuThe": "NGUYEN<<VAN<AN"})
-    # Mặt sau chỉ có tên không dấu ở dòng MRZ; gộp hai mặt thì tên lấy theo mặt trước (có dấu).
-    assert (front, back) == ("CCCD Nguyễn Văn An mặt trước", "CCCD Nguyen Van An mặt sau")
-    assert _llm_document_name({"documentName": "Giấy khai sinh", "matThe": ""}) == "Giấy khai sinh"
+    from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_tai_lieu
+    front = ten_tai_lieu("a.jpg", {"documentName": "CĂN CƯỚC CÔNG DÂN", "matThe": "truoc", "chuThe": "NGUYỄN VĂN AN"})
+    back = ten_tai_lieu("b.jpg", {"documentName": "Căn cước công dân", "matThe": "sau", "chuThe": "NGUYEN<<VAN<AN"})
+    # Chỉ kèm tên riêng (không cả họ tên); dòng MRZ đổi "<" thành khoảng trắng.
+    assert (front, back) == ("Căn cước công dân An mặt trước", "Căn cước công dân An mặt sau")
+    assert ten_tai_lieu("c.pdf", {"documentName": "Giấy khai sinh", "matThe": ""}) == "Giấy khai sinh"
 
 
 def test_attach_ten_cccd_ca_hai_mat_tren_mot_trang_khong_ghi_mat():
-    from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import _llm_document_name
-    name = _llm_document_name({"documentName": "Căn cước công dân", "matThe": "ca_hai", "chuThe": "NGUYỄN VĂN AN"})
-    assert name == "CCCD Nguyễn Văn An"
+    from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_tai_lieu
+    name = ten_tai_lieu("a.jpg", {"documentName": "Căn cước công dân", "matThe": "ca_hai", "chuThe": "NGUYỄN VĂN AN"})
+    assert name == "Căn cước công dân An"
 
 
 def test_quan_he_cai_chinh_ten_theo_ket_luan_phan_vai_khi_thieu_so():
@@ -265,38 +271,6 @@ def test_noi_dung_bo_muc_cu_moi_giong_nhau():
     from app.pipelines.cai_chinh_dvc_moi.process.mapper import _drop_no_change
     text = "Cải chính tên mẹ từ A thành B; cải chính tên bố từ Trần Văn C thành Trần Văn C; cải chính năm sinh bố từ 1968 thành 1964"
     assert _drop_no_change(text) == "Cải chính tên mẹ từ A thành B; cải chính năm sinh bố từ 1968 thành 1964"
-
-
-def test_xuan_huong_chep_du_noi_dung_noi_khac_van_rut_gon(monkeypatch):
-    import asyncio
-
-    from app.pipelines.cai_chinh_dvc_moi.process import runner as cc_runner
-    from app.pipelines.cai_chinh_dvc_moi.process.prompt import EXTRA_RULES, FULL_CONTENT_RULES
-
-    xuan_huong = {"tinh": "Lâm Đồng", "xa": "Phường Xuân Hương - Đà Lạt"}
-    khac = {"tinh": "Lâm Đồng", "xa": "Phường Lâm Viên - Đà Lạt"}
-    opts = mapper.with_account_process_options({}, xuan_huong, KEY)
-    assert mapper.full_content(opts) and opts[mapper.ZERO_COPIES_OPTION] is True
-    # Phường khác / thủ tục khác không bật; client tự gửi cờ cũng bị server gỡ.
-    assert not mapper.full_content(mapper.with_account_process_options({"fullNoiDung": True}, khac, KEY))
-    assert not mapper.full_content(mapper.with_account_process_options({}, xuan_huong, "trich-luc-ks"))
-    assert "Viết lại thành câu có nghĩa" in EXTRA_RULES  # nơi khác giữ luật rút gọn cũ
-
-    seen = []
-
-    async def fake_run(files_by_role, **kwargs):
-        seen.append(kwargs["extra_rules"])
-        return {"fields": []}
-    monkeypatch.setattr(cc_runner.runner, "run", fake_run)
-    asyncio.run(cc_runner.run({}, opts))
-    asyncio.run(cc_runner.run({}, mapper.with_account_process_options({}, khac, KEY)))
-    assert seen == [EXTRA_RULES + FULL_CONTENT_RULES, EXTRA_RULES]
-
-    # Nội dung đủ của tờ khai đi thẳng vào ô, mapper không cắt cụm nào.
-    full = ("Cải chính thông tin hộ tịch trong giấy đăng ký kết hôn và sổ đăng ký kết hôn thông tin của người chồng "
-            "tên từ TRAN VAN C thành TRAN VAN D; ngày, tháng, năm sinh của người chồng từ ngày 01/02/1950 thành 02/02/1950")
-    out, _ = _enrich({**SUBJECT, "NoiDung": full}, _context(relation="Khác", giay_to="kết hôn"))
-    assert next(f["value"] for f in out if f["name"] == "citizenTTNoidungdk") == full
 
 
 def test_quan_he_cu_the_chi_dien_khi_khac_va_nguoi_yeu_cau_la_tai_khoan():
@@ -385,3 +359,75 @@ def test_phan_vai_chep_san_nguoi_o_khoi_cho_nguoi_co_ten_duoi_day():
     assert 'tài liệu 2: "Lê Văn Con", sinh "01-02-1980"' in hints
     # Không có tờ khai → không thêm khối mỏ neo.
     assert "to_khai_context" not in reason._document_hints([{"name": "a", "text": "GIẤY KHAI SINH"}], {})
+
+
+XUAN_HUONG = {"tinh": "Tỉnh Lâm Đồng", "xa": "Phường Xuân Hương - Đà Lạt"}
+NHA_TRANG = {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Nha Trang"}
+VERBATIM = mapper.VERBATIM_CONTENT_OPTION
+# Dòng "Nội dung" của tờ khai req_ee4dbd518318 (tên, số giả theo cùng khuôn).
+NOI_DUNG_TO_KHAI = ("Cải chính thông tin hộ tịch trong giấy đăng ký kết hôn và sổ đăng ký kết hôn thông tin của người "
+                    "chồng tên từ LÊ HẢI AN thành LÊ VĂN AN ngày, tháng, năm sinh của người chồng từ ngày 20/5/1950 "
+                    "thành 05/05/1950")
+
+
+def test_xuan_huong_bat_noi_dung_nguyen_van_ca_form_moi_lan_eform_cu():
+    assert mapper.with_account_process_options({}, XUAN_HUONG, KEY) == {
+        VERBATIM: True, mapper.ZERO_COPIES_OPTION: True}
+    # Form cũ eForm Bộ Tư pháp (Xuân Hương vẫn nộp) chỉ nhận cờ nội dung; số bản sao vẫn như cũ.
+    assert mapper.with_account_process_options({}, XUAN_HUONG, mapper.EFORM_PROCEDURE_KEY) == {VERBATIM: True}
+    assert mapper.with_account_process_options({}, {"tinh": "Lâm Đồng", "xa": "Xuân Hương"}, KEY)[VERBATIM] is True
+    # Xã khác vẫn viết gọn; client tự gửi cờ cũng bị gỡ.
+    forged = {VERBATIM: True, mapper.ZERO_COPIES_OPTION: True, "x": 1}
+    assert mapper.with_account_process_options(forged, NHA_TRANG, KEY) == {"x": 1}
+    assert mapper.with_account_process_options(forged, XUAN_HUONG, "trich-luc-ks") == {"x": 1}
+
+
+def test_luat_nguyen_van_chi_them_vao_prompt_khi_co_co():
+    for module in (runner_moi, runner_eform):
+        assert module.extra_rules({}) == module.EXTRA_RULES
+        assert module.extra_rules({VERBATIM: "true"}) == module.EXTRA_RULES  # chỉ boolean True do server đặt
+        rules = module.extra_rules({VERBATIM: True})
+        assert rules.startswith(module.EXTRA_RULES)
+        assert "<noi_dung_nguyen_van>" in rules and "NGUYÊN VĂN" in rules and "KHÔNG rút gọn" in rules
+
+
+def test_xuan_huong_runner_gui_luat_nguyen_van_va_o_noi_dung_giu_nguyen(monkeypatch):
+    seen = []
+
+    async def fake_run(files_by_role, **kwargs):
+        seen.append(kwargs["extra_rules"])
+        return {"fields": [{"name": "NoiDung", "comp": "x-input", "value": NOI_DUNG_TO_KHAI}],
+                "reasoning_context": ""}
+
+    monkeypatch.setattr(runner_moi.runner, "run", fake_run)
+    opts = mapper.with_account_process_options({"formContext": ACCOUNT}, XUAN_HUONG, KEY)
+    out = asyncio.run(runner_moi.run({}, opts))
+    by = {f["name"]: f["value"] for f in out["fields"]}
+    assert "<noi_dung_nguyen_van>" in seen[0]
+    assert by["citizenTTNoidungdk"] == NOI_DUNG_TO_KHAI
+    assert by["citizenSoluongbansao"] == "0"
+    # Tài khoản xã khác: prompt giữ luật viết gọn như cũ.
+    asyncio.run(runner_moi.run({}, mapper.with_account_process_options({"formContext": ACCOUNT}, NHA_TRANG, KEY)))
+    assert "<noi_dung_nguyen_van>" not in seen[1]
+
+
+def test_xuan_huong_thanh_tra_noi_dung_dot_hai_cung_chep_nguyen_van(monkeypatch):
+    """Đợt 2: luật nguyên văn đi theo thanh tra vào cả toà án, giá trị thay lượt trích không bị viết gọn lại."""
+    unit = next(u for u in thanh_tra_noi_dung.UNITS if u.key == "noi_dung")
+    seen = []
+
+    async def fake(inspector, case, title):
+        seen.append(inspector.rules)
+        return [thanh_tra_noi_dung.Finding(inspector, unit, {"NoiDung": NOI_DUNG_TO_KHAI}, "Nội dung", 1,
+                                           owner="tờ khai thay đổi, cải chính")]
+
+    monkeypatch.setattr(thanh_tra_noi_dung.engine, "llm_findings", fake)
+    docs = [{"name": "tk", "text": f"TỜ KHAI\ncho người có tên dưới đây:\nNội dung: (6) {NOI_DUNG_TO_KHAI}"}]
+    values = {"NoiDung": NOI_DUNG_TO_KHAI}
+    plain = asyncio.run(thanh_tra_noi_dung.find(thanh_tra_noi_dung.INSPECTOR, Case(docs, "", values, {}), ""))
+    verbatim = asyncio.run(thanh_tra_noi_dung.find(thanh_tra_noi_dung.INSPECTOR,
+                                                   Case(docs, "", values, {VERBATIM: True}), ""))
+    assert "<noi_dung_nguyen_van>" not in seen[0] and "<noi_dung_nguyen_van>" in seen[1]
+    assert "<noi_dung_nguyen_van>" not in plain[0].inspector.rules
+    assert "<noi_dung_nguyen_van>" in verbatim[0].inspector.rules
+    assert verbatim[0].inspector.key == thanh_tra_noi_dung.INSPECTOR.key

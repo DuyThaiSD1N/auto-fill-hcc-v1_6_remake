@@ -53,7 +53,7 @@ def test_other_dinh_chung_vao_hang_to_khai():
     cv = by_name["so-yeu-ly-lich.pdf"]
     assert cv["componentName"] == _DON_ROW
     assert cv["target"] == "attp-row"
-    assert cv["documentName"] == "so-yeu-ly-lich.pdf"    # giữ tên gốc
+    assert cv["documentName"] == "so-yeu-ly-lich"    # chưa có tiêu đề LLM → tên tệp bỏ đuôi
     assert cv["detectedType"] == "other"
     assert classified["so-yeu-ly-lich.pdf"]["routedTo"] == "don_de_nghi"
 
@@ -105,13 +105,13 @@ def test_llm_quyet_loai_keyword_khong_de():
 
 
 def test_gcn_dkkd_khong_bi_bo_ma_dinh_chung_dong_don():
-    # Tệp scan gộp GCN ĐKKD + giấy khám sức khỏe: bỏ cả tệp là mất giấy → đính dòng Đơn, giữ tên gốc.
+    # Tệp scan gộp GCN ĐKKD + giấy khám sức khỏe: bỏ cả tệp là mất giấy → đính dòng Đơn, tên theo loại GCN ĐKKD.
     files = [{"name": "gcn-va-ksk.pdf", "type": "application/pdf"}]
     ocr = [{"name": "gcn-va-ksk.pdf", "text": "GIẤY CHỨNG NHẬN ĐĂNG KÝ HỘ KINH DOANH Mã số ... GIẤY KHÁM SỨC KHỎE"}]
     for llm in ({0: "gcn_dkkd"}, {}):  # LLM trả gcn_dkkd, hoặc LLM lỗi → keyword dự phòng
         attachments, warnings, classified = planner.build_plan_items(files, ocr, llm)
         assert [a["componentName"] for a in attachments] == [_DON_ROW]
-        assert attachments[0]["documentName"] == "gcn-va-ksk.pdf" and attachments[0]["detectedType"] == "gcn_dkkd"
+        assert attachments[0]["documentName"] == "Giấy chứng nhận đăng ký kinh doanh" and attachments[0]["detectedType"] == "gcn_dkkd"
         assert classified[0]["routedTo"] == "don_de_nghi" and warnings == []
 
 

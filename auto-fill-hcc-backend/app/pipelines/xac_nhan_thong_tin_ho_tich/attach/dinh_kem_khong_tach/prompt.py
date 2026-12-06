@@ -17,8 +17,11 @@ không chia theo trang.
 3. Tờ khai có nhắc tới CCCD/giấy khai sinh vẫn là paper_declaration, không phải identity/civil_status.
 4. OCR rỗng hoặc không đủ nhận biết → other.
 5. identity: subjectName = họ tên trên giấy khi toàn file chỉ thuộc một người; không chắc thì rỗng.
-   Type khác để subjectName rỗng.
-6. Trả đúng một JSON object, không giải thích, không markdown.
+   civil_status là giấy khai sinh / trích lục khai sinh: subjectName = họ tên NGƯỜI ĐƯỢC KHAI SINH (không lấy tên
+   cha, mẹ, người đi khai). Giấy khác để subjectName rỗng.
+6. documentName: tên giấy theo TIÊU ĐỀ in trên giấy, ngắn gọn (vd "Giấy khai sinh", "Hộ chiếu"); KHÔNG ghi số hiệu,
+   ngày tháng, họ tên; không ngoặc, không dấu "/", không đuôi tệp. Không xác định được → "".
+7. Trả đúng một JSON object, không giải thích, không markdown.
 </critical_rules>
 
 <allowed_types>

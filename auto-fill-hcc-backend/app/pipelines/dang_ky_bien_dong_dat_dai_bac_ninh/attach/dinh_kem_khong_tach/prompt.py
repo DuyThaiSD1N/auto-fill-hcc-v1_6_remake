@@ -41,6 +41,9 @@ RÚT GỌN trong danh mục dưới đây.
 - documentName: tên tiếng Việt ngắn gọn, cụ thể theo nội dung (vd "Hợp đồng tặng cho QSDĐ", "Giấy ủy
   quyền", "Tờ khai thuế TNCN", "Căn cước công dân"). Nhiều tài liệu cùng loại → documentName khác nhau.
   OCR quá thiếu thì để trống.
+- Giấy lạ ("khac"/"other"): documentName = TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+  quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+  chấm, không đuôi tệp. Giấy không có tiêu đề đọc được → để trống.
 </document_name_rules>
 
 <output_contract>
@@ -94,6 +97,9 @@ dưới đây.
 - documentName: tên tiếng Việt ngắn gọn, cụ thể theo nội dung (vd "Văn bản thỏa thuận về diện tích", "Giấy
   ủy quyền", "Giấy chứng nhận kết hôn"). Nhiều tài liệu cùng loại → documentName khác nhau. OCR quá thiếu
   thì để trống.
+- Giấy lạ ("khac"/"other"): documentName = TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+  quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+  chấm, không đuôi tệp. Giấy không có tiêu đề đọc được → để trống.
 </document_name_rules>
 
 <output_contract>

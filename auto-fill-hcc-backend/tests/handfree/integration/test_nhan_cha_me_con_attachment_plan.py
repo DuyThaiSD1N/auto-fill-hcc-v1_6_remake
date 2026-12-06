@@ -62,7 +62,8 @@ async def test_nhan_cha_me_con_attachment_routes_adn_and_new_components(monkeypa
     )
     items = res["attachments"]
 
-    assert [item["fileName"] for item in items] == ["adn-gcs-cccd.pdf", "to-khai.pdf", "cccd-rieng.pdf"]
+    assert [item["fileName"] for item in items] == [
+        "adn-gcs-cccd.pdf", "to-khai.pdf", "cccd-rieng.pdf", "cam-doan.pdf"]
 
     assert items[0]["target"] == "existing"
     assert items[0]["componentIndex"] == 2
@@ -75,13 +76,9 @@ async def test_nhan_cha_me_con_attachment_routes_adn_and_new_components(monkeypa
     assert items[2]["target"] == "new"
     assert items[2]["componentName"] == "Căn cước công dân"
 
-    assert any(
-        entry["fileName"] == "cam-doan.pdf"
-        and entry["docType"] == "witness_commitment"
-        and entry["target"] == "skip"
-        and entry.get("reason") == "relationship_proof_present"
-        for entry in res["extracted"]["classified"]
-    )
+    # Đã có STT 2 thì văn bản cam đoan không vào STT 3 nhưng vẫn đính: thành phần thêm mới mang tên giấy.
+    assert items[3]["target"] == "new" and items[3]["needsAddComponent"] is True
+    assert items[3]["documentName"] == items[3]["componentName"] == "Văn bản cam đoan"
     assert not res["errors"]
 
 

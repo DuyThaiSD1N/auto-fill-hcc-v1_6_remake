@@ -37,7 +37,7 @@ CATALOG: list[tuple[str, str | None, str, str]] = [
 _BY_LABEL = {label: (kq, slot, desc) for label, kq, slot, desc in CATALOG}
 LABELS = [label for label, _, _, _ in CATALOG]
 _DISPLAY = {
-    "giay_xac_nhan_nha_o": "Giấy xác nhận về điều kiện nhà ở (Mẫu 02)",
+    "giay_xac_nhan_nha_o": "Giấy xác nhận điều kiện nhà ở Mẫu 02",
     "cccd": "Căn cước công dân",
     "giay_ket_hon": "Giấy chứng nhận kết hôn",
     "khac": "Giấy tờ kèm theo hồ sơ nhà ở xã hội",

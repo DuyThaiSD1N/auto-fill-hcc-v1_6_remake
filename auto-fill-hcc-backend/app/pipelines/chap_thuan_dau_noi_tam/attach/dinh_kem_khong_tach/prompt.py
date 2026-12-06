@@ -15,6 +15,9 @@ thác". Đọc OCR_TEXT của từng file và xếp vào đúng MỘT loại the
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc chỉ có nhãn ảnh (bản vẽ scan) → ho_so_ban_ve. Không đủ bằng chứng → other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên
+   cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -37,7 +40,7 @@ thác". Đọc OCR_TEXT của từng file và xếp vào đúng MỘT loại the
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Đơn đề nghị → don_de_nghi (dòng 2); bản vẽ thi công → ho_so_ban_ve (dòng

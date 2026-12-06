@@ -57,7 +57,7 @@ def test_sample_three_files_like_mapping_image():
         (0, 1, "Bản sao"), (1, 2, "Bản chính"), (2, 4, "Bản sao"),
     ]
     assert [a["documentName"] for a in attachments] == [
-        "Bản vẽ tách thửa đất, hợp thửa đất", "Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21)",
+        "Bản vẽ tách thửa đất, hợp thửa đất", "Đơn đề nghị tách thửa đất, hợp thửa đất",
         "Giấy chứng nhận quyền sử dụng đất đã cấp",
     ]
     # Cổng tick sẵn dòng 1–2: FE bỏ tick hết rồi chỉ tick dòng có tệp → dòng 3 không tick, dòng 4 được tick.
@@ -92,7 +92,7 @@ def test_identity_and_authorization_share_the_don_row():
         _files(["don.pdf", "cccd.pdf", "uq.pdf", "so.pdf", "bv.pdf"]), None,
         {0: ["don"], 1: ["identity"], 2: ["authorization"], 3: ["gcn"], 4: ["ban_ve"]})
     don_row = [(a["fileIndex"], a["documentName"], a["loaiBan"]) for a in attachments if a["componentIndex"] == 2]
-    assert don_row == [(0, "Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21)", "Bản chính"),
+    assert don_row == [(0, "Đơn đề nghị tách thửa đất, hợp thửa đất", "Bản chính"),
                        (1, "Căn cước công dân", "Bản chính"), (2, "Văn bản ủy quyền", "Bản chính")]
     assert warnings == []
 
@@ -115,7 +115,7 @@ def test_bundle_inside_one_row_does_not_warn():
 
 def test_unknown_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"], a["loaiBan"]) for a in attachments] == [(2, "la.pdf", "Bản chính")]
+    assert [(a["componentIndex"], a["documentName"], a["loaiBan"]) for a in attachments] == [(2, "la", "Bản chính")]
     assert any("la.pdf" in w for w in warnings)
     assert sum("Không thấy" in w for w in warnings) == 3
 
@@ -179,7 +179,7 @@ def _split_fixtures(monkeypatch, pages: int, starts: list[tuple[int, str]], type
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {item["index"]: types[item["index"]] for item in documents}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

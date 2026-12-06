@@ -94,10 +94,11 @@ def apply_second_pass(body: dict, doc: dict | None, number: int, out_dir: Path) 
     }
 
 
-def login(username: str, password: str) -> dict:
-    """Đăng nhập như mọi client. Kết quả điền phụ thuộc xã/tỉnh nên tài khoản này quyết định cách chạy lại."""
+def login(username: str, password: str, backend: str | None = None) -> dict:
+    """Đăng nhập như mọi client. Kết quả điền phụ thuộc xã/tỉnh nên tài khoản này quyết định cách chạy lại.
+    ``backend``: backend thử của luồng khác (các luồng chung Mongo nên chung tài khoản)."""
     try:
-        response = httpx.post(f"{BACKEND_URL}/auth/login", json={"username": username, "password": password}, timeout=30)
+        response = httpx.post(f"{backend or BACKEND_URL}/auth/login", json={"username": username, "password": password}, timeout=30)
     except httpx.HTTPError as reason:
         raise LoginError(f"Không gọi được backend để đăng nhập: {reason}") from reason
     if response.status_code != 200:
@@ -108,13 +109,14 @@ def login(username: str, password: str) -> dict:
 _SHADOW_ROLES = {"user", "commune", "province"}
 
 
-def shadow_account(account: dict) -> dict:
+def shadow_account(account: dict, slot: int | None = None) -> dict:
     """Tài khoản test cho mọi lượt chạy lại: đúng username / xã / tỉnh của tài khoản đã điền req, tạo trên Mongo của backend
     thử. Người vận hành không phải nhập tài khoản nào.
 
     Req lấy từ production thì tài khoản gốc không có ở Mongo local. Mật khẩu ngẫu nhiên, chỉ giữ trong RAM của job; mỗi
     lần tạo ca đặt lại. Chỉ ghi đè tài khoản do chính dịch vụ tạo (cờ autotest_shadow): trùng tài khoản test có sẵn của
     người khác thì dùng tên ``autotest-<username>`` cùng xã / tỉnh (``renamed``), không đổi mật khẩu của người ta.
+    ``slot``: dựng qua backend thử của luồng chạy song song này (mặc định luồng của tiến trình; các luồng chung Mongo).
     """
     import secrets
 
@@ -128,7 +130,7 @@ def shadow_account(account: dict) -> dict:
         # Trùng tài khoản test có sẵn của người khác ở local: không đổi mật khẩu của nó, dùng tên riêng cùng xã / tỉnh.
         username = f"autotest-{original}"
     password = secrets.token_urlsafe(18)
-    compose, cwd, service = verify._compose()
+    compose, cwd, service = verify._compose(slot)
     role = account.get("role") if account.get("role") in _SHADOW_ROLES else "user"
     # Dạng --khoá=giá-trị: mật khẩu ngẫu nhiên có thể bắt đầu bằng "-", argparse sẽ hiểu nhầm là một tuỳ chọn.
     cmd = [*compose, "exec", "-T", service, "python", "-m", "scripts.seed_user", f"--username={username}",
@@ -137,7 +139,7 @@ def shadow_account(account: dict) -> dict:
         cmd.append(f"--xa={account['xa']}")
     if account.get("tinh"):
         cmd.append(f"--tinh={account['tinh']}")
-    env = verify._compose_env()
+    env = verify._compose_env(slot)
     code, output = verify.run(cmd, cwd, 180, threading.Event(), env)
     if code != 0:
         raise LoginError(f"Không tạo được tài khoản chạy lại {username} trên backend thử: {output.strip()[-300:]}")

@@ -41,7 +41,7 @@ def _shadow_env(monkeypatch, docs):
     users = _Users(docs)
     calls = []
     monkeypatch.setattr(replay, "database", lambda: types.SimpleNamespace(users=users))
-    monkeypatch.setattr(verify, "_compose", lambda: (["docker", "compose", "-f", "x.yml"], Path("."), "autotest-app"))
+    monkeypatch.setattr(verify, "_compose", lambda slot=None: (["docker", "compose", "-f", "x.yml"], Path("."), "autotest-app"))
     monkeypatch.setattr(verify, "USE_WORKSPACE", False)
 
     def fake_run(cmd, cwd, timeout, cancel, env=None):

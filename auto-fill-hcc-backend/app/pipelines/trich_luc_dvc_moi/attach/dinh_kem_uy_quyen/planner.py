@@ -8,10 +8,11 @@ OCR / LLM lỗi → không biết tệp nào là giấy ủy quyền → không 
 import asyncio
 import time
 
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_khong_trung, ten_tai_lieu
 from app.process.schemas import FileItem
 from app.services.llm import client
 
-from ..dinh_kem_khong_tach.planner import _OCR_TYPES, ROW_NAME, _document_name, _max_tokens, shrink_oversized
+from ..dinh_kem_khong_tach.planner import _OCR_TYPES, ROW_NAME, _max_tokens, shrink_oversized
 from .prompt import SYSTEM_PROMPT, build_user_prompt
 
 
@@ -80,10 +81,8 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     kept = [i for i in range(len(raw_files)) if (labels.get(i) or {}).get("laUyQuyen") is True]
     attachments, seen = [], {}
     for index in kept:
-        name = _document_name(names[index], str(labels[index].get("documentName") or "").strip() or "Văn bản ủy quyền")
-        seen[name.lower()] = seen.get(name.lower(), 0) + 1
-        if seen[name.lower()] > 1:
-            name = f"{name} {seen[name.lower()]}"
+        title = str(labels[index].get("documentName") or "").strip() or "Văn bản ủy quyền"
+        name = ten_khong_trung(ten_tai_lieu(names[index], {"documentName": title}), seen)
         attachments.append(_item(index, names[index], name))
     skipped = [raw_files[i]["name"] for i in range(len(raw_files)) if i not in kept]
     # Một câu ngắn cho cán bộ; tên từng tệp chỉ ghi trong extracted (trace).

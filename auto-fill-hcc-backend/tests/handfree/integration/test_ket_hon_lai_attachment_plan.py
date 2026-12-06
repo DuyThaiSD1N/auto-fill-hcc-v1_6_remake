@@ -30,7 +30,7 @@ async def test_ket_hon_lai_attachment_plan_uses_existing_certificate_slot(monkey
     async def fake_chat(messages, max_tokens, enable_thinking):
         return json.dumps({"documents": [
             {"index": 0, "type": "marriage_certificate"},
-            {"index": 1, "type": "identity", "side": "nam", "face": "ca_hai"},
+            {"index": 1, "type": "identity", "side": "nam", "face": "ca_hai", "chuThe": "Nguyễn Văn An"},
         ]})
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr_per_file)
@@ -47,7 +47,7 @@ async def test_ket_hon_lai_attachment_plan_uses_existing_certificate_slot(monkey
     assert cert["componentIndex"] == 2
     assert cert["componentName"] == "Bản sao Giấy chứng nhận kết hôn"
     assert cccd["target"] == "new"
-    assert cccd["componentName"] == "CCCD bên nam"
+    assert cccd["componentName"] == "Căn cước công dân An"
 
 
 async def test_ket_hon_lai_keeps_two_identity_subjects_separate(monkeypatch):

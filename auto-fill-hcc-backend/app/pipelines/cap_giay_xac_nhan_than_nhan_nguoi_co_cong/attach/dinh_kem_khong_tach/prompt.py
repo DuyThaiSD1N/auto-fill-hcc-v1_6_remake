@@ -16,4 +16,5 @@ SYSTEM_PROMPT = build_system_prompt(
     '{"documents":[{"index":0,"docTypes":["giay_chung_nhan_ncc"]},{"index":1,"docTypes":["giay_xac_nhan_than_nhan"]},'
     '{"index":2,"docTypes":["cccd"]},'
     '{"index":3,"docTypes":["giay_chung_nhan_ncc","giay_xac_nhan_than_nhan","cccd"]}]}',
+    ten_giay=True,
 )

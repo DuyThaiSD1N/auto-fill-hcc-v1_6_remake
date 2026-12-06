@@ -76,9 +76,9 @@ def _plan_split(page_types, text=_TEXT_7):
 def test_tach_moi_giay_mot_tep_cung_vao_o_ban_khai():
     items, warnings, classified = _plan_split(_LOAI_7)
     assert [(i["documentName"], i["sourceSegments"][0]["pageIndexes"]) for i in items] == [
-        ("Bản khai giải quyết chế độ ưu đãi khi người có công từ trần (Mẫu số 12)", [0, 1]),
+        ("Bản khai chế độ người có công từ trần Mẫu 12", [0, 1]),
         ("Giấy xác nhận của UBND cấp xã", [2]),
-        ("Trích lục khai tử/giấy báo tử", [3]),
+        ("Trích lục khai tử hoặc giấy báo tử", [3]),
         ("Giấy ủy quyền", [4]),
         ("Căn cước công dân", [5, 6]),
     ]
@@ -107,8 +107,16 @@ def test_tach_ca_tep_mot_giay_khong_trang_trang_thi_khong_cat():
 
 def test_tach_trang_chua_ro_loai_van_dinh_va_canh_bao():
     items, warnings, _ = _plan_split(["ban_khai", "ban_khai", "other", "other", "other", "cccd", "cccd"])
-    assert [i["documentName"] for i in items][1] == "Giấy tờ kèm theo"
+    # LLM không đọc được tiêu đề → tên tệp gốc bỏ đuôi; có tiêu đề → tên theo tiêu đề.
+    assert [i["documentName"] for i in items][1] == "goc"
     assert len(warnings) == 1
+
+    from app.pipelines.uu_dai_ncc_tu_tran.attach import planner
+
+    loai = ["ban_khai", "ban_khai", "other", "other", "other", "cccd", "cccd"]
+    items, _, _ = planner.build_plan_items([{"name": "goc.pdf"}], [{"name": "goc.pdf", "text": _TEXT_7}], {},
+                                           {0: loai}, {}, {0: "Sổ hộ khẩu"})
+    assert [i["documentName"] for i in items][1] == "Sổ hộ khẩu"
 
 
 def test_bien_ban_uy_quyen_khong_phai_bien_ban_hop():
@@ -148,9 +156,10 @@ def test_bat_cai_dat_thi_xep_trang_ca_tep_khop_luat_ban_khai(monkeypatch):
     assert len(result["attachments"]) == 5 and result["extracted"]["splitDocuments"] is True
 
 
-def test_tat_cai_dat_thi_dinh_nguyen_tep_khong_goi_llm(monkeypatch):
+def test_tat_cai_dat_thi_dinh_nguyen_tep_llm_phan_loai_tep(monkeypatch):
+    # Tệp khớp luật Bản khai vẫn qua LLM (LLM-first); LLM không trả "documents" → luật dò chữ dự phòng.
     result, calls = _plan_e2e(monkeypatch, {"splitDocuments": False})
-    assert calls == []
+    assert len(calls) == 1 and "TỪNG TRANG" not in calls[0]
     assert len(result["attachments"]) == 1 and "sourceSegments" not in result["attachments"][0]
     assert result["extracted"]["splitDocuments"] is False
 
@@ -161,3 +170,18 @@ def test_registry_cong_bo_ho_tro_tach():
 
     assert get_procedure("uu-dai-ncc-tu-tran")["supportsSplitDocuments"] is True
     assert hf_get("uu-dai-ncc-tu-tran")["supportsSplitDocuments"] is True
+
+
+def test_khong_tach_llm_other_khong_bi_luat_do_chu_de_va_ten_theo_tieu_de():
+    from app.pipelines.uu_dai_ncc_tu_tran.attach import planner
+
+    files = [{"name": f"scan_{i}.pdf"} for i in range(2)]
+    # Chữ OCR khớp luật Trích lục khai tử nhưng LLM đã xếp other → giữ other, tên theo tiêu đề LLM.
+    ocr_results = [{"name": f["name"], "text": _TRANG[3]} for f in files]
+    items, _, classified = planner.build_plan_items(files, ocr_results, {0: "other", 1: "other"}, {},
+                                                    {0: "Sổ hộ khẩu", 1: "Sổ hộ khẩu"})
+    assert [i["documentName"] for i in items] == ["Sổ hộ khẩu", "Sổ hộ khẩu 2"]
+    assert all(c["docType"] == "other" for c in classified)
+    # LLM không trả gì cho tệp → luật dò chữ dự phòng.
+    items, _, _ = planner.build_plan_items(files[:1], ocr_results[:1], {})
+    assert items[0]["documentName"] == "Trích lục khai tử hoặc giấy báo tử"

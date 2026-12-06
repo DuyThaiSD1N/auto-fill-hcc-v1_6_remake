@@ -24,7 +24,7 @@ async def test_khuyet_tat_attach_maps_three_fixed_slots_and_cccd_to_related_docs
                 {"index": 0, "docType": "disability_application_form", "title": "Đơn đề nghị xác định mức độ khuyết tật"},
                 {"index": 1, "docType": "disability_related_docs", "title": "Tóm tắt bệnh án"},
                 {"index": 2, "docType": "medical_assessment_conclusion", "title": "Kết luận giám định y khoa"},
-                {"index": 3, "docType": "other", "title": "Căn cước công dân"},
+                {"index": 3, "docType": "identity_card", "title": "Căn cước công dân"},
             ]
         }, ensure_ascii=False)
 
@@ -178,7 +178,8 @@ def test_ten_giay_de_doc():
     assert ten_giay_de_doc("Giấy ra viện") == "Giấy ra viện"  # LLM đã viết thường thì giữ
     assert ten_giay_de_doc("  ") == ""
     dai = ten_giay_de_doc("ĐƠN ĐỀ NGHỊ XÁC ĐỊNH, XÁC ĐỊNH LẠI MỨC ĐỘ KHUYẾT TẬT VÀ CẤP GIẤY XÁC NHẬN KHUYẾT TẬT")
-    assert len(dai) <= 50 and dai == "Đơn đề nghị xác định, xác định lại mức độ khuyết"
+    # Cổng BYT cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → ≤45, cắt ở ranh giới chữ.
+    assert len(dai) <= 45 and dai == "Đơn đề nghị xác định, xác định lại mức độ"
 
 
 def test_khuyet_tat_khai_co_tach_giay_to_ca_auto_fill_va_tro_ly():

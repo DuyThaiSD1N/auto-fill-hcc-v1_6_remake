@@ -71,6 +71,15 @@ _ROW_KEYS: dict[str, list[str]] = {
 
 Row = tuple[int, str, str]  # (index 1-based, tên nguyên văn, tên fold)
 
+_MAX_NAME = 45
+
+
+def _clip(text: str, limit: int) -> str:
+    text = " ".join(str(text or "").split()).strip(" -_,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -_,")
+
 
 def _portal_rows(components: list[dict] | None) -> list[Row]:
     rows: list[Row] = []
@@ -116,22 +125,20 @@ def _item(file_index: int, file_name: str, document_name: str, row: Row, doc_typ
 
 def _dedupe_document_names(attachments: list[dict]) -> None:
     """documentName thành TÊN TỆP khi FE dựng file → hai tệp cùng tên trong một ô sẽ bị bộ chống trùng bỏ qua."""
-    counts: dict[tuple, int] = {}
+    # Tên ≤45 ký tự (cổng cắt / từ chối từ 50 tính cả ".pdf"), không ngoặc; trùng trong dòng → " 2", " 3".
+    used: set[tuple] = set()
     for item in attachments:
-        key = (item["componentIndex"], item["documentName"])
-        counts[key] = counts.get(key, 0) + 1
-    used: dict[tuple, int] = {}
-    for item in attachments:
-        key = (item["componentIndex"], item["documentName"])
-        if counts[key] < 2:
-            continue
-        used[key] = used.get(key, 0) + 1
-        item["documentName"] = f"{item['documentName']} ({used[key]})"
+        base = _clip(item["documentName"], _MAX_NAME)
+        name, n = base, 2
+        while (item["componentIndex"], fold(name)) in used:
+            name, n = f"{_clip(base, _MAX_NAME - len(f' {n}'))} {n}", n + 1
+        used.add((item["componentIndex"], fold(name)))
+        item["documentName"] = name
 
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, tuple[str, str] | str] | None = None,
     components: list[dict] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
@@ -153,10 +160,10 @@ def build_plan_items(
     bytes_per_row: dict[int, int] = {}
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        llm_type = llm_types.get(index, "")
+        llm_type, title = _goc._llm_result(llm_types.get(index))
         doc_type = llm_type if llm_type in _goc._ALLOWED else "other"
         if doc_type == "other":
-            row, document_name = don, _goc._other_display(file_name)
+            row, document_name = don, _goc._other_display(file_name, title)
             unknown.append(file_name)
         else:
             document_name = _goc._ROUTES[doc_type]["display"]
@@ -220,7 +227,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     ]
     started = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, tuple[str, str]] = {}
     if llm_documents:
         try:
             llm_types = await _goc._classify_with_llm(llm_documents, errors)

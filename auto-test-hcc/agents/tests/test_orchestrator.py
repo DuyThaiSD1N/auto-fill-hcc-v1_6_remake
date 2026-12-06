@@ -1066,3 +1066,200 @@ def test_doc_co_second_pass_trong_registry(monkeypatch, tmp_path):
     assert evidence.second_pass_kind("c-d") is None  # không lấy nhầm secondPass của thủ tục sau
     assert evidence.second_pass_kind("e-f") == "formio"
     assert evidence.second_pass_kind("khong-co") is None
+
+
+# ---- chạy nhiều ca cùng lúc (06/12/2026): tiến trình con mỗi ca, lệnh qua control/, nhiều luồng ----------------------------
+
+
+def _doc_job(job_dir):
+    try:
+        return json.loads((job_dir / "job.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _ghi(path, payload):
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(payload), encoding="utf-8")
+    import os  # noqa: PLC0415
+    os.replace(temp, path)
+
+
+def _duyet_qua_file(job_dir):
+    """Người duyệt bấm trên web khi ca chạy ở tiến trình con: server ghi control/verdict.json (Service.send). Trước mỗi lần
+    bấm đúng thì thả một quyết định lệch vòng (trang cũ để lâu) — tiến trình con phải bỏ, không được duyệt nhầm."""
+    folder = orchestrator.control_dir(job_dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    seen = []
+
+    def loop():
+        deadline = time_module.monotonic() + 60
+        while time_module.monotonic() < deadline:
+            data = _doc_job(job_dir)
+            if data.get("status") in ("done", "failed", "stopped"):
+                return
+            plan, fix = data.get("planApproval"), data.get("approval")
+            if plan and ("plan", plan["round"], plan["revision"]) not in seen:
+                key, payload = ("plan", plan["round"], plan["revision"]), {"kind": "plan", "round": plan["round"], "revision": plan["revision"]}
+            elif fix and ("approval", fix["round"]) not in seen:
+                key, payload = ("approval", fix["round"]), {"kind": "approval", "round": fix["round"]}
+            else:
+                time_module.sleep(0.02)
+                continue
+            _ghi(folder / "verdict.json", {**payload, "round": payload["round"] + 5, "decision": "reject", "by": "trang-cu"})
+            while (folder / "verdict.json").exists() and time_module.monotonic() < deadline:
+                time_module.sleep(0.02)
+            seen.append(key)
+            _ghi(folder / "verdict.json", {**payload, "decision": "approve", "note": "", "by": "qua-file"})
+
+    threading.Thread(target=loop, daemon=True).start()
+    return seen
+
+
+def _ca_moi(request_id="req_con", runs=2, rounds=2):
+    return Job.create(
+        request_id=request_id, description="ô giới tính bị trống", created_by="t",
+        settings={"runs": runs, "maxRounds": rounds, "reproduce": True, "replayAccount": "u"},
+        preview={"label": "Thủ tục"}, warnings=[],
+    )
+
+
+def test_tien_trinh_con_nhan_mat_khau_qua_stdin_va_duyet_qua_control(world, monkeypatch):
+    import io  # noqa: PLC0415
+    import os  # noqa: PLC0415
+
+    job = _ca_moi()
+    seen = _duyet_qua_file(job.dir)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"username": "u", "password": "mat-khau"}) + "\n"))
+    pids = []
+    real_meeting = Orchestrator._meeting
+
+    def meeting(self, round_):
+        pids.append(json.loads((orchestrator.control_dir(self.job.dir) / "worker.json").read_text(encoding="utf-8"))["pid"])
+        return real_meeting(self, round_)
+
+    monkeypatch.setattr(Orchestrator, "_meeting", meeting)
+    assert orchestrator.child_main(["orchestrator.py", job.data["id"], "run"]) == 0
+    data = _doc_job(job.dir)
+    assert data["outcome"] == "fixed", data["error"]
+    assert seen == [("plan", 1, 1), ("approval", 1)]
+    assert data["rounds"][0]["approval"]["by"] == "qua-file" and data["rounds"][0]["planReviews"][0]["by"] == "qua-file"
+    assert sum("không khớp khung" in e["text"] for e in data["events"]) == 2  # 2 quyết định của trang cũ bị bỏ
+    assert pids == [os.getpid()] and not (orchestrator.control_dir(job.dir) / "worker.json").exists()
+    assert "mat-khau" not in (job.dir / "job.json").read_text(encoding="utf-8")
+
+
+def test_lenh_dung_qua_control_thi_ca_dung_va_hoan_tac(world, monkeypatch):
+    import io  # noqa: PLC0415
+
+    job = _ca_moi()
+    folder = orchestrator.control_dir(job.dir)
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def stop_at_approval():
+        deadline = time_module.monotonic() + 30
+        while time_module.monotonic() < deadline and not _doc_job(job.dir).get("planApproval"):
+            time_module.sleep(0.02)
+        _ghi(folder / "stop", {"at": "t"})
+
+    threading.Thread(target=stop_at_approval, daemon=True).start()
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"username": "u", "password": "mat-khau"}) + "\n"))
+    assert orchestrator.child_main(["orchestrator.py", job.data["id"], "run"]) == 0
+    data = _doc_job(job.dir)
+    assert data["status"] == "stopped" and world.code() == "x = 1\n" and "fixer" not in world.calls
+    assert any("Đang dừng" in e["text"] for e in data["events"])
+
+
+def test_ca_da_dung_luc_xep_hang_thi_tien_trinh_con_khong_chay(world, monkeypatch):
+    import io  # noqa: PLC0415
+
+    job = _ca_moi()
+    job.update(status="stopped")
+    monkeypatch.setattr(sys, "stdin", io.StringIO("{}\n"))
+    assert orchestrator.child_main(["orchestrator.py", job.data["id"], "run"]) == 0
+    assert _doc_job(job.dir)["status"] == "stopped" and world.calls == []
+
+
+def test_dich_vu_chay_song_song_nhieu_ca_va_xep_hang(world, monkeypatch, tmp_path):
+    import config
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "runs")  # cùng thư mục orchestrator.RUNS của world
+    monkeypatch.setattr(config, "SLOTS", 2)
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        server.app.dependency_overrides[server.require_operator] = lambda: {"username": "xem", "role": "super_admin"}
+        gate = threading.Event()
+        started = []
+
+        def fake_child(self, job, task, slot, credentials=None, claimed=False):
+            started.append((job.data["id"], slot, dict(credentials or {})))
+            gate.wait(20)
+            job.update(status="done")
+            with self.lock:
+                self.attached.discard(job.data["id"])
+
+        monkeypatch.setattr(server.Service, "_run_child", fake_child)
+        service = server.service
+        client = TestClient(server.app)
+        jobs = [_ca_moi(f"req_{i}") for i in range(4)]
+        for job in jobs:
+            service.enqueue(job, {"username": "u", "password": "mat-khau", "shadowOf": "u"})
+        deadline = time_module.monotonic() + 10
+        while len(started) < 2 and time_module.monotonic() < deadline:
+            time_module.sleep(0.02)
+        time_module.sleep(0.3)
+        ids = [j.data["id"] for j in jobs]
+        assert len(started) == 2 and {s for _, s, _ in started} == {0, 1}  # 2 luồng chạy cùng lúc, ca 3-4 xếp hàng
+        assert started[0][2] == {"username": "u", "password": "mat-khau"}  # chỉ tài khoản xuống tiến trình con
+        assert service.active_for("req_0") is jobs[0] and service.active_for("req_9") is None
+
+        listing = client.get("/agent-api/jobs").json()
+        assert listing["slots"] == 2 and sorted(listing["running"]) == sorted(ids[:2]) and listing["waiting"] == 2
+        by_id = {item["id"]: item for item in listing["items"]}
+        assert by_id[ids[2]]["queuePos"] == 1 and by_id[ids[3]]["queuePos"] == 2 and by_id[ids[0]]["slot"] in (0, 1)
+        assert client.get("/agent-api/health").json()["slots"] == 2
+
+        # Dừng ca đang xếp hàng: dừng luôn, không chờ tới lượt, không bao giờ chạy.
+        stopped = client.post(f"/agent-api/jobs/{ids[3]}/stop").json()
+        assert stopped["status"] == "stopped" and "queuePos" not in stopped
+        gate.set()
+        deadline = time_module.monotonic() + 10
+        while len(started) < 3 and time_module.monotonic() < deadline:
+            time_module.sleep(0.02)
+        time_module.sleep(0.3)
+        assert [s[0] for s in started][2] == ids[2] and ids[3] not in [s[0] for s in started]
+        assert jobs[2].data["slot"] in (0, 1)
+    finally:
+        sys.modules.pop("server", None)
+
+
+def test_duyet_ca_o_tien_trinh_con_thi_gui_xuong_control(world, monkeypatch, tmp_path):
+    import config
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "runs")
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        server.app.dependency_overrides[server.require_operator] = lambda: {"username": "duyet-vien", "role": "super_admin"}
+        client = TestClient(server.app)
+        job = _ca_moi()
+        job.update(status="running", planApproval={"round": 1, "revision": 2, "since": "t", "canRevise": True, "timeoutMin": 60})
+        server.service.jobs[job.data["id"]] = job
+        server.service.attached.add(job.data["id"])  # như đang có tiến trình con chạy ca
+        url = f"/agent-api/jobs/{job.data['id']}/plan"
+        assert client.post(url, json={"round": 1, "revision": 1, "decision": "approve"}).status_code == 409  # kế hoạch cũ
+        response = client.post(url, json={"round": 1, "revision": 2, "decision": "approve", "note": " ok "})
+        assert response.status_code == 200 and response.json()["planApproval"] is None
+        sent = json.loads((orchestrator.control_dir(job.dir) / "verdict.json").read_text(encoding="utf-8"))
+        assert sent == {"kind": "plan", "round": 1, "revision": 2, "decision": "approve", "note": "ok", "by": "duyet-vien"}
+        assert not job.decided.is_set()  # server không tự duyệt thay tiến trình con
+        assert client.post(url, json={"round": 1, "revision": 2, "decision": "approve"}).status_code == 409  # bấm hai lần
+        stop = client.post(f"/agent-api/jobs/{job.data['id']}/stop")
+        assert stop.status_code == 200 and (orchestrator.control_dir(job.dir) / "stop").exists() and not job.cancel.is_set()
+        assert orchestrator.deliver_verdict(job, sent) is True and job.verdict["by"] == "duyet-vien"
+        assert orchestrator.deliver_verdict(job, sent) is False  # đã nhận rồi
+    finally:
+        sys.modules.pop("server", None)

@@ -7,10 +7,11 @@ OCR từng tệp (cùng `ocr.ocr_per_file` như chế độ tách) → MỘT lư
   chức).
 Bảng 6 dòng, ánh xạ loại → dòng, loại bản, rule vá loại theo tiêu đề và nhận ảnh rời dùng CHUNG với chế độ tách
 (`dinh_kem_tach.planner`) nên hai chế độ đặt giấy cùng dòng. Tệp gộp nhiều giấy có dòng riêng → cảnh báo cán bộ. LLM
-lỗi / trả other → rule OCR vá theo tiêu đề đầu tệp; vẫn không rõ (OCR rỗng) → dòng 3 (Đơn), giữ tên gốc.
+không trả kết quả cho tệp → rule OCR theo tiêu đề đầu tệp; LLM trả other thì giữ other. Giấy chưa rõ loại → dòng 3
+(Đơn), tên theo tiêu đề LLM đọc trên giấy.
 
 Khác chế độ tách: thiếu ảnh 4x6 rời thì KHÔNG đính lại tệp Đơn vào dòng 4 (mỗi tệp chỉ một lần) — chỉ cảnh báo.
-Ảnh thẻ scan thành PDF (OCR chỉ ra "Scanned with CamScanner") mà LLM trả other → rule nhận ảnh rời, vào dòng 4.
+Ảnh thẻ scan thành PDF (OCR chỉ ra "Scanned with CamScanner") mà LLM trả other → nhận ảnh rời, vào dòng 4.
 
 Các hàm OCR / gọi LLM / chọn giấy chính (`ocr_files`, `llm_documents`, `classify_files`, `pick_primary`,
 `plan_result`) dùng chung cho chế độ không tách của các thủ tục cùng khuôn planner.
@@ -23,6 +24,7 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import join_ocr_documents, representative_excerpt
+from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import ten_giay_la
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -111,18 +113,38 @@ def parse_doc_types(parsed: dict, indexes: set[int], normalize: Callable[[str], 
     return out
 
 
+def parse_titles(parsed: dict, indexes: set[int]) -> dict[int, str]:
+    """{"documents":[{"index","tenGiay"}]} → {index: tiêu đề giấy chính LLM đọc trên giấy} (mục đầu của mỗi index)."""
+    out: dict[int, str] = {}
+    for item in parsed.get("documents") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            index = int(item.get("index"))
+        except (TypeError, ValueError):
+            continue
+        if index in indexes and index not in out:
+            out[index] = str(item.get("tenGiay") or "").strip()
+    return out
+
+
 async def classify_files(system_prompt: str, user_prompt: str, indexes: set[int],
-                         normalize: Callable[[str], str]) -> dict[int, list[str]]:
-    """MỘT lượt LLM cho cả hồ sơ; exception để bên gọi ghi lỗi và đính tệp về dòng dự phòng."""
+                         normalize: Callable[[str], str],
+                         titles: dict[int, str] | None = None) -> dict[int, list[str]]:
+    """MỘT lượt LLM cho cả hồ sơ; exception để bên gọi ghi lỗi và đính tệp về dòng dự phòng. ``titles`` (tuỳ chọn) nhận
+    thêm {index: tenGiay} cho thủ tục có prompt đọc tiêu đề giấy."""
     raw = await client.chat(
         [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
-        max_tokens=max(600, min(2000, 200 + 80 * len(indexes))),
+        max_tokens=max(600, min(2000, 200 + (110 if titles is not None else 80) * len(indexes))),
         enable_thinking=settings.agent_reasoning,
     )
-    return parse_doc_types(client.extract_json_block(raw), indexes, normalize)
+    parsed = client.extract_json_block(raw)
+    if titles is not None:
+        titles.update(parse_titles(parsed, indexes))
+    return parse_doc_types(parsed, indexes, normalize)
 
 
 def pick_primary(doc_types: list[str], tiers: tuple[frozenset[str], ...], default: str) -> str:
@@ -158,10 +180,12 @@ def plan_result(raw_files: list[dict], ocr_by_index: dict[int, dict], llm_docs: 
 
 # ---------------- Riêng thủ tục môi giới BĐS ----------------
 def _file_types(file: dict, text: str, llm: list[str] | None) -> tuple[list[str], str]:
-    """Loại giấy trong tệp + nguồn. LLM là chính; LLM lỗi / chỉ trả other → rule theo tiêu đề, ảnh rời (như chế độ
-    tách)."""
-    types = [t for t in llm or [] if t != _OTHER]
-    if types:
+    """Loại giấy trong tệp + nguồn. LLM là chính — trả other thì giữ other; rule theo tiêu đề chỉ cho tệp LLM KHÔNG trả
+    mục nào (LLM lỗi / sót index). Ảnh rời (OCR gần như không có chữ) nhận theo cấu trúc tệp, không theo chữ."""
+    if llm is not None:
+        types = [t for t in llm if t != _OTHER]
+        if not types and _is_photo(file, text):
+            return [_ANH], "photo"
         return types, "llm"
     doc_type = _rule_type(text)
     if doc_type == _OTHER and _is_photo(file, text):
@@ -173,8 +197,10 @@ def build_plan_items(
     raw_files: list[dict],
     texts: dict[int, str],
     llm_types: dict[int, list[str]] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """Mỗi tệp → đúng MỘT item đính nguyên tệp. Thuần tất định, không gọi OCR/LLM."""
+    titles = titles or {}
     order = {t: i for i, t in enumerate(_ORDER)}
     used_names: set[str] = set()
     own: list[tuple[int, int, dict]] = []
@@ -202,12 +228,18 @@ def build_plan_items(
             cccd_texts.append(text)
         others = sorted({_ROUTE[t] for t in types if t in _ROUTE} - {row_idx})
         mixed = len(set(types)) > 1
-        # Tệp một giấy có dòng riêng mang tên giấy; tệp gộp / không có dòng riêng / không rõ giữ TÊN GỐC.
-        base_name = row["documentName"] if primary in _ROUTE and not mixed else file_name
+        # Tệp một giấy có dòng riêng mang tên giấy; tệp gộp giữ TÊN GỐC để cán bộ nhận ra; giấy không có dòng riêng /
+        # chưa rõ loại mang tiêu đề LLM đọc trên giấy (không thì tên tệp bỏ đuôi).
+        if mixed:
+            base_name, fallback_name = file_name, row["documentName"]
+        elif primary in _ROUTE:
+            base_name = fallback_name = row["documentName"]
+        else:
+            base_name, fallback_name = ten_giay_la(file_name, titles.get(index)), "Giấy tờ kèm theo"
         item = {
             "fileIndex": index,
             "fileName": file_name,
-            "documentName": _unique_name(base_name.replace("/", "-"), used_names, row["documentName"]),
+            "documentName": _unique_name(base_name.replace("/", "-"), used_names, fallback_name),
             "componentName": row["componentName"],
             "componentIndex": row_idx,
             "loaiBan": row["loaiBan"],
@@ -261,11 +293,11 @@ def build_plan_items(
     return attachments, classified, warnings
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str]) -> dict[int, list[str]]:
     if not documents:
         return {}
     return await classify_files(SYSTEM_PROMPT, build_user_prompt(documents), {d["index"] for d in documents},
-                                _normalize_type)
+                                _normalize_type, titles)
 
 
 async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
@@ -278,14 +310,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
-        except Exception as exc:  # noqa: BLE001 — LLM lỗi → rule theo tiêu đề, không rõ thì dòng Đơn, giữ tên gốc
+            llm_types = await _classify_with_llm(llm_docs, titles)
+        except Exception as exc:  # noqa: BLE001 — LLM lỗi → rule theo tiêu đề, không rõ thì dòng Đơn
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, classified, warnings = build_plan_items(raw_files, texts, llm_types)
+    attachments, classified, warnings = build_plan_items(raw_files, texts, llm_types, titles)
     errors.extend(warnings)
     return plan_result(raw_files, ocr_by_index, llm_docs, llm_types, attachments, classified, errors, session,
                        ocr_ms, llm_ms, rows=[{"componentIndex": k, **row} for k, row in _ROWS.items()])

@@ -238,13 +238,13 @@ def test_dang_ky_lai_khai_sinh_attachment_prompt_requires_llm_enum():
     assert "MỖI fileIndex phải có ĐÚNG MỘT kết quả" in SYSTEM_PROMPT
     assert "tuyệt đối không tách trang" in SYSTEM_PROMPT
     assert "Trang trắng" in SYSTEM_PROMPT
-    assert '"CCCD HỌ TÊN"' in SYSTEM_PROMPT
+    assert "họ tên chủ thẻ chỉ trả ở subjectName" in SYSTEM_PROMPT
     assert '"Hồ sơ đăng ký lại khai sinh"' in SYSTEM_PROMPT
     assert "không lấy tiêu đề của riêng một tài liệu con" in SYSTEM_PROMPT
     assert 'Câu "Tôi cam đoan..." nằm trong Tờ khai' in SYSTEM_PROMPT
     assert "tập fileIndex output phải bằng" in SYSTEM_PROMPT
     assert "không bỏ file và không dịch kết quả sau lên" in SYSTEM_PROMPT
-    assert 'documentName "Tài liệu"' in SYSTEM_PROMPT
+    assert "để documentName rỗng" in SYSTEM_PROMPT
     assert "Trang tiếp theo của Quyết định ly hôn" in SYSTEM_PROMPT
     assert "Đơn xin xác nhận đăng ký hộ khẩu" in SYSTEM_PROMPT
     assert "Văn bản trả lời cấp bản sao giấy khai sinh" in SYSTEM_PROMPT
@@ -346,9 +346,10 @@ async def test_dang_ky_lai_khai_sinh_missing_llm_index_keeps_exact_file_position
 
     assert calls == 1
     assert [item["fileIndex"] for item in result["attachments"]] == [0, 1, 2]
+    # File LLM không trả kết quả → tên tệp đọc được như chữ.
     assert [item["documentName"] for item in result["attachments"]] == [
         "Tờ khai đăng ký lại khai sinh",
-        "Tài liệu",
+        "khong-ro",
         "Bản cam đoan",
     ]
 
@@ -377,7 +378,8 @@ async def test_dang_ky_lai_khai_sinh_ocr_noise_is_not_cccd_back(monkeypatch):
     )
 
     item = result["attachments"][0]
-    assert item["documentName"] == "Tài liệu"
+    # LLM chỉ trả tên chung "Tài liệu" → coi như chưa đặt tên, lấy tên tệp đọc được như chữ.
+    assert item["documentName"] == "ocr-rac"
     assert result["extracted"]["classified"][0]["types"] == ["other"]
 
 
@@ -576,7 +578,8 @@ async def test_dang_ky_lai_khai_sinh_keeps_named_single_subject_cccd(monkeypatch
             "documents": [{
                 "fileIndex": 0,
                 "types": ["identity"],
-                "documentName": "CCCD NGUYỄN VĂN A",
+                "documentName": "Căn cước công dân",
+                "subjectName": "NGUYỄN VĂN A",
             }]
         })
 
@@ -588,7 +591,7 @@ async def test_dang_ky_lai_khai_sinh_keeps_named_single_subject_cccd(monkeypatch
     )
 
     item = result["attachments"][0]
-    assert item["documentName"] == "CCCD NGUYỄN VĂN A"
+    assert item["documentName"] == "Căn cước công dân A"
     assert item["target"] == "existing"
     assert item["componentIndex"] == 3
 
@@ -599,17 +602,17 @@ async def test_dang_ky_lai_khai_sinh_keeps_many_cccds_inside_one_pdf(monkeypatch
             "name": "ba-cccd.pdf",
             "text": """
 ───── Trang 1/6 ─────
-CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037162011511
+CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 001200000101
 ───── Trang 2/6 ─────
-Đặc điểm nhận dạng IDVNM1620115110037162011511
+Đặc điểm nhận dạng IDVNM2000001010001200000101
 ───── Trang 3/6 ─────
-CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037058009458
+CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 001200000202
 ───── Trang 4/6 ─────
-Đặc điểm nhận dạng IDVNM0580094583037058009458
+Đặc điểm nhận dạng IDVNM2000002020001200000202
 ───── Trang 5/6 ─────
-CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037091015133
+CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 001200000303
 ───── Trang 6/6 ─────
-Đặc điểm nhận dạng IDVNM0910151335037091015133
+Đặc điểm nhận dạng IDVNM2000003030001200000303
 """,
         }]
 
@@ -645,17 +648,17 @@ async def test_dang_ky_lai_khai_sinh_keeps_three_uploaded_bundles(monkeypatch):
                 "name": "cccd.pdf",
                 "text": """
 ───── Trang 1/6 ─────
-CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037162011511
+CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 001200000101
 ───── Trang 2/6 ─────
-Đặc điểm nhận dạng IDVNM1620115110037162011511
+Đặc điểm nhận dạng IDVNM2000001010001200000101
 ───── Trang 3/6 ─────
-CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037058009458
+CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 001200000202
 ───── Trang 4/6 ─────
-Đặc điểm nhận dạng IDVNM0580094583037058009458
+Đặc điểm nhận dạng IDVNM2000002020001200000202
 ───── Trang 5/6 ─────
-CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037091015133
+CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 001200000303
 ───── Trang 6/6 ─────
-Đặc điểm nhận dạng IDVNM0910151335037091015133
+Đặc điểm nhận dạng IDVNM2000003030001200000303
 """,
             },
             {
@@ -742,11 +745,8 @@ async def test_dang_ky_lai_khai_sinh_merges_all_cccds_without_mixing_faces(monke
                     "pageFrom": 1,
                     "pageTo": 1,
                     "type": "identity",
-                    "documentName": (
-                        "CCCD NGUYỄN A" if index == 0 else
-                        "CCCD NGUYỄN B" if index == 1 else
-                        "Căn cước công dân"
-                    ),
+                    "documentName": "Căn cước công dân",
+                    "subjectName": "NGUYỄN A" if index == 0 else "NGUYỄN B" if index == 1 else "",
                 }
                 for index in range(4)
             ]
@@ -763,11 +763,11 @@ async def test_dang_ky_lai_khai_sinh_merges_all_cccds_without_mixing_faces(monke
     assert len(result["attachments"]) == 2
     first, second = result["attachments"]
     assert first["componentIndex"] == 3
-    assert first["documentName"] == "CCCD NGUYỄN A"
+    assert first["documentName"] == "Căn cước công dân A"
     assert first["sourceFileIndexes"] == [0, 2]
     assert "sourceSegments" not in first
     assert second["target"] == "new"
-    assert second["documentName"] == "CCCD NGUYỄN B"
+    assert second["documentName"] == "Căn cước công dân B"
     assert second["sourceFileIndexes"] == [1, 3]
     assert "sourceSegments" not in second
 
@@ -922,12 +922,12 @@ Làm quen với việc sử dụng các công cụ lập trình khác nhau để
         "Tờ khai đăng ký lại khai sinh",
         "Bản cam đoan",
     ]
+    # LLM gọi trang 4 là trang trắng nhưng OCR vẫn có chữ → nhập vào giấy liền trước, không bỏ.
     assert [item["sourceSegments"][0]["pageIndexes"] for item in result["attachments"]] == [
         [0, 1],
-        [2],
+        [2, 3],
     ]
-    ignored = next(item for item in result["extracted"]["classified"] if item["type"] == "blank_page")
-    assert ignored["target"] == "ignored"
+    assert all(item["type"] != "blank_page" for item in result["extracted"]["classified"])
 
 
 async def test_dang_ky_lai_khai_sinh_split_groups_cccd_faces_per_subject(monkeypatch):
@@ -936,22 +936,22 @@ async def test_dang_ky_lai_khai_sinh_split_groups_cccd_faces_per_subject(monkeyp
             "name": "ba-cccd.pdf",
             "text": """
 ───── Trang 1/6 ─────
-CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037162011511 Họ và tên NGÔ THỊ HỒNG THÊU
+CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 001200000101 Họ và tên NGUYỄN THỊ LAN
 ───── Trang 2/6 ─────
-Đặc điểm nhận dạng IDVNM1620115110037162011511
+Đặc điểm nhận dạng IDVNM2000001010001200000101
 ───── Trang 3/6 ─────
-CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037058009458 Họ và tên VŨ HUY HOÀN
+CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 001200000202 Họ và tên TRẦN VĂN MINH
 ───── Trang 4/6 ─────
-Đặc điểm nhận dạng IDVNM0580094583037058009458
+Đặc điểm nhận dạng IDVNM2000002020001200000202
 ───── Trang 5/6 ─────
-CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037091015133 Họ và tên VŨ HUY HÒA
+CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 001200000303 Họ và tên LÊ VĂN NAM
 ───── Trang 6/6 ─────
-Đặc điểm nhận dạng IDVNM0910151335037091015133
+Đặc điểm nhận dạng IDVNM2000003030001200000303
 """,
         }]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        subjects = ["NGÔ THỊ HỒNG THÊU", "VŨ HUY HOÀN", "VŨ HUY HÒA"]
+        subjects = ["NGUYỄN THỊ LAN", "TRẦN VĂN MINH", "LÊ VĂN NAM"]
         return json.dumps({
             "documents": [
                 segment
@@ -985,9 +985,9 @@ CĂN CƯỚC CÔNG DÂN Citizen Identity Card Số 037091015133 Họ và tên V�
     items = result["attachments"]
 
     assert [item["documentName"] for item in items] == [
-        "CCCD NGÔ THỊ HỒNG THÊU",
-        "CCCD VŨ HUY HOÀN",
-        "CCCD VŨ HUY HÒA",
+        "Căn cước công dân Lan",
+        "Căn cước công dân Minh",
+        "Căn cước công dân Nam",
     ]
     assert items[0]["target"] == "existing"
     assert items[0]["componentIndex"] == 3
@@ -1024,6 +1024,18 @@ async def test_dang_ky_lai_khai_sinh_split_death_document_never_uses_birth_row(m
     result = await split_planner.plan([_file("trich-luc.pdf")], {}, _session())
     item = result["attachments"][0]
 
+    # LLM đã trả loại hợp lệ → giữ loại LLM; chất lượng phân loại nằm ở prompt, không dò tiêu đề đè.
+    assert result["extracted"]["classified"][0]["type"] == "birth_certificate_copy"
+    assert item["documentName"] == "Trích lục khai tử"
+
+    async def failing_chat(messages, max_tokens, enable_thinking):
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(split_planner.client, "chat", failing_chat)
+    result = await split_planner.plan([_file("trich-luc.pdf")], {}, _session())
+    item = result["attachments"][0]
+
+    # LLM không trả gì → dò tiêu đề mới đỡ: giấy khai tử không vào dòng Giấy khai sinh.
     assert item["documentName"] == "Trích lục khai tử"
     assert item["target"] == "new"
     assert item["componentIndex"] is None
@@ -1101,7 +1113,7 @@ async def test_dang_ky_lai_khai_sinh_split_agency_confirmation_uses_row_4(monkey
     assert item["documentName"] == "Đơn xin xác nhận thông tin cá nhân"
 
 
-async def test_dang_ky_lai_khai_sinh_split_title_overrides_mentioned_document_and_false_identity(
+async def test_dang_ky_lai_khai_sinh_split_title_rule_only_when_llm_type_invalid(
     monkeypatch,
 ):
     async def fake_ocr_per_file(files):
@@ -1117,12 +1129,12 @@ Tôi chịu trách nhiệm trước pháp luật về nội dung đã cam đoan.
 ───── Trang 2/4 ─────
 BỘ GIAO THÔNG VẬN TẢI
 GIẤY PHÉP LÁI XE
-Họ và tên NGÔ VĂN TIẾN Năm sinh 1968 Quốc tịch Việt Nam
+Họ và tên PHẠM VĂN TÂN Năm sinh 1968 Quốc tịch Việt Nam
 ───── Trang 3/4 ─────
 CĂN CƯỚC CÔNG DÂN
 Citizen Identity Card
-Họ và tên NGÔ VĂN TIẾN
-IDVNM0680063689024068006368
+Họ và tên PHẠM VĂN TÂN
+IDVNM2000004040001200000404
 ───── Trang 4/4 ─────
 TRÍCH LỤC KHAI TỬ
 (BẢN SAO)
@@ -1132,42 +1144,20 @@ Nơi chết: thành phố Bắc Giang
 """,
         }]
 
+    llm_types = ["death_document", "identity", "identity", "birth_certificate_copy"]
+
     async def fake_chat(messages, max_tokens, enable_thinking):
-        # Cố tình mô phỏng lỗi thực tế: bám giấy tờ được nhắc trong Bản cam đoan và coi GPLX là CCCD.
         return json.dumps({
             "documents": [
                 {
                     "fileIndex": 0,
-                    "pageFrom": 1,
-                    "pageTo": 1,
-                    "type": "death_document",
-                    "documentName": "Trích lục khai tử",
-                    "subjectName": "",
-                },
-                {
-                    "fileIndex": 0,
-                    "pageFrom": 2,
-                    "pageTo": 2,
-                    "type": "identity",
-                    "documentName": "CCCD Ngô Văn Tiến",
-                    "subjectName": "NGÔ VĂN TIẾN",
-                },
-                {
-                    "fileIndex": 0,
-                    "pageFrom": 3,
-                    "pageTo": 3,
-                    "type": "identity",
-                    "documentName": "CCCD Ngô Văn Tiến",
-                    "subjectName": "NGÔ VĂN TIẾN",
-                },
-                {
-                    "fileIndex": 0,
-                    "pageFrom": 4,
-                    "pageTo": 4,
-                    "type": "birth_certificate_copy",
-                    "documentName": "Trích lục khai tử",
-                    "subjectName": "",
-                },
+                    "pageFrom": page,
+                    "pageTo": page,
+                    "type": llm_types[page - 1],
+                    "documentName": "Giấy phép lái xe" if page == 2 else "",
+                    "subjectName": "PHẠM VĂN TÂN" if page == 3 else "",
+                }
+                for page in range(1, 5)
             ]
         })
 
@@ -1176,27 +1166,28 @@ Nơi chết: thành phố Bắc Giang
 
     result = await split_planner.plan([_file("ho-so-gop.pdf")], {}, _session())
 
+    # LLM trả loại hợp lệ → giữ nguyên loại LLM, tiêu đề OCR không đè.
+    assert [item["type"] for item in result["extracted"]["classified"]] == llm_types
+
+    # LLM trả mã loại lạ → dò tiêu đề mới đỡ cho từng đoạn.
+    llm_types[:] = ["loai_la"] * 4
+    result = await split_planner.plan([_file("ho-so-gop.pdf")], {}, _session())
+
     assert [item["documentName"] for item in result["attachments"]] == [
         "Bản cam đoan",
         "Giấy phép lái xe",
-        "CCCD NGÔ VĂN TIẾN",
+        "Căn cước công dân Tân",
         "Trích lục khai tử",
     ]
     assert [item["type"] for item in result["extracted"]["classified"]] == [
         "commitment_statement",
-        "personal_supporting_document",
+        "other",
         "identity",
         "death_document",
     ]
     cccd = result["attachments"][2]
     assert cccd["target"] == "existing"
     assert cccd["componentIndex"] == 3
-    assert "CCCD Ngô Văn Tiến 2" not in {
-        item["documentName"] for item in result["attachments"]
-    }
-    assert "Trích lục khai tử 2" not in {
-        item["documentName"] for item in result["attachments"]
-    }
 
 
 def test_dang_ky_lai_khai_sinh_split_prompt_has_page_and_cccd_safety_rules():

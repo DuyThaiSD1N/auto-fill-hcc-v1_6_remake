@@ -62,7 +62,8 @@ async def test_nhan_cha_me_con_attachment_routes_adn_and_new_components(monkeypa
     )
     items = res["attachments"]
 
-    assert [item["fileName"] for item in items] == ["adn-gcs-cccd.pdf", "to-khai.pdf", "cccd-rieng.pdf"]
+    assert [item["fileName"] for item in items] == [
+        "adn-gcs-cccd.pdf", "to-khai.pdf", "cccd-rieng.pdf", "cam-doan.pdf"]
 
     assert items[0]["target"] == "existing"
     assert items[0]["componentIndex"] == 2
@@ -75,13 +76,9 @@ async def test_nhan_cha_me_con_attachment_routes_adn_and_new_components(monkeypa
     assert items[2]["target"] == "new"
     assert items[2]["componentName"] == "Căn cước công dân"
 
-    assert any(
-        entry["fileName"] == "cam-doan.pdf"
-        and entry["docType"] == "witness_commitment"
-        and entry["target"] == "skip"
-        and entry.get("reason") == "relationship_proof_present"
-        for entry in res["extracted"]["classified"]
-    )
+    # Đã có STT 2 thì văn bản cam đoan không vào STT 3 nhưng vẫn đính: thành phần thêm mới mang tên giấy.
+    assert items[3]["target"] == "new" and items[3]["needsAddComponent"] is True
+    assert items[3]["documentName"] == items[3]["componentName"] == "Văn bản cam đoan"
     assert not res["errors"]
 
 
@@ -172,3 +169,23 @@ async def test_nhan_cha_me_con_attachment_llm_first_rule_only_when_llm_silent(mo
     # Tệp 0: LLM trả loại → theo LLM. Tệp 1: LLM không trả phần tử nào → lưới từ khoá đỡ.
     assert [(c["docType"], c["source"]) for c in res["extracted"]["classified"]] == [
         ("birth_document", "llm"), ("birth_document", "rule")]
+
+
+async def test_the_dat_ten_rieng_va_skip_van_dinh_dong_moi(monkeypatch):
+    async def fake_ocr_per_file(files):
+        return [{"name": f["name"], "text": "CĂN CƯỚC CÔNG DÂN", "provider": "tiengnoi"} for f in files]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        return json.dumps({"documents": [
+            {"index": 0, "docType": "identity", "documentName": "Căn cước công dân", "matThe": "sau",
+             "chuThe": "NGUYỄN VĂN AN"},
+            {"index": 1, "docType": "skip", "documentName": "Phiếu hẹn trả kết quả"},
+        ]})
+
+    monkeypatch.setattr(planner.ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(planner.client, "chat", fake_chat)
+
+    items = (await planner.plan([_file("a.pdf"), _file("b.pdf")], {}, _session()))["attachments"]
+
+    assert [(i["target"], i["documentName"]) for i in items] == [
+        ("new", "Căn cước công dân An mặt sau"), ("new", "Phiếu hẹn trả kết quả")]

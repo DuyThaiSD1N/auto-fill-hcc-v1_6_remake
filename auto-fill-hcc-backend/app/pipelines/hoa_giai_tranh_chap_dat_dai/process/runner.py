@@ -18,6 +18,7 @@ async def run(files_by_role: dict[str, list[dict]], options: dict) -> dict:
         comp_by_name=COMPACT_COMP_BY_NAME,
         aliases=ALIASES,
         extra_rules=EXTRA_RULES,
+        compact_field_fallback=mapper.guard_llm_fields,
         options=options,
         max_tokens=_MAX_TOKENS,
     )

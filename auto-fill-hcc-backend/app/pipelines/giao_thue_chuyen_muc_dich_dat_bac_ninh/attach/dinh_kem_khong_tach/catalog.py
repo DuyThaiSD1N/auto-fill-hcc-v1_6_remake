@@ -82,7 +82,7 @@ _DISPLAY = {
     "don_giao_thue": "Đơn đề nghị giao đất, cho thuê đất",
     "don_chuyen_muc_dich": "Đơn đề nghị chuyển mục đích sử dụng đất",
     "don_gia_han": "Đơn đề nghị gia hạn sử dụng đất",
-    "gcn": "Giấy chứng nhận QSDĐ",
+    "gcn": "Giấy chứng nhận quyền sử dụng đất",
     "quyet_dinh_giao_dat": "Quyết định giao đất, cho thuê đất",
     "trich_luc": "Trích đo bản đồ địa chính",
     "mien_giam": "Giấy tờ miễn, giảm nghĩa vụ tài chính",
@@ -97,8 +97,8 @@ _DISPLAY = {
     "cccd": "Căn cước công dân",
     "uy_quyen": "Văn bản ủy quyền",
     "to_khai_thue": "Tờ khai thuế",
-    "tang_dat_mat": "Phương án tầng đất mặt (Mẫu 26)",
-    "khac": "Tài liệu kèm theo",
+    "tang_dat_mat": "Phương án sử dụng tầng đất mặt Mẫu 26",
+    "khac": "Giấy tờ kèm theo",
 }
 
 
@@ -116,7 +116,7 @@ def resolve(label: str, cum: str = CUM_MAC_DINH) -> tuple[str, str]:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options() -> str:

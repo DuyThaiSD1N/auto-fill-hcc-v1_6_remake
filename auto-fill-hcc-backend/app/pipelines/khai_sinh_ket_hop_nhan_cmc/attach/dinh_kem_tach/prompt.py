@@ -47,13 +47,17 @@ chúng thành từng giấy tờ và phân loại từng giấy để xếp vào
 </allowed_types>
 
 <document_name_rules>
-documentName: tên giấy theo TIÊU ĐỀ in trên giấy (vd "Kết quả xét nghiệm ADN", "Giấy chứng sinh", "Bản án ly hôn",
-"Căn cước công dân", "Hộ chiếu"); giấy không có tiêu đề thì gọi đúng loại giấy, không gọi hộ chiếu là căn cước công dân. Tối đa 50 ký tự, không ngoặc, không dấu chấm,
-không đuôi tệp; không dùng tên file, không ghi chung chung "Tài liệu khác". Không xác định được → "".
+- documentName: tên giấy theo TIÊU ĐỀ in trên giấy (vd "Kết quả xét nghiệm ADN", "Giấy chứng sinh", "Bản án ly
+  hôn", "Căn cước công dân", "Hộ chiếu"); giấy không có tiêu đề thì gọi đúng loại giấy, không gọi hộ chiếu là căn cước
+  công dân. Ngắn gọn, tối đa 45 ký tự; không ghi họ tên, số hiệu, ngày tháng; không ngoặc, không dấu chấm, không đuôi
+  tệp; không dùng tên file, không ghi chung chung "Tài liệu khác". Không xác định được → "".
+- identity là thẻ CCCD/CMND/thẻ căn cước: documentName "Căn cước công dân"; matThe = "truoc" (mặt có ảnh, họ tên),
+  "sau" (mặt có đặc điểm nhận dạng, vân tay, MRZ "IDVNM") hoặc "ca_hai" (giấy gồm cả hai mặt); chuThe = họ tên chủ thẻ
+  chép từ dòng "Họ và tên" (không đọc được thì ""). Giấy khác (kể cả hộ chiếu): matThe = "", chuThe = "".
 </document_name_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pages":[1,2],"docType":"birth_declaration","documentName":"Tờ khai đăng ký khai sinh"},{"fileIndex":0,"pages":[3],"docType":"identity","documentName":"Căn cước công dân"}]}
+{"documents":[{"fileIndex":0,"pages":[1,2],"docType":"birth_declaration","documentName":"Tờ khai đăng ký khai sinh","matThe":"","chuThe":""},{"fileIndex":0,"pages":[3],"docType":"identity","documentName":"Căn cước công dân","matThe":"truoc","chuThe":"NGUYỄN VĂN A"}]}
 </output_contract>
 """.strip()
 

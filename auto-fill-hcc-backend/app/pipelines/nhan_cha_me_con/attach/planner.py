@@ -14,8 +14,9 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tai_lieu
 from app.pipelines.nhan_cha_me_con.attach import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -47,10 +48,10 @@ _RELATIONSHIP_PROOF_LABEL = "Kết quả xét nghiệm ADN"
 _WITNESS_COMMITMENT_LABEL = "Văn bản cam đoan quan hệ cha, mẹ, con"
 _PAPER_DECLARATION_LABEL = "Tờ khai đăng ký nhận cha, mẹ, con bản giấy"
 _IDENTITY_LABEL = "Căn cước công dân"
-_BIRTH_DOCUMENT_LABEL = "Giấy khai sinh/Giấy chứng sinh"
+_BIRTH_DOCUMENT_LABEL = "Giấy khai sinh hoặc giấy chứng sinh"
 _AUTHORIZATION_LABEL = "Văn bản ủy quyền"
 _OTHER_LABEL = "Tài liệu đăng ký nhận cha, mẹ, con"
-_SKIP_LABEL = "Bỏ qua"
+_MAT_THE_RE = re.compile(r" mặt (trước|sau)$")
 
 _ROW_2_COMPONENT = "+ Văn bản của cơ quan y tế, cơ quan giám định hoặc cơ quan khác có thẩm quyền xác nhận quan hệ cha con, quan hệ mẹ con."
 _ROW_3_COMPONENT = "+ Trường hợp không có văn bản nêu trên thì phải có văn bản cam đoan của các bên nhận cha, mẹ, con về mối quan hệ cha, mẹ, con và có ít nhất hai người làm chứng về mối quan hệ cha, mẹ, con."
@@ -72,7 +73,9 @@ def _normalize_doc_type(value: str) -> str:
     if raw in _ALLOWED_DOC_TYPES:
         return raw
     text = fold(raw)
-    if not text or text == "other":
+    if not text:
+        return ""
+    if text == "other":
         return _DOC_OTHER
     if _has_any(text, ("relationship", "adn", "dna", "huyet thong", "giam dinh")):
         return _DOC_RELATIONSHIP_PROOF
@@ -88,7 +91,8 @@ def _normalize_doc_type(value: str) -> str:
         return _DOC_AUTHORIZATION
     if _has_any(text, ("skip", "irrelevant", "khong lien quan", "bo qua")):
         return _DOC_SKIP
-    return _DOC_OTHER
+    # Mã loại lạ = LLM không trả loại hợp lệ → luật dò chữ dự phòng quyết.
+    return ""
 
 
 def _is_relationship_proof(haystack: str) -> bool:
@@ -223,8 +227,6 @@ def _rule_document_name(doc_type: str, text: str) -> str:
         return _BIRTH_DOCUMENT_LABEL
     if doc_type == _DOC_AUTHORIZATION:
         return _AUTHORIZATION_LABEL
-    if doc_type == _DOC_SKIP:
-        return _SKIP_LABEL
     return ""
 
 
@@ -244,25 +246,39 @@ def _label_for_type(doc_type: str) -> str:
         _DOC_IDENTITY: _IDENTITY_LABEL,
         _DOC_BIRTH_DOCUMENT: _BIRTH_DOCUMENT_LABEL,
         _DOC_AUTHORIZATION: _AUTHORIZATION_LABEL,
-        _DOC_SKIP: _SKIP_LABEL,
     }.get(doc_type, _OTHER_LABEL)
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        n += 1
+    return ten_moi(base, used, fallback)
+
+
+def _llm_document_name(file_name: str, doc_type: str, detected: dict) -> str:
+    """Tên theo câu trả lời LLM: thẻ → "Căn cước công dân <tên riêng> [mặt]", giấy khai sinh → kèm tên riêng người
+    được khai sinh; LLM không đặt tên → loại đã học mang tên loại, giấy chưa học → tên tệp đọc được như chữ, tên máy
+    sinh → tên chung."""
+    if doc_type not in (_DOC_OTHER, _DOC_SKIP):
+        file_name = ""
+    side = detected.get("matThe") or ""
+    if doc_type == _DOC_IDENTITY and side not in ("truoc", "sau", "ca_hai"):
+        side = "ca_hai"
+    name = ten_tai_lieu(file_name, {
+        "documentName": detected.get("documentName"),
+        "matThe": side if doc_type == _DOC_IDENTITY else "",
+        "chuThe": detected.get("chuThe"),
+        "nguoiKhaiSinh": detected.get("nguoiKhaiSinh") if doc_type == _DOC_BIRTH_DOCUMENT else "",
+    })
+    return _label_for_type(doc_type) if name == TEN_DU_PHONG else name
+
+
+def strip_merged_side(attachments: list[dict]) -> list[dict]:
+    """Hai mặt thẻ đã gộp một tệp → tên bỏ phần "mặt trước/mặt sau" của mặt đứng đầu."""
+    for item in attachments:
+        if len(item.get("sourceFileIndexes") or []) > 1:
+            item["documentName"] = item["detectedType"] = _MAT_THE_RE.sub("", item["documentName"])
+            if item.get("target") == "new":
+                item["componentName"] = item["documentName"]
+    return attachments
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -288,6 +304,9 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
         return {
             "type": _normalize_doc_type(str(item.get("docType") or item.get("type") or "")),
             "documentName": str(item.get("documentName") or item.get("title") or "").strip(),
+            "matThe": str(item.get("matThe") or "").strip().lower(),
+            "chuThe": str(item.get("chuThe") or "").strip(),
+            "nguoiKhaiSinh": str(item.get("nguoiKhaiSinh") or "").strip(),
         }
 
     out: dict[int, dict[str, str]] = {}
@@ -313,7 +332,7 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
 
 def _resolve_document_name(file: dict, doc_type: str, detected: dict, used: set[str]) -> str:
     fallback = _label_for_type(doc_type)
-    base = detected.get("documentName") or fallback or file.get("name") or ""
+    base = detected.get("documentName") or fallback
     return _unique_document_name(base, used, fallback)
 
 
@@ -352,14 +371,15 @@ def build_plan_items(
         rule_type = _rule_doc_type(text)
         detected = llm_types.get(idx) or {}
         llm_type = detected.get("type") or ""
-        # LLM-first: lưới từ khoá chỉ đỡ khi LLM không trả loại cho tệp này (lỗi / thiếu phần tử).
+        llm_type = llm_type if llm_type in _ALLOWED_DOC_TYPES else ""
+        # LLM-first: lưới từ khoá chỉ đỡ khi LLM không trả loại hợp lệ cho tệp này (lỗi / thiếu phần tử).
         doc_type = llm_type or rule_type or _DOC_OTHER
-        if doc_type not in _ALLOWED_DOC_TYPES:
-            doc_type = _DOC_OTHER
         if doc_type == _DOC_IDENTITY:
             identity_indexes.add(idx)
-        rule_name = _rule_document_name(doc_type, text) if rule_type and not llm_type else ""
-        name_source = {"documentName": rule_name} if rule_name else detected
+        if rule_type and not llm_type:
+            name_source = {"documentName": _rule_document_name(doc_type, text)}
+        else:
+            name_source = {"documentName": _llm_document_name(file_name, doc_type, detected)}
         resolved.append({
             "idx": idx,
             "fileName": file_name,
@@ -378,31 +398,11 @@ def build_plan_items(
         file = entry["file"]
         doc_type = entry["docType"]
 
-        if doc_type == _DOC_WITNESS_COMMITMENT and has_relationship_proof:
-            classified.append({
-                "fileName": entry["fileName"],
-                "docType": doc_type,
-                "documentName": _WITNESS_COMMITMENT_LABEL,
-                "target": "skip",
-                "componentIndex": None,
-                "source": entry["source"],
-                "reason": "relationship_proof_present",
-            })
-            continue
-
-        if doc_type == _DOC_SKIP:
-            classified.append({
-                "fileName": entry["fileName"],
-                "docType": doc_type,
-                "documentName": _SKIP_LABEL,
-                "target": "skip",
-                "componentIndex": None,
-                "source": entry["source"],
-            })
-            continue
-
+        # STT 3 chỉ dùng khi hồ sơ không có STT 2: văn bản cam đoan khi đã có STT 2, tài liệu LLM cho là kẹp nhầm
+        # (skip) vẫn đính — thành phần thêm mới mang tên giấy, không bỏ tệp.
+        route_type = _DOC_OTHER if doc_type == _DOC_WITNESS_COMMITMENT and has_relationship_proof else doc_type
         document_name = _resolve_document_name(file, doc_type, entry["nameSource"], used_names)
-        item = _build_item(file, idx, doc_type, document_name)
+        item = _build_item(file, idx, route_type, document_name)
         attachments.append(item)
         classified.append({
             "fileName": entry["fileName"],
@@ -469,7 +469,7 @@ async def plan_without_split(
         raw_files, ocr_results, llm_types
     )
     # Gộp CCCD 2 mặt CÙNG người thành 1 PDF (mặt trước→sau); nhiều người → khóa số định danh nên an toàn.
-    attachments = merge_identity_attachments(attachments, ocr_text_by_index, identity_indexes)
+    attachments = strip_merged_side(merge_identity_attachments(attachments, ocr_text_by_index, identity_indexes))
     skipped_ocr = [file["name"] for file in raw_files if file.get("type") not in _OCR_TYPES]
 
     return {

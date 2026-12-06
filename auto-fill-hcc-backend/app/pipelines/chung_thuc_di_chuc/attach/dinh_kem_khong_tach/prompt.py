@@ -12,10 +12,12 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng một l
 
 <critical_rules>
 1. Chỉ dựa vào OCR_TEXT. Không dùng tên file, thứ tự file, hoặc giả định bên ngoài để phân loại.
-2. Mỗi tài liệu trả đúng một type trong allowed_types.
+2. Mỗi tài liệu trả đúng một type trong allowed_types. Mỗi TỆP đúng MỘT phần tử (số phần tử = số tệp), kể cả tệp scan
+   chung nhiều giấy — KHÔNG liệt kê riêng từng giấy bên trong tệp.
 3. Dòng 1 chỉ nhận dự thảo di chúc.
 4. Dòng 2 chỉ nhận giấy tờ chứng minh quyền sở hữu/quyền sử dụng tài sản hoặc giấy tờ thay thế hợp lệ.
    Việc bản di chúc nhắc tới sổ đỏ, đăng ký xe, tài sản tiết kiệm trong phần di sản không biến nó thành asset_ownership_proof.
+   Một tệp scan chung cả bộ (CCCD, giấy tờ tài sản…) mà ở BẤT KỲ trang nào có dự thảo di chúc → cả tệp là will_draft.
 5. CCCD/CMND/hộ chiếu/thẻ căn cước của các bên liên quan chọn identity_document.
    Nếu hồ sơ có will_draft, downstream sẽ gộp các file identity_document vào cùng PDF của will_draft để upload dòng 1.
    Nếu không có will_draft, downstream mới thêm identity_document thành phần hồ sơ mới.

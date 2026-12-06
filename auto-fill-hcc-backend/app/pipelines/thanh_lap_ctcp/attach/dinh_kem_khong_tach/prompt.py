@@ -47,19 +47,18 @@ business_form | charter | founder_list | personal_legal | authorization | other
 </allowed_types>
 
 <document_name_rules>
-- documentName là tên tiếng Việt ngắn gọn, CỤ THỂ theo nội dung đọc được, dùng để hiển thị.
-  Ví dụ: "Giấy đề nghị đăng ký doanh nghiệp", "Điều lệ công ty", "Danh sách cổ đông sáng lập",
-  "Căn cước công dân Nguyễn Văn A".
-- Nhiều tài liệu CÙNG loại thì documentName BẮT BUỘC khác nhau (thêm tên người, số hiệu, năm nếu
-  OCR có).
-- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa khoảng 50 ký tự.
-- OCR quá thiếu để biết loại giấy tờ → để documentName rỗng.
+- documentName = TIÊU ĐỀ in trên giấy, dùng làm tên tệp nộp lên cổng: viết đầy đủ KHÔNG viết tắt, KHÔNG kèm tên
+  người / tổ chức / số hiệu / ngày; tối đa 45 ký tự; không ngoặc, không "/", không dấu chấm, không đuôi tệp.
+  Ví dụ tên loại: "Giấy đề nghị đăng ký doanh nghiệp", "Điều lệ công ty", "Danh sách cổ đông sáng lập".
+- personal_legal: documentName là tên loại giấy ("Căn cước công dân", "Hộ chiếu"…), không kèm họ tên.
+- Nhiều tài liệu cùng tiêu đề → trả cùng tên, hệ thống tự đánh số phân biệt.
+- OCR quá thiếu để đọc tiêu đề → để documentName rỗng.
 </document_name_rules>
 
 <output_contract>
 Schema bắt buộc:
 {"documents":[{"index":0,"type":"business_form","documentName":"Giấy đề nghị đăng ký doanh nghiệp"},
-{"index":1,"type":"personal_legal","documentName":"Căn cước công dân Nguyễn Văn A"}]}
+{"index":1,"type":"personal_legal","documentName":"Căn cước công dân"}]}
 </output_contract>
 """.strip()
 

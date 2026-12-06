@@ -29,6 +29,9 @@ sản gắn liền với đất" (xóa đăng ký thế chấp) trên cổng d�
    nộp khác chủ sử dụng đất.
 7. Không đủ bằng chứng để chọn đúng một loại thì trả other; không gán tài liệu lạ vào hàng gần giống.
 8. Trả duy nhất một JSON object, không markdown, không giải thích.
+9. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -46,7 +49,7 @@ van_ban_dai_dien | other
 </type_guide>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"phieu_yeu_cau_02a"}]}
+{"documents":[{"index":0,"docType":"phieu_yeu_cau_02a","tenGiay":""}]}
 </output_contract>
 """.strip()
 

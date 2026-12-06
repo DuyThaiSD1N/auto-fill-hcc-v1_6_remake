@@ -70,8 +70,8 @@ def test_sample_two_files_go_to_rows_2_and_3_and_untick_preticked_rows():
     attachments, warnings, _ = planner.build_plan_items(
         _files(["PYC.pdf", "GCN.pdf"]), None, {0: ["phieu_yeu_cau"], 1: ["gcn"]})
     assert [(a["fileIndex"], a["componentIndex"], a["documentName"]) for a in attachments] == [
-        (1, 2, "Giấy chứng nhận quyền sử dụng đất (bản gốc)"),
-        (0, 3, "Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm (Mẫu số 03a)"),
+        (1, 2, "Giấy chứng nhận quyền sử dụng đất"),
+        (0, 3, "Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm"),
     ]
     assert all(a["untickUnplannedRows"] is True and a["target"] == "attp-row" for a in attachments)
     assert not any("loaiBan" in a for a in attachments)
@@ -97,7 +97,7 @@ def test_other_documents_go_to_their_rows():
 
 def test_unknown_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(3, "la.pdf")]
+    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(3, "la")]
     assert any("la.pdf" in w for w in warnings) and sum("Không thấy" in w for w in warnings) == 2
 
 
@@ -157,7 +157,7 @@ def _split_fixtures(monkeypatch, pages: int, starts: list[tuple[int, str]], type
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {item["index"]: types[item["index"]] for item in documents}, set()
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

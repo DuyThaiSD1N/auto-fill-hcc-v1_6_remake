@@ -17,7 +17,7 @@ def test_quyet_dinh_co_dong_so_can_cuoc_van_dinh_theo_llm():
 
 def test_trich_luc_khai_tu_co_mau_so_04_vao_dong_chung_tu_theo_llm():
     items, _ = _plan(["Mẫu số 04 TRÍCH LỤC KHAI TỬ (Bản sao)"], {0: "giay_chung_tu"})
-    assert [i["detectedType"] for i in items] == ["Giấy chứng tử/Trích lục khai tử"]
+    assert [i["detectedType"] for i in items] == ["Giấy chứng tử, trích lục khai tử"]
 
 
 def test_llm_noi_giay_khac_thi_dinh_chung_o_to_khai_khong_canh_bao():
@@ -47,7 +47,7 @@ def test_giay_la_va_cccd_deu_co_item_o_to_khai():
 
 def test_llm_khong_tra_loi_thi_moi_dung_luat_du_phong():
     items, _ = _plan(["TRÍCH LỤC KHAI TỬ"], {})
-    assert [i["detectedType"] for i in items] == ["Giấy chứng tử/Trích lục khai tử"]
+    assert [i["detectedType"] for i in items] == ["Giấy chứng tử, trích lục khai tử"]
 
 
 def test_cong_chi_con_dong_to_khai_moi_tep_dinh_dong_do_giu_ten_theo_loai():
@@ -56,5 +56,5 @@ def test_cong_chi_con_dong_to_khai_moi_tep_dinh_dong_do_giu_ten_theo_loai():
     assert {(i["slotKey"], i["slotIndex"], i["componentName"], i["target"]) for i in items} == {
         ("to_khai_mai_tang", 0, "Tờ khai đề nghị hỗ trợ chi phí mai táng (Mẫu số 04)", "fixed-slot")}
     assert [i["documentName"] for i in items] == [
-        "Tờ khai đề nghị hỗ trợ chi phí mai táng", "Giấy chứng tử/Trích lục khai tử", "Quyết định thôi hưởng trợ cấp"]
+        "Tờ khai đề nghị hỗ trợ chi phí mai táng", "Giấy chứng tử, trích lục khai tử", "Quyết định thôi hưởng trợ cấp"]
     assert warnings == []

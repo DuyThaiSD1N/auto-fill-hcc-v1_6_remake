@@ -82,7 +82,7 @@ hoặc theo giấy tờ nằm bên trong file.
 - File chứa nhiều tài liệu độc lập khác loại: dùng đúng "Hồ sơ trích lục hộ tịch".
 - Không dùng tên chung chung "Tài liệu khác", "Tài liệu" hoặc "Giấy tờ" khi OCR có tiêu đề.
 - Không tự thêm số thứ tự; backend sẽ xử lý tên trùng.
-- Tên phải là một cụm hoàn chỉnh, tối đa khoảng 50 ký tự.
+- Tên phải là một cụm hoàn chỉnh, tối đa 45 ký tự.
 </document_name_rules>
 
 <traps>

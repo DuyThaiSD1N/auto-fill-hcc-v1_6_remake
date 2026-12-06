@@ -243,6 +243,7 @@ def _finish_recorder(rec, request_id: str | None) -> None:
 def _fail_recorder(rec, exc: Exception) -> None:
     if rec is not None:
         rec.set_outcome("error")
+        rec.meta["error_kind"] = type(exc).__name__
         rec.error(f"{type(exc).__name__}: {exc}")
 
 

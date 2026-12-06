@@ -78,6 +78,27 @@ _PAGE_HEADER_RE = re.compile(
 
 
 # ---------------- Segment engine (copy dinh_chinh_gcn_da_cap_da_nang) ----------------
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
+_GIAY_TO_KEM = "Giấy tờ kèm theo"
+_CCCD_NAME = "Căn cước công dân"
+
+
+def _clip_title(value: Any) -> str:
+    """Tiêu đề LLM đọc trên giấy → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ ≤45."""
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    return _clip_title(title) or _clip_title(_EXT_RE.sub("", file_name)) or _GIAY_TO_KEM
+
+
+
 def _truncate(text: str, limit: int = 2000) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
     return value if len(value) <= limit else value[:limit] + "..."
@@ -184,7 +205,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
         page_count = meta["pageCount"]
         items = sorted(by_file[file_index], key=lambda x: (x["pageFrom"], x["pageTo"]))
         if not meta["pageBoundariesAvailable"]:
-            first = items[0] if items else _fallback_segment(file_index, 1, page_count)
+            first = items[0] if items else {**_fallback_segment(file_index, 1, page_count), "noLlm": True}
             valid.append({**first, "pageFrom": 1, "pageTo": page_count})
             continue
         occupied: set[int] = set()
@@ -205,7 +226,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
                 prev = page
             else:
                 if start is not None:
-                    accepted.append(_fallback_segment(file_index, start, prev))
+                    accepted.append({**_fallback_segment(file_index, start, prev), "noLlm": True})
                 start = prev = page
         valid.extend(sorted(accepted, key=lambda x: x["pageFrom"]))
     return sorted(valid, key=lambda x: (x["fileIndex"], x["pageFrom"]))
@@ -243,9 +264,9 @@ def _rule_type(text: str) -> str:
 
 
 def _resolved_type(segment: dict, text: str) -> str:
-    """LLM là chính; rule OCR chỉ vá khi LLM trả other / không có kết quả (đoạn fallback)."""
+    """LLM là chính (kể cả other); rule OCR chỉ cho trang LLM không phân đoạn (đoạn bù noLlm)."""
     doc_type = segment.get("type") or _OTHER
-    return _rule_type(text) if doc_type == _OTHER else doc_type
+    return _rule_type(text) if doc_type == _OTHER and segment.get("noLlm") else doc_type
 
 
 def _rows_for_file(segments: list[dict]) -> list[int]:
@@ -269,7 +290,7 @@ def _rows_for_file(segments: list[dict]) -> list[int]:
     return [row or _ROW_DON for row in rows]
 
 
-def _don_group_name(segments: list[dict]) -> str:
+def _don_group_name(segments: list[dict], file_name: str = "") -> str:
     content = [s for s in segments if s["type"] != _BLANK]
     types = {s["type"] for s in content}
     if types == {_DON}:
@@ -277,7 +298,11 @@ def _don_group_name(segments: list[dict]) -> str:
     if _DON in types:
         return "Đơn đăng ký biến động và giấy tờ kèm theo"
     if len(content) == 1:
-        return content[0].get("documentName") or _TYPE_NAMES.get(content[0]["type"], _TYPE_NAMES[_OTHER])
+        only = content[0]
+        if only["type"] == _OTHER and file_name:
+            # Giấy lạ: tiêu đề LLM đọc trên giấy, không có thì tên tệp bỏ đuôi (không dùng tên chung "Giấy tờ khác").
+            return _other_name(file_name, only.get("documentName"))
+        return _clip_title(only.get("documentName")) or _TYPE_NAMES.get(only["type"], _TYPE_NAMES[_OTHER])
     return "Giấy tờ kèm theo Đơn đăng ký biến động"
 
 
@@ -287,10 +312,12 @@ def _unique_name(base: str, used: set[str], fallback: str) -> str:
     if key and key not in used:
         used.add(key)
         return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or "Tài liệu"
+    stem = normalized.strip() or fallback.strip() or "Tài liệu"
     n = 2
     while True:
-        cand = f"{stem} {n}"[:50].strip()
+        # Cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → cắt phần gốc để CẢ tên kèm hậu tố số ≤45.
+        suffix = f" {n}"
+        cand = f"{stem[:45 - len(suffix)].strip()}{suffix}"
         if _fold(cand) not in used:
             used.add(_fold(cand))
             return cand
@@ -331,11 +358,13 @@ def build_attachments(
             if not group:
                 continue
             spec = _ROWS[row]
-            base_name = _don_group_name(group) if row == _ROW_DON else spec["documentName"]
+            base_name = (_don_group_name(group, str(file.get("name") or f"file-{file_index + 1}")) if row == _ROW_DON
+                         else spec["documentName"])
             item = {
                 "fileIndex": file_index,
                 "fileName": str(file.get("name") or f"file-{file_index + 1}"),
-                "documentName": _unique_name(base_name, used_names, spec["documentName"]),
+                # Tên tệp chung chung (scan_0001…) thì giữ nguyên thay vì mượn tên dòng Đơn cho giấy lạ.
+                "documentName": _unique_name(base_name, used_names, base_name),
                 "componentName": spec["componentName"],
                 "componentIndex": spec["componentIndex"],
                 "loaiBan": "Bản chính",

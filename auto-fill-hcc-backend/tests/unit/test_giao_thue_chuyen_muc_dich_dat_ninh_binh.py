@@ -103,7 +103,8 @@ def test_attachment_gcn_uses_only_renewal_row_when_dossier_has_mau_04():
     assert all(item["loaiBan"] == "Bản chính" for item in attachments)
     assert all(item["needsAddComponent"] is False for item in attachments)
     assert attachments[3]["documentName"] == "Căn cước công dân"
-    assert attachments[4]["documentName"] == "khac.pdf"
+    # Giấy lạ LLM không đọc được tiêu đề → tên tệp bỏ đuôi (cổng không nhận ".pdf" trong tên tài liệu).
+    assert attachments[4]["documentName"] == "khac"
     assert len(warnings) == 1
     assert "khac.pdf" in warnings[0]
     assert not any(item.get("skipped") for item in classified)
@@ -279,3 +280,15 @@ def test_tro_ly_chi_tai_khoan_ninh_binh_dung_pipeline_loi():
     assert handfree.get_pipeline(key) is get_pipeline(key)
     assert handfree.get_attach_pipeline(key) is get_attach_pipeline(key)
     assert PROCEDURE_HMONG[key] and PROCEDURE_HINTS[key]
+
+
+def test_giay_la_mang_tieu_de_llm_va_khu_trung_trong_dong():
+    files = [{"name": n, "type": "application/pdf"} for n in ("don.pdf", "a.pdf", "b.pdf", "c.pdf")]
+    attachments, _, _ = planner.build_plan_items(
+        files, [], {0: "don_mau_01", 1: "other", 2: "other", 3: "cccd"},
+        {1: "Biên bản (kiểm tra) hiện trạng sử dụng đất.pdf", 2: "Biên bản kiểm tra hiện trạng sử dụng đất"},
+    )
+    names = [item["documentName"] for item in attachments]
+    assert names == ["Đơn theo Mẫu số 01", "Biên bản kiểm tra hiện trạng sử dụng đất",
+                     "Biên bản kiểm tra hiện trạng sử dụng đất 2", "Căn cước công dân"]
+    assert all(len(name) <= 45 for name in names)

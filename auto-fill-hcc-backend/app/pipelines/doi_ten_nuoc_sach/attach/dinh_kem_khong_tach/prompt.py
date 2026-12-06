@@ -18,6 +18,9 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng một l
 5. Nếu tài liệu là file gộp có nhiều loại giấy tờ, chọn loại có nội dung chính/tiêu đề chính.
 6. Sổ đỏ/GCN quyền sử dụng đất vẫn là legal_land_house_document, kể cả phần "những thay đổi sau khi cấp" có ghi chuyển nhượng.
 7. Trả JSON object duy nhất, không markdown, không giải thích.
+8. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -60,14 +63,14 @@ Output đúng 1 JSON object, không bọc code fence.
 Sau JSON không output thêm ký tự nào.
 
 Schema:
-{"documents":[{"index":0,"docType":"confirmed_name_change_application","title":"Đơn xin đổi tên trong hợp đồng dịch vụ cấp nước"}]}
+{"documents":[{"index":0,"docType":"confirmed_name_change_application","tenGiay":""}]}
 
 Ví dụ đúng:
-{"documents":[{"index":0,"docType":"identity_document","title":"Căn cước công dân"},{"index":1,"docType":"confirmed_name_change_application","title":"Đơn xin đổi tên trong hợp đồng dịch vụ cấp nước"},{"index":2,"docType":"business_registration_or_establishment","title":"Giấy chứng nhận đăng ký doanh nghiệp"}]}
+{"documents":[{"index":0,"docType":"identity_document","tenGiay":""},{"index":1,"docType":"confirmed_name_change_application","tenGiay":""},{"index":2,"docType":"business_registration_or_establishment","tenGiay":""}]}
 
 Ví dụ sai:
 ```json
-{"documents":[{"index":0,"docType":"application","title":"Đơn"}]}
+{"documents":[{"index":0,"docType":"application","tenGiay":""}]}
 ```
 Sai vì thừa code fence và docType không thuộc allowed_types.
 </output_contract>

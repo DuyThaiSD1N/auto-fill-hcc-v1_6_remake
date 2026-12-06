@@ -35,8 +35,10 @@ const splitModeRow = document.getElementById("splitModeRow");
 const settingsBtn = document.getElementById("settingsBtn");
 // Nút ⚙ (footer) mở trang cài đặt extension (settings.html) trong tab mới.
 // Handler này từng bị NUỐT khi merge nhánh → nút thành mồ côi (bấm không phản ứng); thêm lại.
-settingsBtn?.addEventListener("click", () => {
-  chrome.tabs.create({ url: chrome.runtime.getURL("settings.html") });
+settingsBtn?.addEventListener("click", async () => {
+  // ?tab=: nút "Gỡ chặn đăng nhập VNeID" trong cài đặt dọn đúng cổng của tab cán bộ đang làm.
+  const tabId = await getTargetTabId().catch(() => null);
+  chrome.tabs.create({ url: chrome.runtime.getURL(`settings.html${tabId ? `?tab=${tabId}` : ""}`) });
 });
 // Tờ khai đăng ký hộ kinh doanh: thủ tục HkdOnline + bản Cổng DVC quốc gia (cùng Mẫu số 1). Mở TAB RIÊNG vì form +
 // bản xem trước A4 không vừa panel; tab mở kèm ?thuTuc=<key> — bản DVCQG hỏi người nộp trước khi kê khai.

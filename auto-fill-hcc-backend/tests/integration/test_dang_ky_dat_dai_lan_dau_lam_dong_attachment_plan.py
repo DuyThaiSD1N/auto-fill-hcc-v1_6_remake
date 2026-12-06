@@ -115,9 +115,19 @@ def test_khong_ro_loai_van_dinh_vao_o_don_khong_bo_sot():
     assert sorted(i["fileIndex"] for i in items) == [0, 1, 2]
     assert {i["slotIndex"] for i in items} == {18}
     assert any("không bỏ sót" in w or "Chưa nhận ra loại" in w for w in warnings)
-    # Tên hiển thị phải nêu rõ là tài liệu chưa nhận ra loại để cán bộ soát.
+    # Không có tiêu đề LLM → tên tệp bỏ đuôi (cảnh báo đã nêu tên tệp để cán bộ soát), không "Tài liệu khác".
     unknown = [i for i in items if i["fileName"].startswith("la-")]
-    assert all(i["documentName"].startswith("Tài liệu khác") for i in unknown)
+    assert [i["documentName"] for i in unknown] == ["la-1", "la-2"]
+
+
+def test_giay_la_lay_tieu_de_llm_va_ten_trung_danh_so():
+    names = ["a.pdf", "b.pdf", "c.pdf"]
+    llm = {i: {"type": "other", "documentName": "Biên bản họp gia đình"} for i in range(2)}
+    llm[2] = {"type": "other", "documentName": "SƠ ĐỒ NHÀ (bản vẽ).pdf"}
+    items, _, classified = planner.build_plan_items(_files(names), [], llm)
+
+    assert [i["documentName"] for i in items] == ["Biên bản họp gia đình", "Biên bản họp gia đình 2", "SƠ ĐỒ NHÀ bản vẽ"]
+    assert [row["documentName"] for row in classified] == [i["documentName"] for i in items]
 
 
 def test_llm_chet_van_dinh_du_file():

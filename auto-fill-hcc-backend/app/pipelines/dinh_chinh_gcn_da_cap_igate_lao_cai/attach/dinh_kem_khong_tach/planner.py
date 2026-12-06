@@ -63,7 +63,7 @@ def _row(doc_type: str, rows: list[Row]) -> Row | None:
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, tuple[str, list[str]] | str] | None = None,
+    llm_types: dict[int, tuple | str] | None = None,
     components: list[dict] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
@@ -79,14 +79,13 @@ def build_plan_items(
     bytes_per_row: dict[int, int] = {}
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        raw = llm_types.get(index)
-        doc_type, also = raw if isinstance(raw, tuple) else (raw, [])
+        doc_type, also, title = _goc._unpack(llm_types.get(index))
         if doc_type not in _goc._ALLOWED:
             doc_type = _goc._T_OTHER
         also = _goc._normalize_also(also, doc_type) if doc_type != _goc._T_OTHER else []
         if doc_type == _goc._T_OTHER:
             chon, row = _goc._T_OTHER, don
-            base = _goc._other_component_name(file_name)
+            base = _goc._other_component_name(file_name, title)
             unknown.append(f"{file_name} → \"{base}\"")
         else:
             # Mỗi tệp CHỈ một dòng; tệp gộp phủ dòng còn trống, ưu tiên Đơn Mẫu 24 (như cổng cũ).
@@ -152,7 +151,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     ]
     started = time.monotonic()
-    llm_types: dict[int, tuple[str, list[str]]] = {}
+    llm_types: dict[int, tuple[str, list[str], str]] = {}
     if llm_documents:
         try:
             llm_types = await _goc._classify_with_llm(llm_documents, errors)

@@ -76,13 +76,13 @@ def test_each_document_type_goes_to_its_row():
     attachments, warnings, _ = planner.build_plan_items(_files([f"f{i}.pdf" for i in range(8)]), None, types)
     assert [(a["fileIndex"], a["componentIndex"]) for a in attachments] == [
         (1, 1), (2, 1), (5, 2), (4, 3), (0, 5), (3, 6), (6, 7), (7, 8)]
-    assert attachments[4]["documentName"] == "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18)"
+    assert attachments[4]["documentName"] == "Đơn đăng ký biến động đất đai"
     assert warnings == []
 
 
 def test_unknown_document_goes_to_row_1_with_warning():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(1, "la.pdf")]
+    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(1, "la")]
     assert any("la.pdf" in w and "dòng 1" in w for w in warnings)
 
 
@@ -131,7 +131,7 @@ def _patch_split(monkeypatch, segment):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         # Giấy cắt: 0 = Đơn, 1 = CCCD chủ hồ sơ, 2 = đơn xin xác nhận, 3 + 4 = CCCD thành viên hộ; tệp gốc gộp cả.
         if len(documents) == 1:
             return {0: ["don", "identity", "proof"]}

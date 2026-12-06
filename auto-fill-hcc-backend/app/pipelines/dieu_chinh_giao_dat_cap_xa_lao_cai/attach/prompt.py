@@ -71,19 +71,17 @@ các quyết định điều chỉnh đều trích "Quyết định số … ng�
 </traps>
 
 <document_name_rules>
-- documentName: TÊN TIẾNG VIỆT NGẮN GỌN THEO NỘI DUNG tài liệu, tối đa khoảng 60 ký tự — đây là chuỗi
-  sẽ được gõ vào ô "Tên giấy tờ" của dòng "Giấy tờ khác" trên cổng, nên phải đọc là biết giấy gì:
-  "GCN đăng ký doanh nghiệp Công ty CP Đầu tư XYZ",
-  "Giấy ủy quyền nộp hồ sơ ngày 12/3/2026",
-  "QĐ 894/QĐ-UBND phê duyệt điều chỉnh quy hoạch chi tiết".
-- TUYỆT ĐỐI KHÔNG chép tên tệp (kiểu "20260414101741011776136690_1788423073") — tên tệp mất dấu và
-  dính số rác của hệ thống upload.
-- Nhiều tài liệu CÙNG LOẠI phải có tên KHÁC NHAU (thêm số hiệu/ngày/lần điều chỉnh để phân biệt).
+- documentName: tên giấy tờ đúng TIÊU ĐỀ IN TRÊN GIẤY, tiếng Việt có dấu, tối đa 45 ký tự, không ngoặc, không
+  dấu chấm — chuỗi này được gõ vào ô "Tên giấy tờ" của dòng "Giấy tờ khác" trên cổng, nên đọc là biết giấy gì.
+- Viết ĐẦY ĐỦ, KHÔNG viết tắt loại giấy hay tên cơ quan.
+- KHÔNG kèm tên người, tên tổ chức, số hiệu, ngày tháng — chỉ là tên loại giấy tờ.
+- TUYỆT ĐỐI KHÔNG chép tên tệp — tên tệp mất dấu và dính số rác của hệ thống upload.
+- Nhiều tài liệu cùng tiêu đề thì cứ trả cùng tên, hệ thống tự đánh số phân biệt.
 - OCR quá thiếu để biết là giấy gì thì để documentName TRỐNG, đừng bịa.
 </document_name_rules>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"other","documentName":"GCN đăng ký doanh nghiệp Công ty CP ABC"}]}
+{"documents":[{"index":0,"docType":"<nhãn>","documentName":"<tiêu đề in trên giấy hoặc rỗng>"}]}
 </output_contract>
 """.strip()
 

@@ -9,13 +9,14 @@ về ở `replaceFiles` để extension đính bản nén thay bản gốc. Tệ
 """
 
 import asyncio
-import os
 import re
 import time
 
 from app.config import settings
+from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.identity_merge import ho_ten_co_dau, mat_the, so_dinh_danh_the
-from app.pipelines._shared.naming import fold, normalize_document_name
+from app.pipelines._shared.naming import fold
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_khong_trung, ten_tai_lieu, ten_tu_tep
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import shrink_merged, shrink_oversized
 from app.process.schemas import FileItem
 from app.services.llm import client
@@ -24,44 +25,6 @@ from .prompt import SYSTEM_PROMPT, build_user_prompt
 
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 ROW_NAME = "Văn bản ủy quyền theo quy định của pháp luật"
-
-
-def _document_name(file_name: str, doc_name: str) -> str:
-    """Tên tệp khi đính = tên giấy tờ LLM đọc từ tiêu đề; LLM lỗi/không đọc ra → giữ tên tệp gốc."""
-    stem = os.path.splitext(file_name)[0] or file_name
-    if not doc_name:
-        return stem
-    # Tên tối đa 50 ký tự: bỏ bớt CẢ CHỮ ở cuối, không để normalize cắt giữa chữ ("…bổ sung th").
-    words = doc_name.split()
-    while len(words) > 1 and len(" ".join(words)) > 50:
-        words.pop()
-    name = normalize_document_name(" ".join(words), fallback=stem)
-    # Tiêu đề giấy hay in HOA ("CĂN CƯỚC CÔNG DÂN", "Bản sao GIẤY KHAI SINH") → viết thường, hoa chữ đầu, để
-    # tên các tệp đồng nhất và đánh số trùng khớp nhau.
-    letters = [ch for ch in name if ch.isalpha()]
-    # Tên "CCCD <Họ Tên>" đã chuẩn hoa chữ đầu mỗi tiếng ở _llm_document_name → không hạ thường.
-    if letters and sum(ch.isupper() for ch in letters) * 2 > len(letters) and not name.startswith("CCCD "):
-        name = name[:1].upper() + name[1:].lower()
-    return name
-
-
-def _ten_chu_the(answer: dict) -> str:
-    """Họ tên chủ thẻ GIỮ DẤU, hoa chữ đầu mỗi tiếng; dòng MRZ ("NGUYEN<<VAN<A") đổi "<" thành khoảng trắng."""
-    words = re.sub(r"[^\w ]+", " ", str(answer.get("chuThe") or "").replace("<", " ")).split()
-    return " ".join(word.capitalize() for word in words if not word.isdigit())
-
-
-def _llm_document_name(answer: dict) -> str:
-    """Tên LLM đặt cho tệp. Thẻ CCCD/CMND → "CCCD <họ tên có dấu> [mặt trước|mặt sau]"; hai mặt đã gộp (hoặc một
-    ảnh chụp cả hai mặt) không ghi mặt."""
-    side_key = str(answer.get("matThe") or "").strip().lower()
-    if side_key not in ("truoc", "sau", "ca_hai"):
-        return str(answer.get("documentName") or "").strip()
-    side = {"truoc": "mặt trước", "sau": "mặt sau"}.get(side_key, "")
-    words = _ten_chu_the(answer).split()
-    while words and len(" ".join(words)) > 50 - len("CCCD  ") - len(side):  # tên tệp tối đa 50 ký tự
-        words.pop()
-    return " ".join(part for part in ("CCCD", " ".join(words), side) if part)
 
 
 def _card_side(doc: dict) -> tuple[str, str, str]:
@@ -124,10 +87,7 @@ def build_plan_items(file_names: list[str], doc_names: dict[int, str] | None = N
     seen: dict[str, int] = {}
     for index, name in enumerate(file_names):
         # Hai tệp cùng loại giấy (CCCD hai người...) → đánh số để cổng và cán bộ phân biệt được.
-        document_name = _document_name(name, (doc_names or {}).get(index, ""))
-        seen[document_name.lower()] = seen.get(document_name.lower(), 0) + 1
-        if seen[document_name.lower()] > 1:
-            document_name = f"{document_name} {seen[document_name.lower()]}"
+        document_name = ten_khong_trung((doc_names or {}).get(index) or ten_tu_tep(name), seen)
         items.append({
             "fileIndex": index,
             "fileName": name,
@@ -193,6 +153,12 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
             errors.append(f"OCR {file.get('name')}: {result['error']}")
         if str(result.get("text") or "").strip():
             texts[index] = str(result["text"])
+    # Tệp Word không qua OCR: đọc chữ trong tệp để LLM đặt tên theo tiêu đề như tệp scan.
+    for index, file in enumerate(raw_files):
+        if _is_docx(file):
+            text = str(_extract_docx_text(file).get("text") or "")
+            if text.strip():
+                texts[index] = text
 
     started = time.monotonic()
     answers: dict[int, dict] = {}
@@ -207,12 +173,12 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         a["_soThe"] = so_dinh_danh_the(texts.get(i, ""))
         a["_matTheOcr"] = mat_the(texts.get(i, ""))
         a["chuThe"] = ho_ten_co_dau(a.get("chuThe") or "", texts.get(i, ""))
-    doc_names = {i: _llm_document_name(a) for i, a in answers.items()}
+    doc_names = {i: ten_tai_lieu(raw_files[i]["name"], a) for i, a in answers.items()}
     # Hai TỆP là hai mặt thẻ của cùng một người → một mục gộp (extension ghép thành một PDF).
     groups = pair_card_sides([answers.get(i, {}) for i in range(len(raw_files))])
     for group in groups:
         if len(group) > 1:
-            doc_names[group[0]] = _llm_document_name(both_sides(answers[group[0]]))
+            doc_names[group[0]] = ten_tai_lieu(raw_files[group[0]]["name"], both_sides(answers[group[0]]))
 
     replace_files = await shrink_task
     names = [replace_files[str(i)]["name"] if str(i) in replace_files else f["name"] for i, f in enumerate(raw_files)]

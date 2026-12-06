@@ -257,8 +257,9 @@ def test_moi_tep_vao_dong_don_dat_ten_theo_loai():
     for rows in (_ROWS, None):
         items, warnings, _ = planner.build_plan_items(files, {0: _DON, 1: _CCCD, 2: "GIẤY XÁC NHẬN CƯ TRÚ"}, rows)
         assert [i["componentIndex"] for i in items] == [1, 1, 1]
+        # LLM không trả gì → dò cụm chữ; giấy lạ không có tiêu đề LLM → tên tệp bỏ đuôi.
         assert [i["documentName"] for i in items] == [
-            "Đơn đề nghị giao đất (Mẫu số 01)", "Căn cước", "Giấy tờ kèm theo"]
+            "Đơn đề nghị giao đất Mẫu số 01", "Căn cước công dân", "xac nhan"]
         assert all(i["target"] == "attp-row" and i["untickUnplannedRows"] is True for i in items)
         assert items[0]["componentName"].startswith("Đơn theo Mẫu số 01")
         assert any("Thêm giấy tờ" in w and "cccd.jpg" in w and "xac_nhan.pdf" in w for w in warnings)
@@ -272,7 +273,16 @@ def test_thieu_don_canh_bao_va_khong_bo_tep():
 
 def test_trung_ten_tai_lieu_danh_so():
     items, _, _ = planner.build_plan_items([{"name": "a.jpg"}, {"name": "b.jpg"}], {0: _CCCD, 1: _CCCD}, _ROWS)
-    assert [i["documentName"] for i in items] == ["Căn cước (1)", "Căn cước (2)"]
+    assert [i["documentName"] for i in items] == ["Căn cước công dân", "Căn cước công dân 2"]
+
+
+def test_llm_quyet_loai_va_ten_giay_la_theo_tieu_de():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    # Chữ OCR của tệp 0 mang dấu hiệu CCCD nhưng LLM đọc là giấy khác → giữ other, tên theo tiêu đề LLM.
+    llm = {0: ("other", "Giấy xác nhận (cư trú).pdf"), 1: ("don_mau_01", "")}
+    items, _, classified = planner.build_plan_items(files, {0: _CCCD, 1: ""}, _ROWS, llm)
+    assert [i["documentName"] for i in items] == ["Giấy xác nhận cư trú", "Đơn đề nghị giao đất Mẫu số 01"]
+    assert [c["source"] for c in classified] == ["llm", "llm"]
 
 
 def test_vuot_6mb_canh_bao():
@@ -308,7 +318,12 @@ def gia_lap(monkeypatch):
                  "text": ocr.preset_text(f.get("dataUrl")) or (_ocr_text(_PAGES) if f.get("dataUrl") == original else "")}
                 for f in files]
 
+    async def no_llm(texts, errors):
+        return {}
+
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    # LLM phân loại không trả gì → planner dò cụm chữ (kiểm riêng ở test_llm_quyet_loai_va_ten_giay_la_theo_tieu_de).
+    monkeypatch.setattr(planner, "_classify", no_llm)
     return [FileItem(name="ho_so_gop.pdf", type="application/pdf", dataUrl=original, role="other")]
 
 
@@ -320,8 +335,8 @@ def test_bat_tach_don_2_trang_va_cccd_khong_sot_trang(gia_lap, monkeypatch):
     result = asyncio.run(dispatcher.plan(gia_lap, {"splitDocuments": True, "attachmentContext": {"components": _ROWS}}))
     items = result["attachments"]
     assert [(i["componentIndex"], i["documentName"], i["sourceSegments"]) for i in items] == [
-        (1, "Đơn đề nghị giao đất (Mẫu số 01)", [{"fileIndex": 0, "pageIndexes": [0, 1]}]),
-        (1, "Căn cước", [{"fileIndex": 0, "pageIndexes": [2]}]),
+        (1, "Đơn đề nghị giao đất Mẫu số 01", [{"fileIndex": 0, "pageIndexes": [0, 1]}]),
+        (1, "Căn cước công dân", [{"fileIndex": 0, "pageIndexes": [2]}]),
     ]
     pages = sorted(p for i in items for s in i["sourceSegments"] for p in s["pageIndexes"])
     assert pages == [0, 1, 2]
@@ -337,7 +352,7 @@ def test_tat_tach_dinh_nguyen_tep(gia_lap, monkeypatch):
         items = asyncio.run(dispatcher.plan(gia_lap, options))["attachments"]
         assert len(items) == 1 and "sourceSegments" not in items[0]
         assert items[0]["componentIndex"] == 1
-        assert items[0]["documentName"] == "Đơn đề nghị giao đất (Mẫu số 01)"
+        assert items[0]["documentName"] == "Đơn đề nghị giao đất Mẫu số 01"
 
 
 def test_tach_loi_quay_ve_dinh_nguyen_tep(gia_lap, monkeypatch):

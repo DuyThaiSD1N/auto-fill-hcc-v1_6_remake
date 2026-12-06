@@ -32,12 +32,14 @@ def test_nha_o_rieng_le_moi_tai_khoan_vao_1_2_4():
     assert all(it["slotKey"].startswith("gpxd_nrl_") for it in items)
 
 
-def test_ten_don_kem_ho_ten_chu_dau_tu_chi_cho_don():
+def test_ten_don_kem_ten_chu_dau_tu_khong_ghi_ca_ho_ten():
     _, items = _stt("nha_o_rieng_le")
     names = {it["fileName"]: it["documentName"] for it in items}
-    assert names["don.pdf"] == "Đơn đề nghị cấp giấy phép xây dựng Nguyễn Văn A"
-    assert "Nguyễn Văn A" not in names["gcn.pdf"]
-    assert len(planner._label_for_type("building_permit_application", "", "Nguyễn Thị Phương Thảo Hoài")) <= 50
+    # Chỉ kèm TÊN (chữ cuối họ tên) của chủ đầu tư, không ghi đủ họ và tên vào tên tệp nộp lên cổng.
+    assert names["don.pdf"] == "Đơn đề nghị cấp giấy phép xây dựng A"
+    assert "Nguyễn" not in names["don.pdf"] and "A" not in names["gcn.pdf"].split()
+    assert planner._label_for_type("building_permit_application", "", "Nguyễn Thị Phương Thảo Hoài") == (
+        "Đơn đề nghị cấp giấy phép xây dựng Hoài")
 
 
 def test_hook_chi_bat_cho_tai_khoan_lao_cai():

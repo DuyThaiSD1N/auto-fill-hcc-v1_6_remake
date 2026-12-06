@@ -35,13 +35,13 @@ nhận sau khi thu hồi" trên cổng dịch vụ công tỉnh Lào Cai.
 </critical_rules>
 
 <document_name_rules>
-- documentName: tên tiếng Việt ngắn gọn theo nội dung (vd "Đơn đề nghị thu hồi GCN BA 331193", "Giấy chứng
-  nhận CH 00077 trang 1", "Giấy ủy quyền số 732/2026/CCGD"), tối đa khoảng 60 ký tự. Nhiều tài liệu cùng loại
-  → tên khác nhau. OCR quá thiếu thì để trống.
+- documentName: tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ quan), có thể thêm đối
+  tượng ngắn để phân biệt nhiều giấy cùng loại; viết hoa chữ đầu như câu thường, KHÔNG viết tắt, tối đa 45 ký tự,
+  không ngoặc, không "/", không dấu chấm, không đuôi tệp. OCR quá thiếu / không có tiêu đề đọc được thì để trống.
 </document_name_rules>
 
 <output_contract>
-{{"documents":[{{"index":0,"label":"don_kien_nghi","documentName":"Đơn đề nghị thu hồi GCN BA 331193"}}]}}
+{{"documents":[{{"index":0,"label":"don_kien_nghi","documentName":""}}]}}
 </output_contract>
 """.strip()
 

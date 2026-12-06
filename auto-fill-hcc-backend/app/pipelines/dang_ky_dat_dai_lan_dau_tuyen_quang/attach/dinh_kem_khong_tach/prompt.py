@@ -19,6 +19,9 @@ MỌI loại giấy tờ có trong file đó. Mỗi file có thể là MỘT b�
 3. Trang chữ viết tay khó đọc vẫn được tính nếu nhận ra tiêu đề/ý chính. Không đủ bằng chứng cho loại nào thì
    trả ["other"]. KHÔNG mặc định tài liệu lạ vào một loại gần giống.
 4. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <doc_type_definitions>
@@ -88,7 +91,7 @@ don_dang_ky | authorization | giay_to_chuyen_quyen | thua_ke | thua_ke_chuyen_qu
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docTypes":["don_dang_ky","to_khai_thue"]}]}
+{"documents":[{"index":0,"docTypes":["don_dang_ky","to_khai_thue"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

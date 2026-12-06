@@ -192,8 +192,9 @@ async def test_an_toan_thuc_pham_attach_hai_tep_trung_ten_khong_lay_nham_ocr(mon
     ]
 
 
-async def test_an_toan_thuc_pham_danh_sach_lao_dong_vao_dong_e(monkeypatch):
-    """Danh sách lao động (chỉ STT + họ tên, chủ cơ sở ký) không in chữ "tập huấn": LLM trả other → vẫn vào dòng e)."""
+async def test_an_toan_thuc_pham_llm_loi_thi_luat_du_phong_dua_danh_sach_lao_dong_vao_dong_e(monkeypatch):
+    """Danh sách lao động (chỉ STT + họ tên, chủ cơ sở ký) không in chữ "tập huấn": LLM không trả kết quả → luật dự
+    phòng vẫn đưa vào dòng e). LLM đã trả other thì giữ other (quy tắc nằm trong prompt)."""
     texts = {
         "scan-1.pdf": "Danh sách lao động của Hộ Kinh doanh Nước sạch ABC\n| STT | Họ và tên |\n| 1 | Nguyễn Văn A |\n"
                       "Chủ Cơ sở\n(Ký, ghi rõ họ tên)",
@@ -203,8 +204,6 @@ async def test_an_toan_thuc_pham_danh_sach_lao_dong_vao_dong_e(monkeypatch):
 
     async def fake_chat(messages, max_tokens, enable_thinking):
         return json.dumps({"documents": [
-            {"index": 0, "docType": "other", "title": "Danh sách lao động"},
-            {"index": 1, "docType": "other", "title": ""},
             {"index": 2, "docType": "other", "title": "Căn cước công dân"},
         ]})
 
@@ -219,6 +218,13 @@ async def test_an_toan_thuc_pham_danh_sach_lao_dong_vao_dong_e(monkeypatch):
         ("Giấy xác nhận đủ sức khỏe", 4, "attp_byt_suc_khoe"),
         ("Căn cước công dân", 1, "attp_byt_don"),
     ]
+
+    async def fake_chat_other(messages, max_tokens, enable_thinking):
+        return json.dumps({"documents": [{"index": 0, "docType": "other", "title": "Danh sách lao động"}]})
+
+    monkeypatch.setattr(attp_attach.client, "chat", fake_chat_other)
+    res = await attp_attach.plan([_file("scan-1.pdf")], {}, None)
+    assert [(i["documentName"], i["slotKey"]) for i in res["attachments"]] == [("Danh sách lao động", "attp_byt_don")]
     rows = [text + _ROW_TAIL for text in _ROW_TEXTS]
     assert _fe_row_for(items[0], rows) == 4
     assert "danh sách lao động" in SYSTEM_PROMPT.lower()
@@ -278,7 +284,7 @@ def gia_lap_tach(monkeypatch, khong_tach, loai: dict, *, chia_loi: bool = False)
             raise RuntimeError("LLM hỏng")
         return json.dumps({"tep": [{"fileIndex": 0, "tieuDeTrang": tieu_de}], "documents": documents})
 
-    async def fake_classify(docs, errors=None):
+    async def fake_classify(docs, errors=None, *_rest, **_kwargs):
         out = {}
         for doc in docs:
             ma = next((m for m in ("A", "B", "C") if f"[[{m}]]" in str(doc.get("text") or "")), None)

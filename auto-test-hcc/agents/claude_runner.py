@@ -21,7 +21,7 @@ from typing import Callable
 
 from pathlib import Path
 
-from config import AGENT_BUDGET_USD, DENY_READ_DIRS, MAIN, REPO, SOURCE_UPLOADS, USE_WORKSPACE
+from config import AGENT_BUDGET_USD, DENY_READ_DIRS, MAIN, MAX_SLOTS, REPO, SLOT, SOURCE_UPLOADS, USE_WORKSPACE, slot_workspace
 from verify import Stopped
 
 READ_TOOLS = ["Read", "Grep", "Glob"]
@@ -49,6 +49,11 @@ def _absolute_rules(path: Path, tree: bool, tool: str = "Read") -> list[str]:
 _DENY_EDIT_ABS = [*_absolute_rules(MAIN, True, "Edit")] if USE_WORKSPACE else []
 if USE_WORKSPACE:
     _DENY_READ.extend(_absolute_rules(MAIN, True))
+    # Chạy song song: khu làm việc của luồng khác chứa code đang sửa dở + giấy tờ thật của ca khác → cấm đọc lẫn sửa.
+    for _other in range(MAX_SLOTS):
+        if _other != SLOT:
+            _DENY_READ.extend(_absolute_rules(slot_workspace(_other), True))
+            _DENY_EDIT_ABS.extend(_absolute_rules(slot_workspace(_other), True, "Edit"))
 _BE_SCOPE = ["auto-fill-hcc-backend/app/**", "auto-fill-hcc-backend/tests/**"]
 _EXT_SCOPE = ["auto-fill-hcc-extension/**"]
 _TROLY_SCOPE = ["tro-ly-nguoi-dan-extension-main/**"]

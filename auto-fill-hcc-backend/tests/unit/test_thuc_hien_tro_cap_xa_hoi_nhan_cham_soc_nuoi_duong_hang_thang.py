@@ -278,7 +278,7 @@ def test_mau_01_cccd_va_khuyet_tat_dinh_chung_dong_mau_01_to_khai_dung_dau():
     assert [i["fileName"] for i in items] == ["to_khai.pdf", "cccd_tre.pdf", "cccd_bo.pdf", "gxn.pdf"]
     assert {i["componentName"] for i in items} == {"Tờ khai đề nghị trợ cấp xã hội"}
     assert [i["documentName"] for i in items] == [
-        "Tờ khai đề nghị trợ cấp xã hội (Mẫu số 01)", "Căn cước", "Căn cước 2", "Giấy xác nhận khuyết tật",
+        "Tờ khai đề nghị trợ cấp xã hội Mẫu số 01", "Căn cước", "Căn cước 2", "Giấy xác nhận khuyết tật",
     ]
     assert all(i["target"] == "attp-row" and i["loaiBan"] == "Scan tệp tin" for i in items)
 
@@ -312,8 +312,8 @@ def test_llm_uu_tien_hon_rule_va_tep_la_giu_ten_goc():
     ocr = [{"name": "scan_1.pdf", "text": "noi dung mo"}, {"name": "scan_2.pdf", "text": "khong ro"}]
     items, warnings, classified = ap.build_plan_items(files, ocr, {0: "to_khai_mau_01", 1: "other"})
 
-    assert items[0]["documentName"] == "Tờ khai đề nghị trợ cấp xã hội (Mẫu số 01)"
-    assert items[1]["documentName"] == "scan_2.pdf"
+    assert items[0]["documentName"] == "Tờ khai đề nghị trợ cấp xã hội Mẫu số 01"
+    assert items[1]["documentName"] == "scan_2"
     assert items[1]["componentName"] == "Tờ khai đề nghị trợ cấp xã hội"
     assert classified[0]["source"] == "llm"
     assert warnings and "scan_2.pdf" in warnings[0]
@@ -335,7 +335,7 @@ async def test_plan_goi_ocr_va_llm(monkeypatch):
     async def fake_ocr(_files):
         return [{"name": "a.pdf", "text": _CCCD_TEXT}, {"name": "b.pdf", "text": _TK01_TEXT}]
 
-    async def fake_classify(_docs):
+    async def fake_classify(_docs, _titles=None):
         return {0: "can_cuoc", 1: "to_khai_mau_01"}
 
     monkeypatch.setattr(ocr_service, "ocr_per_file", fake_ocr)
@@ -369,7 +369,7 @@ def test_giay_uy_quyen_chi_tra_co_ten_chuan_khong_canh_bao():
 
     assert not warnings
     assert [(i["fileName"], i["documentName"]) for i in items] == [
-        ("to_khai.pdf", "Tờ khai đề nghị trợ cấp xã hội (Mẫu số 01)"),
+        ("to_khai.pdf", "Tờ khai đề nghị trợ cấp xã hội Mẫu số 01"),
         ("cccd.pdf", "Căn cước"),
         ("uy_quyen.pdf", "Giấy đề nghị ủy quyền chi trả an sinh xã hội"),
     ]
@@ -388,9 +388,9 @@ async def test_tach_giay_vao_dung_dong(monkeypatch):
         "C": "to_khai_mau_02",
     })
     assert {m: (i["componentName"], i["documentName"]) for m, i in theo_giay.items()} == {
-        "A": ("Tờ khai đề nghị trợ cấp xã hội", "Tờ khai đề nghị trợ cấp xã hội (Mẫu số 01)"),
+        "A": ("Tờ khai đề nghị trợ cấp xã hội", "Tờ khai đề nghị trợ cấp xã hội Mẫu số 01"),
         "B": ("Tờ khai đề nghị trợ cấp xã hội", "Căn cước"),
-        "C": ("Tờ khai nhận chăm sóc, nuôi dưỡng", "Tờ khai nhận chăm sóc, nuôi dưỡng (Mẫu số 02)"),
+        "C": ("Tờ khai nhận chăm sóc, nuôi dưỡng", "Tờ khai nhận chăm sóc, nuôi dưỡng Mẫu số 02"),
     }
     assert all(i["target"] == "attp-row" for i in theo_giay.values())
 
@@ -401,3 +401,17 @@ def test_khai_co_tach_giay_to_ca_loi_va_tro_ly():
 
     assert get_procedure(_KEY)["supportsSplitDocuments"] is True
     assert {p["key"]: p for p in TRO_LY}[_KEY]["supportsSplitDocuments"] is True
+
+
+async def test_giay_la_lay_tieu_de_llm_va_khu_trung(monkeypatch):
+    async def fake_chat(messages, **kwargs):
+        return ('{"documents":[{"index":0,"docType":"to_khai_mau_01","tenGiay":""},'
+                '{"index":1,"docType":"other","tenGiay":"Giấy xác nhận hộ nghèo"},'
+                '{"index":2,"docType":"other","tenGiay":"Giấy xác nhận hộ nghèo"}]}')
+
+    monkeypatch.setattr(ap.client, "chat", fake_chat)
+    titles: dict[int, str] = {}
+    llm = await ap._classify_with_llm([{"index": i, "text": "x"} for i in range(3)], titles)
+    items, _, _ = ap.build_plan_items(_files("tk.pdf", "scan_1.pdf", "scan_2.pdf"), [], llm, titles)
+    assert [i["documentName"] for i in items] == [
+        "Tờ khai đề nghị trợ cấp xã hội Mẫu số 01", "Giấy xác nhận hộ nghèo", "Giấy xác nhận hộ nghèo 2"]

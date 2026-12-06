@@ -47,7 +47,7 @@ _PRIORITY: tuple[str, ...] = tuple(dict.fromkeys((
 
 
 def build_plan_items(
-    raw_files: list[dict], types_by_file: dict[int, list[str]],
+    raw_files: list[dict], types_by_file: dict[int, list[str]], titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """Mỗi tệp → đúng một mục attp-row (không sourceSegments). Thuần tất định, không gọi OCR/LLM."""
     entries = []
@@ -67,7 +67,12 @@ def build_plan_items(
         order = {doc_type: i for i, doc_type in enumerate(row["types"])}
         parts = sorted((e for e in entries if e[4] == row_idx), key=lambda e: (order.get(e[2], 99), e[0]))
         for position, (index, file_name, doc_type, doc_types, _, others) in enumerate(parts, start=1):
-            base = file_name if others or doc_type not in _TYPE_NAMES else _TYPE_NAMES[doc_type]
+            if others:
+                base = file_name  # tệp gộp giấy của nhiều dòng: giữ tên gốc để cán bộ nhận ra.
+            elif doc_type == _OTHER:
+                base = (titles or {}).get(index) or file_name  # giấy lạ: tiêu đề LLM đọc trên giấy
+            else:
+                base = _TYPE_NAMES.get(doc_type) or file_name
             attachments.append({
                 "fileIndex": index,
                 "fileName": file_name,

@@ -14,10 +14,11 @@ phân biệt được. Chọn sai nhóm thì cán bộ phải bỏ tích cả 6 
 
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -44,16 +45,36 @@ def _data_url_size(data_url: str) -> int:
     return max(0, (len(payload) * 3) // 4 - padding)
 
 
+# documentName thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
+
+
+def _clip_name(value: str, limit: int = _MAX_NAME) -> str:
+    # Ô tên tài liệu chỉ nhận chữ, số, khoảng trắng, "_" và "-"; ngoặc / "/" / dấu chấm làm cổng hiểu nhầm đuôi tệp.
+    text = unicodedata.normalize("NFC", str(value or ""))
+    text = re.sub(r"\s+", " ", "".join(ch if ch.isalnum() or ch in " _-" else " " for ch in text)).strip(" -_,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -_,")
+
+
+def _fallback_name(label: str, file_name: str) -> str:
+    """Tên khi LLM không đặt: tên cố định của loại; giấy lạ thì tên tệp bỏ đuôi, rỗng nữa thì tên chung."""
+    if label != "khac":
+        return catalog.display_name(label)
+    return _clip_name(re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).replace("_", " ")) or _FALLBACK_NAME
+
+
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    value = normalize_document_name(base, fallback)
+    value = _clip_name(base) or _clip_name(fallback) or _FALLBACK_NAME
     key = fold(value)
     if key and key not in used:
         used.add(key)
         return value
-    stem = value[:52].strip() or fallback[:52].strip()
     suffix = 2
     while True:
-        candidate = f"{stem} {suffix}"[:60].strip()
+        candidate = f"{_clip_name(value, _MAX_NAME - len(f' {suffix}'))} {suffix}"
         if fold(candidate) not in used:
             used.add(fold(candidate))
             return candidate
@@ -158,7 +179,7 @@ def build_plan_items(
         idx = int(file.get("_index", position))
         detected = llm_types.get(idx) or {}
         label = detected.get("label") or "khac"
-        fallback = catalog.display_name(label)
+        fallback = _fallback_name(label, str(file.get("name") or ""))
         entries.append({
             "idx": idx,
             "fileName": str(file.get("name") or f"file-{idx + 1}"),

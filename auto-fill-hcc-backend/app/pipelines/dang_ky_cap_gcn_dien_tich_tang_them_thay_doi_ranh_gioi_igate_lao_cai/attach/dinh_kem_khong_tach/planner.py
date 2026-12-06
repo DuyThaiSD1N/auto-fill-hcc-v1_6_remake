@@ -58,7 +58,7 @@ def _rows(components: list[dict] | None) -> list[Row]:
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, tuple[str, str] | str] | None = None,
     components: list[dict] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
@@ -72,11 +72,11 @@ def build_plan_items(
 
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        llm_type = llm_types.get(index, "")
+        llm_type, llm_title = _goc._llm_result(llm_types.get(index))
         doc_type = llm_type if llm_type in _goc._ALLOWED else _goc._OTHER
         if doc_type == _goc._OTHER:
             unknown.append(file_name)
-            document_name = _goc._other_display(file_name)
+            document_name = _goc._other_display(file_name, llm_title)
         else:
             document_name = _goc._ROUTES[doc_type]
         row = _igate._find(_ROW_KEYS[doc_type], rows) if doc_type in _ROW_KEYS else None
@@ -150,7 +150,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     ]
     started = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, tuple[str, str]] = {}
     if llm_documents:
         try:
             llm_types = await _goc._classify_with_llm(llm_documents, errors)

@@ -47,6 +47,12 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng MỘT l
 - Có tiêu đề lớn "TỔ QUỐC GHI CÔNG", "Bằng số", "Quyết định số" → bang_tqgc.
 </classification_hints>
 
+<title_rule>
+title = tiêu đề in trên giấy (dòng tên văn bản), viết hoa chữ đầu như câu thường, viết đầy đủ không viết tắt, không
+kèm tên người / tổ chức / số hiệu / ngày, tối đa 45 ký tự, không ngoặc, không dấu chấm. Với docType other, title là tên
+hệ thống đặt cho tệp nên bắt buộc đọc từ giấy; OCR không có tiêu đề rõ thì để chuỗi rỗng.
+</title_rule>
+
 <output_contract>
 Output đúng 1 JSON object, không bọc code fence. Sau JSON không output thêm ký tự nào.
 
@@ -54,7 +60,7 @@ Schema:
 {"documents":[{"index":0,"docType":"don_sua_doi_bo_sung","title":"Đơn đề nghị sửa đổi bổ sung hồ sơ liệt sĩ"}]}
 
 Ví dụ đúng:
-{"documents":[{"index":0,"docType":"don_sua_doi_bo_sung","title":"Đơn đề nghị sửa đổi bổ sung"},{"index":1,"docType":"giay_to_chung_minh_quan_he","title":"Căn cước công dân"},{"index":2,"docType":"cong_van_ubnd","title":"Công văn UBND phường"}]}
+{"documents":[{"index":0,"docType":"don_sua_doi_bo_sung","title":"Đơn đề nghị sửa đổi bổ sung"},{"index":1,"docType":"giay_to_chung_minh_quan_he","title":"Căn cước công dân"},{"index":2,"docType":"cong_van_ubnd","title":"Công văn đề nghị"}]}
 
 Ví dụ sai:
 ```json

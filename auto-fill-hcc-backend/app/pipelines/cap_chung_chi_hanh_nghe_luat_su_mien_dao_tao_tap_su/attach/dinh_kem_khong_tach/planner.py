@@ -19,7 +19,13 @@ from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.identity_merge import _looks_like_cccd
-from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import _coerce_int, _unique_document_name
+from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import (
+    _clean_subject_name,
+    _coerce_int,
+    _identity_document_name,
+    _unique_document_name,
+    _untitled_name,
+)
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -38,7 +44,7 @@ _ROWS = {
     "exemption_proof": (2, "Bản sao giấy tờ chứng minh là người được miễn tập sự hành nghề luật sư",
                         "Giấy tờ chứng minh miễn tập sự"),
     "health": (3, "Giấy chứng nhận sức khoẻ", "Giấy chứng nhận sức khỏe"),
-    "row4": (4, "Văn bản giải trình, cam kết về quá trình phấn đấu", "Văn bản giải trình, cam kết"),
+    "row4": (4, "Văn bản giải trình, cam kết về quá trình phấn đấu", "Văn bản giải trình và cam kết"),
 }
 # Dòng 4 nhận cả văn bản giải trình lẫn Phiếu LLTP (ảnh hướng dẫn của bộ phận một cửa); văn bản cam kết đứng trước.
 _ROW4_TYPES = ("commitment", "criminal_record")
@@ -113,6 +119,7 @@ def _validated_classifications(raw_items: list[dict], file_count: int) -> dict[i
         result[file_index] = {
             "type": _canonical_type(raw.get("type")),
             "documentName": str(raw.get("documentName") or "").strip(),
+            "subjectName": _clean_subject_name(raw.get("subjectName")),
         }
     return result
 
@@ -155,16 +162,18 @@ def build_plan_items(
 
     attachments: list[dict] = []
     classified: list[dict] = []
+    row_names: set[str] = set()
     for key, (row, component, merged_name) in _ROWS.items():
         sources = groups[key]
         if not sources:
             continue
         first = sources[0]
+        # Một tệp: tiêu đề LLM đọc (không có → tên loại giấy của dòng); nhiều tệp gộp một PDF: tên theo dòng.
+        title = (llm_by_index.get(first) or {}).get("documentName") if len(sources) == 1 else ""
         item = {
             "fileIndex": first,
             "fileName": file_name(first),
-            # Một file: giữ tên gốc; nhiều file gộp một PDF thì đặt tên theo dòng.
-            "documentName": merged_name if len(sources) > 1 else file_name(first),
+            "documentName": _unique_document_name(title or merged_name, row_names, merged_name),
             "componentName": component,
             "target": "existing",
             "componentIndex": row,
@@ -180,17 +189,24 @@ def build_plan_items(
                 "documentName": item["documentName"], "target": "existing", "componentIndex": row,
             })
 
-    used_names = {_fold(component) for _, component, _ in _ROWS.values()}
+    used_names = {_fold(component) for _, component, _ in _ROWS.values()} | row_names
     for index in range(len(raw_files)):
         doc_type = types[index]
         if doc_type in ("degree", "exemption_proof", "health", *_ROW4_TYPES):
             continue
+        llm_item = llm_by_index.get(index) or {}
         if doc_type == "paper_request":
             base, fallback = PAPER_REQUEST_NAME, PAPER_REQUEST_NAME
+        elif doc_type == "identity":
+            fallback = _LABELS[doc_type]
+            base = _identity_document_name(ocr_text_by_index.get(index, ""), llm_item.get("subjectName") or "",
+                                           llm_item.get("documentName") or "")
+        elif doc_type == "other":
+            fallback = _LABELS[doc_type]
+            base = llm_item.get("documentName") or _untitled_name(file_name(index), fallback)
         else:
             fallback = _LABELS[doc_type]
-            base = (llm_by_index.get(index) or {}).get("documentName") if doc_type == "other" else ""
-            base = base or fallback
+            base = llm_item.get("documentName") or fallback
         document_name = (
             base if doc_type == "paper_request" and _fold(base) not in used_names
             else _unique_document_name(base, used_names, fallback)

@@ -7,7 +7,8 @@ Thủ tục chỉ có bước đính kèm. Bảng "Thành phần hồ sơ" trên
   3. Giấy đăng ký tham dự kiểm tra kết quả tập sự hành nghề công chứng (Mẫu TP-TSCC-10) — dòng tờ khai điện tử: cổng
      tự gắn "Tờ khai.pdf" từ bước Kê khai, không có nút chọn tệp → planner không xếp file vào dòng này.
 
-Giấy đăng ký đã ký tải lên → "Thêm thành phần hồ sơ" (giữ đủ file, không đẩy vào dòng 3 mà engine không đính được).
+Giấy đăng ký đã ký tải lên → "Thêm thành phần hồ sơ" (giữ đủ file, không đẩy vào dòng 3 mà engine không đính được),
+không cảnh báo.
 
 Mỗi file đính NGUYÊN KHỐI, không tách trang. Nhiều file cùng một dòng thì gộp một PDF (``sourceFileIndexes``, theo thứ
 tự tải lên). Một file chứa nhiều giấy (vd Giấy đăng ký kèm biên lai) thuộc dòng của giấy CHÍNH (tiêu đề xuất hiện sớm
@@ -15,7 +16,8 @@ nhất); dòng nào không có file riêng mà nằm trong file gộp đó thì 
 khác → "Thêm thành phần hồ sơ" (như thủ tục luật sư cùng cổng); không bỏ file nào. Dòng không có giấy → để trống +
 cảnh báo cần bổ sung.
 
-Phân loại: tiêu đề giấy (rule) trước; file rule không nhận ra mới hỏi LLM, LLM lỗi thì rule căn cước / other.
+Phân loại: LLM quyết loại giấy của mọi file; tiêu đề giấy (rule) chỉ dự phòng cho file LLM không trả loại (LLM lỗi /
+thiếu phần tử), rồi mới đến căn cước / other. Tên tài liệu theo `_shared/ten_tai_lieu_tu_phap` (≤ 45 ký tự).
 """
 
 import re
@@ -26,7 +28,14 @@ from app.config import settings
 from app.pipelines._shared import fold
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.identity_merge import _looks_like_cccd
-from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import _coerce_int, _unique_document_name
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG
+from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import (
+    _clean_subject_name,
+    _coerce_int,
+    _identity_document_name,
+    _unique_document_name,
+    _untitled_name,
+)
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -48,7 +57,7 @@ _ALLOWED_TYPES = {DECISION, FEE_RECEIPT, REGISTRATION, IDENTITY, OTHER}
 ROWS: tuple[tuple[int, str, str, str], ...] = (
     (1, DECISION, "Quyết định công nhận hoàn thành tập sự", "Quyết định công nhận hoàn thành tập sự"),
     (2, FEE_RECEIPT, "giấy tờ chứng minh đã nộp phí thẩm định tiêu chuẩn",
-     "Chứng từ nộp phí thẩm định hành nghề công chứng"),
+     "Chứng từ nộp phí thẩm định công chứng"),
 )
 _ROW_TYPES = {doc_type for _, doc_type, _, _ in ROWS}
 
@@ -59,9 +68,9 @@ _MISSING = {
 }
 
 _EXTRA_LABELS = {
-    REGISTRATION: "Giấy đăng ký tham dự kiểm tra kết quả tập sự đã ký",
+    REGISTRATION: "Giấy đăng ký tham dự kiểm tra tập sự",
     IDENTITY: "Căn cước công dân",
-    OTHER: "Tài liệu khác",
+    OTHER: TEN_DU_PHONG,
 }
 
 # Tiêu đề giấy (đã fold, bỏ dấu câu). Giấy đăng ký có câu "Đã được công nhận hoàn thành tập sự theo quyết định số …"
@@ -129,6 +138,7 @@ def _validated_classifications(raw_items: list[dict], file_count: int) -> dict[i
         result[file_index] = {
             "type": _canonical_type(raw.get("type") or raw.get("docType")),
             "documentName": str(raw.get("documentName") or raw.get("title") or "").strip(),
+            "subjectName": _clean_subject_name(raw.get("subjectName")),
         }
     return result
 
@@ -164,15 +174,16 @@ def build_plan_items(
     source: dict[int, str] = {}
     for index in range(len(raw_files)):
         text = ocr_text_by_index.get(index, "")
+        llm_item = llm_by_index.get(index)
+        if llm_item:
+            # LLM quyết loại; tiêu đề dò được trong chữ không đè, cũng không đẩy thêm file vào dòng khác.
+            main_type[index], covers[index], source[index] = llm_item["type"], [llm_item["type"]], "llm"
+            continue
         found = rule_types(text)
         if found:
             main_type[index], covers[index], source[index] = found[0], found, "rule"
             continue
-        llm_item = llm_by_index.get(index)
-        if llm_item:
-            doc_type, source[index] = llm_item["type"], "llm"
-        else:
-            doc_type, source[index] = (IDENTITY if _looks_like_cccd(text) else OTHER), "default"
+        doc_type, source[index] = (IDENTITY if _looks_like_cccd(text) else OTHER), "default"
         main_type[index], covers[index] = doc_type, [doc_type]
 
     used_names: set[str] = set()
@@ -208,17 +219,21 @@ def build_plan_items(
             rows_by_file[index].append(row)
 
     extra_files: list[str] = []
-    registration_files: list[str] = []
     for index in range(len(raw_files)):
         if main_type[index] in _ROW_TYPES:
             continue
         doc_type = main_type[index]
         fallback = _EXTRA_LABELS[doc_type]
-        # Giấy khác: lấy tiêu đề LLM đọc được; căn cước luôn dùng tên chung.
-        base = ""
+        llm_item = llm_by_index.get(index) or {}
+        # Giấy khác: tiêu đề LLM đọc được; căn cước: "Căn cước công dân <tên riêng>"; giấy đăng ký: tên loại giấy.
         if doc_type == OTHER:
-            base = (llm_by_index.get(index) or {}).get("documentName") or ""
-        document_name = _unique_document_name(base or fallback, used_names, fallback)
+            base = llm_item.get("documentName") or _untitled_name(file_name(index), fallback)
+        elif doc_type == IDENTITY:
+            base = _identity_document_name(ocr_text_by_index.get(index, ""), llm_item.get("subjectName") or "",
+                                           llm_item.get("documentName") or "")
+        else:
+            base = fallback
+        document_name = _unique_document_name(base, used_names, fallback)
         attachments.append({
             "fileIndex": index,
             "fileName": file_name(index),
@@ -229,7 +244,8 @@ def build_plan_items(
             "needsAddComponent": True,
             "detectedType": doc_type,
         })
-        (registration_files if doc_type == REGISTRATION else extra_files).append(file_name(index))
+        if doc_type != REGISTRATION:
+            extra_files.append(file_name(index))
 
     classified = []
     for index in range(len(raw_files)):
@@ -249,11 +265,6 @@ def build_plan_items(
         warnings.append(
             "File chứa nhiều giấy được đính nguyên file vào cả dòng không có file riêng — "
             + "; ".join(shared_notes) + "."
-        )
-    if registration_files:
-        warnings.append(
-            "Dòng 3 là tờ khai điện tử do cổng tự sinh nên Giấy đăng ký đã ký được thêm thành phần hồ sơ mới: "
-            + ", ".join(registration_files) + "."
         )
     if extra_files:
         warnings.append(
@@ -280,12 +291,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if _is_docx(f) and not ocr_text_by_index[i]:
             ocr_text_by_index[i] = str(_extract_docx_text(f).get("text") or "")
 
-    # Chỉ hỏi LLM những file tiêu đề không nhận ra — hồ sơ đúng mẫu thì không tốn lượt gọi.
-    llm_docs = [
-        {"fileIndex": i, "ocrText": ocr_text_by_index[i]}
-        for i in range(len(raw_files))
-        if not rule_types(ocr_text_by_index[i])
-    ]
+    llm_docs = [{"fileIndex": i, "ocrText": ocr_text_by_index[i]} for i in range(len(raw_files))]
     started = time.monotonic()
     raw_classifications: list[dict] = []
     if llm_docs:
@@ -295,11 +301,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    llm_indexes = {doc["fileIndex"] for doc in llm_docs}
-    llm_by_index = {
-        i: item for i, item in _validated_classifications(raw_classifications, len(raw_files)).items()
-        if i in llm_indexes
-    }
+    llm_by_index = _validated_classifications(raw_classifications, len(raw_files))
     attachments, classified, warnings = build_plan_items(raw_files, ocr_text_by_index, llm_by_index)
     errors.extend(warnings)
     return {

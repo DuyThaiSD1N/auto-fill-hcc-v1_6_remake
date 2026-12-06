@@ -23,7 +23,7 @@ CATALOG: list[tuple[str, str | None, str, str]] = [
 _BY_LABEL = {label: (kq, slot, desc) for label, kq, slot, desc in CATALOG}
 LABELS = [label for label, _, _, _ in CATALOG]
 _DISPLAY = {
-    "to_khai": "Đơn đề nghị hỗ trợ kinh phí hỏa táng (Mẫu 01)",
+    "to_khai": "Đơn đề nghị hỗ trợ kinh phí hỏa táng Mẫu 01",
     "hop_dong_hoa_tang": "Hợp đồng dịch vụ hỏa táng",
     "bien_ban_uy_quyen": "Biên bản ủy quyền nhận hỗ trợ hỏa táng",
     "trich_luc_khai_tu": "Trích lục khai tử",

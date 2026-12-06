@@ -7,8 +7,10 @@ from __future__ import annotations
 import hashlib
 import json
 import mimetypes
+import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -26,13 +28,14 @@ import evidence
 import lab
 import remote
 import replay
+import verify
 import workspace
 from config import (
     PUBLISH_WEB,
-    AUTH_BACKEND_URL, BACKEND_URL, DEFAULT_ROUNDS, DEFAULT_RUNS, GIT_REMOTE, HOST, MAX_ROUNDS, MAX_RUNS, PORT, RUNS,
-    CASES, SERVER_MODE, USE_WORKSPACE, WORKSPACE_PUSH, server_problems,
+    AGENTS_DIR, AUTH_BACKEND_URL, BACKEND_URL, DEFAULT_ROUNDS, DEFAULT_RUNS, GIT_REMOTE, HOST, MAX_ROUNDS, MAX_RUNS, PORT, RUNS,
+    CASES, SERVER_MODE, SLOT, SLOTS, USE_WORKSPACE, WORKSPACE_PUSH, server_problems, slot_backend, slot_cases,
 )
-from orchestrator import Job, Orchestrator, recover_interrupted, revert_fix
+from orchestrator import Job, control_dir, now
 from typing import Literal
 
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
@@ -65,15 +68,72 @@ def require_operator(authorization: str = Header("")) -> dict:
     return user
 
 
+_ACTIVE = ("queued", "running")
+# Tiến trình con không nhận Ctrl+C của cửa sổ dịch vụ, và sống tiếp khi dịch vụ tắt: lần khởi động sau nhận lại (Service._adopt).
+_DETACH = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32" else {"start_new_session": True})
+
+
+def _pid_alive(pid: int) -> bool:
+    """Tiến trình chạy ca (python) còn sống. Windows: kiểm cả tên chương trình, vì PID có thể đã được cấp lại cho cái khác."""
+    if pid <= 0:
+        return False
+    if sys.platform != "win32":
+        try:
+            os.kill(pid, 0)
+        except PermissionError:
+            return True
+        except OSError:
+            return False
+        return True
+    import ctypes  # noqa: PLC0415
+    from ctypes import wintypes  # noqa: PLC0415
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    handle = kernel32.OpenProcess(0x1000 | 0x100000, False, pid)  # QUERY_LIMITED_INFORMATION | SYNCHRONIZE
+    if not handle:
+        return False
+    try:
+        if kernel32.WaitForSingleObject(wintypes.HANDLE(handle), 0) != 0x102:  # khác WAIT_TIMEOUT = đã thoát
+            return False
+        size = wintypes.DWORD(1024)
+        name = ctypes.create_unicode_buffer(size.value)
+        if not kernel32.QueryFullProcessImageNameW(wintypes.HANDLE(handle), 0, name, ctypes.byref(size)):
+            return True
+        return "python" in Path(name.value).name.lower()
+    finally:
+        kernel32.CloseHandle(wintypes.HANDLE(handle))
+
+
+def _worker_pid(job: Job) -> int | None:
+    """PID tiến trình con còn đang chạy ca này (control/worker.json), None nếu không còn."""
+    try:
+        pid = int(json.loads((control_dir(job.dir) / "worker.json").read_text(encoding="utf-8")).get("pid") or 0)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    return pid if _pid_alive(pid) else None
+
+
 class Service:
-    """Một hàng đợi một luồng: các job dùng chung cây code và stack Docker nên không được chạy song song."""
+    """Chạy song song tối đa SLOTS ca (config.SLOTS, mặc định 3). Mỗi luồng một khu làm việc + một backend thử riêng nên các ca
+    không giẫm code / stack Docker của nhau; mỗi ca chạy trong một tiến trình con (orchestrator.child_main, AUTOTEST_SLOT =
+    luồng). Ca chạy ở tiến trình con thì chỉ tiến trình đó ghi job.json: server đọc lại file để trả web, gửi lệnh dừng /
+    quyết định duyệt xuống runs/<ca>/control/. Tắt dịch vụ không làm chết ca: khởi động lại thì nhận lại tiến trình còn sống."""
 
     def __init__(self) -> None:
         self.jobs: dict[str, Job] = {}
-        self.tasks: queue.Queue[tuple[str, str]] = queue.Queue()
-        self.secrets: dict[str, dict] = {}  # mật khẩu tài khoản chạy lại: chỉ trong RAM, không bao giờ ghi đĩa
-        self.busy: str | None = None
+        self.tasks: queue.Queue[tuple[str, str]] = queue.Queue()  # ca mới: luồng nào rảnh trước thì nhận
+        # Việc phải làm đúng luồng đang giữ code của ca (hoàn tác bản sửa).
+        self.slot_tasks: list[queue.Queue[tuple[str, str]]] = [queue.Queue() for _ in range(SLOTS)]
+        self.secrets: dict[str, dict] = {}  # mật khẩu tài khoản chạy lại: chỉ trong RAM, đưa tiến trình con qua stdin
+        self.slots: list[str | None] = [None] * SLOTS  # ca đang giữ từng luồng
+        self.waiting: list[str] = []  # ca đang xếp hàng, theo thứ tự
+        self.attached: set[str] = set()  # ca có tiến trình con đang chạy
+        self.sent: dict[str, tuple] = {}  # khung duyệt đã gửi quyết định xuống, chống bấm hai lần
+        self.lock = threading.RLock()
+        self._stamps: dict[str, int] = {}
         RUNS.mkdir(parents=True, exist_ok=True)
+        unfinished = []
         for path in sorted(RUNS.glob("at_*/job.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
             # Job "Thêm thủ tục mới" cũ: chức năng đã gỡ (2026-11-09), dữ liệu để nguyên trên đĩa, không nạp lên web.
@@ -81,36 +141,228 @@ class Service:
                 continue
             job = Job(data)
             self.jobs[job.data["id"]] = job
-            if job.data["status"] in ("queued", "running"):
-                self.tasks.put(("recover", job.data["id"]))
-        threading.Thread(target=self._worker, daemon=True).start()
+            if job.data["status"] in _ACTIVE:
+                unfinished.append(job)
+        for job in unfinished:
+            self._resume(job)
+        for slot in range(SLOTS):
+            threading.Thread(target=self._worker, args=(slot,), daemon=True, name=f"slot-{slot + 1}").start()
 
-    def _worker(self) -> None:
+    # ---- luồng chạy ca --------------------------------------------------------------------------------------------------
+
+    @property
+    def busy(self) -> str | None:
+        """Một ca đang chạy (giữ cho client cũ chỉ biết một luồng)."""
+        return next((job_id for job_id in self.slots if job_id), None)
+
+    def running(self) -> list[str]:
+        return [job_id for job_id in self.slots if job_id]
+
+    def _resume(self, job: Job) -> None:
+        """Ca đang dở khi dịch vụ tắt. Tiến trình con còn sống: nhận lại, giữ luồng tới khi nó xong. Không còn: khôi phục
+        (hoàn tác code sửa dở, build lại backend thử) ngay trên luồng của ca."""
+        job_id = job.data["id"]
+        pid = _worker_pid(job)
+        if not pid and job.data.get("slot") is None and job.data["status"] == "queued":
+            # Chưa kịp chạy gì; mật khẩu tài khoản chạy lại chỉ nằm trong RAM của lần chạy trước nên không chạy tiếp được.
+            job.update(status="failed", error="Dịch vụ agent khởi động lại khi ca còn xếp hàng: hãy tạo lại ca.")
+            return
+        slot = int(job.data.get("slot") or 0)
+        if slot < SLOTS:
+            self.slots[slot] = job_id
+        if pid:
+            self.attached.add(job_id)
+        threading.Thread(target=self._adopt, args=(job, slot, pid), daemon=True, name=f"adopt-{job_id}").start()
+
+    def _adopt(self, job: Job, slot: int, pid: int | None) -> None:
+        job_id = job.data["id"]
+        try:
+            while pid and _pid_alive(pid):
+                time.sleep(2)
+            with self.lock:
+                self.attached.discard(job_id)
+            self.refresh(job, force=True)
+            if job.data["status"] in _ACTIVE:
+                self._run_child(job, "recover", slot)
+        except Exception as reason:  # noqa: BLE001
+            job.log(f"Khôi phục ca lỗi: {type(reason).__name__}: {reason}", level="error")
+        finally:
+            with self.lock:
+                if slot < SLOTS and self.slots[slot] == job_id:
+                    self.slots[slot] = None
+
+    def _next(self, slot: int) -> tuple[str, str]:
         while True:
-            kind, job_id = self.tasks.get()
+            if self.slots[slot] is None:
+                try:
+                    return self.slot_tasks[slot].get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    return self.tasks.get(timeout=0.5)
+                except queue.Empty:
+                    continue
+            time.sleep(0.5)  # luồng đang được giữ cho ca nhận lại lúc khởi động
+
+    def _worker(self, slot: int) -> None:
+        while True:
+            kind, job_id = self._next(slot)
             job = self.jobs[job_id]
-            self.busy = job_id
-            try:
+            with self.lock:
+                if job_id in self.waiting:
+                    self.waiting.remove(job_id)
+                if kind == "run" and (job.cancel.is_set() or job.data["status"] != "queued"):
+                    self.secrets.pop(job_id, None)
+                    continue  # đã dừng lúc còn xếp hàng
+                self.slots[slot] = job_id
+                # Từ đây lệnh dừng đi qua control/ của tiến trình con (stop_job xét attached trong cùng khoá).
+                self._claim(job)
                 if kind == "run":
-                    if job.cancel.is_set():
-                        job.update(status="stopped")
-                    else:
-                        Orchestrator(job, self.secrets[job_id]).run()
-                elif kind == "revert":
-                    revert_fix(job)
-                else:
-                    recover_interrupted(job)
-            except Exception as reason:  # noqa: BLE001 — luồng worker không được chết vì một job
+                    job.update(slot=slot)
+            try:
+                credentials = self.secrets.get(job_id) or {}
+                self._run_child(job, kind, slot, {k: credentials[k] for k in ("username", "password") if k in credentials},
+                                claimed=True)
+            except Exception as reason:  # noqa: BLE001 — luồng không được chết vì một ca
                 job.log(f"{type(reason).__name__}: {reason}", level="error")
             finally:
-                self.secrets.pop(job_id, None)
-                self.busy = None
+                with self.lock:
+                    if kind == "run":
+                        self.secrets.pop(job_id, None)
+                    self.slots[slot] = None
+
+    def _claim(self, job: Job) -> None:
+        folder = control_dir(job.dir)
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir(parents=True, exist_ok=True)
+        self.attached.add(job.data["id"])
+
+    def _run_child(self, job: Job, task: str, slot: int, credentials: dict | None = None, claimed: bool = False) -> None:
+        """Chạy một việc của ca trong tiến trình con ở luồng ``slot``, chờ xong. Tiến trình chết giữa chừng thì khôi phục."""
+        job_id = job.data["id"]
+        if not claimed:
+            with self.lock:
+                self._claim(job)
+        env = {**os.environ, "AUTOTEST_SLOT": str(slot), "PYTHONUTF8": "1"}
+        cmd = [sys.executable, "-u", str(AGENTS_DIR / "orchestrator.py"), job_id, task]
+        try:
+            with (job.dir / "worker.log").open("a", encoding="utf-8") as log:
+                log.write(f"\n===== {now()} · {task} · luồng {slot + 1} =====\n")
+                log.flush()
+                proc = subprocess.Popen(cmd, cwd=AGENTS_DIR, env=env, stdin=subprocess.PIPE, stdout=log,
+                                        stderr=subprocess.STDOUT, **_DETACH)
+            try:
+                proc.stdin.write((json.dumps(credentials or {}) + "\n").encode("utf-8"))
+                proc.stdin.close()
+            except OSError:
+                pass
+            code = proc.wait()
+        finally:
+            with self.lock:
+                self.attached.discard(job_id)
+        self.refresh(job, force=True)
+        if job.data["status"] in _ACTIVE and task == "run":
+            # Tiến trình chết giữa chừng (lỗi lạ, bị giết): hoàn tác code sửa dở + build lại backend thử của luồng này.
+            self._run_child(job, "recover", slot)
+            job.update(error=f"Tiến trình chạy ca dừng bất thường (mã {code}), xem runs/{job_id}/worker.log.")
+        elif job.data["status"] in _ACTIVE:
+            job.update(status="failed", error=f"Khôi phục ca không xong (mã {code}), xem runs/{job_id}/worker.log.")
+        elif task == "revert" and (job.data.get("fix") or {}).get("reverting"):
+            with job.lock:
+                job.data["fix"]["reverting"] = False
+            job.log(f"Hoàn tác dừng giữa chừng (mã {code}), xem runs/{job_id}/worker.log.", level="error")
+
+    # ---- trạng thái cho web ---------------------------------------------------------------------------------------------
+
+    def refresh(self, job: Job, force: bool = False) -> Job:
+        """Ca đang chạy ở tiến trình con: đọc lại job.json tiến trình đó ghi (chỉ khi file đổi)."""
+        job_id = job.data["id"]
+        if not force and job_id not in self.attached:
+            return job
+        path = job.dir / "job.json"
+        # force = tiến trình con vừa thoát: phải đọc được bản cuối (Windows: Defender / trình đọc có thể giữ file một nhịp),
+        # đọc hụt mà dùng bản cũ "đang chạy" là khôi phục nhầm một ca đã xong.
+        tries = 15 if force else 1
+        for attempt in range(tries):
+            try:
+                stamp = path.stat().st_mtime_ns
+                if not force and self._stamps.get(job_id) == stamp:
+                    return job
+                data = json.loads(path.read_text(encoding="utf-8"))
+                break
+            except (OSError, ValueError):
+                if attempt + 1 == tries:
+                    return job  # đang được thay: giữ bản trước, lần thăm dò sau đọc lại
+                time.sleep(0.2)
+        with job.lock:
+            job.data = data
+        self._stamps[job_id] = stamp
+        return job
+
+    def annotate(self, view: dict) -> dict:
+        with self.lock:
+            if view.get("id") in self.waiting:
+                view["queuePos"] = self.waiting.index(view["id"]) + 1
+        return view
 
     def get(self, job_id: str) -> Job:
         job = self.jobs.get(job_id)
         if not job:
             raise HTTPException(404, "Không tìm thấy job")
-        return job
+        return self.refresh(job)
+
+    def view(self, job: Job) -> dict:
+        return self.annotate(job.view())
+
+    def active_for(self, request_id: str) -> Job | None:
+        for job in list(self.jobs.values()):
+            if job.data.get("requestId") == request_id and self.refresh(job).data["status"] in _ACTIVE:
+                return job
+        return None
+
+    def enqueue(self, job: Job, credentials: dict) -> None:
+        job_id = job.data["id"]
+        with self.lock:
+            self.jobs[job_id] = job
+            self.secrets[job_id] = credentials
+            self.waiting.append(job_id)
+        self.tasks.put(("run", job_id))
+
+    def shadow_credentials(self, account: dict, slot: int) -> dict:
+        """Tài khoản chạy lại tự dựng. Ca khác đang chạy cùng tài khoản thì dùng lại đúng mật khẩu đó: dựng lại là đặt mật khẩu
+        mới, ca kia đăng nhập lại lúc chạy kiểm sẽ hỏng."""
+        key = str(account.get("username") or "").strip().lower()
+        with self.lock:
+            for job_id, secret in self.secrets.items():
+                job = self.jobs.get(job_id)
+                if secret.get("shadowOf") == key and job and job.data["status"] in _ACTIVE:
+                    return dict(secret)
+        return {**replay.shadow_account(account, slot), "shadowOf": key}
+
+    def send(self, job: Job, name: str, payload: dict) -> None:
+        """Gửi lệnh xuống tiến trình con (control/<name>), ghi qua file tạm để nó không đọc phải file viết dở."""
+        folder = control_dir(job.dir)
+        folder.mkdir(parents=True, exist_ok=True)
+        temp = folder / f"{name}.{threading.get_ident()}.tmp"
+        temp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        for delay in (0, 0.05, 0.1, 0.2, 0.4, 0.8):
+            time.sleep(delay)
+            try:
+                os.replace(temp, folder / name)
+                return
+            except PermissionError:
+                continue
+        temp.unlink(missing_ok=True)
+        raise HTTPException(503, "Không gửi được lệnh xuống ca đang chạy, bấm lại sau vài giây.")
+
+
+def _live_slot() -> tuple[int, str]:
+    """Luồng có backend thử đang sống để dựng tài khoản chạy lại + đăng nhập thử (luồng đang build thì tạm tắt). Các luồng
+    chung Mongo nên tài khoản dựng ở đâu cũng dùng được ở mọi luồng."""
+    for slot in range(SLOTS):
+        if verify.healthz(slot_backend(slot))[0]:
+            return slot, slot_backend(slot)
+    return SLOT, BACKEND_URL
 
 
 service = Service()
@@ -152,7 +404,9 @@ def _lookup(request_id: str) -> dict:
 @app.get("/agent-api/health")
 def health() -> dict:
     return {
-        "ok": True, "claude": bool(claude_runner.available()), "busy": service.busy, "queued": service.tasks.qsize(),
+        "ok": True, "claude": bool(claude_runner.available()), "busy": service.busy, "queued": len(service.waiting),
+        # Chạy song song: số luồng (ca chạy cùng lúc tối đa) và các ca đang giữ luồng.
+        "slots": SLOTS, "running": service.running(),
         "server": SERVER_MODE, "git": bool(GIT_REMOTE) or (USE_WORKSPACE and WORKSPACE_PUSH),
         "workspace": USE_WORKSPACE, "workspaceOwner": workspace.owner() if USE_WORKSPACE else None,
         "publish": remote.publishing() if PUBLISH_WEB else None,
@@ -173,18 +427,24 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
         raise HTTPException(400, "Tệp gốc của req không còn trên đĩa nên không chạy lại được.")
     if not claude_runner.available():
         raise HTTPException(503, "Máy chưa có lệnh claude.")
+    # Hai ca cùng req chạy song song sẽ xoá cache OCR của nhau (mỗi lần chạy lại phải OCR mới) → chặn.
+    other = service.active_for(preview["requestId"])
+    if other:
+        raise HTTPException(409, f"Req này đang có ca {other.data['id']} chạy hoặc xếp hàng. Chờ ca đó xong (hoặc dừng nó) "
+                                 "rồi mới tạo ca mới cho cùng req.")
     # Tài khoản chạy lại luôn do dịch vụ dựng sẵn (cùng xã / tỉnh với tài khoản đã điền req), web không hỏi. API vẫn nhận
     # cặp tài khoản + mật khẩu nếu được gửi kèm, cho script cũ.
     username = body.replayUsername.strip()
     if username and not body.replayPassword:
         raise HTTPException(400, "Gửi tài khoản chạy lại thì phải kèm mật khẩu, hoặc bỏ cả hai để dịch vụ tự dựng tài khoản test.")
     try:
+        slot, backend = _live_slot()
         credentials = (
             {"username": username, "password": body.replayPassword} if username
-            else replay.shadow_account(preview["account"])
+            else service.shadow_credentials(preview["account"], slot)
         )
         # Đăng nhập thử ngay: hỏng thì báo liền, đừng để chạy được nửa đường mới hỏng.
-        account = replay.login(credentials["username"], credentials["password"])["user"]
+        account = replay.login(credentials["username"], credentials["password"], backend)["user"]
     except replay.LoginError as reason:
         raise HTTPException(400, str(reason)) from reason
     warnings = []
@@ -212,22 +472,25 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
         preview=preview,
         warnings=warnings,
     )
-    job_id = job.data["id"]
-    service.jobs[job_id] = job
-    service.secrets[job_id] = {"username": credentials["username"], "password": credentials["password"]}
-    service.tasks.put(("run", job_id))
-    return job.view()
+    secret = {k: credentials[k] for k in ("username", "password", "shadowOf", "renamed") if credentials.get(k)}
+    service.enqueue(job, secret)
+    return service.view(job)
 
 
 @app.get("/agent-api/jobs")
 def list_jobs(_: dict = Depends(require_operator)) -> dict:
-    items = [job.summary() for job in service.jobs.values()]
-    return {"items": sorted(items, key=lambda item: item["createdAt"], reverse=True), "busy": service.busy}
+    items = []
+    for job in list(service.jobs.values()):
+        summary = service.refresh(job).summary()
+        summary["slot"] = job.data.get("slot")
+        items.append(service.annotate(summary))
+    return {"items": sorted(items, key=lambda item: item["createdAt"], reverse=True), "busy": service.busy,
+            "slots": SLOTS, "running": service.running(), "waiting": len(service.waiting)}
 
 
 @app.get("/agent-api/jobs/{job_id}")
 def get_job(job_id: str, _: dict = Depends(require_operator)) -> dict:
-    return service.get(job_id).view()
+    return service.view(service.get(job_id))
 
 
 @app.get("/agent-api/jobs/{job_id}/runs")
@@ -245,9 +508,15 @@ def get_runs(job_id: str, _: dict = Depends(require_operator)) -> dict:
     return {"phases": phases}
 
 
+def _cases(job: Job) -> Path:
+    """Thư mục chứng cứ theo luồng đã chạy ca (mỗi luồng song song một khu làm việc)."""
+    slot = int(job.data.get("slot") or 0)
+    return CASES if slot == SLOT else slot_cases(slot)
+
+
 def _original_run(job: Job) -> dict | None:
     """Lượt gốc của req dưới dạng một lần chạy, để tab trường so ngay với các lần chạy lại (giống web trace)."""
-    case_dir = CASES / job.data["id"] / "case"
+    case_dir = _cases(job) / job.data["id"] / "case"
     try:
         fields = json.loads((case_dir / "fields.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -271,7 +540,7 @@ _OCR_HEADER = re.compile(r"^===== (.+?) =====[ \t]*$", re.M)
 def _case_path(job: Job, name: str) -> Path:
     """Tệp / thư mục của ca: trong khu làm việc (ca đang chạy) hoặc bản giữ ở thư mục job (orchestrator.keep_case_files),
     vì khu làm việc xoá chứng cứ ca cũ khi ca sau bắt đầu."""
-    live = CASES / job.data["id"] / "case" / name
+    live = _cases(job) / job.data["id"] / "case" / name
     return live if live.exists() else job.dir / "case" / name
 
 
@@ -367,7 +636,7 @@ def run_ocr(job_id: str, phase: str, n: int, _: dict = Depends(require_operator)
         # replay.replay ghi vào thư mục job rồi mới chép sang ca (orchestrator), như /runs đang đọc.
         replay_dir = job.dir / "replay" / phase
         if not replay_dir.is_dir():
-            replay_dir = CASES / job.data["id"] / "replay" / phase
+            replay_dir = _cases(job) / job.data["id"] / "replay" / phase
         source = replay_dir / f"run{n}_ocr.txt"
         try:
             runs = json.loads((replay_dir / "runs.json").read_text(encoding="utf-8"))
@@ -401,9 +670,10 @@ def approve_fix(job_id: str, body: Approval, user: dict = Depends(require_operat
     """Người vận hành duyệt bản sửa đã qua test. Chỉ sau bước này mã mới build Docker, nạp extension và chạy kiểm."""
     job = service.get(job_id)
     note = body.note.strip()
-    with job.lock:
+    with service.lock, job.lock:
         pending = job.data.get("approval")
-        if not pending or job.decided.is_set():
+        sent = ("approval", pending.get("round")) if pending else None
+        if not pending or job.decided.is_set() or (sent and service.sent.get(job_id) == sent):
             raise HTTPException(409, "Job không chờ duyệt bản sửa nào")
         # Bấm trên trang cũ đang hiện patch của vòng trước thì không được duyệt nhầm patch của vòng sau.
         if pending["round"] != body.round:
@@ -412,9 +682,17 @@ def approve_fix(job_id: str, body: Approval, user: dict = Depends(require_operat
             raise HTTPException(400, "Đây là vòng cuối, không còn vòng để làm lại: chọn đồng ý hoặc dừng.")
         if body.decision == "retry" and not note:
             raise HTTPException(400, "Làm lại thì cần ghi góp ý để hội đồng biết phải sửa khác đi thế nào.")
-        job.verdict = {"decision": body.decision, "note": note, "by": user.get("username", "")}
+        verdict = {"decision": body.decision, "note": note, "by": user.get("username", "")}
+        if job_id in service.attached:
+            # Ca chạy ở tiến trình con: gửi xuống, tiến trình đó tự kiểm lại đúng khung rồi mới nhận (orchestrator.deliver_verdict).
+            service.send(job, "verdict.json", {"kind": "approval", "round": body.round, **verdict})
+            service.sent[job_id] = sent
+            view = service.view(job)
+            view["approval"] = None
+            return view
+        job.verdict = verdict
         job.decided.set()
-    return job.view()
+    return service.view(job)
 
 
 class PlanReview(BaseModel):
@@ -429,9 +707,10 @@ def review_plan(job_id: str, body: PlanReview, user: dict = Depends(require_oper
     """Người vận hành duyệt kế hoạch sửa của trọng tài, trước khi agent đụng vào code."""
     job = service.get(job_id)
     note = body.note.strip()
-    with job.lock:
+    with service.lock, job.lock:
         pending = job.data.get("planApproval")
-        if not pending or job.decided.is_set():
+        sent = ("plan", pending.get("round"), pending.get("revision")) if pending else None
+        if not pending or job.decided.is_set() or (sent and service.sent.get(job_id) == sent):
             raise HTTPException(409, "Job không chờ duyệt kế hoạch nào")
         # Trang cũ còn hiện kế hoạch trước thì không được duyệt nhầm kế hoạch mới.
         if (pending["round"], pending["revision"]) != (body.round, body.revision):
@@ -440,19 +719,38 @@ def review_plan(job_id: str, body: PlanReview, user: dict = Depends(require_oper
             raise HTTPException(400, "Đã hết lượt yêu cầu lập lại kế hoạch trong vòng này: chọn đồng ý hoặc dừng.")
         if body.decision == "retry" and not note:
             raise HTTPException(400, "Yêu cầu lập lại thì cần ghi góp ý để trọng tài biết phải đổi kế hoạch thế nào.")
-        job.verdict = {"decision": body.decision, "note": note, "by": user.get("username", "")}
+        verdict = {"decision": body.decision, "note": note, "by": user.get("username", "")}
+        if job_id in service.attached:
+            service.send(job, "verdict.json", {"kind": "plan", "round": body.round, "revision": body.revision, **verdict})
+            service.sent[job_id] = sent
+            view = service.view(job)
+            view["planApproval"] = None
+            return view
+        job.verdict = verdict
         job.decided.set()
-    return job.view()
+    return service.view(job)
 
 
 @app.post("/agent-api/jobs/{job_id}/stop")
 def stop_job(job_id: str, _: dict = Depends(require_operator)) -> dict:
     job = service.get(job_id)
-    if job.data["status"] not in ("queued", "running"):
-        raise HTTPException(409, "Job không còn chạy")
-    job.cancel.set()
-    job.log("Đang dừng và hoàn tác…")
-    return job.view()
+    with service.lock:
+        if job.data["status"] not in _ACTIVE:
+            raise HTTPException(409, "Job không còn chạy")
+        if job_id in service.attached:
+            service.send(job, "stop", {"at": now()})  # tiến trình con dừng, hoàn tác, ghi "Đã dừng theo yêu cầu."
+            return service.view(job)
+        job.cancel.set()
+        if job.data["status"] == "queued":
+            # Còn xếp hàng, chưa đụng gì: dừng luôn, không chờ tới lượt.
+            if job_id in service.waiting:
+                service.waiting.remove(job_id)
+            service.secrets.pop(job_id, None)
+            job.log("Đã dừng khi còn xếp hàng, chưa chạy gì.")
+            job.update(status="stopped")
+        else:
+            job.log("Đang dừng và hoàn tác…")
+    return service.view(job)
 
 
 @app.post("/agent-api/jobs/{job_id}/revert")
@@ -461,13 +759,20 @@ def revert_job(job_id: str, _: dict = Depends(require_operator)) -> dict:
     fix = job.data.get("fix")
     if not fix or fix.get("reverted") or fix.get("reverting"):
         raise HTTPException(409, "Không có bản sửa nào để hoàn tác")
-    if USE_WORKSPACE and workspace.owner() != job_id:
+    slot = int(job.data.get("slot") or 0)
+    if job_id in service.attached:
+        raise HTTPException(409, "Ca vẫn đang chạy, chờ ca xong rồi mới hoàn tác.")
+    if USE_WORKSPACE and workspace.owner(slot) != job_id:
         raise HTTPException(409, "Khu làm việc đã đặt lại cho ca sau, code của ca này không còn trên máy. Bản sửa vẫn ở nhánh "
                                  "GitHub của ca (nếu đã đẩy) và tệp fix.patch: không gộp nhánh đó là đủ.")
+    if slot >= SLOTS:
+        raise HTTPException(409, f"Luồng {slot + 1} của ca đã tắt (AUTOTEST_SLOTS={SLOTS}): bật lại luồng đó rồi hoàn tác, hoặc "
+                                 "dùng tệp fix.patch của ca.")
     with job.lock:
         fix["reverting"] = True
-    service.tasks.put(("revert", job_id))
-    return job.view()
+    job.save()
+    service.slot_tasks[slot].put(("revert", job_id))
+    return service.view(job)
 
 
 # ---- Auto test trong web Monitor (12007): tái hiện lượt, nội dung đã điền, bộ ca test, lần chạy (agents/lab.py) ----
@@ -537,7 +842,8 @@ class LabSuiteRun(BaseModel):
 
 @app.post("/agent-api/lab/suite-runs")
 def lab_start_run(body: LabSuiteRun, user: dict = Depends(require_operator)) -> dict:
-    return _lab(lambda: lab.runner.start(body.suite, body.target, body.caseIds, user, service.busy), status=409)
+    # Bản production của lab là cây backend trong khu làm việc luồng 1: chỉ chặn khi luồng đó đang có ca.
+    return _lab(lambda: lab.runner.start(body.suite, body.target, body.caseIds, user, service.slots[0]), status=409)
 
 
 @app.get("/agent-api/lab/suite-runs")
@@ -586,6 +892,7 @@ def main() -> None:
         threading.Thread(target=remote.keep_publishing, daemon=True, name="publish-web").start()
     version = subprocess.run([claude_runner.available() or "claude", "--version"], capture_output=True, text=True).stdout.strip()
     print(f"Dịch vụ agent: http://{HOST}:{PORT} · claude {version} · backend thử {BACKEND_URL}"
+          + (f" … {slot_backend(SLOTS - 1)} ({SLOTS} ca chạy cùng lúc)" if SLOTS > 1 else "")
           + (f" · đăng nhập qua {AUTH_BACKEND_URL}" if AUTH_BACKEND_URL != BACKEND_URL else ""))
     uvicorn.run(app, host=HOST, port=PORT, log_level="warning")
 

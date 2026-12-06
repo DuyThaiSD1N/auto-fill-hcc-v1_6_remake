@@ -24,7 +24,13 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import representative_excerpt
-from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import _LLM_TEXT_MAX_CHARS, _ocr_for_classify
+from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import (
+    _LLM_TEXT_MAX_CHARS,
+    _dedupe_names,
+    _ocr_for_classify,
+    _other_name,
+    _titles_from,
+)
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -49,10 +55,10 @@ _ROWS: dict[int, tuple[str, str]] = {
 _ROUTES: dict[str, tuple[int, str]] = {
     "ban_ve": (_BAN_VE_ROW, "Bản vẽ tách thửa đất, hợp thửa đất"),
     "giay_phep_do_dac": (_BAN_VE_ROW, "Giấy phép hoạt động đo đạc và bản đồ"),
-    "don": (_DON_ROW, "Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21)"),
+    "don": (_DON_ROW, "Đơn đề nghị tách thửa đất, hợp thửa đất"),
     "identity": (_DON_ROW, "Căn cước công dân"),
     "authorization": (_DON_ROW, "Văn bản ủy quyền"),
-    "van_ban_cqctq": (_VAN_BAN_ROW, "Văn bản của cơ quan có thẩm quyền về tách thửa, hợp thửa"),
+    "van_ban_cqctq": (_VAN_BAN_ROW, "Văn bản cơ quan thẩm quyền về tách, hợp thửa"),
     "gcn": (_GCN_ROW, "Giấy chứng nhận quyền sử dụng đất đã cấp"),
 }
 _ALLOWED = set(_ROUTES) | {_OTHER}
@@ -94,15 +100,17 @@ def attachment(file_index: int, file_name: str, row: int, name: str, doc_type: s
     }
 
 
-def whole_file_items(file_index: int, file_name: str, types: list[str]) -> tuple[list[dict], list[str]]:
-    """Nguyên tệp vào MỖI dòng của các loại giấy trong tệp; tệp gộp nhiều giấy hoặc giấy lạ giữ TÊN GỐC."""
+def whole_file_items(file_index: int, file_name: str, types: list[str],
+                     title: str = "") -> tuple[list[dict], list[str]]:
+    """Nguyên tệp vào MỖI dòng của các loại giấy trong tệp; tệp gộp nhiều giấy giữ TÊN GỐC, giấy lạ mang tiêu đề
+    LLM đọc trên giấy."""
     known = [doc_type for doc_type in types if doc_type != _OTHER] or [_OTHER]
     rows: dict[int, str] = {}
     for doc_type in known:
         rows.setdefault(row_of(doc_type), doc_type)
     bundled = len(known) > 1
     items = [attachment(file_index, file_name, row,
-                        file_name if bundled or doc_type == _OTHER else _ROUTES[doc_type][1], doc_type)
+                        file_name if bundled else _other_name(file_name, title) if doc_type == _OTHER else _ROUTES[doc_type][1], doc_type)
              for row, doc_type in rows.items()]
     warnings = []
     if known == [_OTHER]:
@@ -131,8 +139,10 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
+    titles = titles or {}
     types_by_file = {index: doc_types(raw) for index, raw in (llm_types or {}).items() if raw}
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -140,7 +150,7 @@ def build_plan_items(
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
         types = types_by_file.get(index, [])
-        items, notes = whole_file_items(index, file_name, types)
+        items, notes = whole_file_items(index, file_name, types, titles.get(index, ""))
         attachments.extend(items)
         warnings.extend(notes)
         classified.append({"fileName": file_name, "docTypes": types,
@@ -149,15 +159,17 @@ def build_plan_items(
     if files:
         warnings.extend(missing_warnings({doc_type for types in types_by_file.values() for doc_type in types}))
     attachments.sort(key=lambda item: (item["componentIndex"], item["fileIndex"]))
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": build_user_prompt(documents)}]
     raw = await client.chat(messages, max_tokens=900, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
+    _titles_from(parsed, titles)
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
@@ -189,14 +201,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

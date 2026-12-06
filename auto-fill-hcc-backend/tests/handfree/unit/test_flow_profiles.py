@@ -839,7 +839,9 @@ def test_registered_procedures_use_their_declared_flow_family():
         kh = procedures.pop(key)
         assert kh["provinceOnly"] == ["khanhhoa"], key
         assert kh["flowProfile"] == "xay-dung" and kh["maePortal"] is True, key
-        assert kh["maeDialogChoice"] == {"enabled": True}, key
+        # 1.115148: trang chọn trường hợp có ô "Cấp thực hiện" → chọn cấp xã + UBND phường/xã của tài khoản.
+        level = {"levelMatch": "xa", "agencyByWard": True} if key == "tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa" else {}
+        assert kh["maeDialogChoice"] == {"enabled": True, **level}, key
         assert kh["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}, key
         assert kh["needsAgencySelect"] is True and kh["agencyProvince"] == "Khánh Hòa", key
         if key == "tach-thua-hop-thua-dat-khanh-hoa":
@@ -864,7 +866,9 @@ def test_registered_procedures_use_their_declared_flow_family():
         ld = procedures.pop(key)
         assert ld["provinceOnly"] == ["lamdong"], key
         assert ld["flowProfile"] == "xay-dung" and ld["maePortal"] is True, key
-        assert ld["maeDialogChoice"] == {"enabled": True}, key
+        # 1.115148: trang chọn trường hợp có ô "Cấp thực hiện" → chọn cấp xã + UBND phường/xã của tài khoản.
+        level = {"levelMatch": "xa", "agencyByWard": True} if key == "tinh-tien-su-dung-dat-nd-50-2026-lam-dong" else {}
+        assert ld["maeDialogChoice"] == {"enabled": True, **level}, key
         assert ld["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}, key
         assert ld["needsAgencySelect"] is True and ld["agencyProvince"] == "Lâm Đồng", key
         assert "agencyProvinceOnly" not in ld and "agencySoFirst" not in ld, key
@@ -925,13 +929,27 @@ def test_registered_procedures_use_their_declared_flow_family():
                    "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri",
                    "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri",
                    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri",
-                   "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri"):
+                   "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri",
+                   "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri",
+                   "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri",
+                   "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri",
+                   "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri",
+                   "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri"):
         qt_province = procedures.pop(qt_key)
         assert qt_province["provinceOnly"] == ["quangtri"] and qt_province["flowProfile"] == "xay-dung"
         assert qt_province["needsAgencySelect"] is True and qt_province["agencyProvinceOnly"] is True
         assert qt_province["agencyProvince"] == "Quảng Trị" and "agencySoFirst" not in qt_province
         assert qt_province["bxdFlow"]["capability"] == "supportsBxdFlowQuangTri"
         assert qt_province["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}
+    # 1.009645 Quảng Trị (05/12): nộp Sở Tài chính → DVCQG chọn Tỉnh, gạt "Sở", ô thứ hai Sở Tài chính (ke_khai_links
+    # selectSo + soAgencyByProvince); cùng cổng iGate Quảng Trị.
+    qt_so = procedures.pop("chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri")
+    assert qt_so["provinceOnly"] == ["quangtri"] and qt_so["flowProfile"] == "xay-dung"
+    assert qt_so["needsAgencySelect"] is True and qt_so["agencyProvinceOnly"] is True and qt_so["agencySoFirst"] is True
+    assert qt_so["agencySoByProvince"] == {"quangtri": "Sở Tài chính"} and qt_so["agencyDeptLabel"] == "Sở Tài chính"
+    assert qt_so["bxdFlow"]["capability"] == "supportsBxdFlowQuangTri"
+    assert qt_so["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}
+    assert is_allowed_in_province(qt_so, "quangtri") and not is_allowed_in_province(qt_so, "ninhbinh")
 
     # DVCQG chỉ chọn Tỉnh + gạt "Sở" rồi chọn đúng Sở; không trang chọn nơi/loại của cổng bộ. Cổng Bộ Công Thương
     # cùng stepper iGate với cổng NN&MT → khai wizard như mae_fishing; các cổng còn lại không wizard.
@@ -1233,7 +1251,19 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     #    chọn Tỉnh.
     # +1 cổng iGate Khánh Hòa (03/12) "tach-thua-hop-thua-dat-khanh-hoa" (1.012784), luồng "xay-dung", chọn Tỉnh + gạt
     #    "Sở" + thẻ Chi nhánh VPĐK theo xã.
-    assert len(procedures) == 243
+    # +1 cổng iGate Quảng Trị (05/12) "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri" (1.009645), luồng "xay-dung", chọn
+    #    Tỉnh + gạt "Sở" (Sở Tài chính).
+    # +1 cổng iGate Quảng Trị (05/12) "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri" (1.012781), luồng
+    #    "xay-dung", chỉ chọn Tỉnh.
+    # +1 cổng iGate Quảng Trị (05/12) "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri" (1.013980), luồng "xay-dung",
+    #    chỉ chọn Tỉnh.
+    # +1 cổng iGate Quảng Trị (05/12) "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri" (1.014367), luồng "xay-dung", chỉ
+    #    chọn Tỉnh.
+    # +1 cổng iGate Quảng Trị (05/12) "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri" (1.014366), luồng "xay-dung", chỉ chọn
+    #    Tỉnh.
+    # +1 cổng iGate Quảng Trị (05/12) "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri" (1.014365), luồng "xay-dung", chỉ
+    #    chọn Tỉnh.
+    assert len(procedures) == 249
 
     for procedure in procedures:
         key = procedure["key"]

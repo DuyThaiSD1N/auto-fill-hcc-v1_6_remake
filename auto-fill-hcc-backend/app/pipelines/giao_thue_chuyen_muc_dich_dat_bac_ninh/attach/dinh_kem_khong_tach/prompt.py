@@ -36,6 +36,9 @@ dụng đất/gia hạn" trên cổng dịch vụ công tỉnh Bắc Ninh. Đọ
 - documentName: tên tiếng Việt ngắn gọn, cụ thể theo nội dung (vd "Giấy chứng nhận QSDĐ",
   "Căn cước công dân", "Văn bản ủy quyền"). Nhiều tài liệu cùng loại thì documentName khác nhau.
   OCR quá thiếu thì để trống.
+- Giấy lạ ("khac"/"other"): documentName = TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+  quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+  chấm, không đuôi tệp. Giấy không có tiêu đề đọc được → để trống.
 </document_name_rules>
 
 <output_contract>

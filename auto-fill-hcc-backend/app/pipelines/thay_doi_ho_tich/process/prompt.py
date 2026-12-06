@@ -199,3 +199,18 @@ Nhiệm vụ: trích loại sự kiện, danh tính chủ thể (hoặc cả hai
   (Nội dung/lý do cải chính TRẢ QUA NoiDungThayDoi/LyDo — KHÔNG trả trực tiếp noiDungDK/lyDoDK.)
 - Nếu giấy tờ không ghi quốc tịch thì bỏ qua *_QuocTich; mặc định Việt Nam.
 </forbidden_ui_fields>"""
+
+# Riêng phường Xuân Hương (Lâm Đồng, cờ noiDungNguyenVan server đặt theo tài khoản — xem
+# cai_chinh_dvc_moi.process.mapper.with_account_process_options): ô nội dung đúng như người khai viết trên tờ khai.
+# Nối SAU EXTRA_RULES để đè cách viết gọn của NoiDungThayDoi; tách lý do vẫn giữ.
+NOI_DUNG_NGUYEN_VAN_RULES = """
+
+<noi_dung_nguyen_van>
+Hồ sơ này GHI ĐÈ cách viết NoiDungThayDoi ở <to_khai_cai_chinh> và mô tả field: KHÔNG rút gọn, KHÔNG viết lại.
+- NoiDungThayDoi chép NGUYÊN VĂN toàn bộ mục "Nội dung" của tờ khai (kể cả phần viết tràn xuống các dòng dưới): đủ
+  mọi chữ, đúng thứ tự và cách diễn đạt của người khai, giữ cả các cụm như "Cải chính thông tin hộ tịch trong giấy
+  ... và sổ ...", "thông tin của người ...". KHÔNG tách thành các mục, KHÔNG thêm chữ ("Cải chính", "của", dấu chấm
+  phẩy...), KHÔNG bỏ chữ, KHÔNG tóm tắt.
+- Chỉ được: bỏ nhãn "Nội dung:" và số chú thích in sẵn ("(6)"); sửa lỗi OCR ở từ thông thường; bỏ nhãn "Lý do:" và
+  câu lý do lạc vào nội dung (đưa sang LyDo). Họ tên, số giấy tờ, ngày tháng giữ như OCR đọc.
+</noi_dung_nguyen_van>"""

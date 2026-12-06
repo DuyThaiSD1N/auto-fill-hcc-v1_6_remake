@@ -130,6 +130,24 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — chép thẻ thu hồi sổ đỏ cấp sai 1.012818 trên, thêm "twb" (đã cấp) để hai thẻ khác chữ,
     # 1.012791 (03/12/2026).
     "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": "Rho daim ntawv av twb muab tsis raug, muab dua (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "pom zoo" (chấp thuận), "nqis peev" (bỏ vốn, đầu tư), "qhov project"; ghép như thẻ giấy phép
+    # "ua lag luam", 1.009645 (05/12/2026).
+    "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": "Pom zoo txoj kev nqis peev ua qhov project (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "cuv npe" (đăng ký) + "daim av" (thửa đất) + "loj ntxiv" (to thêm, tăng thêm), 1.012781
+    # (05/12/2026).
+    "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": "Cuv npe daim av loj ntxiv (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "cuv npe hloov" (đăng ký biến động, như thẻ biến động Quảng Trị) + "tsev neeg sib
+    # faib" (hộ gia đình chia nhau), 1.013980 (05/12/2026).
+    "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri": "Cuv npe hloov daim av, tsev neeg sib faib (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "pauv daim ntawv av" (đổi sổ đỏ) + "cuv npe tsev" (đăng ký nhà), 1.014367
+    # (05/12/2026).
+    "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri": "Pauv daim ntawv av, cuv npe tsev ntxiv (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "pauv daim ntawv av" (đổi sổ đỏ) + "hloov npe tus tswv" (đổi tên người đứng
+    # tên, chép thẻ 1.013833), 1.014366 (05/12/2026).
+    "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri": "Pauv daim ntawv av, hloov npe tus tswv (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "faib daim av" (tách thửa, như thẻ 1.012784) + "muag rau lwm tus" (bán / sang
+    # tên cho người khác), 1.014365 (05/12/2026).
+    "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri": "Faib daim av thiab muag rau lwm tus (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — "muab" (giao, cấp) + "av tsev" (đất ở, như thẻ môi giới "muag av tsev"), 1.013962
     # (03/12/2026).
     "giao-dat-o-khong-dau-gia-quang-tri": "Muab av tsev (Quảng Trị)",

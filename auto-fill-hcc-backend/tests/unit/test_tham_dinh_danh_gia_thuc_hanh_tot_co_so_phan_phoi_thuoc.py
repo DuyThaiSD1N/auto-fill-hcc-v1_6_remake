@@ -343,7 +343,7 @@ def test_tat_tach_bo_b_tung_tep_rieng_va_tep_chi_co_danh_muc(monkeypatch):
     assert got == [
         (4, "B0.pdf", "Danh mục hồ sơ"),
         (4, "B1.pdf", "Văn bản đề nghị cấp Giấy chứng nhận GDP, GPP"),
-        (5, "B2.pdf", "Tài liệu kỹ thuật cập nhật (Hồ sơ tổng thể)"),
+        (5, "B2.pdf", "Tài liệu kỹ thuật cập nhật Hồ sơ tổng thể"),
         (6, "B3.pdf", "Báo cáo hoạt động 03 năm và duy trì GDP, GPP"),
         (4, "cccd.jpg", "CCCD"),
     ]
@@ -394,7 +394,7 @@ def test_bat_tach_moi_giay_dung_dong_va_khong_sot_trang(monkeypatch):
            for i in res["attachments"]]
     assert got == [
         (7, "Danh mục hồ sơ", [[0]]),
-        (7, "Báo cáo thay đổi Mẫu 06/GDP", [[1, 2]]),
+        (7, "Báo cáo thay đổi Mẫu 06-GDP", [[1, 2]]),
         (8, "Tài liệu kỹ thuật tương ứng với sự thay đổi", [[3, 4, 5]]),
         (8, "Hồ sơ tổng thể", [[6, 7, 8, 9, 10, 11, 12]]),
     ]
@@ -438,3 +438,22 @@ def test_tro_ly_cung_key_luong_bo_y_te_cap_so():
     assert KEY in script_mong.PROCEDURE_HMONG
     config = field_review.get(KEY)
     assert config["required"] == () and config["noAsk"] == ("ghiChu",)
+
+
+def test_tep_chua_ro_loai_ten_theo_tieu_de_llm_va_khu_trung():
+    raw = [{"name": n} for n in ("scan_1.pdf", "scan_2.pdf", "IMG_3.jpg", "la.pdf")]
+    items, _, _ = khong_tach.build_items(
+        raw, {0: ["other"], 1: ["other"], 2: ["other"], 3: ["other"]}, "B",
+        {0: "Giấy ủy quyền", 1: "Giấy ủy quyền", 2: "Quyết định (bản sao).pdf"},
+    )
+    assert [i["documentName"] for i in items] == ["Giấy ủy quyền", "Giấy ủy quyền 2", "Quyết định bản sao", "la"]
+
+
+async def test_llm_tra_ten_giay_tep_chua_ro_loai(monkeypatch):
+    async def fake_chat(messages, **kwargs):
+        return '{"truongHop":"B","documents":[{"index":1,"docTypes":["other"],"tenGiay":"Giấy ủy quyền"}]}'
+
+    monkeypatch.setattr(llm_client, "chat", fake_chat)
+    titles: dict[int, str] = {}
+    types, case = await khong_tach._classify_with_llm([{"index": 1, "text": "x"}], titles)
+    assert types == {1: ["other"]} and case == "B" and titles == {1: "Giấy ủy quyền"}

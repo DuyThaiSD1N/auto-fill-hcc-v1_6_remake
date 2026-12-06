@@ -32,7 +32,12 @@ def test_mien_giam_hoc_phi_hai_tep_cung_dong_thanh_hai_item():
     assert [item["detectedType"] for item in items] == ["cccd", "giay_khai_sinh"]
 
 
-async def test_xet_tuyen_lai_chau_hai_tep_cung_o_thanh_hai_item():
+async def test_xet_tuyen_lai_chau_hai_tep_cung_o_thanh_hai_item(monkeypatch):
+    async def ocr_rong(files):
+        return [{"name": f.get("name"), "text": ""} for f in files]
+
+    # Planner đọc chữ để đặt tên giấy → OCR giả rỗng, không gọi dịch vụ thật.
+    monkeypatch.setattr(xet_tuyen_lai_chau.ocr, "ocr_per_file", ocr_rong)
     files = [FileItem(name=n, type="application/pdf", dataUrl="data:application/pdf;base64,", role="")
              for n in ("a.pdf", "b.pdf")]
     result = await xet_tuyen_lai_chau.plan(files)
@@ -153,3 +158,17 @@ async def test_dien_tich_nha_o_plan_doc_cai_dat_tach(monkeypatch):
     await dien_tich_nha_o.plan(files, {"splitDocuments": True})
     await dien_tich_nha_o.plan(files, {"splitDocuments": True, "supportsSourceSegments": False})
     assert seen == [False, True, False]
+
+
+def test_xet_tuyen_lai_chau_ten_phieu_va_tieu_de_llm_llm_first():
+    files = _files("phieu.pdf", "bang.pdf", "anh.jpg", "x.pdf")
+    ocr_results = [{"name": "x.pdf", "text": "PHIẾU ĐĂNG KÝ DỰ TUYỂN"}]
+    items, warnings = xet_tuyen_lai_chau.build_plan_items(
+        files, ocr_results, {0: "phieu_dang_ky_du_tuyen", 1: "other", 2: "other"},
+        {1: "Bằng tốt nghiệp đại học", 2: "Bằng tốt nghiệp đại học"})
+    # LLM im lặng với x.pdf → dò chữ dự phòng nhận Phiếu; tên trùng trong ô đánh số.
+    assert [item["documentName"] for item in items] == [
+        "Phiếu đăng ký dự tuyển viên chức", "Bằng tốt nghiệp đại học", "Bằng tốt nghiệp đại học 2",
+        "Phiếu đăng ký dự tuyển viên chức 2"]
+    assert {item["slotKey"] for item in items} == {xet_tuyen_lai_chau._SLOT_KEY}
+    assert "bang.pdf" in warnings[0]

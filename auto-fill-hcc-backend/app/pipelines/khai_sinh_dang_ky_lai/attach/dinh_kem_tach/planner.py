@@ -9,9 +9,9 @@ import fitz
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_records
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_sach, ten_tu_tep
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -82,6 +82,7 @@ _SUBJECT_NAME_RE = re.compile(
     r"([A-ZÀ-ỸĐ][A-ZÀ-ỸĐ\s]{3,60})"
 )
 _DEATH_MARKERS = ("trich luc khai tu", "giay bao tu", "giay chung tu", "giay khai tu")
+_HAS_LETTER_RE = re.compile(r"[^\W\d_]")
 _CCCD_MARKERS = (
     "citizen identity",
     "identity card",
@@ -150,23 +151,12 @@ def _subject_from_text(text: str) -> str:
 
 
 def _identity_name(subject_name: Any) -> str:
-    subject = _clean_subject_name(subject_name)
-    return normalize_document_name(f"CCCD {subject}", _IDENTITY_LABEL) if subject else _IDENTITY_LABEL
+    # Thẻ CCCD/CMND gọi chung "Căn cước công dân" + tên riêng chủ thẻ (không ghi cả họ tên).
+    return f"{TEN_THE} {ten_rieng(_clean_subject_name(subject_name))}".strip()
 
 
 def _unique_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    if _fold(normalized) not in used:
-        used.add(_fold(normalized))
-        return normalized
-    stem = normalized[:45].strip() or fallback
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        if _fold(candidate) not in used:
-            used.add(_fold(candidate))
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
 
 
 def _decode_data_url(data_url: str) -> bytes:
@@ -240,13 +230,14 @@ def _coerce_int(value: Any) -> int | None:
         return None
 
 
-def _fallback_segment(file_index: int, page_from: int, page_to: int, file_name: str) -> dict:
+def _fallback_segment(file_index: int, page_from: int, page_to: int) -> dict:
+    # Không đặt tên ở đây: đoạn chưa phân loại lấy tên tệp đọc được (``ten_tu_tep``) lúc dựng kế hoạch.
     return {
         "fileIndex": file_index,
         "pageFrom": page_from,
         "pageTo": page_to,
         "type": "other",
-        "documentName": file_name,
+        "documentName": "",
         "subjectName": "",
     }
 
@@ -273,11 +264,14 @@ def _validated_segments(
                 f"Phân đoạn fileIndex={file_index} không hợp lệ: {page_from}-{page_to}."
             )
             continue
+        doc_type = _canonical_type(raw.get("type"))
         by_file[file_index].append({
             "fileIndex": file_index,
             "pageFrom": page_from,
             "pageTo": page_to,
-            "type": _canonical_type(raw.get("type")),
+            "type": doc_type,
+            # LLM trả loại hợp lệ (kể cả "other") thì luật dò chữ không được đổi loại của đoạn này.
+            "llmTyped": doc_type != "other" or str(raw.get("type") or "").strip().lower() == "other",
             "documentName": str(raw.get("documentName") or raw.get("title") or "").strip(),
             "subjectName": str(raw.get("subjectName") or "").strip(),
         })
@@ -288,9 +282,7 @@ def _validated_segments(
         page_count = meta["pageCount"]
         items = sorted(by_file[file_index], key=lambda item: (item["pageFrom"], item["pageTo"]))
         if not meta["pageBoundariesAvailable"]:
-            first = items[0] if items else _fallback_segment(
-                file_index, 1, page_count, str(file.get("name") or "file")
-            )
+            first = items[0] if items else _fallback_segment(file_index, 1, page_count)
             validated.append({**first, "pageFrom": 1, "pageTo": page_count})
             continue
 
@@ -316,12 +308,7 @@ def _validated_segments(
                 range_end = page
             else:
                 if range_start is not None:
-                    accepted.append(_fallback_segment(
-                        file_index,
-                        range_start,
-                        range_end,
-                        str(file.get("name") or f"file-{file_index + 1}"),
-                    ))
+                    accepted.append(_fallback_segment(file_index, range_start, range_end))
                 range_start = range_end = page
         validated.extend(sorted(accepted, key=lambda item: item["pageFrom"]))
     return sorted(validated, key=lambda item: (item["fileIndex"], item["pageFrom"]))
@@ -338,6 +325,40 @@ def _segment_text(
     return "\n".join(
         pages.get(page, "") for page in range(segment["pageFrom"], segment["pageTo"] + 1)
     ).strip()
+
+
+def _absorb_blank_pages(segments: list[dict], has_text) -> list[dict]:
+    """Đoạn LLM gọi trang trắng mà OCR vẫn có chữ cái → nhập vào giấy liền trước cùng tệp (không có thì giấy liền
+    sau; không có giấy nào thì giữ thành giấy riêng loại other). Chỉ đoạn OCR không có chữ cái nào mới được bỏ."""
+    result: list[dict] = []
+    lead: dict | None = None
+
+    def _own(segment: dict) -> dict:
+        return {**segment, "type": "other", "documentName": ""}
+
+    for segment in segments:
+        if lead is not None and lead["fileIndex"] != segment["fileIndex"]:
+            result.append(_own(lead))
+            lead = None
+        if segment["type"] == "blank_page" and has_text(segment):
+            previous = result[-1] if result else None
+            if previous and previous["fileIndex"] == segment["fileIndex"] and previous["type"] != "blank_page":
+                previous["pageTo"] = segment["pageTo"]
+            elif lead is not None:
+                lead["pageTo"] = segment["pageTo"]
+            else:
+                lead = dict(segment)
+            continue
+        if lead is not None:
+            if segment["type"] == "blank_page":
+                result.append(_own(lead))
+            else:
+                segment = {**segment, "pageFrom": lead["pageFrom"]}
+            lead = None
+        result.append(segment)
+    if lead is not None:
+        result.append(_own(lead))
+    return result
 
 
 def _looks_like_cccd(text: str) -> bool:
@@ -381,7 +402,7 @@ def _title_type(title: str) -> str | None:
 
 
 def _display_title(title: str, fallback: str) -> str:
-    value = normalize_document_name(title, fallback)
+    value = ten_sach(title, fallback)
     letters = [char for char in value if char.isalpha()]
     if letters and all(char.isupper() for char in letters):
         value = value.lower()
@@ -501,6 +522,8 @@ async def plan_dang_ky_lai_khai_sinh_attachments(
         or _coerce_int(raw.get("fileIndex", raw.get("index"))) in sent_indexes
     ]
     segments = _validated_segments(raw_segments, raw_files, file_meta, errors)
+    segments = _absorb_blank_pages(segments, lambda segment: bool(_HAS_LETTER_RE.search(
+        _segment_text(segment, page_text_by_file, full_text_by_file))))
 
     records: list[dict] = []
     classified: list[dict] = []
@@ -526,23 +549,20 @@ async def plan_dang_ky_lai_khai_sinh_attachments(
             })
             continue
 
-        title = _document_title(text)
-        title_type = _title_type(title)
-        original_doc_type = doc_type
-        if title_type:
-            doc_type = title_type
-        elif _looks_like_cccd(text):
-            doc_type = "identity"
-        elif doc_type == "identity":
-            # LLM không được biến giấy tờ chuyên ngành có họ tên/ảnh thành CCCD khi OCR thiếu bằng chứng định danh.
-            doc_type = "personal_supporting_document" if title else "other"
-
-        death_name = _death_name(text, title)
-        if doc_type == "death_document" and not death_name:
-            # Tên LLM tự đặt không phải bằng chứng về sự kiện chết.
-            doc_type = "personal_supporting_document" if title else "other"
-        elif death_name:
-            doc_type = "death_document"
+        title_type = None
+        death_name = ""
+        if not segment.get("llmTyped"):
+            # Dò tiêu đề/chữ chỉ đỡ khi LLM không trả loại hợp lệ cho đoạn này (lỗi gọi, thiếu đoạn, tệp không
+            # OCR, mã loại lạ); LLM đã trả loại thì giữ nguyên.
+            title = _document_title(text)
+            title_type = _title_type(title)
+            if title_type:
+                doc_type = title_type
+            elif _looks_like_cccd(text):
+                doc_type = "identity"
+            death_name = _death_name(text, title)
+            if death_name:
+                doc_type = "death_document"
 
         subject = _clean_subject_name(segment.get("subjectName"))
         if doc_type == "identity" and not subject:
@@ -559,10 +579,10 @@ async def plan_dang_ky_lai_khai_sinh_attachments(
             base_name = _display_title(title, _AUTHORIZATION_LABEL)
         elif title_type == "birth_certificate_copy":
             base_name = _display_title(title, _BIRTH_LABEL)
-        elif original_doc_type == "identity" and doc_type != "identity" and title:
-            base_name = _display_title(title, _SUPPORTING_LABEL)
         else:
-            base_name = segment.get("documentName") or _label_for_type(doc_type)
+            base_name = segment.get("documentName") or (
+                ten_tu_tep(file.get("name") or "") if doc_type == "other" else _label_for_type(doc_type)
+            )
 
         item = {
             "fileIndex": file_index,

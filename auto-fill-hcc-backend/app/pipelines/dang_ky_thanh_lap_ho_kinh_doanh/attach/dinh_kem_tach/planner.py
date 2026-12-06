@@ -12,13 +12,8 @@ import time
 
 from app.config import settings
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import shrink_merged, shrink_oversized
-from app.pipelines.cap_phieu_ly_lich_tu_phap_cong_an_cap_tinh.attach.dinh_kem_khong_tach.planner import (
-    card_meta,
-    unique_name,
-)
+from app.pipelines.cap_phieu_ly_lich_tu_phap_cong_an_cap_tinh.attach.dinh_kem_khong_tach.planner import card_meta
 from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_khong_tach.planner import (
-    _document_name,
-    _llm_document_name,
     both_sides,
     pair_card_sides,
 )
@@ -36,7 +31,7 @@ from app.process.schemas import FileItem
 from app.services.llm import client
 from app.pipelines._shared.documents import dedupe_identical_files, page_head_tail
 
-from ..dinh_kem_khong_tach.planner import item, ordered
+from ..dinh_kem_khong_tach.planner import item, ordered, ten_khong_trung, ten_tai_lieu
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 from .prompt import SYSTEM_PROMPT, build_user_prompt
 
@@ -76,13 +71,13 @@ def build_split_items(names: list[str], segments: list[dict]) -> list[dict]:
     for s in segments:
         parts_of_file[s["fileIndex"]] = parts_of_file.get(s["fileIndex"], 0) + 1
     items: list[dict] = []
-    seen: dict[str, int] = {}
+    used: set[str] = set()
     for group in pair_card_sides([s["doc"] for s in segments]):
         parts = [segments[i] for i in group]
         doc = both_sides(parts[0]["doc"]) if len(parts) > 1 else parts[0]["doc"]
         file_index = parts[0]["fileIndex"]
         name = names[file_index]
-        document_name = unique_name(_document_name(name, _llm_document_name(doc) if doc else ""), seen)
+        document_name = ten_khong_trung(ten_tai_lieu(name, doc), used)
         whole = {p["fileIndex"] for p in parts} == {file_index} and parts_of_file[file_index] == len(parts)
         sources = None if whole else [{"fileIndex": p["fileIndex"], "pageIndexes": p["pages"]} for p in parts]
         items.append(item(file_index, name, document_name, str(doc.get("docType") or "").strip(), sources))

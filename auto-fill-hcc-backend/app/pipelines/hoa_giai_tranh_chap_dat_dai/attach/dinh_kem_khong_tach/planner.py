@@ -9,8 +9,9 @@ Bảng theo ảnh ánh xạ đính kèm (mat-checkbox + radio "1 Bản chính/1 
 Chế độ KHÔNG tách (cài đặt "Tách giấy tờ" tắt): MỖI FILE ĐÍNH NGUYÊN KHỐI (ánh xạ: PDF gộp 26 trang giấy tờ vào nguyên dòng 1). File gộp cả Đơn lẫn
 giấy tờ khác → dòng Đơn nhận nguyên file, cảnh báo cán bộ. componentIndex đếm từ 1 (FE thử rows[componentIndex - 1]
 rồi mới dò tên); componentName là đoạn chữ đặc trưng của dòng, chịu được cả khi cổng sửa lỗi lặp chữ.
-Phân loại LLM-first theo chữ OCR (cache bước điền, chưa có thì vài trang đầu); LLM lỗi/không trả thì luật dự phòng
-theo tiêu đề đầu file.
+Phân loại LLM-first theo chữ OCR (cache bước điền, chưa có thì vài trang đầu): LLM đã trả file (kể cả chỉ other) thì
+giữ kết quả LLM; LLM lỗi/không trả file đó thì luật dự phòng theo tiêu đề đầu file. Giấy tờ đất đai mang tiêu đề LLM
+đọc ở trang đầu (`tenGiay`); không có thì tên dòng (một tệp) hoặc tên tệp bỏ đuôi (nhiều tệp).
 """
 
 import re
@@ -49,6 +50,7 @@ _ROWS: dict[str, dict[str, Any]] = {
 
 # FE coi tệp là "đã đính" khi 24 ký tự chữ-số đầu của tên trùng tệp đang có trên dòng → mỗi tệp một tên khác.
 _FINGERPRINT_CHARS = 24
+_TITLE_MAX = 45
 
 
 def _fingerprint(name: str) -> str:
@@ -58,6 +60,25 @@ def _fingerprint(name: str) -> str:
 def _stem(file_name: str) -> str:
     stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).replace("_", " ")
     return " ".join(stem.split()) or "Giấy tờ"
+
+
+def _clip_title(value: Any, limit: int = _TITLE_MAX) -> str:
+    text = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(value or ""), flags=re.IGNORECASE)
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text
+
+
+def unique_name(name: str, used: set[str]) -> str:
+    """Tên khác 24 ký tự đầu với các tệp đã đặt trên bảng: trùng thì thêm số ở ĐẦU ("2 - …") để FE không coi là tệp
+    đã đính; cả tên vẫn ≤45 ký tự, không dấu chấm."""
+    base, n = name, 2
+    while _fingerprint(name) in used:
+        prefix = f"{n} - "
+        name, n = prefix + _clip_title(base, _TITLE_MAX - len(prefix)), n + 1
+    used.add(_fingerprint(name))
+    return name
 
 
 def _normalize_type(value: Any) -> str:
@@ -97,20 +118,23 @@ def build_plan_items(
     files: list[dict],
     llm_types: dict[int, Any] | None = None,
     ocr_texts: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     """Thuần tất định: loại giấy từng file → (attachments, warnings, classified)."""
     llm_types = llm_types or {}
     ocr_texts = ocr_texts or {}
+    llm_titles = llm_titles or {}
     warnings: list[str] = []
     classified: list[dict] = []
     routed: list[tuple[int, str, str]] = []  # (fileIndex, fileName, dòng)
 
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        raw = llm_types.get(index)
-        doc_types = [t for t in _doc_types(raw) if t != _OTHER] if raw else []
-        source = "llm"
-        if not doc_types:
+        # LLM-first: file LLM đã trả (kể cả chỉ other) giữ kết quả LLM; dò chữ chỉ khi LLM không trả file đó.
+        if index in llm_types:
+            doc_types = [t for t in _doc_types(llm_types[index]) if t != _OTHER]
+            source = "llm"
+        else:
             doc_types = _rule_types(ocr_texts.get(index) or "")
             source = "rule" if doc_types else "unknown"
         if _DON in doc_types:
@@ -139,12 +163,11 @@ def build_plan_items(
     attachments: list[dict] = []
     for index, file_name, row in routed:
         spec = _ROWS[row]
-        # Một tệp trên dòng: tên chuẩn của dòng. Nhiều tệp: giữ tên file gốc để cán bộ phân biệt.
-        document_name = spec["documentName"] if per_row[row] == 1 else _stem(file_name)
-        base, n = document_name, 2
-        while _fingerprint(document_name) in used:
-            document_name, n = f"{n}. {base}", n + 1
-        used.add(_fingerprint(document_name))
+        # Giấy tờ đất đai: tiêu đề LLM đọc ở trang đầu. Không có tiêu đề: một tệp trên dòng → tên chuẩn của dòng;
+        # nhiều tệp → tên tệp bỏ đuôi để cán bộ phân biệt.
+        title = _clip_title(llm_titles.get(index)) if row != _DON else ""
+        fallback = spec["documentName"] if per_row[row] == 1 else (_clip_title(_stem(file_name)) or "Giấy tờ kèm theo")
+        document_name = unique_name(title or fallback, used)
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,
@@ -159,7 +182,9 @@ def build_plan_items(
     return attachments, warnings, classified
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None,
+) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [
@@ -172,7 +197,10 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     for item in parsed.get("documents", []) or []:
         try:
             types = item.get("docTypes")
-            result[int(item.get("index"))] = types if types is not None else item.get("docType") or item.get("type")
+            index = int(item.get("index"))
+            result[index] = types if types is not None else item.get("docType") or item.get("type")
+            if titles is not None and str(item.get("tenGiay") or "").strip():
+                titles[index] = str(item["tenGiay"]).strip()
         except (TypeError, ValueError, AttributeError):
             continue
     return result
@@ -198,14 +226,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, llm_types, ocr_texts)
+    attachments, warnings, classified = build_plan_items(raw_files, llm_types, ocr_texts, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

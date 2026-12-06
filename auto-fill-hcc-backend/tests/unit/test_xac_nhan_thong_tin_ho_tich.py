@@ -150,7 +150,7 @@ def test_tu_xac_nhan_cho_minh_thi_tich_nguoi_nop_la_chu_ho_so():
     assert d["HoVaTenC"] == d["hoTenNguoiDuocXN"] == "LÊ VĂN HÙNG"
 
 
-def test_attach_gks_va_cccd_vao_dong_2_uy_quyen_dong_3_bo_qua_to_khai_ban_giay():
+def test_attach_gks_va_cccd_vao_dong_2_uy_quyen_dong_3_to_khai_ban_giay_thanh_phan_moi():
     files = [
         {"name": "cccd.jpg", "type": "image/jpeg"},
         {"name": "gks.pdf", "type": "application/pdf"},
@@ -171,12 +171,27 @@ def test_attach_gks_va_cccd_vao_dong_2_uy_quyen_dong_3_bo_qua_to_khai_ban_giay()
     assert by_file[0]["target"] == "existing" and by_file[0]["componentIndex"] == 2
     assert by_file[1]["target"] == "existing" and by_file[1]["componentIndex"] == 2
     assert by_file[2]["target"] == "existing" and by_file[2]["componentIndex"] == 3
-    # Tờ khai bản giấy = dòng 1 (Tờ khai.pdf cổng tự sinh) → không đính lại, không thêm thành phần mới.
-    assert 3 not in by_file
-    assert classified[3]["target"] == "skip"
+    # Tờ khai bản giấy: dòng 1 là Tờ khai.pdf cổng tự sinh → không đính đè, thêm thành phần mới (không bỏ tệp).
+    assert by_file[3]["target"] == "new" and by_file[3]["needsAddComponent"] is True
+    assert by_file[3]["componentName"] == by_file[3]["documentName"] == "Tờ khai đề nghị xác nhận thông tin hộ tịch"
+    assert classified[3]["target"] == "new"
     assert all(item.get("componentIndex") != 1 for item in items)
-    assert not any(item["needsAddComponent"] for item in items)
     assert not warnings
+
+
+def test_attach_ten_tai_lieu_the_va_giay_khai_sinh_theo_ten_rieng():
+    files = [{"name": n, "type": "application/pdf"} for n in ("a.pdf", "b.pdf", "IMG_2034.pdf")]
+    llm = {
+        0: {"type": "identity", "documentName": "Căn cước công dân", "subjectName": "Họ Tên Một"},
+        1: {"type": "civil_status", "documentName": "GIẤY KHAI SINH", "subjectName": "Họ Tên Hai"},
+        2: {"type": "other", "documentName": "", "subjectName": ""},
+    }
+    items, _, _ = build_plan_items(files, {0: "", 1: "", 2: ""}, llm)
+    by_file = {item["fileIndex"]: item["documentName"] for item in items}
+    assert by_file[0] == "Căn cước công dân Một"
+    assert by_file[1] == "Giấy khai sinh Hai"
+    # LLM không đặt tên + tên tệp do máy sinh → tên loại giấy, không lấy tên tệp.
+    assert by_file[2] == "Tài liệu xác nhận thông tin hộ tịch"
 
 
 def test_attach_giay_tuy_than_nguoi_thu_hai_thanh_dong_moi():

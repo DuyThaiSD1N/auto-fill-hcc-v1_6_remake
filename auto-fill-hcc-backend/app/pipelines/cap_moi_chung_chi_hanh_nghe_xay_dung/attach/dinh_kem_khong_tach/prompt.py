@@ -38,8 +38,14 @@ Xây dựng. Mỗi file có thể gộp nhiều giấy (OCR_TEXT đánh dấu [T
 Quyết định phân công công việc KHÔNG phải văn bằng; chứng chỉ hành nghề đã cấp KHÔNG phải văn bằng.
 </doc_type>
 
+<ten_giay>
+Chỉ khi docTypes là ["other"]: thêm "tenGiay" = tên loại giấy theo TIÊU ĐỀ in trên giấy, viết hoa chữ đầu như câu
+thường, viết đầy đủ KHÔNG viết tắt, không kèm tên người / tổ chức / số hiệu / ngày tháng, tối đa 45 ký tự, không ngoặc,
+không dấu chấm, không "/". Không đọc ra tiêu đề → "". Trường hợp khác bỏ trống.
+</ten_giay>
+
 <output_contract>
-{"documents":[{"index":0,"docTypes":["don_de_nghi"]},{"index":1,"docTypes":["van_bang"]},{"index":2,"docTypes":["kinh_nghiem"]},{"index":3,"docTypes":["danh_muc","don_de_nghi","anh_the","cchn_cu"]}]}
+{"documents":[{"index":0,"docTypes":["don_de_nghi"],"tenGiay":""},{"index":1,"docTypes":["van_bang"],"tenGiay":""},{"index":2,"docTypes":["kinh_nghiem"],"tenGiay":""},{"index":3,"docTypes":["danh_muc","don_de_nghi","anh_the","cchn_cu"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

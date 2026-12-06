@@ -11,14 +11,14 @@ import socket
 import time
 
 import qrcode
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.core.deps import require_auth
 from app.core.errors import AppError
-from app.services import heic
+from app.services import heic, ocr
 from app.monitor import persist as monitor_persist
 from app.monitor import recorder as mon
 from app.traces import repo as traces_repo
@@ -153,12 +153,23 @@ _SESSION_MAX_PENDING = 30
 _session_slots: dict[str, dict] = {}
 
 
+def _upload_source(request: Request | None) -> str | None:
+    """Nguồn lượt tải (không mang dữ liệu người dân): sidebar extension, hay trang web (điện thoại quét QR / máy tính)."""
+    if request is None:
+        return None
+    if (request.headers.get("origin") or "").startswith("chrome-extension://"):
+        return "extension"
+    agent = (request.headers.get("user-agent") or "").lower()
+    return "web-mobile" if any(k in agent for k in ("android", "iphone", "ipad", "mobile")) else "web-desktop"
+
+
 @router.post("/{sid}/files")
 async def upload_files(
     sid: str,
     files: list[UploadFile] = File(...),
     doc_key: str = Form(default=""),
     sess: dict = Depends(require_upload_session_access),
+    request: Request = None,
 ):
     # Trace PHÂN LOẠI (web Monitor): OCR thật của handfree nằm ở đây — bước điền sau đó chỉ trúng
     # cache. Chỉ ghi trace_steps (kind=classify), không ghi traces để không lẫn cách đếm hồ sơ.
@@ -167,7 +178,8 @@ async def upload_files(
                     conversation_id=sess.get("conversation_id"),
                     dossier_id=sess.get("conversation_id"),
                     procedure=sess.get("procedure_key"), user_id=sess.get("owner_user_id"),
-                    files=len(files), hint_doc_key=doc_key or None)
+                    files=len(files), hint_doc_key=doc_key or None, upload_source=_upload_source(request),
+                    session_complete=bool(sess.get("complete")))
     request_id = traces_repo.new_request_id() if rec is not None else None
     if rec is not None:
         rec.meta["request_id"] = request_id
@@ -177,7 +189,9 @@ async def upload_files(
     except Exception as exc:
         if rec is not None:
             rec.set_outcome("error")
-            rec.error(f"{type(exc).__name__}: {getattr(exc, 'detail', exc)}")
+            kind = " ".join(str(v) for v in (type(exc).__name__, getattr(exc, "status_code", None)) if v)
+            rec.meta["error_kind"] = kind
+            rec.error(f"{kind}: {getattr(exc, 'detail', exc)}")
             rec.mark_wait_end()
             monitor_persist.schedule(rec, request_id)
         raise
@@ -281,10 +295,10 @@ async def _upload_files(sid: str, files: list[UploadFile], doc_key: str, sess: d
                 context={"owner": sess.get("owner_hint") or {}},
             )
         mon.output("classified", results)
-        accepted, metas = [], []
+        accepted, metas, saved = [], [], []
         for payload, staged_item, res in zip(payloads, staged, results):
             fid = store.new_file_id(payload["name"])
-            store.commit_staged_file(sid, staged_item["path"], fid)
+            saved.append({**payload, "path": str(store.commit_staged_file(sid, staged_item["path"], fid))})
             committed_file_ids.append(fid)
             meta = {"fid": fid, "doc_key": res["doc_key"], "side": res["side"],
                     "name": payload["name"], "type": payload["type"],
@@ -308,6 +322,10 @@ async def _upload_files(sid: str, files: list[UploadFile], doc_key: str, sess: d
                 detail=f"Tổng dung lượng giấy tờ trong phiên vượt {settings.max_total_payload_mb}MB.",
             )
         metadata_persisted = True
+        # Checklist một ô: phân loại không OCR, lượt đính kèm / điền phải OCR cả tệp lúc cán bộ bấm. OCR nền ngay từ
+        # khi nhận để lượt đó trúng cache (hoặc chờ nền đang chạy) — tệp nào cũng sẽ phải OCR, chỉ là OCR sớm hơn.
+        if len(sess["required_docs"]) == 1:
+            ocr.ocr_in_background(saved)
         sess = updated
     finally:
         # File tạm chưa commit luôn phải biến mất. File đã commit chỉ được giữ khi metadata Mongo

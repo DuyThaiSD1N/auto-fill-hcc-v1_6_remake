@@ -67,9 +67,11 @@ quyền. Chỉ van_ban_uy_quyen khi có văn bản riêng tiêu đề giấy gi�
 </traps>
 
 <document_name_rules>
-- documentName: TÊN TIẾNG VIỆT NGẮN GỌN THEO NỘI DUNG, tối đa khoảng 50 ký tự, không ngoặc, không dấu chấm —
-  chuỗi này được gõ vào ô "Tên giấy tờ" của dòng "Giấy tờ khác", đọc là biết giấy gì, vd "Căn cước công dân
-  Trần Thị Mẫu", "Biên bản định giá tài sản số 01-2026".
+- documentName: TÊN TIẾNG VIỆT NGẮN GỌN THEO NỘI DUNG, tối đa 45 ký tự, không ngoặc, không dấu chấm —
+  chuỗi này được gõ vào ô "Tên giấy tờ" của dòng "Giấy tờ khác", đọc là biết giấy gì: loại văn bản theo tiêu đề
+  in trên giấy, kèm số hiệu văn bản nếu có.
+- KHÔNG ghi họ tên, số định danh của người dân vào documentName. cccd → để documentName TRỐNG (hệ thống tự đặt
+  tên cố định).
 - TUYỆT ĐỐI KHÔNG chép tên tệp. Không dùng "Tài liệu khác" chung chung. Nhiều tài liệu cùng loại phải có
   tên KHÁC NHAU.
 - OCR quá thiếu để biết là giấy gì thì để documentName TRỐNG, đừng bịa.

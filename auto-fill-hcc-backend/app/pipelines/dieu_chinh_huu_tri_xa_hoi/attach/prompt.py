@@ -51,7 +51,8 @@ tùy thân. Phân loại theo TIÊU ĐỀ + BẢN CHẤT của tài liệu, khô
 <title_rules>
 - van_ban_de_nghi_huu_tri -> "Văn bản đề nghị trợ cấp hưu trí xã hội".
 - giay_to_tuy_than -> "Căn cước công dân" (hoặc đúng tên thẻ/hộ chiếu đọc được).
-- other -> title ngắn theo tài liệu nếu nhận ra, hoặc "Tài liệu khác".
+- other -> TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ quan), tối đa 50 ký tự, không ngoặc, không
+  đuôi tệp, không dùng tên file. Không có tiêu đề đọc được → "" (KHÔNG ghi tên chung chung kiểu "Tài liệu khác").
 </title_rules>
 
 <output_contract>

@@ -44,6 +44,7 @@ cảnh báo; không bỏ tệp nào.
 
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
@@ -241,16 +242,45 @@ def _normalize_doc_type(value: str) -> str:
     return _DOC_OTHER
 
 
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
+
+
+def _clean_name(text: str, limit: int = _MAX_NAME) -> str:
+    """Tiêu đề / họ tên LLM trả: bỏ đuôi tệp, ngoặc, "/", dấu chấm (cổng hiểu nhầm đuôi tệp / thư mục; số hiệu
+    "12/QĐ" giữ phần trước "/" — normalize_document_name nhận TÊN TỆP nên cắt mất), cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?)\s*$", "", unicodedata.normalize("NFC", str(text or "")), flags=re.I)
+    text = " ".join(re.sub(r"[^\w\s,\-]", " ", text).split()).strip(" -_,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -_,")
+
+
 def _label_for_type(doc_type: str, title: str = "", owner: str = "") -> str:
-    owner = normalize_document_name(owner, "") if owner else ""
+    # Cán bộ phân biệt Đơn của từng hồ sơ theo TÊN chủ đầu tư (chữ cuối của họ tên) — không ghi đủ họ và tên vào tên
+    # tệp nộp lên cổng; dài quá 45 ký tự → rút tiền tố, không viết tắt.
+    owner = (_clean_name(owner).split() or [""])[-1] if owner else ""
     if doc_type == _DOC_APPLICATION and owner:
-        # Cán bộ phân biệt Đơn của từng hồ sơ theo tên chủ đầu tư; tên dài vượt 50 ký tự → rút tiền tố.
-        label = f"{_LABELS[_DOC_APPLICATION]} {owner}"
-        return label if len(label) <= 50 else normalize_document_name(f"Đơn đề nghị cấp GPXD {owner}", label)
-    title = normalize_document_name(title, "") if title else ""
+        for head in (_LABELS[_DOC_APPLICATION], "Đơn cấp giấy phép xây dựng", "Đơn xin phép xây dựng"):
+            if len(f"{head} {owner}") <= _MAX_NAME:
+                return f"{head} {owner}"
+        return _clean_name(f"Đơn xin phép xây dựng {owner}")
+    title = _clean_name(title) if title else ""
     if title and doc_type not in {_DOC_IDENTITY, _DOC_LAND}:
         return title
     return _LABELS.get(doc_type, _LABELS[_DOC_OTHER])
+
+
+def _dedupe_names(attachments: list[dict]) -> None:
+    """Hai tệp trùng tên trong một dòng bị bộ chống trùng của FE bỏ qua → " 2", " 3", tổng vẫn ≤45 ký tự."""
+    used: set[tuple] = set()
+    for item in attachments:
+        base = item["documentName"]
+        name, n = base, 2
+        while (item["componentIndex"], fold(name)) in used:
+            name, n = f"{_clean_name(base, _MAX_NAME - len(f' {n}'))} {n}", n + 1
+        used.add((item["componentIndex"], fold(name)))
+        item["documentName"] = name
 
 
 def _normalize_nhanh(value: Any) -> str:
@@ -402,7 +432,7 @@ def build_plan_items(
         if entry.get("title") or entry["docType"] not in {_DOC_OTHER, _DOC_SKIP}:
             document_name = _label_for_type(entry["docType"], entry.get("title", ""))
         else:
-            document_name = normalize_document_name(entry["fileName"], _LABELS[_DOC_OTHER])
+            document_name = _clean_name(normalize_document_name(entry["fileName"], _LABELS[_DOC_OTHER]))
         item = _build_fixed_item(files, entry, don_slot)
         item["documentName"] = document_name
         item["detectedType"] = entry["docType"]
@@ -424,6 +454,9 @@ def build_plan_items(
             f"{don_slot['componentIndex']})\": " + ", ".join(entry["fileName"] for entry in skipped_entries)
         )
 
+    _dedupe_names(attachments)
+    for item, row in zip(attachments, classified):
+        row["documentName"] = item["documentName"]
     # Dòng không có tệp KHÔNG phải thiếu thành phần: hồ sơ chỉ có Đơn vẫn hợp lệ, dòng trống được bỏ tích
     # (untickUnplannedRows) nên không chặn chuyển bước → không cảnh báo dòng trống.
     return attachments, warnings, classified

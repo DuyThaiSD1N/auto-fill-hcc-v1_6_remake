@@ -16,10 +16,10 @@ _BY_LABEL = {label: (kq, desc) for label, kq, desc in CATALOG}
 LABELS = [label for label, _, _ in CATALOG]
 
 _DISPLAY = {
-    "van_ban_kien_nghi": "Văn bản kiến nghị (Biên bản họp GĐ)",
-    "gcn": "Giấy chứng nhận QSDĐ (bản gốc)",
+    "van_ban_kien_nghi": "Văn bản kiến nghị, biên bản họp gia đình",
+    "gcn": "Bản gốc Giấy chứng nhận quyền sử dụng đất",
     "cccd": "Căn cước công dân",
-    "khac": "Tài liệu kèm theo",
+    "khac": "Giấy tờ kèm theo",
 }
 
 
@@ -33,7 +33,7 @@ def resolve(label: str) -> tuple[str, str]:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options() -> str:

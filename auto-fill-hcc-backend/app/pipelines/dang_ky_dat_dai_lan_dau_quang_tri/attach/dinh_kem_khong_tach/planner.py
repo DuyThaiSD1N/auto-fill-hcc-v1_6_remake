@@ -29,6 +29,7 @@ chung file thì cảnh báo cán bộ "đã nộp chung", không đính lặp. P
 (dang_ky_dat_dai_lan_dau_khanh_hoa.attach) — bộ loại không phụ thuộc thứ tự dòng.
 """
 
+import re
 import time
 from typing import Any
 
@@ -70,27 +71,71 @@ _ROWS: dict[int, str] = {
 
 # Loại giấy (bộ loại của bản Khánh Hòa) -> (dòng, tên tài liệu khi đính).
 _ROUTES: dict[str, tuple[int, str]] = {
-    "van_ban_thanh_vien_ho_gia_dinh": (1, "Văn bản xác định thành viên hộ gia đình có chung QSDĐ"),
-    "authorization": (3, "Văn bản đại diện/ủy quyền"),
+    "van_ban_thanh_vien_ho_gia_dinh": (1, "Văn bản xác định thành viên hộ gia đình"),
+    "authorization": (3, "Văn bản đại diện, ủy quyền"),
     "quyet_dinh_xu_phat": (4, "Quyết định xử phạt VPHC và chứng từ nộp phạt"),
     "giay_to_dieu_137": (5, "Giấy tờ về quyền sử dụng đất theo Điều 137"),
     "chung_tu_tai_chinh": (6, "Chứng từ thực hiện nghĩa vụ tài chính"),
-    "to_khai_thue": (6, "Tờ khai lệ phí trước bạ/thuế thu nhập cá nhân"),
-    "thoa_thuan_cap_chung": (7, "Văn bản thỏa thuận cấp chung một Giấy chứng nhận"),
-    "xu_phat_hanh_chinh": (8, "Giấy tờ liên quan xử phạt vi phạm hành chính về đất đai"),
-    "giao_dat_khong_dung_tham_quyen": (9, "Giấy tờ giao đất không đúng thẩm quyền/mua, thanh lý, hóa giá nhà ở"),
-    "thua_dat_lien_ke": (10, "Giấy tờ xác lập quyền đối với thửa đất liền kề"),
-    "ho_so_thiet_ke_xay_dung": (11, "Hồ sơ thiết kế xây dựng/nghiệm thu công trình"),
+    "to_khai_thue": (6, "Tờ khai lệ phí trước bạ, thuế thu nhập"),
+    "thoa_thuan_cap_chung": (7, "Văn bản thỏa thuận cấp chung Giấy chứng nhận"),
+    "xu_phat_hanh_chinh": (8, "Giấy tờ xử phạt vi phạm hành chính về đất đai"),
+    "giao_dat_khong_dung_tham_quyen": (9, "Giấy tờ giao đất không đúng thẩm quyền"),
+    "thua_dat_lien_ke": (10, "Giấy tờ xác lập quyền với thửa đất liền kề"),
+    "ho_so_thiet_ke_xay_dung": (11, "Hồ sơ thiết kế, nghiệm thu công trình"),
     "giay_to_chuyen_quyen": (12, "Giấy tờ chuyển quyền có chữ ký hai bên"),
-    "thua_ke_chuyen_quyen": (13, "Giấy tờ thừa kế kèm chuyển quyền (khoản 4 Điều 45)"),
-    "giay_xac_nhan_xay_dung": (16, "Giấy xác nhận đủ điều kiện tồn tại nhà ở, công trình xây dựng"),
-    "manh_trich_do": (18, "Mảnh trích đo/phiếu đo đạc, bản mô tả ranh giới thửa đất"),
-    "don_dang_ky": (_DON_ROW, "Đơn đăng ký đất đai, tài sản gắn liền với đất (Mẫu số 19)"),
+    "thua_ke_chuyen_quyen": (13, "Giấy tờ thừa kế kèm chuyển quyền"),
+    "giay_xac_nhan_xay_dung": (16, "Giấy xác nhận đủ điều kiện tồn tại công trình"),
+    "manh_trich_do": (18, "Mảnh trích đo, bản mô tả ranh giới thửa đất"),
+    "don_dang_ky": (_DON_ROW, "Đơn đăng ký đất đai, tài sản gắn liền với đất"),
     # Bảng không có dòng riêng cho giấy tờ nhân thân -> đính chung dòng Đơn.
-    "identity": (_DON_ROW, "Giấy tờ nhân thân (CCCD/giấy khai sinh)"),
-    "xac_nhan_cmnd_cccd": (_DON_ROW, "Giấy xác nhận số định danh cá nhân/số CMND 9 số"),
+    "identity": (_DON_ROW, "Giấy tờ nhân thân"),
+    "xac_nhan_cmnd_cccd": (_DON_ROW, "Giấy xác nhận số định danh cá nhân"),
     "thua_ke": (20, "Giấy tờ nhận thừa kế quyền sử dụng đất"),
 }
+
+
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|tiff?|docx?|xlsx?)$", re.IGNORECASE)
+_NAME_BAD_RE = re.compile(r"[()\[\]{}/\\.]")
+
+
+def _clip_title(raw: Any) -> str:
+    """Tên tài liệu ≤45 ký tự, cắt ở ranh giới từ (cổng cắt / từ chối tên dài); bỏ đuôi tệp; ngoặc, "/" và dấu chấm
+    (cổng hiểu nhầm là đuôi tệp) thay bằng khoảng trắng."""
+    text = " ".join(_NAME_BAD_RE.sub(" ", _EXT_RE.sub("", str(raw or "").strip())).split()).strip(" ,;:-")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" ,;:-")
+    return text
+
+
+def _other_name(file_name: str, title: Any) -> str:
+    """Giấy lạ: tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi → tên chung."""
+    return _clip_title(title) or _clip_title(file_name) or "Giấy tờ kèm theo"
+
+
+def _name_others(attachments: list[dict], titles: dict[int, str]) -> None:
+    """Giấy lạ (loại other) mang tiêu đề LLM đọc trên giấy; tên khác làm sạch ≤45 ký tự, tệp gộp nhiều giấy giữ tên
+    gốc; tên trùng trong cùng dòng đánh số " 2", " 3" — FE dựng tên tệp từ documentName, hai tệp cùng tên trong một
+    dòng bị bộ chống trùng của cổng bỏ."""
+    for item in attachments:
+        file_name = str(item.get("fileName") or "")
+        current = str(item.get("documentName") or "")
+        if item.get("detectedType") == _OTHER:
+            title = titles.get(item.get("fileIndex")) or ("" if current == file_name else current)
+            item["documentName"] = _other_name(file_name, title)
+        elif current != file_name:
+            item["documentName"] = _clip_title(current) or current
+    seen: dict[tuple, int] = {}
+    for item in attachments:
+        key = (item.get("componentIndex") or item.get("componentName"), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            suffix = f" {seen[key]}"
+            base = item["documentName"]
+            if len(base) + len(suffix) > _TITLE_MAX:
+                base = base[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+            item["documentName"] = base + suffix
+
 
 
 def route(doc_type: str) -> tuple[int, str]:
@@ -119,6 +164,7 @@ def build_plan_items(
     llm_types: dict[int, list[str] | str] | None = None,
     *,
     one_doc_files: set[int] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     """``one_doc_files``: chỉ số tệp chế độ tách đã cắt — mỗi tệp đó là MỘT giấy. Loại phụ LLM trả kèm (Đơn nhắc
     tới CCCD, tờ khai, mảnh trích đo trong mục giấy tờ kèm theo) không phải giấy nằm chung tệp → bỏ, không đổi tên về
@@ -151,6 +197,7 @@ def build_plan_items(
             rows = "; ".join(f"{label} (dòng {other})" for other, label in sorted(bundled.items()))
             warnings.append(f"'{file_name}' gộp nhiều giấy tờ — đính nguyên file một lần ở dòng {row}, đã nộp chung, "
                             f"không đính lại ở: {rows}.")
+    _name_others(attachments, titles or {})
     return attachments, warnings, classified
 
 
@@ -176,15 +223,16 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
     attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types,
-                                                         one_doc_files=one_doc_files)
+                                                         one_doc_files=one_doc_files, titles=titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

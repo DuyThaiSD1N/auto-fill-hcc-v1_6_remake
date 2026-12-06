@@ -86,14 +86,14 @@ def test_separate_cccd_and_cong_van_go_to_add_document():
     attachments, _, _ = planner.build_plan_items(files, None, {0: ["don"], 1: ["identity"], 2: ["related"]})
     added = [a for a in attachments if a["target"] == "add-document-dialog"]
     assert [(a["fileIndex"], a["componentName"], a["documentName"], a["loaiBan"]) for a in added] == [
-        (1, "Căn cước công dân", "Căn cước công dân", "Bản sao"), (2, _LIEN_QUAN, _LIEN_QUAN, "Bản sao")]
+        (1, "Căn cước công dân", "Căn cước công dân", "Bản sao"), (2, _LIEN_QUAN, "Văn bản liên quan chuyển mục đích sử dụng đất", "Bản sao")]
     assert all(a["needsAddComponent"] and a["fallbackComponentName"] == planner._ROWS[1] for a in added)
 
 
 def test_unknown_document_goes_to_add_document_with_warning():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
     assert [(a["target"], a["componentName"], a["documentName"]) for a in attachments] == [
-        ("add-document-dialog", "Giấy tờ khác", "la.pdf")]
+        ("add-document-dialog", "Giấy tờ khác", "la")]
     assert any("la.pdf" in w and "Chưa nhận diện" in w for w in warnings)
 
 
@@ -153,7 +153,7 @@ def _patch_split(monkeypatch, segment):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         if len(documents) == 1:  # tệp gốc (chia giấy hỏng) gộp cả
             return {0: ["don", "representation", "related", "gcn"]}
         return {item["index"]: _SPLIT_TYPES[item["index"]] for item in documents}

@@ -33,14 +33,14 @@ def test_combined_sample_pdf_routes_whole_file_to_mau_10_row():
 
 
 def test_two_file_sample_returns_fixed_row_then_dynamic_cccd_without_warning():
-    files = [_file("ho-so-gop.pdf"), _file("cccd_thiet.pdf")]
+    files = [_file("ho-so-gop.pdf"), _file("cccd_a.pdf")]
     ocr = [
         _ocr(
             "ho-so-gop.pdf",
             "TỜ KHAI XÓA ĐĂNG KÝ TÀU CÁ Mẫu số 10.ĐKT HỢP ĐỒNG MUA BÁN TÀU CÁ "
             "GIẤY CHỨNG NHẬN ĐĂNG KÝ TÀU CÁ",
         ),
-        _ocr("cccd_thiet.pdf", "CĂN CƯỚC CÔNG DÂN Số 040203015844 Họ tên VŨ ĐÌNH THIẾT"),
+        _ocr("cccd_a.pdf", "CĂN CƯỚC CÔNG DÂN Số 001000000001 Họ tên NGUYỄN VĂN A"),
     ]
 
     items, warnings, _ = planner.build_plan_items(files, ocr, {})
@@ -52,7 +52,7 @@ def test_two_file_sample_returns_fixed_row_then_dynamic_cccd_without_warning():
     ]
     assert items[1]["loaiBan"] == "Bản chính"
     assert items[1]["quantity"] == 1
-    assert items[1]["documentName"] == "Căn cước công dân_Vũ Đình Thiết"
+    assert items[1]["documentName"] == "Căn cước công dân"
     response = AttachmentPlanResp(attachments=items)
     assert response.attachments[1].target == "add-document-dialog"
     assert response.attachments[1].quantity == 1
@@ -119,26 +119,17 @@ def test_supporting_docs_fall_back_to_mau_10_while_cccd_uses_add_document_dialog
     assert all(item["fallbackComponent"] == "to_khai_10" for item in fallback)
 
 
-def test_cccd_files_use_holder_names_instead_of_duplicate_generic_names():
-    files = [_file("5_CCCD_HuynhThiHong.pdf"), _file("cccd_thiet.pdf")]
+def test_hai_cccd_cung_thanh_phan_ten_chuan_danh_so():
+    files = [_file("5_CCCD_a.pdf"), _file("cccd_b.pdf")]
     ocr = [
-        _ocr(
-            "5_CCCD_HuynhThiHong.pdf",
-            "CĂN CƯỚC CÔNG DÂN\nHọ và tên / Full name:\nHUỲNH THỊ HỒNG\nNgày sinh: 26/09/1970",
-        ),
-        _ocr(
-            "cccd_thiet.pdf",
-            "CĂN CƯỚC CÔNG DÂN\nHọ và tên / Full name:\nVŨ ĐÌNH THIẾT\nNgày sinh: 26/04/2003",
-        ),
+        _ocr("5_CCCD_a.pdf", "CĂN CƯỚC CÔNG DÂN\nHọ và tên / Full name:\nNGUYỄN VĂN A\nNgày sinh: 01/01/1970"),
+        _ocr("cccd_b.pdf", "CĂN CƯỚC CÔNG DÂN\nHọ và tên / Full name:\nTRẦN THỊ B\nNgày sinh: 02/02/2003"),
     ]
 
     items, warnings, _ = planner.build_plan_items(files, ocr, {})
 
     assert warnings == []
-    assert [item["documentName"] for item in items] == [
-        "Căn cước công dân_Huỳnh Thị Hồng",
-        "Căn cước công dân_Vũ Đình Thiết",
-    ]
+    assert [item["documentName"] for item in items] == ["Căn cước công dân", "Căn cước công dân 2"]
     assert all(item["componentName"] == planner._CCCD_COMPONENT for item in items)
 
 
@@ -148,16 +139,16 @@ def test_six_file_dossier_routes_all_files_without_manual_warning():
         _file("2_HopDongMuaBanTauCa.pdf"),
         _file("3_LoiChungCongChungVien.pdf"),
         _file("4_GiayChungNhanDangKyTauCa.pdf"),
-        _file("5_CCCD_HuynhThiHong.pdf"),
-        _file("cccd_thiet.pdf"),
+        _file("5_CCCD_a.pdf"),
+        _file("cccd_b.pdf"),
     ]
     ocr = [
         _ocr(files[0]["name"], "TỜ KHAI XÓA ĐĂNG KÝ TÀU CÁ Mẫu số 10.ĐKT"),
         _ocr(files[1]["name"], "HỢP ĐỒNG MUA BÁN TÀU CÁ BÊN BÁN BÊN MUA"),
         _ocr(files[2]["name"], "LỜI CHỨNG CỦA CÔNG CHỨNG VIÊN"),
         _ocr(files[3]["name"], "GIẤY CHỨNG NHẬN ĐĂNG KÝ TÀU CÁ Số đăng ký Chủ tàu"),
-        _ocr(files[4]["name"], "CĂN CƯỚC CÔNG DÂN\nHọ và tên:\nHUỲNH THỊ HỒNG"),
-        _ocr(files[5]["name"], "CĂN CƯỚC CÔNG DÂN\nHọ và tên:\nVŨ ĐÌNH THIẾT"),
+        _ocr(files[4]["name"], "CĂN CƯỚC CÔNG DÂN\nHọ và tên:\nNGUYỄN VĂN A"),
+        _ocr(files[5]["name"], "CĂN CƯỚC CÔNG DÂN\nHọ và tên:\nTRẦN THỊ B"),
     ]
 
     items, warnings, _ = planner.build_plan_items(files, ocr, {})
@@ -168,10 +159,7 @@ def test_six_file_dossier_routes_all_files_without_manual_warning():
     assert len({item["componentName"] for item in items[:4]}) == 1
     assert "Mẫu số 10.ĐKT" in items[0]["componentName"]
     assert all(item["target"] == "add-document-dialog" for item in items[4:])
-    assert [item["documentName"] for item in items[4:]] == [
-        "Căn cước công dân_Huỳnh Thị Hồng",
-        "Căn cước công dân_Vũ Đình Thiết",
-    ]
+    assert [item["documentName"] for item in items[4:]] == ["Căn cước công dân", "Căn cước công dân 2"]
 
 
 def test_llm_specific_type_wins_over_rule_fallback():
@@ -183,3 +171,32 @@ def test_llm_specific_type_wins_over_rule_fallback():
     assert warnings == []
     assert items[0]["detectedType"] == "mau_12_xac_nhan_tinh_trang"
     assert classified[0]["source"] == "llm"
+
+
+def test_llm_other_giu_other_khong_bi_luat_do_chu_de_ten_theo_tieu_de():
+    files = [_file("tk.pdf"), _file("scan_01.pdf"), _file("scan_02.pdf")]
+    ocr = [
+        _ocr("tk.pdf", "TỜ KHAI XÓA ĐĂNG KÝ TÀU CÁ Mẫu số 10.ĐKT"),
+        # Chữ dễ khớp luật dò chữ (hợp đồng mua bán) nhưng LLM đã đọc và trả other.
+        _ocr("scan_01.pdf", "HỢP ĐỒNG MUA BÁN TÀU CÁ BÊN BÁN BÊN MUA"),
+        _ocr("scan_02.pdf", "GIẤY XÁC NHẬN"),
+    ]
+
+    items, _, classified = planner.build_plan_items(
+        files, ocr, {0: "to_khai_10", 1: "other", 2: "other"},
+        {1: "Giấy xác nhận (bản sao).pdf", 2: "Giấy xác nhận bản sao"},
+    )
+
+    assert [c["source"] for c in classified] == ["llm", "llm", "llm"]
+    assert [i["detectedType"] for i in items[1:]] == ["other", "other"]
+    assert [i["documentName"] for i in items[1:]] == ["Giấy xác nhận bản sao", "Giấy xác nhận bản sao 2"]
+
+
+def test_llm_im_lang_thi_luat_do_chu_du_phong():
+    files = [_file("hd.pdf")]
+    ocr = [_ocr("hd.pdf", "HỢP ĐỒNG MUA BÁN TÀU CÁ BÊN BÁN BÊN MUA")]
+
+    items, _, classified = planner.build_plan_items(files, ocr, {})
+
+    assert classified[0]["source"] == "rule"
+    assert items[0]["detectedType"] == "hop_dong_mua_ban"

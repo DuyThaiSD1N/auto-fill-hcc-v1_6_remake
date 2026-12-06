@@ -25,8 +25,8 @@ async def test_xet_tuyen_vien_chuc_attach_maps_phieu_to_fixed_slot_and_cccd_shar
     async def fake_chat(messages, max_tokens, enable_thinking):
         return json.dumps({
             "documents": [
-                {"index": 0, "type": "phieu_dang_ky_du_tuyen", "title": "Phiếu đăng ký dự tuyển"},
-                {"index": 1, "type": "other", "title": "Căn cước công dân"},
+                {"index": 0, "type": "phieu_dang_ky_du_tuyen", "tenGiay": ""},
+                {"index": 1, "type": "other", "tenGiay": "Căn cước công dân"},
             ]
         }, ensure_ascii=False)
 
@@ -47,7 +47,7 @@ async def test_xet_tuyen_vien_chuc_attach_maps_phieu_to_fixed_slot_and_cccd_shar
     assert cccd["fileName"] == "cccd.pdf"
     assert cccd["target"] == "fixed-slot"
     assert cccd["slotIndex"] == 0
-    assert cccd["documentName"] == "cccd.pdf"
+    assert cccd["documentName"] == "Căn cước công dân"
     assert cccd["detectedType"] == "other"
     assert any("đã đính chung dòng" in err and "cccd.pdf" in err for err in res["errors"])
 
@@ -69,6 +69,8 @@ async def test_xet_tuyen_vien_chuc_attach_rule_fallback_when_llm_fails(monkeypat
 
     res = await xet_tuyen_attach.plan([_file("phieu.pdf")], {}, None)
 
+    # LLM lỗi → luật dò chữ dự phòng vẫn nhận ra Phiếu.
     assert len(res["attachments"]) == 1
     assert res["attachments"][0]["slotIndex"] == 0
-    assert not any("attachment_agent" in err for err in res["errors"])
+    assert res["attachments"][0]["documentName"] == "Phiếu đăng ký dự tuyển"
+    assert any("attachment_agent" in err for err in res["errors"])

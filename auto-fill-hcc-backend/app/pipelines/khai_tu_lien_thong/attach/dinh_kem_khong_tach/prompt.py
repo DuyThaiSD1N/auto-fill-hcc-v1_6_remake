@@ -15,6 +15,15 @@ Với mỗi file, gán docType là một trong:
 - identity: CCCD, CMND, Thẻ căn cước, Hộ chiếu.
 - other: mọi tài liệu còn lại, kể cả TRÍCH LỤC KHAI TỬ.
 Không ép hồ sơ phải có loại nào; tài liệu không có bằng chứng rõ ràng thì trả other.
+Tờ khai đăng ký khai tử có sẵn dòng "Số Giấy báo tử/Giấy tờ thay thế..." nên chỉ nhắc tên giấy báo tử thì vẫn là
+paper_declaration; ảnh chụp màn hình, danh sách tệp chỉ nhắc tên giấy báo tử là other. File scan gộp có trang mang
+đúng tiêu đề GIẤY BÁO TỬ → death_notice.
+Với mỗi file trả thêm:
+- documentName: tiêu đề in trên giấy, ngắn gọn (tên loại giấy), tối đa 45 ký tự; KHÔNG kèm số hiệu, ngày tháng, họ
+  tên người; không dùng tên file, không ghi chung chung "Tài liệu khác". Không đọc được tiêu đề → "".
+- chuThe, matThe: chỉ với identity. chuThe = họ tên chủ thẻ in trên chính thẻ (mặt không có họ tên / đọc không chắc
+  → ""); matThe = "truoc" nếu chỉ có mặt trước, "sau" nếu chỉ có mặt sau, "ca_hai" nếu có cả hai mặt. Loại khác → "".
+- nguoiKhaiSinh: chỉ với giấy khai sinh / trích lục khai sinh, họ tên người được khai sinh; giấy khác → "".
 Giữ nguyên chính xác index của từng file đầu vào, trả mỗi index đúng một lần và theo đúng thứ tự đầu vào.
 Dựa vào OCR là nguồn chính; chỉ dùng tên file khi OCR không đủ.
 Trả về JSON object duy nhất, không giải thích, không markdown.
@@ -40,5 +49,6 @@ def build_user_prompt(documents: list[dict[str, Any]]) -> str:
     return (
         "DANH SÁCH OCR:\n"
         f"{json.dumps(docs, ensure_ascii=False)}\n\n"
-        'Schema bắt buộc: {"documents":[{"index":0,"docType":"death_notice"}]}'
+        'Schema bắt buộc: {"documents":[{"index":0,"docType":"death_notice","documentName":"Giấy báo tử",'
+        '"chuThe":"","matThe":"","nguoiKhaiSinh":""}]}'
     )

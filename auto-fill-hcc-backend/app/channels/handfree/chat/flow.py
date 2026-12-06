@@ -2826,6 +2826,13 @@ def _province_portal_on_page(conv: dict, proc: dict, ctx: dict, manual_check: bo
     return r
 
 
+def _mae_ask_process(conv: dict, proc: dict) -> bool:
+    """Trang "chọn nơi và loại" (cổng Bộ NN&MT): ô Trường hợp giải quyết chỉ hiện sau khi chọn Sở/xã, và thủ tục không khai
+    sẵn trường hợp (variants) thì cổng để trường hợp đầu → xin engine đọc ô đó, từ 2 trường hợp thì dừng trước Đồng ý để hỏi."""
+    return bool(proc.get("maeAskProcess")) and not _variant_options(proc) and not proc.get("maeNoProcess") \
+        and _supports_mae_process_reread(conv)
+
+
 def _variant_fill_agency_reply(conv: dict, proc: dict, loc: dict) -> Reply:
     """Lệnh FE chọn Trường hợp giải quyết (kèm Tỉnh/Sở nếu cổng có) rồi bấm Đồng ý.
 
@@ -2853,7 +2860,8 @@ def _variant_fill_agency_reply(conv: dict, proc: dict, loc: dict) -> Reply:
                       "agency": "",
                       "variant": "",
                       "variantMatch": "",
-                      "variantAvoid": ""}]
+                      "variantAvoid": "",
+                      "askProcess": _mae_ask_process(conv, proc)}]
         return r
     if agency and not _variant_options(proc):
         # Hộp thoại chỉ có Tỉnh + Sở, không có trường hợp giải quyết (Bộ Nội vụ).
@@ -2867,12 +2875,16 @@ def _variant_fill_agency_reply(conv: dict, proc: dict, loc: dict) -> Reply:
         # Hộp thoại Bộ Xây dựng, thủ tục không khai trường hợp: giữ lựa chọn cổng để sẵn.
         r = Reply(*_fmt(vi.MAE_DIALOG_AUTOFILL_GUIDE, choice_md="lựa chọn cổng đã điền sẵn",
                         choice_tts="lựa chọn cổng đã điền sẵn"))
+    # Tỉnh mà ô đơn vị của cổng bộ không có tên Sở (maeAgencyByProvince) → chọn đơn vị cổng liệt kê; câu thoại vẫn nói Sở.
+    found = find_province(_agency_province(proc, loc)) if proc.get("maeAgencyByProvince") else None
+    portal_agency = str(proc["maeAgencyByProvince"].get(found["slug"]) or "") if found else ""
     r.actions = [{"type": "fill_mae_agency",
                   "province": _mae_province_name(province),
-                  "agency": agency,
+                  "agency": portal_agency or agency,
                   "variant": variant.get("key") or "",
                   "variantMatch": variant.get("portalMatch") or "",
-                  "variantAvoid": variant.get("portalAvoid") or ""}]
+                  "variantAvoid": variant.get("portalAvoid") or "",
+                  "askProcess": _mae_ask_process(conv, proc)}]
     if proc.get("maeNoProcess"):
         # Trang chọn cơ quan không có ô "Trường hợp giải quyết" → engine khỏi chờ ô đó rồi mới bấm Đồng ý.
         r.actions[0]["noProcess"] = True
@@ -2966,15 +2978,23 @@ def _apply_spoken_place(conv: dict, payload: dict) -> Reply:
 # Extension mở từng ô của hộp thoại, đọc danh sách lựa chọn rồi gửi kèm page_status
 # (maeDialogOptions). Ô có từ 2 lựa chọn mới hỏi công dân; lựa chọn đi xuống FE dưới dạng NHÃN
 # nguyên văn (agencyExact/processExact) nên không phải khai trước cho từng thủ tục, từng tỉnh.
-# Cổng Quảng Trị 1.013949 có ~44 trường hợp: chặn 40 là mất trường hợp cuối danh sách (extension portal-mae.js cùng mức).
-_MAE_DIALOG_MAX_OPTIONS = 80
+# Cổng Quảng Trị 1.013949 có ~44 trường hợp; ô đơn vị cấp xã Lâm Đồng 124 UBND phường/xã — chặn thấp là mất lựa chọn cuối
+# danh sách, xã của tài khoản không còn để khớp (extension portal-mae.js cùng mức).
+_MAE_DIALOG_MAX_OPTIONS = 200
 # Nhãn trường hợp của cổng Bộ Xây dựng rất dài (>200 ký tự) — cắt ngắn là FE không khớp được nữa.
 _MAE_DIALOG_MAX_LABEL = 600
 # (key trong maeDialogOptions, tiêu đề nhóm trên thẻ, cụm đọc trong câu hỏi)
+# Ô "Chi nhánh tiếp nhận hồ sơ" (receivingBranch) chỉ có ở một số Sở trên cổng Bộ Y tế, bắt buộc, cổng để trống → phải chọn
+# trước khi bấm Đồng ý (một chi nhánh thì tự chọn, nhiều thì hỏi như hai ô kia).
+# Ô "Cấp thực hiện" (agencyLevel, cổng iGate tỉnh Khánh Hòa…) đứng TRƯỚC ô đơn vị: ô đơn vị chỉ hiện sau khi chọn cấp, nên
+# lượt đọc đầu chỉ thấy ô cấp; chọn cấp xong engine đọc lại ô đơn vị (mae_dialog_reread).
 _MAE_DIALOG_GROUPS = (
+    ("level", "Cấp thực hiện", "cấp thực hiện"),
     ("agency", "Nơi xử lý", "nơi xử lý"),
+    ("branch", "Chi nhánh tiếp nhận hồ sơ", "chi nhánh tiếp nhận hồ sơ"),
     ("process", "Trường hợp – thời gian giải quyết", "trường hợp giải quyết"),
 )
+_MAE_TEST_OPTION_RE = re.compile(r"(?:^|[^a-z0-9])(?:test|kiem thu)(?:$|[^a-z0-9])")
 _MAE_DIALOG_DURATION_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(ngày làm việc|ngày|giờ|tháng)",
                                      re.IGNORECASE)
 
@@ -3006,9 +3026,25 @@ def _clean_mae_dialog_options(raw: object) -> dict:
             if label and fold(label) not in seen:
                 seen.add(fold(label))
                 labels.append(label)
+        # Dòng thử của cổng (Sở Y tế Hà Nội "1.012289-3b-test", Bộ Xây dựng "Đơn vị kiểm thử") không phải lựa chọn thật
+        # → không đưa ra hỏi.
+        labels = [label for label in labels if not _MAE_TEST_OPTION_RE.search(fold(label))] or labels
         if labels:
             out[key] = {"options": labels, "current": _mae_dialog_text(group.get("current"))}
     return out
+
+
+def _narrow_mae_branch(options: dict, loc: dict) -> dict:
+    """Ô "Chi nhánh tiếp nhận hồ sơ" (Sở Y tế Hà Nội: ~23 "Điểm Hỗ trợ dịch vụ công số <tên phường>") → chi nhánh mang
+    đúng tên phường/xã của tài khoản thì chọn luôn, khỏi hỏi. Không khớp đúng một chi nhánh → giữ nguyên, hỏi công dân."""
+    group = options.get("branch") or {}
+    ward = re.sub(r"^(phuong|xa|dac khu|thi tran)\s+", "", fold(loc.get("ward") or "")).strip()
+    if not group or not ward:
+        return options
+    kept = [label for label in group["options"] if re.search(rf"(?:^|\s){re.escape(ward)}$", fold(label))]
+    if len(kept) != 1:
+        return options
+    return {**options, "branch": {"options": kept, "current": kept[0]}}
 
 
 def _narrow_mae_process(options: dict, proc: dict) -> dict:
@@ -3032,15 +3068,51 @@ def _narrow_mae_process(options: dict, proc: dict) -> dict:
     return {**options, "process": {"options": kept, "current": current}}
 
 
+def _narrow_mae_level(options: dict, proc: dict) -> dict:
+    """Ô "Cấp thực hiện": thủ tục khai `maeDialogChoice.levelMatch` (từ đã fold dấu, vd "xa") khi chỉ một cấp có đơn vị trên
+    cổng (Khánh Hòa 1.115148: "Cấp Tỉnh" không có đơn vị nào) → giữ đúng cấp đó, khỏi hỏi. Không khớp đúng một lựa chọn
+    (cổng đổi nhãn) → giữ nguyên, hỏi công dân. Thủ tục không khai mà cổng đã chọn sẵn một cấp → giữ cấp đó như trước khi
+    extension biết đọc ô này."""
+    match = fold((proc.get("maeDialogChoice") or {}).get("levelMatch") or "")
+    group = options.get("level") or {}
+    if not group:
+        return options
+    if not match:
+        current = group.get("current") or ""
+        return {**options, "level": {"options": [current], "current": current}} if current else options
+    kept = [label for label in group["options"] if re.search(rf"(?:^|[^a-z0-9]){re.escape(match)}(?:$|[^a-z0-9])",
+                                                                 fold(label))]
+    if len(kept) != 1:
+        return options
+    return {**options, "level": {"options": kept, "current": kept[0]}}
+
+
 def _narrow_mae_agency(options: dict, proc: dict, loc: dict) -> dict:
     """Thủ tục chốt thẻ "Nộp trực tuyến" theo XÃ (agencyCardIncludesByWard, vd Khánh Hòa: Chi nhánh VPĐK đất đai theo xã):
     ô "Đơn vị thực hiện" của trang chọn trường hợp mà liệt kê nhiều chi nhánh thì chỉ giữ chi nhánh của xã tài khoản — đã
     chọn ở DVCQG, khỏi hỏi lại. Không lựa chọn nào khớp (cổng ghi tên khác) → giữ nguyên, hỏi công dân như cũ."""
     group = options.get("agency") or {}
     card = fold(_agency_card(proc, loc)) if proc.get("agencyCardIncludesByWard") else ""
-    if not group or not card:
+    if not group:
         return options
-    kept = [label for label in group["options"] if card in fold(label)]
+    ward = fold(loc.get("ward") or "")
+    if card:
+        kept = [label for label in group["options"] if card in fold(label)]
+    elif (proc.get("maeDialogChoice") or {}).get("agencyByWard") and ward:
+        # Đơn vị theo cấp xã ("UBND phường Nha Trang") → giữ đơn vị mang ĐỦ tên phường/xã của tài khoản (kèm tiền tố, để
+        # "phường Nha Trang" không ăn "phường Bắc Nha Trang"); không đúng một đơn vị thì hỏi công dân. Không tin giá trị cổng
+        # để sẵn: Lâm Đồng tự điền đơn vị ĐẦU danh sách, không phải xã của hồ sơ.
+        kept = [label for label in group["options"] if fold(label) == ward or fold(label).endswith(" " + ward)]
+        if len(kept) != 1:
+            kept = []
+    elif len(group["options"]) > 1 and not group.get("current"):
+        # Cổng để TRỐNG ô đơn vị và liệt kê Sở của nhiều tỉnh (Bộ Xây dựng: ~30 đơn vị) → giữ đơn vị mang tên tỉnh của tài
+        # khoản. Cổng đã chọn sẵn một đơn vị thì giữ nguyên (thủ tục cấp xã: cổng chọn sẵn UBND xã, đừng đổi sang Sở).
+        province = re.sub(r"^(tinh|thanh pho)\s+", "", fold(loc.get("province") or "")).strip()
+        kept = [label for label in group["options"]
+                if province and re.search(rf"(?:^|\s){re.escape(province)}(?:$|\s)", fold(label))]
+    else:
+        kept = []
     if not kept:
         return options
     current = group.get("current") or ""
@@ -3165,6 +3237,7 @@ def _mae_dialog_card(conv: dict) -> dict:
 
 
 _MAE_SHORT_MAX_WORDS = 12
+_MAE_SPEAK_MAX_AGENCIES = 5
 
 
 def _mae_dialog_short_labels(labels: list[str]) -> list[str]:
@@ -3210,6 +3283,12 @@ def _mae_dialog_lists(conv: dict) -> tuple[str, str]:
             tts_parts.append(f"{ask} có {len(options[key]['options'])} lựa chọn, công dân chọn lần lượt "
                              + ", ".join(name.lower() for name in names))
             continue
+        count = len(options[key]["options"])
+        if key == "branch" or (key == "agency" and count > _MAE_SPEAK_MAX_AGENCIES):
+            # Chi nhánh (Hà Nội 23 điểm) / đơn vị của nhiều tỉnh (Bộ Xây dựng ~30) → nói chung số lựa chọn, tên trên thẻ.
+            md_lines.append(f"**{title}:** cổng có {count} lựa chọn, công dân chọn trên thẻ bên dưới.")
+            tts_parts.append(f"{ask} có {count} lựa chọn, công dân chọn trên thẻ")
+            continue
         short = _mae_dialog_short_labels(options[key]["options"])
         md_lines.append(f"**{title}:** " + " · ".join(f"**{label}**" for label in short))
         tts_parts.append(f"{ask} có {len(short)} lựa chọn: " + ", hoặc ".join(short))
@@ -3231,7 +3310,9 @@ def _to_choose_mae_dialog(conv: dict) -> Reply:
 
 def _mae_dialog_fill_reply(conv: dict) -> Reply:
     """Lệnh FE chọn ĐÚNG nhãn đã chốt ở hai ô rồi bấm Đồng ý."""
+    level = _mae_dialog_label(conv, "level")
     agency = _mae_dialog_label(conv, "agency")
+    branch = _mae_dialog_label(conv, "branch")
     process = _mae_dialog_label(conv, "process")
     labels = ((conv.get("mae_dialog_options") or {}).get("process") or {}).get("options") or []
     # Câu nói tên gọn của trường hợp (nhãn cổng rất dài); FE vẫn chọn đúng NHÃN NGUYÊN VĂN (processExact).
@@ -3239,9 +3320,15 @@ def _mae_dialog_fill_reply(conv: dict) -> Reply:
     process_short = (_mae_facet_short(facets, process) if facets and process
                      else dict(zip(labels, _mae_dialog_short_labels(labels))).get(process, process))
     parts_md, parts_tts = [], []
+    if level:
+        parts_md.append(f"cấp thực hiện **{level}**")
+        parts_tts.append(f"cấp thực hiện {level}")
     if agency:
         parts_md.append(f"nơi xử lý **{agency}**")
         parts_tts.append(f"nơi xử lý {agency}")
+    if branch:
+        parts_md.append(f"chi nhánh **{branch}**")
+        parts_tts.append(f"chi nhánh {branch}")
     if process:
         parts_md.append(f"trường hợp **{process_short}**")
         parts_tts.append(f"trường hợp {process_short}")
@@ -3254,8 +3341,48 @@ def _mae_dialog_fill_reply(conv: dict) -> Reply:
                   "variant": "",
                   "variantMatch": "",
                   "variantAvoid": "",
+                  # Có ô "Cấp thực hiện": chọn cấp TRƯỚC, ô đơn vị mới hiện. Extension cũ không đọc ô này nên BE không
+                  # bao giờ có nhãn cấp để gửi cho nó.
+                  "levelExact": level,
                   "agencyExact": agency,
-                  "processExact": process}]
+                  "branchExact": branch,
+                  "processExact": process,
+                  # Lúc đọc trang chưa có ô Trường hợp giải quyết (cổng chỉ hiện sau khi chọn đơn vị) → engine chọn đơn vị
+                  # xong mà ô hiện ra từ 2 trường hợp thì KHÔNG bấm Đồng ý, gửi lại lựa chọn (mae_dialog_reread).
+                  "askProcess": not process and _supports_mae_process_reread(conv)}]
+    proc = _agency_level_proc(conv, get_procedure(conv.get("procedure_key") or "") or {})
+    if _mae_ask_process(conv, proc) and not _mae_dialog_choice_on(conv, proc):
+        # Trang "chọn nơi và loại" (Bộ NN&MT): engine đi lại Tỉnh → Sở/xã như lượt đầu rồi chọn đúng trường hợp đã chốt.
+        base = next(iter(_variant_fill_agency_reply(conv, proc, conv.get("location") or {}).actions), None)
+        if base:
+            r.actions = [{**base, "processExact": process, "askProcess": not process}]
+    return r
+
+
+def _supports_mae_process_reread(conv: dict) -> bool:
+    return (conv.get("client_capabilities") or {}).get("supportsMaeProcessReread") is True
+
+
+def _mae_dialog_reread(conv: dict, proc: dict, raw: object) -> Reply:
+    """Engine đã chọn đơn vị (+ chi nhánh) thì ô Trường hợp giải quyết mới hiện, có từ 2 trường hợp mà công dân chưa chọn →
+    engine dừng trước Đồng ý và gửi lại lựa chọn đọc từ cổng. Giữ đơn vị/chi nhánh đã chốt, lọc trường hợp theo nhánh của
+    thẻ (sửa chữa: nhà ở riêng lẻ / công trình) rồi hỏi; còn một trường hợp thì chọn luôn."""
+    loc = conv.get("location") or {}
+    kept = {key: _mae_dialog_label(conv, key) for key in ("level", "agency", "branch")}
+    options = _narrow_mae_agency(_narrow_mae_process(_clean_mae_dialog_options(raw), proc), proc, loc)
+    for key, label in kept.items():
+        if label:
+            options[key] = {"options": [label], "current": label}
+    if not (options.get("process") or {}).get("options"):
+        options.pop("process", None)
+    conv["mae_dialog_options"] = _narrow_mae_branch(options, loc)
+    conv["mae_dialog_choice"] = {}
+    conv["mae_dialog_choice_labels"] = {key: label for key, label in kept.items() if label}
+    if _mae_dialog_pending(conv["mae_dialog_options"]):
+        return _to_choose_mae_dialog(conv)
+    r = _mae_dialog_fill_reply(conv)
+    for action in r.actions:
+        action["askProcess"] = False  # đã đọc ô trường hợp — chọn đúng nhãn rồi bấm Đồng ý, không hỏi vòng nữa
     return r
 
 
@@ -3263,6 +3390,8 @@ def _mae_dialog_on_page(conv: dict, ctx: dict, proc: dict | None = None) -> Repl
     """Hộp thoại đang mở và FE đã đọc được lựa chọn → hỏi hoặc tự chọn. None = để đường cũ lo."""
     options = _narrow_mae_agency(_narrow_mae_process(_clean_mae_dialog_options(ctx.get("maeDialogOptions")), proc or {}),
                                  proc or {}, conv.get("location") or {})
+    options = _narrow_mae_level(options, proc or {})
+    options = _narrow_mae_branch(options, conv.get("location") or {})
     if not options:
         return None
     if "mae_agency_fill" in (conv.get("milestones") or []):
@@ -3299,6 +3428,7 @@ def _mae_dialog_reappeared(conv: dict, proc: dict, ctx: dict) -> Reply | None:
     if _mae_dialog_choice_on(conv, proc):
         options = _narrow_mae_agency(_narrow_mae_process(_clean_mae_dialog_options(ctx.get("maeDialogOptions")), proc),
                                      proc, conv.get("location") or {})
+        options = _narrow_mae_branch(_narrow_mae_level(options, proc), conv.get("location") or {})
         if options:
             conv["mae_dialog_options"] = options
             if _mae_dialog_pending(options) and not conv.get("mae_dialog_choice"):
@@ -4187,6 +4317,8 @@ def _handle_guide_login(conv: dict, intent: Intent) -> Reply:
         # thủ tục (đồng bằng thay vì miền núi) là sai cả hồ sơ. Dặn công dân bấm đúng dòng.
         return Reply(*_fmt(vi.PROVINCE_ROW_FAILED, error=str(intent.payload.get("value") or "không rõ"),
                            row=_province_row_hint(proc.get("provincePortalFlow") or {})))
+    if intent.kind == "event" and intent.value == "mae_dialog_reread":
+        return _mae_dialog_reread(conv, proc, intent.payload)
     if intent.kind == "event" and intent.value == "mae_agency_failed":
         # Trang MAE không tự điền được → dặn chọn tay đầy đủ (tỉnh, sở, trường hợp) rồi chờ
         # page_status của trang kê khai; chip phao cho công dân yêu cầu kiểm tra lại.

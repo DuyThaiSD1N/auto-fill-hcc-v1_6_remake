@@ -139,8 +139,9 @@ def test_dinh_kem_tat_tach_moi_tep_mot_muc_dung_ma_kq_giay_chinh(monkeypatch):
         assert [(i["target"], i["componentName"], i["detectedType"]) for i in items] == [
             ("existing", "KQ001000", "don_de_nghi"), ("existing", "KQ001001", "xac_nhan_dao_tao"),
             ("supplementary", "", "don_uy_quyen"), ("supplementary", "", "khac")]
-        assert items[0]["documentName"] == "Đơn đề nghị hỗ trợ chi phí học tập (Mẫu 01)"
-        assert items[1]["documentName"] == "gop.pdf" and items[3]["documentName"] == "la.pdf"
+        assert items[0]["documentName"] == "Đơn đề nghị hỗ trợ chi phí học tập Mẫu 01"
+        # Tệp gộp và giấy lạ không có tiêu đề LLM: tên tệp bỏ đuôi.
+        assert items[1]["documentName"] == "gop" and items[3]["documentName"] == "la"
         assert any("gop.pdf" in e and "KQ001002" in e for e in res["errors"])
         assert calls == ["khong_tach"]
 

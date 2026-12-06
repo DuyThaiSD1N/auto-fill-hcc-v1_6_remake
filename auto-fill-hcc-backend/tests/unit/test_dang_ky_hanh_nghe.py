@@ -312,13 +312,16 @@ def test_dang_ky_hanh_nghe_attach_rule_xep_dung_dong_khi_llm_loi():
         assert by_file[name]["componentIndex"] == 1
         assert by_file[name]["target"] == "attp-row"
         assert by_file[name]["loaiBan"] == "Bản chính"
-        # 3 file cùng dòng → giữ tên gốc để FE không coi là file trùng.
-        assert by_file[name]["documentName"] == name
+    # 3 file cùng dòng → đánh số " 2", " 3" để FE không coi là file trùng.
+    assert [by_file[n]["documentName"] for n in ("ds1.pdf", "ds2.pdf", "ds3.pdf")] == [
+        "Danh sách đăng ký hành nghề Mẫu 01", "Danh sách đăng ký hành nghề Mẫu 01 2",
+        "Danh sách đăng ký hành nghề Mẫu 01 3",
+    ]
     assert by_file["baocao.pdf"]["componentIndex"] == 3
     assert by_file["baocao.pdf"]["documentName"] == "Báo cáo"
-    # CCCD không có dòng riêng → vẫn đính, chung dòng 1, giữ tên gốc.
+    # CCCD không có dòng riêng → vẫn đính, chung dòng 1, tên cố định.
     cccd_item = next(i for i in items if i["fileName"] == "cccd.pdf")
-    assert cccd_item["componentIndex"] == 1 and cccd_item["documentName"] == "cccd.pdf"
+    assert cccd_item["componentIndex"] == 1 and cccd_item["documentName"] == "Căn cước công dân"
     assert any(c["fileName"] == "cccd.pdf" and c.get("routedTo") == "ds_lan_dau" for c in classified)
     assert not any("Danh sách đăng ký hành nghề" in w and "bắt buộc" in w for w in warnings)
 
@@ -331,18 +334,18 @@ def test_dang_ky_hanh_nghe_attach_llm_thay_doi_bo_sung_khong_lan_sang_dong_1():
         {"name": "bosung.pdf", "text": DS_TEXT},
         {"name": "la.pdf", "text": "Hoá đơn bán hàng"},
     ]
-    items, warnings, _ = build_plan_items(files, ocr, {0: "ds_lan_dau", 1: "ds_thay_doi", 2: "ds_bo_sung"})
+    items, warnings, _ = build_plan_items(files, ocr, {0: "ds_lan_dau", 1: "ds_thay_doi", 2: "ds_bo_sung", 3: "other"})
 
     by_file = {item["fileName"]: item for item in items}
     assert by_file["ds.pdf"]["componentIndex"] == 1
-    assert by_file["ds.pdf"]["documentName"].startswith("Danh sách đăng ký hành nghề (Mẫu 01")
+    assert by_file["ds.pdf"]["documentName"] == "Danh sách đăng ký hành nghề Mẫu 01"
     assert by_file["thaydoi.pdf"]["componentIndex"] == 2
     assert by_file["bosung.pdf"]["componentIndex"] == 4
     # componentName dòng 2/4 KHÔNG được chứa tên dòng 1, nếu không FE khớp "chứa nhau" sẽ rơi vào dòng 1.
     for name in ("thaydoi.pdf", "bosung.pdf"):
         assert "danh sách đăng ký hành nghề" not in by_file[name]["componentName"].lower()
-    # File không xác định vẫn đính (không bỏ file nào): chung dòng 1, giữ tên gốc, có cảnh báo.
-    assert by_file["la.pdf"]["componentIndex"] == 1 and by_file["la.pdf"]["documentName"] == "la.pdf"
+    # File không xác định vẫn đính (không bỏ file nào): chung dòng 1, LLM không đọc ra tiêu đề → tên tệp bỏ đuôi.
+    assert by_file["la.pdf"]["componentIndex"] == 1 and by_file["la.pdf"]["documentName"] == "la"
     assert any("la.pdf" in w for w in warnings)
     assert any("Báo cáo" in w for w in warnings)
 
@@ -365,3 +368,16 @@ async def test_dkhn_tach_giay_vao_dung_dong(monkeypatch):
         "B": "Báo cáo",
         "C": "đã thay đổi theo Mẫu 01",
     }
+
+
+def test_dang_ky_hanh_nghe_llm_quyet_loai_va_ten_giay_la():
+    """LLM trả other thì giữ other (dò chữ không đè); giấy lạ mang tiêu đề LLM đọc trên giấy."""
+    files = _files("ds.pdf", "bang.pdf")
+    ocr = [{"name": "ds.pdf", "text": DS_TEXT}, {"name": "bang.pdf", "text": DS_TEXT}]
+    llm = {0: {"docType": "other", "tenGiay": ""}, 1: {"docType": "other", "tenGiay": "Văn bằng (bản sao).pdf"}}
+    items, _, classified = build_plan_items(files, ocr, llm)
+
+    by_file = {item["fileName"]: item for item in items}
+    assert {c["fileName"]: c["docType"] for c in classified} == {"ds.pdf": "other", "bang.pdf": "other"}
+    assert by_file["ds.pdf"]["documentName"] == "ds"
+    assert by_file["bang.pdf"]["documentName"] == "Văn bằng bản sao"

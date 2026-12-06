@@ -104,8 +104,10 @@ async def test_dang_ky_giam_ho_attachment_puts_all_identity_files_to_row_3(monke
     async def fake_chat(messages, max_tokens, enable_thinking):
         return json.dumps({
             "documents": [
-                {"index": 0, "docType": "skip", "documentName": "Không liên quan"},
-                {"index": 1, "docType": "other", "documentName": "Tài liệu khác"},
+                {"index": 0, "docType": "guardian_condition", "documentName": "Căn cước công dân",
+                 "matThe": "truoc", "subjectName": "NGUYỄN VĂN AN"},
+                {"index": 1, "docType": "guardian_condition", "documentName": "Căn cước công dân",
+                 "matThe": "truoc", "subjectName": "TRẦN THỊ BÌNH"},
             ]
         })
 
@@ -120,7 +122,41 @@ async def test_dang_ky_giam_ho_attachment_puts_all_identity_files_to_row_3(monke
     assert items[0]["target"] == "existing"
     assert items[1]["componentIndex"] is None
     assert items[1]["target"] == "new"
-    assert items[0]["documentName"] == "Căn cước công dân"
+    # Thẻ đặt tên theo tên riêng chủ thẻ, không ghi cả họ tên, không viết tắt "CCCD".
+    assert [item["documentName"] for item in items] == [
+        "Căn cước công dân An mặt trước",
+        "Căn cước công dân Bình mặt trước",
+    ]
+
+
+async def test_llm_skip_va_other_khong_bi_luat_cccd_de_va_van_dinh_dong_moi(monkeypatch):
+    async def fake_ocr_per_file(files):
+        return [
+            {"name": "tep-a.pdf", "text": "CĂN CƯỚC CÔNG DÂN Số / No.: 012099002088"},
+            {"name": "tep-b.pdf", "text": "CĂN CƯỚC CÔNG DÂN Số / No.: 012177003172"},
+        ]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        return json.dumps({
+            "documents": [
+                {"index": 0, "docType": "skip", "documentName": "Phiếu hẹn trả kết quả"},
+                {"index": 1, "docType": "other", "documentName": "Giấy xác nhận cư trú"},
+            ]
+        })
+
+    monkeypatch.setattr(preserve_planner.ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(preserve_planner.client, "chat", fake_chat)
+
+    res = await planner.plan([_file("tep-a.pdf"), _file("tep-b.pdf")], {}, _session())
+    items = res["attachments"]
+
+    # LLM quyết loại: chữ "CĂN CƯỚC CÔNG DÂN" trong OCR không kéo tệp về STT 3; loại skip vẫn đính dòng mới.
+    assert [(item["target"], item["documentName"]) for item in items] == [
+        ("new", "Phiếu hẹn trả kết quả"),
+        ("new", "Giấy xác nhận cư trú"),
+    ]
+    assert all(item["needsAddComponent"] is True for item in items)
+    assert not res.get("warnings")
 
 
 def test_dang_ky_giam_ho_attachment_registry():

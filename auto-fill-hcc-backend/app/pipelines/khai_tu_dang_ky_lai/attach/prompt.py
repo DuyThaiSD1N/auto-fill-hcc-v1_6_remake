@@ -21,7 +21,10 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng nhóm u
 8. Với identity, trả thêm subjectName = họ tên CHỦ THẺ đọc chắc trên chính thẻ (dòng "Họ và tên" / "Họ, chữ đệm và
    tên khai sinh"). Mặt sau thẻ không có dòng họ tên, hoặc đọc không chắc → "". Không lấy tên cán bộ ký, người đã
    chết hay người thân ghi trên giấy khác. Loại giấy khác để subjectName "".
-9. Trả JSON object duy nhất, không markdown, không giải thích.
+9. documentName = tiêu đề in trên giấy, ngắn gọn (tên loại giấy), tối đa 45 ký tự; KHÔNG kèm số hiệu, ngày tháng, họ
+   tên người; không dùng tên file, không ghi chung chung "Tài liệu khác". Không đọc được tiêu đề → "".
+   Với giấy khai sinh / trích lục khai sinh trả thêm nguoiKhaiSinh = họ tên người được khai sinh; giấy khác → "".
+10. Trả JSON object duy nhất, không markdown, không giải thích.
 </critical_rules>
 
 <allowed_types>

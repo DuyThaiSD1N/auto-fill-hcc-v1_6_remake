@@ -25,6 +25,16 @@ from app.config import settings
 # Helper chia trang/cắt PDF của bộ tách HKD không gắn với giấy tờ HKD (prompt chia giấy là của thủ tục này).
 from app.pipelines._shared import kinh_doanh_tach_giay_to as tach
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import (
+    MAX_LEN,
+    TEN_DU_PHONG,
+    TEN_THE,
+    ten_moi,
+    ten_rieng,
+    ten_sach,
+    ten_tai_lieu,
+    ten_tu_tep,
+)
 from app.pipelines.khai_sinh_co_ho_so.attach import prompt
 from app.process.schemas import FileItem
 from app.services.llm import client
@@ -89,6 +99,7 @@ _PERSONAL_DOC_MARKERS = (
     "giay xac nhan thong tin ve cu tru", "giay de nghi xac nhan", "ho chieu",
 )
 _COMMITMENT_MARKERS = ("cam doan", "cam ket")
+_MAT_THE_RE = re.compile(r" mặt (trước|sau)$")
 
 
 def _fold(value: str) -> str:
@@ -144,7 +155,8 @@ def _canonical_type(value: str) -> str:
         "commitment_statement": "commitment",
     }
     t = aliases.get(t, t)
-    return t if t in _ALLOWED_TYPES else "other"
+    # Mã loại lạ / rỗng = LLM không trả loại hợp lệ → luật dò chữ dự phòng quyết.
+    return t if t in _ALLOWED_TYPES else ""
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -162,6 +174,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
         return {
             "type": _canonical_type(item.get("type") or item.get("docType")),
             "title": str(item.get("title") or "").strip(),
+            "matThe": str(item.get("matThe") or "").strip().lower(),
+            "chuThe": str(item.get("chuThe") or "").strip(),
         }
 
     out: dict[int, dict[str, str]] = {}
@@ -186,14 +200,17 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
 
 
 def _unique_label(base: str, used: set[str]) -> str:
-    """Tên DUY NHẤT (form coi trùng tên là 'đã có' → bỏ qua). Trùng → thêm ' 2', ' 3'..."""
-    candidate = base
-    n = 2
-    while _fold(candidate) in used:
-        candidate = f"{base} {n}"
-        n += 1
-    used.add(_fold(candidate))
-    return candidate
+    """Tên DUY NHẤT (form coi trùng tên là 'đã có' → bỏ qua). Trùng → thêm ' 2', ' 3'... vẫn ≤ 45 ký tự."""
+    return ten_moi(base, used, TEN_DU_PHONG)
+
+
+def _ten_so(base: str, n: int) -> str:
+    """``base`` + " n", cắt ``base`` ở ranh giới chữ để tổng vẫn ≤ 45 ký tự."""
+    tail = f" {n}"
+    words = base.split()
+    while len(words) > 1 and len(" ".join(words)) + len(tail) > MAX_LEN:
+        words.pop()
+    return " ".join(words)[:MAX_LEN - len(tail)].strip() + tail
 
 
 def _danh_so_ten_trung(attachments: list[dict], classified: list[dict]) -> None:
@@ -215,7 +232,7 @@ def _danh_so_ten_trung(attachments: list[dict], classified: list[dict]) -> None:
         if so_lan[key] > 1:
             while True:
                 da_dem[key] = da_dem.get(key, 0) + 1
-                name = f"{base} {da_dem[key]}"
+                name = _ten_so(base, da_dem[key])
                 if _fold(name) not in used:
                     break
             used.add(_fold(name))
@@ -236,12 +253,12 @@ def _danh_so_ten_trung(attachments: list[dict], classified: list[dict]) -> None:
 
 
 def _fallback_type(doc_type: str, text: str) -> str:
-    """LLM để 'other' nhưng OCR đủ bằng chứng → kéo về đúng loại.
+    """LLM không trả loại hợp lệ cho tệp (lỗi / thiếu phần tử) → đoán theo OCR; LLM đã trả loại (kể cả other) thì giữ.
 
-    Mọi giấy tờ mang thông tin nhân thân của người được khai sinh đều thuộc STT 3, nên fallback ở đây
+    Mọi giấy tờ mang thông tin nhân thân của người được khai sinh đều thuộc STT 3, nên dự phòng ở đây
     thiên về personal_document: bỏ sót một giấy tờ cá nhân vào ô gom tệ hơn là gắn dư một thành phần.
     """
-    if doc_type != "other":
+    if doc_type:
         return doc_type
     if _is_commitment_text(text):
         return "commitment"
@@ -298,7 +315,7 @@ async def _plan_theo_tep(
     classified: list[dict] = []
     identity_indexes: set[int] = set()
     for idx, file in enumerate(raw_files):
-        detected = llm_types.get(idx) or {"type": "other", "title": ""}
+        detected = llm_types.get(idx) or {"type": "", "title": ""}
         text = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
         doc_type = _fallback_type(detected["type"], text)
 
@@ -314,13 +331,18 @@ async def _plan_theo_tep(
                 # Ô gom chứa nhiều giấy tờ khác nhau → tên tài liệu phải nói rõ đó là giấy gì,
                 # kèm tên người với CCCD để cán bộ phân biệt được các file trong cùng một dòng.
                 label = detected.get("title") or _DOC_LABEL[doc_type]
-                # Chỉ gắn tên người khi tài liệu ĐÚNG là một tấm thẻ: bộ gộp nhiều giấy có CCCD ở trang đầu mà
-                # gắn tên thì đọc như CCCD của một người.
-                is_card = any(k in _fold(label) for k in ("can cuoc", "chung minh", "ho chieu"))
-                person = _extract_person_name(text) if is_card and _is_cccd_text(text) else ""
-                base_name = f"{label} {person}".strip() if person else label
+                if detected.get("matThe") in ("truoc", "sau", "ca_hai"):
+                    # LLM xác nhận là thẻ: "Căn cước công dân <tên riêng> [mặt]", không ghi cả họ tên.
+                    base_name = ten_tai_lieu("", {"matThe": detected["matThe"], "chuThe": detected.get("chuThe")})
+                else:
+                    # Chỉ gắn tên người khi tài liệu ĐÚNG là một tấm thẻ: bộ gộp nhiều giấy có CCCD ở trang đầu mà
+                    # gắn tên thì đọc như CCCD của một người.
+                    is_card = any(k in _fold(label) for k in ("can cuoc", "chung minh"))
+                    person = ten_rieng(_extract_person_name(text)) if is_card and _is_cccd_text(text) else ""
+                    base_name = f"{TEN_THE} {person}" if person else label
             else:
                 base_name = detected.get("title") or _DOC_LABEL.get(doc_type, "Tài liệu")
+            base_name = ten_sach(base_name, _DOC_LABEL[doc_type])
             document_name = _unique_label(base_name, used_labels)
             item = {
                 "fileIndex": idx,
@@ -340,7 +362,10 @@ async def _plan_theo_tep(
             if doc_type == "paper_declaration":
                 label = _DOC_LABEL["paper_declaration"]
             else:
-                label = detected.get("title") or _DOC_LABEL.get(doc_type, "Tài liệu khai sinh")
+                # Giấy chưa học LLM không đặt tên → tên tệp đọc được như chữ, tên máy sinh → tên chung.
+                stem = ten_tu_tep(file["name"])
+                label = detected.get("title") or (stem if stem != TEN_DU_PHONG else _DOC_LABEL["other"])
+            label = ten_sach(label, _DOC_LABEL["other"])
             component_name = _unique_label(label, used_labels)
             item = {
                 "fileIndex": idx,
@@ -380,6 +405,13 @@ async def _plan_theo_tep(
         },
         identity_indexes,
     )
+    for item in attachments:
+        # Hai mặt thẻ đã gộp một tệp → tên bỏ phần "mặt trước/mặt sau" của mặt đứng đầu.
+        if len(item.get("sourceFileIndexes") or []) > 1:
+            item["_ten_goc"] = _MAT_THE_RE.sub("", item["_ten_goc"])
+            item["documentName"] = item["detectedType"] = _MAT_THE_RE.sub("", item["documentName"])
+            if item.get("target") == "new":
+                item["componentName"] = item["documentName"]
     if danh_so_tu_1:
         _danh_so_ten_trung(attachments, classified)
     for item in attachments:

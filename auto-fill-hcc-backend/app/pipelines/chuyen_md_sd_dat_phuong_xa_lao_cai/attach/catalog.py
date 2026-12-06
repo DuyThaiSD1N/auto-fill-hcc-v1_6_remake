@@ -91,14 +91,14 @@ LABELS: list[tuple[str, str, str]] = [
      "hồng) — trang bìa in 'GIẤY CHỨNG NHẬN QUYỀN SỬ DỤNG ĐẤT', có 'I. Người sử dụng đất', 'II. Thửa đất, "
      "nhà ở…', số phát hành dạng 'CM 832513', 'Số vào sổ cấp GCN'; hoặc giấy tờ về quyền sử dụng đất theo "
      "Điều 137 Luật Đất đai. KHÔNG phải Giấy chứng nhận ĐĂNG KÝ DOANH NGHIỆP"),
-    ("quyet_dinh_giao_dat", "Quyết định cho phép chuyển mục đích sử dụng đất",
+    ("quyet_dinh_giao_dat", "Quyết định chuyển mục đích sử dụng đất",
      "QUYẾT ĐỊNH của UBND về việc GIAO ĐẤT, CHO THUÊ ĐẤT hoặc CHO PHÉP CHUYỂN MỤC ĐÍCH SỬ DỤNG ĐẤT và quyết "
      "định ĐIỀU CHỈNH các quyết định đó — số hiệu dạng '…/QĐ-UBND', có 'Điều 1. Cho phép chuyển mục đích sử "
      "dụng đất…', thường kèm danh sách các hộ và bản đồ"),
-    ("vb_gia_han_du_an", "Văn bản cho phép gia hạn thời hạn hoạt động của dự án đầu tư",
+    ("vb_gia_han_du_an", "Văn bản gia hạn thời hạn hoạt động dự án",
      "Văn bản của cơ quan có thẩm quyền cho phép GIA HẠN thời gian hoạt động của dự án đầu tư, hoặc giấy tờ "
      "thể hiện thời hạn hoạt động dự án (quyết định chủ trương đầu tư, giấy chứng nhận đăng ký đầu tư)"),
-    ("vb_thay_doi_thoi_han_du_an", "Văn bản cho phép thay đổi thời hạn hoạt động của dự án đầu tư",
+    ("vb_thay_doi_thoi_han_du_an", "Văn bản thay đổi thời hạn hoạt động dự án",
      "Văn bản của cơ quan có thẩm quyền cho phép THAY ĐỔI (điều chỉnh) thời hạn hoạt động của dự án đầu tư "
      "theo pháp luật về đầu tư"),
     ("ho_so_nghia_vu_tai_chinh", "Hồ sơ nghĩa vụ tài chính về đất đai",
@@ -115,7 +115,7 @@ LABELS: list[tuple[str, str, str]] = [
     ("gcn_dkdn", "Giấy chứng nhận đăng ký doanh nghiệp",
      "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP, quyết định thành lập tổ chức, giấy tờ xác lập tư cách pháp nhân "
      "của chủ hồ sơ"),
-    ("tb_ket_qua_tthc", "Thông báo kết quả giải quyết thủ tục hành chính",
+    ("tb_ket_qua_tthc", "Thông báo kết quả thủ tục hành chính",
      "THÔNG BÁO KẾT QUẢ GIẢI QUYẾT THỦ TỤC HÀNH CHÍNH, thông báo trả hồ sơ/rút hồ sơ, phiếu hẹn trả kết quả "
      "của Bộ phận Một cửa"),
     ("cccd", "Căn cước công dân", "CCCD/CMND/thẻ căn cước/hộ chiếu của bất kỳ ai"),

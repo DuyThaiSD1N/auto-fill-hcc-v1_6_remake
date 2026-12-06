@@ -39,7 +39,28 @@ _ON_PROD_HOST = bool(os.environ.get("AUTOTEST_SOURCE_MONGO_URI")) and not os.env
 USE_WORKSPACE = os.environ.get("AUTOTEST_WORKSPACE", "0" if _ON_PROD_HOST and not BE_REPO_LAYOUT else "1") == "1"
 # Phải nằm NGOÀI mọi repo git: đặt trong repo của người phát triển thì Claude lấy gốc repo đó làm gốc dự án, agent đọc
 # chứng cứ / code theo đường dẫn của repo người phát triển (bị chặn, và là code khác production) — lỗi gặp ngày 17/11/2026.
-WORKSPACE = Path(os.environ.get("AUTOTEST_WORKSPACE_DIR", str(Path.home() / ".autotest-hcc" / "workspace"))).resolve()
+_WORKSPACE_BASE = Path(os.environ.get("AUTOTEST_WORKSPACE_DIR", str(Path.home() / ".autotest-hcc" / "workspace"))).resolve()
+
+# Chạy nhiều ca cùng lúc (người dùng yêu cầu 06/12/2026): mỗi LUỒNG có khu làm việc + backend thử riêng, nên các ca không
+# giẫm code / stack Docker của nhau. Luồng 0 giữ nguyên đường dẫn và cổng cũ (~/.autotest-hcc/workspace, 12025); luồng k
+# (k ≥ 1) dùng workspace-<k+1>, cổng 12025+k, project compose auto-test-hcc-be-<k+1>. server.Service chạy mỗi ca trong một
+# tiến trình con đặt AUTOTEST_SLOT = số luồng, mọi hằng bên dưới tự đổi theo luồng đó.
+SLOT = max(0, int(os.environ.get("AUTOTEST_SLOT", "0") or 0))
+# Trần cứng số luồng: cổng backend thử 12025..12029.
+MAX_SLOTS = 5
+
+
+def slot_tag(slot: int) -> str:
+    """Hậu tố tên của luồng: "" cho luồng 0 (giữ tên cũ), "-2", "-3"… cho các luồng thêm."""
+    return "" if slot <= 0 else f"-{slot + 1}"
+
+
+def slot_workspace(slot: int) -> Path:
+    return _WORKSPACE_BASE if slot <= 0 else _WORKSPACE_BASE.with_name(f"{_WORKSPACE_BASE.name}{slot_tag(slot)}")
+
+
+SLOT_TAG = slot_tag(SLOT)
+WORKSPACE = slot_workspace(SLOT)
 REPO = WORKSPACE if USE_WORKSPACE else MAIN
 BE = REPO / "auto-fill-hcc-backend"
 # Backend local của người phát triển: chỉ đọc .env (Mongo, OCR, LLM) để backend thử dùng chung cấu hình. Bố cục repo backend:
@@ -89,7 +110,15 @@ PORT = int(os.environ.get("AUTOTEST_PORT", "12009"))
 # Backend chạy code đang sửa: chạy lại 5 lần, healthz sau build. Dùng 127.0.0.1, không dùng localhost: [::1]:12005 có
 # thể treo do wslrelay. Trên server đây là backend thử (compose.server.yml), KHÔNG phải backend production.
 # Khu làm việc: backend thử 12025 build từ khu làm việc (12015 là stack toàn trình); 12005 của người phát triển giữ nguyên.
-_TEST_PORT = "12025" if USE_WORKSPACE else "12005"
+# Luồng k chạy song song: 12025+k.
+_TEST_PORT_BASE = 12025
+
+
+def slot_port(slot: int) -> int:
+    return _TEST_PORT_BASE + max(0, slot)
+
+
+_TEST_PORT = str(slot_port(SLOT)) if USE_WORKSPACE else "12005"
 BACKEND_URL = os.environ.get("AUTOTEST_BACKEND", f"http://127.0.0.1:{_TEST_PORT}").rstrip("/")
 # Backend kiểm tài khoản super_admin của web. Server: backend production (trolyhoso). Máy local: backend 12005 của người
 # phát triển (cùng Mongo với backend thử nên cùng tài khoản).
@@ -112,6 +141,11 @@ TEST_DB = os.environ.get("AUTOTEST_TEST_DB", "")
 COMPOSE_FILE = os.environ.get("AUTOTEST_COMPOSE_FILE", str(ROOT / "deploy" / "compose.local.yml") if USE_WORKSPACE else "")
 # compose.local.yml và compose.server.yml đều đặt tên service `autotest-app`; chỉ compose.prod.yml (máy local cũ) là `app`.
 COMPOSE_SERVICE = os.environ.get("AUTOTEST_COMPOSE_SERVICE", "autotest-app" if USE_WORKSPACE or _ON_PROD_HOST else "app")
+
+
+def slot_project(slot: int) -> str:
+    """Project compose của backend thử luồng ``slot`` ("" = tên khai trong file compose, luồng 0)."""
+    return "" if slot <= 0 else f"auto-test-hcc-be{slot_tag(slot)}"
 # Nguồn req trên máy khác (trolysoao) đọc từ máy local qua SSH: user@host + khoá bị giới hạn (remote.py). Khi đặt,
 # AUTOTEST_SOURCE_MONGO_URI trỏ đầu local của đường hầm (cổng thứ nhất của AUTOTEST_SOURCE_TUNNEL).
 SOURCE_SSH = os.environ.get("AUTOTEST_SOURCE_SSH", "")
@@ -127,6 +161,22 @@ ARCHIVE_USER = os.environ.get("AUTOTEST_ARCHIVE_USER", "")
 ARCHIVE_PASSWORD = os.environ.get("AUTOTEST_ARCHIVE_PASSWORD", "")
 # Chế độ server = dịch vụ chạy NGAY TRÊN máy production (uploads trên đĩa). Đọc từ xa qua SSH thì vẫn là máy local.
 SERVER_MODE = bool(SOURCE_MONGO_URI) and not SOURCE_SSH
+
+# Số ca chạy cùng lúc (mặc định 3, đặt AUTOTEST_SLOTS trong server.env). Chỉ máy local có khu làm việc mới chạy song song:
+# kiểu cũ sửa thẳng repo người phát triển (một cây code), server production build compose.server.yml có Mongo thử riêng
+# của một project, và AUTOTEST_BACKEND ép một backend thử cố định → một luồng.
+_PARALLEL_OK = USE_WORKSPACE and not SERVER_MODE and not os.environ.get("AUTOTEST_BACKEND")
+SLOTS = max(1, min(int(os.environ.get("AUTOTEST_SLOTS", "3") or 3), MAX_SLOTS)) if _PARALLEL_OK else 1
+
+
+def slot_cases(slot: int) -> Path:
+    """Thư mục chứng cứ các ca của luồng ``slot`` (CASES của tiến trình con chạy luồng đó)."""
+    return (slot_workspace(slot) if USE_WORKSPACE else MAIN) / "auto-test-hcc" / "runs"
+
+
+def slot_backend(slot: int) -> str:
+    """Backend thử của luồng ``slot``; luồng của chính tiến trình này thì theo BACKEND_URL (có thể đặt tay)."""
+    return BACKEND_URL if slot == SLOT or not USE_WORKSPACE else f"http://127.0.0.1:{slot_port(slot)}"
 
 # Bản sửa đạt: commit vào nhánh <tiền tố><mã ca> rồi push lên remote này. Trống = không commit (máy local).
 GIT_REMOTE = os.environ.get("AUTOTEST_GIT_REMOTE", "")
@@ -171,14 +221,15 @@ AGENT_BUDGET_USD = float(os.environ.get("AUTOTEST_AGENT_BUDGET_USD", "6"))
 # Trần cả job: chạm trần thì dừng và hoàn tác, tránh vòng lặp đốt tiền khi agent không hội tụ.
 JOB_BUDGET_USD = float(os.environ.get("AUTOTEST_JOB_BUDGET_USD", "30"))
 
-DEFAULT_RUNS = 5
+# Mặc định 2 lần chạy, 2 vòng sửa (người dùng chốt 06/12/2026, trước đây 5 lần / 3 vòng); web vẫn cho chọn tới trần.
+DEFAULT_RUNS = 2
 MAX_RUNS = 5
-DEFAULT_ROUNDS = 3
+DEFAULT_ROUNDS = 2
 MAX_ROUNDS = 3
 # Số lần agent sửa được phép vá lại khi test đỏ, trong cùng một vòng.
 MAX_REPAIRS = 2
 # Bản sửa qua test xong phải có người bấm duyệt mới được build/nạp extension. Quá giờ không ai duyệt thì hoàn tác và
-# kết thúc: luồng worker chỉ có một, không được giữ hàng đợi mãi; phiên VNeID của bot cũng chỉ sống khoảng 1 giờ.
+# kết thúc: mỗi ca chờ duyệt giữ chỗ một luồng (khu làm việc + backend thử), không được giữ mãi.
 APPROVAL_TIMEOUT_S = int(os.environ.get("AUTOTEST_APPROVAL_TIMEOUT_MIN", "60")) * 60
 # Số lượt gọi /api/v2/process cùng lúc, giống web Kiểm thử: đủ nhanh mà không dồn tải OCR/LLM.
 REPLAY_CONCURRENCY = 2

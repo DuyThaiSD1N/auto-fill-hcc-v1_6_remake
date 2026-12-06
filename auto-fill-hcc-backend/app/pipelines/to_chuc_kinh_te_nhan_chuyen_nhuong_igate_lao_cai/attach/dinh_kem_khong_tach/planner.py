@@ -54,11 +54,13 @@ def _la_mau_16(text: str) -> bool:
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, tuple[str, str] | str] | None = None,
     components: list[dict] | None = None,
     ocr_texts: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
-    llm_types = llm_types or {}
+    # LLM trả (docType, tiêu đề in trên giấy); test/bản gọi cũ có thể chỉ truyền docType.
+    titles = {i: v[1] for i, v in (llm_types or {}).items() if isinstance(v, tuple)}
+    llm_types = {i: v[0] if isinstance(v, tuple) else v for i, v in (llm_types or {}).items()}
     ocr_texts = ocr_texts or {}
     rows = _igate._portal_rows(components) or _default_rows()
     warnings: list[str] = []
@@ -82,7 +84,7 @@ def build_plan_items(
         doc_type = llm_type if llm_type in _goc._ALLOWED else "other"
         seen_types.add(doc_type)
         if doc_type == "other":
-            document_name = _goc._unique_name(_goc._other_display(file_name), used_names)
+            document_name = _goc._unique_name(_goc._other_display(file_name, titles.get(index, "")), used_names)
         else:
             document_name = _goc._unique_name(_goc._DISPLAY[doc_type], used_names)
         if doc_type == "don_de_nghi":
@@ -151,7 +153,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     }
     llm_documents = [{"index": index, "text": text} for index, text in ocr_texts.items() if text.strip()]
     started = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, tuple[str, str]] = {}
     if llm_documents:
         try:
             llm_types = await _goc._classify_with_llm(llm_documents, errors)

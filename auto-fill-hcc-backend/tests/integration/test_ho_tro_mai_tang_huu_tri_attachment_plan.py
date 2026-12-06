@@ -41,7 +41,7 @@ def test_ten_hien_thi_phan_biet_de_can_bo_soat():
     )
 
     assert items[0]["documentName"] == "Tờ khai đề nghị hỗ trợ chi phí mai táng"
-    assert items[1]["documentName"] == "Giấy chứng tử/Trích lục khai tử"
+    assert items[1]["documentName"] == "Giấy chứng tử - Trích lục khai tử"
     # LLM không trả tiêu đề → tên tệp (bỏ đuôi), không "Tài liệu khác".
     assert items[2]["documentName"] == "la"
 

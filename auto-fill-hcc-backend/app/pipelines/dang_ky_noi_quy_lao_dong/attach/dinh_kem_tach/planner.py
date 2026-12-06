@@ -65,7 +65,7 @@ _ROWS: dict[int, dict[str, str]] = {
     2: {"componentName": "Văn bản góp ý của tổ chức đại diện người lao động tại cơ sở",
         "documentName": "Văn bản góp ý của tổ chức đại diện NLĐ"},
     3: {"componentName": "quy định liên quan đến kỷ luật lao động và trách nhiệm vật chất",
-        "documentName": "Văn bản về kỷ luật lao động, trách nhiệm vật chất"},
+        "documentName": "Kỷ luật lao động, trách nhiệm vật chất"},
     4: {"componentName": "Văn bản đề nghị đăng ký nội quy lao động",
         "documentName": "Văn bản đề nghị đăng ký nội quy lao động"},
 }
@@ -204,8 +204,8 @@ def build_plan_items(
     typed: list[tuple[dict, str]] = []
     for segment in segments:
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type == _OTHER:
+        # LLM là chính; rule OCR chỉ vá đoạn LLM không trả (noLlm) — LLM trả other thì giữ other.
+        if doc_type == _OTHER and segment.get("noLlm"):
             doc_type = _rule_type(_segment_text(segment, pages_by_file))
         typed.append((segment, doc_type))
     typed = _merge_adjacent(_inherit_continuations(typed, pages_by_file))

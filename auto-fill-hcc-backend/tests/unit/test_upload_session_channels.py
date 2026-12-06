@@ -72,7 +72,7 @@ async def test_legacy_upload_dispatches_to_same_handfree_implementation(monkeypa
     result = await upload_router.upload_files(sess["_id"], files, "cccd", sess)
 
     assert result["progress"]["files_count"] == 0
-    delegated.assert_awaited_once_with(sess["_id"], files, "cccd", sess)
+    delegated.assert_awaited_once_with(sess["_id"], files, "cccd", sess, None)
 
 
 @pytest.mark.asyncio

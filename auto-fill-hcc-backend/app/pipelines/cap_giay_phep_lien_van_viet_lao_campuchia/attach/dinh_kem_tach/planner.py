@@ -27,6 +27,7 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import join_ocr_documents
+from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import ten_giay_la
 from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_tach.planner import (
     _segment_text,
     _source_segment,
@@ -65,19 +66,19 @@ _EXTRA_NAMES = {_CCCD: "Căn cước công dân", _QUYEN_SU_DUNG: "Tài liệu c
 # STT = số dòng hiện trên cổng (cán bộ đối chiếu theo số này); extension thử dòng theo STT rồi khớp componentName.
 ROWS: dict[int, dict[str, str]] = {
     1: {"componentName": "Campuchia cho phương tiện phi thương mại theo mẫu",
-        "documentName": "Giấy đề nghị cấp giấy phép liên vận (phi thương mại)", "loaiBan": "Bản chính"},
+        "documentName": "Giấy đề nghị cấp phép liên vận phi thương mại", "loaiBan": "Bản chính"},
     2: {"componentName": "Thành phần hồ sơ đối với phương tiện thương mại",
-        "documentName": "Thành phần hồ sơ đối với phương tiện thương mại", "loaiBan": ""},
+        "documentName": "Thành phần phương tiện thương mại", "loaiBan": ""},
     3: {"componentName": "Giấy chứng nhận đăng ký xe ô tô cho phương tiện phi thương mại",
         "documentName": "Giấy chứng nhận đăng ký xe ô tô", "loaiBan": "Bản sao"},
     4: {"componentName": "Thành phần hồ sơ đối với phương tiện phi thương mại",
-        "documentName": "Thành phần hồ sơ đối với phương tiện phi thương mại", "loaiBan": ""},
+        "documentName": "Thành phần phương tiện phi thương mại", "loaiBan": ""},
     5: {"componentName": "giấy hẹn nhận giấy chứng nhận đăng ký xe ô tô",
         "documentName": "Giấy chứng nhận đăng ký xe ô tô", "loaiBan": "Bản sao"},
     6: {"componentName": "Campuchia cho phương tiện thương mại theo mẫu",
-        "documentName": "Giấy đề nghị cấp giấy phép liên vận (thương mại)", "loaiBan": "Bản chính"},
+        "documentName": "Giấy đề nghị cấp phép liên vận thương mại", "loaiBan": "Bản chính"},
     7: {"componentName": "Đối với doanh nghiệp thực hiện công trình, dự án",
-        "documentName": "Hợp đồng, tài liệu công trình dự án tại Lào, Campuchia", "loaiBan": "Bản sao"},
+        "documentName": "Hợp đồng, tài liệu dự án tại Lào, Campuchia", "loaiBan": "Bản sao"},
 }
 # Nhóm → (dòng Giấy đề nghị, dòng đăng ký xe, dòng hợp đồng dự án | None, các dòng của nhóm kia / tiêu đề cần bỏ tick).
 _GROUP = {
@@ -275,13 +276,22 @@ def build_plan_items(
         for segment, doc_type in parts:
             file = raw_files[segment["fileIndex"]]
             own = doc_type in (_DE_NGHI, _DANG_KY_XE, _HOP_DONG) and has_own_row(doc_type, thuong_mai)
-            default_name = row["documentName"] if own else _EXTRA_NAMES.get(doc_type, "Giấy tờ kèm theo")
+            file_name = str(file.get("name") or f"file-{segment['fileIndex'] + 1}")
+            # Giấy có dòng riêng: tiêu đề LLM (đã làm sạch, ≤45) hoặc tên dòng; CCCD tên chuẩn; giấy kèm / chưa rõ loại:
+            # tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi (tên tệp chung chung kiểu scan_0001 → "Giấy tờ kèm theo").
+            if own:
+                default_name = row["documentName"]
+                base_name = ten_giay_la(default_name, segment.get("documentName"))
+            elif doc_type == _CCCD:
+                base_name = default_name = _EXTRA_NAMES[_CCCD]
+            else:
+                default_name = _EXTRA_NAMES.get(doc_type, "Giấy tờ kèm theo")
+                base_name = ten_giay_la(file_name if doc_type == _OTHER else default_name, segment.get("documentName"))
             source = _source_segment(segment, file_meta[segment["fileIndex"]]["pageCount"])
             item = {
                 "fileIndex": segment["fileIndex"],
-                "fileName": str(file.get("name") or f"file-{segment['fileIndex'] + 1}"),
-                "documentName": _unique_name(
-                    (segment.get("documentName") or default_name).replace("/", "-"), used_names, default_name),
+                "fileName": file_name,
+                "documentName": _unique_name(base_name.replace("/", "-"), used_names, default_name),
                 "loaiBan": row["loaiBan"],
                 "detectedType": doc_type,
                 "componentName": row["componentName"],

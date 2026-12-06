@@ -37,7 +37,7 @@ Một giấy CHỈ được nhắc trong đơn (mục giấy tờ nộp kèm) kh
 </doc_type>
 
 <ten>
-"ten": tên tiếng Việt ngắn gọn (tối đa khoảng 60 ký tự) theo tiêu đề giấy, dùng làm tên tệp khi đính: "Đơn đăng ký biến
+"ten": tên tiếng Việt ngắn gọn (tối đa 45 ký tự, không ngoặc) theo tiêu đề giấy, dùng làm tên tệp khi đính: "Đơn đăng ký biến
 động", "Hợp đồng chuyển nhượng nhà ở", "Giấy chứng nhận quyền sử dụng đất", "Giấy khai sinh", "Căn cước công dân",
 "Trích lục kết hôn". Không ghi họ tên, số giấy tờ. OCR quá thiếu → để trống, đừng bịa.
 </ten>

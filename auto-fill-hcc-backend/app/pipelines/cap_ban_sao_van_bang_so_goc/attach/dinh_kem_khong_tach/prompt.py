@@ -15,6 +15,9 @@ OCR_TEXT của từng file và xếp vào đúng MỘT loại giấy tờ theo b
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc chỉ có nhãn ảnh → van_bang (bản photo văn bằng thường là ảnh). Không đủ bằng chứng → other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -37,11 +40,12 @@ OCR_TEXT của từng file và xếp vào đúng MỘT loại giấy tờ theo b
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_bm04"}]}
+{"documents":[{"index":0,"docType":"don_bm04","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phiếu BM04 (don_bm04), bằng tốt nghiệp (van_bang) và CCCD (cccd) đều đính
-CHUNG dòng "Đơn đề nghị"; chỉ giấy ủy quyền/chứng minh quan hệ (uy_quyen) đính dòng riêng.</reminder>
+CHUNG dòng "Đơn đề nghị"; chỉ giấy ủy quyền/chứng minh quan hệ (uy_quyen) đính dòng riêng. Giấy khác → other
+kèm tenGiay (cũng đính chung dòng "Đơn đề nghị").</reminder>
 """.strip()
 
 

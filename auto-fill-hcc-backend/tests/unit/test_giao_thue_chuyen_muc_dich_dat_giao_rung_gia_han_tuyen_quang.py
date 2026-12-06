@@ -148,7 +148,7 @@ def test_sample_three_files_follow_attachment_mapping():
     # Cổng iGate Tuyên Quang tick sẵn mọi dòng → FE bỏ tick hết, chỉ tick lại dòng có tệp.
     assert all(item["untickUnplannedRows"] is True for item in attachments)
     assert [item["documentName"] for item in attachments] == [
-        "Đơn đề nghị giao đất, cho thuê đất, chuyển mục đích sử dụng đất (Mẫu số 01)",
+        "Đơn đề nghị giao đất, cho thuê đất Mẫu số 01",
         "Giấy chứng nhận quyền sử dụng đất", "Giấy ủy quyền"]
     assert warnings == []
 
@@ -182,7 +182,7 @@ def test_project_documents_go_to_their_own_rows():
 
 def test_unknown_goes_to_don_row_with_original_name():
     attachments, warnings, classified = planner.build_plan_items(_files(["la.pdf", "trong.pdf"]), None, {0: "abc"})
-    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(2, "la.pdf"), (2, "trong.pdf")]
+    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(2, "la"), (2, "trong")]
     assert len(warnings) == 2
     assert [item["source"] for item in classified] == ["llm", "unknown"]
 
@@ -254,7 +254,7 @@ def test_split_drops_blank_pages_and_routes_gia_han():
     attachments, _warnings, _segments = tach.build_plan_items(_files(["gia-han.pdf"]), {0: pages}, documents)
     assert [(item["componentIndex"], item["sourceSegments"][0]["pageIndexes"]) for item in attachments] == [
         (14, [0]), (13, [2])]
-    assert attachments[0]["documentName"] == "Đơn đề nghị gia hạn sử dụng đất (Mẫu số 04)"
+    assert attachments[0]["documentName"] == "Đơn đề nghị gia hạn sử dụng đất Mẫu số 04"
 
 
 def test_split_unsplittable_bundle_goes_whole_once():
@@ -513,3 +513,18 @@ def test_tro_ly_chi_tai_khoan_tuyen_quang_va_hop_thoai_chon_quy_trinh():
     for label, options in (("Quy trình 20 ngày", {}), ("1.013949_VBDLIS_25 Ngày", {"quyTrinh": "vbdlis"})):
         conv = {"mae_dialog_options": {"process": {"options": [label], "current": label}}}
         assert handfree.case_pipeline_options(procedure, conv) == options, label
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    attachments, _, _ = planner.build_plan_items(
+        _files(["a.pdf", "b.pdf"]), None, {0: "other", 1: "other"},
+        {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]
+
+
+def test_split_ten_llm_lam_sach_va_giay_la_khong_ten_bo_duoi():
+    attachments, _, _ = tach.build_plan_items(
+        _files(["a.pdf"]), {0: [_PAGE, _PAGE]},
+        {0: [(0, "gcn", "Giấy chứng nhận (bản sao) quyền sử dụng đất"), (1, "other", "")]},
+    )
+    assert [item["documentName"] for item in attachments] == ["Giấy chứng nhận bản sao quyền sử dụng đất", "a"]

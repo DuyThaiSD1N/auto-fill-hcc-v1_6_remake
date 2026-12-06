@@ -25,7 +25,10 @@ thay đổi nơi thường trú". Đọc OCR_TEXT của từng file và xếp v�
    → xac_nhan_cu_tru. Chỉ khi tệp KHÔNG chứa giấy nào trong ba loại đó mới xếp theo giấy chính của tệp.
 6. Mốc "───── Trang i/n ─────" là các TRANG của CÙNG MỘT tài liệu, không phải tài liệu riêng. Mỗi index đầu vào trả đúng
    MỘT phần tử, index lấy đúng như đầu vào; KHÔNG tách theo trang, KHÔNG tự đánh index mới.
-7. Trả JSON object duy nhất, không markdown, không giải thích.
+7. tenGiay: CHỈ khi docType KHÔNG phải don_mau_27 / cccd / xac_nhan_cu_tru — tên giấy theo TIÊU ĐỀ in trên giấy chính
+   của tệp (dòng tên văn bản sau quốc hiệu / tên cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN
+   HOA), tối đa 45 ký tự, không ngoặc, không đuôi tệp. Không có tiêu đề đọc được → "". Ba loại trên → "".
+8. Trả JSON object duy nhất, không markdown, không giải thích.
 </critical_rules>
 
 <allowed_types>
@@ -54,7 +57,7 @@ thay đổi nơi thường trú". Đọc OCR_TEXT của từng file và xếp v�
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_mau_27"}]}
+{"documents":[{"index":0,"docType":"don_mau_27","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt Đơn Mẫu 27 (don_mau_27) với Phiếu báo di chuyển
@@ -79,7 +82,10 @@ loại TỪNG TRANG. Mỗi tệp gồm các trang theo thứ tự, mỗi trang k
    chữ ký của ủy quyền...) là giấy RIÊNG → other, kể cả khi đứng ngay sau đơn. Đơn Mẫu 27 chỉ gồm các trang từ tiêu đề
    ĐƠN ĐỀ NGHỊ tới chữ ký "Người làm đơn" và xác nhận của UBND ngay dưới đơn.
 5. Trang trắng hoặc không đọc được → cùng loại với trang liền trước.
-6. Chỉ dùng chữ OCR, không dùng tên tệp. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+6. tenGiay của tệp: CHỈ khi KHÔNG trang nào là don_mau_27 / cccd / xac_nhan_cu_tru — tên giấy theo TIÊU ĐỀ in trên
+   giấy đầu tiên của tệp, viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không
+   ngoặc, không đuôi tệp. Không có tiêu đề đọc được, hoặc tệp có trang thuộc ba loại trên → "".
+7. Chỉ dùng chữ OCR, không dùng tên tệp. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
 </rules>
 
 <allowed_types>
@@ -96,7 +102,7 @@ loại TỪNG TRANG. Mỗi tệp gồm các trang theo thứ tự, mỗi trang k
 </allowed_types>
 
 <output_contract>
-{"tep":[{"fileIndex":0,"trang":["phieu_bao_di_chuyen","don_mau_27","don_mau_27","cccd"]}]}
+{"tep":[{"fileIndex":0,"trang":["phieu_bao_di_chuyen","don_mau_27","don_mau_27","cccd"],"tenGiay":""}]}
 Mỗi tệp đầu vào đúng một phần tử "tep"; "trang" có ĐÚNG soTrang phần tử theo thứ tự trang.
 </output_contract>
 """.strip()

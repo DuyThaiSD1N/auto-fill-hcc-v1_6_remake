@@ -27,7 +27,8 @@ thành từng giấy tờ.
 4. docType:{DOC_TYPES}
    - blank_page: trang trắng / ký tự rác.
 5. documentName: tên giấy tờ theo TIÊU ĐỀ in trên giấy (vd "Hợp đồng lao động", "Thẻ luật sư", "Chứng chỉ hành nghề
-   luật sư"), tối đa 50 ký tự, không ngoặc, không đuôi tệp. KHÔNG dùng tên file. Không xác định được → "".
+   luật sư"), ngắn gọn; KHÔNG ghi số hiệu, ngày tháng, họ tên; không ngoặc, không dấu "/", không đuôi tệp. KHÔNG dùng
+   tên file. Không xác định được → "".
 6. Làm HAI bước trong CÙNG một JSON:
    a. "tep": MỖI tệp có từ 2 trang trở lên một mục {{"fileIndex","tieuDeTrang"}} (tệp 1 trang KHÔNG liệt kê) —
       tieuDeTrang có ĐÚNG một mục cho MỖI trang của tệp, theo thứ tự trang. Trang là trang ĐẦU của một giấy tờ → tên

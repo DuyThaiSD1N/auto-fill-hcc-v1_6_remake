@@ -11,7 +11,8 @@ tự input file trên trang):
 Dòng 0 là ô DUY NHẤT nhận bản sao giấy tờ kèm theo → chứng chỉ nghiệp vụ, văn bằng, thẻ HDV cũ, GCN cập
 nhật kiến thức và giấy tờ lạ đều đính CHUNG vào đây (không bỏ sót tệp), kèm nội dung ô "Mô tả" trong cảnh
 báo (engine chưa điền được modal Mô tả). CCCD không có dòng riêng → cũng đính chung dòng 0 (tệp/đoạn trang
-CCCD thành item riêng, giữ tên tệp gốc) + cảnh báo; không bỏ tệp nào.
+CCCD thành item riêng mang tên "Căn cước công dân", giấy lạ mang tiêu đề LLM đọc trên giấy) + cảnh báo; không bỏ
+tệp nào.
 
 ⚑ Hồ sơ hay nộp NHẦM bộ cấp mới gộp trong MỘT PDF (Đơn Mẫu 04 tr.1–2 + chứng chỉ nghiệp vụ tr.3–4 + văn
 bằng tr.5). OCR có header "Trang i/N" → phân loại TỪNG TRANG rồi gom các trang liền nhau cùng dòng thành một
@@ -60,7 +61,7 @@ _T_OTHER = "other"
 _SLOT_GIAY_TO, _SLOT_DON, _SLOT_ANH = 0, 1, 2
 
 # Tên dòng theo nhãn trên cổng — chỉ để hiển thị, FE đi theo slotIndex.
-_SLOT_NAMES = {
+_SLOT_TEXT = {
     _SLOT_GIAY_TO: "Bản sao có chứng thực giấy tờ liên quan đến nội dung thay đổi trong trường hợp cấp lại thẻ "
                    "để thay đổi thông tin trên thẻ hướng dẫn du lịch",
     _SLOT_DON: "(1) Đơn đề nghị cấp lại thẻ hướng dẫn viên du lịch (theo Mẫu số 05 tại Phụ lục II ban hành kèm "
@@ -94,16 +95,20 @@ _ROUTES: dict[str, int] = {
 # Loại giấy tờ ĐÚNG của từng dòng; tệp khác lên dòng đó là đính kèm chung/thay thế → phải ghi Mô tả.
 _NATIVE = {_SLOT_GIAY_TO: _T_THAY_DOI, _SLOT_DON: _T_DON_LAI, _SLOT_ANH: _T_ANH}
 _DISPLAY = {
-    _T_DON_LAI: "Đơn đề nghị cấp lại thẻ hướng dẫn viên du lịch (Mẫu số 05)",
-    _T_DON_MOI: "Đơn đề nghị cấp thẻ hướng dẫn viên du lịch (cấp mới — Mẫu số 04/06)",
+    _T_DON_LAI: "Đơn cấp lại thẻ hướng dẫn viên du lịch",
+    _T_DON_MOI: "Đơn đề nghị cấp mới thẻ hướng dẫn viên",
     _T_THAY_DOI: "Giấy tờ liên quan đến nội dung thay đổi",
     _T_THE: "Thẻ hướng dẫn viên du lịch đã được cấp",
     _T_CHUNG_CHI: "Chứng chỉ nghiệp vụ hướng dẫn du lịch",
     _T_VAN_BANG: "Bằng tốt nghiệp",
-    _T_GCN: "Giấy chứng nhận đã qua khóa cập nhật kiến thức cho hướng dẫn viên du lịch",
+    _T_GCN: "Giấy chứng nhận khóa cập nhật kiến thức",
     _T_ANH: "Ảnh chân dung màu 3cm x 4cm",
     _T_CCCD: "Căn cước công dân",
 }
+# Cổng cắt / từ chối tên tệp từ 50 ký tự tính cả ".pdf"; ngoặc, "/" và dấu chấm làm hỏng tên tệp.
+_TITLE_MAX = 45
+_GIAY_TO_KEM = "Giấy tờ kèm theo"
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
 _ALLOWED = set(_ROUTES) | {_T_CCCD, _T_OTHER}
 
 # Thứ tự chọn loại cho tệp gộp: giấy tờ của dòng còn trống trước, loại thay thế sau, ảnh sau cùng.
@@ -152,21 +157,23 @@ def _page_follows_previous(text: str) -> bool:
     return "huong dan ghi" in folded and "kinh gui" not in folded
 
 
-async def _classify_one(index: Any, text: str) -> tuple[Any, str, list[str]]:
+async def _classify_one(index: Any, text: str) -> tuple[Any, str, list[str], str]:
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_user_prompt([{"index": 0, "text": str(text or "")[:14000]}])},
     ]
-    raw = await client.chat(messages, max_tokens=180, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=260, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     first = next(iter(parsed.get("documents", []) or []), {})
     doc_type = _normalize_doc_type(first.get("docType") or first.get("type"))
-    return index, doc_type, _normalize_also(first.get("alsoTypes"), doc_type)
+    title = str(first.get("tenGiay") or "").strip() if doc_type == _T_OTHER else ""
+    return index, doc_type, _normalize_also(first.get("alsoTypes"), doc_type), title
 
 
 async def _classify_with_llm(
     units: list[tuple[Any, str]],
     errors: list[str] | None = None,
+    titles: dict[Any, str] | None = None,
 ) -> dict[Any, tuple[str, list[str]]]:
     """`units` = [(khoá, text)] — khoá là fileIndex (nguyên tệp) hoặc (fileIndex, số trang)."""
     if not units:
@@ -178,8 +185,10 @@ async def _classify_with_llm(
             if errors is not None:
                 errors.append(f"attachment_agent {key}: {outcome}")
             continue
-        _key, doc_type, also = outcome
+        _key, doc_type, also, title = outcome
         result[key] = (doc_type, also)
+        if titles is not None and title:
+            titles[key] = title
     return result
 
 
@@ -206,19 +215,52 @@ def _page_label(pages: list[int]) -> str:
     return f"trang {pages[0]}" if len(pages) == 1 else f"trang {pages[0]}–{pages[-1]}"
 
 
+def _clip_title(value: Any) -> str:
+    """Tiêu đề LLM đọc trên giấy → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ ≤45."""
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    return _clip_title(title) or _clip_title(_EXT_RE.sub("", file_name)) or _GIAY_TO_KEM
+
+
+def _numbered(name: str, n: int) -> str:
+    """Tên trùng thứ n trong cùng dòng: cắt phần gốc ở ranh giới chữ để cả hậu tố vẫn ≤45."""
+    suffix = f" {n}"
+    base = name
+    if len(base) + len(suffix) > _TITLE_MAX:
+        base = base[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" -,;:")
+    return base + suffix
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Hai tệp cùng dòng cùng tên → engine FE coi là trùng tài liệu; đánh số " 2", " 3"."""
+    seen: dict[tuple[int, str], int] = {}
+    for item in items:
+        key = (item["slotIndex"], item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+
+
 def _item(index: int, file_name: str, slot_index: int, document_name: str, doc_type: str,
           pages: list[int] | None) -> dict:
     item = {
         "fileIndex": index,
         "fileName": file_name,
         "documentName": document_name,
-        "componentName": _SLOT_NAMES[slot_index],
+        "componentName": _SLOT_TEXT[slot_index],
         "loaiBan": _LOAI_BAN[slot_index],
         "target": "fixed-slot",
         "needsAddComponent": False,
         "slotKey": _SLOT_KEYS[slot_index],
         "slotIndex": slot_index,
-        "slotName": _SLOT_NAMES[slot_index],
+        "slotName": _SLOT_TEXT[slot_index],
         "detectedType": doc_type,
     }
     if pages is not None:  # đoạn con của PDF gộp → FE tách đúng các trang này thành PDF riêng.
@@ -246,8 +288,11 @@ def _pieces(
     files: list[dict],
     llm_types: dict[int, tuple[str, list[str]] | str],
     page_types: dict[int, list[str | None]],
+    titles: dict[Any, str] | None = None,
 ) -> list[dict]:
-    """Mỗi phần = một tệp nguyên (pages=None) hoặc một dải trang liền nhau cùng dòng của PDF gộp."""
+    """Mỗi phần = một tệp nguyên (pages=None) hoặc một dải trang liền nhau cùng dòng của PDF gộp. `title` = tiêu đề
+    LLM đọc trên giấy lạ (khoá fileIndex hoặc (fileIndex, số trang)) — đoạn trang lấy tiêu đề trang đầu có tiêu đề."""
+    titles = titles or {}
     pieces: list[dict] = []
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
@@ -267,8 +312,9 @@ def _pieces(
             for group in groups:
                 pages = None if whole else group["pages"]
                 label = f"tệp {file_name}" + ("" if whole else f" {_page_label(group['pages'])}")
+                title = next((titles[(index, p)] for p in group["pages"] if titles.get((index, p))), "")
                 pieces.append({"index": index, "fileName": file_name, "pages": pages, "label": label,
-                               "types": group["types"], "source": source})
+                               "types": group["types"], "source": source, "title": title})
             continue
         raw = llm_types.get(index)
         doc_type, also = raw if isinstance(raw, tuple) else (raw, [])
@@ -276,7 +322,8 @@ def _pieces(
             doc_type = _T_OTHER
         also = _normalize_also(also, doc_type) if doc_type != _T_OTHER else []
         pieces.append({"index": index, "fileName": file_name, "pages": None, "label": f"tệp {file_name}",
-                       "types": [doc_type, *also], "source": "llm" if index in llm_types else "default"})
+                       "types": [doc_type, *also], "source": "llm" if index in llm_types else "default",
+                       "title": titles.get(index, "")})
     return pieces
 
 
@@ -284,37 +331,40 @@ def build_plan_items(
     files: list[dict],
     llm_types: dict[int, tuple[str, list[str]] | str] | None = None,
     page_types: dict[int, list[str | None]] | None = None,
+    llm_titles: dict[Any, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     """`llm_types[fileIndex]` = (docType, alsoTypes) khi phân loại nguyên tệp; `page_types[fileIndex]` = loại
     từng trang (None = đi theo trang liền trước) khi tách được trang. Ảnh chân dung đã gán sẵn `anh_chan_dung`."""
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
-    tren_dong: dict[int, list[tuple[str, list[str]]]] = {s: [] for s in _SLOT_NAMES}
-    chon_tren_dong: dict[int, list[str | None]] = {s: [] for s in _SLOT_NAMES}
+    tren_dong: dict[int, list[tuple[str, list[str]]]] = {s: [] for s in _SLOT_TEXT}
+    chon_tren_dong: dict[int, list[str | None]] = {s: [] for s in _SLOT_TEXT}
     co_trong_ho_so: set[str] = set()
     dinh_chung: list[str] = []
 
-    for piece in _pieces(files, llm_types or {}, page_types or {}):
+    for piece in _pieces(files, llm_types or {}, page_types or {}, llm_titles):
         types = piece["types"]
         routable = [t for t in types if t in _ROUTES]
         base = {"fileName": piece["fileName"], "pages": piece["pages"], "docType": types[0],
                 "alsoTypes": types[1:], "source": piece["source"]}
         if not routable:
-            # CCCD/giấy lạ không có dòng riêng → dòng 0, giữ tên tệp gốc (không biết chắc là giấy gì).
+            # CCCD/giấy lạ không có dòng riêng → dòng 0; CCCD tên chuẩn, giấy lạ mang tiêu đề LLM đọc trên giấy
+            # (không có thì tên tệp bỏ đuôi).
             if _T_CCCD in types:
                 co_trong_ho_so.add(_T_CCCD)
             dinh_chung.append(piece["label"])
             chon, slot = None, _SLOT_GIAY_TO
-            document_name = piece["fileName"] if piece["pages"] is None else (
-                f"{piece['fileName']} ({_page_label(piece['pages'])})"
-            )
+            document_name = (_DISPLAY[_T_CCCD] if _T_CCCD in types
+                             else _other_name(piece["fileName"], piece.get("title")))
         else:
             chua_co = [t for t in _ROW_PRIORITY if t in routable and t not in co_trong_ho_so]
             chon = chua_co[0] if chua_co else routable[0]
             slot = _ROUTES[chon]
             cung_dong = [t for t in _ROW_PRIORITY if t in routable and _ROUTES[t] == slot]
             document_name = " + ".join(_DISPLAY[t] for t in cung_dong)
+            if len(document_name) > _TITLE_MAX:  # tệp gộp nhiều giấy cùng dòng: tên ghép quá dài thì lấy giấy chính
+                document_name = _DISPLAY[cung_dong[0]]
             co_trong_ho_so.update(routable)
 
         attachments.append(_item(piece["index"], piece["fileName"], slot, document_name, chon or types[0],
@@ -323,6 +373,8 @@ def build_plan_items(
         chon_tren_dong[slot].append(chon)
         classified.append({**base, "assignedType": chon, "slotIndex": slot,
                            **({} if routable else {"routedTo": _SLOT_KEYS[slot]})})
+
+    _dedupe_names(attachments)
 
     # ---- Dòng 2: Đơn ----
     so_don = sum(1 for c in chon_tren_dong[_SLOT_DON] if c in (_T_DON_LAI, _T_DON_MOI))
@@ -397,6 +449,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     llm_types: dict[int, tuple[str, list[str]]] = {}
     page_types: dict[int, list[str | None]] = {}
     units: list[tuple[Any, str]] = []
+    titles: dict[Any, str] = {}
     for index, file in enumerate(raw_files):
         entry = by_name.get(file.get("name"), {})
         text = str(entry.get("text") or "")
@@ -419,7 +472,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     if units:
         try:
             unit_errors: list[str] = []
-            results = await _classify_with_llm(units, unit_errors)
+            results = await _classify_with_llm(units, unit_errors, titles)
             if not results:  # mọi lượt LLM đều lỗi → không chia được trang nào
                 raise RuntimeError("; ".join(unit_errors[:3]) or "LLM không phân loại được tệp/trang nào")
             errors.extend(unit_errors)
@@ -436,7 +489,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
             return result
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, llm_types, page_types)
+    attachments, warnings, classified = build_plan_items(raw_files, llm_types, page_types, titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

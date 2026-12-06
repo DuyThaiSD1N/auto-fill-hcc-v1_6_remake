@@ -21,8 +21,9 @@ Nếu một file scan gộp có Mẫu số 1 ở trang đầu và kèm GCN/Thôn
 phân loại file đó là dissolution_notice vì đây là thành phần chính của bộ hồ sơ.
 
 Trả duy nhất JSON:
-{"documents":[{"index":0,"type":"dissolution_notice","documentName":"Thông báo chấm dứt hoạt động HKD"}]}
-documentName phải cụ thể, tiếng Việt, tối đa 50 ký tự; không rõ thì để rỗng.
+{"documents":[{"index":0,"type":"dissolution_notice","documentName":"Thông báo chấm dứt hoạt động hộ kinh doanh"}]}
+documentName: tên giấy theo TIÊU ĐỀ in trên giấy, tiếng Việt, viết đầy đủ KHÔNG viết tắt, tối đa 45 ký tự, không
+ngoặc, không dấu chấm, không "/", không kèm họ tên hay số định danh của người dân; không rõ thì để rỗng.
 """.strip()
 
 

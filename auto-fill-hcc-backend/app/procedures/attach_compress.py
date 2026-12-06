@@ -135,6 +135,9 @@ def _scan(file: pathlib.Path, name: str, seen: set[tuple[pathlib.Path, str]]) ->
 
 @lru_cache(maxsize=None)
 def allows_compressed_upload(plan: Callable) -> bool:
+    # Lớp bọc tự nén tệp vượt trần cổng (vd. lao_cai_nen_tep) đọc dung lượng tệp gốc → phải nhận bản gốc.
+    if getattr(plan, "reads_file_size", False):
+        return False
     attach = _attach_dir(plan)
     if attach is None:
         return False

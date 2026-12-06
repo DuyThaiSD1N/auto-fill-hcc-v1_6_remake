@@ -16,7 +16,8 @@ mỗi đoạn là MỘT giấy tờ, và gán loại cho nó.
 <critical_rules>
 1. Chỉ dựa vào OCR_TEXT từng trang. Mỗi đoạn phải là các trang LIÊN TIẾP (pageFrom..pageTo).
 2. PHỦ ĐỦ mọi trang của mỗi file, KHÔNG chồng trang, KHÔNG bỏ sót trang.
-3. Mỗi đoạn trả: fileIndex, pageFrom, pageTo, type (trong allowed_types), documentName (tên tiếng Việt ngắn).
+3. Mỗi đoạn trả: fileIndex, pageFrom, pageTo, type (trong allowed_types), documentName (tên giấy theo TIÊU ĐỀ in
+   trên giấy, câu thường, tối đa 45 ký tự, không ngoặc, không đuôi tệp; không đọc được tiêu đề → "").
 4. Trang KHÔNG có chữ (hoặc chỉ vài ký tự nhiễu, chữ in ngược thấm từ mặt sau) → đoạn riêng type trang_trang.
 5. File chỉ có 1 giấy tờ (hoặc không có header trang) → 1 đoạn phủ toàn bộ file.
 6. Trả DUY NHẤT một JSON object, không markdown, không giải thích.

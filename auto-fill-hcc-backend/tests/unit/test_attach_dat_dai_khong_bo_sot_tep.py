@@ -48,7 +48,8 @@ def test_cccd_va_giay_la_dinh_chung_dong_chinh(pkg, main):
     assert [it["fileIndex"] for it in items] == [0, 1, 2]
     assert all(it["componentName"] == row["componentName"] and it["target"] == "attp-row" for it in items)
     assert [it["detectedType"] for it in items] == ["other", "cccd", "other"]
-    assert [it["documentName"] for it in items] == ["la.pdf", "cccd.jpg", "khong-chu.pdf"]
+    # Không có tiêu đề LLM: giấy lạ mang tên tệp bỏ đuôi, CCCD mang tên loại.
+    assert [it["documentName"] for it in items] == ["la", "Căn cước công dân", "khong-chu"]
     assert all(c["routedTo"] == main_type for c in classified)
     shared = [w for w in warnings if "đã đính chung dòng" in w]
     assert len(shared) == 1 and all(n in shared[0] for n in ("la.pdf", "cccd.jpg", "khong-chu.pdf"))
@@ -196,8 +197,8 @@ def test_dinh_chinh_lam_dong_dung_thu_tu_dong_moi_va_gui_tu_khoa():
         {"name": "bang18a.pdf", "text": _BANG_18A}, {"name": "ks.pdf", "text": _KHAI_SINH},
         {"name": "uq.pdf", "text": _UY_QUYEN}, {"name": "cccd.jpg", "text": _CCCD},
     ]
-    # LLM trả other cho Bảng 18a → rule phải nhận là phụ lục Đơn, không phải GCN.
-    llm = {0: {"type": "land_certificate"}, 1: {"type": "change_application"}, 2: {"type": "other"},
+    # LLM không trả kết quả cho Bảng 18a → rule dự phòng phải nhận là phụ lục Đơn, không phải GCN.
+    llm = {0: {"type": "land_certificate"}, 1: {"type": "change_application"},
            3: {"type": "birth_certificate"}, 4: {"type": "authorization"}, 5: {"type": "identity_document"}}
     items, warnings, _ = P.build_plan_items(files, ocr, llm)
 
@@ -209,6 +210,25 @@ def test_dinh_chinh_lam_dong_dung_thu_tu_dong_moi_va_gui_tu_khoa():
     assert [it["fileName"] for it in items if it["slotIndex"] == 0] == ["don.pdf", "bang18a.pdf", "cccd.jpg"]
     assert not warnings
     assert all(it["slotKeywords"] for it in items)
+
+
+def test_dinh_chinh_lam_dong_llm_other_giu_other_khong_bi_rule_de():
+    """LLM-first: LLM trả other cho giấy có chữ "Giấy chứng nhận…" thì giữ other (dòng Đơn, tên = tiêu đề LLM)."""
+    P = _planner("dinh_chinh_sai_sot_lam_dong")
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}, {"name": "c.pdf"}]
+    ocr = [{"name": n, "text": _GCN} for n in ("a.pdf", "b.pdf", "c.pdf")]
+    llm = {0: {"type": "other", "title": "Biên bản kiểm tra hiện trạng"},
+           1: {"type": "other", "title": "Biên bản kiểm tra hiện trạng"}}
+    items, warnings, classified = P.build_plan_items(files, ocr, llm)
+
+    assert [(row["fileName"], row["slotIndex"], row["docType"]) for row in classified] == [
+        ("c.pdf", 1, "land_certificate"), ("a.pdf", 0, "other"), ("b.pdf", 0, "other"),
+    ]
+    assert [it["documentName"] for it in items] == [
+        "Giấy chứng nhận quyền sử dụng đất", "Biên bản kiểm tra hiện trạng", "Biên bản kiểm tra hiện trạng 2",
+    ]
+    assert [row["source"] for row in classified] == ["rule", "llm", "llm"]
+    assert len(warnings) == 1
 
 
 def test_dinh_chinh_lam_dong_tu_khoa_khop_dung_mot_dong_tren_cong():

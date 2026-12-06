@@ -3,6 +3,13 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.30.29",
+    date: "4/12/2026",
+    items: [
+      "Cài đặt có thêm nút “Gỡ chặn đăng nhập VNeID” ở cuối trang: dùng khi trang đăng nhập báo “URL được yêu cầu đã bị từ chối” hoặc VNeID xoay mãi — bấm hai lần, trợ lý xoá dữ liệu đăng nhập cũ trên máy và mở lại trang chủ Dịch vụ công. Bản này cần bật lại tiện ích và chấp nhận quyền mới sau khi cập nhật.",
+    ],
+  },
+  {
     version: "1.30.28",
     date: "4/12/2026",
     items: [

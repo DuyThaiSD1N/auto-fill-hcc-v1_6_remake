@@ -191,11 +191,18 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> list[dict]:
     return parsed.get("documents", []) or []
 
 
+# Cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → tên ≤45, kể cả hậu tố số khi trùng.
+_NAME_MAX = 45
+
+
 def _clean_name(value: str) -> str:
-    """Tên tài liệu: bỏ ngoặc, "/" (engine đặt tên tệp theo tên này), gọn khoảng trắng, ≤ 50 ký tự."""
-    text = re.sub(r"[()\[\]{}]", " ", str(value or "")).replace("/", "-")
+    """Tên tài liệu: bỏ ngoặc, "/" (engine đặt tên tệp theo tên này), dấu chấm (cổng hiểu nhầm là đuôi tệp), gọn
+    khoảng trắng, ≤45 ký tự cắt ở ranh giới chữ."""
+    text = re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-")
     text = re.sub(r"\s+", " ", text).strip(" .-")
-    return text[:50].rstrip(" .-")
+    if len(text) > _NAME_MAX:
+        text = text[:_NAME_MAX + 1].rsplit(" ", 1)[0][:_NAME_MAX]
+    return text[:_NAME_MAX].rstrip(" .-,")
 
 
 def _unique_name(base: str, used: set[str], fallback: str) -> str:
@@ -204,10 +211,10 @@ def _unique_name(base: str, used: set[str], fallback: str) -> str:
     if key not in used:
         used.add(key)
         return normalized
-    stem = normalized[:45].strip()
     n = 2
     while True:
-        cand = f"{stem} {n}"
+        suffix = f" {n}"
+        cand = f"{normalized[:_NAME_MAX - len(suffix)].strip()}{suffix}"
         if _fold(cand) not in used:
             used.add(_fold(cand))
             return cand

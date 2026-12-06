@@ -140,41 +140,41 @@ LABELS = [label for label, _, _ in CATALOG]
 
 # Nhãn hiển thị mặc định (documentName) khi không có tên cụ thể.
 _DISPLAY = {
-    "don_bien_dong": "Đơn đăng ký biến động đất đai (Mẫu 18)",
-    "gcn": "Giấy chứng nhận QSDĐ (bản gốc)",
-    "vb_tang_cho": "Văn bản tặng cho QSDĐ",
+    "don_bien_dong": "Đơn đăng ký biến động đất đai Mẫu 18",
+    "gcn": "Bản gốc Giấy chứng nhận quyền sử dụng đất",
+    "vb_tang_cho": "Văn bản tặng cho quyền sử dụng đất",
     "hop_dong_chuyen_quyen": "Hợp đồng chuyển quyền sử dụng đất",
     "hd_tai_san_thue": "Hợp đồng tài sản trên đất thuê",
     "hd_mua_ban_nha_co_thoi_han": "Hợp đồng mua bán nhà ở có thời hạn",
-    "vb_khai_thac_khoang_san": "Văn bản cho phép chuyển nhượng quyền khai thác khoáng sản",
-    "vb_cho_thue_lai": "Văn bản cho thuê/cho thuê lại QSDĐ",
+    "vb_khai_thac_khoang_san": "Văn bản cho chuyển nhượng quyền khai khoáng",
+    "vb_cho_thue_lai": "Văn bản cho thuê, cho thuê lại đất",
     "vb_chap_thuan_to_chuc": "Văn bản chấp thuận cơ quan có thẩm quyền",
     "phuong_an_sddnn": "Phương án sử dụng đất nông nghiệp",
-    "ban_ve_tach_thua": "Bản vẽ tách/hợp thửa (Mẫu 22a)",
+    "ban_ve_tach_thua": "Bản vẽ tách thửa, hợp thửa Mẫu 22a",
     "manh_trich_do": "Mảnh trích đo địa chính",
-    "vb_thoa_thuan_chung_gcn": "Văn bản thỏa thuận cấp chung 1 GCN",
-    "vb_nguoi_sdd_dong_y": "Văn bản người SDĐ đồng ý",
+    "vb_thoa_thuan_chung_gcn": "Văn bản thỏa thuận cấp chung Giấy chứng nhận",
+    "vb_nguoi_sdd_dong_y": "Văn bản đồng ý của người sử dụng đất",
     "vb_the_chap_dong_y": "Văn bản bên nhận thế chấp đồng ý",
-    "van_ban_dai_dien": "Văn bản đại diện theo pháp luật (ủy quyền)",
+    "van_ban_dai_dien": "Văn bản đại diện, ủy quyền",
     "cccd": "Căn cước công dân",
     "ho_tich": "Giấy tờ hộ tịch",
     "to_khai_thue": "Tờ khai thuế",
     "bien_ban_ban_giao": "Biên bản bàn giao đất",
-    "khac": "Tài liệu kèm theo",
+    "khac": "Giấy tờ kèm theo",
     # 1.115470
-    "vb_thoa_thuan": "Văn bản thỏa thuận thay đổi QSDĐ",
+    "vb_thoa_thuan": "Văn bản thỏa thuận thay đổi sử dụng đất",
     "giay_to_hon_nhan": "Giấy tờ về tình trạng hôn nhân",
-    "vb_cong_trinh_ngam": "Văn bản cho phép thay đổi QSDĐ công trình ngầm",
-    "vb_cho_phep_tai_san_cong": "Văn bản cho phép bán/điều chuyển tài sản công",
+    "vb_cong_trinh_ngam": "Văn bản cho phép thay đổi đất công trình ngầm",
+    "vb_cho_phep_tai_san_cong": "Văn bản cho bán, điều chuyển tài sản công",
     "hd_mua_ban_tai_san_cong": "Hợp đồng mua bán tài sản công",
     "bien_ban_hoa_giai": "Biên bản hòa giải thành",
     "qd_giai_quyet_tranh_chap": "Quyết định giải quyết tranh chấp đất đai",
-    "ban_an_toa_an": "Bản án/quyết định của Tòa án",
+    "ban_an_toa_an": "Bản án, quyết định của Tòa án",
     "phan_quyet_trong_tai": "Phán quyết Trọng tài thương mại",
-    "hd_chuyen_nhuong": "Hợp đồng chuyển nhượng QSDĐ",
+    "hd_chuyen_nhuong": "Hợp đồng chuyển nhượng quyền sử dụng đất",
     "hd_chuyen_nhuong_tai_san_the_chap": "Hợp đồng chuyển nhượng tài sản thế chấp",
     "hd_mua_ban_dau_gia": "Hợp đồng mua bán tài sản đấu giá",
-    "hd_the_chap": "Hợp đồng thế chấp QSDĐ",
+    "hd_the_chap": "Hợp đồng thế chấp quyền sử dụng đất",
 }
 
 
@@ -191,7 +191,7 @@ def resolve(label: str, ma: str = MA_CHUYEN_QUYEN) -> tuple[str, str]:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options(ma: str = MA_CHUYEN_QUYEN) -> str:

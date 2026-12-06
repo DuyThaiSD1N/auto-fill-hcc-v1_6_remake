@@ -181,9 +181,9 @@ def test_dinh_kem_bat_tach_ma_chia_giay_loi_thi_dinh_nguyen_tep(monkeypatch, cla
     assert not any(a.get("sourceSegments") for a in attachments)
     rows = {a["fileIndex"]: a["componentIndex"] for a in attachments}
     if classify_fails:
-        # Cả lượt phân loại cũng lỗi → mọi tệp về dòng Đơn đề nghị, giữ tên gốc.
-        assert rows == {0: 2, 1: 2, 2: 2}
+        # Cả lượt phân loại cũng lỗi → rule OCR theo tiêu đề đầu tệp dự phòng (LLM không trả gì), không bỏ tệp nào.
+        assert rows == {0: 4, 1: 3, 2: 2}
         assert [a["documentName"] for a in sorted(attachments, key=lambda a: a["fileIndex"])] == [
-            "ho-so-gop", "de-an", "cccd"]
+            "Biên bản họp", "Đề án chia tách sáp nhập hợp nhất hội", "Căn cước công dân"]
     else:
         assert rows == {0: 2, 1: 3, 2: 2}

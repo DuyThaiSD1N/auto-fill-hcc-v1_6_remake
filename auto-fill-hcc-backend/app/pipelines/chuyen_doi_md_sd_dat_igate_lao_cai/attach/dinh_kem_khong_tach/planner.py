@@ -177,17 +177,13 @@ def _dedupe_document_names(attachments: list[dict]) -> None:
         # Dòng tạo qua "Thêm giấy tờ" chưa có số thứ tự → khoá theo tên dòng.
         return (item.get("componentIndex") or item["componentName"], item["documentName"])
 
-    counts: dict[tuple, int] = {}
+    # Trùng trong dòng → " 2", " 3", tổng vẫn ≤45 ký tự (cổng cắt / từ chối từ 50 tính cả ".pdf").
+    used: set[tuple] = set()
     for item in attachments:
-        key = slot(item)
-        counts[key] = counts.get(key, 0) + 1
-    used: dict[tuple, int] = {}
-    for item in attachments:
-        key = slot(item)
-        if counts[key] < 2:
-            continue
-        used[key] = used.get(key, 0) + 1
-        item["documentName"] = f"{item['documentName']} ({used[key]})"
+        base, n = item["documentName"], 2
+        while (key := (slot(item)[0], fold(item["documentName"]))) in used:
+            item["documentName"], n = f"{_goc._clip(base, _goc._MAX_NAME - len(f' {n}'))} {n}", n + 1
+        used.add(key)
 
 
 def build_plan_items(
@@ -205,7 +201,7 @@ def build_plan_items(
         idx = int(file.get("_index", position))
         detected = llm_types.get(idx) or {}
         label = detected.get("label") or "khac"
-        fallback = catalog.display_name(label)
+        fallback = _goc._fallback_name(label, str(file.get("name") or ""))
         entries.append({
             "idx": idx,
             "fileName": str(file.get("name") or f"file-{idx + 1}"),

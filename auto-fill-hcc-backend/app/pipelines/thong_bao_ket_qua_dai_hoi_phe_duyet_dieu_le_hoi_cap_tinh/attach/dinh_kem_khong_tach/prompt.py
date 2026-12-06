@@ -15,4 +15,5 @@ SYSTEM_PROMPT = build_system_prompt(
     split_prompt.SYSTEM_PROMPT,
     '{"documents":[{"index":0,"docTypes":["bao_cao_ket_qua","danh_sach","nghi_quyet_dai_hoi"]},'
     '{"index":1,"docTypes":["bien_ban","danh_sach"]},{"index":2,"docTypes":["bao_cao_tong_ket"]}]}',
+    ten_giay=True,
 )

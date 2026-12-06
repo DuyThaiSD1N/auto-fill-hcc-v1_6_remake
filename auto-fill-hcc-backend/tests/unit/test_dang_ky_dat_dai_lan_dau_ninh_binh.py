@@ -213,3 +213,12 @@ def test_tro_ly_chi_tai_khoan_ninh_binh_dung_pipeline_loi():
     assert handfree.get_pipeline(key) is get_pipeline(key)
     assert handfree.get_attach_pipeline(key) is get_attach_pipeline(key)
     assert PROCEDURE_HMONG[key] and PROCEDURE_HINTS[key]
+
+
+def test_giay_la_khong_tieu_de_mang_ten_tep_bo_duoi_va_khu_trung():
+    files = [{"name": "giay la.pdf"}, {"name": "a.pdf"}, {"name": "b.pdf"}]
+    attachments, _, _ = planner.build_plan_items(
+        files, None, {0: "other", 1: "other", 2: "other"},
+        {1: "Biên bản xác minh (lần 1).pdf", 2: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == [
+        "giay la", "Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]

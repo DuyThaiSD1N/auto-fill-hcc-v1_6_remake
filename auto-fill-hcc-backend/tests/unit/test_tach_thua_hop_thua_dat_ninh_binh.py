@@ -92,7 +92,7 @@ def test_sample_bundle_routes_like_attachment_mapping():
     assert not any(item.get("untickUnplannedRows") for item in attachments)
     assert [item["documentName"] for item in attachments] == [
         "Bản vẽ tách thửa đất, hợp thửa đất", "Giấy phép hoạt động đo đạc và bản đồ", "Giấy chứng nhận đã cấp",
-        "Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 01/ĐK)"]
+        "Đơn đề nghị tách thửa, hợp thửa Mẫu số 01"]
     assert warnings == []
     assert classified[3]["place"] == "dòng 4"
 
@@ -141,13 +141,33 @@ def test_ban_ve_and_giay_phep_in_one_file_share_row_one_without_bundle_warning()
     assert warnings == []
 
 
-def test_unknown_goes_to_don_row_with_original_name_and_missing_are_reminded():
+def test_unknown_goes_to_don_row_with_file_stem_and_missing_are_reminded():
     attachments, warnings, classified = planner.build_plan_items(_files(["la.pdf"]), llm_types={0: ["other"]})
-    assert _places(attachments) == [(0, 4)] and attachments[0]["documentName"] == "la.pdf"
+    assert _places(attachments) == [(0, 4)] and attachments[0]["documentName"] == "la"
     assert any("la.pdf" in w and "dòng 4" in w for w in warnings)
     for missing in ("Mẫu số 01/ĐK", "Bản vẽ tách thửa", "Giấy chứng nhận đã cấp"):
         assert any(missing in w for w in warnings), missing
     assert classified[0]["source"] == "llm"
+
+
+def test_ten_giay_la_theo_tieu_de_llm_toi_da_45_va_danh_so_khi_trung():
+    titles = {0: "Biên bản xác định ranh giới mốc giới thửa đất (bản sao).pdf", 1: ""}
+    attachments, _warnings, _classified = planner.build_plan_items(
+        _files(["x.pdf", "anh 1.jpg", "anh 2.jpg", "anh 3.jpg"]),
+        llm_types={0: ["other"], 1: ["other"], 2: ["identity"], 3: ["identity"]}, llm_titles=titles)
+    names = [item["documentName"] for item in attachments]
+    # Tiêu đề sạch dài đúng 45 ký tự, chữ cuối "đất" trọn từ → giữ nguyên.
+    assert names[:2] == ["Biên bản xác định ranh giới mốc giới thửa đất", "anh 1"]
+    assert names[2] != names[3] and names[3].endswith(" 2")
+    assert all(len(name) <= 45 and not re.search(r"[()\[\]{}/.]", name) for name in names)
+
+
+def test_split_ten_llm_duoc_lam_sach_va_tep_gop_giu_ten_goc():
+    attachments, _warnings, _segments = tach.build_plan_items(
+        _files(["a.pdf"]), {0: [_PAGE, _PAGE]},
+        {0: [(0, "don_tach_thua", "Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 01/ĐK)"), (1, "other", "")]})
+    assert attachments[0]["documentName"] == "Đơn đề nghị tách thửa đất, hợp thửa đất Mẫu"
+    assert attachments[1]["documentName"] == "a"
     assert planner.build_plan_items([], llm_types={}) == ([], [], [])
 
 
@@ -297,7 +317,7 @@ def test_split_unknown_pages_go_to_don_row_with_warning():
         _files(["a.pdf", "b.pdf"]), {0: [_PAGE, _PAGE]}, {0: [(0, "don_tach_thua", ""), (1, "other", "")]},
     )
     assert [(item["fileIndex"], item["componentIndex"]) for item in attachments] == [(0, 4), (0, 4), (1, 4)]
-    assert [item["documentName"] for item in attachments[1:]] == ["a.pdf", "b.pdf"]
+    assert [item["documentName"] for item in attachments[1:]] == ["a", "b"]
     assert any("a.pdf, trang 2" in w for w in warnings)
     assert any("Giấy chứng nhận đã cấp" in w for w in warnings)  # thiếu GCN vẫn nhắc
 

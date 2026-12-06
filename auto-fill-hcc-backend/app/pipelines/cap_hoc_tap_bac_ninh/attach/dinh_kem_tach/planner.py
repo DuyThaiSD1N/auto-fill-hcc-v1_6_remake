@@ -17,6 +17,7 @@ gộp mọi item `target=supplementary` vào ô fileDinhKem.
 import base64
 import re
 import time
+import unicodedata
 from typing import Any
 
 import fitz
@@ -110,9 +111,42 @@ def _normalize_type(value: Any) -> str:
     return label if catalog.is_valid(label) else "khac"
 
 
-async def _classify_pages_with_llm(pages: list[dict[str, Any]]) -> dict[tuple[int, int], str]:
+_NAME_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|docx?|xlsx?)$", re.I)
+
+
+def _clip(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1]
+    return (head.rsplit(" ", 1)[0] if " " in head else text[:limit]).strip(" -_")
+
+
+def _clean_name(raw: str) -> str:
+    """Tên tài liệu: chỉ chữ, số, khoảng trắng, "_", "-" (cổng báo "Tên tài liệu không hợp lệ" với ký tự khác); ≤45 ký
+    tự cắt ở ranh giới từ — cổng cắt / từ chối tên dài, dấu chấm bị hiểu nhầm là đuôi tệp."""
+    text = unicodedata.normalize("NFC", _EXT_RE.sub("", (raw or "").strip()))
+    text = "".join(ch if ch.isalnum() or ch in " _-" else " " for ch in text)
+    return _clip(re.sub(r"\s+", " ", text).strip(), _NAME_MAX)
+
+
+def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
+    name = _clean_name(base) or _clean_name(fallback) or "Giấy tờ kèm theo"
+    candidate, n = name, 2
+    while _fold(candidate) in used:
+        suffix = f" {n}"
+        candidate = _clip(name, _NAME_MAX - len(suffix)) + suffix
+        n += 1
+    used.add(_fold(candidate))
+    return candidate
+
+
+async def _classify_pages_with_llm(
+    pages: list[dict[str, Any]],
+) -> tuple[dict[tuple[int, int], str], dict[tuple[int, int], str]]:
+    """→ (docType theo (fileIndex, pageNumber), tiêu đề giấy lạ theo trang đầu của giấy)."""
     if not pages:
-        return {}
+        return {}, {}
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_user_prompt(pages)},
@@ -124,13 +158,15 @@ async def _classify_pages_with_llm(pages: list[dict[str, Any]]) -> dict[tuple[in
     )
     parsed = client.extract_json_block(raw)
     out: dict[tuple[int, int], str] = {}
+    titles: dict[tuple[int, int], str] = {}
     for item in parsed.get("pages", []) or []:
         try:
             key = (int(item.get("fileIndex")), int(item.get("pageNumber")))
         except Exception:  # noqa: BLE001
             continue
         out[key] = _normalize_type(item.get("docType") or item.get("type"))
-    return out
+        titles[key] = str(item.get("tenGiay") or "").strip()
+    return out, titles
 
 
 def _segments_for_file(
@@ -211,9 +247,14 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     t1 = time.monotonic()
     types_by_key: dict[tuple[int, int], str] = {}
+    titles_by_key: dict[tuple[int, int], str] = {}
     if llm_pages:
         try:
-            types_by_key = await _classify_pages_with_llm(llm_pages)
+            types_by_key, titles_by_key = await _classify_pages_with_llm(llm_pages)
+            if not types_by_key:
+                # LLM trả lời nhưng không có bảng trang nào → không có căn cứ tách; để chế độ không tách cho LLM phân
+                # loại cả tệp thay vì dò chữ từng trang.
+                raise ValueError("LLM không trả bảng phân loại trang")
         except Exception as exc:  # noqa: BLE001 - chia trang hỏng thì đính nguyên tệp như chế độ không tách
             from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 
@@ -224,10 +265,17 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     attachments: list[dict] = []
     classified: list[dict] = []
+    used_names: set[str] = set()
     for idx, file in enumerate(raw_files):
         page_count = page_count_by_file[idx]
         for segment in _segments_for_file(idx, units_by_file[idx], page_count, types_by_key):
-            attachments.append(_build_item(file, idx, segment, page_count))
+            item = _build_item(file, idx, segment, page_count)
+            # Giấy lạ: tiêu đề LLM đọc trên trang đầu của giấy, không có thì tên tệp; giấy đã học: tên cố định.
+            title = titles_by_key.get((idx, segment["pageFrom"])) if segment["docType"] == "khac" else ""
+            fallback = item["documentName"]
+            name_base = title or (item["fileName"] if segment["docType"] == "khac" else fallback)
+            item["documentName"] = _unique_document_name(name_base, used_names, fallback)
+            attachments.append(item)
             classified.append({
                 "fileName": file.get("name"),
                 "pageFrom": segment["pageFrom"],

@@ -100,22 +100,6 @@ def test_noi_dung_khong_soat_khi_khong_co_to_khai_lan_ban_cam_doan():
                                      "")) == []
 
 
-def test_noi_dung_tai_khoan_chep_du_thi_thanh_tra_va_toa_cung_theo(monkeypatch):
-    rules = []
-    unit = next(u for u in noi_dung.UNITS if u.key == "noi_dung")
-
-    async def fake(inspector, case, title):
-        rules.append(inspector.rules)
-        return [noi_dung.Finding(inspector, unit, {"NoiDung": "x"}, "Nội dung", 1)]
-    monkeypatch.setattr(noi_dung.engine, "llm_findings", fake)
-    docs = [{"name": "tk", "text": _TO_KHAI}]
-    out = asyncio.run(noi_dung.find(noi_dung.INSPECTOR, Case(docs, "", {}, {mapper.FULL_CONTENT_OPTION: True}), ""))
-    assert noi_dung.FULL_CONTENT_RULES in rules[0]
-    assert noi_dung.FULL_CONTENT_RULES in out[0].inspector.rules  # toà đọc luật trên finding
-    asyncio.run(noi_dung.find(noi_dung.INSPECTOR, Case(docs, "", {}, {}), ""))
-    assert noi_dung.FULL_CONTENT_RULES not in rules[1]
-
-
 def test_noi_dung_tu_ban_cam_doan_xet_loi_tren_gia_tri_mapper_da_don(monkeypatch):
     unit = next(u for u in noi_dung.UNITS if u.key == "noi_dung")
     proposed = "Cải chính họ tên, năm sinh của Lê Văn Con từ 1950 thành 1951"

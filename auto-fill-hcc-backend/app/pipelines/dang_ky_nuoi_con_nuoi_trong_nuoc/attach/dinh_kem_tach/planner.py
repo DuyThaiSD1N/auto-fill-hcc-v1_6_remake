@@ -22,7 +22,8 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tu_tep
 from . import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -71,10 +72,10 @@ _NEW_GROUP_LABELS = {
     _BIRTH_PARENT: "Giấy tờ của cha mẹ đẻ",
     _CRIMINAL_RECORD: "Phiếu lý lịch tư pháp",
     _AUTHORIZATION: "Văn bản ủy quyền",
+    # Đơn bản giấy: đơn đã khai bằng eForm (STT 5) nhưng giấy người dân nộp vẫn đính, thành phần thêm mới.
+    _APPLICATION: "Đơn xin nhận con nuôi",
 }
 _OTHER_LABEL = "Tài liệu đăng ký nuôi con nuôi"
-_APPLICATION_LABEL = "Đơn xin nhận con nuôi"
-_SKIP_LABEL = "Bỏ qua"
 
 # Header trang dịch vụ OCR chèn vào text: "───── Trang 2/4 ─────".
 _PAGE_HEADER_RE = re.compile(
@@ -113,6 +114,8 @@ def _normalize_doc_type(value: str) -> str:
     if raw in _ALLOWED_DOC_TYPES:
         return raw
     text = fold(raw)
+    if not text:
+        return ""
     if _has_any(text, ("identity", "cccd", "can cuoc", "cmnd", "ho chieu")):
         return _IDENTITY
     if _has_any(text, ("health", "suc khoe")):
@@ -133,7 +136,8 @@ def _normalize_doc_type(value: str) -> str:
         return _AUTHORIZATION
     if _has_any(text, ("skip", "bo qua")):
         return _SKIP
-    return _OTHER
+    # Mã loại lạ = LLM không trả loại hợp lệ → luật dò chữ dự phòng quyết.
+    return ""
 
 
 def _rule_doc_type(text: str) -> str:
@@ -274,20 +278,29 @@ def _resolve_subject(raw_type: str, text: str, adopter_ids: set[str], child_ids:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        n += 1
+    return ten_moi(base, used, fallback)
+
+
+def _loose_name(llm_name: str, file_name: str) -> str:
+    """Tên giấy chưa có dòng riêng: tiêu đề LLM đọc; không có → tên tệp đọc được như chữ; tên máy sinh → tên chung."""
+    if llm_name:
+        return llm_name
+    stem = ten_tu_tep(file_name)
+    return _OTHER_LABEL if stem == TEN_DU_PHONG else stem
+
+
+def _llm_type_list(detected: dict) -> list[str]:
+    raw = detected.get("types")
+    if raw is None:
+        raw = [detected.get("type")]
+    return [t for t in dict.fromkeys(raw) if t in _ALLOWED_DOC_TYPES]
+
+
+def _has_type(entry: dict, doc_type: str) -> bool:
+    """Tệp có giấy loại này: theo LLM; LLM không trả loại cho tệp thì theo tiêu đề từng trang."""
+    if entry.get("llmTypes"):
+        return doc_type in entry["llmTypes"]
+    return any(_page_doc_type(page) == doc_type for page in entry["pages"])
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -302,9 +315,11 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
     parsed = client.extract_json_block(raw)
     parsed_docs = parsed.get("documents", []) or []
 
-    def _coerce(item: dict) -> dict[str, str]:
+    def _coerce(item: dict) -> dict[str, Any]:
+        raw = item.get("docTypes", item.get("docType", item.get("type")))
+        types = [_normalize_doc_type(str(value or "")) for value in (raw if isinstance(raw, list) else [raw])]
         return {
-            "type": _normalize_doc_type(str(item.get("docType") or item.get("type") or "")),
+            "types": [t for t in dict.fromkeys(types) if t],
             "documentName": str(item.get("documentName") or item.get("title") or "").strip(),
         }
 
@@ -353,15 +368,17 @@ def _split_pages(text: str) -> list[str]:
     return pages
 
 
-def _page_start_type(text: str, adopter_ids: set[str], child_ids: set[str], has_marriage: bool) -> str:
+def _page_start_type(text: str, adopter_ids: set[str], child_ids: set[str], has_marriage: bool,
+                     allowed: list[str] | None = None) -> str:
     """Loại giấy tờ nếu trang này là trang ĐẦU của một giấy; "" nếu là trang tiếp theo của giấy trước.
 
     Giấy khám sức khỏe: chỉ trang có tiêu đề "Giấy khám sức khỏe" (hoặc giấy tờ bệnh viện) mới mở giấy
     mới (các trang kết quả khám phía sau có chữ "phân loại sức khỏe" nhưng thuộc giấy trước). CCCD: mặt
     trước có số định danh mở thẻ mới, mặt sau (không có số đứng riêng) đi theo mặt trước.
+    ``allowed`` = các loại LLM liệt kê cho tệp: tiêu đề trang chỉ định vị ranh giới giấy LLM đã thấy, không thêm loại.
     """
     raw = _page_doc_type(text)
-    if not raw:
+    if not raw or (allowed is not None and raw not in allowed):
         return ""
     folded = fold(_page_head(text))
     if raw == _HEALTH and not _has_any(folded, ("giay kham suc khoe", *_PAGE_MEDICAL_MARKERS)):
@@ -375,13 +392,14 @@ def _segments_of_file(entry: dict, adopter_ids: set[str], child_ids: set[str], h
     """Chia một file thành các đoạn trang liền nhau cùng loại: [{"type", "pages": [0-based]}]."""
     pages = entry["pages"]
     file_type = entry["type"]
+    allowed = entry.get("llmTypes") or None
     # File nhận là đơn vẫn phải tách: quét gộp thì đơn chỉ là vài trang đầu, phía sau là cả bộ giấy tờ
     # cần đính kèm (không tách thì cả file bị bỏ qua cùng đơn).
     if len(pages) <= 1 or file_type in (_SKIP, _CHILD_PHOTO):
         return [{"type": file_type, "pages": list(range(len(pages)))}]
     segments: list[dict] = []
     for number, page in enumerate(pages):
-        page_type = _page_start_type(page, adopter_ids, child_ids, has_marriage)
+        page_type = _page_start_type(page, adopter_ids, child_ids, has_marriage, allowed)
         if not page_type:
             page_type = segments[-1]["type"] if segments else file_type
         if segments and segments[-1]["type"] == page_type:
@@ -426,21 +444,22 @@ def build_plan_items(
         ocr_item = by_name.get(file_name, {})
         text = str(ocr_item.get("text") or "")
         detected = llm_types.get(idx) or {}
+        llm_list = _llm_type_list(detected)
         if _is_photo(text, ocr_item.get("error")):
-            # Đi trước LLM: vài ký tự chữ ký nháy trên ảnh từng bị LLM đặt làm tên tài liệu.
-            doc_type, source, detected = _CHILD_PHOTO, "rule", {}
+            # Ảnh gần như không có chữ: LLM không có gì để đọc (vài ký tự chữ ký nháy từng bị đặt làm tên tài liệu).
+            doc_type, source, detected, llm_list = _CHILD_PHOTO, "rule", {}, []
         else:
-            rule_type = _rule_doc_type(text)
-            doc_type = rule_type or detected.get("type") or _OTHER
-            source = "rule" if rule_type else ("llm" if detected.get("type") else "default")
-        if doc_type not in _ALLOWED_DOC_TYPES:
-            doc_type = _OTHER
+            # LLM quyết loại; luật dò chữ chỉ dự phòng khi LLM không trả loại hợp lệ cho tệp này.
+            rule_type = "" if llm_list else _rule_doc_type(text)
+            doc_type = (llm_list[0] if llm_list else rule_type) or _OTHER
+            source = "llm" if llm_list else ("rule" if rule_type else "default")
         entries.append({
             "idx": idx,
             "fileName": file_name,
             "text": text,
             "pages": _split_pages(text),
             "type": doc_type,
+            "llmTypes": llm_list,
             "llmName": detected.get("documentName") or "",
             "source": source,
         })
@@ -448,12 +467,12 @@ def build_plan_items(
     adopter_ids: set[str] = set()
     child_ids: set[str] = set()
     for entry in entries:
-        if entry["type"] == _APPLICATION:
+        if entry["type"] == _APPLICATION or _APPLICATION in entry["llmTypes"]:
             # Chỉ số trên các trang của đơn: file gộp còn CCCD/giấy tờ của mẹ đẻ phía sau.
             adopters, children = _application_ids(_application_text(entry["pages"]) or entry["text"])
             adopter_ids |= adopters
             child_ids |= children
-    has_marriage = any(_page_doc_type(page) == _MARRIAGE for entry in entries for page in entry["pages"])
+    has_marriage = any(_has_type(entry, _MARRIAGE) for entry in entries)
 
     # Gom các đoạn trang theo loại; mỗi dòng có sẵn / mỗi loại thêm mới nhận MỘT file ghép.
     grouped: dict[str, list[dict]] = {}
@@ -476,18 +495,16 @@ def build_plan_items(
                 "docType": doc_type,
                 "source": entry["source"],
             }
-            if doc_type in (_APPLICATION, _SKIP):
-                # Đơn xin nhận con nuôi khai bằng eForm ở STT 5 → không đính file.
-                label = _APPLICATION_LABEL if doc_type == _APPLICATION else _SKIP_LABEL
-                classified.append({**record, "documentName": label, "target": "skip", "componentIndex": None})
-                continue
             if doc_type in _EXISTING_ROWS or doc_type in _NEW_GROUP_LABELS:
                 grouped.setdefault(doc_type, []).append(source)
-                if doc_type == _MARRIAGE and any(_page_doc_type(entry["pages"][n]) == _MARRIAGE for n in pages):
+                if doc_type == _MARRIAGE and (_MARRIAGE in entry["llmTypes"] or any(
+                        _page_doc_type(entry["pages"][n]) == _MARRIAGE for n in pages)):
                     has_marriage_cert = True
                 classified.append({**record, "group": doc_type})
                 continue
-            document_name = _unique_document_name(entry["llmName"] or _OTHER_LABEL, used_names, _OTHER_LABEL)
+            # other / skip (LLM cho là kẹp nhầm) vẫn đính: thành phần thêm mới mang tên giấy.
+            document_name = _unique_document_name(_loose_name(entry["llmName"], entry["fileName"]), used_names,
+                                                  _OTHER_LABEL)
             attachments.append(_plan_item(files, [source], document_name,
                                           component_name=document_name, component_index=None))
             classified.append({**record, "documentName": document_name, "target": "new", "componentIndex": None})
@@ -538,11 +555,11 @@ async def plan(
             errors.append(f"OCR {item.get('name')}: {item['error']}")
 
     ocr_by_name = {item.get("name"): item for item in ocr_results}
-    # Chỉ hỏi LLM những file luật OCR chưa nhận ra và có chữ.
+    # LLM phân loại mọi tệp có chữ; ảnh (gần như không có chữ) không có gì để đọc.
     llm_docs = []
     for idx, file in enumerate(raw_files):
         text = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
-        if not _is_photo(text) and not _rule_doc_type(text):
+        if not _is_photo(text):
             llm_docs.append({"index": idx, "text": text})
 
     t1 = time.monotonic()

@@ -7,9 +7,9 @@ KQ003706 Bản sao, GCN → KQ003707 Bản chính, Giấy giới thiệu → KQ0
 """
 
 import re
+import unicodedata
 
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 
 from .. import catalog
@@ -34,21 +34,34 @@ def build_item(file_index: int, file_name: str, document_name: str, label: str, 
     return item
 
 
+_NAME_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|docx?|xlsx?)$", re.I)
+
+
+def _clip(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1]
+    return (head.rsplit(" ", 1)[0] if " " in head else text[:limit]).strip(" -_")
+
+
+def _clean_name(raw: str) -> str:
+    """Tên tài liệu: chỉ chữ, số, khoảng trắng, "_", "-" (cổng báo "Tên tài liệu không hợp lệ" với ký tự khác); ≤45 ký
+    tự cắt ở ranh giới từ — cổng cắt / từ chối tên dài, dấu chấm bị hiểu nhầm là đuôi tệp."""
+    text = unicodedata.normalize("NFC", _EXT_RE.sub("", (raw or "").strip()))
+    text = "".join(ch if ch.isalnum() or ch in " _-" else " " for ch in text)
+    return _clip(re.sub(r"\s+", " ", text).strip(), _NAME_MAX)
+
+
 def unique_name(base: str, used: set[str], fallback: str) -> str:
-    # normalize_document_name lấy Path(...).stem: số hiệu "7619/NHNo-TCNS" bị cắt mất phần trước "/" → đổi trước.
-    normalized = normalize_document_name(re.sub(r"[/\\.]+", " ", base or ""), fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or "Tài liệu"
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        if _fold(candidate) not in used:
-            used.add(_fold(candidate))
-            return candidate
-        n += 1
+    name = _clean_name(base) or _clean_name(fallback) or "Giấy tờ kèm theo"
+    candidate, number = name, 2
+    while _fold(candidate) in used:
+        suffix = f" {number}"
+        candidate = _clip(name, _NAME_MAX - len(suffix)) + suffix
+        number += 1
+    used.add(_fold(candidate))
+    return candidate
 
 
 def whole_file_items(raw_files: list[dict], documents: list[dict]) -> list[dict]:
@@ -67,9 +80,11 @@ def whole_file_items(raw_files: list[dict], documents: list[dict]) -> list[dict]
                     continue
                 supplementary_done = True
             fallback = catalog.display_name(label)
+            # Giấy lạ là giấy duy nhất của tệp: tiêu đề LLM đọc trên giấy → không có thì tên tệp bỏ đuôi.
+            base = (docs[0].get("name") or name) if label == "khac" and len(docs) == 1 else fallback
             copies = range(min(phieu_copies, 2)) if label == catalog.PHIEU else range(1)
             for copy_index in copies:
-                document_name = unique_name(fallback, used, fallback)
+                document_name = unique_name(base, used, fallback)
                 attachments.append(build_item(file_index, name, document_name, label, copy_index))
     return attachments
 

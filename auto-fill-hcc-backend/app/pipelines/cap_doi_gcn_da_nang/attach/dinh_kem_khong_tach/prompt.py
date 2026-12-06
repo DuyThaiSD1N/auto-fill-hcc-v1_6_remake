@@ -16,6 +16,9 @@ giấy tờ theo bảng thành phần hồ sơ.
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -40,11 +43,11 @@ giấy tờ theo bảng thành phần hồ sơ.
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_m18"}]}
+{"documents":[{"index":0,"docType":"don_m18","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt ĐƠN đăng ký biến động Mẫu 18 (don_m18) với GIẤY CHỨNG NHẬN QSDĐ
-đã cấp/Trang bổ sung (ban_goc_gcn) và Mảnh trích đo/Phiếu đo đạc (manh_trich_do). CCCD → cccd (bỏ qua).
+đã cấp/Trang bổ sung (ban_goc_gcn) và Mảnh trích đo/Phiếu đo đạc (manh_trich_do). CCCD → cccd (đính chung dòng chính).
 </reminder>
 """.strip()
 

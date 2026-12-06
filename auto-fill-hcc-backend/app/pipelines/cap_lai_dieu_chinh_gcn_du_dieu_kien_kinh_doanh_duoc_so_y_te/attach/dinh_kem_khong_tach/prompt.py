@@ -21,12 +21,15 @@ Mỗi file có thể gộp nhiều giấy tờ (OCR_TEXT có thể đánh dấu 
    Dược") KHÔNG phải giấy có trong file — phải thấy chính trang giấy đó.
 4. PHẢI trả đúng một mục cho MỖI index đầu vào. Không đủ bằng chứng thì trả ["other"].
 5. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docTypes chỉ gồm cccd và/hoặc other — tên giấy chính của file theo TIÊU ĐỀ in trên giấy (dòng tên
+   văn bản sau quốc hiệu / tên cơ quan), tối đa 50 ký tự, không ngoặc, không đuôi tệp, KHÔNG dùng tên file. Không đọc
+   được tiêu đề → "". File có loại khác → "".
 </critical_rules>
 
 {DOC_TYPE_DEFINITIONS}
 
 <output_contract>
-{{"documents":[{{"index":0,"docTypes":["don_dieu_chinh"]}},{{"index":1,"docTypes":["giay_to_phap_ly","cchn_duoc"]}}]}}
+{{"documents":[{{"index":0,"docTypes":["don_dieu_chinh"],"tenGiay":""}},{{"index":1,"docTypes":["giay_to_phap_ly","cchn_duoc"],"tenGiay":""}}]}}
 </output_contract>
 
 {REMINDER}

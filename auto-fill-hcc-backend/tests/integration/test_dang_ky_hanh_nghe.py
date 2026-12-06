@@ -243,8 +243,8 @@ def test_dang_ky_hanh_nghe_attach_rule_xep_dung_dong_khi_llm_loi():
         assert by_file[name]["componentIndex"] == 1
         assert by_file[name]["target"] == "attp-row"
         assert by_file[name]["loaiBan"] == "Bản chính"
-        # 3 file cùng dòng → giữ tên gốc để FE không coi là file trùng.
-        assert by_file[name]["documentName"] == name
+    # 3 file cùng dòng → đánh số " 2", " 3" để FE không coi là file trùng.
+    assert len({by_file[n]["documentName"] for n in ("ds1.pdf", "ds2.pdf", "ds3.pdf")}) == 3
     assert by_file["baocao.pdf"]["componentIndex"] == 3
     assert by_file["baocao.pdf"]["documentName"] == "Báo cáo"
     # CCCD không có dòng riêng → đính chung dòng 1, không bỏ tệp.
@@ -265,7 +265,7 @@ def test_dang_ky_hanh_nghe_attach_llm_thay_doi_bo_sung_khong_lan_sang_dong_1():
 
     by_file = {item["fileName"]: item for item in items}
     assert by_file["ds.pdf"]["componentIndex"] == 1
-    assert by_file["ds.pdf"]["documentName"].startswith("Danh sách đăng ký hành nghề (Mẫu 01")
+    assert by_file["ds.pdf"]["documentName"] == "Danh sách đăng ký hành nghề Mẫu 01"
     assert by_file["thaydoi.pdf"]["componentIndex"] == 2
     assert by_file["bosung.pdf"]["componentIndex"] == 4
     # componentName dòng 2/4 KHÔNG được chứa tên dòng 1, nếu không FE khớp "chứa nhau" sẽ rơi vào dòng 1.
@@ -273,6 +273,6 @@ def test_dang_ky_hanh_nghe_attach_llm_thay_doi_bo_sung_khong_lan_sang_dong_1():
         assert "danh sách đăng ký hành nghề" not in by_file[name]["componentName"].lower()
     # File không xác định đính chung dòng 1 (không bỏ tệp), giữ tên gốc.
     assert by_file["la.pdf"]["componentIndex"] == 1
-    assert by_file["la.pdf"]["documentName"] == "la.pdf"
+    assert by_file["la.pdf"]["documentName"] == "la"
     assert any("la.pdf" in w for w in warnings)
     assert any("Báo cáo" in w for w in warnings)

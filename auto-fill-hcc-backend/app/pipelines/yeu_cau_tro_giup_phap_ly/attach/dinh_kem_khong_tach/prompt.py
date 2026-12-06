@@ -19,7 +19,8 @@ không chia theo trang.
 4. OCR rỗng hoặc không đủ nhận biết → other.
 5. identity: subjectName = họ tên trên thẻ khi toàn file chỉ thuộc một người; không chắc thì rỗng.
    Type khác để subjectName rỗng.
-6. documentName: tên tiếng Việt ngắn ≤ 50 ký tự, KHÔNG chứa số hiệu văn bản hay dấu "/".
+6. documentName: tên giấy theo TIÊU ĐỀ in trên giấy, ngắn gọn; KHÔNG ghi số hiệu, ngày tháng, họ tên; không ngoặc,
+   không dấu "/", không đuôi tệp. Không xác định được → "".
 7. Trả đúng một JSON object, không giải thích, không markdown.
 </critical_rules>
 

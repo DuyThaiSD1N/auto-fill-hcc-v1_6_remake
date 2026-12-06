@@ -52,7 +52,7 @@ def _row(doc_type: str, rows: list[Row]) -> Row | None:
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, tuple[str, str] | str] | None = None,
     components: list[dict] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
@@ -68,13 +68,14 @@ def build_plan_items(
     bytes_per_row: dict[int, int] = {}
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        llm_type = llm_types.get(index, "")
+        llm_type, llm_title = _goc._llm_entry(llm_types.get(index))
         doc_type = llm_type if llm_type in _goc._ALLOWED else _goc._OTHER
         seen_types.add(doc_type)
         if doc_type in _goc._ROUTES:
             base = _goc._ROUTES[doc_type][1]
         else:
-            base = _goc._other_display(file_name) if doc_type == _goc._OTHER else _goc._OTHER_ROUTES[doc_type]
+            base = (_goc._other_display(file_name, llm_title) if doc_type == _goc._OTHER
+                    else _goc._OTHER_ROUTES[doc_type])
         document_name = _goc._unique_document_name(base, used_names)
         row = _row(doc_type, rows) if doc_type in _ROW_KEYS else None
         if row is None:
@@ -135,7 +136,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     ]
     started = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, tuple[str, str]] = {}
     if llm_documents:
         try:
             llm_types = await _goc._classify_with_llm(llm_documents, errors)

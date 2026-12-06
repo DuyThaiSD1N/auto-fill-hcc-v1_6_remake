@@ -17,6 +17,9 @@ tư xây dựng bằng vốn đầu tư công". Đọc OCR_TEXT của từng fil
    không bỏ, không thêm phần tử. TUYỆT ĐỐI KHÔNG BỎ SÓT tài liệu nào.
 4. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other. KHÔNG BỊA loại.
 5. Trả JSON object duy nhất, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -56,7 +59,7 @@ tư xây dựng bằng vốn đầu tư công". Đọc OCR_TEXT của từng fil
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"to_don"}]}
+{"documents":[{"index":0,"docType":"to_don","tenGiay":""}]}
 </output_contract>
 
 <reminder>Hồ sơ đang xét chọn hình thức THUÊ. Tờ đơn (to_don) là giấy tờ CHÍNH. CCCD (cccd), giấy chứng

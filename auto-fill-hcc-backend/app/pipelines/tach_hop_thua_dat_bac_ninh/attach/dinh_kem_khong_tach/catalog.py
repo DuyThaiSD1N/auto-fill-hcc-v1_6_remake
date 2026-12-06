@@ -42,14 +42,14 @@ LABELS = [label for label, _, _ in CATALOG]
 # TÊN TỆP TẢI LÊN cổng lấy từ đây (planner → FE dataUrlToFile) nên phải đúng số hiệu mẫu: Mẫu 22 là
 # ĐƠN, Mẫu 22a là BẢN VẼ (xem docstring đầu file).
 _DISPLAY = {
-    "don_tach_thua": "Đơn đề nghị tách/hợp thửa (Mẫu 22)",
+    "don_tach_thua": "Đơn đề nghị tách thửa, hợp thửa Mẫu 22",
     "gcn": "Giấy chứng nhận đã cấp",
     "van_ban_co_quan": "Văn bản cơ quan có thẩm quyền",
-    "ban_ve_tach_thua": "Bản vẽ tách/hợp thửa (Mẫu 22a)",
+    "ban_ve_tach_thua": "Bản vẽ tách thửa, hợp thửa Mẫu 22a",
     "cccd": "Căn cước công dân",
     "uy_quyen": "Giấy ủy quyền",
     "giay_phep_do_dac": "Giấy phép hoạt động đo đạc và bản đồ",
-    "khac": "Tài liệu kèm theo",
+    "khac": "Giấy tờ kèm theo",
 }
 
 
@@ -65,7 +65,7 @@ def resolve(label: str) -> tuple[str, str]:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options() -> str:

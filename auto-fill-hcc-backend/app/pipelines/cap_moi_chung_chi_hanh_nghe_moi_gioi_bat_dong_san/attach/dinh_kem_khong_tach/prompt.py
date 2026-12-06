@@ -24,7 +24,16 @@ def split_prompt_blocks(system_prompt: str, *tags: str) -> str:
     return "\n\n".join(blocks)
 
 
-def build_system_prompt(procedure: str, doc_types: str, example: str, extra_rules: tuple[str, ...] = ()) -> str:
+# Tiêu đề giấy để đặt tên tệp cho giấy chưa có dòng riêng / chưa rõ loại; chỉ thủ tục đọc được "tenGiay" mới bật.
+_TEN_GIAY_RULE = (
+    'Mỗi mục kèm "tenGiay": tiêu đề in trên giấy CHÍNH của tệp (giấy đứng đầu), viết hoa chữ đầu như câu thường '
+    "(không chép nguyên chữ IN HOA), bỏ số hiệu / ngày tháng / tên người, tối đa 10 từ. Không thấy tiêu đề → \"\". "
+    'Mỗi mục có dạng {"index":0,"docTypes":[...],"tenGiay":""}.'
+)
+
+
+def build_system_prompt(procedure: str, doc_types: str, example: str, extra_rules: tuple[str, ...] = (),
+                        *, ten_giay: bool = False) -> str:
     rules = [
         "Chỉ dựa vào OCR_TEXT; không dùng tên tệp, thứ tự tệp hoặc giả định bên ngoài.",
         "docTypes gồm MỌI loại giấy có mặt trong tệp (trong allowed_types), mỗi loại một lần, theo thứ tự xuất hiện. "
@@ -32,6 +41,7 @@ def build_system_prompt(procedure: str, doc_types: str, example: str, extra_rule
         "Giấy CHỈ được nhắc tới trong thân một giấy khác (đơn ghi số CCCD, số giấy chứng nhận) không phải giấy có "
         "trong tệp — phải thấy chính trang giấy đó.",
         *extra_rules,
+        *((_TEN_GIAY_RULE,) if ten_giay else ()),
         "PHẢI trả đúng một mục cho MỖI index đầu vào. Không đủ bằng chứng thì trả [\"other\"].",
         "Trả DUY NHẤT một JSON object, không markdown, không giải thích.",
     ]
@@ -70,4 +80,5 @@ SYSTEM_PROMPT = build_system_prompt(
     DOC_TYPES,
     '{"documents":[{"index":0,"docTypes":["don_dang_ky","cccd"]},{"index":1,"docTypes":["bang_tot_nghiep"]},'
     '{"index":2,"docTypes":["gcn_khoa_hoc"]}]}',
+    ten_giay=True,
 )

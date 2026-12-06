@@ -16,6 +16,9 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng MỘT l
 3. Nếu OCR_TEXT rỗng hoặc không đủ bằng chứng, trả other.
 4. CCCD/CMND/hộ chiếu/thẻ căn cước là identity_document.
 5. Trả JSON object duy nhất, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+   chấm, không số hiệu, không tên người. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -53,14 +56,14 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng MỘT l
 Output đúng 1 JSON object, không bọc code fence. Sau JSON không output thêm ký tự nào.
 
 Schema:
-{"documents":[{"index":0,"docType":"don_de_nghi_mau16","title":"Đơn đề nghị cấp lại Bằng Tổ quốc ghi công"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi_mau16","tenGiay":""}]}
 
 Ví dụ đúng:
-{"documents":[{"index":0,"docType":"don_de_nghi_mau16","title":"Đơn đề nghị cấp lại Bằng Tổ quốc ghi công"},{"index":1,"docType":"identity_document","title":"Căn cước công dân"},{"index":2,"docType":"cong_van_ubnd","title":"Công văn UBND phường"},{"index":3,"docType":"danh_sach_de_nghi","title":"Danh sách đề nghị cấp lại"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi_mau16","tenGiay":""},{"index":1,"docType":"identity_document","tenGiay":""},{"index":2,"docType":"cong_van_ubnd","tenGiay":""},{"index":3,"docType":"other","tenGiay":"Giấy xác nhận cư trú"}]}
 
 Ví dụ sai:
 ```json
-{"documents":[{"index":0,"docType":"don","title":"Đơn"}]}
+{"documents":[{"index":0,"docType":"don","tenGiay":"Đơn"}]}
 ```
 Sai vì thừa code fence và docType không thuộc allowed_types.
 </output_contract>

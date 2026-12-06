@@ -16,6 +16,9 @@ lái". Đọc OCR_TEXT của từng file và xếp vào đúng MỘT loại theo
 3. Một file GỘP nhiều giấy tờ xe (đăng ký xe + kiểm định + hợp đồng thuê xe) → ho_so_xe.
 4. OCR_TEXT rỗng hoặc không đủ bằng chứng → other.
 5. Trả JSON object duy nhất, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên
+   cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -38,7 +41,7 @@ lái". Đọc OCR_TEXT của từng file và xếp vào đúng MỘT loại theo
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"danh_sach_de_nghi"}]}
+{"documents":[{"index":0,"docType":"danh_sach_de_nghi","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Hợp đồng thuê xe có nhắc "xe tập lái" vẫn là ho_so_xe, KHÔNG phải

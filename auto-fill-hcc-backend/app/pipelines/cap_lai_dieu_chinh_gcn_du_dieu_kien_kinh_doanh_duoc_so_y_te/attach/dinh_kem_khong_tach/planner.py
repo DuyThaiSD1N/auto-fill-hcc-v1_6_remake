@@ -7,7 +7,8 @@ NGUYÊN, đúng MỘT lần (không `sourceSegments`), vào dòng của giấy c
   CCCD, giấy chưa rõ loại        → dòng Đơn (dòng 3 nếu hồ sơ chỉ có Đơn điều chỉnh, còn lại dòng 1) + cảnh báo
 Bảng dòng, loại bản, cách đặt tên và luật dòng Đơn dự phòng dùng CHUNG với chế độ tách (dinh_kem_tach/planner.py
 `build_plan_items`, mỗi tệp đưa vào như một đoạn phủ trọn tệp) để hai chế độ đặt cùng chỗ. LLM không trả lời / OCR rỗng
-→ rule OCR của chế độ tách; vẫn không rõ thì về dòng Đơn, giữ tên gốc. Không bao giờ bỏ tệp.
+→ rule OCR của chế độ tách (chỉ cho tệp LLM không trả kết quả; other LLM đã trả thì giữ); vẫn không rõ thì về dòng
+Đơn, tên theo tiêu đề LLM đọc trên giấy (không có thì tên tệp bỏ đuôi). Không bao giờ bỏ tệp.
 """
 
 import time
@@ -61,7 +62,9 @@ def primary(types: list[str]) -> str:
     return next((doc_type for doc_type in _PRIORITY if doc_type in types), _OTHER)
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(documents: list[dict[str, Any]],
+                             titles: dict[int, str] | None = None) -> dict[int, list[str]]:
+    """``titles`` nhận tiêu đề LLM đọc trên giấy (tenGiay) của tệp không có dòng riêng."""
     if not documents:
         return {}
     raw = await client.chat(
@@ -76,9 +79,12 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = doc_types(item.get("docTypes", item.get("docType", item.get("type"))))
+            index = int(item.get("index"))
+            result[index] = doc_types(item.get("docTypes", item.get("docType", item.get("type"))))
         except (TypeError, ValueError, AttributeError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[index] = str(item["tenGiay"]).strip()
     return result
 
 
@@ -87,8 +93,11 @@ def build_whole_file_items(
     llm_types: dict[int, list[str]],
     page_counts: dict[int, int],
     full_text_by_file: dict[int, str],
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
-    """Mỗi tệp = một đoạn phủ trọn tệp, loại = giấy chính → bảng dòng của chế độ tách. Thuần tất định."""
+    """Mỗi tệp = một đoạn phủ trọn tệp, loại = giấy chính → bảng dòng của chế độ tách. Thuần tất định.
+    ``llm_titles``: tiêu đề LLM đọc trên giấy, đặt tên cho tệp không có dòng riêng (CCCD / giấy lạ)."""
+    llm_titles = llm_titles or {}
     segments: list[dict] = []
     merged: dict[int, set[int]] = {}
     for index, file in enumerate(raw_files):
@@ -98,8 +107,11 @@ def build_whole_file_items(
         name = str(file.get("name") or f"file-{index + 1}") if len(rows) > 1 else ""
         if len(rows) > 1:
             merged[index] = rows
+        doc_type = primary(types)
+        if doc_type in (_CCCD, _OTHER) and not rows:
+            name = llm_titles.get(index, "")
         segments.append({"fileIndex": index, "pageFrom": 1, "pageTo": page_counts.get(index, 1),
-                         "type": primary(types), "documentName": name})
+                         "type": doc_type, "documentName": name, "noLlm": index not in llm_types})
     file_meta = {
         i: {"pageCount": page_counts.get(i, 1), "pageBoundariesAvailable": False} for i in range(len(raw_files))
     }
@@ -141,14 +153,16 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     t1 = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types = await _classify_with_llm(llm_docs, llm_titles)
         except Exception as e:  # noqa: BLE001 — LLM lỗi → rule OCR, không rõ thì về dòng Đơn, giữ tên gốc
             errors.append(f"attachment_agent: {e}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, classified, warnings = build_whole_file_items(raw_files, llm_types, page_counts, full_text_by_file)
+    attachments, classified, warnings = build_whole_file_items(raw_files, llm_types, page_counts, full_text_by_file,
+                                                              llm_titles)
     errors.extend(warnings)
 
     indexed_ocr = [

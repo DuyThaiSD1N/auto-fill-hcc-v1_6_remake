@@ -230,6 +230,10 @@
     // Gửi tên thủ tục (đầu thanh bước) + bước theo nút đi tiếp của wizard tư pháp trong page_context → BE đi tiếp từ hồ
     // sơ công dân đã mở sẵn thay vì mở lại trang thủ tục. Thiếu cờ → BE mở trang như cũ.
     supportsPageResume: true,
+    // Đi tiếp hồ sơ mở sẵn trên cổng iGate Bộ Y tế: tên thủ tục ở h2 trang kê khai + trang chọn trường hợp (MaTTHC).
+    supportsPageResumeIgate: true,
+    // Hộp thoại chọn trường hợp: ô Trường hợp hiện sau khi chọn đơn vị → engine dừng trước Đồng ý, BE hỏi rồi chọn.
+    supportsMaeProcessReread: true,
     // Có engine gạt công tắc "cách nhận kết quả" (portal-dvc.js::selectResultMethod). BE chỉ
     // chọn sẵn hộ khi thấy cờ này; thiếu cờ → giữ câu hướng dẫn ba cách để công dân tự gạt.
     supportsResultMethod: true,
@@ -1555,6 +1559,8 @@
       bnTab: Number(ctx?.bnTab) || 0,
       // Cổng Lai Châu: bước của trang (tiêu đề "Bước N - …") cho lệnh nói "bước tiếp theo".
       lcStep: Number(ctx?.lcStep) || 0,
+      // Cổng liên thông: bước trên thanh bước — BE nhận ra hồ sơ mở sẵn (mã thủ tục ở URL #/ke-khai/<mã>).
+      lienThongStep: Number(ctx?.lienThongStep) || 0,
       formKind: String(ctx?.formKind || ""),
       declarationTarget: !!ctx?.declarationTarget,
       attachmentTarget: !!ctx?.attachmentTarget,
@@ -1564,6 +1570,9 @@
       bcaKeKhaiForm: !!ctx?.bcaKeKhaiForm,
       businessHost: !!ctx?.businessHost,
       businessStage: String(ctx?.businessStage || ""),
+      // Hộ kinh doanh: loại hồ sơ đọc trên trang (thành lập / thay đổi / chấm dứt / tạm ngừng / cấp lại) — BE nhận ra hồ
+      // sơ mở sẵn theo đó (URL HkdOnline không mang thủ tục).
+      businessProcedureHint: String(ctx?.businessProcedureHint || ""),
       taiKhoan: String(ctx?.taiKhoan || ""),
     };
   }
@@ -1581,8 +1590,9 @@
       return maeDialogRead.data;
     }
     const res = await sendToContent({ action: "readMaeDialogOptions" });
-    const data = res?.ok && (res.agency || res.process)
-      ? { agency: res.agency || null, process: res.process || null } : null;
+    const data = res?.ok && (res.level || res.agency || res.branch || res.process)
+      ? { level: res.level || null, agency: res.agency || null, branch: res.branch || null, process: res.process || null }
+      : null;
     maeDialogRead = { url, at: Date.now(), data };
     return data;
   }
@@ -2813,7 +2823,30 @@
       const wizard = c?.procedureTitle && step && Number(c.wizardButtonStep) === step ? `${c.procedureTitle}|${step}` : "";
       // Trang nộp một trang (tư pháp mới): URL nop-ho-so mang formalityId + form SurveyJS đã dựng.
       const onePage = c?.formKind === "surveyjs" && /[?&]formalityId=/.test(String(c?.url || "")) ? String(c.url) : "";
-      const sig = wizard || onePage;
+      // Cổng iGate (Bộ Y tế): trang kê khai (tên ở h2 + thanh bước) hoặc trang chọn trường hợp (URL mang MaTTHC).
+      const url = String(c?.url || "");
+      const igate = c?.procedureTitle && step && /\/padsvc\/apply-online\//.test(url) ? `${c.procedureTitle}|${step}`
+        : (/\/nps\/apply\?(?:.*&)?MaTTHC=/.test(url) ? url : "");
+      // Cổng Bộ VHTTDL: trang nộp một trang mang MaTTHC + form liz đã dựng. Cổng Lai Châu: bước 2–3 có tiêu đề mang mã TTHC.
+      const ownPortal = c?.formKind === "liz" && /^https:\/\/dichvucong\.bvhttdl\.gov\.vn\/nop-ho-so\?(?:.*&)?MaTTHC=/.test(url)
+        ? url : (c?.procedureTitle && Number(c?.lcStep) >= 2 ? `${c.procedureTitle}|lc${c.lcStep}` : "");
+      const lienThong = /^https:\/\/lienthong\.dichvucong\.gov\.vn\/#\/ke-khai\/[0-9.]+/.test(url) && Number(c?.lienThongStep) > 0
+        ? `${url}|${c.lienThongStep}` : "";
+      // Cổng DVC Bộ Công an: trang chọn trường hợp (URL mang mã nội bộ) hoặc trang nhập thông tin (tiêu đề mang mã TTHC).
+      const bca = /^https:\/\/dichvucong\.bocongan\.gov\.vn\//.test(url)
+        ? (/\/chon-truong-hop-ho-so\?(?:.*&)?ma-thu-tuc-public=/.test(url) ? url
+          : (c?.bcaKeKhaiForm && c?.procedureTitle ? `${c.procedureTitle}|bca` : ""))
+        : "";
+      // Cổng cư trú / căn cước Bộ Công an: hồ sơ một trang /portal/p/home/<trang>.html (tham số TT phân biệt thủ tục).
+      const cuTru = c?.bcaAgencyBlock && /^https:\/\/dichvucong\.dancuquocgia\.gov\.vn\/portal\/p\/home\/[\w-]+\.html/.test(url)
+        ? url : "";
+      // Cổng Bắc Ninh: trang nộp 4 tab cùng trang, URL mang maThuTucHanhChinh + tab đang mở.
+      const bacNinh = Number(c?.bnTab) > 0 && /[?&]_org_bn_hoso_noptructuyen_maThuTucHanhChinh=/.test(url)
+        ? `${url}|${c.bnTab}` : "";
+      // Hộ kinh doanh HkdOnline: đang trong hồ sơ (trang Khối dữ liệu) và đọc được loại hồ sơ.
+      const hkd = c?.businessHost && ["main", "main-root"].includes(c?.businessStage) && c?.businessProcedureHint
+        ? `${c.businessProcedureHint}|${c.businessStage}|${url}` : "";
+      const sig = wizard || onePage || igate || ownPortal || lienThong || bca || cuTru || bacNinh || hkd;
       if (sig === resumeProbeSig || lastState !== "greet" || busy) return;
       resumeProbeSig = sig;
       if (sig) void ask("__event:page_resume_probe", "system");
@@ -7477,13 +7510,26 @@
           variant: a.variant || "",
           variantMatch: a.variantMatch || "",
           variantAvoid: a.variantAvoid || "",
+          // Ô "Cấp thực hiện" (cổng iGate tỉnh) — chọn trước ô đơn vị.
+          levelExact: a.levelExact || "",
           // Hộp thoại Bộ Xây dựng: nhãn NGUYÊN VĂN công dân đã chọn trên thẻ mae_dialog_choice.
           agencyExact: a.agencyExact || "",
+          // Ô "Chi nhánh tiếp nhận hồ sơ" (một số Sở trên cổng Bộ Y tế).
+          branchExact: a.branchExact || "",
           processExact: a.processExact || "",
           // Trang chọn cơ quan không có ô "Trường hợp giải quyết" → engine khỏi chờ ô đó.
           noProcess: a.noProcess === true,
+          // Ô trường hợp hiện sau khi chọn đơn vị: từ 2 trường hợp thì engine dừng trước Đồng ý (needProcess).
+          askProcess: a.askProcess === true,
         });
-        if (res?.ok) {
+        if (res?.ok && res.needProcess) {
+          // Gửi lại lựa chọn vừa đọc để BE hỏi trường hợp; bỏ bộ nhớ đọc cũ (chưa có ô trường hợp).
+          setStatus("");
+          maeDialogRead = { url: "", at: 0, data: null };
+          const o = res.options || {};
+          const fresh = { agency: o.agency || null, branch: o.branch || null, process: o.process || null };
+          setTimeout(() => ask(`__event:mae_dialog_reread:${JSON.stringify(fresh)}`, "system"), 0);
+        } else if (res?.ok) {
           setStatus("Đã chọn cơ quan và trường hợp xong ✓");
           setTimeout(() => setStatus(""), 4000);
         } else {

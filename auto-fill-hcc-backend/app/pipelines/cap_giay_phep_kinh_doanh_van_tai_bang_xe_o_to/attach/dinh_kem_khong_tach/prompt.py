@@ -34,8 +34,14 @@ Giấy đề nghị / quyết định NHẮC tên giấy khác (mục "Căn cứ
 đó. Thành viên Bộ phận quản lý an toàn giao thông không làm QĐ thành lập thành QĐ giao nhiệm vụ.
 </doc_type>
 
+<ten_giay>
+Chỉ khi docTypes là ["other"]: thêm "tenGiay" = tên loại giấy theo TIÊU ĐỀ in trên giấy, viết hoa chữ đầu như câu
+thường, viết đầy đủ KHÔNG viết tắt, không kèm tên người / tổ chức / số hiệu / ngày tháng, tối đa 45 ký tự, không ngoặc,
+không dấu chấm, không "/". Không đọc ra tiêu đề → "". Trường hợp khác bỏ trống.
+</ten_giay>
+
 <output_contract>
-{"documents":[{"index":0,"docTypes":["giay_de_nghi"],"mauPhuLucI":true},{"index":1,"docTypes":["danh_muc","giay_de_nghi","qd_bo_phan_an_toan","qd_giao_nhiem_vu"],"mauPhuLucI":true}]}
+{"documents":[{"index":0,"docTypes":["giay_de_nghi"],"mauPhuLucI":true,"tenGiay":""},{"index":1,"docTypes":["danh_muc","giay_de_nghi","qd_bo_phan_an_toan","qd_giao_nhiem_vu"],"mauPhuLucI":true,"tenGiay":""}]}
 </output_contract>
 """.strip()
 

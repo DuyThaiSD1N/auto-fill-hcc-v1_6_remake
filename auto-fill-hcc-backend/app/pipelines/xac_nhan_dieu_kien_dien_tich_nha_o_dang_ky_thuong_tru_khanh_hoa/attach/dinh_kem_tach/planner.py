@@ -13,6 +13,7 @@ import time
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import representative_excerpt
+from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import _clip_title, _numbered, _other_name
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import splittable_pages
 from app.pipelines.dinh_chinh_gcn_cap_lan_dau_sai_sot_tuyen_quang.attach.dinh_kem_tach.planner import (
     _clean_name,
@@ -103,12 +104,15 @@ def build_plan_items(
 
     def add(file_index: int, doc_type: str, name: str, pages: list[int] | None) -> None:
         file_name = str(files[file_index].get("name") or f"file-{file_index + 1}")
-        name = name or (file_name if doc_type == _OTHER else document_name(doc_type))
+        # Tên LLM đọc trên giấy làm sạch ≤45 ký tự; tệp gộp nhiều giấy giữ tên gốc.
+        if name != file_name:
+            name = _clip_title(name)
+        name = name or (_other_name(file_name) if doc_type == _OTHER else document_name(doc_type))
         # Hai giấy cùng tên (CCCD hai người...) → đánh số để cổng và cán bộ phân biệt được.
         key = _fold(name)
         seen_names[key] = seen_names.get(key, 0) + 1
         if seen_names[key] > 1:
-            name = f"{name} {seen_names[key]}"
+            name = _numbered(name, seen_names[key])
         item = attachment(file_index, file_name, row, row_name, name, doc_type)
         if pages is not None:
             item["sourceSegments"] = [{"fileIndex": file_index, "pageIndexes": pages}]
@@ -175,6 +179,9 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     started = time.monotonic()
     try:
         documents = await _segment(pages_by_file) if pages_by_file else {}
+        if pages_by_file and not any(documents.values()):
+            # LLM không trả bảng chia giấy cho tệp nào → như chia giấy lỗi, để lượt phân loại không tách đặt tên.
+            raise ValueError("LLM không trả bảng chia giấy")
     except Exception as exc:  # noqa: BLE001 — chia giấy hỏng thì đính nguyên tệp như chế độ không tách
         result = await plan_without_split(files, options, session)
         result["errors"] = [f"Tách giấy tờ: {exc} — đính nguyên tệp.", *errors, *result.get("errors", [])]

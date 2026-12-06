@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
 import { ApiError } from "../../api";
 import Icon from "../../components/Icon";
 import { Spinner } from "../../components/Status";
@@ -116,16 +116,81 @@ function LookupCard({ info, looking, error, onPick }: {
   );
 }
 
-function StartForm({ onCreated, onCancel, initialRequest }: {
-  onCreated: (id: string) => void; onCancel?: () => void; initialRequest?: string;
+const GUIDE_CLOSED_KEY = "at_guide_closed";
+
+/** Hướng dẫn chạy ngay trong form tạo ca, cho tester / người duyệt không phải mở tài liệu. Mở sẵn lần đầu; đóng thì nhớ trên
+ * trình duyệt này. */
+function RunGuide({ slots }: { slots: number }) {
+  const [open] = useState(() => {
+    try {
+      return window.localStorage.getItem(GUIDE_CLOSED_KEY) !== "1";
+    } catch {
+      return true;
+    }
+  });
+  const remember = (event: SyntheticEvent<HTMLDetailsElement>) => {
+    try {
+      window.localStorage.setItem(GUIDE_CLOSED_KEY, event.currentTarget.open ? "0" : "1");
+    } catch {
+      /* trình duyệt chặn lưu thì thôi, lần sau lại mở sẵn */
+    }
+  };
+  return (
+    <details className="at-guide" open={open} onToggle={remember}>
+      <summary><Icon name="document" size={14} /> Hướng dẫn chạy</summary>
+      <ol className="at-guide__steps">
+        <li>
+          <b>Nhập mã req</b> của lượt bị lỗi (lượt điền hoặc lượt đính kèm), bấm Enter hoặc rời ô để tra. Thẻ bên cạnh hiện thủ tục,
+          tài khoản, số tệp; thiếu tệp gốc thì không chạy được. Lỗi ở bước đính kèm thì bấm mã đính kèm cùng hồ sơ hiện dưới thẻ.
+        </li>
+        <li>
+          <b>Ghi lỗi người dùng báo</b>: ô nào sai, đúng ra phải là gì, theo giấy nào. Càng cụ thể hội đồng càng tìm đúng chỗ.
+        </li>
+        <li>
+          <b>Chọn Sửa cho</b> Auto Fill hay Trợ lý hồ sơ. Web tự chọn theo req, thường không phải đổi.
+        </li>
+        <li>
+          <b>Tuỳ chọn</b> (mặc định 2 lần chạy, 2 vòng sửa): <i>Số lần chạy</i> là số lần chạy lại giấy tờ để chấm, lần nào cũng OCR
+          mới; <i>Số vòng sửa tối đa</i> là số lần hội đồng được sửa lại khi vòng trước chưa đạt. Lỗi chập chờn thì tăng số lần chạy,
+          đổi lại ca lâu và tốn hơn.
+        </li>
+        <li>
+          <b>Bấm Bắt đầu</b> rồi mở ca để theo dõi. Ca tự chạy: dựng khu làm việc, lấy chứng cứ, chạy lại, hội đồng họp, trọng tài quyết.
+        </li>
+        <li>
+          <b>Duyệt hai lần</b>: kế hoạch sửa của trọng tài (Đồng ý / Lập lại theo góp ý / Dừng), rồi bản sửa đã qua test (có Đồng ý thì
+          mới build backend thử và chạy lại để chấm). Mỗi khung chờ tối đa 60 phút, quá giờ ca tự dừng và hoàn tác. Ca cần duyệt có
+          nút Duyệt ngay trong danh sách.
+        </li>
+        <li>
+          <b>Đọc kết quả</b>: Đã sửa (code nằm trong khu làm việc, chưa commit, có nút Hoàn tác), Bỏ qua do OCR, Chỉ báo cáo, Không tái
+          hiện được, hoặc Cần người xem. Tab Kết quả điền cho thấy từng ô ở lượt gốc và ở từng lần chạy lại.
+        </li>
+      </ol>
+      <p className="at-guide__note">
+        <b>Chạy nhiều ca cùng lúc:</b>{" "}
+        {slots > 1
+          ? `dịch vụ chạy song song tối đa ${slots} ca, mỗi ca một khu làm việc và một backend thử riêng nên không đụng nhau. Tạo thêm khi đã đủ ${slots} ca thì ca mới xếp hàng (hiện "thứ 1, 2…") và tự chạy khi có ca xong.`
+          : "dịch vụ đang chạy một ca một lúc, ca tạo thêm sẽ xếp hàng và tự chạy khi ca trước xong."}{" "}
+        Ca đang chờ duyệt vẫn giữ chỗ của nó, nên duyệt sớm để ca sau được chạy. Mỗi req chỉ chạy một ca một lúc; ca đang xếp hàng
+        bấm Dừng là bỏ luôn.
+      </p>
+    </details>
+  );
+}
+
+function StartForm({ onCreated, onCancel, initialRequest, slots }: {
+  onCreated: (id: string) => void; onCancel?: () => void; initialRequest?: string; slots: number;
 }) {
   const [requestId, setRequestId] = useState(initialRequest ?? "");
   const [description, setDescription] = useState("");
   const [info, setInfo] = useState<RequestInfo | null>(null);
   const [lookupError, setLookupError] = useState("");
   const [looking, setLooking] = useState(false);
-  const [runs, setRuns] = useState(5);
-  const [maxRounds, setMaxRounds] = useState(3);
+  // Mặc định 2 lần chạy, 2 vòng sửa (người dùng chốt 06/12/2026): ca nhanh hơn mà vẫn thấy lỗi có lặp lại; lỗi chập chờn
+  // thì tăng lên ở Tuỳ chọn.
+  const [runs, setRuns] = useState(2);
+  const [maxRounds, setMaxRounds] = useState(2);
   const [reproduce, setReproduce] = useState(true);
   const [target, setTarget] = useState<FixTarget>("autofill");
   const [applicantName, setApplicantName] = useState("");
@@ -195,6 +260,7 @@ function StartForm({ onCreated, onCancel, initialRequest }: {
         <h2>Tạo ca mới</h2>
         <p className="faint">Hội đồng agent đọc lượt điền, tìm nguyên nhân; lỗi code thì sửa, chờ bạn duyệt rồi chạy lại để kiểm.</p>
       </div>
+      <RunGuide slots={slots} />
       <div className="at-new__req">
         <label className="field">
           <span>Mã req</span>
@@ -309,6 +375,7 @@ function JobList({ jobs, onOpen }: { jobs: JobSummary[]; onOpen: (id: string) =>
               <td>
                 <span className="at-jobs__state">
                   {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} />}
+                  {job.status === "queued" && job.queuePos ? <span className="faint at-nowrap">thứ {job.queuePos}</span> : null}
                   {job.status === "running" && (job.stage === "plan" || job.stage === "approve") ? (
                     <button className="btn btn--sm btn--primary" type="button" onClick={(e) => { e.stopPropagation(); onOpen(job.id); }}>Duyệt</button>
                   ) : null}
@@ -336,10 +403,15 @@ export default function AgentPage({ jobId = null, initialRequest }: { jobId?: st
   const [blocked, setBlocked] = useState(false);
   const [showForm, setShowForm] = useState<boolean | null>(initialRequest ? true : null);
   const [filter, setFilter] = useState<Filter>("all");
+  // Chạy song song: số luồng của dịch vụ (ca chạy cùng lúc tối đa) và số luồng đang có ca.
+  const [slots, setSlots] = useState(1);
+  const [busySlots, setBusySlots] = useState(0);
 
   const refresh = useCallback(() => {
     agentApi.list().then((data) => {
       setJobs(data.items);
+      setSlots(data.slots ?? 1);
+      setBusySlots(data.running?.length ?? (data.busy ? 1 : 0));
       setListError("");
       setBlocked(false);
       // Lần đầu: chưa có ca nào thì mở sẵn form.
@@ -377,6 +449,9 @@ export default function AgentPage({ jobId = null, initialRequest }: { jobId?: st
             <span><b className="num">{counts.running}</b> đang chạy</span>
             <span className={counts.approve ? "is-warn" : undefined}><b className="num">{counts.approve}</b> chờ duyệt</span>
             <span><b className="num">{counts.fixed}</b> đã sửa</span>
+            <span title="Mỗi ca chạy trong một khu làm việc và một backend thử riêng; đủ chỗ thì ca mới xếp hàng.">
+              <b className="num">{busySlots}/{slots}</b> luồng đang dùng
+            </span>
           </div>
         </div>
         {blocked || showForm ? null : (
@@ -387,7 +462,7 @@ export default function AgentPage({ jobId = null, initialRequest }: { jobId?: st
       </header>
       {listError ? <ServiceNotice message={listError} /> : null}
       {!blocked && showForm ? (
-        <StartForm onCreated={openJob} initialRequest={initialRequest}
+        <StartForm onCreated={openJob} initialRequest={initialRequest} slots={slots}
                    onCancel={jobs?.length ? () => { setShowForm(false); if (initialRequest) navigate(AGENT_HOME, { replace: true }); } : undefined} />
       ) : null}
       {jobs ? (

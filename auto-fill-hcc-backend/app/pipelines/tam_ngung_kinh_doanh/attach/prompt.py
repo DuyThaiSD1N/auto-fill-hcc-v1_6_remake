@@ -20,8 +20,9 @@ Nếu một file scan gộp có Thông báo tạm ngừng ở trang đầu và k
 phân loại file đó là suspension_notice vì đây là thành phần chính của bộ hồ sơ.
 
 Trả duy nhất JSON:
-{"documents":[{"index":0,"type":"suspension_notice","documentName":"Thông báo tạm ngừng kinh doanh HKD"}]}
-documentName phải cụ thể, tiếng Việt, tối đa 50 ký tự; không rõ thì để rỗng.
+{"documents":[{"index":0,"type":"suspension_notice","documentName":"Giấy đề nghị đăng ký tạm ngừng kinh doanh"}]}
+documentName: tên giấy theo TIÊU ĐỀ in trên giấy, tiếng Việt, viết đầy đủ KHÔNG viết tắt, tối đa 45 ký tự, không
+ngoặc, không dấu chấm, không "/", không kèm họ tên hay số định danh của người dân; không rõ thì để rỗng.
 """.strip()
 
 

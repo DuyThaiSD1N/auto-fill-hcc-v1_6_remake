@@ -58,6 +58,15 @@ _LABELS = {
 _ALLOWED_DOC_TYPES = set(_LABELS) | {_OTHER}
 
 
+def _with_suffix(base: str, n: int, limit: int = 45) -> str:
+    """Tên trùng trong dòng thêm " n"; cả tên (kể cả hậu tố) ≤ limit — cắt phần gốc ở ranh giới từ."""
+    suffix = f" {n}"
+    room = limit - len(suffix)
+    if len(base) > room:
+        base = base[:room + 1].rsplit(" ", 1)[0] if " " in base[:room + 1] else base[:room]
+    return f"{base.rstrip(' ,')}{suffix}"
+
+
 def _row(stt: int, slot_key: str, name: str, keywords: list[str]) -> dict[str, Any]:
     return {"stt": stt, "slotKey": slot_key, "slotIndex": stt - 1, "slotName": name, "slotKeywords": keywords}
 
@@ -105,7 +114,8 @@ def _truncate_text(text: str, limit: int = 3000) -> str:
 def _clean_title(value: str) -> str:
     text = re.sub(r"[()\[\]{}.]+", " ", str(value or ""))
     text = re.sub(r"\s+", " ", text).strip()
-    return text[:50].strip()
+    # Cổng BYT cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → ≤45, cắt ở ranh giới chữ.
+    return (text[:46].rsplit(" ", 1)[0][:45] if len(text) > 45 else text).strip(" -,;:")
 
 
 def _document_name(file_name: str) -> str:
@@ -114,8 +124,8 @@ def _document_name(file_name: str) -> str:
 
 
 def _rule_doc_type(text: str) -> str:
-    """Dự phòng khi LLM lỗi / trả other: nhận loại giấy theo cụm đặc trưng trong OCR, Đơn trước (Đơn liệt kê
-    cả giấy kèm theo)."""
+    """Dự phòng khi LLM không trả kết quả cho tệp (lượt gọi lỗi / thiếu tệp): nhận loại giấy theo cụm đặc trưng trong
+    OCR, Đơn trước (Đơn liệt kê cả giấy kèm theo). LLM đã trả other thì giữ other."""
     h = fold(text)
     if not h:
         return ""
@@ -131,8 +141,8 @@ def _rule_doc_type(text: str) -> str:
                             "ma so doanh nghiep")):
         return _GCN_DKKD
     # Danh sách người lao động / nhân viên của cơ sở (chủ cơ sở ký) không in chữ "tập huấn" nhưng chính là giấy
-    # của dòng e) (ca thật: "Danh sách lao động của Hộ kinh doanh …" bị LLM trả other → rơi dòng a)).
-    # Đặt sau sức khỏe / ĐKKD: danh sách khám sức khỏe vẫn về dòng d).
+    # của dòng e) (prompt cũng ghi quy tắc này cho LLM). Đặt sau sức khỏe / ĐKKD: danh sách khám sức khỏe vẫn về
+    # dòng d).
     if _DANH_SACH_LAO_DONG.search(h):
         return _TAP_HUAN
     return ""
@@ -209,7 +219,8 @@ def build_plan_items(
         detected = llm_types.get(idx) or {}
         doc_type = detected.get("docType") or _OTHER
         source = "llm" if doc_type in _LABELS else ""
-        if doc_type not in _LABELS:
+        # LLM-first: luật dò chữ chỉ chạy khi LLM không trả gì cho tệp, không đổi other LLM đã trả.
+        if idx not in llm_types:
             rule_type = _rule_doc_type(ocr_texts.get(idx, ""))
             if rule_type:
                 doc_type, source = rule_type, "rule"
@@ -222,7 +233,7 @@ def build_plan_items(
             key = fold(name)
             seen[key] = seen.get(key, 0) + 1
             if seen[key] > 1:
-                name = f"{name} {seen[key]}"
+                name = _with_suffix(name, seen[key])
         row = _ROWS.get(doc_type) or _ROWS[_DON]
         detected_type = _LABELS.get(doc_type, "Tài liệu thành phần hồ sơ an toàn thực phẩm")
         attachments.append(_build_item(file, idx, name, detected_type, row))

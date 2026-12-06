@@ -29,7 +29,7 @@ theo thứ tự, mỗi trang kèm chữ OCR (phần đầu trang).
 {DOC_TYPE_DEFINITIONS}
 
 <ten>
-"ten": tên tiếng Việt ngắn gọn (tối đa khoảng 60 ký tự) theo tiêu đề giấy, dùng làm tên tệp khi đính: "Tờ khai xác nhận
+"ten": tên tiếng Việt ngắn gọn (tối đa 45 ký tự, không ngoặc, không đuôi tệp) theo tiêu đề giấy, dùng làm tên tệp khi đính: "Tờ khai xác nhận
 tình trạng chỗ ở hợp pháp", "Giấy chứng nhận quyền sử dụng đất", "Hợp đồng thuê nhà ở", "Căn cước công dân". Không ghi họ
 tên, số giấy tờ. OCR quá thiếu → để trống.
 </ten>

@@ -22,11 +22,11 @@ GCN + CCCD + cam kết…) được chia theo trang trước, rồi mỗi giấy
 """
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 # Helper chia trang/cắt PDF của bộ tách HKD không gắn với giấy tờ HKD (prompt chia giấy là của thủ tục này).
 from app.pipelines._shared import kinh_doanh_tach_giay_to as tach
 from app.pipelines._shared.documents import join_ocr_documents
@@ -48,7 +48,7 @@ _COMP_SURVEY = "TP-H05.000057"        # Mảnh trích đo bản đồ địa ch�
 # CCCD/ủy quyền/khác → "File đính kèm khác".
 _ROUTE = {
     "application": ("existing", _COMP_APPLICATION, "Đơn đăng ký biến động Mẫu số 18"),
-    "land_certificate": ("existing", _COMP_LAND_CERT, "Bản gốc Giấy chứng nhận QSDĐ"),
+    "land_certificate": ("existing", _COMP_LAND_CERT, "Bản gốc Giấy chứng nhận quyền sử dụng đất"),
     "cadastral_survey": ("existing", _COMP_SURVEY, "Phiếu đề nghị đo đạc thửa đất"),
     "identity": ("supplementary", "", "Căn cước công dân"),
     "authorization": ("supplementary", "", "Văn bản ủy quyền"),
@@ -66,21 +66,34 @@ def _canonical_type(value: str) -> str:
     return doc_type if doc_type in _ALLOWED_LLM_TYPES else "other"
 
 
+_NAME_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|docx?|xlsx?)$", re.I)
+
+
+def _clip(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1]
+    return (head.rsplit(" ", 1)[0] if " " in head else text[:limit]).strip(" -_")
+
+
+def _clean_name(raw: str) -> str:
+    """Tên tài liệu: chỉ chữ, số, khoảng trắng, "_", "-" (cổng báo "Tên tài liệu không hợp lệ" với ký tự khác); ≤45 ký
+    tự cắt ở ranh giới từ — cổng cắt / từ chối tên dài, dấu chấm bị hiểu nhầm là đuôi tệp."""
+    text = unicodedata.normalize("NFC", _EXT_RE.sub("", (raw or "").strip()))
+    text = "".join(ch if ch.isalnum() or ch in " _-" else " " for ch in text)
+    return _clip(re.sub(r"\s+", " ", text).strip(), _NAME_MAX)
+
+
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or "Tài liệu"
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
+    name = _clean_name(base) or _clean_name(fallback) or "Giấy tờ kèm theo"
+    candidate, n = name, 2
+    while _fold(candidate) in used:
+        suffix = f" {n}"
+        candidate = _clip(name, _NAME_MAX - len(suffix)) + suffix
         n += 1
+    used.add(_fold(candidate))
+    return candidate
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -180,10 +193,12 @@ async def _plan_theo_tep(files: list[FileItem], options: dict | None = None, ses
             route_src = "llm"
         else:
             doc_type = "other"
-            route_src = "default"
+            route_src = "llm" if idx in llm_types else "default"
 
         _, _, fallback_label = _ROUTE.get(doc_type, _ROUTE["other"])
-        base_name = (detected.get("documentName") if route_src == "llm" else "") or fallback_label
+        # Tiêu đề LLM đọc trên giấy; giấy lạ không có tiêu đề → tên tệp bỏ đuôi.
+        title = str(detected.get("documentName") or "")
+        base_name = title or (str(file.get("name") or "") if doc_type == "other" else fallback_label)
         document_name = _unique_document_name(base_name, used_names, fallback_label)
 
         item = _build_item(file, idx, doc_type, document_name)

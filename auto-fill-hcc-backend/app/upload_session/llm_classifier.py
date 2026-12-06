@@ -15,7 +15,7 @@ from app.services.llm import client
 
 logger = logging.getLogger(__name__)
 
-_CLASSIFY_PAGES = 3
+CLASSIFY_PAGES = 3
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,7 @@ async def _classify_one(file: dict, ocr_result: dict, spec: ClassificationSpec,
     name = file.get("name") or "file"
     # Loại giấy nằm ở vài trang đầu; bản vẽ / bộ hồ sơ dày chục trang mà đưa cả vào prompt chỉ làm lượt tải lên
     # chậm thêm. OCR vẫn đọc hết (vào cache cho bước điền), chỉ LLM phân loại xem phần đầu.
-    text = first_ocr_pages(ocr_result.get("text") or "", _CLASSIFY_PAGES)
+    text = first_ocr_pages(ocr_result.get("text") or "", CLASSIFY_PAGES)
     user_content = (
         spec.build_user_prompt_with_context(name, text, dict(context or {}))
         if spec.build_user_prompt_with_context
@@ -71,7 +71,7 @@ async def classify_files(
         # Đi qua `ocr.ocr_per_file` (KHÔNG gọi thẳng adapter) để lượt OCR này VÀO CACHE theo
         # hash nội dung — bước trích xuất sau khi cán bộ bấm "đủ giấy tờ" dùng lại ngay, thay vì
         # OCR lần hai đúng vào khoảng chờ mà cán bộ cảm nhận được.
-        ocr_results = await ocr.ocr_per_file(payload_files)
+        ocr_results = await ocr.ocr_per_file(payload_files, head_pages=CLASSIFY_PAGES)
     except Exception as exc:  # noqa: BLE001 — OCR lỗi vẫn cho công dân tải tệp
         logger.warning("OCR Tiếng Nói phân loại upload lỗi: %s", exc)
         ocr_results = [

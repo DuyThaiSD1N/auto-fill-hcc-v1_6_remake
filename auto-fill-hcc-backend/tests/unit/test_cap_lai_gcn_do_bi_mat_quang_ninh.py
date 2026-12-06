@@ -12,7 +12,8 @@ from pathlib import Path
 
 import fitz
 
-from app.pipelines.cap_lai_gcn_do_bi_mat_quang_ninh.attach.dinh_kem_khong_tach import planner
+from app.pipelines.cap_lai_gcn_do_bi_mat_quang_ninh.attach.dinh_kem_khong_tach import planner
+
 from app.pipelines.cap_lai_gcn_do_bi_mat_quang_ninh.attach import planner as dieu_phoi
 from app.process.schemas import FileItem
 from app.procedures.registry import get_attach_pipeline, get_procedure
@@ -129,15 +130,20 @@ def test_llm_type_wins_and_missing_required_warns():
         {"name": "khac.pdf", "text": "Biên lai thu tiền"},
     ]
 
-    attachments, warnings, _ = planner.build_plan_items(files, ocr, {0: "gcn_da_cap", 1: "other"})
+    attachments, warnings, _ = planner.build_plan_items(files, ocr, {0: "gcn_da_cap", 2: "other"})
 
     by_name = {item["fileName"]: item for item in attachments}
     assert by_name["gcn.jpg"]["componentIndex"] == 1
-    # LLM trả other → rule nhận ra hợp đồng ủy quyền đứng riêng → thêm thành phần hồ sơ mới.
+    # LLM không trả kết quả cho tệp → luật dò chữ dự phòng nhận ra hợp đồng ủy quyền → thêm thành phần hồ sơ mới.
     assert by_name["uy-quyen.pdf"]["detectedType"] == "van_ban_dai_dien"
     assert by_name["uy-quyen.pdf"]["needsAddComponent"] is True
     assert by_name["khac.pdf"]["target"] == "new"
     assert by_name["khac.pdf"]["componentName"] == "khac"
+
+    # LLM trả other → giữ other (luật dò chữ không đè LLM).
+    attachments, _, _ = planner.build_plan_items(files, ocr, {0: "gcn_da_cap", 1: "other", 2: "other"})
+    uy_quyen = next(item for item in attachments if item["fileName"] == "uy-quyen.pdf")
+    assert uy_quyen["detectedType"] == "other" and uy_quyen["target"] == "new"
     assert any("hàng 6" in w for w in warnings)
     assert any("hàng 8" in w for w in warnings)
 

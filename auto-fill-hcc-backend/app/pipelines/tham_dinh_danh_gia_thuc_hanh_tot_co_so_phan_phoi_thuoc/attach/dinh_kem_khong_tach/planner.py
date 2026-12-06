@@ -16,7 +16,8 @@ không rõ thì theo LLM / chữ OCR ("Trường hợp …" trên Danh mục h�
 OCR từng tệp → MỘT lượt LLM liệt kê mọi loại giấy trong từng tệp + trường hợp. MỖI TỆP đính NGUYÊN vào MỌI dòng có giấy
 của nó ("đính kèm chung, giữ nguyên 1 tệp" như ảnh mapping: bộ C 13 trang vào cả dòng 7 và 8). Danh mục hồ sơ, CCCD, giấy
 chưa rõ loại không có dòng riêng: đi cùng tệp; tệp CHỈ có các giấy đó thì đính vào dòng chính của trường hợp (văn bản đề
-nghị A/B, Báo cáo thay đổi C). LLM lỗi → rule theo tiêu đề từng trang. Không bao giờ bỏ tệp.
+nghị A/B, Báo cáo thay đổi C). Tệp chưa rõ loại mang tên theo tiêu đề LLM đọc trên giấy. LLM lỗi → rule theo tiêu đề
+từng trang. Không bao giờ bỏ tệp.
 
 Chế độ tách (dinh_kem_tach) chạy CHÍNH planner này trên từng giấy đã cắt theo trang.
 """
@@ -24,6 +25,7 @@ Chế độ tách (dinh_kem_tach) chạy CHÍNH planner này trên từng giấy
 import re
 import time
 import unicodedata
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -38,6 +40,8 @@ from .prompt import SYSTEM_PROMPT, build_user_prompt
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 _LLM_TEXT_MAX_CHARS = 8000
 _LOAI_BAN = "Bản chính"
+# Cổng BYT cắt / từ chối tên tệp từ 50 ký tự (tính cả đuôi ".pdf").
+_TITLE_MAX = 45
 
 DANH_MUC = "danh_muc_ho_so"
 VAN_BAN = "van_ban_de_nghi"
@@ -54,7 +58,7 @@ _ALLOWED = (DANH_MUC, VAN_BAN, PHAP_LY, HO_SO_TONG_THE, BAO_CAO_3_NAM, BAO_CAO_T
 # STT dòng làm gợi ý. Dòng 3 và 4 cùng mở đầu "Văn bản đề nghị cấp Giấy chứng nhận GDP" → dòng 3 phải kèm "(trường hợp".
 ROWS: dict[int, dict[str, Any]] = {
     1: {"componentName": "Tài liệu về cơ sở vật chất, tài liệu chuyên môn kỹ thuật và nhân sự",
-        "documentName": "Hồ sơ tổng thể Mẫu 05/GDP"},
+        "documentName": "Hồ sơ tổng thể Mẫu 05-GDP"},
     2: {"componentName": "Tài liệu pháp lý về việc thành lập cơ sở",
         "documentName": "Tài liệu pháp lý về việc thành lập cơ sở"},
     3: {"componentName": "Văn bản đề nghị cấp Giấy chứng nhận GDP (trường hợp có đề nghị)",
@@ -62,11 +66,11 @@ ROWS: dict[int, dict[str, Any]] = {
     4: {"componentName": "Văn bản đề nghị cấp Giấy chứng nhận GDP hoặc GPP",
         "documentName": "Văn bản đề nghị cấp Giấy chứng nhận GDP, GPP"},
     5: {"componentName": "Tài liệu kỹ thuật cập nhật về điều kiện cơ sở vật chất",
-        "documentName": "Tài liệu kỹ thuật cập nhật (Hồ sơ tổng thể)"},
+        "documentName": "Tài liệu kỹ thuật cập nhật Hồ sơ tổng thể"},
     6: {"componentName": "Báo cáo về hoạt động kinh doanh, phân phối thuốc",
         "documentName": "Báo cáo hoạt động 03 năm và duy trì GDP, GPP"},
     7: {"componentName": "Báo cáo thay đổi",
-        "documentName": "Báo cáo thay đổi Mẫu 06/GDP"},
+        "documentName": "Báo cáo thay đổi Mẫu 06-GDP"},
     8: {"componentName": "Tài liệu kỹ thuật tương ứng với sự thay đổi",
         "documentName": "Tài liệu kỹ thuật tương ứng với sự thay đổi"},
 }
@@ -194,7 +198,32 @@ def _llm_case(value: Any) -> str | None:
     return m.group(1) if m else None
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> tuple[dict[int, list[str]], str | None]:
+def _with_suffix(base: str, n: int, limit: int = 45) -> str:
+    """Tên trùng trong dòng thêm " n"; cả tên (kể cả hậu tố) ≤ limit — cắt phần gốc ở ranh giới từ."""
+    suffix = f" {n}"
+    room = limit - len(suffix)
+    if len(base) > room:
+        base = base[:room + 1].rsplit(" ", 1)[0] if " " in base[:room + 1] else base[:room]
+    return f"{base.rstrip(' ,')}{suffix}"
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên tệp chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None,
+) -> tuple[dict[int, list[str]], str | None]:
+    """``titles`` nhận tiêu đề LLM đọc trên giấy của tệp chưa rõ loại."""
     if not documents:
         return {}, None
     raw = await client.chat(
@@ -209,9 +238,12 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> tuple[dict[int,
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = doc_types(item.get("docTypes", item.get("docType", item.get("type"))))
+            index = int(item.get("index"))
+            result[index] = doc_types(item.get("docTypes", item.get("docType", item.get("type"))))
         except (TypeError, ValueError, AttributeError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[index] = str(item["tenGiay"])
     return result, _llm_case(parsed.get("truongHop") or parsed.get("case"))
 
 
@@ -219,8 +251,11 @@ def build_items(
     raw_files: list[dict],
     types_by_file: dict[int, list[str]],
     case: str,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
-    """(attachments, classified, warnings) — thuần tất định. Mỗi tệp vào mọi dòng có giấy của nó, mỗi dòng một lần."""
+    """(attachments, classified, warnings) — thuần tất định. Mỗi tệp vào mọi dòng có giấy của nó, mỗi dòng một lần.
+    ``titles``: tiêu đề LLM đọc trên giấy, đặt tên cho tệp chưa rõ loại."""
+    titles = titles or {}
     rows_of_case = _ROW_BY_CASE[case]
     main = MAIN_ROW[case]
     attachments: list[dict] = []
@@ -256,15 +291,17 @@ def build_items(
         many_docs = len([t for t in types if t not in (CCCD, OTHER)]) > 1
         for row in rows:
             own = next((t for t in types if rows_of_case.get(t) == row), None)
-            if many_docs or (not own and types[0] == OTHER):
+            if many_docs:
                 base = file_name
+            elif not own and types[0] == OTHER:
+                base = _other_name(file_name, titles.get(index))
             else:
                 # Giấy chính của dòng mang tên dòng; giấy đi chung dòng (Hồ sơ tổng thể ở dòng 8) mang tên loại giấy.
                 base = ROWS[row]["documentName"] if own == _ROW_PRIMARY[row] else _DOC_LABEL[own or types[0]]
             name, n = base, 2
             used = names_by_row.setdefault(row, set())
             while _fold(name) in used:
-                name, n = f"{base} {n}", n + 1
+                name, n = _with_suffix(base, n, _TITLE_MAX), n + 1
             used.add(_fold(name))
             attachments.append({
                 "fileIndex": index,
@@ -311,9 +348,10 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     t1 = time.monotonic()
     llm_types: dict[int, list[str]] = {}
     llm_case: str | None = None
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types, llm_case = await _classify_with_llm(llm_docs)
+            llm_types, llm_case = await _classify_with_llm(llm_docs, llm_titles)
         except Exception as e:  # noqa: BLE001 — LLM lỗi → rule theo tiêu đề trang, không bỏ tệp
             errors.append(f"attachment_agent: {e}")
     llm_ms = int((time.monotonic() - t1) * 1000)
@@ -322,12 +360,13 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     source: dict[int, str] = {}
     for index in range(len(raw_files)):
         llm = [t for t in llm_types.get(index) or [] if t != OTHER]
-        rule = rule_types(text_by_file[index])
+        # LLM-first: rule theo tiêu đề trang chỉ dự phòng khi LLM không trả kết quả cho tệp; other LLM đã trả thì giữ.
+        rule = [] if index in llm_types else rule_types(text_by_file[index])
         types_by_file[index] = llm or rule or [OTHER]
         source[index] = "llm" if llm else ("rule" if rule else "unknown")
 
     case = decide_case(types_by_file, llm_case, "\n".join(text_by_file.values()))
-    attachments, classified, warnings = build_items(raw_files, types_by_file, case)
+    attachments, classified, warnings = build_items(raw_files, types_by_file, case, llm_titles)
     for entry in classified:
         entry["source"] = source[entry["fileIndex"]]
     errors.extend(warnings)

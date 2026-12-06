@@ -77,13 +77,15 @@ Khối tiêu đề thật > cấu trúc đặc trưng của giấy > nội dung 
 </allowed_types>
 
 <document_name_rules>
-- identity dùng "CCCD HỌ TÊN" nếu đọc chắc họ tên trên chính thẻ; nếu không chắc dùng tên loại giấy tờ.
+- identity dùng "Căn cước công dân" (CCCD/CMND/Thẻ căn cước) hoặc "Hộ chiếu"; họ tên đọc chắc trên chính thẻ
+  trả ở subjectName, không đưa vào documentName.
 - paper_declaration dùng đúng "Tờ khai cải chính hộ tịch bản giấy".
-- supporting_evidence và authorization dùng tên tài liệu cụ thể như "Giấy khai sinh",
-  "Trích lục kết hôn", "Học bạ", "Văn bản ủy quyền".
+- supporting_evidence, authorization và other dùng tên tài liệu cụ thể như "Giấy khai sinh",
+  "Trích lục kết hôn", "Học bạ", "Văn bản ủy quyền", "Quyết định về việc cải chính hộ tịch"; viết NGẮN GỌN:
+  bỏ số hiệu, ngày tháng, họ tên người trong giấy.
 - Không dùng tên chung chung "Tài liệu", "Tài liệu khác", "Giấy tờ".
 - blank_page dùng đúng "Trang trắng".
-- Tối đa khoảng 50 ký tự; chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang.
+- Tối đa 45 ký tự; chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang.
 </document_name_rules>
 
 <output_contract>
