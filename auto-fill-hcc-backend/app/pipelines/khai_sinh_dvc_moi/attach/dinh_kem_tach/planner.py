@@ -19,6 +19,7 @@ from app.pipelines._shared.identity_merge import ho_ten_co_dau, mat_the, so_dinh
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import shrink_merged, shrink_oversized
 from app.process.schemas import FileItem
 from app.services.llm import client
+from app.pipelines._shared.documents import dedupe_identical_files, page_head_tail
 
 from ..dinh_kem_khong_tach.planner import ROW_CHUNG_SINH, ROWS, _document_name, _llm_document_name
 from ..dinh_kem_khong_tach.planner import both_sides, pair_card_sides
@@ -48,8 +49,9 @@ def _max_tokens(pages_by_file: dict[int, list[str]]) -> int:
     return max(1200, min(6000, sum(len(p) for p in pages_by_file.values()) * 220))
 
 
+@dedupe_identical_files
 async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
-    payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": t[:2500]} for n, t in enumerate(pages)]}
+    payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": page_head_tail(t)} for n, t in enumerate(pages)]}
                for i, pages in pages_by_file.items()]
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},

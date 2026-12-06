@@ -17,7 +17,10 @@ from app.services.llm import client
 logger = logging.getLogger(__name__)
 
 _LEVELS = ("THD", "CTG", "KTHD", "KXD")
-_MAX_TOKENS = 3000
+# Mỗi dòng ghi đủ các bước gióng cột (~150 token/dòng): một bảng ~1.600 token, hồ sơ có hai bảng mức độ vượt
+# 3.000 thì bị cắt. 5.000 token ở tốc độ cao điểm (~55 tok/s) cần ~90 s > LLM_TIMEOUT_MS chung → timeout riêng.
+_MAX_TOKENS = 5000
+_TIMEOUT_MS = 120_000
 _HEADER = re.compile(r"^(Các hoạt động|Mức độ thực hiện)")
 _PAGE_MARK = re.compile(r"^─+.*─+$")
 _SEPARATOR = re.compile(r"^\|?[\s:|-]+\|?$")
@@ -135,12 +138,13 @@ async def read_activity_levels(documents: list[dict]) -> dict | None:
     if len(rows) < 2:
         return None  # OCR không còn cột bảng → không biết dấu nằm cột nào, giữ kết quả lượt chính
     try:
-        raw = await client.chat(
-            [{"role": "system", "content": PROMPT}, {"role": "user", "content": "BẢNG:\n" + render_table(rows)}],
-            max_tokens=_MAX_TOKENS,
-            temperature=0,
-            purpose="muc_do_khuyet_tat",
-        )
+        with client.timeout_ms(_TIMEOUT_MS):
+            raw = await client.chat(
+                [{"role": "system", "content": PROMPT}, {"role": "user", "content": "BẢNG:\n" + render_table(rows)}],
+                max_tokens=_MAX_TOKENS,
+                temperature=0,
+                purpose="muc_do_khuyet_tat",
+            )
         data = client.extract_json_block(raw)
     except Exception as exc:  # noqa: BLE001
         logger.warning("Đọc bảng mức độ khuyết tật lỗi, giữ kết quả lượt chính: %s", exc)

@@ -23,6 +23,7 @@ from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_tach.planner import (
 )
 from app.process.schemas import FileItem
 from app.services.llm import client
+from app.pipelines._shared.documents import dedupe_identical_files, page_head_tail
 
 from ..dinh_kem_khong_tach.planner import (
     OTHER,
@@ -36,8 +37,9 @@ from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 from .prompt import SYSTEM_PROMPT, build_user_prompt
 
 
+@dedupe_identical_files
 async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
-    payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": t[:2500]} for n, t in enumerate(pages)]}
+    payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": page_head_tail(t)} for n, t in enumerate(pages)]}
                for i, pages in pages_by_file.items()]
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},

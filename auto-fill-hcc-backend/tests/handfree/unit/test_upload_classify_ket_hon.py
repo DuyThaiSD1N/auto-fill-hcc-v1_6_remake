@@ -1,3 +1,4 @@
+import base64
 import json
 
 import pytest
@@ -10,7 +11,7 @@ def _file(name: str) -> dict:
     return {
         "name": name,
         "type": "image/jpeg",
-        "dataUrl": "data:image/jpeg;base64,AA==",
+        "dataUrl": "data:image/jpeg;base64," + base64.b64encode(name.encode()).decode(),
     }
 
 

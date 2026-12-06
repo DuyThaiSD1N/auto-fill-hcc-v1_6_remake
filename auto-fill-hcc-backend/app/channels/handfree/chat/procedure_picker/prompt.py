@@ -744,6 +744,57 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                                          "diện tích trên sổ đỏ lớn hơn thực tế, xin thu hồi cấp lại",
                                                          "thu hồi giấy chứng nhận đã cấp không đúng quy định",
                                                          "thu hồi sổ đỏ cấp sai ở văn phòng đăng ký đất đai quảng trị"],
+    # Bản Quảng Trị (provinceOnly) 1.009645, nộp ở SỞ TÀI CHÍNH: nhà đầu tư (cá nhân, doanh nghiệp) có dự án mới — xưởng
+    # sản xuất, nhà máy, cơ sở kinh doanh dùng đất — xin UBND tỉnh chấp thuận chủ trương đầu tư (thường đồng thời chấp thuận
+    # nhà đầu tư). KHÁC giao / thuê / chuyển mục đích đất (giao-thue-chuyen-muc-dich-dat-quang-tri: làm SAU khi đã có chủ
+    # trương), KHÁC đăng ký kinh doanh (thành lập doanh nghiệp, hộ kinh doanh).
+    # Bản Quảng Trị (provinceOnly) 1.012781, nộp ở VĂN PHÒNG ĐĂNG KÝ ĐẤT ĐAI: thửa ĐÃ CÓ sổ đỏ được TĂNG DIỆN TÍCH do
+    # ranh giới thay đổi — mua / được cho thêm một phần thửa đất nhà bên rồi nhập vào thửa mình, hoặc phần đất tăng thêm
+    # đang dùng chưa có sổ — xin đăng ký và cấp sổ mới cho cả thửa. KHÁC tách / hợp thửa (tach-thua-hop-thua-dat-quang-tri:
+    # chia hoặc gộp các thửa đã có sổ), KHÁC chuyển nhượng cả thửa (đăng ký biến động chuyển nhượng), KHÁC cấp đổi sổ.
+    # Bản Quảng Trị (provinceOnly) 1.013980, nộp ở VĂN PHÒNG ĐĂNG KÝ ĐẤT ĐAI: đất đang đứng tên HỘ GIA ĐÌNH / hai vợ chồng
+    # được chia lại theo văn bản thỏa thuận (mẹ và các con chia tài sản chung, vợ chồng chia tài sản), hoặc nhận đất theo bản
+    # án, quyết định của Tòa, hòa giải tranh chấp, xử lý tài sản thế chấp của ngân hàng → đăng ký biến động, cấp sổ mới. KHÁC
+    # chuyển nhượng / tặng cho / thừa kế (dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri), KHÁC đổi tên.
+    # Bản Quảng Trị (provinceOnly) 1.014367, nộp ở VĂN PHÒNG ĐĂNG KÝ ĐẤT ĐAI: đất ĐÃ CÓ sổ đỏ, nay đã XÂY NHÀ / công trình
+    # (có giấy phép xây dựng) → đăng ký bổ sung nhà ở vào sổ và cấp đổi sổ mới. KHÁC đăng ký tài sản không cấp đổi sổ
+    # (dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri), KHÁC cấp đổi sổ đơn thuần (cap-doi-gcn-quyen-su-dung-dat-
+    # quang-tri: sổ cũ, rách, đo đạc lại), KHÁC xin giấy phép xây dựng.
+    "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri": [
+        "xây nhà xong muốn đăng ký nhà vào sổ đỏ và đổi sổ mới", "bổ sung nhà ở vào giấy chứng nhận đã cấp",
+        "cấp đổi sổ đỏ đồng thời đăng ký tài sản gắn liền với đất", "đưa nhà mới xây vào sổ hồng",
+        "đăng ký quyền sở hữu nhà ở trên đất đã có sổ, cấp sổ mới"],
+    # Bản Quảng Trị (provinceOnly) 1.014366, nộp ở VĂN PHÒNG ĐĂNG KÝ ĐẤT ĐAI: người đứng tên sổ ĐỔI TÊN / đổi địa chỉ
+    # (sáp nhập tỉnh, xã) / đổi số giấy tờ VÀ muốn CẤP ĐỔI SỔ MỚI (thường kèm đo lại diện tích). KHÁC chỉ chỉnh lý thông
+    # tin trên sổ cũ không cấp sổ mới (dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri), KHÁC cấp đổi sổ đơn thuần
+    # (cap-doi-gcn-quyen-su-dung-dat-quang-tri: sổ cũ, rách), KHÁC chuyển nhượng / tặng cho (đổi người).
+    "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri": [
+        "đổi địa chỉ trên sổ đỏ do sáp nhập tỉnh và xin cấp sổ mới", "thay đổi thông tin người đứng tên và cấp đổi sổ đỏ",
+        "đổi tên trên sổ đỏ đồng thời cấp đổi giấy chứng nhận mới", "sổ đỏ ghi địa chỉ cũ muốn đổi sổ mới",
+        "đăng ký biến động thay đổi thông tin người sử dụng đất kèm cấp đổi giấy chứng nhận"],
+    # Bản Quảng Trị (provinceOnly) 1.014365, nộp ở VĂN PHÒNG ĐĂNG KÝ ĐẤT ĐAI: TÁCH (hoặc hợp) thửa VÀ CÙNG LÚC bán / cho
+    # / để thừa kế phần đất tách ra cho người khác (có hợp đồng công chứng, bên nhận làm Đơn Mẫu 18). KHÁC chỉ tách / hợp
+    # thửa không sang tên (tach-thua-hop-thua-dat-quang-tri), KHÁC chuyển nhượng nguyên thửa không tách
+    # (dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri).
+    "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri": [
+        "tách một phần đất để bán cho người khác", "tách thửa đồng thời chuyển nhượng quyền sử dụng đất",
+        "cắt một nửa mảnh đất sang tên cho người mua", "tách sổ đỏ để tặng cho con một phần đất",
+        "tách thửa và sang tên phần đất đã bán theo hợp đồng công chứng"],
+    "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri": [
+        "hộ gia đình thỏa thuận chia tài sản chung là đất", "mẹ và các con chia lại sổ đỏ đứng tên hộ",
+        "vợ chồng thỏa thuận chia quyền sử dụng đất", "nhận đất theo bản án của tòa án",
+        "nhận đất do ngân hàng xử lý tài sản thế chấp"],
+    "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": ["mua thêm một phần đất nhà bên nhập vào thửa của mình",
+                                                                        "diện tích đất tăng thêm so với sổ đỏ",
+                                                                        "phần đất tăng thêm chưa có sổ xin cấp chung",
+                                                                        "đăng ký diện tích tăng thêm do thay đổi ranh giới",
+                                                                        "nhận chuyển nhượng một phần thửa liền kề hợp vào "
+                                                                        "thửa đã có sổ"],
+    "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": ["xin chấp thuận chủ trương đầu tư dự án",
+                                                         "nhà đầu tư đề xuất dự án xin ủy ban tỉnh chấp thuận",
+                                                         "xin chủ trương đầu tư xây xưởng sản xuất",
+                                                         "chấp thuận chủ trương đầu tư đồng thời chấp thuận nhà đầu tư",
+                                                         "nộp hồ sơ dự án đầu tư ở sở tài chính quảng trị"],
     # Bản Quảng Trị: CÁ NHÂN xin được Nhà nước GIAO ĐẤT Ở có thu tiền, không qua đấu giá — giao lô tái định cư khi bị thu
     # hồi đất, cán bộ / giáo viên / nhân viên y tế chưa có đất ở, người thường trú chưa có đất ở. KHÁC thẻ giao / thuê /
     # chuyển mục đích (giao-thue-chuyen-muc-dich-dat-quang-tri: đổi loại đất đang dùng, thuê đất, gia hạn).

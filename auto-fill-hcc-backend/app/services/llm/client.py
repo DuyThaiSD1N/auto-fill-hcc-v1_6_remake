@@ -7,6 +7,7 @@ import logging
 import re
 import sys
 import time
+from contextlib import contextmanager
 from contextvars import ContextVar
 
 import httpx
@@ -15,6 +16,7 @@ from app.archive.config import archive_settings
 from app.config import settings
 from app.monitor import recorder as mon
 from app.services.endpoint_pool import Pool, Target
+from app.services.llm import inflight
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +32,19 @@ _CONNECT_TIMEOUT_S = 10
 # Bản ghi của lần gọi đang chạy (web Monitor) — các hàm nội bộ ghi token/endpoint vào đây thay
 # vì đổi kiểu trả về (test và code cũ vẫn nhận ``str``). None = không ghi.
 _call: ContextVar[dict | None] = ContextVar("llm_monitor_call", default=None)
+
+# Timeout riêng cho lần gọi biết trước là sinh dài (vài nghìn token ở tốc độ máy lúc cao điểm vượt LLM_TIMEOUT_MS).
+# Không đổi timeout chung: máy treo vẫn phải sớm chuyển sang máy khác ở mọi lần gọi còn lại.
+_timeout_ms: ContextVar[int | None] = ContextVar("llm_timeout_ms", default=None)
+
+
+@contextmanager
+def timeout_ms(ms: int):
+    token = _timeout_ms.set(ms)
+    try:
+        yield
+    finally:
+        _timeout_ms.reset(token)
 
 # Suy mục đích lần gọi từ module gọi; không suy được (vd gọi qua asyncio.gather) → theo loại lượt.
 _PURPOSE_BY_MODULE = (
@@ -76,7 +91,7 @@ def from_model_keys(text: str) -> str:
 async def _chat_vllm(messages: list[dict], temperature: float, max_tokens: int,
                      enable_thinking: bool, *, base_url: str, model: str, usage: dict | None = None) -> str:
     """Gọi 1 endpoint vLLM/Qwen (OpenAI-compatible). ``usage`` (nếu truyền) nhận token của lượt để đo tải máy."""
-    timeout = httpx.Timeout(settings.llm_timeout_ms / 1000, connect=_CONNECT_TIMEOUT_S)
+    timeout = httpx.Timeout((_timeout_ms.get() or settings.llm_timeout_ms) / 1000, connect=_CONNECT_TIMEOUT_S)
     payload = {
         "model": model,
         "messages": messages,
@@ -236,7 +251,8 @@ async def _chat(
     temperature = settings.llm_temperature if temperature is None else temperature
     max_tokens = settings.llm_max_tokens if max_tokens is None else max_tokens
 
-    out = await _chat_primary(messages, temperature, max_tokens, enable_thinking)
+    out = await inflight.run(inflight.key_of(messages, temperature, max_tokens, enable_thinking),
+                             lambda: _chat_primary(messages, temperature, max_tokens, enable_thinking))
     if (settings.llm_debug and not archive_settings.enabled):
         logger.info("[LLM OK] model=%s len=%d content=%r", settings.llm_model, len(out), out[:1500])
     return out

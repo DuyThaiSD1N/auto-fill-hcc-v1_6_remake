@@ -10,7 +10,7 @@ import unicodedata
 from app.config import settings
 from app.services.llm import client
 
-_REASON_MAX_TOKENS = 900
+_REASON_MAX_TOKENS = 1500
 
 QUAN_HE_OPTIONS = (
     "Bản thân", "Vợ", "Chồng", "Con đẻ", "Bố đẻ", "Mẹ đẻ", "Bố nuôi", "Mẹ nuôi", "Con nuôi",

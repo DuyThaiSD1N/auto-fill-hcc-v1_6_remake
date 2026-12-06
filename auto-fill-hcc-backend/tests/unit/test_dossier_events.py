@@ -103,6 +103,18 @@ def test_logout_result_luu_ten_cookie_con_sot_khong_gia_tri(client):
     assert portals[1]["leftNames"] == []
 
 
+def test_logout_result_ghi_mien_giu_lai_vi_tab_khac_dang_dang_nhap(client):
+    c, calls = client
+    body = {"dossierId": "d1", "type": "logout_result", "portals": [
+        {"host": "moh.gov.vn", "found": 2, "removed": 2, "left": 0},
+        {"host": "dancuquocgia.gov.vn", "keptReason": "login_url"},
+    ]}
+    assert c.post("/api/v1/dossiers/event", json=body).status_code == 200
+    portals = calls[0][2]["portals"]
+    assert "kept" not in portals[0], "miền đã xóa bình thường không gắn kept (extension cũ không gửi)"
+    assert portals[1]["kept"] == "login_url"
+
+
 def test_het_2_phut_va_loai_la(client):
     c, calls = client
     assert c.post("/api/v1/dossiers/event", json={"dossierId": "d1", "type": "logout_timeout"}).status_code == 200

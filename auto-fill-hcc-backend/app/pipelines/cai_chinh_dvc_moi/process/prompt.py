@@ -107,3 +107,20 @@ người nộp.
 <khong_bia>
 12. Ngày chỉ trả khi đủ ngày-tháng-năm. Giấy tờ không ghi → bỏ field. Không suy diễn.
 </khong_bia>"""
+
+# Riêng phường Xuân Hương (Lâm Đồng, cờ noiDungNguyenVan server đặt theo tài khoản — mapper.with_account_process_options):
+# cán bộ nhập ô "Nội dung" đúng như người khai viết trên tờ khai. Nối SAU EXTRA_RULES để đè cách viết gọn của mục 8;
+# soát chữ in / số cũ và tách lý do vẫn giữ.
+NOI_DUNG_NGUYEN_VAN_RULES = """
+
+<noi_dung_nguyen_van>
+Hồ sơ này GHI ĐÈ cách viết NoiDung ở mục 8 và mô tả field NoiDung: KHÔNG rút gọn, KHÔNG viết lại.
+- Có tờ khai → NoiDung chép NGUYÊN VĂN toàn bộ dòng "Nội dung" của tờ khai (kể cả phần viết tràn xuống các dòng
+  dưới): đủ mọi chữ, đúng thứ tự và cách diễn đạt của người khai, giữ cả các cụm như "Cải chính thông tin hộ tịch
+  trong giấy ... và sổ ...", "thông tin của người ...". KHÔNG tách thành các mục, KHÔNG thêm chữ ("Cải chính",
+  "của", dấu chấm phẩy...), KHÔNG bỏ chữ, KHÔNG tóm tắt.
+- Chỉ được: bỏ nhãn "Nội dung:" và số chú thích in sẵn ("(6)"); sửa lỗi OCR ở từ thông thường; thay ĐÚNG TẠI CHỖ họ
+  tên / số / ngày theo mục SOÁT HỌ TÊN, SOÁT SỐ / NGÀY CŨ; bỏ nhãn "Lý do:" và câu lý do lạc vào nội dung (đưa sang
+  LyDo).
+- Không có tờ khai → theo mục 8 như cũ.
+</noi_dung_nguyen_van>"""

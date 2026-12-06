@@ -21,6 +21,8 @@ TU_PHAP_AGENCY_LEVEL: dict = {
 
 TU_PHAP_FLOW: dict = {
     "needsAgencySelect": True,
+    # Trang hồ sơ mở sẵn (wizard bước 1–3) → trợ lý đi tiếp từ bước đó, không mở lại trang (chat/page_resume.py).
+    "pageResume": True,
     "hasAttachmentStep": True,
     # Backend là nguồn sự thật cho lựa chọn hiển thị ở sidebar và giá trị cần chọn
     # trong modal "Thông tin chung". Extension chỉ render/thao tác theo contract này.

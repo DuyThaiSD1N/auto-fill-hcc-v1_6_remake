@@ -157,6 +157,11 @@ async def ensure_indexes() -> None:
     await _ensure_ttl(db, "bac_ninh_prefill", "at", archive_settings.archive_after_minutes * 60 + archive_grace)
     # Câu trả lời LLM để lượt khác cùng prompt dùng lại (compact_agent/runner.py) — runner chỉ đọc bản dưới 30 phút.
     await _ensure_ttl(db, "llm_reuse", "at", 30 * 60)
+    # Khoá gộp lời gọi LLM prompt lớn đang chạy (services/llm/inflight.py): bản ghi tự xoá 30 s sau khi xong; TTL dọn
+    # bản sót khi tiến trình chết giữa chừng.
+    await _ensure_ttl(db, "llm_inflight", "at", 15 * 60)
+    # Dấu "tệp đang OCR nền" (services/ocr_inflight.py): lượt nền xoá khi xong; TTL dọn dấu sót khi tiến trình chết.
+    await _ensure_ttl(db, "ocr_inflight", "at", 15 * 60)
     # Kết quả điền đợt 2 chờ extension lấy: mang giá trị trường của người dân nên chỉ giữ ngắn.
     await _ensure_ttl(db, "second_pass", "at", 30 * 60)
     # Hồ sơ handfree đang làm dở chờ khôi phục (chat/resume/store.py): bản ghi tự mang expires_at.

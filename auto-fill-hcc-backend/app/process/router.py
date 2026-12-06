@@ -131,7 +131,8 @@ async def process(body: ProcessReq, background: BackgroundTasks,
         )
         # Cấu hình theo tài khoản (Đăk Cấm luôn chọn cá nhân lập thiết kế GPXD, Cam Đường lấy người chết
         # làm chủ hồ sơ mai táng hưu trí xã hội, Phương Liễu bỏ ngày bắt đầu kinh doanh hộ kinh doanh, Xuân
-        # Hương để số lượng bản sao cải chính hộ tịch = 0, Đăk Bla ghi nội dung yêu cầu chỉ bằng tên thủ
+        # Hương để số lượng bản sao cải chính hộ tịch = 0 và chép nguyên văn ô nội dung (cả form cũ eForm), Đăk Bla
+        # ghi nội dung yêu cầu chỉ bằng tên thủ
         # tục diện tích nhà ở thường trú) do server đặt từ `user`.
         prepared.pipeline_options = with_gpxd_account_process_options(
             prepared.pipeline_options, user, body.procedure
@@ -239,6 +240,7 @@ async def process(body: ProcessReq, background: BackgroundTasks,
         if rec is not None:
             rec.set_outcome("error")
             rec.meta["steps_only"] = True  # lượt hỏng không ghi traces
+            rec.meta["error_kind"] = "PIPELINE_ERROR"
             rec.error(f"PIPELINE_ERROR: {type(e).__name__}: {e}")
             rec.mark_wait_end()
             # Không đi qua BackgroundTasks: handler ném lỗi thì FastAPI không chạy background.

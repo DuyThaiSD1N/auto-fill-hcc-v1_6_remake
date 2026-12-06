@@ -144,3 +144,38 @@ async def test_trace_phan_loai_luc_tai_len(env, monkeypatch):
     assert [c["purpose"] for c in rec.llm_calls] == ["classify"]
     assert rec.outputs["response"]["accepted"][0]["doc_key"] == "cccd"
     assert rec.ocr_files[0]["text"] == "CĂN CƯỚC CÔNG DÂN"
+
+
+async def test_trace_phan_loai_loi_giu_loai_loi_va_nguon_tai(env, monkeypatch):
+    """`errors` chuyển sang kho sau ~30 phút → loại lỗi + mã HTTP nằm ở meta (Monitor vẫn hiện); kèm nguồn lượt tải."""
+    from fastapi import HTTPException
+    from starlette.requests import Request
+
+    scheduled = []
+
+    async def done_session(sid, files, doc_key, sess):
+        raise HTTPException(status_code=409, detail="Phiên đã hoàn tất.")
+
+    monkeypatch.setattr(documents_router, "_upload_files", done_session)
+    monkeypatch.setattr(documents_router.monitor_persist, "schedule",
+                        lambda rec, rid: scheduled.append((rec, rid)))
+    request = Request({"type": "http", "headers": [(b"origin", b"chrome-extension://abc")]})
+    with pytest.raises(HTTPException):
+        await documents_router.upload_files("HS-1", [object()], "", {"conversation_id": "c-1", "complete": True},
+                                            request)
+    rec, _rid = scheduled[0]
+    assert rec.meta["error_kind"] == "HTTPException 409"
+    assert rec.meta["upload_source"] == "extension" and rec.meta["session_complete"] is True
+    assert rec.errors[0].startswith("HTTPException 409: ")
+
+
+def test_nguon_tai_theo_origin_va_user_agent():
+    from starlette.requests import Request
+
+    def req(**headers):
+        return Request({"type": "http", "headers": [(k.encode(), v.encode()) for k, v in headers.items()]})
+
+    assert documents_router._upload_source(req(origin="chrome-extension://abc")) == "extension"
+    assert documents_router._upload_source(req(**{"user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)"})) == "web-mobile"
+    assert documents_router._upload_source(req(**{"user-agent": "Mozilla/5.0 (Windows NT 10.0)"})) == "web-desktop"
+    assert documents_router._upload_source(None) is None

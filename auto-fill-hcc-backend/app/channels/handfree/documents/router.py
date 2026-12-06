@@ -11,7 +11,7 @@ import socket
 import time
 
 import qrcode
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -153,12 +153,23 @@ _SESSION_MAX_PENDING = 30
 _session_slots: dict[str, dict] = {}
 
 
+def _upload_source(request: Request | None) -> str | None:
+    """Nguồn lượt tải (không mang dữ liệu người dân): sidebar extension, hay trang web (điện thoại quét QR / máy tính)."""
+    if request is None:
+        return None
+    if (request.headers.get("origin") or "").startswith("chrome-extension://"):
+        return "extension"
+    agent = (request.headers.get("user-agent") or "").lower()
+    return "web-mobile" if any(k in agent for k in ("android", "iphone", "ipad", "mobile")) else "web-desktop"
+
+
 @router.post("/{sid}/files")
 async def upload_files(
     sid: str,
     files: list[UploadFile] = File(...),
     doc_key: str = Form(default=""),
     sess: dict = Depends(require_upload_session_access),
+    request: Request = None,
 ):
     # Trace PHÂN LOẠI (web Monitor): OCR thật của handfree nằm ở đây — bước điền sau đó chỉ trúng
     # cache. Chỉ ghi trace_steps (kind=classify), không ghi traces để không lẫn cách đếm hồ sơ.
@@ -167,7 +178,8 @@ async def upload_files(
                     conversation_id=sess.get("conversation_id"),
                     dossier_id=sess.get("conversation_id"),
                     procedure=sess.get("procedure_key"), user_id=sess.get("owner_user_id"),
-                    files=len(files), hint_doc_key=doc_key or None)
+                    files=len(files), hint_doc_key=doc_key or None, upload_source=_upload_source(request),
+                    session_complete=bool(sess.get("complete")))
     request_id = traces_repo.new_request_id() if rec is not None else None
     if rec is not None:
         rec.meta["request_id"] = request_id
@@ -177,7 +189,9 @@ async def upload_files(
     except Exception as exc:
         if rec is not None:
             rec.set_outcome("error")
-            rec.error(f"{type(exc).__name__}: {getattr(exc, 'detail', exc)}")
+            kind = " ".join(str(v) for v in (type(exc).__name__, getattr(exc, "status_code", None)) if v)
+            rec.meta["error_kind"] = kind
+            rec.error(f"{kind}: {getattr(exc, 'detail', exc)}")
             rec.mark_wait_end()
             monitor_persist.schedule(rec, request_id)
         raise

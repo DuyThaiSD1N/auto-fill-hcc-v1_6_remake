@@ -9,7 +9,7 @@ import io
 import logging
 
 import qrcode
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -160,6 +160,7 @@ async def upload_files(
     doc_key: str = Form(default=""),
     sess: dict = Depends(require_upload_session_access),
     client_key: str = Form(default=""),
+    request: Request = None,
 ):
     """Điện thoại gửi một lô ảnh; Auto Fill lưu phẳng rồi phát sự kiện WS.
 
@@ -172,7 +173,7 @@ async def upload_files(
         # /api/v1/assistant/document-sessions, nhưng cùng gọi đúng một implementation.
         from app.channels.handfree.documents.router import upload_files as upload_handfree_files
 
-        return await upload_handfree_files(sid, files, doc_key, sess)
+        return await upload_handfree_files(sid, files, doc_key, sess, request)
     ensure_upload_session_experience(sess, "autofill")
     # Gọi thẳng hàm (không qua FastAPI) thì mặc định còn là đối tượng Form, không phải chuỗi.
     client_key = client_key.strip()[:64] if isinstance(client_key, str) else ""

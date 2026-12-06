@@ -32,6 +32,7 @@ from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_tach.planner import (
 )
 from app.process.schemas import FileItem
 from app.services.llm import client
+from app.pipelines._shared.documents import dedupe_identical_files, page_head_tail
 
 from ..dinh_kem_khong_tach.planner import LEFTOVER_ROW, ROWS, finalize_rows, ocr_pages, plan_item
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
@@ -68,10 +69,11 @@ def _mark_document_starts(titles: dict[int, list[str]], documents: list[dict]) -
             page_titles[first - 1] = str(doc.get("documentName") or doc.get("docType") or "giấy").strip()
 
 
+@dedupe_identical_files
 async def _segment_all(pages_by_file: dict[int, list[str]], system_prompt: str = SYSTEM_PROMPT,
                        user_prompt=build_user_prompt) -> list[dict]:
     """Chia trang một lượt. Tách hộ (cùng trang cổng) dùng lại hàm này với prompt riêng của mình."""
-    payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": t[:2500]} for n, t in enumerate(pages)]}
+    payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": page_head_tail(t)} for n, t in enumerate(pages)]}
                for i, pages in pages_by_file.items()]
     messages = [
         {"role": "system", "content": system_prompt},

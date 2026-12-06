@@ -18,6 +18,7 @@ from app.pipelines._shared.identity_merge import ho_ten_co_dau, mat_the, so_dinh
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import shrink_merged, shrink_oversized
 from app.process.schemas import FileItem
 from app.services.llm import client
+from app.pipelines._shared.documents import dedupe_identical_files, page_head_tail
 
 from ..dinh_kem_khong_tach.planner import DEFAULT_ROW, DOC_TYPES, ROWS, _document_name, _llm_document_name
 from ..dinh_kem_khong_tach.planner import both_sides, join_divorce_pages, pair_card_sides, ten_tren_mat
@@ -48,7 +49,7 @@ def _max_tokens(pages_by_file: dict[int, list[str]]) -> int:
 
 
 async def _ask_segments(pages_by_file: dict[int, list[str]]) -> dict:
-    payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": t[:2500]} for n, t in enumerate(pages)]}
+    payload = [{"fileIndex": i, "pages": [{"page": n + 1, "text": page_head_tail(t)} for n, t in enumerate(pages)]}
                for i, pages in pages_by_file.items()]
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -76,6 +77,7 @@ def _missed_files(pages_by_file: dict[int, list[str]], documents: list[dict]) ->
     return [f for f in pages_by_file if f not in covered]
 
 
+@dedupe_identical_files
 async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
     data = await _ask_segments(pages_by_file)
     documents = [d for d in data.get("documents") or [] if isinstance(d, dict)]

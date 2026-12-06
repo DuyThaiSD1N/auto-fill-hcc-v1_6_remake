@@ -166,7 +166,13 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 03/12: +1 Quảng Trị giao-dat-o-khong-dau-gia-quang-tri (1.013962, {"quangtri"}).
         # 03/12: +1 Quảng Trị thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri (1.012791, {"quangtri"}).
         # 03/12: +1 Khánh Hòa tach-thua-hop-thua-dat-khanh-hoa (1.012784, {"khanhhoa"}).
-        "quangngai": 152, "laocai": 150, "quangtri": 172, "khanhhoa": 164, "tuyenquang": 152,
+        # 05/12: +1 Quảng Trị chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri (1.009645, {"quangtri"}).
+        # 05/12: +1 Quảng Trị dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri (1.012781, {"quangtri"}).
+        # 05/12: +1 Quảng Trị dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri (1.013980, {"quangtri"}).
+        # 05/12: +1 Quảng Trị cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri (1.014367, {"quangtri"}).
+        # 05/12: +1 Quảng Trị cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri (1.014366, {"quangtri"}).
+        # 05/12: +1 Quảng Trị tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri (1.014365, {"quangtri"}).
+        "quangngai": 152, "laocai": 150, "quangtri": 178, "khanhhoa": 164, "tuyenquang": 152,
     }
 
 

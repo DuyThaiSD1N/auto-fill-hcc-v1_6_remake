@@ -603,7 +603,10 @@ async def assistant_chat(req: ChatRequest, request: Request, user: dict = Depend
     # Lượt đầu (message rỗng, phiên mới) → màn chào; còn lại đi qua intent → flow.
     if not message and not conv["history"]:
         # Lối vào chào chuẩn — đi qua bọc ngôn ngữ (tiếng Mông). Kèm trang của lượt: hồ sơ mở sẵn thì đi tiếp từ đó.
-        reply = flow.first_greet(conv, req.client_context.page_context if req.client_context else None)
+        reply = flow.first_greet(
+            conv, req.client_context.page_context if req.client_context else None,
+            str(req.client_context.url or "")[:2000] if req.client_context else "",
+        )
     else:
         intent = None
         # Đang chờ công dân chọn ĐĂNG XUẤT / NỘP THÊM (2 nút sau đánh giá): bắt câu nói/gõ tương

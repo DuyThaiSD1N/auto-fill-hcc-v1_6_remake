@@ -10,7 +10,7 @@ import unicodedata
 from app.config import settings
 from app.services.llm import client
 
-_REASON_MAX_TOKENS = 900
+_REASON_MAX_TOKENS = 1500
 _IDENTITY_MARKERS = (
     "can cuoc cong dan",
     "citizen identity card",

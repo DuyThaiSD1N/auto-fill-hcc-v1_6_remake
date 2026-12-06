@@ -396,8 +396,6 @@ PROCEDURES: list[dict] = [
         "subtitle": "Thủ tục đăng ký kết hôn trong nước",
         "icon": "❤️",
         "flowProfile": "tu-phap",
-        # Trang hồ sơ mở sẵn (wizard bước 1–3) → trợ lý đi tiếp từ bước đó, không mở lại trang (chat/page_resume.py).
-        "pageResume": True,
         "executionSubjectKeys": ["self", "authorized_person", "other_person"],
         "supportsSplitDocuments": True,
         # Cổng React MỚI dichvucong.gov.vn: trang chi tiết thủ tục → khối "Chọn cơ quan
@@ -1359,8 +1357,6 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "chung-thuc-ban-sao",
-        # Trang hồ sơ mở sẵn (wizard bước 1–3) → trợ lý đi tiếp từ bước đó, không mở lại trang (chat/page_resume.py).
-        "pageResume": True,
         "detect": {
             "urlIncludes": [
                 "019d2bfd-8e22-77ef-819f-e49460350904",
@@ -10968,6 +10964,325 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.009645 (05/12/2026), nộp tại Sở Tài chính → DVCQG chọn Tỉnh, gạt "Sở", ô thứ hai Sở Tài chính
+        # (ke_khai_links selectSo + soAgencyByProvince → agencySoFirst + agencySoByProvince tự nối). Cổng iGate Quảng Trị
+        # cùng template Form.io Phần I/II (không có khối eform thửa đất); bảng đính kèm 8 dòng cổng tick sẵn. Không phải thủ
+        # tục đất đai → không vào _DAT_DAI_QUANG_TRI (không có lựa chọn "Văn phòng đất đai").
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["chấp thuận chủ trương đầu tư thuộc thẩm quyền", "nhân dân cấp tỉnh"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Thủ tục chấp thuận chủ trương đầu tư thuộc thẩm quyền của Chủ tịch Uỷ ban nhân dân cấp tỉnh",
+        "shortLabel": "Chấp thuận chủ trương đầu tư (UBND tỉnh)",
+        "subtitle": "Mã 1.009645 · Nhà đầu tư đề xuất dự án, xin chấp thuận chủ trương đầu tư (và chấp thuận nhà đầu tư) — "
+        "nộp tại Sở Tài chính Quảng Trị",
+        "icon": "🏭",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-93b7-742b-aca6-1793c4d7f9ad",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Quảng Trị",
+        "agencyDeptLabel": "Sở Tài chính",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "de_nghi", "name": "Văn bản đề nghị thực hiện dự án đầu tư (Mẫu I.1.1) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "de_xuat", "name": "Đề xuất dự án đầu tư (Mẫu I.1.3), giải trình công nghệ nếu có", "icon": "📑",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp)", "icon": "🪪",
+             "sides": 2, "repeatable": True},
+            {"key": "tai_chinh", "name": "Tài liệu năng lực tài chính (xác nhận số dư, cam kết tín dụng, báo cáo tài chính)",
+             "icon": "🏦", "sides": 1, "repeatable": True},
+            {"key": "dat", "name": "Giấy chứng nhận quyền sử dụng đất, văn bản của cơ quan nhà nước về dự án / khu đất",
+             "icon": "📜", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản đề nghị thực hiện dự án đầu tư (Mẫu I.1.1) đã ký — nguồn chính điền nhà đầu tư, số định danh, địa "
+            "chỉ, điện thoại, email, tên và địa điểm dự án.\n"
+            "2. Đề xuất dự án đầu tư (Mẫu I.1.3) và nội dung giải trình về công nghệ (nếu có).\n"
+            "3. Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp / quyết định thành lập).\n"
+            "4. Tài liệu năng lực tài chính: xác nhận số dư tài khoản, cam kết cấp tín dụng, báo cáo tài chính.\n"
+            "5. Giấy chứng nhận quyền sử dụng đất, văn bản của cơ quan nhà nước về dự án / khu đất (nếu có).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Đề xuất dự án + giải trình công nghệ → dòng 1, năng lực tài chính → dòng 2, Giấy chứng nhận + "
+            "văn bản về dự án → dòng 3, Văn bản đề nghị + căn cước → dòng 8; dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
+        "key": "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.012781 (05/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly), có lựa
+        # chọn "Phường/ Xã | Văn phòng đất đai" (_DAT_DAI_QUANG_TRI). Cùng template Form.io với các thủ tục đất đai Quảng
+        # Trị; bảng đính kèm 8 dòng chung hai trường hợp (nhận chuyển quyền một phần thửa / phần tăng thêm chưa cấp sổ).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["có diện tích tăng thêm do thay đổi ranh giới", "so với Giấy chứng nhận đã cấp"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Đăng ký, cấp Giấy chứng nhận đối với thửa đất có diện tích tăng thêm do thay đổi ranh giới so với Giấy chứng "
+            "nhận đã cấp"
+        ),
+        "shortLabel": "Đăng ký diện tích tăng thêm do thay đổi ranh giới thửa đất",
+        "subtitle": "Mã 1.012781 · Mua thêm một phần đất liền kề, hoặc phần đất tăng thêm chưa có sổ, nhập vào thửa đã có "
+        "sổ đỏ — tại Văn phòng đăng ký đất đai Quảng Trị",
+        "icon": "📐",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f56-7319-be2d-b8dad4668ce3",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận đã cấp của thửa đất (chụp đủ các trang)", "icon": "📜",
+             "sides": 1, "repeatable": True},
+            {"key": "trich_do", "name": "Mảnh trích đo bản đồ địa chính thửa đất", "icon": "📐", "sides": 1,
+             "repeatable": True},
+            {"key": "chuyen_quyen", "name": "Hợp đồng nhận chuyển nhượng / tặng cho phần đất tăng thêm, hoặc giấy xác nhận "
+             "nguồn gốc + biên bản ranh giới phần đất chưa có sổ", "icon": "📑", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân (nếu có); giấy ủy quyền nếu nộp thay", "icon": "🪪", "sides": 2,
+             "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký — nguồn chính điền người sử dụng đất, căn cước, địa chỉ, số "
+            "điện thoại, nội dung biến động.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang) — số thửa, số tờ, người cùng đứng tên.\n"
+            "3. Mảnh trích đo bản đồ địa chính thửa đất.\n"
+            "4. Hợp đồng nhận chuyển nhượng / tặng cho phần đất tăng thêm; nếu phần tăng thêm chưa có sổ: giấy xác nhận "
+            "nguồn gốc của UBND, biên bản xác định ranh giới.\n"
+            "5. Căn cước công dân (nếu có); nếu nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Mảnh trích đo → dòng 1, Đơn → dòng 2, hợp đồng → dòng 3, Giấy chứng nhận → dòng 8 (phần tăng "
+            "thêm chưa có sổ: dòng 6), giấy xác nhận nguồn gốc + biên bản ranh giới → dòng 7; dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
+        "key": "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.013980 (05/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly), có lựa
+        # chọn "Phường/ Xã | Văn phòng đất đai" (_DAT_DAI_QUANG_TRI). Cùng template Form.io với các thủ tục đất đai Quảng
+        # Trị; bảng đính kèm đổi theo trường hợp giải quyết (planner dò dòng theo bảng thật của cổng).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["theo thỏa thuận của các thành viên hộ gia đình hoặc của vợ và chồng", "công trình ngầm"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Đăng ký biến động đối với trường hợp thay đổi quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất "
+            "theo thỏa thuận của các thành viên hộ gia đình hoặc của vợ và chồng; quyền sử dụng đất xây dựng công "
+            "trình trên mặt đất phục vụ cho việc vận hành, khai thác sử dụng công trình ngầm, quyền sở hữu công "
+            "trình ngầm; bán tài sản, điều chuyển, chuyển nhượng quyền sử dụng đất là tài sản công theo quy định của "
+            "pháp luật về quản lý, sử dụng tài sản công; nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với "
+            "đất theo kết quả giải quyết tranh chấp, khiếu nại, tố cáo về đất đai hoặc bản án, quyết định của Tòa "
+            "án, quyết định thi hành án của cơ quan thi hành án đã được thi hành; quyết định hoặc phán quyết của "
+            "Trọng tài thương mại Việt Nam về giải quyết tranh chấp giữa các bên phát sinh từ hoạt động thương mại "
+            "liên quan đến đất đai; nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất do xử lý tài sản "
+            "thế chấp là quyền sử dụng đất, tài sản gắn liền với đất đã được đăng ký, bao gồm cả xử lý khoản nợ có "
+            "nguồn gốc từ khoản nợ xấu của tổ chức tín dụng, chi nhánh ngân hàng nước ngoài"
+        ),
+        "shortLabel": "Đăng ký biến động theo thỏa thuận hộ gia đình, vợ chồng, bản án, xử lý thế chấp",
+        "subtitle": "Mã 1.013980 · Chia tài sản chung hộ gia đình / vợ chồng, nhận đất theo bản án, quyết định, xử lý tài "
+        "sản thế chấp — tại Văn phòng đăng ký đất đai Quảng Trị",
+        "icon": "🤝",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-8678-7030-8757-6ff69db130e3",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký, kèm danh sách người sử dụng chung "
+             "(Mẫu số 18a) nếu có", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang)", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "can_cu", "name": "Văn bản thỏa thuận chia tài sản chung (hoặc bản án, quyết định, hợp đồng xử lý tài "
+             "sản thế chấp)", "icon": "🤝", "sides": 1, "repeatable": True},
+            {"key": "kem_theo", "name": "Văn bản cam kết, tờ khai thuế, lệ phí trước bạ (nếu có)", "icon": "🧾",
+             "sides": 1, "optional": True, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân, giấy khai sinh (nếu có); giấy ủy quyền nếu nộp thay", "icon": "🪪",
+             "sides": 2, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký — nguồn chính điền người sử dụng đất, căn cước, địa chỉ, "
+            "nội dung biến động; kèm danh sách người sử dụng chung (Mẫu số 18a) nếu có.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang).\n"
+            "3. Văn bản thỏa thuận chia tài sản chung (hoặc bản án, quyết định, hợp đồng xử lý tài sản thế chấp).\n"
+            "4. Văn bản cam kết, tờ khai thuế, lệ phí trước bạ; căn cước công dân, giấy khai sinh (nếu có).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: văn bản căn cứ vào dòng của trường hợp đã chọn trên cổng; Đơn, Giấy chứng nhận, văn bản cam "
+            "kết, tờ khai thuế, căn cước qua nút '+ Thêm giấy tờ' khi cổng không có dòng riêng."
+        ),
+    },
+    {
+        "key": "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.014367 (05/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly), có lựa
+        # chọn "Phường/ Xã | Văn phòng đất đai" (_DAT_DAI_QUANG_TRI). Cùng template Form.io với các thủ tục đất đai Quảng
+        # Trị; bảng đính kèm 7 dòng: Đơn → 2, Giấy chứng nhận → 4, sơ đồ nhà ở → 6, giấy phép xây dựng → 7.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Đăng ký cấp đổi Giấy chứng nhận",
+                             "và đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Đăng ký cấp đổi Giấy chứng nhận (theo quy định tại điểm h Mục 1 Phần VII của “Phần C. TRÌNH TỰ, THỦ TỤC "
+            "ĐĂNG KÝ ĐẤT ĐAI, TÀI SẢN GẮN LIỀN VỚI ĐẤT) và đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy "
+            "chứng nhận"
+        ),
+        "shortLabel": "Cấp đổi sổ đỏ và đăng ký bổ sung nhà ở, công trình vào sổ",
+        "subtitle": "Mã 1.014367 · Xây nhà trên đất đã có sổ, đăng ký bổ sung nhà ở / công trình vào sổ và cấp đổi sổ "
+        "mới — tại Văn phòng đăng ký đất đai Quảng Trị",
+        "icon": "🏠",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019ed504-e24b-716a-abe9-7927796ee850",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang)", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "gpxd", "name": "Giấy phép xây dựng kèm bản vẽ (hoặc giấy tờ về quyền sở hữu nhà ở, công trình)",
+             "icon": "🏗️", "sides": 1, "repeatable": True},
+            {"key": "so_do", "name": "Sơ đồ nhà ở, công trình xây dựng (nếu có)", "icon": "📐", "sides": 1,
+             "optional": True, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân (nếu có); giấy ủy quyền nếu nộp thay", "icon": "🪪", "sides": 2,
+             "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký — nguồn chính điền người sử dụng đất, căn cước, địa chỉ, số "
+            "điện thoại, nội dung biến động.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang).\n"
+            "3. Giấy phép xây dựng kèm bản vẽ (hoặc giấy tờ về quyền sở hữu nhà ở, công trình).\n"
+            "4. Sơ đồ nhà ở, công trình xây dựng (nếu có); căn cước công dân (nếu có); nếu nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Đơn → dòng 2, Giấy chứng nhận → dòng 4, sơ đồ nhà ở → dòng 6, giấy phép xây dựng kèm bản vẽ → "
+            "dòng 7; dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
+        "key": "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.014366 (05/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly), có lựa
+        # chọn "Phường/ Xã | Văn phòng đất đai" (_DAT_DAI_QUANG_TRI). Cùng template Form.io với các thủ tục đất đai Quảng
+        # Trị; bảng đính kèm 5 dòng: Đơn → 1, Giấy chứng nhận → 2, mảnh trích đo → 3, CCCD + giấy xác nhận cư trú → 4.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Đăng ký cấp đổi Giấy chứng nhận",
+                             "và đăng ký biến động đổi tên hoặc thay đổi thông tin về người sử dụng đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Đăng ký cấp đổi Giấy chứng nhận (theo quy định tại điểm h Mục 1 Phần VII của “Phần C. Trình tự, thủ tục "
+            "đăng ký đất đai, tài sản gắn liền với đất) và đăng ký biến động đổi tên hoặc thay đổi thông tin về "
+            "người sử dụng đất, chủ sở hữu tài sản gắn liền với đất"
+        ),
+        "shortLabel": "Cấp đổi sổ đỏ do đổi tên, thay đổi thông tin người đứng tên sổ",
+        "subtitle": "Mã 1.014366 · Người đứng tên sổ đổi tên / địa chỉ / số giấy tờ, chỉnh lý và cấp đổi sổ mới — tại "
+        "Văn phòng đăng ký đất đai Quảng Trị",
+        "icon": "📝",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019ed4f5-939d-7568-a97f-402dafdf72f5",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang)", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân", "icon": "🪪", "sides": 2},
+            {"key": "chung_minh", "name": "Giấy tờ chứng minh thay đổi thông tin (giấy xác nhận cư trú, trích lục cải "
+             "chính…)", "icon": "📑", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "trich_do", "name": "Mảnh trích đo bản đồ địa chính (nếu đo đạc lại); giấy ủy quyền nếu nộp thay",
+             "icon": "📐", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 18) đã ký — nguồn chính điền người sử dụng đất, số điện thoại, nội "
+            "dung biến động.\n"
+            "2. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang).\n"
+            "3. Căn cước công dân và giấy tờ chứng minh thay đổi thông tin (giấy xác nhận thông tin về cư trú, trích lục "
+            "cải chính…).\n"
+            "4. Mảnh trích đo bản đồ địa chính (nếu đo đạc lại); nếu nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Đơn → dòng 1, Giấy chứng nhận → dòng 2, mảnh trích đo → dòng 3, căn cước + giấy chứng minh "
+            "→ dòng 4; dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
+        "key": "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.014365 (05/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly), có lựa
+        # chọn "Phường/ Xã | Văn phòng đất đai" (_DAT_DAI_QUANG_TRI). Cùng template Form.io với các thủ tục đất đai Quảng
+        # Trị; bảng đính kèm 12 dòng: Đơn 21 → 1, Bản vẽ 22 → 2, Đơn 18 → 3, Giấy chứng nhận → 4, hợp đồng → 6.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Đăng ký tách thửa, hợp thửa đất đồng thời với chuyển quyền sử dụng đất",
+                             "gắn liền với đất cho cá nhân"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Đăng ký tách thửa, hợp thửa đất đồng thời với chuyển quyền sử dụng đất, quyền sở hữu tài sản gắn liền "
+            "với đất cho cá nhân"
+        ),
+        "shortLabel": "Tách thửa đất đồng thời chuyển nhượng, tặng cho phần đất tách ra",
+        "subtitle": "Mã 1.014365 · Tách / hợp thửa và sang tên phần đất cho người nhận cùng một hồ sơ — tại Văn phòng "
+        "đăng ký đất đai Quảng Trị",
+        "icon": "✂️",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019ed4dc-a97e-74c5-a740-1a0f18755a29",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don_21", "name": "Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "ban_ve", "name": "Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22)", "icon": "📐", "sides": 1,
+             "repeatable": True},
+            {"key": "don_18", "name": "Đơn đăng ký biến động (Mẫu số 18) của bên nhận chuyển quyền", "icon": "📝",
+             "sides": 1, "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang)", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "hop_dong", "name": "Hợp đồng chuyển nhượng / tặng cho / thừa kế đã công chứng", "icon": "🤝",
+             "sides": 1, "repeatable": True},
+            {"key": "khac", "name": "Văn bản khác nếu có (cơ quan có thẩm quyền, đồng ý của bên nhận thế chấp, ủy quyền…)",
+             "icon": "📑", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đề nghị tách thửa đất, hợp thửa đất (Mẫu số 21) đã ký — nguồn chính điền người sử dụng đất, số điện "
+            "thoại, thửa đất.\n"
+            "2. Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22).\n"
+            "3. Đơn đăng ký biến động (Mẫu số 18) của bên nhận chuyển quyền.\n"
+            "4. Bản gốc Giấy chứng nhận đã cấp và hợp đồng chuyển nhượng / tặng cho / thừa kế đã công chứng.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Đơn 21 → dòng 1, Bản vẽ 22 → dòng 2, Đơn 18 → dòng 3, Giấy chứng nhận → dòng 4, hợp đồng → "
+            "dòng 6; dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
         "key": "giao-dat-o-khong-dau-gia-quang-tri",
         "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.013962 (03/12/2026), cấp UBND phường/xã → DVCQG chọn Tỉnh + Xã. Cùng template Form.io với các thủ tục
@@ -14668,6 +14983,12 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri": frozenset({"quangtri"}),  # 1.012753 (29/11/2026)
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012818 (29/11/2026)
     "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012791 (03/12/2026)
+    "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": frozenset({"quangtri"}),  # 1.009645 (05/12/2026)
+    "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": frozenset({"quangtri"}),  # 1.012781 (05/12/2026)
+    "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri": frozenset({"quangtri"}),  # 1.013980 (05/12/2026)
+    "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri": frozenset({"quangtri"}),  # 1.014367 (05/12/2026)
+    "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri": frozenset({"quangtri"}),  # 1.014366 (05/12/2026)
+    "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri": frozenset({"quangtri"}),  # 1.014365 (05/12/2026)
     "giao-dat-o-khong-dau-gia-quang-tri": frozenset({"quangtri"}),  # 1.013962 (03/12/2026)
     "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri": frozenset({"quangtri"}),  # 1.013831 (29/11/2026)
     "xoa-dang-ky-bien-phap-bao-dam-quang-tri": frozenset({"quangtri"}),  # 1.011443 (29/11/2026)
@@ -14762,6 +15083,11 @@ _DAT_DAI_QUANG_TRI = frozenset({
     "dinh-chinh-gcn-cap-lan-dau-sai-sot-quang-tri",  # 1.012796
     "tinh-tien-su-dung-dat-nd-50-2026-quang-tri",  # 1.115148
     "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-quang-tri",  # 1.013995
+    "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri",  # 1.012781
+    "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri",  # 1.013980
+    "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri",  # 1.014367
+    "cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri",  # 1.014366
+    "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri",  # 1.014365
 })
 _TEN_DAY_DU_THEO_TINH: dict[str, frozenset[str]] = {
     "quangtri": _DAT_DAI_QUANG_TRI,

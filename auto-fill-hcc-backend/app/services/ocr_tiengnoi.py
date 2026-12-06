@@ -491,3 +491,45 @@ async def ocr_tokens_per_file(files: list[dict], max_tokens: int | None = None) 
     for item in out:
         item.setdefault("tokens", [])
     return out
+
+
+def pdf_page_count(f: dict) -> int:
+    """Số trang của một tệp OCR (PDF đọc thật; ảnh / tệp không mở được tính 1)."""
+    try:
+        with ExitStack() as stack:
+            _name, data, _mime = _open_input(f, stack)
+            return _page_count(f, data)
+    except Exception:  # noqa: BLE001 - không đếm được thì coi như một trang (OCR như cũ)
+        return 1
+
+
+def join_pages(pages: list[dict], total: int) -> str:
+    """Chữ nhiều trang theo đúng khuôn "Trang i/N" của gateway; ``total`` = số trang CẢ tệp."""
+    return "\n\n".join(
+        f"{_PAGE_HEADER.format(page=i + 1, total=total)}\n{page.get('text') or ''}" for i, page in enumerate(pages)
+    )
+
+
+async def ocr_page_range(f: dict, first: int, last: int, max_tokens: int | None) -> list[dict]:
+    """OCR trang ``first``..``last`` (đếm từ 0, gồm ``last``) của MỘT PDF → đúng ``last - first + 1`` trang
+    ``{ok, text}``; trang không đọc được mang ``ok: False``. Khoảng dài vẫn cắt phần gửi song song như cả tệp."""
+    count = last - first + 1
+    missing = [{"ok": False, "text": ""} for _ in range(count)]
+    with ExitStack() as stack:
+        name, data, _mime = _open_input(f, stack)
+        raw = data if isinstance(data, (bytes, bytearray)) else await asyncio.to_thread(data.read)
+        part = await asyncio.to_thread(_cut_pdf, bytes(raw), first, last)
+    decoded = [(name, part, "application/pdf")]
+    units = await asyncio.to_thread(_split_units, decoded, [count])
+    groups = _page_groups([c for _i, c, _d in units], _MAX_PARTS if len(units) > 1 else _MAX_GROUPS)
+    try:
+        unit_results = await _post_groups([d for _i, _c, d in units], groups, max_tokens,
+                                          include_tokens=False, pages=[c for _i, c, _d in units])
+    except Exception as e:  # noqa: BLE001 - mọi máy đều hỏng: trả trang thiếu, người gọi tự quyết
+        logger.warning("OCR khoảng trang %d–%d lỗi: %r", first + 1, last + 1, e)
+        return missing
+    merged = _merge_parts([(c, res) for (_i, c, _d), res in zip(units, unit_results)])
+    got = (merged or {}).get("pages")
+    if not isinstance(got, list) or len(got) != count:
+        return missing
+    return [{"ok": page.get("ok") is not False, "text": page.get("text") or ""} for page in got]
