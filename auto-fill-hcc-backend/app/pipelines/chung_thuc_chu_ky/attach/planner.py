@@ -23,6 +23,7 @@ from app.pipelines._shared.identity_merge import merge_identity_attachments, mer
 from app.pipelines._shared.naming import GENERIC_DOCUMENT_TYPE as _GENERIC_DOCUMENT_TYPE
 from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tu_tep
 from app.pipelines.chung_thuc_ban_sao.attach.planner import (
+    _continuation_roots,
     _pdf_page_count,
     _preserve_source_file_segments,
     _segment_text,
@@ -818,6 +819,7 @@ def build_segment_plan_items(
     document_groups: list[list[dict]] = []
     group_position: dict[str, int] = {}
     identity_records: list[dict] = []
+    continuation_roots = _continuation_roots(records)
     for record in records:
         if record["isIdentity"]:
             identity_records.append(record)
@@ -828,6 +830,8 @@ def build_segment_plan_items(
             if explicit
             else f"single:{record['order']}"
         )
+        if record["fileIndex"] in continuation_roots:
+            key = f"cont:{continuation_roots[record['fileIndex']]}"
         # Hai bản cùng tiêu đề trong một tệp quét (mỗi bản kèm CCCD riêng) hay bị LLM cho chung
         # logicalKey. Phần có tiêu đề thật ở trang đầu và không nằm sát phần trước của nhóm là bản
         # mới bắt đầu; phần không tiêu đề (trang tiếp bị CCCD chen giữa) vẫn ở lại nhóm cũ.

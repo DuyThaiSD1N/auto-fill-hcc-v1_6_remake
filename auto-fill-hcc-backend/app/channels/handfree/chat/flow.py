@@ -174,10 +174,13 @@ def _business_redo_ok(proc: dict | None) -> bool:
 
 def _business_done_chips(proc: dict | None, conv: dict | None = None) -> list:
     """Điền + đính xong (luồng tờ khai): như thủ tục khác — điều chỉnh giấy tờ (đọc lại, điền lại, đính tệp mới) hoặc
-    điền lại các khối từ dữ liệu đã có. Luồng thay đổi nội dung không điền lại được, chỉ có nút đính kèm bổ sung."""
+    điền lại các khối từ dữ liệu đã có. Luồng thay đổi nội dung không điền lại được, chỉ có nút đính kèm bổ sung.
+    Extension có lệnh Chuẩn bị / Nộp → thêm nút đó (nút Nộp của cổng chỉ hiện sau bước Chuẩn bị)."""
+    nop = hkd_tro_ly.nop_chips(conv, proc) if conv is not None else []
     if not _business_redo_ok(proc):
-        return [_business_attach_more_chip()] if conv is not None and _business_attach_more_on(conv, proc) else []
-    return [_supplement_documents_chip(), {"label": "🔁 Điền lại", "send": "__action:business_refill"}]
+        return [*nop, *([_business_attach_more_chip()] if conv is not None and _business_attach_more_on(conv, proc)
+                        else [])]
+    return [*nop, _supplement_documents_chip(), {"label": "🔁 Điền lại", "send": "__action:business_refill"}]
 
 
 # Đính kèm bổ sung (người dùng yêu cầu 30/11/2026: thay đổi nội dung HKD 2.000720, rồi cả chấm dứt / tạm ngừng / cấp lại
@@ -1654,6 +1657,9 @@ async def _handle_turn_inner(
             return hkd_reply
         # Đang hỏi một mục mà công dân ra lệnh khác của bước (điều chỉnh giấy tờ, điền lại…) → chạy lệnh đó luôn.
         return await _handle_turn_inner(conv, rerouted, client_page_context)
+    hkd_nop_reply = hkd_tro_ly.handle_nop(conv, current_proc, intent)
+    if hkd_nop_reply is not None:
+        return hkd_nop_reply
     lien_thong_reply = lien_thong.handle(conv, current_proc, intent)
     if lien_thong_reply is not None:
         return lien_thong_reply
@@ -5887,6 +5893,7 @@ async def _handle_business_report(conv: dict, payload: dict) -> Reply:
         conv["attach_done"] = True
         conv["state"] = "done"
         _business_attach_commit(conv)
+        conv.pop("hkd_nop", None)  # hồ sơ vừa đổi (đính bổ sung / điền lại) → phải Chuẩn bị lại
         conv.pop("business_refill_only", None)
         attach_only = bool(conv.pop("business_attach_only", None))
         _clear_documents_adjustment(conv)

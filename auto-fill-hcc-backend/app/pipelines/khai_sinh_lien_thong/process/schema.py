@@ -29,7 +29,7 @@ FIELDS: list[dict] = [
     {"name": "ThongTinBo_NgayCapHoChieu", "desc": "CHỈ khi cha là người nước ngoài: ngày cấp hộ chiếu, dd/mm/yyyy (hộ chiếu, hoặc dòng 'Giấy tờ tùy thân' khối chồng trên giấy kết hôn). KHÔNG lấy ngày hết hạn."},
     {"name": "ThongTinBo_NoiCapHoChieu", "desc": "CHỈ khi cha là người nước ngoài: cơ quan cấp hộ chiếu, chép đúng chữ trên giấy."},
     {"name": "ThongTinBo_NoiCuTruNuocNgoai", "desc": "CHỈ khi cha cư trú Ở NƯỚC NGOÀI: chép NGUYÊN dòng 'Nơi cư trú' thành một chuỗi, không tách tinh/xa. Cha cư trú tại Việt Nam thì bỏ field này."},
-    {"name": "ThongTinBo_QueQuan", "desc": "Quê quán/nguyên quán cha object {tinh,huyen,xa,chiTietDuoiXa}: lấy từ CCCD cũ (dòng 'Quê quán'). Thẻ căn cước mới KHÔNG có quê quán → để trống (không chép dòng nơi cư trú vào field này)."},
+    {"name": "ThongTinBo_QueQuan", "desc": "Quê quán/nguyên quán cha object {tinh,huyen,xa,chiTietDuoiXa}: BẮT BUỘC trích khi thẻ CCCD của đúng người cha có dòng 'Quê quán / Place of origin:' (thường xuống dòng sau nhãn), dù giống quê quán mẹ. Thẻ căn cước mới KHÔNG có quê quán → để trống (không chép dòng nơi cư trú vào field này)."},
     {"name": "ThongTinBo_NoiDangKyKhaiSinh", "desc": "Nơi đăng ký khai sinh cha trên thẻ CĂN CƯỚC mới (dòng 'Nơi đăng ký khai sinh'), object {tinh,huyen,xa,chiTietDuoiXa}. CHỈ khi thẻ CÓ dòng này."},
     {"name": "ThongTinBo_NoiCuTru", "desc": "Nơi cư trú cha object {tinh,huyen,xa,chiTietDuoiXa} NGOÀI tờ khai (tờ khai → Tk_NoiCuTruCha): ưu tiên CCCD/CMND được đối chiếu là của đúng người bố (dòng 'Nơi thường trú'/'Nơi cư trú') > giấy chứng sinh > giấy kết hôn > giấy khai sinh."},
 

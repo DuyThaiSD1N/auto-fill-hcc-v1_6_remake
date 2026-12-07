@@ -1305,7 +1305,7 @@ BUSINESS_READY = {
 }
 
 BUSINESS_DONE = {
-    "md": "Kuv sau tiav {filled_pages}/{total_pages} pawg thiab tso {attached} daim lawm. Pej xeem xyuas ces nias Nộp hồ sơ ntawm nplooj ntawv.",
+    "md": "Kuv sau tiav {filled_pages}/{total_pages} pawg thiab tso {attached} daim lawm. Pej xeem xyuas ces nias Chuẩn bị, ces nias Nộp hồ sơ ntawm nplooj ntawv.",
     "tts": "Kuv sau tiav thiab tso ntaub ntawv lawm. Pej xeem xyuas ces nias xa ntaub ntawv.",
 }
 
@@ -1326,7 +1326,7 @@ BUSINESS_ATTACH_MORE_NOTHING = {
 }
 
 BUSINESS_ATTACH_MORE_DONE = {
-    "md": "Kuv muab tso ntxiv {added} daim lawm, tag nrho muaj {attached} daim. Pej xeem xyuas ces nias Nộp hồ sơ ntawm nplooj ntawv.",
+    "md": "Kuv muab tso ntxiv {added} daim lawm, tag nrho muaj {attached} daim. Pej xeem xyuas ces nias Chuẩn bị, ces nias Nộp hồ sơ ntawm nplooj ntawv.",
     "tts": "Kuv muab tso ntxiv tiav lawm. Pej xeem xyuas ces nias xa ntaub ntawv.",
 }
 

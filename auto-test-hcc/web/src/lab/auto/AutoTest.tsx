@@ -124,9 +124,9 @@ function LookupCard({ info, looking, error, onPick }: {
 
 const GUIDE_CLOSED_KEY = "at_guide_closed";
 
-/** Hướng dẫn chạy ngay trong form tạo ca, cho tester / người duyệt không phải mở tài liệu. Mở sẵn lần đầu; đóng thì nhớ trên
- * trình duyệt này. */
-function RunGuide({ slots, role }: { slots: number; role: AgentRole }) {
+/** Hướng dẫn chạy ngay trong form tạo ca, người dùng không phải mở tài liệu. Một luồng chung cho mọi tài khoản (bỏ chia vai
+ * tester / dev ngày 07/12/2026). Mở sẵn lần đầu; đóng thì nhớ trên trình duyệt này. */
+function RunGuide({ slots }: { slots: number }) {
   const [open] = useState(() => {
     try {
       return window.localStorage.getItem(GUIDE_CLOSED_KEY) !== "1";
@@ -163,38 +163,22 @@ function RunGuide({ slots, role }: { slots: number; role: AgentRole }) {
         <li>
           <b>Bấm Bắt đầu</b> rồi mở ca để theo dõi. Ca tự chạy: dựng khu làm việc, lấy chứng cứ, chạy lại, hội đồng họp, trọng tài quyết.
         </li>
-        {role === "tester" ? (
-          <>
-            <li>
-              <b>Gửi feedback cho dev</b>: trọng tài lập xong kế hoạch sửa thì ca dừng ở khung vàng. Đọc kế hoạch, ghi feedback (kế hoạch
-              đúng hay sai chỗ nào, cần lưu ý gì) rồi bấm <i>Gửi feedback cho dev</i>. Tài khoản tester không cho agent sửa code; muốn
-              trọng tài đổi kế hoạch thì ghi góp ý và bấm Lập lại. Quá 60 phút chưa gửi thì ca tự chuyển cho dev. Gửi rồi ca nhả luồng,
-              không giữ chỗ của ca khác.
-            </li>
-            <li>
-              <b>Theo dõi</b>: ca đã gửi nằm ở mục <i>Chờ dev</i>. Dev nhận thì agent sửa code, dev duyệt bản sửa rồi mới build và chạy
-              kiểm; kết quả hiện lại ngay trong ca này. Ca kết thúc sớm (Bỏ qua do OCR, Chỉ báo cáo, Không tái hiện được) thì không cần gửi.
-            </li>
-          </>
-        ) : (
-          <>
-            <li>
-              <b>Duyệt hai lần</b>: kế hoạch sửa của trọng tài (Đồng ý / Lập lại theo góp ý / Dừng), rồi bản sửa đã qua test (có Đồng ý
-              thì mới build backend thử và chạy lại để chấm). Mỗi khung chờ tối đa 60 phút, quá giờ ca tự dừng và hoàn tác. Ca cần duyệt
-              có nút Duyệt ngay trong danh sách.
-            </li>
-            <li>
-              <b>Nhận feedback của tester</b>: ca tester gửi nằm ở mục <i>Chờ dev</i> (bấm nút Feedback từ tester).
-              Mở ca, đọc feedback và kế hoạch rồi bấm <i>Nhận feedback</i> ở cuối khung vàng: ca chạy tiếp từ đúng kế hoạch đó (không họp
-              lại), agent sửa code vào backend, bạn duyệt bản sửa (sửa tay được trong khu làm việc trước khi Đồng ý) rồi mới build và chạy
-              kiểm. Không sửa thì bấm Đóng ca.
-            </li>
-            <li>
-              <b>Đọc kết quả</b>: Đã sửa (code nằm trong khu làm việc, chưa commit, có nút Hoàn tác), Bỏ qua do OCR, Chỉ báo cáo, Không
-              tái hiện được, hoặc Cần người xem. Tab Kết quả điền cho thấy từng ô ở lượt gốc và ở từng lần chạy lại.
-            </li>
-          </>
-        )}
+        <li>
+          <b>Duyệt kế hoạch</b>: trọng tài lập xong kế hoạch sửa thì ca dừng ở khung vàng. Đọc kế hoạch rồi chọn <i>Đồng ý</i> (AI
+          bắt đầu sửa code), <i>Lập lại theo góp ý</i> (ghi góp ý, trọng tài lập kế hoạch mới, tối đa 3 lần mỗi vòng) hoặc <i>Dừng</i>.
+        </li>
+        <li>
+          <b>Duyệt bản sửa</b>: AI sửa xong và test tự động đã qua thì ca dừng ở khung vàng thứ hai, code chưa build. Đọc bản sửa rồi
+          chọn <i>Đồng ý</i> (build backend thử và chạy lại để chấm), <i>Làm lại theo góp ý</i> hoặc <i>Dừng</i>. Muốn sửa tay thì sửa file
+          trong khu làm việc trước khi bấm Đồng ý. Mỗi khung chờ tối đa 60 phút, quá giờ ca tự dừng và hoàn tác. Ca cần duyệt có nút
+          Duyệt ngay trong danh sách.
+        </li>
+        <li>
+          <b>Đọc kết quả</b>: <i>Đã sửa</i> (chạy lại đạt hết; bản sửa được đẩy lên nhánh <span className="mono">agent/&lt;mã ca&gt;</span>
+          trên GitHub, mục Bàn giao có link Mở PR; không dùng thì bấm Hoàn tác bản sửa), <i>Bỏ qua do OCR</i>, <i>Chỉ báo cáo</i>,
+          <i> Không tái hiện được</i>, hoặc <i>Cần người xem</i> (hết vòng chưa đạt, code vòng gần nhất để lại trong khu làm việc, chưa
+          build). Tab Kết quả điền cho thấy từng ô ở lượt gốc và ở từng lần chạy lại.
+        </li>
       </ol>
       <p className="at-guide__note">
         <b>Chạy nhiều ca cùng lúc:</b>{" "}
@@ -293,7 +277,7 @@ function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
             : "Hội đồng agent đọc lượt điền, tìm nguyên nhân; lỗi code thì sửa, chờ bạn duyệt rồi chạy lại để kiểm."}
         </p>
       </div>
-      <RunGuide slots={slots} role={role} />
+      <RunGuide slots={slots} />
       <div className="at-new__req">
         <label className="field">
           <span>Mã req</span>
@@ -491,10 +475,12 @@ export default function AgentPage({ jobId = null, initialRequest, initialFilter 
           <div className="at-stats">
             <span><b className="num">{counts.running}</b> đang chạy</span>
             <span className={counts.approve ? "is-warn" : undefined}><b className="num">{counts.approve}</b> chờ duyệt</span>
-            <span className={counts.handoff && role === "dev" ? "is-warn" : undefined}
-                  title="Ca tester đã gửi feedback, chưa dev nào nhận; không giữ luồng chạy.">
-              <b className="num">{counts.handoff}</b> chờ dev
-            </span>
+            {me?.split || counts.handoff ? (
+              <span className={counts.handoff && role === "dev" ? "is-warn" : undefined}
+                    title="Ca tester đã gửi feedback, chưa dev nào nhận; không giữ luồng chạy.">
+                <b className="num">{counts.handoff}</b> chờ dev
+              </span>
+            ) : null}
             <span><b className="num">{counts.fixed}</b> đã sửa</span>
             <span title="Mỗi ca chạy trong một khu làm việc và một backend thử riêng; đủ chỗ thì ca mới xếp hàng.">
               <b className="num">{busySlots}/{slots}</b> luồng đang dùng
@@ -531,7 +517,7 @@ export default function AgentPage({ jobId = null, initialRequest, initialFilter 
       {jobs ? (
         <div className="at-list">
           <div className="seg at-filter" role="tablist" aria-label="Lọc ca">
-            {FILTERS.map((f) => (
+            {FILTERS.filter((f) => f.key !== "handoff" || me?.split || counts.handoff).map((f) => (
               <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)}>
                 {f.label} <span className="at-filter__n num">{counts[f.key]}</span>
               </button>

@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.channels.handfree.chat import access, field_review, flow, hkd_tro_ly, intents, owner_review, resume, step_back, store
-from app.channels.handfree.chat import hmong_translate
+from app.channels.handfree.chat import hmong_translate, turn_log
 from app.channels.handfree.chat.hkd_tro_ly import to_khai as hkd_to_khai
 from app.channels.handfree.procedure_registry import get_procedure
 from app.procedures.registry import get_procedure as get_core_procedure
@@ -510,6 +510,8 @@ async def assistant_chat(req: ChatRequest, request: Request, user: dict = Depend
             conv["lang"] = "hmong"
     else:
         access.ensure_conversation_owner(conv, user)
+    turn_started = time.monotonic()
+    state_before = str(conv.get("state") or "")
     # Đồng bộ lại theo tài khoản hiện tại ở mọi lượt. Nhờ vậy trace Handfree dùng cùng
     # tên tài khoản với Auto Fill kể cả khi admin vừa đổi tên hiển thị của tài khoản.
     # province_slug = tỉnh CỦA TÀI KHOẢN (độc lập location picker) → khóa thủ tục đặc thù tỉnh
@@ -604,6 +606,8 @@ async def assistant_chat(req: ChatRequest, request: Request, user: dict = Depend
         store.push_history(conv, "user", display, req.source)
         user_pushed = True
 
+    intent = None
+    understood = ""
     # Lượt đầu (message rỗng, phiên mới) → màn chào; còn lại đi qua intent → flow.
     if not message and not conv["history"]:
         # Lối vào chào chuẩn — đi qua bọc ngôn ngữ (tiếng Mông). Kèm trang của lượt: hồ sơ mở sẵn thì đi tiếp từ đó.
@@ -696,6 +700,13 @@ async def assistant_chat(req: ChatRequest, request: Request, user: dict = Depend
     await store.save(conv)
     await _sync_dossier(conv)
     await resume.checkpoint(conv)
+    await turn_log.record_turn(
+        conv, source=req.source, message=message, display=display, understood=understood, intent=intent,
+        state_before=state_before, payload=payload, replace_last=reply.replace_last,
+        ms=int((time.monotonic() - turn_started) * 1000),
+        url=str(req.client_context.url or "") if req.client_context else "",
+        page_context=req.client_context.page_context if req.client_context else None,
+    )
 
     if (settings.llm_debug and not archive_settings.enabled):
         logger.info("[assistant] %s src=%s state=%s msg=%r", conv["_id"], req.source, conv["state"], message[:120])
@@ -843,21 +854,51 @@ async def record_submit_click(conv_id: str, body: SubmitClickBody, user: dict = 
 
 @router.delete("/conversations/{conv_id}")
 async def delete_conversation(conv_id: str, reason: str = "", user: dict = Depends(require_auth)):
-    """Người dân bấm 'Cuộc trò chuyện mới' / 'Xóa dữ liệu' — xoá NGAY, không chờ TTL."""
+    """Người dân bấm 'Cuộc trò chuyện mới' / 'Xóa dữ liệu' — phiên rời `conversations` NGAY, không chờ TTL.
+
+    Có kho Spark: chuyển sang `conversations_ended` để archiver gửi kho (kèm nhật ký lượt) trong vài giây rồi
+    xoá. Không có kho: xoá hẳn như trước.
+    """
     from app.db.mongo import get_db
 
-    await access.get_owned_conversation(conv_id, user)
+    conv = await access.get_owned_conversation(conv_id, user)
     # Đóng sổ hồ sơ TRƯỚC khi xoá phiên: hồ sơ không có submit_clicked_at = làm dở, và
     # closed_at cho biết bỏ dở lúc nào. `reason` do FE bản mới gửi (manual/idle/dvc-home/
     # continue); bản cũ không gửi thì để rỗng.
     await dossiers_repo.mark_closed(conv_id, reason)
     # Hết giờ chờ / cổng văng về trang chủ: giữ hồ sơ dở 30 phút để lượt sau khôi phục; lý do khác thì bỏ.
     await resume.on_close(conv_id, reason)
+    if archive_settings.enabled:
+        await turn_log.end_conversation(conv, reason)
+    else:
+        await turn_log.discard(conv_id)
     await get_db().conversations.delete_one({
         "_id": conv_id,
         "auth_user.id": str(user.get("id") or ""),
     })
     return {"ok": True}
+
+
+class ClientLogBody(BaseModel):
+    events: list[dict] = Field(default_factory=list, max_length=turn_log.MAX_CLIENT_EVENTS)
+
+
+@router.post("/conversations/{conv_id}/client-log")
+async def record_client_log(conv_id: str, body: ClientLogBody, user: dict = Depends(require_auth)):
+    """Sự kiện chỉ phía sidebar thấy (giọng nói, đọc TTS, lỗi mạng, tải lại…) — vào nhật ký lượt của phiên.
+
+    Nhận cả phiên vừa kết thúc mà archiver chưa gửi kho: sidebar xả hàng đợi ngay trước khi xoá phiên, lô có
+    thể tới sau lệnh xoá.
+    """
+    from app.db.mongo import get_db
+
+    conv = await store.get(conv_id)
+    if conv is None:
+        conv = await get_db()[turn_log.ENDED_COLL].find_one({"_id": conv_id}, {"auth_user": 1})
+    if conv is None:
+        return {"ok": True, "saved": 0}
+    access.ensure_conversation_owner(conv, user)
+    return {"ok": True, "saved": await turn_log.record_client_events(conv_id, body.events)}
 
 
 @router.get("/conversations/{conv_id}/hkd-to-khai.docx")

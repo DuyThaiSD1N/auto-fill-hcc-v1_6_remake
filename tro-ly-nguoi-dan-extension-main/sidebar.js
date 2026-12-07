@@ -62,6 +62,44 @@
   // Upload session chứa giấy tờ công dân nên mọi request từ extension phải mang Bearer.
   // Trang mobile dùng capability riêng nhúng trong QR, không đi qua helper này.
   const uploadSessionFetch = (url, init) => window.tlndAuth.authFetch(url, init);
+
+  // Nhật ký phía sidebar: những gì BE không thấy qua /chat (lỗi mạng, lỗi giọng nói, cảnh báo hiện trên thanh
+  // trạng thái, tải lại sidebar, lỗi JS) — gom theo phiên, gửi mỗi 10 giây và ngay trước khi kết thúc phiên.
+  // Best-effort: gửi lỗi thì bỏ, không thử lại, không chặn luồng.
+  const CLIENT_LOG_BATCH = 100;
+  const CLIENT_LOG_DELAY_MS = 10000;
+  let clientLogQueue = [];
+  let clientLogTimer = null;
+  let clientLogLast = { key: "", at: 0 };
+  function clientLog(type, detail) {
+    const conv = api.conversationId;
+    if (!conv) return;
+    // Vòng thử lại đặt cùng một cảnh báo liên tục → chỉ ghi một lần trong 5 giây.
+    const key = `${type}|${typeof detail === "string" ? detail : JSON.stringify(detail ?? "")}`.slice(0, 500);
+    if (key === clientLogLast.key && Date.now() - clientLogLast.at < 5000) return;
+    clientLogLast = { key, at: Date.now() };
+    clientLogQueue.push({ conv, event: { t: Date.now(), type, ...(detail === undefined ? {} : { detail }) } });
+    if (clientLogQueue.length > 3 * CLIENT_LOG_BATCH) clientLogQueue = clientLogQueue.slice(-3 * CLIENT_LOG_BATCH);
+    if (!clientLogTimer) clientLogTimer = setTimeout(() => { void flushClientLog(); }, CLIENT_LOG_DELAY_MS);
+  }
+  async function flushClientLog() {
+    if (clientLogTimer) { clearTimeout(clientLogTimer); clientLogTimer = null; }
+    const pending = clientLogQueue;
+    clientLogQueue = [];
+    const byConv = new Map();
+    pending.forEach(({ conv, event }) => byConv.set(conv, [...(byConv.get(conv) || []), event]));
+    for (const [conv, events] of byConv) {
+      for (let i = 0; i < events.length; i += CLIENT_LOG_BATCH) {
+        try { await api.sendClientLog(conv, events.slice(i, i + CLIENT_LOG_BATCH)); } catch (_) { /* best-effort */ }
+      }
+    }
+  }
+  window.addEventListener("error", (e) => {
+    clientLog("js_error", { message: String(e?.message || "").slice(0, 300), at: `${e?.filename || ""}:${e?.lineno || ""}` });
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    clientLog("js_error", { message: String(e?.reason?.message || e?.reason || "").slice(0, 300), kind: "promise" });
+  });
   const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
   const JOURNEY_KEY = "tlnd_journey"; // { [tabId]: {conversation_id, ts} } — sống qua đổi origin
   const COMPLETION_LOGOUT_KEY_PREFIX = "tlnd_completion_logout:";
@@ -488,6 +526,7 @@
   }
   function setStatus(msg, isErr) {
     if (!msg) { $status.hidden = true; return; }
+    if (isErr) clientLog("status_error", String(msg).slice(0, 500));
     $status.hidden = false;
     $status.textContent = msg;
     $status.classList.toggle("err", !!isErr);
@@ -980,6 +1019,8 @@
     } catch (e) {
       hideTyping();
       console.warn("[TLND] gọi trợ lý lỗi:", e);
+      clientLog("ask_error", { message: String(message || "").slice(0, 300), source, status: e?.status || 0,
+        error: String(e?.message || e || "").slice(0, 300) });
       setStatus(`⚠️ Trợ lý chưa trả lời được: ${viError(e)}`, true);
       setTimeout(() => setStatus(""), 5000);
       if ((source === "system" || source === "chip") && isTransientAskError(e)) {
@@ -2519,16 +2560,20 @@
 
   async function runGuidedSubmit(a) {
     setStatus("Đang gửi hồ sơ…");
+    const before = await sendToContent({ action: "getPageContext" });
     // Cổng liz: nhãn ô cam kết để engine tích lại trước khi bấm (nút nộp của cổng chỉ mở sau khi tích); commitSelf =
     // công dân tự tích → engine chỉ soát, chưa tích thì không bấm.
     const res = await sendToContent({
       action: "guidedSubmit", commitLabel: a?.commitLabel || "", commitSelf: !!a?.commitSelf,
     });
+    // Trang chuyển đi trong lúc chờ phản hồi → khung chứa nút bị huỷ, kênh đóng, không có câu trả lời. Đó là cú bấm đã
+    // ăn (cổng đang sang trang kết quả), không phải bấm hụt; trang vẫn đứng yên mới là không có nút để bấm.
+    const moved = !res && !!before?.url && (await sendToContent({ action: "getPageContext" }))?.url !== before.url;
     setStatus("");
     // Nộp được hay không do chính cổng trả lời (màn xác nhận / event submitted). Ở đây chỉ
     // báo cú bấm có ăn không: không bấm được, hoặc cổng nháy toast báo thiếu.
     await ask(`__action:guided_submit_report:${JSON.stringify({
-      ok: !!res?.clicked && !res?.message, message: res?.message || "",
+      ok: (!!res?.clicked && !res?.message) || moved, message: res?.message || "",
       // Trang nộp một trang soát ô bắt buộc trước khi bấm: thiếu thì không bấm, trả danh sách ô.
       missing: Array.isArray(res?.missing) ? res.missing : [],
       ...(typeof res?.commit === "boolean" ? { commit: res.commit } : {}),
@@ -7704,6 +7749,8 @@
       // Lý do kết thúc đi kèm để BE đóng sổ hồ sơ dở dang đúng nguyên nhân.
       // Đổi tài khoản: token đang cầm là của tài khoản MỚI, BE từ chối xoá phiên của tài khoản
       // cũ (403) → chỉ bỏ con trỏ, phiên cũ để TTL 24h tự dọn.
+      clientLog("session_end", { reason: String(reason || "manual") });
+      await flushClientLog();
       if (reason === "account_switch") api.conversationId = null;
       else await api.deleteConversation(reason || "manual");
       await clearJourney();
@@ -8486,6 +8533,7 @@
         if (handsfree) setHandsfree(false);
       } else {
         console.warn("[TLND] lỗi giọng nói:", msg.name, msg.error);
+        clientLog("voice_error", { name: String(msg.name || ""), error: String(msg.error || "").slice(0, 300) });
         setStatus(`⚠️ ${viMicError(msg.name, msg.error)}`, true);
         setTimeout(() => setStatus(""), 4000);
         // Rớt mạng / dịch vụ chập chờn: rảnh tay vẫn bật, mở lại mic sau 1s, 2s, 4s… (tối đa 30s).
@@ -8638,6 +8686,7 @@
         }
         const conv = await api.getConversation(j.conversation_id).catch(() => null);
         if (conv) {
+          clientLog("sidebar_restore", { state: String(conv.state || "") });
           showChatScreen(activityAt);
           if (conv.lang) syncLangUI(conv.lang); // khôi phục chế độ tiếng Mông của phiên
           maybeRestoreHmongLang({ lang: conv.lang }); // phiên đang "vi" + máy lưu hmong → bật lại ngay

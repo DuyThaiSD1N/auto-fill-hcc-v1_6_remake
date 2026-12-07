@@ -200,7 +200,10 @@ file, patch, từng bộ test vào mục mở được (`Tech`).
   `not_approved`, chưa đụng dòng code nào. Kết quả từng lần duyệt ở `rounds[].planReviews`.
 - API từ chối khi `round` / `revision` không khớp: trang cũ không duyệt nhầm kế hoạch đã lập lại.
 
-## Hai vai tester / dev (từ 06/12/2026)
+## Hai vai tester / dev (06/12/2026, ĐÃ TẮT 07/12/2026)
+
+Người dùng bỏ chia vai ngày 07/12/2026: máy không đặt `AUTOTEST_DEVS` / `AUTOTEST_TESTERS` nên mọi tài khoản là dev, một luồng như
+trước. Code chia vai bên dưới vẫn còn nhưng không chạy tới (web ẩn nhãn vai và nút Feedback từ tester khi `split` = false).
 
 Người dùng yêu cầu chia đôi luồng vì tester thường không có GitHub để đẩy nhánh bản sửa. Đăng nhập vẫn là tài khoản super_admin
 của backend; dịch vụ phân vai theo tên đăng nhập (`config.account_role`, biến `AUTOTEST_DEVS` / `AUTOTEST_TESTERS` trong server.env).

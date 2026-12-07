@@ -33,8 +33,14 @@ _UYQUYEN_EXTRA: list[dict] = [
     {"name": "ChuHoSo_GioiTinh", "desc": 'Giới tính chủ hồ sơ chính: "Nam"/"Nữ" — CCCD/giấy khai sinh.'},
     {"name": "ChuHoSo_NgayCap", "desc": "Ngày cấp CCCD chủ hồ sơ chính, dd/mm/yyyy. Bỏ nếu không có."},
     {"name": "ChuHoSo_NoiCap",
-     "desc": 'Nơi cấp CCCD chủ hồ sơ. Thẻ căn cước mới in "BỘ CÔNG AN" → "Bộ Công an"; CMND cũ "Cục Cảnh '
-             'sát QLHC về TTXH". Bỏ nếu không có.'},
+     "desc": 'Nơi cấp CCCD chủ hồ sơ — chép cơ quan in trên CHÍNH thẻ của người này (dòng người ký mặt sau '
+             'thẻ) hoặc dòng ghi số định danh của người này kèm cơ quan cấp trong đơn/giấy ủy quyền/văn bản/giấy '
+             'xác nhận (dạng "do <cơ quan> cấp", "<cơ quan> cấp ngày …"). '
+             '"CỤC TRƯỞNG CỤC CẢNH SÁT QUẢN LÝ HÀNH CHÍNH VỀ TRẬT TỰ XÃ HỘI" (thẻ tiêu đề "CĂN CƯỚC CÔNG DÂN") → '
+             '"Cục Cảnh sát quản lý hành chính về trật tự xã hội"; chỉ thẻ tiêu đề "CĂN CƯỚC" in "BỘ CÔNG AN" '
+             'mới → "Bộ Công an". Đối chiếu ngày cấp của CHÍNH người này: "Thẻ căn cước"/"Căn cước" cấp từ '
+             '01/07/2024 do Bộ Công an cấp; "Căn cước công dân" cấp trước 01/07/2024 do Cục Cảnh sát quản lý hành '
+             'chính về trật tự xã hội cấp. KHÔNG lấy nơi cấp từ thẻ của người khác trong hồ sơ. Bỏ nếu không có.'},
 ]
 
 # --- Riêng ĐƠN: mã số thuế + người đồng sử dụng (gộp) + nội dung nghiệp vụ ---

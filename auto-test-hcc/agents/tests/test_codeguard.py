@@ -184,3 +184,28 @@ def test_tro_ly_chi_trong_pham_vi_khi_bat(tree):
     assert not in_scope(troly) and in_scope(troly, troly=True)
     assert not in_scope(to_rel(str(tree.parent / "tro-ly-nguoi-dan-extension-main/api/config.js")), troly=True)
     assert not in_scope(to_rel(str(tree.parent / "tro-ly-nguoi-dan-extension-main/manifest.json")), troly=True)
+
+
+def test_duong_dan_vuot_260_ky_tu_van_chup_va_hoan_tac_duoc(tree, tmp_path):
+    """Windows MAX_PATH: pipeline tên dài + gốc runs/<ca>/snapshot/ từng làm take() văng WinError 206 (ca 07/12/2026)."""
+    from codeguard import long_path
+
+    folder = tree / "app/pipelines" / ("tiep_nhan_doi_tuong_bao_tro_xa_hoi_" + "x" * 90) / "attach/dinh_kem_khong_tach"
+    source = folder / "planner.py"
+    long_path(folder).mkdir(parents=True)
+    long_path(source).write_bytes(b"a = 1\n")
+    job_dir = tmp_path / ("runs_" + "y" * 80) / "at_261207094402c43f"
+    assert len(str(job_dir / "snapshot" / source.relative_to(codeguard.REPO))) > 260
+    guard = Guard(job_dir)
+    guard.take()
+    long_path(source).write_bytes(b"a = 2\n")
+    changes, outside = guard.changes([str(source)])
+    assert [c.after for c in changes] == [b"a = 2\n"] and outside == []
+    records = guard.keep_preimages(changes)
+    assert guard.revert(records) == ([changes[0].rel], [])
+    assert long_path(source).read_bytes() == b"a = 1\n"
+    long_path(source).write_bytes(b"a = 3\n")
+    guard.restore(guard.changes([str(source)])[0])
+    assert long_path(source).read_bytes() == b"a = 1\n"
+    guard.discard_snapshot()
+    assert not guard.taken

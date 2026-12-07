@@ -54,3 +54,37 @@ def test_thanh_tra_que_quan_khong_nhan_dong_noi_cu_tru_bi_trich_cat_nhan():
     assert not ten_xa._grounded(slot, value, quote, "Xã Tam Đa", ten_xa._source_line(quote, documents))
     quote = "Quê quán: xã Tam Đa, tỉnh Bắc Ninh"
     assert ten_xa._grounded(slot, value, quote, "Xã Tam Đa", ten_xa._source_line(quote, documents))
+
+
+_TWO_CARDS = """CĂN CƯỚC CÔNG DÂN
+Citizen Identity Card
+Số / No.: 001190000001
+Họ và tên / Full name:
+NGUYỄN THỊ MẸ
+Quê quán / Place of origin:
+Tam Đa, Yên Phong, Bắc Ninh
+CĂN CƯỚC CÔNG DÂN
+Citizen Identity Card
+Số / No.: 001088000002
+Họ và tên / Full name:
+VŨ VĂN BA
+Quê quán / Place of origin:
+Đông Phong, Yên Phong, Bắc Ninh"""
+
+
+def test_thanh_tra_que_quan_cha_doc_dong_que_quan_ngay_sau_so_cua_cha():
+    from app.pipelines.khai_sinh_lien_thong.thanh_tra import dia_chi, trang
+    pages = trang.pages([{"name": "cccd.pdf", "text": _TWO_CARDS}])
+    values = {"ThongTinBo_SoDinhDanh": "001088000002", "ThongTinMe_QueQuan": {"tinh": "Bắc Ninh", "xa": "Tam Đa"}}
+    area, quote, _ = dia_chi.hometown_fix(values, pages)
+    assert (area["xa"], area["huyen"], area["tinh"]) == ("Đông Phong", "Yên Phong", "Bắc Ninh")
+    assert quote == "Đông Phong, Yên Phong, Bắc Ninh"
+    # Số của cha đứng trước thẻ mẹ: gặp số thẻ kế tiếp thì dừng, không lấy quê quán của mẹ.
+    swapped = _TWO_CARDS.replace("001190000001", "X").replace("001088000002", "001190000001").replace("X", "001088000002")
+    values["ThongTinBo_SoDinhDanh"] = "001088000002"
+    pages = trang.pages([{"name": "cccd.pdf", "text": swapped.replace("Quê quán / Place of origin:\nTam Đa", "Nơi ở:\nTam Đa")}])
+    assert dia_chi.hometown_fix(values, pages) is None
+    # Đã có nguồn quê quán của cha / tờ khai → không đề xuất.
+    pages = trang.pages([{"name": "cccd.pdf", "text": _TWO_CARDS}])
+    assert dia_chi.hometown_fix({**values, "ThongTinBo_QueQuan": {"tinh": "Bắc Ninh", "xa": "Tam Đa"}}, pages) is None
+    assert dia_chi.hometown_fix({**values, "Tk_QueQuanCon": {"tinh": "Bắc Ninh", "xa": "Tam Đa"}}, pages) is None

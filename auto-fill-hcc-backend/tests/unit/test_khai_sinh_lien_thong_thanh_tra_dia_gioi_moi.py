@@ -23,3 +23,10 @@ def test_khong_de_xuat_khi_co_to_khai_hoac_giay_moi_con_cap_huyen():
     assert _fix({"ThongTinMe_NoiCuTru": _CCCD_ME, "Tk_NoiCuTruMe": {"xa": "Nam Trung", "tinh": "Hải Dương"}}, _GKH) == []
     old = _GKH.replace("xã Thái Tân, thành phố Hải Phòng", "xã Thái Tân, Nam Sách, thành phố Hải Phòng")
     assert _fix({"ThongTinMe_NoiCuTru": _CCCD_ME}, old) == []
+
+
+def test_ten_phuong_co_dau_gach_khong_bi_tach():
+    area = dia_chi._new_boundary_area("Số 1 Đường Một-Phường Xuân Hương - Đà Lạt-Tỉnh Lâm Đồng")
+    assert (area["xa"], area["diaChi"]) == ("Phường Xuân Hương - Đà Lạt", "Số 1 Đường Một")
+    # Cách bằng dấu phẩy là địa chỉ kiểu cũ (phường, thành phố, tỉnh) → không ghép.
+    assert dia_chi._new_boundary_area("Số 1 Đường Một, phường Xuân Hương, Đà Lạt, tỉnh Lâm Đồng") is None

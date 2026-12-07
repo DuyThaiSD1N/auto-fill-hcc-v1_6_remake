@@ -11,6 +11,7 @@ import difflib
 import hashlib
 import re
 import shutil
+import sys
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -113,10 +114,27 @@ def remove_created(target: Path) -> None:
         folder = folder.parent
 
 
+_WIN_LONG = "\\\\?\\"
+
+
+def long_path(path: Path) -> Path:
+    r"""Windows: thêm tiền tố \\?\ để vượt giới hạn 260 ký tự (MAX_PATH) mà không cần bật LongPathsEnabled (máy không có quyền
+    admin). Thư mục pipeline tên dài + gốc runs/<ca>/snapshot/ từng vượt giới hạn khi chép ảnh chụp (WinError 206, pipeline
+    tiep_nhan_doi_tuong_bao_tro_xa_hoi_..._co_so_tro_giup_xa_hoi ngày 07/12/2026). Máy khác: giữ nguyên."""
+    if sys.platform != "win32":
+        return path
+    text = str(path.absolute())
+    if text.startswith(_WIN_LONG):
+        return path
+    if text.startswith("\\\\"):  # UNC \\server\share → \\?\UNC\server\share
+        return Path(_WIN_LONG + "UNC\\" + text[2:])
+    return Path(_WIN_LONG + text)
+
+
 class Guard:
     def __init__(self, job_dir: Path, troly: bool = False):
-        self.snapshot = job_dir / "snapshot"
-        self.preimage = job_dir / "preimage"
+        self.snapshot = long_path(job_dir / "snapshot")
+        self.preimage = long_path(job_dir / "preimage")
         self.troly = troly
 
     @property
@@ -128,7 +146,7 @@ class Guard:
             return
         for scope in (*BE_SCOPES, EXT_DIR, *((TROLY_DIR,) if self.troly else ())):
             if (REPO / scope).is_dir():
-                shutil.copytree(REPO / scope, self.snapshot / scope, ignore=_SKIP)
+                shutil.copytree(long_path(REPO / scope), self.snapshot / scope, ignore=_SKIP)
 
     def changes(self, touched: list[str], extension: bool = True) -> tuple[list[Change], list[str]]:
         """(thay đổi trong phạm vi, đường dẫn agent chạm ngoài phạm vi)."""
@@ -139,7 +157,7 @@ class Guard:
             if not in_scope(rel, extension, self.troly):
                 outside.append(path)
                 continue
-            old, new = self.snapshot / rel, REPO / rel
+            old, new = self.snapshot / rel, long_path(REPO / rel)
             before = old.read_bytes() if old.is_file() else None
             after = new.read_bytes() if new.is_file() else None
             if before != after:
@@ -152,7 +170,7 @@ class Guard:
             if change.before is None:
                 remove_created(target)
             else:
-                target.write_bytes(change.before)
+                long_path(target).write_bytes(change.before)
 
     def keep_preimages(self, changes: list[Change]) -> list[dict]:
         """Lưu bản trước sửa của riêng các file đã đổi, để hoàn tác được sau khi job kết thúc."""
@@ -175,14 +193,14 @@ class Guard:
         for record in records:
             rel = record["path"]
             target = REPO / rel
-            current = target.read_bytes() if target.is_file() else None
+            current = long_path(target).read_bytes() if long_path(target).is_file() else None
             if sha(current) != record.get("afterSha"):
                 skipped.append(rel)
                 continue
             if record.get("created"):
                 remove_created(target)
             else:
-                target.write_bytes((self.preimage / rel).read_bytes())
+                long_path(target).write_bytes((self.preimage / rel).read_bytes())
             reverted.append(rel)
         return reverted, skipped
 

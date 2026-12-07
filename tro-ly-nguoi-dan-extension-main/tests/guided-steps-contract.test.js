@@ -137,3 +137,17 @@ test("bấm Bước tiếp theo: cổng quay tải lâu mà không báo chặn t
   assert.match(fn[1], /blocked && elapsed >= GUIDED_NEXT_BLOCKED_MS/, "có lời chặn của cổng thì thôi chờ sớm như cũ");
   assert.match(fn[1], /elapsed >= GUIDED_NEXT_WAIT_MS/);
 });
+
+test("bấm Gửi hồ sơ: chờ cổng tới 15 giây, dừng sớm khi trang đổi; nút sang bước giữ 1,6 giây", () => {
+  assert.match(guided, /const CLICK_WATCH_MS = 1600;\s*const SUBMIT_WATCH_MS = 15000;/);
+  assert.match(guided, /pressAndWatch\(button, submit \? SUBMIT_WATCH_MS : CLICK_WATCH_MS\)/);
+  assert.match(guided, /watchMs > CLICK_WATCH_MS && \(location\.href !== url \|\| !isVisible\(button\)\)\) break;/);
+  // Toast "không thành công" là lời chặn, không được bỏ qua như toast nộp thành công.
+  assert.match(guided, /folded\.includes\("thanh cong"\) && !folded\.includes\("khong thanh cong"\)/);
+});
+
+test("sidebar: mất phản hồi vì trang đã chuyển đi sau cú bấm nộp thì không báo bấm hụt", () => {
+  const body = sidebar.slice(sidebar.indexOf("async function runGuidedSubmit"), sidebar.indexOf("async function runLizCommitWatch"));
+  assert.match(body, /const moved = !res && !!before\?\.url && \(await sendToContent\(\{ action: "getPageContext" \}\)\)\?\.url !== before\.url;/);
+  assert.match(body, /ok: \(!!res\?\.clicked && !res\?\.message\) \|\| moved,/);
+});

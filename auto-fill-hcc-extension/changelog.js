@@ -3,6 +3,19 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.31",
+    date: "7/12/2026",
+    items: [
+      "Đính kèm: tên giấy tờ lấy theo tiêu đề in trên giấy, gọn tối đa 45 ký tự, không trùng tên; không bỏ sót tệp — áp dụng cho hầu hết thủ tục (hộ tịch, chứng thực, các Bộ, các tỉnh, đăng ký kinh doanh).",
+      "Lào Cai: tệp lớn hơn 6 MB được tự nén rồi đính kèm, không còn bị bỏ qua.",
+      "Chứng thực bản sao: giấy nhiều trang chụp mỗi ảnh một trang được gộp lại thành một tài liệu khi đính kèm.",
+      "Hộ tịch: sửa các lỗi cán bộ báo — quê quán của cha, tên phường có gạch nối, tên lệch dấu, cơ quan đăng ký mẫu cũ, nhận nhầm tờ khai, sổ hộ tịch nhiều trang; đăng ký lại khai sinh nhận đúng tờ khai và đúng người mẹ.",
+      "Quảng Trị: thêm 6 thủ tục cấp tỉnh về đăng ký đất đai và chấp thuận chủ trương đầu tư.",
+      "Hòa giải tranh chấp đất đai: điền thêm nơi cư trú và Phần II thông tin chủ hồ sơ.",
+      "Điền và đính kèm nhanh hơn khi hồ sơ có nhiều tệp trùng nhau.",
+    ],
+  },
+  {
     version: "1.30.29",
     date: "4/12/2026",
     items: [

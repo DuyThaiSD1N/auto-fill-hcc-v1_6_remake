@@ -151,14 +151,13 @@ Script lần lượt:
 5. Build và bật compose (web 12008, backend thử 12015, Mongo thử 12014), cài và bật dịch vụ systemd `autotest-agent`.
 6. Chạy kiểm tra, in các việc còn thiếu.
 
-### B3. Cắm tài khoản Claude, tài khoản kho lưu trữ, chia vai
+### B3. Cắm tài khoản Claude và tài khoản kho lưu trữ
 
 ```bash
 claude setup-token          # đăng nhập tài khoản Claude của bạn, in ra token
 nano ~/autotest-hcc/auto-test-hcc/server.env
 #   CLAUDE_CODE_OAUTH_TOKEN=<token>
 #   AUTOTEST_ARCHIVE_URL=<địa chỉ kho>   AUTOTEST_ARCHIVE_USER=<tài khoản dịch vụ>   AUTOTEST_ARCHIVE_PASSWORD=<mật khẩu>
-#   AUTOTEST_DEVS=<tên đăng nhập super_admin của dev, cách nhau dấu phẩy>   (ai không có tên là tester; bỏ trống = ai cũng là dev)
 sudo systemctl restart autotest-agent
 bash ~/autotest-hcc/auto-test-hcc/deploy/setup.sh check
 ```
@@ -167,7 +166,7 @@ Tài khoản kho là **tài khoản dịch vụ riêng do đơn vị cấp**, ch
 
 Chi phí agent tính vào tài khoản Claude này. Một ca thường tốn 2 đến 6 USD theo giá niêm yết, trần 30 USD.
 
-Luồng tester / dev và cách dùng: [LUONG-TESTER-DEV.md](LUONG-TESTER-DEV.md).
+Không chia vai tester / dev (người dùng bỏ ngày 07/12/2026): mọi tài khoản super_admin dùng chung một luồng.
 
 ### B4. Tài khoản đăng nhập và tài khoản test
 
@@ -180,7 +179,7 @@ Web 12008 đọc được hồ sơ thật. Chỉ mở cho mạng nội bộ ho�
 ### B6. Chạy một ca
 
 1. Web 12008 › **Agent tự sửa** › Tạo ca mới: nhập mã req của production và mô tả lỗi. Hoặc mở một lượt ở **Xem lượt** (ô tìm nhanh trên cùng nhận mã `req_…`) rồi bấm **Gửi Agent tự sửa**, mã req được điền sẵn.
-2. Duyệt kế hoạch (tester gửi feedback, dev nhận), rồi dev duyệt patch. Đạt thì trang ca hiện nhánh `agent/<mã ca>` của từng repo bị sửa, kèm link mở PR.
+2. Duyệt kế hoạch, rồi duyệt patch. Đạt thì trang ca hiện nhánh `agent/<mã ca>` của từng repo bị sửa, kèm link mở PR.
 3. **Ca test**: tạo ca từ lượt thật (ẩn danh) ở Xem lượt, chạy trên bản production (tag release, khu làm việc) hoặc bản repo đang cài.
 
 ### B7. Cập nhật code mới

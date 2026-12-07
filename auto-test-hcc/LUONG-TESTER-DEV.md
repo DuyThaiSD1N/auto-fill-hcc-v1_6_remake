@@ -1,5 +1,9 @@
 # Agent tự sửa: luồng chạy và hướng dẫn cho tester / dev
 
+> **ĐÃ TẮT ngày 07/12/2026.** Người dùng bỏ chia vai: không đặt `AUTOTEST_DEVS` / `AUTOTEST_TESTERS`, mọi tài khoản là dev và
+> dùng chung một luồng như trước 06/12 (duyệt kế hoạch → AI sửa → duyệt bản sửa → build → chạy kiểm → đẩy nhánh GitHub). Tài liệu
+> này giữ lại để dùng nếu bật lại chia vai.
+
 Áp dụng từ 06/12/2026. Màn hình: web Auto test cổng 12008 (server riêng, không nằm trong Monitor) › **Agent tự sửa**. Thanh bên
 trái của web còn **Xem lượt** (tái hiện một lượt, nội dung trợ lý điền) và **Ca test**.
 

@@ -227,8 +227,6 @@ check() {
     || echo "  [CẦN LÀM] Chưa có CLAUDE_CODE_OAUTH_TOKEN trong $AT/server.env: chạy 'claude setup-token', dán token, rồi 'sudo systemctl restart autotest-agent'."
   [ -n "$(env_get "$AT/server.env" AUTOTEST_ARCHIVE_USER)" ] \
     || echo "  [CẦN LÀM] Chưa có tài khoản dịch vụ kho lưu trữ (AUTOTEST_ARCHIVE_URL/USER/PASSWORD) trong $AT/server.env: req đã archive (sau ~30 phút) sẽ không đọc được."
-  [ -n "$(env_get "$AT/server.env" AUTOTEST_DEVS)$(env_get "$AT/server.env" AUTOTEST_TESTERS)" ] \
-    || echo "  [CẦN LÀM] Chưa chia vai tester / dev: thêm 'AUTOTEST_DEVS=<tên đăng nhập dev, cách nhau dấu phẩy>' vào $AT/server.env rồi 'sudo systemctl restart autotest-agent' (chưa đặt thì ai cũng là dev)."
   [ "$ok" = 1 ] && echo "  Tất cả đã sống." || return 1
 }
 

@@ -26,6 +26,9 @@ _RECENT_LIMIT = 2000
 _PROGRESS = ("sent", "_scrubbed", "_deleted")
 _BUSY: set[str] = set()
 _SHA_CACHE_MAX = 50_000
+# Nhật ký lượt + phiên handfree đã kết thúc (app/channels/handfree/chat/turn_log.py).
+_TURNS = "conversation_turns"
+_ENDED = "conversations_ended"
 
 
 def _utc(dt: datetime | None) -> datetime | None:
@@ -362,23 +365,29 @@ class Archiver:
         total["sent"] += 1
 
     async def _archive_and_delete(self, *, coll: str, doc: dict, bundle_type: str, anchor: datetime,
-                                  dirs: list[Path]) -> None:
+                                  dirs: list[Path], turns: bool = False) -> None:
         paths = [p for d in dirs for p in _dir_files(d)]
         files = self._file_map(paths)
+        is_conv = coll in ("conversations", _ENDED)
         bundle = {"v": 1, "type": bundle_type, "id": str(doc["_id"]),
                   "created_at": _iso(doc.get("created_at") or anchor), "last_activity_at": _iso(anchor),
-                  "conversation_id": doc.get("conversation_id") or (doc["_id"] if coll == "conversations" else None),
+                  "conversation_id": doc.get("conversation_id") or (doc["_id"] if is_conv else None),
                   "procedure": doc.get("procedure_key") or doc.get("procedure"),
                   "unit": {"user_id": (doc.get("auth_user") or {}).get("id") or doc.get("user_id"),
                            "username": (doc.get("auth_user") or {}).get("username") or doc.get("username"),
                            "name": (doc.get("auth_user") or {}).get("name")},
                   "doc": doc, "files": self._file_entries(files, "session")}
+        if turns:
+            bundle["turns"] = [spec.jsonable({k: v for k, v in t.items() if k not in ("_id", "conv_id")})
+                               async for t in self.db[_TURNS].find({"conv_id": str(doc["_id"])}).sort("at", 1)]
         sent = await self._deliver(bundle, files)
         if not sent:
             if self.dry_run or self._needs_ack(anchor) or anchor >= self.scrub_cutoff - _SESSION_GRACE:
                 return
             logger.warning("[archive] XOÁ KHÔNG LƯU được %s %s (vault không nhận)", bundle_type, doc["_id"])
         await self.db[coll].delete_one({"_id": doc["_id"]})
+        if turns:
+            await self.db[_TURNS].delete_many({"conv_id": str(doc["_id"])})
         self._remove(dirs)
         self._count(f"{bundle_type}_deleted")
 
@@ -387,7 +396,16 @@ class Archiver:
         async for doc in cur.limit(archive_settings.archive_batch):
             await self._archive_and_delete(coll="conversations", doc=doc, bundle_type="conversation",
                                            anchor=_utc(doc.get("updated_at")),
-                                           dirs=[self.root / "review" / str(doc["_id"])])
+                                           dirs=[self.root / "review" / str(doc["_id"])], turns=True)
+
+    async def ended_conversations(self) -> None:
+        # Phiên kết thúc (DELETE từ sidebar) gửi ngay vòng kế, không chờ 30 phút; trễ vài giây để lô nhật ký
+        # sidebar xả lúc kết thúc kịp vào. Kho lỗi thì giữ thử lại như phiên bỏ ngang (mốc = lúc kết thúc).
+        cur = self.db[_ENDED].find({"ended_at": {"$lt": self.send_cutoff}}).sort("ended_at", 1)
+        async for doc in cur.limit(archive_settings.archive_batch):
+            await self._archive_and_delete(coll=_ENDED, doc=doc, bundle_type="conversation",
+                                           anchor=_utc(doc.get("ended_at")),
+                                           dirs=[self.root / "review" / str(doc["_id"])], turns=True)
 
     async def upload_sessions(self) -> None:
         query = {"$or": [
@@ -507,7 +525,8 @@ class Archiver:
         for d in self._subdirs(self.root / "review", cutoff, since):
             if (await self.db.process_requests.find_one({"request_id": d.name}, {"_id": 1})
                     or await self.db.traces.find_one({"request_id": d.name}, {"_id": 1})
-                    or await self.db.conversations.find_one({"_id": d.name}, {"_id": 1})):
+                    or await self.db.conversations.find_one({"_id": d.name}, {"_id": 1})
+                    or await self.db[_ENDED].find_one({"_id": d.name}, {"_id": 1})):
                 continue
             reviews.append(d)
         await self._each(reviews, lambda d: self._orphan(d, "review"))
@@ -557,7 +576,7 @@ class Archiver:
             except Exception as exc:  # noqa: BLE001
                 logger.exception("[archive] gửi nhẹ lỗi: %s", exc)
             return dict(self.counts)
-        live = (self.conversations, self.upload_sessions, self.profiles, self.notify_subscriptions,
+        live = (self.conversations, self.ended_conversations, self.upload_sessions, self.profiles, self.notify_subscriptions,
                 self.form_snapshots)
         steps = [self.requests, self.dossiers, self.upload_logs]
         if part != "backlog":

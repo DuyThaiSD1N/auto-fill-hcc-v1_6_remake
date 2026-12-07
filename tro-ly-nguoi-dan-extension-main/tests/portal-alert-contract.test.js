@@ -30,7 +30,8 @@ test("bắt toast trong lớp fixed, bỏ toast thành công, bỏ toast từ c�
   assert.match(scan[0], /inFixedLayer\(el\)/);
   assert.match(scan[0], /includes\("success"\)/);
   assert.match(scan[0], /__tlnd: "portalAlert", text/);
-  assert.match(guided, /async function pressAndWatch\(button\) \{[\s\S]*?ownClickUntil = Date\.now\(\) \+ OWN_CLICK_MS;/);
+  // Toast nảy ra trong suốt lúc trợ lý chờ cổng phản hồi (bấm nộp chờ tới 15 giây) vẫn là của cú bấm đó.
+  assert.match(guided, /async function pressAndWatch\(button, watchMs = CLICK_WATCH_MS\) \{[\s\S]*?ownClickUntil = Date\.now\(\) \+ Math\.max\(OWN_CLICK_MS, watchMs \+ 1000\);/);
 });
 
 test("sidebar chỉ nhận toast của đúng tab rồi gửi portal_alert", () => {

@@ -56,6 +56,9 @@ class _Coll:
     async def delete_one(self, *a, **kw):
         return self._c.delete_one(*a, **kw)
 
+    async def delete_many(self, *a, **kw):
+        return self._c.delete_many(*a, **kw)
+
 
 class _Db:
     def __init__(self):
@@ -571,3 +574,62 @@ async def test_vong_nhe_bo_qua_luot_dang_gui_du(env):
         assert vault.bundles == []
     finally:
         worker_mod._BUSY.discard("req-1")
+
+
+def _seed_turns(db, conv_id="c1"):
+    db.conversation_turns._c.insert_many([
+        {"conv_id": conv_id, "at": T0, "kind": "turn", "text": "tôi muốn đăng ký kết hôn", "state_before": "greet",
+         "state_after": "confirm_procedure"},
+        {"conv_id": conv_id, "at": T0 + timedelta(seconds=5), "kind": "client", "type": "tts_error"},
+        {"conv_id": "c-khac", "at": T0, "kind": "turn", "text": "phiên khác"},
+    ])
+
+
+@pytest.mark.asyncio
+async def test_phien_ket_thuc_gui_ngay_kem_nhat_ky_luot_roi_xoa(env):
+    db, vault, clock, archiver, _ = env
+    db.conversations_ended._c.insert_one({"_id": "c1", "created_at": T0, "updated_at": T0, "ended_at": T0,
+                                          "end_reason": "manual", "history": [], "procedure_key": "ket-hon",
+                                          "auth_user": {"id": "u1", "username": "kiosk"}})
+    _seed_turns(db)
+    clock.now = T0 + timedelta(seconds=30)  # chưa qua độ trễ gửi (90 giây trong fixture)
+    await archiver.run_once()
+    assert vault.bundles == []
+
+    clock.now = T0 + timedelta(minutes=2)
+    await archiver.run_once()
+    b = vault.bundles[-1]
+    assert b["type"] == "conversation" and b["conversation_id"] == "c1" and b["procedure"] == "ket-hon"
+    assert [t.get("text") or t.get("type") for t in b["turns"]] == ["tôi muốn đăng ký kết hôn", "tts_error"]
+    assert all("conv_id" not in t and "_id" not in t for t in b["turns"])
+    assert b["doc"]["end_reason"] == "manual"
+    assert db.conversations_ended._c.count_documents({}) == 0
+    assert db.conversation_turns._c.count_documents({"conv_id": "c1"}) == 0
+    assert db.conversation_turns._c.count_documents({"conv_id": "c-khac"}) == 1
+
+
+@pytest.mark.asyncio
+async def test_phien_ket_thuc_kho_loi_giu_lai_thu_lai(env):
+    db, vault, clock, archiver, _ = env
+    db.conversations_ended._c.insert_one({"_id": "c1", "created_at": T0, "ended_at": T0,
+                                          "auth_user": {"id": "u1"}})
+    _seed_turns(db)
+    vault.fail = True
+    clock.now = T0 + timedelta(minutes=10)
+    await archiver.run_once()
+    assert db.conversations_ended._c.count_documents({}) == 1
+    assert db.conversation_turns._c.count_documents({"conv_id": "c1"}) == 2
+    vault.fail = False
+    await archiver.run_once()
+    assert len(vault.bundles[-1]["turns"]) == 2 and db.conversations_ended._c.count_documents({}) == 0
+
+
+@pytest.mark.asyncio
+async def test_hoi_thoai_bo_ngang_cung_mang_nhat_ky_luot(env):
+    db, vault, clock, archiver, _ = env
+    db.conversations._c.insert_one({"_id": "c1", "updated_at": T0, "auth_user": {"id": "u1"}})
+    _seed_turns(db)
+    clock.now = T0 + timedelta(minutes=31)
+    await archiver.run_once()
+    assert len(vault.bundles[-1]["turns"]) == 2
+    assert db.conversation_turns._c.count_documents({"conv_id": "c1"}) == 0

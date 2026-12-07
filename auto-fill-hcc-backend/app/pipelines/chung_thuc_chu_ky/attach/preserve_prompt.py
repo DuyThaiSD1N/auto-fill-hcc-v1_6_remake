@@ -29,6 +29,12 @@ Mỗi file có thể chứa một hoặc nhiều giấy tờ, nhưng tuyệt đ�
 8. Nếu file chứa nhiều văn bản khác nhau, dùng documentName "Hồ sơ chứng thực chữ ký" và
    detectedType cùng tên.
 9. logicalKey chỉ dùng khi toàn bộ file là một văn bản logic; file hỗn hợp phải để rỗng.
+   continuesFrom: file là TRANG TIẾP của một văn bản bị chụp rời từng trang thành nhiều file — không có
+   quốc hiệu/tiêu đề, mở đầu giữa chừng bằng các mục nối tiếp của mẫu đang dở ở file khác (như hoàn cảnh
+   gia đình, quá trình hoạt động, lời cam đoan của sơ yếu lý lịch) → fileIndex của file chứa trang NGAY
+   TRƯỚC nó. Mọi file còn lại → null; file tự đủ một văn bản (có tiêu đề và phần kết) luôn null, kể cả khi
+   cùng loại hoặc trùng nội dung với file khác. Tên bố, mẹ, vợ/chồng, con trong mục gia đình của trang
+   tiếp không phải người ký.
 10. Với VĂN BẢN CẦN CHỨNG THỰC:
    - signerName là người có chữ ký/điểm chỉ cần chứng thực. Với văn bản ủy quyền, đây là NGƯỜI ỦY
      QUYỀN, không phải người được ủy quyền;
@@ -53,7 +59,7 @@ Mỗi file có thể chứa một hoặc nhiều giấy tờ, nhưng tuyệt đ�
 </critical_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":4,"detectedType":"Văn bản ủy quyền","documentName":"Văn bản ủy quyền","logicalKey":"","signerName":"Nguyễn Văn A","signerIdentityNumber":"AB1234567","relatedIdentityNumbers":["AB1234567","012345678901"],"identityHolders":[]},{"fileIndex":1,"pageFrom":1,"pageTo":2,"detectedType":"Giấy tờ tùy thân","documentName":"Giấy tờ tùy thân","logicalKey":"","signerName":"","signerIdentityNumber":"","relatedIdentityNumbers":[],"identityHolders":[{"name":"Nguyễn Văn A","identityNumber":"AB1234567","documentType":"Hộ chiếu"}]}]}
+{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":4,"detectedType":"Văn bản ủy quyền","documentName":"Văn bản ủy quyền","logicalKey":"","continuesFrom":null,"signerName":"Nguyễn Văn A","signerIdentityNumber":"AB1234567","relatedIdentityNumbers":["AB1234567","012345678901"],"identityHolders":[]},{"fileIndex":1,"pageFrom":1,"pageTo":2,"detectedType":"Giấy tờ tùy thân","documentName":"Giấy tờ tùy thân","logicalKey":"","continuesFrom":null,"signerName":"","signerIdentityNumber":"","relatedIdentityNumbers":[],"identityHolders":[{"name":"Nguyễn Văn A","identityNumber":"AB1234567","documentType":"Hộ chiếu"}]}]}
 </output_contract>
 """.strip()
 

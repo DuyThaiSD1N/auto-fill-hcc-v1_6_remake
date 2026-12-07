@@ -185,43 +185,53 @@ def _validated_classifications(raw_items: list[dict], file_count: int) -> dict[i
 
 def _merge_two_sided(attachments: list[dict], classified: list[dict], llm_by_index: dict[int, dict],
                      ocr_text_by_index: dict[int, str]) -> list[dict]:
-    """Giấy hai mặt (không phải CCCD) quét thành hai file, LLM chỉ ra file mặt còn lại bằng ``otherSide`` → một tài liệu
-    gộp hai mặt qua ``sourceFileIndexes`` (cơ chế gộp extension đã có cho CCCD hai mặt). Chỉ ghép hai file cùng loại
-    "other", chỉ về nhau (hoặc file kia không chỉ ai); mỗi file nằm trong tối đa một cặp.
-    Thứ tự trang: file mang tiêu đề giấy (tên tài liệu) trên OCR đứng trước; không phân định được thì theo fileIndex."""
+    """Giấy nhiều mặt / nhiều trang (không phải CCCD) quét thành nhiều file, LLM chỉ ra file cùng giấy bằng ``otherSide``
+    → một tài liệu gộp qua ``sourceFileIndexes`` (cơ chế gộp extension đã có cho CCCD hai mặt). Chỉ ghép file loại "other".
+    Nhận một liên kết A→B khi B không chỉ ai, chỉ lại A, hoặc B đã ghép đôi với file khác chỉ về B (trang đầu của giấy
+    nhiều trang); chuỗi A→B→C không về đâu thì không nhận. Thứ tự trang: file mang tiêu đề giấy (tên tài liệu) trên OCR
+    đứng trước; không phân định được thì theo fileIndex."""
     type_by_index = {item["fileIndex"]: item["type"] for item in classified}
-    pairs: dict[int, int] = {}
-    used: set[int] = set()
-    for index in sorted(llm_by_index):
-        other = llm_by_index[index].get("otherSide")
-        if other is None or index in used or other in used:
+    links = {index: raw.get("otherSide") for index, raw in llm_by_index.items()
+             if raw.get("otherSide") is not None and type_by_index.get(index) == "other"
+             and type_by_index.get(raw.get("otherSide")) == "other"}
+    group_of: dict[int, int] = {}
+
+    def root(index: int) -> int:
+        while group_of.get(index, index) != index:
+            index = group_of[index]
+        return index
+
+    for index, other in sorted(links.items()):
+        back = links.get(other)
+        if back is not None and back != index and links.get(back) != other:
             continue
-        if type_by_index.get(index) != "other" or type_by_index.get(other) != "other":
-            continue
-        if (llm_by_index.get(other) or {}).get("otherSide") not in (index, None):
-            continue
-        first, second = sorted((index, other))
-        pairs[first] = second
-        used.update((first, second))
-    if not pairs:
+        first, second = sorted((root(index), root(other)))
+        if first != second:
+            group_of[second] = first
+    groups: dict[int, list[int]] = {}
+    for index in sorted({*links, *links.values()}):
+        groups.setdefault(root(index), []).append(index)
+    groups = {first: members for first, members in groups.items() if len(members) > 1}
+    if not groups:
         return attachments
-    dropped = set(pairs.values())
+    dropped = {index: first for first, members in groups.items() for index in members if index != first}
     out = []
     for item in attachments:
         index = item.get("fileIndex")
         if index in dropped:
             continue
-        if index in pairs:
-            order = [index, pairs[index]]
+        if index in groups:
+            order = list(groups[index])
             title = _fold(re.sub(r"\s+\d+$", "", str(item.get("documentName") or "")))
-            if title and title not in _fold(ocr_text_by_index.get(index)) and title in _fold(
-                    ocr_text_by_index.get(pairs[index])):
-                order.reverse()
+            titled = [member for member in order if title and title in _fold(ocr_text_by_index.get(member))]
+            if titled and titled[0] != order[0] and order[0] not in titled:
+                order.remove(titled[0])
+                order.insert(0, titled[0])
             item = {**item, "fileIndex": order[0], "sourceFileIndexes": order}
         out.append(item)
     for item in classified:
         if item["fileIndex"] in dropped:
-            item["otherSide"] = next(first for first, second in pairs.items() if second == item["fileIndex"])
+            item["otherSide"] = dropped[item["fileIndex"]]
     return out
 
 

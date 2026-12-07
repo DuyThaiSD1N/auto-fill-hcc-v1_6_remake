@@ -154,6 +154,9 @@ Quá 60 phút không ai duyệt thì ca tự dừng.
 
 ### Tài khoản tester và tài khoản dev (từ 06/12/2026)
 
+**Đã bỏ ngày 07/12/2026**: người dùng chọn không chia vai, mọi tài khoản dùng chung một luồng (duyệt kế hoạch, duyệt bản sửa như
+mục bên dưới). Phần dưới chỉ đúng khi máy chạy dịch vụ đặt lại `AUTOTEST_DEVS` / `AUTOTEST_TESTERS`.
+
 Máy chạy dịch vụ có chia vai (biến `AUTOTEST_DEVS` / `AUTOTEST_TESTERS`) thì góc trên web 12008 hiện nhãn **Tester** hoặc **Dev**.
 
 - **Tester**: nhập mã req, ghi lỗi, chọn số lần chạy và số vòng sửa rồi bấm Bắt đầu như trên. Khi trọng tài lập xong kế hoạch, khung

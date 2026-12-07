@@ -60,7 +60,9 @@ người nộp hoặc người đi khai.
    CHÍNH giấy hộ tịch cùng loại và cùng người được cấp. Giấy khác loại hoặc khác người không phải nguồn.
 10. GiayTo_CoQuanDangKy: cơ quan đứng sau nhãn "Đã đăng ký tại" / "Đã được đăng ký ... tại" / "Đăng ký ...
     tại" / "Nơi đăng ký"; giấy không có các nhãn này → lấy cơ quan ở tiêu đề đầu văn bản hoặc khối ký tên cuối
-    ("TM. UBND PHƯỜNG ..."). TRÍCH LỤC (bản sao) có dòng đăng ký gốc trong thân → lấy cơ quan ở dòng đó, không lấy
+    ("TM. UBND PHƯỜNG ..."). Giấy mẫu cũ có tiêu đề để trống ("Xã/Phường ....", "Huyện/Quận ....") → tên cơ quan
+    chỉ còn ở dòng dấu / khối ký tên cuối giấy, OCR hay mất chữ đầu (còn "... NHÂN DÂN P. <tên>", "...BAN NHÂN DÂN XÃ
+    <tên>") → vẫn lấy: "Ủy ban nhân dân" + cấp và tên in sau đó ("P." = phường). TRÍCH LỤC (bản sao) có dòng đăng ký gốc trong thân → lấy cơ quan ở dòng đó, không lấy
     cơ quan đầu giấy (nơi cấp bản trích lục). Chép ĐỦ mọi cấp mà dòng đó ghi (xã / phường, huyện, tỉnh), không
     cắt bớt, không tự thêm cấp giấy không ghi. "UBND" viết thành "Ủy ban nhân dân".
 11. GiayTo_So = số của LẦN ĐĂNG KÝ GỐC. TRÍCH LỤC (bản sao) in hai số: số của bản trích lục ở đầu giấy

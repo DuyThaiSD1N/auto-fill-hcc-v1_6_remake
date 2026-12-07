@@ -123,11 +123,10 @@ Người sửa code đọc `auto-test-hcc/README.md`, đội tester đọc `auto
 - Chạy trên cổng thật: người dùng chỉ đăng nhập VNeID, bot tự vào thủ tục qua panel như Auto Fill, tự xác nhận, tải lại trang và điền
   5 lần, chấm trên giá trị đọc từ form. Bot KHÔNG được nộp hồ sơ: không gỡ lớp chặn nộp trong `agents/browser.py`, không thêm cờ tắt.
 - Tab "Thêm thủ tục mới" (`agents/devjob.py`) đã gỡ ngày 2026-11-09 theo yêu cầu người dùng; web chỉ còn job sửa lỗi một ca.
-- Hai vai tester / dev (người dùng yêu cầu 06/12/2026, tester thường không có GitHub để đẩy nhánh bản sửa): vẫn đăng nhập super_admin,
-  dịch vụ phân vai theo tên (`AUTOTEST_DEVS` / `AUTOTEST_TESTERS` trong server.env; không đặt = ai cũng dev). Tester tạo ca, đọc kế
-  hoạch của trọng tài rồi gửi feedback cho dev (ca status `handoff`, nhả luồng); dev bấm Nhận feedback (nút ở cuối thanh bên web 12008 +
-  cuối khung vàng) thì ca chạy tiếp từ kế hoạch đó, rồi luồng như cũ (sửa → test → dev duyệt → build → chạy kiểm). Không bỏ bước duyệt:
-  nhận feedback = dev duyệt kế hoạch. Chi tiết mục "Hai vai tester / dev" của `auto-test-hcc/README.md`.
+- Hai vai tester / dev: làm 06/12/2026, người dùng BỎ ngày 07/12/2026 ("không tách role dev/tester nữa, cho về chung 1 luồng như
+  trước"). Không đặt `AUTOTEST_DEVS` / `AUTOTEST_TESTERS` (đã comment trong `auto-test-hcc/server.env` local) nên mọi tài khoản là dev,
+  một luồng: duyệt kế hoạch → AI sửa → duyệt bản sửa → build → chạy kiểm → đẩy nhánh GitHub. Code chia vai vẫn còn nhưng không chạy
+  tới; luồng "tester tự sửa rồi gửi dev soát" thử ngày 07/12 cũng đã bỏ (không có trong code). Đừng bật lại nếu người dùng không yêu cầu.
 - Chạy nhiều ca cùng lúc (người dùng yêu cầu 06/12/2026): `AUTOTEST_SLOTS` luồng (mặc định 3), mỗi luồng một khu làm việc + một
   backend thử riêng (luồng 1: `workspace`, 12025; luồng k: `workspace-<k>`, 12024+k), mỗi ca một tiến trình con
   `agents/orchestrator.py`; dừng / duyệt gửi xuống `runs/<ca>/control/`. Chi tiết ở mục Khu làm việc của `auto-test-hcc/README.md`.
@@ -219,6 +218,10 @@ riêng. Chỉ đẩy lên thai_dev khi người dùng yêu cầu.
 Chỉ chạy hai cây `tests/unit` và `tests/integration`. Cây `tests/handfree` lỗi collect sẵn, bỏ qua.
 Baseline hiện tại có sẵn một số test đỏ không liên quan đến code mới; so số fail trước và sau khi
 sửa thay vì cố đưa về 0.
+
+Baseline ngày 2026-12-07, sau khi kéo BE main 418da0b76 (= thai_dev 529c5558b cùng cây; nơi cấp CCCD ủy quyền Bắc Ninh, HKD Chuẩn
+bị → Nộp ở trợ lý, chứng thực gộp giấy nhiều trang, nhật ký hội thoại conversation_turns, sửa 6 lỗi tư pháp; máy local, plugin
+win_socketpair, có PYTHONUTF8=1): `24 failed, 9103 passed, 42 skipped, 14 errors`. Vẫn đúng 24 đỏ và 14 lỗi collect như dòng dưới.
 
 Baseline ngày 2026-12-06, sau khi kéo BE thai_dev 44c7fe73b (= main 60a9e5e19; thiet003 đi tiếp hồ sơ mở sẵn handfree nhiều cổng,
 đính kèm LLM-first tên ≤45 ký tự; 6 thủ tục Quảng Trị + cải chính hộ tịch noiDungNguyenVan; máy local, plugin win_socketpair, có

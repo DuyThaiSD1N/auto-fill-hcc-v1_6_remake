@@ -697,3 +697,14 @@ def test_the_cccd_nguoi_khac_khong_doi_so_ben_duoc_uy_quyen():
     docs = [{"name": "uy_quyen.pdf", "text": _GIAY_UY_QUYEN_SO_GO_SAI},
             {"name": "cccd.pdf", "text": the_nguoi_khac}]
     assert reason._authorized_person(docs)["id"] == "001082000002"
+
+
+def test_chi_nhan_to_khai_dang_ky_lai_theo_tieu_de_khong_theo_cum_roi_rac():
+    from app.pipelines.khai_sinh_dang_ky_lai.process import reason as r
+    bundle = {"name": "tap-scan.pdf", "text": "GIẤY ỦY QUYỀN\nNội dung: thực hiện đăng ký lại khai sinh cho tôi\n"
+              "Qua tra cứu, tờ khai chứng minh nhân dân mang tên NGUYỄN VĂN A"}
+    declaration = {"name": "to-khai.pdf", "text": "TỜ KHAI\nĐĂNG KÝ LẠI KHAI SINH\nHọ, chữ đệm, tên người yêu cầu: A"}
+    plain_form = {"name": "mau-thuong.pdf", "text": "TỜ KHAI ĐĂNG KÝ KHAI SINH\nTôi cam đoan để thực hiện thủ tục đăng ký "
+                  "lại khai sinh"}
+    assert r._declaration_documents([bundle, declaration, plain_form]) == [declaration, plain_form]
+    assert r._declaration_source_names([bundle, declaration]) == ["to-khai.pdf"]

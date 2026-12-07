@@ -393,6 +393,7 @@ def _validated_segments(
             "identityNumber": re.sub(r"\D+", "", str(raw.get("identityNumber") or "")),
             "logicalKey": str(raw.get("logicalKey") or "").strip(),
             "isPartOfLargerDocument": raw.get("isPartOfLargerDocument") is True,
+            "continuesFrom": _coerce_int(raw.get("continuesFrom")),
         })
 
     valid: list[dict] = []
@@ -508,8 +509,38 @@ def _preserve_source_file_segments(
             "subjectName": "" if is_mixed else str(primary.get("subjectName") or ""),
             "identityNumber": "" if is_mixed else str(primary.get("identityNumber") or ""),
             "logicalKey": "" if is_mixed else str(primary.get("logicalKey") or ""),
+            "continuesFrom": None if is_mixed else primary.get("continuesFrom"),
         })
     return preserved
+
+
+def _continuation_roots(records: list[dict]) -> dict[int, int]:
+    """fileIndex → fileIndex trang đầu, cho các tệp LLM báo là trang tiếp (continuesFrom) của tệp khác.
+
+    Giấy nhiều trang chụp mỗi ảnh một trang: LLM nhận ra trang tiếp (không tiêu đề, mở giữa mẫu) ổn
+    định hơn việc tự đánh dấu trang đầu, nên nối theo chuỗi trang tiếp → trang trước. Không nối giấy
+    tùy thân (đã gộp theo số định danh) và bỏ liên kết trỏ ra ngoài danh sách tệp.
+    """
+    eligible = {record["fileIndex"] for record in records if not record["isIdentity"]}
+    parent = {index: index for index in eligible}
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    linked: set[int] = set()
+    for record in records:
+        file_index = record["fileIndex"]
+        source = record["segment"].get("continuesFrom")
+        if file_index not in eligible or not isinstance(source, int) or source == file_index or source not in eligible:
+            continue
+        first, second = find(source), find(file_index)
+        if first != second:
+            parent[max(first, second)] = min(first, second)
+        linked.update((source, file_index))
+    return {index: find(index) for index in linked}
 
 
 def _segment_text(segment: dict, page_text_by_file: dict[int, dict[int, str]], full_text_by_file: dict[int, str]) -> str:
@@ -835,6 +866,11 @@ def build_segment_plan_items(
             record["groupKey"] = ""
         else:
             record["groupKey"] = _logical_group_key(record)
+    continuation_roots = _continuation_roots(records)
+    for record in records:
+        root = continuation_roots.get(record["fileIndex"])
+        if root is not None:
+            record["groupKey"] = f"cont:{root}"
 
     groups: list[list[dict]] = []
     group_position: dict[str, int] = {}

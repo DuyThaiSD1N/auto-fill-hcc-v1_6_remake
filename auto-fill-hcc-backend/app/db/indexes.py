@@ -150,6 +150,11 @@ async def ensure_indexes() -> None:
     await _ensure_ttl(db, "conversations", "updated_at",
                       archive_settings.archive_after_minutes * 60 + archive_grace
                       if archive_settings.enabled else 24 * 3600)
+    # Nhật ký lượt + phiên đã kết thúc chờ gửi kho (chat/turn_log.py): archiver gửi rồi xoá; TTL chỉ là lưới khi
+    # archiver ngừng. Không trượt theo lượt chat nên đặt đủ dài cho phiên dài nhất.
+    await db.conversation_turns.create_index([("conv_id", 1), ("at", 1)])
+    await _ensure_ttl(db, "conversation_turns", "at", 24 * 3600)
+    await _ensure_ttl(db, "conversations_ended", "ended_at", 24 * 3600)
     await _ensure_ttl(db, "form_snapshots", "created_at",
                       archive_settings.archive_after_minutes * 60 + archive_grace)
     # Kết quả đọc ngầm đơn ở bước tài khoản Bắc Ninh (chat/pipeline_runner.run_bac_ninh_prefill): xoá khi dùng; bản bỏ

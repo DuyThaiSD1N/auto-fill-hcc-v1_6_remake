@@ -1613,6 +1613,70 @@ def _docx_on(conv: dict) -> bool:
     return st.get("mode") == "khong_giay" and bool((conv.get("client_capabilities") or {}).get(DOCX_CAPABILITY))
 
 
+# ── Chuẩn bị / nộp sau luồng tờ khai (thay đổi nội dung, chấm dứt, tạm ngừng, cấp lại GCN…) ──
+# Các luồng này điền + đính bằng máy rồi dừng ở Khối dữ liệu; nút "Nộp hồ sơ vào Cơ quan ĐKKD" chỉ hiện ở Trang xác nhận
+# sau khi bấm "Chuẩn bị". Lệnh hkd_prepare / hkd_submit của extension không phân biệt luồng nên dùng lại; vòng hỏi đáp
+# (active) tự lo bước này cho luồng của nó. Câu thoại chỉ có bản Việt → không bật ở chế độ tiếng Mông.
+
+def nop_on(conv: dict, proc: dict | None) -> bool:
+    caps = conv.get("client_capabilities") or {}
+    return bool(proc and proc.get("businessWorkflow")
+                and "hokinhdoanh.dkkd.gov.vn" in str(proc.get("keKhaiUrl") or "")
+                and not active(conv, proc) and (conv.get("lang") or "vi") != "hmong"
+                and caps.get(PREPARE_CAPABILITY) and not conv.get("submitted_completed"))
+
+
+def nop_chips(conv: dict, proc: dict | None) -> list[dict]:
+    if not nop_on(conv, proc):
+        return []
+    phase = (conv.get("hkd_nop") or {}).get("phase") or ""
+    if phase == "ready_submit":
+        return [_submit_chip()] if (conv.get("client_capabilities") or {}).get(SUBMIT_CAPABILITY) else []
+    if phase == "failed":
+        return [{**_prepare_chip(), "label": vi.HKD_PREPARE_RETRY_LABEL}]
+    return [] if phase in ("prepare", "submitting", "prepared") else [_prepare_chip()]
+
+
+def handle_nop(conv: dict, proc: dict | None, intent: Intent):
+    """Lệnh Chuẩn bị / Nộp + kết quả trang của các luồng HkdOnline không có vòng hỏi đáp. None = không thuộc bước này."""
+    if not nop_on(conv, proc) or not conv.get("attach_done"):
+        return None
+    from app.channels.handfree.chat import flow
+    st = conv.setdefault("hkd_nop", {})
+    phase = st.get("phase") or ""
+    if intent.kind == "action" and intent.value == "hkd_prepare":
+        # Trang reload giữa lúc chuẩn bị có thể làm mất kết quả → quá mốc chờ thì cho bấm lại.
+        waiting = phase == "prepare" and time.time() - float(st.get("at") or 0) < _WAIT_LIMIT_S["prepare"]
+        if phase == "submitting" or waiting:
+            return _reply(("", ""))
+        st.update(phase="prepare", at=time.time())
+        return _reply(_say(vi.HKD_PREPARING), actions=[{"type": "hkd_prepare"}])
+    if intent.kind == "event" and intent.value == "hkd_prepared":
+        if phase != "prepare":
+            return _reply(("", ""))
+        if (intent.payload or {}).get("ok") is True:
+            submit = bool((conv.get("client_capabilities") or {}).get(SUBMIT_CAPABILITY))
+            st["phase"] = "ready_submit" if submit else "prepared"
+            return _reply(_say(vi.HKD_PREPARED_SUBMIT if submit else vi.HKD_PREPARED), flow._business_done_chips(proc, conv))
+        errors = [re.sub(r"\s+", " ", str(e)).strip() for e in (intent.payload or {}).get("errors") or []
+                  if str(e).strip()][:20]
+        st["phase"] = "failed"
+        rows = "\n".join(f"- {e}" for e in errors) or f"- {vi.HKD_PREPARE_UNKNOWN}"
+        return _reply(_say(vi.HKD_PREPARE_ERRORS, rows=rows, n=len(errors) or 1), flow._business_done_chips(proc, conv))
+    if intent.kind == "action" and intent.value == "hkd_submit":
+        if phase != "ready_submit":
+            return _reply(("", ""))
+        # Bấm nút = lệnh nộp; chọn bằng lời thì flow hỏi xác nhận trước (SUBMIT_SEND nằm trong _VOICE_CONFIRM_SENDS).
+        st["phase"] = "submitting"
+        return _reply(_say(vi.HKD_SUBMITTING), actions=[{"type": "hkd_submit"}])
+    if intent.kind == "event" and intent.value == "hkd_submit_failed":
+        if phase != "submitting":
+            return _reply(("", ""))
+        st["phase"] = "ready_submit"
+        return _reply(_say(vi.HKD_SUBMIT_FAILED), flow._business_done_chips(proc, conv))
+    return None
+
+
 def _phase_chips(conv: dict) -> list[dict]:
     """Nút của bước sau khi đã lưu đủ khối (Chuẩn bị / Chuẩn bị lại / Nộp) + nút tải tờ khai bản giấy. Bấm một nút thì
     cả nhóm khoá → lượt tải tờ khai phải đưa lại đúng các nút này."""
