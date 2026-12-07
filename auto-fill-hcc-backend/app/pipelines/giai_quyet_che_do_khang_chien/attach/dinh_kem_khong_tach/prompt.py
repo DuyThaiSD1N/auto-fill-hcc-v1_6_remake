@@ -18,6 +18,9 @@ giải phóng dân tộc, bảo vệ Tổ quốc và làm nghĩa vụ quốc t�
 4. Trả JSON object duy nhất, không markdown, không giải thích.
 5. Nếu một file gộp nhiều giấy tờ, chọn theo ưu tiên: ban_khai > giay_bao_tu > huy_chuong > cccd >
    so_bhxh > other. Vì vậy PDF có Bản khai ở đầu và trích lục khai tử/CCCD ở các trang sau vẫn là ban_khai.
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+   chấm, không số hiệu, không tên người. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -42,7 +45,7 @@ giải phóng dân tộc, bảo vệ Tổ quốc và làm nghĩa vụ quốc t�
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"ban_khai"}]}
+{"documents":[{"index":0,"docType":"ban_khai","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. File có nhiều giấy và có Bản khai Mẫu 11/12 thì bắt buộc trả ban_khai.</reminder>

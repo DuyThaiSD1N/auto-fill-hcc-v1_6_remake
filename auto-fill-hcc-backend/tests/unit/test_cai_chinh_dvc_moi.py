@@ -223,23 +223,24 @@ def test_attach_routes_authorization_and_everything_else():
 def test_attach_ten_tep_theo_ten_giay_to_llm_doc():
     items = build_plan_items(["IMG_1.jpg", "IMG_2.jpg", "scan.pdf", "z123.pdf"], {},
                              {0: "Căn cước công dân", 1: "Căn cước công dân", 2: "Giấy khai sinh"})
-    # Trùng loại giấy → đánh số; LLM không đọc ra tên → giữ tên tệp gốc.
-    assert [i["documentName"] for i in items] == ["Căn cước công dân", "Căn cước công dân 2", "Giấy khai sinh", "z123"]
+    # Trùng loại giấy → đánh số; LLM không đọc ra tên → tên tệp khi đọc được như chữ, mã vô nghĩa → tên chung.
+    assert [i["documentName"] for i in items] == ["Căn cước công dân", "Căn cước công dân 2", "Giấy khai sinh",
+                                                  "Giấy tờ kèm theo"]
 
 
 def test_attach_ten_cccd_theo_chu_the_giu_dau_va_mat_the():
-    from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import _llm_document_name
-    front = _llm_document_name({"documentName": "CĂN CƯỚC CÔNG DÂN", "matThe": "truoc", "chuThe": "NGUYỄN VĂN AN"})
-    back = _llm_document_name({"documentName": "Căn cước công dân", "matThe": "sau", "chuThe": "NGUYEN<<VAN<AN"})
-    # Mặt sau chỉ có tên không dấu ở dòng MRZ; gộp hai mặt thì tên lấy theo mặt trước (có dấu).
-    assert (front, back) == ("CCCD Nguyễn Văn An mặt trước", "CCCD Nguyen Van An mặt sau")
-    assert _llm_document_name({"documentName": "Giấy khai sinh", "matThe": ""}) == "Giấy khai sinh"
+    from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_tai_lieu
+    front = ten_tai_lieu("a.jpg", {"documentName": "CĂN CƯỚC CÔNG DÂN", "matThe": "truoc", "chuThe": "NGUYỄN VĂN AN"})
+    back = ten_tai_lieu("b.jpg", {"documentName": "Căn cước công dân", "matThe": "sau", "chuThe": "NGUYEN<<VAN<AN"})
+    # Chỉ kèm tên riêng (không cả họ tên); dòng MRZ đổi "<" thành khoảng trắng.
+    assert (front, back) == ("Căn cước công dân An mặt trước", "Căn cước công dân An mặt sau")
+    assert ten_tai_lieu("c.pdf", {"documentName": "Giấy khai sinh", "matThe": ""}) == "Giấy khai sinh"
 
 
 def test_attach_ten_cccd_ca_hai_mat_tren_mot_trang_khong_ghi_mat():
-    from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import _llm_document_name
-    name = _llm_document_name({"documentName": "Căn cước công dân", "matThe": "ca_hai", "chuThe": "NGUYỄN VĂN AN"})
-    assert name == "CCCD Nguyễn Văn An"
+    from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_tai_lieu
+    name = ten_tai_lieu("a.jpg", {"documentName": "Căn cước công dân", "matThe": "ca_hai", "chuThe": "NGUYỄN VĂN AN"})
+    assert name == "Căn cước công dân An"
 
 
 def test_quan_he_cai_chinh_ten_theo_ket_luan_phan_vai_khi_thieu_so():

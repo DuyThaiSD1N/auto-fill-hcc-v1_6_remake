@@ -37,6 +37,8 @@ ROUTES: dict[str, int] = {
 }
 
 # (label, tên hiển thị mặc định, mô tả cho LLM)
+# Tên hiển thị thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf" → ≤45, chừa chỗ hậu tố
+# " 2"; không ngoặc / "/" / dấu chấm.
 LABELS: list[tuple[str, str, str]] = [
     ("don_kien_nghi", "Đơn đề nghị thu hồi, hủy Giấy chứng nhận",
      "ĐƠN ĐỀ NGHỊ THU HỒI/HỦY Giấy chứng nhận quyền sử dụng đất, hoặc văn bản kiến nghị việc cấp Giấy chứng "
@@ -46,10 +48,10 @@ LABELS: list[tuple[str, str, str]] = [
      "GIẤY CHỨNG NHẬN quyền sử dụng đất, quyền sở hữu nhà ở và tài sản khác gắn liền với đất (sổ đỏ/sổ hồng) — "
      "trang bìa có quốc huy và số phát hành, các trang trong có thửa đất số, tờ bản đồ, diện tích, sơ đồ thửa "
      "đất, dấu của UBND. KHÔNG phải GCN đăng ký doanh nghiệp"),
-    ("vb_ra_soat", "Văn bản rà soát của Văn phòng đăng ký đất đai",
+    ("vb_ra_soat", "Văn bản rà soát việc cấp Giấy chứng nhận",
      "VĂN BẢN của Chi nhánh Văn phòng đăng ký đất đai, Phòng/Sở chuyên môn hoặc UBND xã về việc KIỂM TRA, RÀ "
      "SOÁT, xác minh việc cấp Giấy chứng nhận trùng thửa/không đúng quy định"),
-    ("vb_dong_thuan", "Giấy tờ của người cùng đứng tên, đồng sử dụng đất",
+    ("vb_dong_thuan", "Giấy tờ của người đồng sử dụng đất",
      "Văn bản ĐỒNG Ý/cam kết của người cùng đứng tên trên Giấy chứng nhận, giấy chứng tử/giấy báo tử, giấy "
      "đăng ký kết hôn, giấy tờ chứng minh quan hệ nhân thân của người đồng sử dụng đất"),
     ("vb_dai_dien", "Giấy ủy quyền",
@@ -59,7 +61,7 @@ LABELS: list[tuple[str, str, str]] = [
      "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP (mã số doanh nghiệp, người đại diện theo pháp luật) hoặc quyết "
      "định thành lập, quy định chức năng nhiệm vụ xác lập tư cách pháp nhân của tổ chức đứng đơn"),
     ("cccd", "Căn cước công dân", "CCCD/CMND/thẻ căn cước/hộ chiếu của bất kỳ ai"),
-    ("khac", "Tài liệu kèm theo",
+    ("khac", "Giấy tờ kèm theo",
      "Giấy tờ khác (quyết định giao đất, biên lai, tờ khai thuế, trích lục bản đồ…) hoặc không xác định được loại"),
 ]
 
@@ -88,7 +90,7 @@ def slot(position: int) -> dict:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options() -> str:

@@ -7,12 +7,15 @@ Bảng có 2 dòng cố định (hồ sơ nộp 1 trong 2):
 FE khớp dòng bằng componentName (substring fold), tick checkbox + chọn loaiBan + set file. loaiBan =
 "Scan tệp tin".
 
-Phân loại **LLM-primary**: LLM đọc OCR quyết định loại; rule keyword chỉ DỰ PHÒNG. Giấy phép cũ, CCCD và
-giấy tờ khác không có dòng riêng → đính CHUNG vào dòng Đơn có trong cùng lượt (giữ tên tệp gốc), không bỏ
-tệp nào; lượt không có Đơn thì đính vào dòng 1 và cảnh báo.
+Phân loại **LLM-first**: tệp LLM đã trả kết quả (kể cả other) giữ phán đoán của LLM; rule keyword chỉ dự phòng
+khi LLM không trả tệp đó. Giấy phép cũ, CCCD và giấy tờ khác không có dòng riêng → đính CHUNG vào dòng Đơn có
+trong cùng lượt (giấy lạ mang tiêu đề LLM đọc trên giấy), không bỏ tệp nào; lượt không có Đơn thì đính vào dòng 1
+và cảnh báo.
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -35,23 +38,57 @@ _ROWS: dict[str, dict[str, str]] = {
     _CAP_MOI: {
         "componentName": "Đơn đề nghị theo Mẫu số 04",
         "loaiBan": _LOAI_BAN,
-        "documentName": "Đơn đề nghị cấp Giấy phép khai thác thủy sản (Mẫu số 04.KT)",
+        "documentName": "Đơn đề nghị cấp giấy phép khai thác thủy sản",
     },
     _CAP_LAI: {
         "componentName": "Đơn đề nghị cấp lại theo Mẫu số 05",
         "loaiBan": _LOAI_BAN,
-        "documentName": "Đơn đề nghị cấp lại Giấy phép khai thác thủy sản (Mẫu số 05.KT)",
+        "documentName": "Đơn cấp lại giấy phép khai thác thủy sản",
     },
 }
 # CCCD + tờ GIẤY PHÉP cũ: KHÔNG có dòng riêng trên bảng → đi kèm dòng Đơn (xem build_plan_items).
 _SKIP_DOCS = {_CCCD, _GIAY_PHEP_CU}
-# Tên tài liệu của loại đã nhận diện nhưng đi kèm dòng Đơn (≤50 ký tự, không ngoặc, không dấu chấm —
-# extension đặt tên tệp tải lên theo documentName).
+# Tên tài liệu của loại đã nhận diện nhưng đi kèm dòng Đơn (extension đặt tên tệp tải lên theo documentName).
 _EXTRA_LABELS: dict[str, str] = {
     _CCCD: "Căn cước công dân",
     _GIAY_PHEP_CU: "Giấy phép khai thác thủy sản đã cấp",
 }
 _ALLOWED_DOC_TYPES = set(_ROWS) | _SKIP_DOCS | {_OTHER}
+
+# Tên tệp đính ≤45 ký tự, không ngoặc / "/" / dấu chấm (cổng cắt tên dài, hiểu nhầm dấu chấm là đuôi tệp).
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def _is_identity_text(text: str) -> bool:
@@ -73,7 +110,7 @@ def _rule_doc_type(text: str) -> str:
     # Tờ GIẤY PHÉP đã cấp (không phải đơn) — sau 2 nhánh đơn nên "de nghi" đã bị loại.
     if "giay phep khai thac thuy san" in h and "de nghi" not in h:
         return _GIAY_PHEP_CU
-    # CCCD/CMND (bỏ qua).
+    # CCCD/CMND (đi kèm dòng Đơn).
     if _is_identity_text(h):
         return _CCCD
     return ""
@@ -96,14 +133,14 @@ def _normalize_doc_type(value: str) -> str:
     return value if value in _ALLOWED_DOC_TYPES else _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
         {"role": "system", "content": prompt.SYSTEM_PROMPT},
         {"role": "user", "content": prompt.build_user_prompt(documents)},
     ]
-    raw = await client.chat(messages, max_tokens=400, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=800, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     wanted = {int(doc["index"]) for doc in documents}
     out: dict[int, str] = {}
@@ -116,6 +153,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
         if idx not in wanted or idx in out:
             continue
         out[idx] = _normalize_doc_type(str(item.get("docType") or item.get("type") or ""))
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return out
 
 
@@ -127,8 +166,8 @@ def _build_row_item(
     return {
         "fileIndex": file_index,
         "fileName": file_name,
-        # Tệp đi kèm dòng Đơn: tên theo loại nếu đã nhận diện, giấy khác giữ tên gốc — engine attp-row đặt
-        # tên tệp theo documentName.
+        # Tệp đi kèm dòng Đơn: tên theo loại nếu đã nhận diện, giấy khác mang tiêu đề LLM — engine attp-row
+        # đặt tên tệp theo documentName.
         "documentName": row["documentName"] if detected_type is None else (document_name or file_name),
         "componentName": row["componentName"],
         "loaiBan": row["loaiBan"],
@@ -142,8 +181,10 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     by_name = {item.get("name"): item for item in ocr_results}
     items: list[dict] = []
     warnings: list[str] = []
@@ -153,15 +194,12 @@ def build_plan_items(
     for idx, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{idx + 1}")
         text = str(by_name.get(file_name, {}).get("text") or "")
-        llm_type = llm_types.get(idx, "")
-        rule_type = _rule_doc_type(text)
-        # LLM-primary: ưu tiên phán đoán LLM; rule keyword chỉ dự phòng khi LLM trả other/không hợp lệ.
-        if llm_type in _ROWS or llm_type in _SKIP_DOCS:
-            doc_type, source = llm_type, "llm"
-        elif rule_type:
-            doc_type, source = rule_type, "rule"
+        # LLM-first: tệp LLM đã trả (kể cả other) giữ kết quả LLM; dò chữ chỉ dự phòng khi LLM không trả tệp đó.
+        if idx in llm_types:
+            doc_type, source = llm_types[idx], "llm"
         else:
-            doc_type, source = _OTHER, "unknown"
+            rule_type = _rule_doc_type(text)
+            doc_type, source = (rule_type, "rule") if rule_type else (_OTHER, "unknown")
         typed.append((idx, file, file_name, doc_type, source))
 
     # Bảng chỉ có 2 dòng Đơn (nộp 1 trong 2): tệp không phải Đơn đi kèm dòng Đơn đầu tiên của lượt. Lượt
@@ -170,23 +208,18 @@ def build_plan_items(
     no_don = don_row is None
     don_row = don_row or _CAP_MOI
     stray: list[str] = []
-    # Các tệp đi kèm cùng một dòng Đơn: hai tệp cùng loại phải khác tên để cán bộ phân biệt trên cổng.
-    name_counts: dict[str, int] = {}
     for idx, file, file_name, doc_type, source in typed:
         if doc_type in _ROWS:
             items.append(_build_row_item(file, idx, doc_type))
             classified.append({"fileName": file_name, "docType": doc_type, "source": source})
         else:
-            document_name = _EXTRA_LABELS.get(doc_type, "")
-            if document_name:
-                name_counts[document_name] = name_counts.get(document_name, 0) + 1
-                if name_counts[document_name] > 1:
-                    document_name = f"{document_name} {name_counts[document_name]}"
+            document_name = _EXTRA_LABELS.get(doc_type) or _other_name(file_name, llm_titles.get(idx))
             items.append(_build_row_item(file, idx, don_row, detected_type=doc_type, document_name=document_name))
             classified.append({"fileName": file_name, "docType": doc_type, "source": source, "routedTo": don_row})
             if no_don:
                 stray.append(file_name)
 
+    _dedupe_names(items)
     if stray:
         warnings.append(
             "Không thấy Đơn đề nghị (Mẫu 04.KT / 05.KT) trong các tệp — đã đính vào dòng 1 (Mẫu 04.KT): "
@@ -221,14 +254,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     t1 = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types = await _classify_with_llm(llm_docs, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     skipped_ocr = [f["name"] for f in raw_files if f.get("type") not in _OCR_TYPES]
 

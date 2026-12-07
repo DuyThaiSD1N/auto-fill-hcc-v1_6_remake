@@ -72,7 +72,7 @@ def build_plan_items(
         doc_type = llm_type if llm_type in _goc._ALLOWED else "other"
         if doc_type == "other":
             row = don
-            document_name = _goc._unique_document_name(llm_name, used_names)
+            document_name = _goc._unique_document_name(llm_name, used_names, file_name)
             unknown.append(f"{file_name} → \"{document_name}\"")
         else:
             document_name = _goc._ROUTES[doc_type]["display"]

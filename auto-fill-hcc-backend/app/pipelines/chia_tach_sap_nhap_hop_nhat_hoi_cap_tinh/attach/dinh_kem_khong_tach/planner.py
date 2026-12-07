@@ -12,8 +12,10 @@ OCR rỗng / LLM lỗi → tệp về dòng 2 (Đơn đề nghị), giữ tên g
 `run_plan` (OCR + một lượt LLM + gói kết quả) dùng lại cho thông báo kết quả đại hội hội và đăng ký nội quy lao động.
 """
 
+import re
 import time
 from collections.abc import Callable
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -48,6 +50,9 @@ from ..dinh_kem_tach.planner import (
 from .prompt import SYSTEM_PROMPT, build_user_prompt
 
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
+# Cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → tên giấy lạ ≤45.
+_TITLE_MAX = 45
+_EXT = re.compile(r"\.(pdf|jpe?g|png|heic|docx?)$", re.I)
 # Hạn mức chữ mỗi tệp gửi LLM: lấy phần ĐẦU từng trang (tiêu đề giấy nằm đầu trang) để thấy đủ các giấy trong tệp gộp.
 _LLM_FILE_CHARS = 9000
 
@@ -57,7 +62,7 @@ _FALLBACK_ROW = 2
 _PRIORITY = (_DON, _DE_AN, _NGHI_QUYET, _DS_BCH, _DIEU_LE, _SYLL, _LLTP, _TRU_SO, _BIEN_BAN, _CCCD, _OTHER)
 _NAMES = {
     _TRU_SO: "Văn bản xác nhận nơi dự kiến đặt trụ sở",
-    _DON: "Đơn đề nghị chia, tách, sáp nhập, hợp nhất hội",
+    _DON: "Đơn đề nghị chia tách, sáp nhập, hợp nhất hội",
     _DE_AN: "Đề án chia, tách, sáp nhập, hợp nhất hội",
     _NGHI_QUYET: "Nghị quyết của ban chấp hành hội",
     _BIEN_BAN: "Biên bản họp",
@@ -76,6 +81,19 @@ def llm_excerpt(text: str, limit: int = _LLM_FILE_CHARS) -> str:
         return _truncate(text, limit)
     per_page = max(200, min(800, limit // len(pages)))
     return " ".join(f"[Trang {p}] {_truncate(t, per_page)}" for p, t in sorted(pages.items()))
+
+
+def ten_giay_la(file_name: str, title: str | None) -> str:
+    """Tên tệp của giấy chưa có dòng riêng / chưa rõ loại: tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi → tên chung.
+    Bỏ ngoặc, "/" và dấu chấm (cổng / hệ điều hành hiểu nhầm là thư mục / đuôi tệp), cắt ở ranh giới chữ."""
+    for raw in (title, PurePath(str(file_name or "")).stem):
+        name = re.sub(r"[()\[\]{}./\\]", " ", _EXT.sub("", str(raw or "").strip()))
+        name = re.sub(r"\s+", " ", name).strip(" -,;:")
+        if len(name) > _TITLE_MAX:
+            name = name[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].strip(" -,;:")
+        if name:
+            return name
+    return "Giấy tờ kèm theo"
 
 
 def doc_types(raw: Any, normalize: Callable[[str], str]) -> list[str]:
@@ -125,7 +143,10 @@ async def run_plan(
     rule_type: Callable[[str], str],
     build_items: BuildItems,
     rows: list[dict],
+    llm_first: bool = False,
 ) -> dict:
+    """``llm_first``: rule OCR chỉ cho tệp LLM KHÔNG trả mục nào (LLM lỗi / sót index) — LLM trả other thì giữ other; và
+    ``build_items`` nhận thêm ``titles`` = {fileIndex: tenGiay}. Mặc định giữ cách cũ (rule vá tệp LLM trả other)."""
     errors: list[str] = []
     raw_files = [{"name": f.name, "type": f.type, "dataUrl": f.dataUrl} for f in files]
     ocr_pairs = [(i, f) for i, f in enumerate(raw_files) if f.get("type") in _OCR_TYPES]
@@ -150,12 +171,25 @@ async def run_plan(
             errors.append(f"attachment_agent: {e}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    # LLM là chính; rule OCR theo tiêu đề đầu tệp chỉ vá tệp LLM trả other (như chế độ tách).
     types_by_file: dict[int, list[str]] = {}
-    for index, types in answers.items():
-        ruled = rule_type(texts.get(index, "")) if types == [_OTHER] else _OTHER
-        types_by_file[index] = [ruled] if ruled != _OTHER else types
-    attachments, classified, warnings = build_items(raw_files, types_by_file, texts)
+    if llm_first:
+        types_by_file.update(answers)
+        for index, text in texts.items():
+            ruled = _OTHER if index in answers else rule_type(text)
+            if ruled != _OTHER:
+                types_by_file[index] = [ruled]
+        titles = {}
+        for item in answered:
+            index = _coerce_int(item.get("index", item.get("fileIndex")))
+            if index in answers and index not in titles:
+                titles[index] = str(item.get("tenGiay") or "").strip()
+        attachments, classified, warnings = build_items(raw_files, types_by_file, texts, titles)
+    else:
+        # LLM là chính; rule OCR theo tiêu đề đầu tệp chỉ vá tệp LLM trả other (như chế độ tách).
+        for index, types in answers.items():
+            ruled = rule_type(texts.get(index, "")) if types == [_OTHER] else _OTHER
+            types_by_file[index] = [ruled] if ruled != _OTHER else types
+        attachments, classified, warnings = build_items(raw_files, types_by_file, texts)
     errors.extend(warnings)
 
     indexed_ocr = [{**res, "name": f"fileIndex={i} · {raw_files[i].get('name')}"} for i, res in ocr_by_index.items()]
@@ -191,9 +225,11 @@ def build_plan_items(
     raw_files: list[dict],
     types_by_file: dict[int, list[str]],
     texts: dict[int, str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """{fileIndex: docTypes} → (attachments, classified, warnings). Thuần tất định, không gọi OCR/LLM."""
     del texts
+    titles = titles or {}
     attachments: list[dict] = []
     classified: list[dict] = []
     warnings: list[str] = []
@@ -210,8 +246,15 @@ def build_plan_items(
         row_idx = own_row or _FALLBACK_ROW
         row = _ROWS[row_idx]
         other_rows = sorted({r for r in map(_row_of, types) if r} - {row_idx})
-        # Tệp gộp hoặc chưa rõ loại giữ TÊN GỐC để cán bộ nhận ra; tệp một giấy mang tên giấy.
-        base_name = file_name if other_rows or own_row is None else _NAMES.get(doc_type, row["documentName"])
+        # Tệp gộp giữ TÊN GỐC để cán bộ nhận ra; CCCD tên chuẩn; giấy chưa có dòng riêng mang tiêu đề đọc trên giấy.
+        if other_rows:
+            base_name = file_name
+        elif doc_type == _CCCD:
+            base_name = "Căn cước công dân"
+        elif own_row is None:
+            base_name = ten_giay_la(file_name, titles.get(index))
+        else:
+            base_name = _NAMES.get(doc_type, row["documentName"])
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,
@@ -254,4 +297,5 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         rule_type=_rule_type,
         build_items=build_plan_items,
         rows=[{"componentIndex": k, **{n: v for n, v in row.items() if n != "types"}} for k, row in _ROWS.items()],
+        llm_first=True,
     )

@@ -5,7 +5,8 @@ TRANG trong MỘT lượt, chia thành từng giấy và phân loại; mỗi gi�
 của chế độ không tách (`build_plan_items`: STT3 giấy chứng sinh, STT4 văn bản xác nhận quan hệ cha / mẹ / con, STT5
 văn bản cam đoan, còn lại thêm dòng mới, gộp hai mặt CCCD cùng người). Kết quả trỏ về tệp gốc kèm `sourceSegments` để
 extension cắt đúng trang; giấy chiếm trọn một tệp thì đính nguyên tệp. Không sót trang: trang LLM không nhắc tới gộp
-vào giấy liền trước của cùng tệp; chỉ trang LLM nói là trang trắng mới bỏ. OCR / LLM lỗi → quay về chế độ không tách.
+vào giấy liền trước của cùng tệp; trang LLM nói là trang trắng chỉ bỏ khi OCR cũng không có chữ cái nào (còn chữ thì
+nhập vào giấy liền kề). OCR / LLM lỗi → quay về chế độ không tách.
 """
 
 import re
@@ -30,8 +31,6 @@ _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 # giấy in sẵn dòng chân trang "Trang 1/1" — nhận nó làm mốc là chia đôi một trang, mọi trang sau lệch số.
 _PAGE_RE = re.compile(r"(?m)^\s*[─-]{3,}\s*Trang\s+(\d+)\s*/\s*(\d+)\s*[─-]{3,}\s*$")
 _BLANK = "blank_page"
-# Trang trắng / trang rác OCR (câu trả lời của máy đọc chữ) chỉ vài chục ký tự; trang có từng này chữ trở lên là có nội dung.
-_BLANK_MAX_CHARS = 200
 
 
 def _pages(text: str) -> list[str]:
@@ -96,6 +95,7 @@ def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> lis
     """Giấy LLM chia → đoạn trang (0-based) theo tệp; trang không ai nhận gộp vào giấy liền trước, không sót trang."""
     taken: dict[int, set[int]] = {i: set() for i in pages_by_file}
     segments: list[dict] = []
+    near_blank: set[tuple[int, int]] = set()
     for doc in documents:
         try:
             file_index = int(doc.get("fileIndex"))
@@ -113,10 +113,11 @@ def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> lis
             if 0 <= index < count and index not in taken[file_index] and index not in pages:
                 pages.append(index)
         if str(doc.get("docType") or "").strip() == _BLANK:
-            # Trang LLM gọi là trắng mà OCR vẫn đọc ra cả đoạn chữ (vd trang chú thích của mẫu tờ khai) thì KHÔNG bỏ:
-            # để trống cho bước dưới gộp vào giấy liền trước — thà đính thừa một trang còn hơn mất trang.
-            pages = [i for i in pages if len(pages_by_file[file_index][i].strip()) < _BLANK_MAX_CHARS]
-            taken[file_index].update(pages)
+            # Trang LLM gọi là trắng mà OCR vẫn có chữ cái (vd trang chú thích của mẫu tờ khai, dấu, chữ ký) thì KHÔNG
+            # bỏ: để trống cho bước dưới gộp vào giấy liền kề — thà đính thừa một trang còn hơn mất trang.
+            lettered = {i for i in pages if re.search(r"[^\W\d_]", pages_by_file[file_index][i])}
+            near_blank |= {(file_index, i) for i in lettered}
+            taken[file_index].update(set(pages) - lettered)
             continue
         if not pages:
             continue
@@ -127,8 +128,11 @@ def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> lis
             if index in taken[file_index]:
                 continue
             before = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) < index]
+            after = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) > index]
             if before:
                 max(before, key=lambda s: max(s["pages"]))["pages"].append(index)
+            elif after and (file_index, index) in near_blank:
+                min(after, key=lambda s: min(s["pages"]))["pages"].append(index)
             else:
                 segments.append({"fileIndex": file_index, "pages": [index], "doc": {}})
     for segment in segments:
@@ -205,7 +209,9 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     # Giấy LLM không phân loại (trang lạc, tệp không OCR) để trống → build_plan_items dùng luật dự phòng.
     llm_types = {
         v: {"type": _normalize_llm_type(str(p["doc"].get("docType") or "")),
-            "documentName": str(p["doc"].get("documentName") or "").strip()}
+            "documentName": str(p["doc"].get("documentName") or "").strip(),
+            "matThe": str(p["doc"].get("matThe") or "").strip().lower(),
+            "chuThe": str(p["doc"].get("chuThe") or "").strip()}
         for v, p in enumerate(parts) if p["doc"]
     }
     # build_plan_items đã gộp hai mặt CCCD cùng người (merge_identity_attachments) trên các tệp ảo.

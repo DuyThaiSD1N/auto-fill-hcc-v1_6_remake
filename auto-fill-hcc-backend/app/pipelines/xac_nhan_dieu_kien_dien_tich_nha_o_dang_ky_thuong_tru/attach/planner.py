@@ -23,14 +23,15 @@ from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.kinh_doanh_tach_giay_to import split_requested
+from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import ten_giay_la
 from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_tach.planner import (
+    _fallback_segment,
     _segment_text,
     _source_segment,
     _split_ocr_pages,
 )
 from app.pipelines.dang_ky_bien_dong_chia_tach_hop_nhat_sap_nhap_to_chuc_cap_gcn_tung_thua.attach.dinh_kem_tach.planner import (
     _coerce_int,
-    _fallback_segment,
     _merge_adjacent,
     _pdf_page_count,
     _truncate,
@@ -96,6 +97,18 @@ _LABELS = {
     _CCCD: "Căn cước công dân",
     _OTHER: "Giấy tờ kèm theo hồ sơ",
 }
+# Cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → tên ≤45, kể cả hậu tố số khi trùng.
+_NAME_MAX = 45
+
+
+def _unique(base: str, used: set[str]) -> str:
+    """FE coi tệp trùng tên đã có trên dòng là đã đính → mỗi item một tên; trùng thì thêm " 2", " 3"… vẫn ≤45."""
+    name, n = base, 2
+    while name in used:
+        suffix = f" {n}"
+        name, n = f"{base[:_NAME_MAX - len(suffix)].strip()}{suffix}", n + 1
+    used.add(name)
+    return name
 
 
 def _normalize_type(value: Any) -> str:
@@ -171,7 +184,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
 
 
 def _rule_type(text: str) -> str:
-    """Fallback khi LLM trả other. Nhận theo TIÊU ĐỀ đầu đoạn."""
+    """Dự phòng khi LLM không trả kết quả (lỗi / sót trang). Nhận theo TIÊU ĐỀ đầu đoạn."""
     h = _fold(text)
     if not h:
         return _OTHER
@@ -250,11 +263,13 @@ def _whole_file_items(
             classified.append({"fileIndex": file_index, "fileName": file.get("name"),
                                "pageFrom": segment["pageFrom"], "pageTo": segment["pageTo"], "type": doc_type,
                                "componentName": _row_fields(head)["componentName"], "preservedFile": True})
-        base = _LABELS[head].replace("/", "-")
-        document_name, n = base, 2
-        while document_name in used_names:
-            document_name, n = f"{base[:46]} {n}", n + 1
-        used_names.add(document_name)
+        # Giấy chưa rõ loại đứng đầu tệp: tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi; tên tệp chung chung kiểu
+        # scan_0001 vẫn rõ là tệp của người dân, không đổi thành tên Tờ khai.
+        if head == _OTHER:
+            base = ten_giay_la(file_name, parts[0][0].get("documentName"))
+        else:
+            base = _LABELS[head]
+        document_name = _unique(base, used_names)
         attachments.append({
             "fileIndex": file_index,
             "fileName": file_name,
@@ -290,8 +305,8 @@ def build_plan_items(
     typed: list[tuple[dict, str]] = []
     for segment in segments:
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type == _OTHER:
+        # LLM là chính — trả other thì giữ other; rule OCR chỉ cho đoạn LLM không trả (LLM lỗi / sót trang).
+        if segment.get("noLlm"):
             doc_type = _rule_type(_segment_text(segment, pages_by_file))
         typed.append((segment, doc_type))
     typed = _merge_adjacent(typed)
@@ -315,19 +330,21 @@ def build_plan_items(
                            "componentName": _row_fields(doc_type)["componentName"]})
 
     attachments: list[dict] = []
-    # FE coi tệp trùng tên đã có trên dòng là đã đính → mỗi item một tên.
     used_names: set[str] = set()
     parts.sort(key=lambda p: (_ORDER.index(p[1]), p[0]["fileIndex"], p[0]["pageFrom"]))
     for segment, doc_type in parts:
         file = raw_files[segment["fileIndex"]]
-        base = (segment.get("documentName") or _LABELS[doc_type]).replace("/", "-")
-        document_name, n = base, 2
-        while document_name in used_names:
-            document_name, n = f"{base[:46]} {n}", n + 1
-        used_names.add(document_name)
+        file_name = str(file.get("name") or f"file-{segment['fileIndex'] + 1}")
+        # Tiêu đề LLM đã làm sạch (≤45, không ngoặc / "/" / dấu chấm); CCCD tên chuẩn; giấy chưa rõ loại không có tiêu
+        # đề → tên tệp bỏ đuôi.
+        if doc_type == _CCCD:
+            base = _LABELS[_CCCD]
+        else:
+            base = ten_giay_la(file_name if doc_type == _OTHER else _LABELS[doc_type], segment.get("documentName"))
+        document_name = _unique(base, used_names)
         item = {
             "fileIndex": segment["fileIndex"],
-            "fileName": str(file.get("name") or f"file-{segment['fileIndex'] + 1}"),
+            "fileName": file_name,
             "documentName": document_name,
             **_row_fields(doc_type),
             "detectedType": doc_type,

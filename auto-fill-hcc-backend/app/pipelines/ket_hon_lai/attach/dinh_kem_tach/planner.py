@@ -3,10 +3,10 @@
 Một tệp hay gộp nhiều giấy (bản cam đoan + giấy khai sinh + CCCD hai bên...). LLM đọc cả hồ sơ theo TRANG trong MỘT
 lượt, chia thành từng giấy và phân loại; mỗi giấy coi như một tệp riêng rồi xếp dòng bằng ĐÚNG luật của chế độ không
 tách (`build_plan_items`: STT2 nhận một giấy — GCN kết hôn cũ, không có thì giấy tờ liên quan, rồi mới tới bản cam
-đoan; CCCD đặt tên theo bên nam / bên nữ, gộp hai mặt cùng người; còn lại thêm dòng mới). Kết quả trỏ về tệp gốc kèm
+đoan; CCCD đặt tên theo tên riêng chủ thẻ, gộp hai mặt cùng người; còn lại thêm dòng mới). Kết quả trỏ về tệp gốc kèm
 `sourceSegments` để extension cắt đúng trang; giấy chiếm trọn một tệp thì đính nguyên tệp. Không sót trang: trang LLM
-không nhắc tới gộp vào giấy liền trước của cùng tệp; chỉ trang LLM nói là trang trắng mới bỏ. OCR / LLM lỗi → quay
-về chế độ không tách.
+không nhắc tới gộp vào giấy liền kề của cùng tệp; chỉ trang LLM nói là trang trắng mà OCR không có chữ cái nào mới
+bỏ. OCR / LLM lỗi → quay về chế độ không tách.
 """
 
 import re
@@ -53,7 +53,8 @@ async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
 
 
 def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> list[dict]:
-    """Giấy LLM chia → đoạn trang (0-based) theo tệp; trang không ai nhận gộp vào giấy liền trước, không sót trang."""
+    """Giấy LLM chia → đoạn trang (0-based) theo tệp; trang không ai nhận gộp vào giấy liền trước (đầu tệp → giấy
+    liền sau), không sót trang."""
     taken: dict[int, set[int]] = {i: set() for i in pages_by_file}
     segments: list[dict] = []
     for doc in documents:
@@ -74,17 +75,22 @@ def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> lis
                 pages.append(index)
         if not pages:
             continue
-        taken[file_index].update(pages)
         if str(doc.get("docType") or "").strip() == _BLANK:
+            # Chỉ bỏ trang OCR không có chữ cái nào; LLM gọi trắng mà OCR có chữ → để vòng dưới gộp vào giấy liền kề.
+            taken[file_index].update(i for i in pages if not any(ch.isalpha() for ch in pages_by_file[file_index][i]))
             continue
+        taken[file_index].update(pages)
         segments.append({"fileIndex": file_index, "pages": sorted(pages), "doc": doc})
     for file_index, pages in pages_by_file.items():
         for index in range(len(pages)):
             if index in taken[file_index]:
                 continue
             before = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) < index]
+            after = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) > index]
             if before:
                 max(before, key=lambda s: max(s["pages"]))["pages"].append(index)
+            elif after:
+                min(after, key=lambda s: min(s["pages"]))["pages"].append(index)
             else:
                 segments.append({"fileIndex": file_index, "pages": [index], "doc": {}})
     for segment in segments:
@@ -138,6 +144,8 @@ def _llm_info(doc: dict) -> dict[str, str]:
         "side": re.sub(r"[\s-]+", "_", str(doc.get("side") or "").strip().lower()),
         "face": re.sub(r"[\s-]+", "_", str(doc.get("face") or "").strip().lower()),
         "documentName": str(doc.get("documentName") or "").strip(),
+        "chuThe": str(doc.get("chuThe") or "").strip(),
+        "nguoiKhaiSinh": str(doc.get("nguoiKhaiSinh") or "").strip(),
     }
 
 

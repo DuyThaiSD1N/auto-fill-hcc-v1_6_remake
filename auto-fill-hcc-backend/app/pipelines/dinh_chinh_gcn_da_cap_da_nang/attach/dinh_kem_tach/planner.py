@@ -46,7 +46,7 @@ _ROWS: dict[str, dict[str, Any]] = {
     _UY_QUYEN: {"componentName": "Văn bản về việc ủy quyền", "componentIndex": 3,
                 "documentName": "Văn bản về việc ủy quyền"},
     _DON18: {"componentName": "Đơn đăng ký biến động đất đai", "componentIndex": 4,
-             "documentName": "Đơn đăng ký biến động đất đai (Mẫu số 18)"},
+             "documentName": "Đơn đăng ký biến động đất đai Mẫu số 18"},
 }
 
 _PAGE_HEADER_RE = re.compile(
@@ -55,6 +55,26 @@ _PAGE_HEADER_RE = re.compile(
 
 
 # ---------------- Segment engine (copy pattern hộ tịch/chung_thuc) ----------------
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
+_GIAY_TO_KEM = "Giấy tờ kèm theo"
+
+
+def _clip_title(value: Any) -> str:
+    """Tiêu đề LLM đọc trên giấy → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ ≤45."""
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    return _clip_title(title) or _clip_title(_EXT_RE.sub("", file_name)) or _GIAY_TO_KEM
+
+
+
 def _truncate(text: str, limit: int = 2000) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
     return value if len(value) <= limit else value[:limit] + "..."
@@ -153,7 +173,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
         page_count = meta["pageCount"]
         items = sorted(by_file[file_index], key=lambda x: (x["pageFrom"], x["pageTo"]))
         if not meta["pageBoundariesAvailable"]:
-            first = items[0] if items else _fallback_segment(file_index, 1, page_count)
+            first = items[0] if items else {**_fallback_segment(file_index, 1, page_count), "noLlm": True}
             valid.append({**first, "pageFrom": 1, "pageTo": page_count})
             continue
         occupied: set[int] = set()
@@ -174,7 +194,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
                 prev = page
             else:
                 if start is not None:
-                    accepted.append(_fallback_segment(file_index, start, prev))
+                    accepted.append({**_fallback_segment(file_index, start, prev), "noLlm": True})
                 start = prev = page
         valid.extend(sorted(accepted, key=lambda x: x["pageFrom"]))
     return sorted(valid, key=lambda x: (x["fileIndex"], x["pageFrom"]))
@@ -237,10 +257,12 @@ def _unique_name(base: str, used: set[str], fallback: str) -> str:
     if key and key not in used:
         used.add(key)
         return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or "Tài liệu"
+    stem = normalized.strip() or fallback.strip() or "Tài liệu"
     n = 2
     while True:
-        cand = f"{stem} {n}"[:50].strip()
+        # Cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → cắt phần gốc để CẢ tên kèm hậu tố số ≤45.
+        suffix = f" {n}"
+        cand = f"{stem[:45 - len(suffix)].strip()}{suffix}"
         if _fold(cand) not in used:
             used.add(_fold(cand))
             return cand
@@ -303,8 +325,8 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         page_count = file_meta[file_index]["pageCount"]
         seg_text = _segment_text(segment, page_text_by_file, full_text_by_file)
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type not in _ROWS:
+        # LLM là chính (kể cả other); rule OCR chỉ cho trang LLM không phân đoạn (đoạn bù noLlm).
+        if doc_type not in _ROWS and segment.get("noLlm"):
             doc_type = _rule_type(seg_text)
 
         where = f"{file.get('name')} trang {segment['pageFrom']}-{segment['pageTo']}"
@@ -319,14 +341,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         routed_to = None
         if doc_type in _ROWS:
             row = _ROWS[doc_type]
-            document_name = _unique_name(segment.get("documentName") or row["documentName"], used_names,
+            document_name = _unique_name(_clip_title(segment.get("documentName")) or row["documentName"], used_names,
                                          row["documentName"])
         else:
-            # Chưa rõ loại / không đọc được chữ → đính chung dòng Đơn; tên LLM đặt, không có thì tên tệp gốc.
+            # Chưa rõ loại / không đọc được chữ → đính chung dòng Đơn; tên LLM đặt, không có thì tên tệp bỏ đuôi.
             routed_to = _DON18
             row = _ROWS[_DON18]
             file_name = str(file.get("name") or f"file-{file_index + 1}")
-            document_name = _unique_name(segment.get("documentName") or file_name, used_names, file_name)
+            base_name = _other_name(file_name, segment.get("documentName"))
+            document_name = _unique_name(base_name, used_names, base_name)
             extra_pages.append(where)
         item = {
             "fileIndex": file_index,

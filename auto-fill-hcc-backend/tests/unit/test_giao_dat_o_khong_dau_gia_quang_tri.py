@@ -44,7 +44,7 @@ def test_sample_files_follow_attachment_mapping():
     rows = [item for item in attachments if item["target"] == "attp-row"]
     assert [(item["fileIndex"], item["componentIndex"], item["componentName"], item["loaiBan"]) for item in rows] == [
         (0, 1, "Đơn theo Mẫu số 01", "Bản chính")]
-    assert rows[0]["documentName"] == "Đơn đề nghị giao đất (Mẫu số 01)" and rows[0]["untickUnplannedRows"] is True
+    assert rows[0]["documentName"] == "Đơn đề nghị giao đất" and rows[0]["untickUnplannedRows"] is True
     added = [item for item in attachments if item["target"] == "add-document-dialog"]
     assert [(item["fileIndex"], item["componentName"], item["loaiBan"]) for item in added] == [
         (1, "Quyết định phê duyệt phương án bồi thường, hỗ trợ, tái định cư / giao đất", "Bản sao"),
@@ -71,7 +71,7 @@ def test_identity_authorization_and_beneficiary_papers_go_through_add_document()
 def test_unknown_and_missing_application_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf", "qd.pdf"]), None,
                                                         {0: ["other"], 1: ["quyet_dinh"]})
-    assert [(item.get("componentIndex"), item["documentName"]) for item in attachments][0] == (1, "la.pdf")
+    assert [(item.get("componentIndex"), item["documentName"]) for item in attachments][0] == (1, "la")
     assert "la.pdf" in warnings[0]
     assert any("Đơn đề nghị giao đất" in text and "dòng 1" in text for text in warnings)
 
@@ -130,7 +130,7 @@ def test_split_each_document_to_its_place_without_missing_pages(monkeypatch):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["don_de_nghi"], 1: ["quyet_dinh"], 2: ["chinh_ly"], 3: ["ban_ve_cam_moc"]}
         return {item["index"]: types[item["index"]] for item in documents}
 
@@ -162,7 +162,7 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["don_de_nghi", "trich_luc"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

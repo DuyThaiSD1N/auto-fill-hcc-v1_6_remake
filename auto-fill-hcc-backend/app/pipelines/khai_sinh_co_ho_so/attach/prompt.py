@@ -24,7 +24,9 @@ GIẤY TỜ CÁ NHÂN. Đọc OCR_TEXT của từng file và gán đúng loại 
    thủ tục này, đừng nhầm với các bản cam đoan khác.
 5. TỜ KHAI ĐĂNG KÝ KHAI SINH bản giấy → paper_declaration: hệ thống đã tự sinh mẫu hộ tịch điện tử ở
    dòng 1 nên tờ khai giấy chỉ dùng để OCR, KHÔNG đính vào dòng 1.
-6. Trả về JSON object duy nhất, không giải thích, không markdown.
+6. Giấy có thông tin nhân thân (họ tên, ngày sinh, số định danh) của người được khai sinh hoặc cha mẹ — kể cả
+   khi không đọc rõ tiêu đề — là personal_document; chỉ chọn other khi giấy không có thông tin nhân thân nào.
+7. Trả về JSON object duy nhất, không giải thích, không markdown.
 </critical_rules>
 
 <allowed_types>
@@ -52,7 +54,11 @@ Mỗi tài liệu trả type thuộc đúng một trong:
 </type_definitions>
 
 <title_rules>
-- title là tên tài liệu tiếng Việt ngắn để hiển thị, đọc từ chính OCR.
+- title là tên tài liệu tiếng Việt ngắn (tối đa 45 ký tự) để hiển thị, đọc từ tiêu đề trên chính OCR; không
+  ghi họ tên, số hiệu, ngày tháng vào title.
+- Thẻ CCCD/CMND/thẻ căn cước: matThe = "truoc" (mặt có ảnh, họ tên), "sau" (mặt có đặc điểm nhận dạng, vân
+  tay, MRZ "IDVNM") hoặc "ca_hai" (một file có cả hai mặt); chuThe = họ tên chủ thẻ chép từ dòng "Họ và tên"
+  (không đọc được thì ""). Giấy khác, kể cả file gộp nhiều giấy: matThe = "", chuThe = "".
 - CCCD → "Căn cước công dân" (hoặc "Thẻ căn cước"/"Chứng minh nhân dân"/"Hộ chiếu" đúng loại đọc được);
   thẻ BHYT → "Thẻ bảo hiểm y tế"; giấy chứng nhận kết hôn → "Giấy chứng nhận kết hôn";
   trích lục khai tử → "Trích lục khai tử"; commitment → "Bản cam đoan";
@@ -64,8 +70,8 @@ Mỗi tài liệu trả type thuộc đúng một trong:
 
 <output_contract>
 Schema bắt buộc:
-{"documents":[{"index":0,"type":"personal_document","title":"Căn cước công dân"}]}
-Ví dụ: {"documents":[{"index":1,"type":"commitment","title":"Bản cam đoan"}]}
+{"documents":[{"index":0,"type":"personal_document","title":"Căn cước công dân","matThe":"truoc","chuThe":"NGUYỄN VĂN A"}]}
+Ví dụ: {"documents":[{"index":1,"type":"commitment","title":"Bản cam đoan","matThe":"","chuThe":""}]}
 </output_contract>
 
 <reminder>

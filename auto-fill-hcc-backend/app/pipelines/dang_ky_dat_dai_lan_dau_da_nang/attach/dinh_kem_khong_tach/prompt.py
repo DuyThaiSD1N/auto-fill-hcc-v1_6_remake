@@ -20,6 +20,9 @@ chứng nhận QSDĐ lần đầu (hộ gia đình, cá nhân, cộng đồng d�
 5. ƯU TIÊN ĐƠN M15: nếu một file là BỘ HỒ SƠ GỘP nhiều giấy tờ mà CÓ chứa Đơn đăng ký đất đai, tài sản
    gắn liền với đất (Mẫu số 15) ở bất kỳ trang nào → phân loại don_m15 (đơn là thành phần CHÍNH, BẮT BUỘC).
    KHÔNG phân loại cả bộ theo tờ khai thuế / giấy tờ ở trang đầu (vd nghia_vu_tai_chinh).
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -54,11 +57,11 @@ chứng nhận QSDĐ lần đầu (hộ gia đình, cá nhân, cộng đồng d�
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_m15"}]}
+{"documents":[{"index":0,"docType":"don_m15","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt ĐƠN đăng ký Mẫu 15 (don_m15) với giấy tờ nhà đất cũ (giay_to_dat_cu)
-và hồ sơ đo đạc (ho_so_do_dac). Các tờ khai thuế/cam kết → nghia_vu_tai_chinh. CCCD → cccd (bỏ qua).
+và hồ sơ đo đạc (ho_so_do_dac). Các tờ khai thuế/cam kết → nghia_vu_tai_chinh. CCCD → cccd (đính chung dòng chính).
 </reminder>
 """.strip()
 

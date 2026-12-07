@@ -1,5 +1,5 @@
 """Đăng ký lại kết hôn — STT2 nhận một giấy (GCN kết hôn cũ → giấy tờ liên quan → bản cam đoan), CCCD đặt tên theo
-bên nam / bên nữ, gộp hai mặt cùng người; chế độ TÁCH chia trang rồi xếp đúng luật đó."""
+tên riêng chủ thẻ, gộp hai mặt cùng người; chế độ TÁCH chia trang rồi xếp đúng luật đó."""
 import json
 
 from app.pipelines.ket_hon_lai.attach import planner as dispatcher
@@ -44,9 +44,9 @@ async def test_khong_tach_stt2_uu_tien_giay_lien_quan_hon_cam_doan_va_cccd_theo_
     }, [
         {"index": 0, "type": "commitment", "documentName": "Bản cam đoan"},
         {"index": 1, "type": "other", "documentName": "Giấy khai sinh"},
-        {"index": 2, "type": "identity", "side": "nam", "face": "truoc"},
-        {"index": 3, "type": "identity", "side": "", "face": "sau"},
-        {"index": 4, "type": "identity", "side": "nu", "face": "truoc"},
+        {"index": 2, "type": "identity", "side": "nam", "face": "truoc", "chuThe": "Nguyễn Văn An"},
+        {"index": 3, "type": "identity", "side": "", "face": "sau", "chuThe": ""},
+        {"index": 4, "type": "identity", "side": "nu", "face": "truoc", "chuThe": "Trần Thị Bình"},
     ])
 
     items = (await dispatcher.plan([
@@ -56,9 +56,9 @@ async def test_khong_tach_stt2_uu_tien_giay_lien_quan_hon_cam_doan_va_cccd_theo_
 
     assert [(i["documentName"], i["target"], i["componentIndex"]) for i in items] == [
         ("Bản cam đoan", "new", None),
-        ("Giấy tờ liên quan đến nội dung đăng ký kết hôn", "existing", 2),
-        ("CCCD bên nam", "new", None),
-        ("CCCD bên nữ - mặt trước", "new", None),
+        ("Giấy khai sinh", "existing", 2),
+        ("Căn cước công dân An", "new", None),
+        ("Căn cước công dân Bình mặt trước", "new", None),
     ]
     assert items[2]["sourceFileIndexes"] == [2, 3]
 
@@ -67,8 +67,9 @@ async def test_tach_bo_cam_doan_va_khai_sinh_khai_sinh_vao_stt2_cam_doan_dong_mo
     _patch(monkeypatch, {"hoso.pdf": _paged("BẢN CAM ĐOAN", "GIẤY KHAI SINH", _MALE_FRONT, _MALE_BACK, _FEMALE, "")}, [
         {"fileIndex": 0, "pages": [1], "docType": "commitment", "documentName": "Bản cam đoan"},
         {"fileIndex": 0, "pages": [2], "docType": "other", "documentName": "Giấy khai sinh"},
-        {"fileIndex": 0, "pages": [3, 4], "docType": "identity", "side": "nam", "face": "ca_hai"},
-        {"fileIndex": 0, "pages": [5], "docType": "identity", "side": "nu", "face": "truoc"},
+        {"fileIndex": 0, "pages": [3, 4], "docType": "identity", "side": "nam", "face": "ca_hai",
+         "chuThe": "Nguyễn Văn An"},
+        {"fileIndex": 0, "pages": [5], "docType": "identity", "side": "nu", "face": "truoc", "chuThe": "Trần Thị Bình"},
         {"fileIndex": 0, "pages": [6], "docType": "blank_page"},
     ])
 
@@ -77,9 +78,9 @@ async def test_tach_bo_cam_doan_va_khai_sinh_khai_sinh_vao_stt2_cam_doan_dong_mo
 
     assert [(i["documentName"], i["target"], i["componentIndex"]) for i in items] == [
         ("Bản cam đoan", "new", None),
-        ("Giấy tờ liên quan đến nội dung đăng ký kết hôn", "existing", 2),
-        ("CCCD bên nam", "new", None),
-        ("CCCD bên nữ - mặt trước", "new", None),
+        ("Giấy khai sinh", "existing", 2),
+        ("Căn cước công dân An", "new", None),
+        ("Căn cước công dân Bình mặt trước", "new", None),
     ]
     assert [i["sourceSegments"] for i in items] == [
         [{"fileIndex": 0, "pageIndexes": [0]}],
@@ -128,3 +129,32 @@ async def test_chi_true_moi_tach(monkeypatch):
     for options in ({}, {"splitDocuments": False}, {"splitDocuments": "true"}, {"splitDocuments": True}):
         await dispatcher.plan([_file("a.pdf")], options, {})
     assert calls == ["whole", "whole", "whole", "split"]
+
+
+async def test_llm_quyet_loai_khong_bi_chu_tren_giay_de(monkeypatch):
+    """Bản cam đoan có nhắc "giấy chứng nhận kết hôn" vẫn là bản cam đoan; tiêu đề LLM của giấy khác ≤ 45 ký tự."""
+    _patch(monkeypatch, {"a.pdf": "BẢN CAM ĐOAN không có giấy chứng nhận kết hôn", "b.pdf": "Nội dung"}, [
+        {"index": 0, "type": "commitment", "documentName": ""},
+        {"index": 1, "type": "other", "documentName": "Bản sao (công chứng) xác nhận thử nghiệm số 1 có nội dung rất dài.pdf"},
+    ])
+
+    items = (await dispatcher.plan([_file("a.pdf"), _file("b.pdf")], {}, _session()))["attachments"]
+
+    assert [(i["documentName"], i["componentIndex"]) for i in items][0] == ("Bản cam đoan", None)
+    assert (items[1]["detectedType"], items[1]["componentIndex"]) == ("other", 2)
+    assert all(len(i["documentName"]) <= 45 and "(" not in i["documentName"] for i in items)
+
+
+async def test_tach_trang_llm_goi_trang_ma_ocr_co_chu_nhap_vao_giay_lien_ke(monkeypatch):
+    _patch(monkeypatch, {"hoso.pdf": _paged("con dấu mờ", "BẢN CAM ĐOAN", "", "GIẤY KHAI SINH")}, [
+        {"fileIndex": 0, "pages": [1], "docType": "blank_page"},
+        {"fileIndex": 0, "pages": [2], "docType": "commitment", "documentName": "Bản cam đoan"},
+        {"fileIndex": 0, "pages": [3], "docType": "blank_page"},
+        {"fileIndex": 0, "pages": [4], "docType": "other", "documentName": "Giấy khai sinh"},
+    ])
+
+    items = (await dispatcher.plan([_file("hoso.pdf")], {"splitDocuments": True}, _session()))["attachments"]
+
+    assert [(i["documentName"], i["sourceSegments"][0]["pageIndexes"]) for i in items] == [
+        ("Bản cam đoan", [0, 1]), ("Giấy khai sinh", [3]),
+    ]

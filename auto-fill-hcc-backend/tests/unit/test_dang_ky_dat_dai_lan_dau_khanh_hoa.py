@@ -150,13 +150,24 @@ def test_survey_bundle_goes_to_trich_do_row_without_warning():
     assert warnings == []
 
 
-def test_unknown_or_missing_type_routed_to_don_row_with_original_name():
-    files = _files(["la.pdf", "khong-ocr.pdf"])
-    attachments, warnings, classified = planner.build_plan_items(files, None, {0: ["khong-hop-le"]})
-    assert [item["componentIndex"] for item in attachments] == [_DON_INDEX, _DON_INDEX]
-    assert [item["documentName"] for item in attachments] == ["la.pdf", "khong-ocr.pdf"]
-    assert len(warnings) == 2
-    assert [item["source"] for item in classified] == ["llm", "unknown"]
+def test_unknown_or_missing_type_routed_to_don_row_named_by_llm_title_or_file_stem():
+    files = _files(["la.pdf", "khong-ocr.pdf", "giay-thu-hai.pdf"])
+    titles = {0: "Giấy xác nhận (bản sao).pdf", 2: "Giấy xác nhận"}
+    attachments, warnings, classified = planner.build_plan_items(
+        files, None, {0: ["khong-hop-le"], 2: ["other"]}, titles)
+    assert [item["componentIndex"] for item in attachments] == [_DON_INDEX] * 3
+    # Tiêu đề LLM đã làm sạch; không có tiêu đề → tên tệp bỏ đuôi; trùng tên trong cùng dòng đánh số.
+    assert [item["documentName"] for item in attachments] == ["Giấy xác nhận bản sao", "khong-ocr", "Giấy xác nhận"]
+    assert len(warnings) == 3
+    assert [item["source"] for item in classified] == ["llm", "unknown", "llm"]
+    attachments, _w, _c = planner.build_plan_items(_files(["a.pdf", "b.pdf"]), None, {0: ["other"], 1: ["other"]},
+                                                   {0: "Biên bản họp", 1: "Biên bản họp"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản họp", "Biên bản họp 2"]
+
+
+def test_ten_co_dinh_ngan_khong_ngoac_khong_gach():
+    for route in planner._ROUTES.values():
+        assert len(route["documentName"]) <= 45 and not set("()/.") & set(route["documentName"]), route
 
 
 def test_single_doc_type_string_still_accepted():

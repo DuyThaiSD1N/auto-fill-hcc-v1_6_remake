@@ -15,6 +15,8 @@ giấy tờ chứng minh nhận mọi giấy tờ bổ trợ) + cảnh báo.
 
 import re
 import time
+import unicodedata
+from pathlib import Path
 from typing import Any
 
 from app.config import settings
@@ -44,12 +46,12 @@ _OTHER = "other"
 _ROW_CHUNG_MINH = {
     "componentName": "giấy tờ chứng minh thuộc đối tượng miễn, giảm học phí",
     "loaiBan": "Bản chính",
-    "documentName": "Giấy tờ chứng minh đối tượng miễn, giảm học phí",
+    "documentName": "Giấy tờ chứng minh đối tượng được miễn giảm",
 }
 _ROW_DON = {
     "componentName": "Đơn đề nghị chi trả tiền miễn giảm học phí theo mẫu tại Phụ lục IV",
     "loaiBan": "Bản chính",
-    "documentName": "Đơn đề nghị chi trả miễn, giảm học phí (PL IV)",
+    "documentName": "Đơn đề nghị chi trả tiền miễn, giảm học phí",
 }
 
 # Thứ tự tệp trong từng dòng (theo mapping đính kèm).
@@ -58,17 +60,20 @@ _ROW_ORDER: list[tuple[dict, tuple[str, ...]]] = [
     (_ROW_DON, (_DON, _DU_TOAN)),
 ]
 _ROW_TYPES = {t for _, types in _ROW_ORDER for t in types}
-# Tên từng tệp trên dòng (<= 50 ký tự): FE coi tệp trùng tên đã có trên dòng là đã đính → mỗi item một tên.
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf" → ≤45, không ngoặc / dấu chấm.
+_MAX_NAME = 45
+# FE coi tệp trùng tên đã có trên dòng là đã đính → mỗi item một tên (trùng thì " 2", " 3").
 _TYPE_NAMES = {
-    _DON: "Đơn đề nghị chi trả miễn, giảm học phí PL IV",
-    _DU_TOAN: "Dự toán kinh phí cấp bù miễn, giảm học phí PL VI",
+    _DON: "Đơn đề nghị chi trả tiền miễn, giảm học phí",
+    _DU_TOAN: "Dự toán kinh phí cấp bù miễn, giảm học phí",
     _GXN_TRUONG: "Giấy xác nhận của trường",
     _GXN_PL5: "Giấy xác nhận Phụ lục V",
-    _DOI_TUONG: "Giấy tờ chứng minh đối tượng miễn, giảm học phí",
+    _DOI_TUONG: "Giấy tờ chứng minh đối tượng được miễn giảm",
     _CCCD: "Căn cước công dân",
     _KHAI_SINH: "Giấy khai sinh",
     _BANG: "Bằng tốt nghiệp",
-    _OTHER: "Giấy tờ kèm theo hồ sơ",
+    _PHIEU_TN: "Giấy tiếp nhận hồ sơ và hẹn trả kết quả",
+    _OTHER: "Giấy tờ kèm theo",
 }
 _ALLOWED_DOC_TYPES = _ROW_TYPES | {_PHIEU_TN}
 
@@ -77,6 +82,20 @@ _DOI_TUONG_MARKERS = (
     "nguoi co cong", "khuyet tat", "ho ngheo", "can ngheo", "mo coi", "tro cap xa hoi", "tai nan lao dong",
     "benh nghe nghiep",
 )
+
+
+def _clean_name(text: str, limit: int = _MAX_NAME) -> str:
+    """Bỏ đuôi tệp, ngoặc, "/", dấu chấm (cổng hiểu nhầm đuôi tệp / thư mục), cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?)\s*$", "", unicodedata.normalize("NFC", str(text or "")), flags=re.I)
+    text = " ".join(re.sub(r"[^\w\s,\-]", " ", text.replace("_", " ")).split()).strip(" -,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,")
+
+
+def _other_name(title: str, file_name: str) -> str:
+    """Giấy chưa rõ loại: tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi → tên chung."""
+    return _clean_name(title) or _clean_name(Path(file_name).stem) or _TYPE_NAMES[_OTHER]
 
 
 def _truncate(text: str, limit: int = 2500) -> str:
@@ -144,14 +163,15 @@ def _normalize_doc_type(value: str) -> str:
     return _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
+    """``titles`` (nếu truyền) nhận tiêu đề LLM đọc trên giấy chưa rõ loại (``tenGiay``)."""
     if not documents:
         return {}
     messages = [
         {"role": "system", "content": prompt.SYSTEM_PROMPT},
         {"role": "user", "content": prompt.build_user_prompt(documents)},
     ]
-    raw = await client.chat(messages, max_tokens=500, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=800, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     out: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
@@ -160,6 +180,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
         except Exception:  # noqa: BLE001
             continue
         out[idx] = _normalize_doc_type(str(item.get("docType") or item.get("type") or ""))
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item.get("tenGiay")).strip()
     return out
 
 
@@ -167,9 +189,12 @@ def build_plan_items(
     files: list[dict],
     texts: dict[int, str] | None = None,
     llm_types: dict[int, str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
+    """``titles`` = tiêu đề LLM đọc trên giấy chưa rõ loại (tên tài liệu của giấy lạ)."""
     texts = texts or {}
     llm_types = llm_types or {}
+    titles = titles or {}
     picked: dict[str, list[int]] = {}
     warnings: list[str] = []
     classified: list[dict] = []
@@ -202,17 +227,24 @@ def build_plan_items(
         classified.append({"fileName": file_name, "docType": doc_type, "source": source})
 
     items: list[dict] = []
-    used_names = {str(files[idx].get("name") or f"file-{idx + 1}") for idx in extra}
+    used_names: set[str] = set()
+
+    def _unique(base: str) -> str:
+        name, n = base, 2
+        while _fold(name) in used_names:
+            name, n = f"{_clean_name(base, _MAX_NAME - len(f' {n}'))} {n}", n + 1
+        used_names.add(_fold(name))
+        return name
+
     for row, order in _ROW_ORDER:
         for doc_type in order:
             for idx in picked.get(doc_type, []):
-                name, n = _TYPE_NAMES[doc_type], 2
-                while name in used_names:
-                    name, n = f"{_TYPE_NAMES[doc_type][:46]} {n}", n + 1
-                used_names.add(name)
+                file_name = str(files[idx].get("name") or f"file-{idx + 1}")
+                base = _other_name(titles.get(idx, ""), file_name) if doc_type == _OTHER else _TYPE_NAMES[doc_type]
+                name = _unique(base)
                 items.append({
                     "fileIndex": idx,
-                    "fileName": str(files[idx].get("name") or f"file-{idx + 1}"),
+                    "fileName": file_name,
                     "documentName": name,
                     "componentName": row["componentName"],
                     "loaiBan": row["loaiBan"],
@@ -222,13 +254,13 @@ def build_plan_items(
                     "needsAddComponent": False,
                     "detectedType": doc_type,
                 })
-    # Phiếu tiếp nhận: item riêng ở dòng 1, giữ tên gốc.
+    # Phiếu tiếp nhận: item riêng ở dòng 1.
     for idx in extra:
         file_name = str(files[idx].get("name") or f"file-{idx + 1}")
         items.append({
             "fileIndex": idx,
             "fileName": file_name,
-            "documentName": file_name,
+            "documentName": _unique(_TYPE_NAMES[_PHIEU_TN]),
             "componentName": _ROW_CHUNG_MINH["componentName"],
             "loaiBan": _ROW_CHUNG_MINH["loaiBan"],
             "target": "attp-row",
@@ -282,14 +314,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     t1 = time.monotonic()
     llm_types: dict[int, str] = {}
+    titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types = await _classify_with_llm(llm_docs, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, texts, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, texts, llm_types, titles)
     errors.extend(warnings)
     skipped_ocr = [f["name"] for f in raw_files if f.get("type") not in _OCR_TYPES and not _is_docx(f)]
 

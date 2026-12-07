@@ -65,7 +65,8 @@ _WARD_PREFIXES = ("xa ", "phuong ", "thi tran ")
 # Header trang dịch vụ OCR chèn vào text: "───── Trang 2/4 ─────".
 _PAGE_HEADER_RE = re.compile(r"(?im)^[\t ─-╿-]*(?:trang|page)\s+(\d+)\s*/\s*(\d+)[\t ─-╿-]*$")
 _FALLBACK_NAME = "Tài liệu khác"
-_MAX_NAME = 60
+# Tên thành tên tệp khi FE dựng file: cổng cắt/từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
 
 
 def is_lao_cai_cam_duong(user: dict | None) -> bool:
@@ -174,8 +175,11 @@ def _cut_pdf(raw: bytes, pages: list[int]) -> str:
 
 
 def _clean_name(raw: str) -> str:
-    text = re.sub(r"[^\w\s,.()\-]", " ", str(raw or "").replace("/", "-"))
-    return re.sub(r"\s+", " ", text).strip(" -,.")[:_MAX_NAME].strip(" -,.")
+    # Ngoặc / dấu chấm làm cổng hiểu nhầm đuôi tệp → bỏ; cắt ở ranh giới chữ.
+    text = re.sub(r"\s+", " ", re.sub(r"[^\w\s,\-]", " ", str(raw or "").replace("/", "-"))).strip(" -,")
+    if len(text) > _MAX_NAME:
+        text = text[:_MAX_NAME + 1].rsplit(" ", 1)[0][:_MAX_NAME]
+    return text.strip(" -,")
 
 
 def _page_starts(data: dict, pages_by_file: dict[int, list[str]]) -> dict[int, list[tuple[int, str]]]:
@@ -298,7 +302,9 @@ def remap_plan(attachments: list[dict], segments: list[dict]) -> tuple[list[dict
         base = seg["name"] or _FALLBACK_NAME
         name, suffix = base, 2
         while fold(name) in taken:
-            name, suffix = f"{base[:52].strip()} {suffix}", suffix + 1
+            room = _MAX_NAME - len(f" {suffix}")
+            head = base[:room + 1].rsplit(" ", 1)[0][:room] if len(base) > room else base
+            name, suffix = f"{head.strip(' -,')} {suffix}", suffix + 1
         taken.add(fold(name))
         out.append(_with_sources({
             "fileIndex": v,

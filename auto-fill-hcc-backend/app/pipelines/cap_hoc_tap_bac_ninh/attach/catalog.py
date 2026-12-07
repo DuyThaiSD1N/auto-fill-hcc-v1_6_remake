@@ -28,9 +28,9 @@ _BY_LABEL = {label: (kq, slot, desc) for label, kq, slot, desc in CATALOG}
 LABELS = [label for label, _, _, _ in CATALOG]
 
 _DISPLAY = {
-    "don_de_nghi": "Đơn đề nghị hỗ trợ chi phí học tập (Mẫu 01)",
-    "xac_nhan_dao_tao": "Giấy xác nhận của cơ sở đào tạo (Mẫu 02)",
-    "bang_tot_nghiep": "Bằng tốt nghiệp THCS/THPT",
+    "don_de_nghi": "Đơn đề nghị hỗ trợ chi phí học tập Mẫu 01",
+    "xac_nhan_dao_tao": "Giấy xác nhận của cơ sở đào tạo Mẫu 02",
+    "bang_tot_nghiep": "Bằng tốt nghiệp trung học",
     "giay_uu_tien": "Giấy tờ đối tượng ưu tiên",
     "cccd": "Căn cước công dân",
     "don_uy_quyen": "Đơn xin xác nhận ủy quyền nộp hồ sơ",

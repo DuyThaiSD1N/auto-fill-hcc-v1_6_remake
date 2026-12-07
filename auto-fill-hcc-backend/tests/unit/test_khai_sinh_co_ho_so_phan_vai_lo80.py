@@ -159,3 +159,13 @@ def test_the_ocr_thieu_dau_hai_cham_van_doc_duoc_so_va_gioi_tinh():
             "Họ và tên / Full name:\nLÒ VĂN D\nNgày sinh / Date of birth: 15/07/1939\nGiới tính / Sex Nam\n")
     people = [reason._person_from_document(unit) for unit in reason._identity_units([{"name": "the.pdf", "text": text}])]
     assert [(p["name"], p["id"]) for p in people] == [("LÒ VĂN C", "012076000011"), ("LÒ VĂN D", "012039000012")]
+
+
+def test_chi_nhan_to_khai_theo_tieu_de_khong_theo_cum_roi_rac():
+    from app.pipelines.khai_sinh_co_ho_so.process import reason as r
+    bundle = {"name": "ban-sao.pdf", "text": "GIẤY XÁC NHẬN TÌNH TRẠNG HÔN NHÂN\nHọ, chữ đệm, tên: NGUYỄN VĂN A\n"
+              "TRÍCH LỤC KHAI SINH\nHọ, chữ đệm, tên người mẹ: TRẦN THỊ B\nĐăng ký khai sinh tại: UBND xã C\n"
+              "Qua tra cứu, tờ khai chứng minh nhân dân mang tên TRẦN THỊ B"}
+    declaration = {"name": "to-khai.pdf", "text": "TỜ KHAI\nĐĂNG KÝ KHAI SINH\nHọ, chữ đệm, tên người yêu cầu: Nguyễn Văn A"}
+    assert r._declaration_documents([bundle, declaration]) == [declaration]
+    assert r._declaration_source_names([bundle, declaration]) == ["to-khai.pdf"]

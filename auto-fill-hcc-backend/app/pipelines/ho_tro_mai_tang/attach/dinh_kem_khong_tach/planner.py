@@ -34,7 +34,7 @@ SLOTS: list[dict] = [
         "slotKey": "giay_chung_tu",
         "slotIndex": 1,
         "slotName": "Bản sao giấy chứng tử hoặc giấy báo tử của đối tượng",
-        "detectedType": "Giấy chứng tử/Trích lục khai tử",
+        "detectedType": "Giấy chứng tử, trích lục khai tử",
     },
     {
         "slotKey": "quyet_dinh_thoi_huong",
@@ -44,6 +44,8 @@ SLOTS: list[dict] = [
     },
 ]
 _SLOT_BY_KEY = {s["slotKey"]: s for s in SLOTS}
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
 
 
 def detect_slot_key(text: str, file_name: str = "") -> str:
@@ -90,10 +92,14 @@ def _slot_from_llm_type(value: str) -> str:
     return _SLOT_BY_KEY.get(value, {}).get("slotKey", "") if value in _SLOT_BY_KEY else ""
 
 
-def _clean_title(value: str) -> str:
-    """Tên ô tài liệu: ≤50 ký tự, không ngoặc / dấu chấm (cổng cắt tên dài khi hiển thị)."""
-    text = re.sub(r"[()\[\]{}.]+", " ", str(value or ""))
-    return re.sub(r"\s+", " ", text).strip()[:50].strip()
+def _clean_title(value: str, limit: int = _MAX_NAME) -> str:
+    """Tên ô tài liệu: ≤45 ký tự, bỏ đuôi tệp, ngoặc, "/", dấu chấm (cổng hiểu nhầm đuôi tệp / thư mục); cắt ở ranh
+    giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?)\s*$", "", str(value or ""), flags=re.I)
+    text = re.sub(r"\s+", " ", re.sub(r"[()\[\]{}/.\\_]+", " ", text)).strip(" -,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,")
 
 
 async def _classify_documents_with_llm(documents: list[dict[str, Any]],
@@ -115,8 +121,9 @@ async def _classify_documents_with_llm(documents: list[dict[str, Any]],
         except Exception:  # noqa: BLE001
             continue
         out[idx] = _slot_from_llm_type(str(item.get("type") or ""))
-        if titles is not None and _clean_title(item.get("title")):
-            titles[idx] = _clean_title(item.get("title"))
+        title = _clean_title(item.get("tenGiay") or item.get("title"))
+        if titles is not None and title:
+            titles[idx] = title
     return out
 
 
@@ -130,6 +137,7 @@ def build_plan_items(
     llm_titles = llm_titles or {}
     by_name = {item.get("name"): item for item in ocr_results}
     items: list[dict] = []
+    used: set[str] = set()
 
     for idx, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{idx + 1}")
@@ -145,11 +153,17 @@ def build_plan_items(
         # không có trên form nên extension bỏ tệp. Mọi tệp đính dòng Tờ khai; extension gộp theo slotKey nên các tệp
         # phải mang chung slotKey của dòng đó. Loại giấy vẫn giữ ở documentName / detectedType.
         slot = SLOTS[0]
+        # Một dòng duy nhất: hai tệp cùng tên bị extension coi là đã đính → " 2", " 3", tổng vẫn ≤45.
+        base = extra_name if is_extra else doc_type["detectedType"]
+        name, n = base, 2
+        while _fold(name) in used:
+            name, n = f"{_clean_title(base, _MAX_NAME - len(f' {n}'))} {n}", n + 1
+        used.add(_fold(name))
         items.append(
             {
                 "fileIndex": idx,
                 "fileName": file_name,
-                "documentName": extra_name if is_extra else doc_type["detectedType"],
+                "documentName": name,
                 "componentName": slot["slotName"],
                 "target": "fixed-slot",
                 "needsAddComponent": False,

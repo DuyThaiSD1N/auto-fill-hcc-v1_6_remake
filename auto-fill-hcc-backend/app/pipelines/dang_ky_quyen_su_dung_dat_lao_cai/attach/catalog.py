@@ -50,7 +50,7 @@ CATALOG: list[tuple[str, tuple[str, int], str, str]] = [
     ("hd_tai_san_dat_thue", (BRANCH_A, 4), "Hợp đồng về tài sản trên đất thuê",
      "Hợp đồng/văn bản bán, tặng cho, thừa kế, góp vốn bằng TÀI SẢN gắn liền với đất THUÊ của Nhà nước trả tiền "
      "thuê hằng năm"),
-    ("vb_khoang_san", (BRANCH_A, 5), "Văn bản cho phép chuyển nhượng quyền khai thác khoáng sản",
+    ("vb_khoang_san", (BRANCH_A, 5), "Văn bản cho phép chuyển nhượng khai thác mỏ",
      "Văn bản của cơ quan có thẩm quyền cho phép chuyển nhượng quyền khai thác khoáng sản"),
     ("vb_cho_thue_lai", (BRANCH_A, 6), "Văn bản cho thuê lại quyền sử dụng đất",
      "Hợp đồng/văn bản cho thuê, cho thuê lại quyền sử dụng đất trong dự án xây dựng kinh doanh kết cấu hạ tầng"),
@@ -58,7 +58,7 @@ CATALOG: list[tuple[str, tuple[str, int], str, str]] = [
      "Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 28)"),
     ("manh_trich_do", (BRANCH_A, 8), "Mảnh trích đo bản đồ địa chính",
      "Mảnh trích đo bản đồ địa chính thửa đất / phiếu đo đạc xác định lại kích thước, diện tích"),
-    ("vb_cap_chung_gcn", (BRANCH_A, 9), "Văn bản thỏa thuận cấp chung GCN",
+    ("vb_cap_chung_gcn", (BRANCH_A, 9), "Văn bản thỏa thuận cấp chung Giấy chứng nhận",
      "Văn bản thỏa thuận cấp chung một Giấy chứng nhận khi có nhiều người cùng nhận chuyển quyền"),
     ("vb_nguoi_sdd_dong_y", (BRANCH_A, 10), "Văn bản người sử dụng đất đồng ý",
      "Văn bản của NGƯỜI SỬ DỤNG ĐẤT đồng ý cho chủ sở hữu tài sản gắn liền với đất được chuyển nhượng/tặng "
@@ -70,10 +70,10 @@ CATALOG: list[tuple[str, tuple[str, int], str, str]] = [
     ("gcn_dkdn", (BRANCH_A, 12), "Giấy chứng nhận đăng ký doanh nghiệp",
      "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP (mã số doanh nghiệp, người đại diện theo pháp luật) của bất kỳ bên "
      "nào — chứng minh tư cách người đại diện"),
-    ("bb_tang_cho_thon", (BRANCH_B, 1), "Biên bản họp thôn về tặng cho QSDĐ",
+    ("bb_tang_cho_thon", (BRANCH_B, 1), "Biên bản họp thôn về tặng cho đất",
      "Văn bản của người sử dụng đất hoặc BIÊN BẢN HỌP giữa đại diện thôn, làng, bản, tổ dân phố với người sử "
      "dụng đất về việc TẶNG CHO quyền sử dụng đất cho Nhà nước/cộng đồng"),
-    ("bb_tang_cho_ubnd", (BRANCH_B, 2), "Biên bản UBND cấp xã về tặng cho QSDĐ",
+    ("bb_tang_cho_ubnd", (BRANCH_B, 2), "Biên bản Ủy ban nhân dân xã về tặng cho đất",
      "BIÊN BẢN giữa ỦY BAN NHÂN DÂN cấp xã với người sử dụng đất về việc TẶNG CHO quyền sử dụng đất"),
 ]
 
@@ -81,7 +81,7 @@ CATALOG: list[tuple[str, tuple[str, int], str, str]] = [
 OTHER: list[tuple[str, str, str]] = [
     ("hoa_don", "Hóa đơn thanh toán", "Hóa đơn giá trị gia tăng/hóa đơn thanh toán, biên lai, ủy nhiệm chi"),
     ("to_khai_thue", "Tờ khai thuế, lệ phí", "Tờ khai thuế thu nhập cá nhân, lệ phí trước bạ, thuế sử dụng đất"),
-    ("khac", "Tài liệu kèm theo", "Giấy tờ khác (biên bản đấu giá, giấy tờ hộ tịch…) hoặc không xác định"),
+    ("khac", "", "Giấy tờ khác (biên bản đấu giá, giấy tờ hộ tịch…) hoặc không xác định"),
 ]
 # CCCD không có dòng riêng trong bảng → planner đính vào dòng hứng chung, không bỏ tệp.
 SKIPPED: list[tuple[str, str, str]] = [
@@ -117,7 +117,8 @@ def slot(row: tuple[str, int]) -> dict:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    """Tên mặc định của loại; rỗng (giấy lạ) → planner dùng tên LLM đọc trên giấy hoặc tên tệp."""
+    return _DISPLAY.get(label, "")
 
 
 def llm_options() -> str:

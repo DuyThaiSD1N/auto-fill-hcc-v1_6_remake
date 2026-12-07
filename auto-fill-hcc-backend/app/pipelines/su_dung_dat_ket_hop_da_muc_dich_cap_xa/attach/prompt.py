@@ -61,10 +61,12 @@ vụ công tỉnh Lào Cai (Điều 218 Luật Đất đai 2024, Điều 99 Ngh�
    nhận cùng nhãn, đừng hạ một bản xuống "khac".
 7. Không chắc chắn thì trả "khac" — tuyệt đối không đoán bừa.
 8. Trả về DUY NHẤT một JSON object, không giải thích, không markdown.
+9. tenGiay: tiêu đề giấy tờ IN TRÊN GIẤY (chép theo OCR, viết hoa đầu câu), tối đa 45 ký tự, không ngoặc,
+   không dấu chấm, không chép tên tệp. Không thấy tiêu đề rõ thì để "" — không bịa.
 </critical_rules>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi"}]}
+{"documents":[{"index":0,"docType":"<nhãn>","tenGiay":"<tiêu đề in trên giấy hoặc rỗng>"}]}
 </output_contract>
 """.strip()
 

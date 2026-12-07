@@ -8,7 +8,7 @@ nhưng mỗi giấy là một tài liệu mang tên riêng. Kế hoạch đổi 
 → chạy chế độ không tách trên tệp gốc.
 
 Tên tệp: Đơn và Giấy xác nhận khuyết tật cũ giữ tên planner đặt; giấy khác (CCCD, giấy y tế, giấy chưa rõ loại — planner
-không tách gọi "Tài liệu khác - <tên tệp cắt>") mang tên giấy của bước chia trang.
+không tách đặt theo tiêu đề LLM hoặc tên tệp cắt) mang tên giấy của bước chia trang.
 """
 
 from app.pipelines.an_toan_thuc_pham.attach.dinh_kem_tach.planner import (

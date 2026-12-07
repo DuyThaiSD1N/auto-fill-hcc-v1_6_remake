@@ -227,11 +227,15 @@ def remap_plan(attachments: list[dict], segments: list[dict]) -> list[dict]:
             out.append(_on_source(item, segments[v]))
     for v, segment in enumerate(segments):
         if v not in used:
-            # Không bỏ giấy nào: đoạn planner không trả mục → loại "Khác" của cổng.
+            # Không bỏ giấy nào: đoạn planner không trả mục → loại "Khác" của cổng; tên = tên đoạn (tệp gốc + trang) bỏ
+            # đuôi, ≤45 ký tự cắt ở ranh giới chữ (tên chung "Giấy tờ khác" không cho cán bộ biết là trang nào).
+            name = " ".join(re.sub(r"[^\w\s,\-]|_", " ", Path(str(segment["file"].get("name") or "")).stem).split())
+            if len(name) > 45:
+                name = name[:46].rsplit(" ", 1)[0][:45]
             out.append(_on_source({
                 "fileIndex": v,
                 "fileName": segment["file"].get("name"),
-                "documentName": "Giấy tờ khác",
+                "documentName": name.strip(" -,") or "Giấy tờ kèm theo",
                 "componentName": "Khác",
                 "target": "new",
                 "needsAddComponent": False,

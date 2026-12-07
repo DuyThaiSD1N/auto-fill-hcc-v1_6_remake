@@ -172,7 +172,7 @@ def test_dinh_kem_bang_3_dong():
         assert [i["componentIndex"] for i in items] == [1, 2, 3, 1, 1]
         assert all(i["target"] == "attp-row" and i["untickUnplannedRows"] is True for i in items)
         assert any("Thêm giấy tờ" in w and "t3.pdf" in w and "t4.pdf" in w for w in warnings)
-    assert items[0]["documentName"] == "Văn bản đề nghị sử dụng đất kết hợp đa mục đích"
+    assert items[0]["documentName"] == "Văn bản đề nghị sử dụng đất đa mục đích"
 
 
 def test_thieu_phuong_an_canh_bao():

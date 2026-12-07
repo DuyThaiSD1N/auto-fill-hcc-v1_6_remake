@@ -102,7 +102,7 @@ def _mock(monkeypatch, khong_tach, style: str, texts: dict[str, str], segments):
         found = re.search(r"LOAI:(\w+)", text or "")
         return found.group(1) if found else "other"
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {int(d["index"]): loai(d["text"]) for d in documents}
         if style == "gpxd":
             return {i: {"type": t, "title": ""} for i, t in types.items()}, "nha_o_rieng_le"

@@ -84,7 +84,8 @@ def _files(names: list[str]) -> list[dict]:
 # ĐÍNH KÈM — KHÔNG TÁCH
 # --------------------------------------------------------------------------------------
 def test_sample_six_files_follow_attachment_mapping():
-    """Ảnh ánh xạ: 5 dòng tích (1, 2, 3, 4, 6) · mỗi file một dòng, đều "Bản chính"; bảng kê chỉ lưu trữ, không đính."""
+    """Ảnh ánh xạ: 5 dòng tích (1, 2, 3, 4, 6) · mỗi file một dòng, đều "Bản chính"; bảng kê không bỏ — đính chung
+    dòng 1 (Đơn Mẫu 21) kèm cảnh báo."""
     files = _files(["00_BangKe_ThanhPhanHoSo_TachThua_NhamDacDat.pdf", "01_DonDeNghiTachThua_Mau21_NhamDacDat.pdf",
                     "02_BanVeTachThua_Mau22_NhamDacDat.pdf", "03_DonDangKyBienDong_Mau18_PhamVanKhanh.pdf",
                     "04_GCN_DaCap_BanChinh_NhamDacDat.pdf", "05_HopDongChuyenNhuong_QSDD_NhamDacDat_PhamVanKhanh.pdf"])
@@ -92,12 +93,13 @@ def test_sample_six_files_follow_attachment_mapping():
         files, None, {0: ["bang_ke"], 1: ["don_tach_thua"], 2: ["ban_ve"], 3: ["don_bien_dong"], 4: ["gcn"],
                       5: ["hop_dong_chuyen_quyen"]})
     assert [(item["componentIndex"], item["fileIndex"], item["loaiBan"]) for item in attachments] == [
-        (1, 1, "Bản chính"), (2, 2, "Bản chính"), (3, 3, "Bản chính"), (4, 4, "Bản chính"), (6, 5, "Bản chính")]
+        (1, 1, "Bản chính"), (1, 0, "Bản chính"), (2, 2, "Bản chính"), (3, 3, "Bản chính"), (4, 4, "Bản chính"),
+        (6, 5, "Bản chính")]
     assert all(item["target"] == "attp-row" and item["untickUnplannedRows"] is True for item in attachments)
     assert {item["componentIndex"] for item in attachments}.isdisjoint({5, 7, 8, 9, 10, 11, 12})
-    assert classified[0]["places"] == []
-    assert warnings == ["'00_BangKe_ThanhPhanHoSo_TachThua_NhamDacDat.pdf' là bảng kê thành phần hồ sơ — chỉ lưu trữ, không "
-                        "đính lên cổng."]
+    assert classified[0]["places"] == [1] and attachments[1]["documentName"] == "Bảng kê thành phần hồ sơ"
+    assert warnings == ["'00_BangKe_ThanhPhanHoSo_TachThua_NhamDacDat.pdf' là bảng kê thành phần hồ sơ — đính chung "
+                        "dòng 1 (Đơn Mẫu số 21); cán bộ bỏ nếu không cần."]
 
 
 def test_optional_rows_and_identity_in_own_file():
@@ -124,7 +126,7 @@ def test_whole_bundle_goes_to_every_row_and_keeps_name():
 
 def test_unknown_goes_to_don_row_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(1, "la.pdf")]
+    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(1, "la")]
     assert "la.pdf" in warnings[0]
     for text in ("Mẫu số 21 (dòng 1)", "Mẫu số 22 (dòng 2)", "Mẫu số 18", "Giấy chứng nhận đã cấp (dòng 4)",
                  "chuyển quyền sử dụng đất (dòng 6)"):
@@ -177,9 +179,9 @@ def test_dispatcher_picks_mode_from_split_setting(monkeypatch):
     assert calls == ["tach", "khong_tach", "khong_tach", "khong_tach"]
 
 
-def test_split_sample_bundle_each_document_to_its_row_and_skips_bang_ke(monkeypatch):
+def test_split_sample_bundle_each_document_to_its_row_and_keeps_bang_ke(monkeypatch):
     """Tệp trọn bộ 14 trang như file mẫu: bảng kê tr.1, Đơn 21 tr.2–4, Bản vẽ tr.5–7, Đơn 18 tr.8–9, Giấy chứng nhận
-    tr.10–11, hợp đồng tr.12–14 → dòng 1, 2, 3, 4, 6; bảng kê không đính, không thành "Giấy tờ khác"."""
+    tr.10–11, hợp đồng tr.12–14 → dòng 1, 2, 3, 4, 6; bảng kê đính chung dòng 1, không thành "Giấy tờ khác"."""
     from app.services import ocr
 
     text = "\n".join(f"───── Trang {n}/14 ─────\nnội dung trang {n}" for n in range(1, 15))
@@ -194,7 +196,7 @@ def test_split_sample_bundle_each_document_to_its_row_and_skips_bang_ke(monkeypa
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["bang_ke"], 1: ["don_tach_thua"], 2: ["ban_ve"], 3: ["don_bien_dong"], 4: ["gcn"],
                  5: ["hop_dong_chuyen_quyen"]}
         return {item["index"]: types[item["index"]] for item in documents}
@@ -210,6 +212,7 @@ def test_split_sample_bundle_each_document_to_its_row_and_skips_bang_ke(monkeypa
 
     assert [(item["componentIndex"], item["sourceSegments"]) for item in result["attachments"]] == [
         (1, [{"fileIndex": 0, "pageIndexes": [1, 2, 3]}]),
+        (1, [{"fileIndex": 0, "pageIndexes": [0]}]),
         (2, [{"fileIndex": 0, "pageIndexes": [4, 5, 6]}]),
         (3, [{"fileIndex": 0, "pageIndexes": [7, 8]}]),
         (4, [{"fileIndex": 0, "pageIndexes": [9, 10]}]),
@@ -228,7 +231,7 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["don_tach_thua", "ban_ve"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

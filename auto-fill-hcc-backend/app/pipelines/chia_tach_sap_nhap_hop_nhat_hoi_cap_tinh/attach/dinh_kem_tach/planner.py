@@ -31,11 +31,13 @@ from . import prompt
 from app.pipelines.dang_ky_bien_dong_chia_tach_hop_nhat_sap_nhap_to_chuc_cap_gcn_tung_thua.attach.dinh_kem_tach.planner import (
     _PAGE_HEADER_RE,
     _coerce_int,
-    _fallback_segment,
     _merge_adjacent,
     _pdf_page_count,
     _truncate,
     _unique_name,
+)
+from app.pipelines.dang_ky_bien_dong_chia_tach_hop_nhat_sap_nhap_to_chuc_cap_gcn_tung_thua.attach.dinh_kem_tach.planner import (
+    _fallback_segment as _bien_dong_fallback_segment,
 )
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -67,7 +69,7 @@ _ROWS: dict[int, dict[str, Any]] = {
     },
     2: {
         "componentName": "Đơn đề nghị chia, tách; sáp nhập; hợp nhất hội",
-        "documentName": "Đơn đề nghị chia, tách, sáp nhập, hợp nhất hội",
+        "documentName": "Đơn đề nghị chia tách, sáp nhập, hợp nhất hội",
         "loaiBan": "Bản chính",
         "types": [_DON],
     },
@@ -147,6 +149,12 @@ def _normalize_type(value: str) -> str:
     if "cccd" in t or "can_cuoc" in t or "cmnd" in t:
         return _CCCD
     return _OTHER
+
+
+def _fallback_segment(file_index: int, page_from: int, page_to: int) -> dict:
+    """Đoạn LLM KHÔNG trả (LLM lỗi / sót trang) → cờ ``noLlm``: rule OCR chỉ vá những đoạn này; đoạn LLM trả other
+    giữ other (LLM-first)."""
+    return {**_bien_dong_fallback_segment(file_index, page_from, page_to), "noLlm": True}
 
 
 def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_meta: dict[int, dict],
@@ -290,8 +298,8 @@ def build_plan_items(
     typed: list[tuple[dict, str]] = []
     for segment in segments:
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type == _OTHER:
+        # LLM là chính; rule OCR chỉ vá đoạn LLM không trả (noLlm) — LLM trả other thì giữ other.
+        if doc_type == _OTHER and segment.get("noLlm"):
             doc_type = _rule_type(_segment_text(segment, pages_by_file))
         typed.append((segment, doc_type))
     typed = _merge_adjacent(typed)

@@ -1,5 +1,5 @@
 """Thủ tục Bộ Xây dựng: tệp CCCD / không rõ loại / không có dòng riêng KHÔNG bị bỏ — đính chung dòng Đơn (hoặc dòng
-mặc định sẵn có của planner), giữ tên file gốc, có cảnh báo liệt kê tệp. Dữ liệu giả."""
+mặc định sẵn có của planner), tên tài liệu không lấy tên tệp gốc, có cảnh báo liệt kê tệp. Dữ liệu giả."""
 
 import base64
 
@@ -50,7 +50,12 @@ def _check_routed(items, warnings, classified, name, doc_type, component):
     item = next(i for i in items if i["fileName"] == name)
     assert item["componentName"] == component, name
     assert item["detectedType"] == doc_type, name
-    assert item["documentName"] == name
+    # Tên tài liệu không lấy tên tệp: CCCD tên chuẩn, giấy chưa rõ loại (LLM không đọc được tiêu đề) = tên tệp bỏ đuôi.
+    assert item["documentName"] != name and not item["documentName"].lower().endswith(".pdf")
+    if doc_type == "cccd":
+        assert item["documentName"] == "Căn cước công dân"
+    if doc_type == "other":
+        assert item["documentName"] == name.rsplit(".", 1)[0]
     assert not any(c.get("skipped") for c in classified if c["fileName"] == name)
     assert any(c.get("routedTo") for c in classified if c["fileName"] == name)
     assert any(name in w and "đính chung" in w for w in warnings)
@@ -220,7 +225,7 @@ def _mock_llm(monkeypatch, tach, khong_tach, texts, segments, doc_types):
             raise segments
         return segments
 
-    async def fake_khong_tach(documents):
+    async def fake_khong_tach(documents, titles=None):
         calls["khong_tach"] += 1
         if isinstance(doc_types, Exception):
             raise doc_types

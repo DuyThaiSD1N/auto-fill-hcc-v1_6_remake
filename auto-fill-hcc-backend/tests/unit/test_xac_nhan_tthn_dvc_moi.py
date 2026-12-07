@@ -832,7 +832,7 @@ async def test_tach_llm_bo_sot_giay_xnttthn_cu_thi_hoi_bu_va_vao_dong_1(monkeypa
     assert asked == [[0, 1], [0]]  # lượt bù chỉ gửi tệp bị sót
     got = [(a["fileIndex"], a["documentName"], a["slotIndex"], a["detectedType"]) for a in result["attachments"]]
     assert got == [(0, "Giấy xác nhận tình trạng hôn nhân", 0, "previous_certificate"),
-                   (1, "CCCD Nguyễn Văn B", 1, "identity")]
+                   (1, "Căn cước công dân B", 1, "identity")]
 
 
 async def test_tach_luot_hoi_bu_loi_thi_van_dinh_du_tep_vao_dong_mac_dinh(monkeypatch):

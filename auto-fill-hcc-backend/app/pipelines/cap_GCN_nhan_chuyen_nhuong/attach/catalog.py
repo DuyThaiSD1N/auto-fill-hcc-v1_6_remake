@@ -55,7 +55,7 @@ CATALOG: list[tuple[str, int, int, list[str], str, str]] = [
 # Không có dòng riêng trong bảng → planner đính chung ô Đơn của nhánh, kèm cảnh báo.
 UNSLOTTED: list[tuple[str, str, str]] = [
     ("cccd", "Căn cước công dân", "CCCD/CMND/thẻ căn cước/hộ chiếu của bất kỳ ai"),
-    ("khac", "Tài liệu khác", "Giấy tờ khác hoặc không xác định được loại"),
+    ("khac", "", "Giấy tờ khác hoặc không xác định được loại"),
 ]
 
 _ROW = {label: (row_a, row_b, keywords, display) for label, row_a, row_b, keywords, display, _ in CATALOG}
@@ -88,8 +88,16 @@ def slot(branch: str, label: str) -> dict | None:
     }
 
 
+# Tên tài liệu (thành tên tệp): ≤45 ký tự, không ngoặc, không viết tắt; slotName vẫn theo tên dòng ở CATALOG.
+_DOC_NAMES = {
+    "don_dang_ky": "Đơn đăng ký biến động đất đai Mẫu số 24",
+    "hop_dong": "Hợp đồng chuyển nhượng quyền sử dụng đất",
+}
+
+
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    """Tên mặc định của loại; rỗng (giấy lạ) → planner dùng tên LLM đọc trên giấy hoặc tên tệp."""
+    return _DOC_NAMES.get(label) or _DISPLAY.get(label, "")
 
 
 def llm_options() -> str:

@@ -138,7 +138,8 @@ def test_dinh_kem_moi_tep_ke_ca_cccd_vao_dong_thong_bao_khong_co_llm_giu_ten_goc
     assert [item["fileIndex"] for item in items] == [0, 1, 2]
     assert all(item["target"] == "attp-row" and item["loaiBan"] == "Bản chính" for item in items)
     assert all(item["componentName"] == "Thông báo sửa đổi, bổ sung nội dung chương trình" for item in items)
-    assert [item["documentName"] for item in items] == [f["name"] for f in files]
+    # Không có LLM: tên tệp bỏ đuôi (cổng không nhận ".pdf" trong tên tài liệu).
+    assert [item["documentName"] for item in items] == ["Thong bao sua doi", "cccd mat truoc", "cccd mat sau"]
 
 
 def test_dinh_kem_dat_ten_theo_loai_khi_llm_phan_loai():
@@ -153,11 +154,11 @@ def test_dinh_kem_dat_ten_theo_loai_khi_llm_phan_loai():
     items = planner.build_plan_items(files, llm)
     assert {item["componentName"] for item in items} == {"Thông báo sửa đổi, bổ sung nội dung chương trình"}
     assert [item["documentName"] for item in items] == [
-        "Thông báo sửa đổi, bổ sung chương trình khuyến mại",
+        "Thông báo sửa đổi chương trình khuyến mại",
         "Căn cước công dân",
         "Căn cước công dân 2",
         "Thể lệ chương trình khuyến mại",
-        "e.pdf",
+        "e",
     ]
     assert all(len(item["documentName"]) <= 50 for item in items)
 

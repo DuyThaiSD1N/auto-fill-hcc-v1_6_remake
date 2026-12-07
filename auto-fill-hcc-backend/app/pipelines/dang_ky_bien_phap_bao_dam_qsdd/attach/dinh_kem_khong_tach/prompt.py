@@ -16,6 +16,9 @@ tài sản gắn liền với đất". Đọc OCR_TEXT của từng file và x�
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -40,11 +43,11 @@ tài sản gắn liền với đất". Đọc OCR_TEXT của từng file và x�
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"phieu_yeu_cau"}]}
+{"documents":[{"index":0,"docType":"phieu_yeu_cau","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt Phiếu yêu cầu Mẫu 01a (phieu_yeu_cau) với Hợp đồng bảo đảm
-(hop_dong_bao_dam) và Giấy chứng nhận QSDĐ (giay_chung_nhan). CCCD → cccd (sẽ bỏ qua).</reminder>
+(hop_dong_bao_dam) và Giấy chứng nhận QSDĐ (giay_chung_nhan). CCCD → cccd (đính chung dòng chính).</reminder>
 """.strip()
 
 

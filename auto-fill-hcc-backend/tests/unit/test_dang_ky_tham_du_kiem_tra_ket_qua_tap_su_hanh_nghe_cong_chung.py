@@ -90,11 +90,11 @@ def test_thieu_chung_tu_nop_phi_dong_2_de_trong_va_canh_bao():
     registration = rows[None]
     assert registration["fileIndex"] == 1
     assert registration["target"] == "new" and registration["needsAddComponent"] is True
-    assert registration["documentName"] == "Giấy đăng ký tham dự kiểm tra kết quả tập sự đã ký"
+    assert registration["documentName"] == registration["componentName"] == "Giấy đăng ký tham dự kiểm tra tập sự"
+    # Thêm dòng mới cho giấy đăng ký là đường đính bình thường, không cảnh báo.
     assert warnings == [
         "Hồ sơ đã gửi không có giấy tờ chứng minh đã nộp phí thẩm định tiêu chuẩn, điều kiện hành nghề công chứng "
         "(dòng 2). Cần bổ sung.",
-        "Dòng 3 là tờ khai điện tử do cổng tự sinh nên Giấy đăng ký đã ký được thêm thành phần hồ sơ mới: dk.pdf.",
     ]
     assert [c["componentIndexes"] for c in classified] == [[1], []]
 
@@ -141,7 +141,7 @@ def test_can_cuoc_va_giay_khac_them_thanh_phan_moi_khong_bo_file():
     llm = {2: {"type": "other", "documentName": "Giấy xác nhận thời gian tập sự"}, 3: {"type": "other",
                                                                                    "documentName": ""}}
     items, classified, warnings = build_plan_items(
-        _files("qd.pdf", "cccd.jpg", "xn.pdf", "la.pdf"), {0: DECISION_TEXT, 1: CCCD_TEXT, 2: "", 3: ""}, llm)
+        _files("qd.pdf", "cccd.jpg", "xn.pdf", "IMG_2034.jpg"), {0: DECISION_TEXT, 1: CCCD_TEXT, 2: "", 3: ""}, llm)
     by_file = {item["fileIndex"]: item for item in items}
     assert set(by_file) == {0, 1, 2, 3}
     for index in (1, 2, 3):
@@ -149,9 +149,18 @@ def test_can_cuoc_va_giay_khac_them_thanh_phan_moi_khong_bo_file():
         assert by_file[index]["componentName"] == by_file[index]["documentName"]
     assert by_file[1]["detectedType"] == "identity" and by_file[1]["documentName"] == "Căn cước công dân"
     assert by_file[2]["documentName"] == "Giấy xác nhận thời gian tập sự"
-    assert by_file[3]["documentName"] == "Tài liệu khác"
+    # LLM không đặt tên + tên tệp do máy sinh → tên dự phòng, không "Tài liệu khác" chung chung.
+    assert by_file[3]["documentName"] == "Giấy tờ kèm theo"
     assert [c["source"] for c in classified] == ["rule", "default", "llm", "llm"]
-    assert any("cccd.jpg, xn.pdf, la.pdf" in w for w in warnings)
+    assert any("cccd.jpg, xn.pdf, IMG_2034.jpg" in w for w in warnings)
+
+
+def test_llm_quyet_loai_tieu_de_trong_chu_khong_de():
+    # Chữ OCR có tiêu đề Quyết định nhưng LLM nói giấy khác → giữ kết quả LLM, không đẩy file lên dòng 1.
+    items, classified, _ = build_plan_items(
+        _files("qd.pdf"), {0: DECISION_TEXT}, {0: {"type": "other", "documentName": "Giấy xác nhận tập sự"}})
+    assert items[0]["target"] == "new" and items[0]["documentName"] == "Giấy xác nhận tập sự"
+    assert classified[0]["source"] == "llm" and classified[0]["componentIndexes"] == []
 
 
 def test_llm_phan_loai_file_khong_co_tieu_de():
@@ -166,10 +175,11 @@ def test_validated_classifications_bo_index_sai_va_chuan_hoa_type():
     out = planner._validated_classifications(
         [{"fileIndex": 0, "type": "bien_lai"}, {"fileIndex": 5, "type": "decision"}, {"fileIndex": 1, "type": "xyz"},
          {"fileIndex": 0, "type": "decision"}], 2)
-    assert out == {0: {"type": "fee_receipt", "documentName": ""}, 1: {"type": "other", "documentName": ""}}
+    assert out == {0: {"type": "fee_receipt", "documentName": "", "subjectName": ""},
+                   1: {"type": "other", "documentName": "", "subjectName": ""}}
 
 
-async def test_plan_chi_hoi_llm_file_tieu_de_khong_nhan_ra(monkeypatch):
+async def test_plan_hoi_llm_moi_file_rule_chi_du_phong_file_llm_bo_sot(monkeypatch):
     texts = {"qd.pdf": DECISION_TEXT, "dk.pdf": REGISTRATION_TEXT, "ck.jpg": "Giao dich 3.500.000"}
     asked: list[list[int]] = []
 
@@ -178,8 +188,8 @@ async def test_plan_chi_hoi_llm_file_tieu_de_khong_nhan_ra(monkeypatch):
 
     async def fake_classify(documents):
         asked.append([doc["fileIndex"] for doc in documents])
-        # Trả cả index của file rule đã nhận → phải bị bỏ qua.
-        return [{"fileIndex": 2, "type": "fee_receipt"}, {"fileIndex": 0, "type": "other"}]
+        # LLM bỏ sót file 1 → file đó mới dùng tiêu đề dò được trong chữ.
+        return [{"fileIndex": 2, "type": "fee_receipt"}, {"fileIndex": 0, "type": "decision"}]
 
     monkeypatch.setattr(planner.ocr, "ocr_per_file", fake_ocr)
     monkeypatch.setattr(planner, "_classify_with_llm", fake_classify)
@@ -187,10 +197,11 @@ async def test_plan_chi_hoi_llm_file_tieu_de_khong_nhan_ra(monkeypatch):
                       role="")
              for n in ("qd.pdf", "dk.pdf", "ck.jpg")]
     out = await planner.plan(files, {}, {"request_id": "req-test"})
-    assert asked == [[2]]
+    assert asked == [[0, 1, 2]]
     assert [(a["componentIndex"], a["fileIndex"]) for a in out["attachments"]] == [(1, 0), (2, 2), (None, 1)]
-    assert out["errors"] == ["Dòng 3 là tờ khai điện tử do cổng tự sinh nên Giấy đăng ký đã ký được thêm thành phần hồ sơ mới: dk.pdf."]
-    assert out["extracted"]["llmDocuments"] == ["ck.jpg"]
+    assert [c["source"] for c in out["extracted"]["classified"]] == ["llm", "rule", "llm"]
+    assert out["errors"] == []
+    assert out["extracted"]["llmDocuments"] == ["qd.pdf", "dk.pdf", "ck.jpg"]
     assert out["extracted"]["attachmentMode"] == "preserve_files"
 
 

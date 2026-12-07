@@ -17,7 +17,7 @@ from app.pipelines.an_toan_thuc_pham.attach.dinh_kem_tach.planner import plan_ta
 from app.pipelines.an_toan_thuc_pham.attach.dinh_kem_tach.prompt import build_system_prompt
 from app.process.schemas import FileItem
 
-from ..dinh_kem_khong_tach.planner import _fingerprint
+from ..dinh_kem_khong_tach.planner import _clip_title, unique_name
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 
 SYSTEM_PROMPT = build_system_prompt(
@@ -53,11 +53,7 @@ def _ten_theo_giay(result: dict) -> None:
         if per_row[item.get("componentIndex")] > 1 and len(segments) == 1 and segments[0].get("pageIndexes"):
             key = (item.get("fileName"), tuple(p + 1 for p in segments[0]["pageIndexes"]))
             name = ten.get(key) or name
-        base, n = name, 2
-        while _fingerprint(name) in used:
-            name, n = f"{n}. {base}", n + 1
-        used.add(_fingerprint(name))
-        item["documentName"] = name
+        item["documentName"] = unique_name(_clip_title(name) or "Giấy tờ kèm theo", used)
 
 
 async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:

@@ -22,7 +22,9 @@ OCR phân loại dùng lại cách của đăng ký đất đai lần đầu Kh�
 vài trang đầu. Chữ gửi LLM là trích đoạn đầu TỪNG trang để file gộp 10+ trang vẫn lộ đủ các giấy ở trang sau.
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -58,9 +60,9 @@ _ROWS: dict[int, dict[str, str]] = {
                 "đại diện",
         "documentName": "Văn bản ủy quyền", "loaiBan": "Bản chính"},
     4: {"name": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất theo Mẫu số 11/ĐK",
-        "documentName": "Đơn đăng ký biến động đất đai (Mẫu số 11/ĐK)", "loaiBan": "Bản chính"},
+        "documentName": "Đơn đăng ký biến động đất đai Mẫu số 11", "loaiBan": "Bản chính"},
     8: {"name": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất theo Mẫu số 18",
-        "documentName": "Đơn đăng ký biến động đất đai (Mẫu số 18)", "loaiBan": "Bản chính"},
+        "documentName": "Đơn đăng ký biến động đất đai Mẫu số 18", "loaiBan": "Bản chính"},
 }
 _DON_ROW = 8
 
@@ -78,6 +80,41 @@ _PRIORITY: tuple[str, ...] = (
     _DON_MAU_18, _DON_MAU_11, _LAND_CERTIFICATE, _ERROR_PROOF, _IDENTITY, _AUTHORIZATION,
 )
 _ALLOWED = set(_TYPE_ROW) | {_OTHER}
+
+
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text.strip(" -,;:")
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentIndex") or item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def _normalize_doc_type(value: Any) -> str:
@@ -102,7 +139,9 @@ def _doc_types(item: dict) -> list[str]:
     return out
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [
@@ -114,9 +153,12 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _doc_types(item)
+            idx = int(item.get("index"))
+            result[idx] = _doc_types(item)
         except (TypeError, ValueError, AttributeError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return result
 
 
@@ -140,9 +182,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -154,8 +198,8 @@ def build_plan_items(
         doc_type = next((item for item in _PRIORITY if item in doc_types), _OTHER)
 
         if doc_type == _OTHER:
-            # Không nhận diện được: không bỏ file mà đính dòng Đơn, giữ TÊN FILE GỐC để cán bộ soát.
-            attachments.append(_item(index, file_name, _DON_ROW, file_name, _OTHER))
+            # Không nhận diện được: không bỏ file mà đính dòng Đơn, mang tiêu đề LLM đọc trên giấy để cán bộ soát.
+            attachments.append(_item(index, file_name, _DON_ROW, _other_name(file_name, llm_titles.get(index)), _OTHER))
             warnings.append(
                 f"Chưa nhận diện chắc loại giấy tờ cho '{file_name}' — tạm đính vào dòng {_DON_ROW} (Đơn đăng ký "
                 f"biến động Mẫu số 18); cán bộ kiểm tra lại."
@@ -178,6 +222,7 @@ def build_plan_items(
                 f"({_ROWS[row]['documentName']}), không tách sang dòng {', '.join(str(item) for item in others)}."
             )
 
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -203,14 +248,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

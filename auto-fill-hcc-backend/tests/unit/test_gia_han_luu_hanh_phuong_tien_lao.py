@@ -152,7 +152,7 @@ def _hai_che_do(monkeypatch, segments, doc_types):
             raise segments
         return segments
 
-    async def fake_khong_tach(documents):
+    async def fake_khong_tach(documents, titles=None):
         calls["khong_tach"] += 1
         if isinstance(doc_types, Exception):
             raise doc_types

@@ -190,10 +190,24 @@ def test_moi_tep_dinh_mot_lan_vao_dong_duy_nhat():
     assert [(item["fileIndex"], item["componentIndex"], item["componentName"]) for item in attachments] == [
         (i, 1, _ROW_NAME) for i in range(5)]
     assert [item["documentName"] for item in attachments] == [
-        _ROW_NAME, "Căn cước công dân", "Giấy chứng nhận quyền sử dụng đất", "Thông báo nộp tiền sử dụng đất", "la.pdf"]
+        "Văn bản đề nghị tính tiền sử dụng đất", "Căn cước công dân", "Giấy chứng nhận quyền sử dụng đất",
+        "Thông báo nộp tiền sử dụng đất", "la"]
     assert all(item["target"] == "attp-row" and "loaiBan" not in item for item in attachments)
     assert len(warnings) == 1 and "la.pdf" in warnings[0]
     assert [item["source"] for item in classified] == ["llm"] * 5
+
+
+def test_giay_la_lay_tieu_de_llm_ten_trung_danh_so():
+    attachments, _, _ = planner.build_plan_items(
+        _files(["a.pdf", "b.pdf", "c.pdf", "d.pdf"]), None,
+        {0: ["identity"], 1: ["identity"], 2: ["other"], 3: ["other"]}, None, {2: "Bản cam kết (nguồn gốc đất)"},
+    )
+    assert [item["documentName"] for item in attachments] == [
+        "Căn cước công dân", "Căn cước công dân 2", "Bản cam kết nguồn gốc đất", "d"]
+    # Tên dùng chung với gói tỉnh khác không đổi; tên đính của gói này ≤45 ký tự.
+    # Tên tài liệu ≤45 (khác chữ dòng cổng _ROW_NAME dài 51 ký tự).
+    assert planner.document_name("van_ban_de_nghi") == "Văn bản đề nghị tính tiền sử dụng đất"
+    assert all(len(planner.attach_name(t)) <= 45 for t in planner._NAMES)
 
 
 def test_chi_co_don_gpxd_thi_canh_bao_thieu_van_ban_de_nghi():
@@ -208,7 +222,7 @@ def test_file_gop_giu_ten_goc_va_bao_giay_nam_chung():
     attachments, warnings, _classified = planner.build_plan_items(
         _files(["ho-so.pdf"]), None, {0: ["identity", "van_ban_de_nghi", "gcn"]})
     assert [(item["componentIndex"], item["documentName"], item["detectedType"]) for item in attachments] == [
-        (1, "ho-so.pdf", "van_ban_de_nghi")]
+        (1, "ho-so", "van_ban_de_nghi")]
     assert len(warnings) == 1 and "gộp nhiều giấy tờ" in warnings[0]
 
 
@@ -285,7 +299,7 @@ def test_tach_tep_mot_giay_khong_cat_va_tep_khong_cat_duoc_dinh_nguyen():
         {0: [(0, "don_gpxd", "")], 1: [(0, "gcn", ""), (0, "identity", "")]},
     )
     assert [(item["documentName"], "sourceSegments" in item) for item in attachments] == [
-        ("Đơn đề nghị cấp giấy phép xây dựng", False), ("gop.jpg", False)]
+        ("Đơn đề nghị cấp giấy phép xây dựng", False), ("gop", False)]
     assert len(warnings) == 1 and "giấy phép xây dựng" in warnings[0]
 
 

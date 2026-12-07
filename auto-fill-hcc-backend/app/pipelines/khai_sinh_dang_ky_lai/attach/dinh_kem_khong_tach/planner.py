@@ -9,8 +9,8 @@ import fitz
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_sach, ten_tu_tep
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -154,20 +154,7 @@ def _label_for_type(doc_type: str) -> str:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
 
 
 def _decode_data_url(data_url: str) -> bytes:
@@ -262,6 +249,7 @@ def _validated_file_classifications(
             )
         types: list[str] = []
         names: list[str] = []
+        subjects: list[str] = []
         for item in items:
             for doc_type in _types_from_llm_item(item):
                 if doc_type not in types:
@@ -269,10 +257,14 @@ def _validated_file_classifications(
             name = str(item.get("documentName") or item.get("title") or "").strip()
             if name and _fold(name) not in {_fold(existing) for existing in names}:
                 names.append(name)
+            subject = re.sub(r"\s+", " ", str(item.get("subjectName") or "")).strip(" :-")
+            if _fold(subject) not in {"", "ho ten", "ho va ten", "full name", "khong ro"} and subject not in subjects:
+                subjects.append(subject)
         validated.append({
             "fileIndex": file_index,
             "types": types or ["other"],
             "documentName": names[0] if len(names) == 1 else "",
+            "subjectName": subjects[0] if len(subjects) == 1 else "",
         })
     return validated
 
@@ -326,19 +318,24 @@ def _identity_person(text: str, people: list[str]) -> str | None:
 def _aggregate_document_name(
     types: list[str],
     llm_name: str,
+    subject_name: str = "",
+    file_name: str = "",
 ) -> str:
     """Giữ tên toàn file từ LLM; chỉ chặn tên một tài liệu con cho file hỗn hợp."""
     type_set = set(types)
+    if type_set == {"identity"}:
+        # Thẻ CCCD/CMND gọi chung "Căn cước công dân" + tên riêng chủ thẻ (không ghi cả họ tên); file có thẻ của
+        # nhiều người thì LLM để trống subjectName → tên chung.
+        title = "Hộ chiếu" if "ho chieu" in _fold(llm_name) else TEN_THE
+        return f"{title} {ten_rieng(subject_name)}".strip()
     if len(type_set) == 1:
-        fallback = (
-            _FALLBACK_DOCUMENT_LABEL
-            if types[0] == "other"
-            and (not llm_name or _fold(llm_name) == _fold(_FALLBACK_DOCUMENT_LABEL))
-            else _label_for_type(types[0])
-        )
+        if types[0] == "other" and (not llm_name or _fold(llm_name) == _fold(_FALLBACK_DOCUMENT_LABEL)):
+            # LLM không đọc được tên giấy → tên tệp đọc được như chữ (tên máy sinh → tên dự phòng).
+            return ten_tu_tep(file_name)
+        fallback = _label_for_type(types[0])
     else:
         fallback = _DOSSIER_LABEL if "paper_declaration" in type_set else _OTHER_LABEL
-    document_name = normalize_document_name(llm_name, fallback)
+    document_name = ten_sach(llm_name, fallback)
     if len(type_set) > 1 and _fold(document_name) not in _MIXED_FILE_LABELS:
         # types đã xác nhận đây là file hỗn hợp: tên riêng của một giấy tờ con không thể đại diện cả file.
         return fallback
@@ -478,6 +475,8 @@ async def plan_dang_ky_lai_khai_sinh_attachments(
         document_name = _aggregate_document_name(
             types,
             llm_name,
+            classification["subjectName"],
+            str(raw_files[file_index].get("name") or ""),
         )
         records.append({
             "order": order,

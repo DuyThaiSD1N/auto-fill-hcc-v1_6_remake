@@ -14,7 +14,13 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import representative_excerpt
-from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import _LLM_TEXT_MAX_CHARS, _ocr_for_classify
+from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import (
+    _LLM_TEXT_MAX_CHARS,
+    _dedupe_names,
+    _ocr_for_classify,
+    _other_name,
+    _titles_from,
+)
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -124,7 +130,8 @@ def missing_declaration_warning(found: set[str]) -> str | None:
             "lại, cần thì bổ sung.")
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(documents: list[dict[str, Any]],
+                             titles: dict[int, str] | None = None) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [
@@ -133,6 +140,7 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     ]
     raw = await client.chat(messages, max_tokens=600, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
+    _titles_from(parsed, titles)
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
@@ -147,8 +155,10 @@ def build_plan_items(
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
     rows: list[tuple[int, str, str]] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
+    titles = titles or {}
     types_by_file = {index: _doc_types(raw) for index, raw in (llm_types or {}).items() if raw}
     row, row_name, note = resolve_row(rows or [])
     attachments: list[dict] = []
@@ -162,8 +172,14 @@ def build_plan_items(
         found.update(doc_types)
         doc_type = primary(doc_types)
         bundled = [item for item in doc_types if item in _NAMES]
-        # File gộp nhiều giấy hoặc không rõ loại giữ TÊN GỐC để cán bộ nhận ra; file một giấy mang tên giấy.
-        name = file_name if len(bundled) > 1 or doc_type == _OTHER else document_name(doc_type)
+        # File gộp nhiều giấy giữ TÊN GỐC để cán bộ nhận ra; giấy lạ mang tiêu đề LLM đọc trên giấy; file một giấy mang
+        # tên giấy.
+        if len(bundled) > 1:
+            name = file_name
+        elif doc_type == _OTHER:
+            name = _other_name(file_name, titles.get(index))
+        else:
+            name = document_name(doc_type)
         attachments.append(attachment(index, file_name, row, row_name, name, doc_type))
         classified.append({"fileName": file_name, "docType": doc_type, "docTypes": doc_types,
                            "source": "llm" if index in types_by_file else "unknown", "rows": [row]})
@@ -178,6 +194,7 @@ def build_plan_items(
         message = missing_declaration_warning(found)
         if message:
             warnings.append(message)
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -203,14 +220,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, rows)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, rows, titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

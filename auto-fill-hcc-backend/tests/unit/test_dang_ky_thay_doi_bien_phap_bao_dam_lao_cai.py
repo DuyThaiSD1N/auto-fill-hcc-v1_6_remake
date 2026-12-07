@@ -71,11 +71,14 @@ def test_giay_to_ngoai_danh_muc_di_dong_giay_to_khac_co_ten():
         assert item["target"] == "new"
         assert item["needsAddComponent"] is True and item["noChooserClick"] is True
         assert item["documentName"] and item["documentName"] == item["componentName"]
-        assert len(item["documentName"]) <= 50
+        assert len(item["documentName"]) <= 45
         assert "(" not in item["documentName"] and "." not in item["documentName"]
     # Số hiệu văn bản giữ lại, "/" đổi thành "-".
     assert by_file[1][0]["documentName"].startswith("Quyết định số 12-QĐ-NH")
-    assert by_file[3][0]["documentName"] == "Giấy tờ kèm theo hồ sơ"
+    # LLM không đọc được tiêu đề → tên tệp bỏ đuôi.
+    assert by_file[3][0]["documentName"] == "d"
+    # CCCD tên cố định, không mang họ tên LLM đọc được.
+    assert by_file[2][0]["documentName"] == "Căn cước công dân"
     assert any("Chưa nhận ra loại giấy tờ" in w for w in warnings)
 
 

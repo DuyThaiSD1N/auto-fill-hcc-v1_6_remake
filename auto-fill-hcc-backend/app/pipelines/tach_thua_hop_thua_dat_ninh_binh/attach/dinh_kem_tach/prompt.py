@@ -40,7 +40,7 @@ Một giấy CHỈ được nhắc trong đơn/bản vẽ (số Giấy chứng n
 </doc_type>
 
 <ten>
-"ten": tên tiếng Việt ngắn gọn (tối đa khoảng 60 ký tự) theo tiêu đề giấy, dùng làm tên tệp khi đính: "Đơn đề nghị tách thửa
+"ten": tên tiếng Việt ngắn gọn (tối đa 45 ký tự, không ngoặc) theo tiêu đề giấy, dùng làm tên tệp khi đính: "Đơn đề nghị tách thửa
 đất, hợp thửa đất", "Bản vẽ tách thửa đất, hợp thửa đất", "Giấy phép hoạt động đo đạc và bản đồ", "Giấy chứng nhận quyền sử
 dụng đất", "Căn cước công dân". Không ghi họ tên, số giấy tờ. OCR quá thiếu → để trống, đừng bịa.
 </ten>

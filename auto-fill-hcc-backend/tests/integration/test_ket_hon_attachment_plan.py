@@ -82,8 +82,8 @@ async def test_ket_hon_uses_one_batch_prompt_and_keeps_duplicate_file_names_by_i
 
     async def fake_ocr_per_file(files):
         return [
-            {"name": "image.pdf", "text": "CĂN CƯỚC CÔNG DÂN NAM-ID 040203015844"},
-            {"name": "image.pdf", "text": "CĂN CƯỚC CÔNG DÂN NU-ID 012193000851"},
+            {"name": "image.pdf", "text": "CĂN CƯỚC CÔNG DÂN NAM-ID 001200000011"},
+            {"name": "image.pdf", "text": "CĂN CƯỚC CÔNG DÂN NU-ID 001200000022"},
         ]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
@@ -95,11 +95,11 @@ async def test_ket_hon_uses_one_batch_prompt_and_keeps_duplicate_file_names_by_i
         return json.dumps({"documents": [
             {
                 "fileIndex": 0, "pageFrom": 1, "pageTo": 1, "type": "identity",
-                "subjectName": "VŨ ĐÌNH THIẾT",
+                "subjectName": "NGUYỄN VĂN AN",
             },
             {
                 "fileIndex": 1, "pageFrom": 1, "pageTo": 1, "type": "identity",
-                "subjectName": "PHẠM NGỌC THỦY",
+                "subjectName": "TRẦN THỊ BÌNH",
             },
         ]})
 
@@ -114,23 +114,23 @@ async def test_ket_hon_uses_one_batch_prompt_and_keeps_duplicate_file_names_by_i
     assert len(calls) == 1
     assert len(result["attachments"]) == 2
     item = result["attachments"][0]
-    assert item["documentName"] == "CCCD VŨ ĐÌNH THIẾT"
+    assert item["documentName"] == "Căn cước công dân An"
     assert item["target"] == "existing"
     assert item["componentIndex"] == 4
     assert item["componentName"] == "Hộ chiếu hoặc Thẻ căn cước của hai bên"
     assert "sourceSegments" not in item
     assert result["attachments"][1]["target"] == "new"
     assert result["attachments"][1]["fileIndex"] == 1
-    assert result["attachments"][1]["documentName"] == "CCCD PHẠM NGỌC THỦY"
-    assert result["attachments"][1]["componentName"] == "CCCD PHẠM NGỌC THỦY"
+    assert result["attachments"][1]["documentName"] == "Căn cước công dân Bình"
+    assert result["attachments"][1]["componentName"] == "Căn cước công dân Bình"
 
 
 async def test_ket_hon_merges_four_identity_faces_by_person_and_front_before_back(monkeypatch):
     ocr_texts = [
-        "ĐẶC ĐIỂM NHẬN DẠNG IDVNM 040203015844",
-        "CĂN CƯỚC CÔNG DÂN Số 012193000851",
-        "CĂN CƯỚC CÔNG DÂN Số 040203015844",
-        "ĐẶC ĐIỂM NHẬN DẠNG IDVNM 012193000851",
+        "ĐẶC ĐIỂM NHẬN DẠNG IDVNM 001200000011",
+        "CĂN CƯỚC CÔNG DÂN Số 001200000022",
+        "CĂN CƯỚC CÔNG DÂN Số 001200000011",
+        "ĐẶC ĐIỂM NHẬN DẠNG IDVNM 001200000022",
     ]
 
     async def fake_ocr_per_file(files):
@@ -141,11 +141,11 @@ async def test_ket_hon_merges_four_identity_faces_by_person_and_front_before_bac
             {"fileIndex": 0, "pageFrom": 1, "pageTo": 1, "type": "identity", "subjectName": ""},
             {
                 "fileIndex": 1, "pageFrom": 1, "pageTo": 1, "type": "identity",
-                "subjectName": "PHẠM NGỌC THỦY",
+                "subjectName": "TRẦN THỊ BÌNH",
             },
             {
                 "fileIndex": 2, "pageFrom": 1, "pageTo": 1, "type": "identity",
-                "subjectName": "VŨ ĐÌNH THIẾT",
+                "subjectName": "NGUYỄN VĂN AN",
             },
             {"fileIndex": 3, "pageFrom": 1, "pageTo": 1, "type": "identity", "subjectName": ""},
         ]})
@@ -176,8 +176,8 @@ async def test_ket_hon_merges_four_identity_faces_by_person_and_front_before_bac
     assert result["attachments"][0]["target"] == "existing"
     assert result["attachments"][1]["target"] == "new"
     assert [item["documentName"] for item in result["attachments"]] == [
-        "CCCD VŨ ĐÌNH THIẾT",
-        "CCCD PHẠM NGỌC THỦY",
+        "Căn cước công dân An",
+        "Căn cước công dân Bình",
     ]
 
 
@@ -187,7 +187,7 @@ async def test_ket_hon_splits_mixed_pdf_and_routes_non_identity_as_new_component
             "name": "mixed.pdf",
             "text": """
 ───── Trang 1/3 ─────
-CĂN CƯỚC CÔNG DÂN Số 040203015844
+CĂN CƯỚC CÔNG DÂN Số 001200000011
 ───── Trang 2/3 ─────
 TỜ KHAI ĐĂNG KÝ KẾT HÔN
 ───── Trang 3/3 ─────
@@ -199,7 +199,7 @@ BẢN CAM ĐOAN
         return json.dumps({"documents": [
             {
                 "fileIndex": 0, "pageFrom": 1, "pageTo": 1, "type": "identity",
-                "subjectName": "VŨ ĐÌNH THIẾT",
+                "subjectName": "NGUYỄN VĂN AN",
             },
             {"fileIndex": 0, "pageFrom": 2, "pageTo": 2, "type": "marriage_declaration"},
             {"fileIndex": 0, "pageFrom": 3, "pageTo": 3, "type": "commitment"},
@@ -213,7 +213,7 @@ BẢN CAM ĐOAN
     )
 
     assert [item["documentName"] for item in result["attachments"]] == [
-        "CCCD VŨ ĐÌNH THIẾT",
+        "Căn cước công dân An",
         "Tờ khai đăng ký kết hôn",
         "Bản cam đoan",
     ]
@@ -290,7 +290,8 @@ async def test_ket_hon_preserve_ocr_noise_is_not_identity(monkeypatch):
     result = await ket_hon_dispatcher.plan([_file("scan.pdf")], {}, {})
 
     item = result["attachments"][0]
-    assert item["documentName"] == "Tài liệu đính kèm"
+    # LLM lỗi, OCR không có tiêu đề → tên tệp đọc được như chữ.
+    assert item["documentName"] == "scan"
     assert item["target"] == "new"
     assert item["componentIndex"] is None
     assert result["extracted"]["classified"][0]["type"] == "other"
@@ -379,17 +380,18 @@ Nội dung tiếp theo của giấy cam đoan
     assert result["extracted"]["attachmentMode"] == "preserve_files"
     assert len(result["attachments"]) == 1
     assert result["attachments"][0]["fileIndex"] == 0
-    assert result["attachments"][0]["documentName"] == "Tờ khai đăng ký lại khai sinh và Giấy cam đoan"
+    # Tên ≤45 ký tự, cắt ở ranh giới chữ.
+    assert result["attachments"][0]["documentName"] == "Tờ khai đăng ký lại khai sinh và Giấy cam"
     assert "sourceSegments" not in result["attachments"][0]
     assert "sourceFileIndexes" not in result["attachments"][0]
 
 
 async def test_ket_hon_preserve_merges_only_same_subject_identity_faces(monkeypatch):
     ocr_texts = [
-        "CĂN CƯỚC CÔNG DÂN Số 040203015844",
-        "ĐẶC ĐIỂM NHẬN DẠNG IDVNM 040203015844",
-        "CĂN CƯỚC CÔNG DÂN Số 012193000851",
-        "ĐẶC ĐIỂM NHẬN DẠNG IDVNM 012193000851",
+        "CĂN CƯỚC CÔNG DÂN Số 001200000011",
+        "ĐẶC ĐIỂM NHẬN DẠNG IDVNM 001200000011",
+        "CĂN CƯỚC CÔNG DÂN Số 001200000022",
+        "ĐẶC ĐIỂM NHẬN DẠNG IDVNM 001200000022",
     ]
 
     async def fake_ocr_per_file(files):
@@ -399,7 +401,7 @@ async def test_ket_hon_preserve_merges_only_same_subject_identity_faces(monkeypa
         return json.dumps({"documents": [
             {
                 "fileIndex": 0, "type": "identity", "documentName": "Căn cước công dân",
-                "subjectName": "VŨ ĐÌNH THIẾT",
+                "subjectName": "NGUYỄN VĂN AN",
             },
             {
                 "fileIndex": 1, "type": "identity", "documentName": "Căn cước công dân",
@@ -407,7 +409,7 @@ async def test_ket_hon_preserve_merges_only_same_subject_identity_faces(monkeypa
             },
             {
                 "fileIndex": 2, "type": "identity", "documentName": "Căn cước công dân",
-                "subjectName": "PHẠM NGỌC THỦY",
+                "subjectName": "TRẦN THỊ BÌNH",
             },
             {
                 "fileIndex": 3, "type": "identity", "documentName": "Căn cước công dân",
@@ -429,8 +431,8 @@ async def test_ket_hon_preserve_merges_only_same_subject_identity_faces(monkeypa
     assert result["attachments"][0]["sourceFileIndexes"] == [0, 1]
     assert result["attachments"][1]["sourceFileIndexes"] == [2, 3]
     assert [item["documentName"] for item in result["attachments"]] == [
-        "CCCD VŨ ĐÌNH THIẾT",
-        "CCCD PHẠM NGỌC THỦY",
+        "Căn cước công dân An",
+        "Căn cước công dân Bình",
     ]
     assert result["attachments"][0]["target"] == "existing"
     assert result["attachments"][1]["target"] == "new"
@@ -480,13 +482,13 @@ async def test_ket_hon_split_names_each_cccd_subject_in_one_original_file(monkey
             "name": "hai-cccd.pdf",
             "text": """
 ───── Trang 1/4 ─────
-CĂN CƯỚC CÔNG DÂN Số 040203015844 Họ và tên VŨ ĐÌNH THIẾT
+CĂN CƯỚC CÔNG DÂN Số 001200000011 Họ và tên NGUYỄN VĂN AN
 ───── Trang 2/4 ─────
-ĐẶC ĐIỂM NHẬN DẠNG IDVNM 040203015844
+ĐẶC ĐIỂM NHẬN DẠNG IDVNM 001200000011
 ───── Trang 3/4 ─────
-CĂN CƯỚC CÔNG DÂN Số 012193000851 Họ và tên PHẠM NGỌC THỦY
+CĂN CƯỚC CÔNG DÂN Số 001200000022 Họ và tên TRẦN THỊ BÌNH
 ───── Trang 4/4 ─────
-ĐẶC ĐIỂM NHẬN DẠNG IDVNM 012193000851
+ĐẶC ĐIỂM NHẬN DẠNG IDVNM 001200000022
 """,
         }]
 
@@ -494,11 +496,11 @@ CĂN CƯỚC CÔNG DÂN Số 012193000851 Họ và tên PHẠM NGỌC THỦY
         return json.dumps({"documents": [
             {
                 "fileIndex": 0, "pageFrom": 1, "pageTo": 2, "type": "identity",
-                "documentName": "Căn cước công dân", "subjectName": "VŨ ĐÌNH THIẾT",
+                "documentName": "Căn cước công dân", "subjectName": "NGUYỄN VĂN AN",
             },
             {
                 "fileIndex": 0, "pageFrom": 3, "pageTo": 4, "type": "identity",
-                "documentName": "Căn cước công dân", "subjectName": "PHẠM NGỌC THỦY",
+                "documentName": "Căn cước công dân", "subjectName": "TRẦN THỊ BÌNH",
             },
         ]})
 
@@ -512,8 +514,8 @@ CĂN CƯỚC CÔNG DÂN Số 012193000851 Họ và tên PHẠM NGỌC THỦY
     )
 
     assert [item["documentName"] for item in result["attachments"]] == [
-        "CCCD VŨ ĐÌNH THIẾT",
-        "CCCD PHẠM NGỌC THỦY",
+        "Căn cước công dân An",
+        "Căn cước công dân Bình",
     ]
     assert result["attachments"][0]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [0, 1]}]
     assert result["attachments"][1]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [2, 3]}]
@@ -525,7 +527,7 @@ async def test_ket_hon_split_drops_only_llm_blank_page(monkeypatch):
             "name": "mixed.pdf",
             "text": """
 ───── Trang 1/3 ─────
-CĂN CƯỚC CÔNG DÂN Số 040203015844
+CĂN CƯỚC CÔNG DÂN Số 001200000011
 ───── Trang 2/3 ─────
 
 ───── Trang 3/3 ─────

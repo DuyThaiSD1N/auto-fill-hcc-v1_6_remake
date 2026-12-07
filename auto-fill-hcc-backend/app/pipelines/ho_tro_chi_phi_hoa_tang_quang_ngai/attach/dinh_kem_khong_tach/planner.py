@@ -36,7 +36,9 @@ Không rõ/không hợp lệ -> đính CHUNG vào dòng Tờ khai chính, KHÔNG
 báo. KHÔNG set Bản chính/Bản sao (loaiBan): cán bộ tự chọn.
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -82,20 +84,55 @@ _ROW_NAMES = {
 _ROUTES: dict[str, dict[str, Any]] = {
     _TO_KHAI_CA_NHAN: {
         "index": 0,
-        "documentName": "Tờ khai đề nghị hỗ trợ chi phí hỏa táng (Mẫu số 01 - cá nhân)",
+        "documentName": "Tờ khai hỗ trợ chi phí hỏa táng Mẫu số 01",
     },
     _TO_KHAI_TO_CHUC: {
         "index": 1,
-        "documentName": "Tờ khai đề nghị hỗ trợ chi phí hỏa táng (Mẫu số 02 - cơ quan, tổ chức)",
+        "documentName": "Tờ khai hỗ trợ chi phí hỏa táng Mẫu số 02",
     },
     _HOP_DONG_HOA_TANG: {"index": 2, "documentName": "Hợp đồng dịch vụ hỏa táng"},
     _HOA_DON_HOA_TANG: {"index": 2, "documentName": "Hóa đơn tài chính của cơ sở hỏa táng"},
-    _AUTHORIZATION: {"index": 3, "documentName": "Văn bản ủy quyền/giấy giới thiệu"},
+    _AUTHORIZATION: {"index": 3, "documentName": "Văn bản ủy quyền, giấy giới thiệu"},
     # Không có dòng riêng -> dòng Tờ khai chính (xem docstring).
-    _TRICH_LUC_KHAI_TU: {"index": None, "documentName": "Trích lục khai tử/Giấy báo tử"},
+    _TRICH_LUC_KHAI_TU: {"index": None, "documentName": "Trích lục khai tử, giấy báo tử"},
     _IDENTITY: {"index": None, "documentName": "Căn cước công dân"},
 }
 _ALLOWED = set(_ROUTES) | {_OTHER}
+
+
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text.strip(" -,;:")
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentIndex") or item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def _normalize_doc_type(value: Any) -> str:
@@ -106,7 +143,7 @@ def _normalize_doc_type(value: Any) -> str:
     return _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -118,9 +155,12 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     result: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_type(item.get("docType") or item.get("type"))
+            idx = int(item.get("index"))
+            result[idx] = _normalize_doc_type(item.get("docType") or item.get("type"))
         except (TypeError, ValueError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return result
 
 
@@ -148,9 +188,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không dùng OCR text để suy luận rule ở đây.
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -181,11 +223,11 @@ def build_plan_items(
             continue
 
         # Bảng KHÔNG có dòng "Giấy tờ khác" -> KHÔNG bỏ file (sẽ rớt), mà đính CHUNG vào dòng Tờ khai
-        # chính. Giữ TÊN FILE GỐC làm documentName để cán bộ nhận ra và soát lại.
+        # chính. Mang tiêu đề LLM đọc trên giấy để cán bộ nhận ra và soát lại.
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,
-            "documentName": file_name,
+            "documentName": _other_name(file_name, llm_titles.get(index)),
             "componentName": _ROW_NAMES[main_row],
             "componentIndex": main_row,
             "target": "attp-row",
@@ -204,6 +246,7 @@ def build_plan_items(
             "routedTo": main_row,
         })
 
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -230,14 +273,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

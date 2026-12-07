@@ -7,10 +7,12 @@ Mã thuần, không qua LLM; mỗi người soát trên chính field lượt tr�
    có trên giấy ngoài tờ khai (cách viết khác chữ thường là người khác trong gia đình). Tên trẻ chỉ xét cách viết khác dấu.
 2. Số định danh, ngày sinh: vùng MRZ mặt sau thẻ mang họ tên (không dấu) của người đó, năm sinh mã hoá trong số khớp năm
    sinh in ở MRZ. Ô số định danh chỉ nhận số căn cước 12 chữ số (lượt trích ghi số CMND 9 số → đề xuất số trên thẻ).
+3. Ngoại lệ duy nhất có đổi vai: thẻ gán làm mẹ là của người lớn hơn một thẻ nữ khác cả thế hệ (mother_swap_finding).
 """
 
 import re
 from dataclasses import dataclass
+from datetime import date
 
 from app.pipelines._shared.cccd import id_birth_year, mrz_records
 from app.pipelines._shared.thanh_tra.ho_so import Case, Field, Finding, Inspector, Unit, fold, parse_date
@@ -54,7 +56,15 @@ def _units(person: Person) -> dict[str, Unit]:
 
 _UNITS = {**{p.key: _units(p) for p in PERSONS},
           **{f"con:{p.name}": _units(p) for p in CHILD}}
-UNITS = tuple(unit for units in _UNITS.values() for unit in units.values())
+# Đổi vai mẹ ↔ người khác: nhân thân trên thẻ của hai người đổi chỗ trọn cụm (không trộn ô của hai người).
+_SWAP_PAIRS = (("HoTen", "họ, chữ đệm, tên", "literal"), ("SoDinhDanh", "số định danh 12 chữ số", "code"),
+               ("NgayCapCccd", "ngày cấp thẻ", "date"), ("NoiCapCccd", "nơi cấp thẻ", "free"),
+               ("NoiCuTru", "nơi cư trú trên thẻ", "area"))
+_SWAP = Unit("me.doi_vai", "Thẻ của mẹ (đổi vai mẹ ↔ người khác)", (
+    *(Field(f"ThongTinMe_{key}", f"mẹ: {label}", kind) for key, label, kind in _SWAP_PAIRS),
+    Field("ThongTinMe_NgaySinh", "mẹ: ngày sinh dd/mm/yyyy", "date"),
+    *(Field(f"NguoiKhac_{key}", f"người khác: {label}", kind) for key, label, kind in _SWAP_PAIRS)))
+UNITS = tuple(unit for units in _UNITS.values() for unit in units.values()) + (_SWAP,)
 
 RULES = """
 <ho_ten>
@@ -77,6 +87,13 @@ A là số CMND 9 số / số thiếu chữ số → chọn B (số trên thẻ 
 Tín hiệu "khối người mẹ in trên giấy chứng sinh": giấy chứng sinh do cơ sở y tế cấp ghi họ tên, ngày sinh, số định danh
 của chính mẹ đẻ của trẻ → B (theo giấy chứng sinh) thay cho A chép từ tờ khai viết tay, kể cả khi họ tên khác chữ cái.
 </so_ngay>
+
+<doi_vai_me>
+Tín hiệu mã "thẻ của mẹ": hồ sơ không có giấy chứng sinh, không có tờ khai đăng ký khai sinh; lượt trích gán thẻ A làm
+mẹ, thẻ nữ B làm người khác, nhưng người trên thẻ A sinh trước người trên thẻ B từ 30 năm trở lên và đã quá tuổi sinh
+con vào năm trẻ sinh (thường là bà của trẻ) → chọn B: đổi vai trọn cụm (nhân thân thẻ B vào mẹ, thẻ A vào người khác).
+Giấy kết hôn của cha mẹ hoặc giấy khác trong hồ sơ ghi mẹ của trẻ là A → GIU_A.
+</doi_vai_me>
 """
 
 
@@ -320,10 +337,58 @@ def gcs_child_finding(child: Person, values: dict, page_list: list[dict]) -> Fin
                     f"A {mine['trang']} ({mine['to_khai']} tờ khai)")
 
 
+_MOTHER_GAP_YEARS = 30
+_MOTHER_MAX_AGE = 50
+
+
+def mother_swap_finding(values: dict, documents: list[dict], page_list: list[dict]) -> Finding | None:
+    """Thẻ đang gán làm mẹ là của người lớn hơn một thẻ nữ khác (NguoiKhac) cả một thế hệ và đã quá tuổi sinh con vào
+    năm trẻ sinh → đề xuất đổi vai trọn cụm. Chỉ khi không giấy nào khác chỉ ra mẹ: không giấy chứng sinh, không tờ khai
+    đăng ký khai sinh, giấy kết hôn (nếu có) không ghi người đó là vợ. Ngày sinh mẹ mới đọc ở MRZ thẻ của chính người
+    đó; không đọc được thì không đề xuất (không để ngày sinh của người cũ lại cho mẹ mới)."""
+    heads = [fold(" ".join(page["lines"][:12])) for page in page_list]
+    if any("giay chung sinh" in head or "to khai dang ky khai sinh" in head for head in heads):
+        return None
+    me_id, other_id = trang.digits(values.get("ThongTinMe_SoDinhDanh")), trang.digits(values.get("NguoiKhac_SoDinhDanh"))
+    me_name, other_name = str(values.get("ThongTinMe_HoTen") or ""), str(values.get("NguoiKhac_HoTen") or "")
+    if len(me_id) != 12 or len(other_id) != 12 or int(other_id[3]) % 2 == 0 or not me_name.strip() \
+            or not other_name.strip():
+        return None
+    wife = str(values.get("GcnKetHon_Vo_HoTen") or "")
+    if wife and close_name(wife, me_name):
+        return None
+    me_birth = parse_date(values.get("ThongTinMe_NgaySinh"))
+    me_year, other_year = (me_birth.year if me_birth else id_birth_year(me_id)), id_birth_year(other_id)
+    child = parse_date(values.get("Gcs_NgaySinhCon")) or parse_date(values.get("Tk_NgaySinhCon"))
+    born = child.year if child else date.today().year
+    if not me_year or not other_year or other_year - me_year < _MOTHER_GAP_YEARS or born - me_year < _MOTHER_MAX_AGE:
+        return None
+    record = next((r for r in mrz_records("\n".join(str(d.get("text") or "") for d in documents))
+                   if r.get("id") == other_id and r.get("birth")), None)
+    if not record or record["birth"][0] != other_year % 100:
+        return None
+    birth = f"{record['birth'][2]:02d}/{record['birth'][1]:02d}/{other_year}"
+    quote, doc = _line_with(documents, lambda line: other_id in trang.digits(line))
+    if not quote:
+        return None
+    proposed = {f"ThongTinMe_{key}": values.get(f"NguoiKhac_{key}") for key, _, _ in _SWAP_PAIRS}
+    proposed.update({f"NguoiKhac_{key}": values.get(f"ThongTinMe_{key}") for key, _, _ in _SWAP_PAIRS})
+    proposed["ThongTinMe_NgaySinh"] = birth
+    return Finding(INSPECTOR, _SWAP, {k: v for k, v in proposed.items() if v not in (None, "")}, quote, doc,
+                   "thẻ căn cước của người nữ trẻ hơn", "mẹ của trẻ", backed=True,
+                   evidence=(f"thẻ của mẹ: thẻ A (đang gán làm mẹ) sinh năm {me_year}, thẻ nữ B (đang là người khác) sinh "
+                             f"năm {other_year} — chênh {other_year - me_year} năm; năm trẻ sinh A đã {born - me_year} "
+                             f"tuổi; hồ sơ không có giấy chứng sinh, không có tờ khai đăng ký khai sinh"
+                             f"{', giấy kết hôn không ghi A là vợ' if wife else ''}",))
+
+
 def findings_from(case: Case) -> list[Finding]:
     page_list = trang.pages(case.documents)
-    out = []
+    swap = mother_swap_finding(case.values, case.documents, page_list)
+    out = [swap] if swap else []
     for person in PERSONS:
+        if swap and person.key == "me":
+            continue  # soát tên / số / ngày của thẻ sắp đổi vai sẽ ghi đè lại nhân thân người cũ
         cards = card_findings(person, case.values, case.documents)
         if person.key == "me":
             # Mẹ: giấy chứng sinh in (cơ sở y tế) thắng tờ khai viết tay; số / ngày sinh theo thẻ (MRZ) nếu có thẻ.

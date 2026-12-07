@@ -135,18 +135,19 @@ def _plan_items(files, ocr, llm=None):
     return base_ap.build_plan_items(files, ocr, llm or {}, bien_ban_row=False)
 
 
-def test_mot_dong_to_khai_bien_ban_va_cccd_khong_dinh():
+def test_mot_dong_to_khai_bien_ban_va_cccd_dinh_kem_theo_dong_to_khai():
     files = _files("cccd.pdf", "bien_ban.pdf", "tk_1.pdf", "tk_2.pdf")
     ocr = [{"name": "cccd.pdf", "text": _CCCD_TEXT}, {"name": "bien_ban.pdf", "text": _BB_TEXT},
            {"name": "tk_1.pdf", "text": _TK04_TEXT}, {"name": "tk_2.pdf", "text": _TK04_TEXT}]
     items, warnings, _ = _plan_items(files, ocr)
 
     assert not warnings
+    tk = "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội"
     assert [(i["fileName"], i["componentName"], i["documentName"]) for i in items] == [
-        ("tk_1.pdf", "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội",
-         "Tờ khai đề nghị chăm sóc, nuôi dưỡng (Mẫu số 04)"),
-        ("tk_2.pdf", "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội",
-         "Tờ khai đề nghị chăm sóc, nuôi dưỡng (Mẫu số 04) 2"),
+        ("tk_1.pdf", tk, "Tờ khai chăm sóc, nuôi dưỡng Mẫu số 04"),
+        ("tk_2.pdf", tk, "Tờ khai chăm sóc, nuôi dưỡng Mẫu số 04 2"),
+        ("cccd.pdf", tk, "Căn cước công dân"),
+        ("bien_ban.pdf", tk, "Biên bản tiếp nhận"),
     ]
 
 
@@ -157,11 +158,11 @@ def test_tep_chung_voi_bien_ban_chi_dinh_dong_to_khai():
     assert not warnings
 
 
-def test_thieu_to_khai_va_tep_la_thi_canh_bao():
+def test_thieu_to_khai_va_tep_la_thi_canh_bao_van_dinh():
     files = _files("cccd.pdf", "mo.pdf")
     items, warnings, _ = _plan_items(files, [{"name": "cccd.pdf", "text": _CCCD_TEXT}], {1: "other"})
 
-    assert not items
+    assert [(i["fileName"], i["documentName"]) for i in items] == [("cccd.pdf", "Căn cước công dân"), ("mo.pdf", "mo")]
     assert any("mo.pdf" in w and "Tờ khai Mẫu số 04 —" in w for w in warnings)
     assert any("Không thấy Tờ khai Mẫu số 04" in w for w in warnings)
     assert not any("Biên bản" in w for w in warnings)
@@ -170,10 +171,11 @@ def test_thieu_to_khai_va_tep_la_thi_canh_bao():
 def test_khong_co_mau_04_thi_dinh_to_khai_mau_khac_vao_dong_duy_nhat():
     files = _files("cccd.pdf", "to_khai.pdf")
     ocr = [{"name": "cccd.pdf", "text": _CCCD_TEXT}, {"name": "to_khai.pdf", "text": _TK_TCXH_TEXT}]
-    items, warnings, _ = _plan_items(files, ocr, {0: "can_cuoc", 1: "other"})
+    items, warnings, _ = _plan_items(files, ocr, {0: "can_cuoc", 1: "to_khai_khac"})
 
     assert [(i["fileName"], i["componentName"]) for i in items] == [
         ("to_khai.pdf", "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội"),
+        ("cccd.pdf", "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội"),
     ]
     assert len(warnings) == 1 and "không phải Tờ khai Mẫu số 04" in warnings[0]
 
@@ -191,7 +193,7 @@ async def test_plan_dung_prompt_rieng_va_mot_dong(monkeypatch):
     async def fake_ocr(_files):
         return [{"name": "a.pdf", "text": _TK04_TEXT}, {"name": "b.pdf", "text": _BB_TEXT}]
 
-    async def fake_classify(_docs, system_prompt=None):
+    async def fake_classify(_docs, system_prompt=None, _titles=None):
         prompts.append(system_prompt)
         return {0: "to_khai_mau_04", 1: "bien_ban_tiep_nhan"}
 
@@ -201,8 +203,8 @@ async def test_plan_dung_prompt_rieng_va_mot_dong(monkeypatch):
              for n in ("a.pdf", "b.pdf")]
     result = await ap.plan(files, {}, None)
 
-    assert [a["fileName"] for a in result["attachments"]] == ["a.pdf"]
-    assert result["extracted"]["notAttached"] == ["b.pdf"]
+    assert [a["fileName"] for a in result["attachments"]] == ["a.pdf", "b.pdf"]
+    assert result["extracted"]["notAttached"] == []
     assert result["extracted"]["rows"] == ["Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội"]
     assert not result["errors"]
     assert "bảo trợ xã hội có hoàn cảnh đặc biệt khó khăn" in prompts[0]

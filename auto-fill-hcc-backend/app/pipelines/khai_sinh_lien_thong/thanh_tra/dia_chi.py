@@ -64,6 +64,12 @@ theo địa giới MỚI (chỉ còn xã / phường + tỉnh, xã có trong dan
 kể cả khi thôn / số nhà khác A (người dân đã chuyển nơi ở, CCCD chưa cập nhật). Dòng trích dẫn là nơi cư trú của người
 khác (cột kia của giấy kết hôn) → KHONG_DU_CAN_CU.
 </dia_gioi_moi>
+<que_quan_cha>
+Vụ có tín hiệu mã "quê quán của cha": lượt trích bỏ trống quê quán của cha nên quê quán của trẻ đang lấy theo quê quán
+của mẹ (chỉ là phương án dự phòng). B là dòng "Quê quán / Place of origin" trên thẻ CCCD của CHA (đoạn OCR quanh dòng có
+số định danh, họ tên của cha) → chọn B. Dòng trích dẫn nằm trên thẻ của người khác (họ tên / số trên thẻ không phải của
+cha) → KHONG_DU_CAN_CU.
+</que_quan_cha>
 <dktt>
 Vụ có tín hiệu mã "nơi đề nghị đăng ký thường trú": A là chi tiết nơi đề nghị đăng ký thường trú ở mục 10 tờ CT01 (viết
 tay); B là chi tiết nơi cư trú của mẹ / cha in trên giấy chứng sinh / giấy kết hôn, CÙNG xã. Mã đã kiểm: mọi chữ số của A có
@@ -219,6 +225,11 @@ def _new_boundary_area(text: str) -> dict | None:
         return None
     province = area_remap.canonical_province(parts[-1])
     wards = ten_xa.wards_of(province) if province else ()
+    # Tên xã hiện hành có " - " ("Phường A - B") bị tách làm hai cụm → ghép lại khi bản ghép đúng là một xã có dấu gạch.
+    if (len(parts) >= 3 and _WARD_HEAD.match(parts[-3]) and not _WARD_HEAD.match(parts[-2])
+            and re.search(re.escape(parts[-3]) + r"\s*-\s*" + re.escape(parts[-2]), str(text))
+            and " - " in _ward_in(f"{parts[-3]} - {parts[-2]}", wards)):
+        parts = [*parts[:-3], f"{parts[-3]} - {parts[-2]}", parts[-1]]
     # Cụm ngay trước tỉnh phải là cụm "xã / phường ..." và là cụm xã DUY NHẤT: "phường A, Nha Trang, tỉnh B" còn cấp
     # thành phố chen giữa là kiểu cũ.
     if (not wards or any(_DISTRICT_HEAD.match(part) for part in parts[:-1]) or not _WARD_HEAD.match(parts[-2])
@@ -332,6 +343,56 @@ def dktt_fix(values: dict, page_list: list[dict]) -> dict | None:
     return None
 
 
+_HOMETOWN_LABEL = re.compile(r"(?i)qu[eê]\s*qu[aá]n|place\s+of\s+origin")
+_LABEL_TAIL = re.compile(r"(?i)^[\s/:.]*(?:place\s+of\s+origin)?[\s/:.]*")
+_CARD_NUMBER = re.compile(r"(?<!\d)\d{12}(?!\d)")
+
+
+def _old_area(text: str) -> dict | None:
+    """"[chi tiết,] xã, huyện, tỉnh" (thẻ CCCD ghi địa giới lúc cấp) → {quocGia, tinh, huyen?, xa, diaChi}."""
+    parts = [part.strip(" .") for part in _SEGMENT_SPLIT.split(str(text or "").strip()) if part.strip(" .")]
+    province = area_remap.canonical_province(parts[-1]) if len(parts) >= 2 else None
+    if not province:
+        return None
+    if len(parts) == 2:
+        return {"quocGia": "Việt Nam", "tinh": province, "xa": parts[0], "diaChi": ""}
+    return {"quocGia": "Việt Nam", "tinh": province, "huyen": parts[-2], "xa": parts[-3],
+            "diaChi": ", ".join(parts[:-3])}
+
+
+def hometown_fix(values: dict, page_list: list[dict]) -> tuple[dict, str, int] | None:
+    """Quê quán của trẻ không có nguồn từ tờ khai lẫn cha (mapper sẽ lấy quê quán mẹ, viền vàng) mà thẻ in có số định danh
+    của cha ghi dòng "Quê quán" → (địa chỉ, dòng, doc). Chỉ đọc dòng Quê quán ngay sau số của cha, trước số thẻ kế tiếp:
+    một trang quét có thể chứa thẻ của cả cha lẫn mẹ."""
+    if any(_area_given(values.get(name)) for name in ("Tk_QueQuanCon", "ThongTinBo_QueQuan",
+                                                      "ThongTinBo_NoiDangKyKhaiSinh")):
+        return None
+    number = trang.digits(values.get("ThongTinBo_SoDinhDanh"))
+    if len(number) != 12:
+        return None
+    for page in page_list:
+        if page["kind"] != "ban_in":
+            continue
+        lines = page["lines"]
+        start = next((at for at, line in enumerate(lines) if number in trang.digits(line)), None)
+        if start is None:
+            continue
+        for at in range(start + 1, len(lines)):
+            line = lines[at]
+            if any(found != number for found in _CARD_NUMBER.findall(line)):
+                break
+            label = _HOMETOWN_LABEL.search(line)
+            if not label:
+                continue
+            rest = _LABEL_TAIL.sub("", line[label.end():]).strip()
+            quote = line if rest else (lines[at + 1] if at + 1 < len(lines) else "")
+            area = _old_area(rest or quote)
+            if area and (mapper._area(area) or {}).get("xa"):
+                return area, quote, page["doc"]
+            break
+    return None
+
+
 def _area_given(value) -> bool:
     return isinstance(value, dict) and any(str(value.get(key) or "").strip() for key in ("tinh", "xa", "diaChi"))
 
@@ -378,6 +439,14 @@ async def find(inspector: Inspector, case: Case, title: str) -> list[Finding]:
         out.append(Finding(INSPECTOR, _UNIT[name], {name: {**value, "diaChi": fix["diaChi"]}}, fix["quote"], fix["doc"],
                            "dòng giấy ghi tên thôn / tổ của nơi cư trú", SLOTS[name][1], backed=True,
                            evidence=(f"cách viết tên thôn / tổ: {fix['why']}",)))
+    found = hometown_fix(case.values, page_list)
+    if found:
+        area, quote, doc = found
+        out.append(Finding(INSPECTOR, _UNIT["ThongTinBo_QueQuan"], {"ThongTinBo_QueQuan": area}, quote, doc,
+                           "dòng Quê quán trên thẻ CCCD của cha", "cha của trẻ", backed=True,
+                           evidence=("quê quán của cha: lượt trích bỏ trống, quê quán của trẻ đang lấy theo mẹ; dòng "
+                                     "trích dẫn là dòng Quê quán ngay sau số định danh của cha trên thẻ, trước số thẻ "
+                                     "kế tiếp",)))
     fix = dktt_fix(case.values, page_list)
     if fix:
         out.append(Finding(INSPECTOR, _UNIT[_DKTT], {_DKTT: {**case.values[_DKTT], "diaChi": fix["diaChi"]}}, fix["quote"],

@@ -14,6 +14,9 @@ Bạn phân loại OCR_TEXT của hồ sơ cấp Giấy chứng nhận cơ sở 
 3. Không đủ bằng chứng thì trả other. Trả JSON duy nhất, không markdown.
 4. Một tài liệu có thể là tệp scan GỘP nhiều giấy (đơn + thuyết minh + danh sách, GCN + giấy khám sức khỏe...): xếp
    loại theo giấy ở TRANG ĐẦU của tài liệu.
+5. tenGiay: CHỈ khi docType = other hoặc gcn_dkkd — tên giấy theo TIÊU ĐỀ in ở trang đầu (dòng tên văn bản sau quốc
+   hiệu / tên cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc,
+   không đuôi tệp. Giấy không có tiêu đề đọc được → "". Loại khác → "".
 </critical_rules>
 
 <allowed_types>
@@ -37,7 +40,7 @@ Bạn phân loại OCR_TEXT của hồ sơ cấp Giấy chứng nhận cơ sở 
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 </output_contract>""".strip()
 
 

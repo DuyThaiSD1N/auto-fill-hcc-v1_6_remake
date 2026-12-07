@@ -213,6 +213,29 @@
 
       <p id="ratingSaveStatus" class="save-status" role="status" aria-live="polite"></p>
     </section>
+
+    <section class="settings-card" aria-labelledby="vneidUnblockTitle">
+      <div class="settings-card-heading">
+        <div>
+          <h2 id="vneidUnblockTitle">Sửa lỗi đăng nhập</h2>
+        </div>
+      </div>
+
+      <div class="setting-row setting-row-action">
+        <span class="setting-copy">
+          <strong>Gỡ chặn đăng nhập VNeID</strong>
+          <span id="vneidUnblockDescription">
+            Dùng khi trang đăng nhập báo "URL được yêu cầu đã bị từ chối" hoặc VNeID xoay mãi không vào. Xoá dữ liệu
+            trang của VNeID, Dịch vụ công, Bộ Công an và cổng đang mở trên máy này rồi mở lại trang chủ Dịch vụ công.
+            Công dân đang đăng nhập sẽ phải đăng nhập lại.
+          </span>
+        </span>
+        <button id="vneidUnblockBtn" class="setting-action-btn" type="button"
+                aria-describedby="vneidUnblockDescription">Gỡ chặn</button>
+      </div>
+
+      <p id="vneidUnblockStatus" class="save-status" role="status" aria-live="polite"></p>
+    </section>
   </main>
 
   <script src="api/config.js"></script>

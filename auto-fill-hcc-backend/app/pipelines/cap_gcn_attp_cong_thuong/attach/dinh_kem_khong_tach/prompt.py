@@ -16,6 +16,9 @@ vào đúng MỘT loại giấy tờ.
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -47,12 +50,12 @@ vào đúng MỘT loại giấy tờ.
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_01a"}]}
+{"documents":[{"index":0,"docType":"don_01a","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt Đơn 01a (don_01a) với Bản thuyết minh (thuyet_minh); Giấy tập
 huấn (tap_huan) với Giấy khám sức khỏe (suc_khoe); GCN đăng ký kinh doanh (gcn_dkkd) là văn bản có "Mã số
-hộ kinh doanh/doanh nghiệp". CCCD và Giấy ủy quyền chỉ để trích thông tin → không có dòng đính kèm.</reminder>
+hộ kinh doanh/doanh nghiệp". CCCD, Giấy ủy quyền và giấy other không có dòng riêng → đính chung dòng Đơn 01a.</reminder>
 """.strip()
 
 

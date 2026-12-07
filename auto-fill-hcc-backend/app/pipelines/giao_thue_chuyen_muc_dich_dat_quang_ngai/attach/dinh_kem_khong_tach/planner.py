@@ -38,7 +38,9 @@ Không rõ/không hợp lệ -> đính CHUNG vào dòng Đơn đề nghị, KHÔ
 KHÔNG set Bản chính/Bản sao (loaiBan): cán bộ tự chọn.
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -109,19 +111,19 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _PHUONG_AN_TANG_DAT_MAT: {
         # STT4 và STT15 trùng text -> chỉ dòng chính STT4 (index 3).
         "routes": [{"index": 3, "name": "Phương án sử dụng tầng đất mặt theo Mẫu số 26"}],
-        "documentName": "Phương án sử dụng tầng đất mặt (Mẫu số 26)",
+        "documentName": "Phương án sử dụng tầng đất mặt Mẫu số 26",
     },
     _VAN_BAN_PHE_DUYET_DAU_TU: {
         "routes": [{
             "index": 4,
             "name": "Bản sao văn bản phê duyệt dự án đầu tư, quyết định chấp thuận chủ trương đầu tư",
         }],
-        "documentName": "Văn bản phê duyệt dự án đầu tư/chấp thuận chủ trương đầu tư",
+        "documentName": "Văn bản phê duyệt dự án đầu tư",
     },
     _GIAY_TO_DAU_TU_TONG_HOP: {
         # STT6 và STT10 trùng text -> chỉ dòng chính STT6 (index 5).
         "routes": [{"index": 5, "name": "Một trong các loại giấy tờ sau"}],
-        "documentName": "Giấy tờ nhóm đầu tư/đấu giá/nhận chuyển nhượng dự án",
+        "documentName": "Giấy tờ đầu tư, đấu giá, chuyển nhượng dự án",
     },
     _PHUONG_AN_TO_CHUC_KINH_TE: {
         "routes": [{
@@ -131,7 +133,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
                 "với tổ chức kinh tế"
             ),
         }],
-        "documentName": "Phương án sử dụng đất của tổ chức kinh tế/đơn vị sự nghiệp công lập",
+        "documentName": "Phương án sử dụng đất của tổ chức kinh tế",
     },
     _PHUONG_AN_DAT_THU_HOI: {
         "routes": [{
@@ -141,14 +143,14 @@ _ROUTES: dict[str, dict[str, Any]] = {
                 "với diện tích đất thu hồi"
             ),
         }],
-        "documentName": "Phương án sử dụng diện tích đất thu hồi của công ty nông, lâm nghiệp",
+        "documentName": "Phương án sử dụng diện tích đất thu hồi",
     },
     _PHUONG_AN_CONG_TY_NONG_LAM: {
         "routes": [{
             "index": 8,
             "name": "Bản sao Phương án sử dụng đất của công ty nông, lâm nghiệp tại địa phương",
         }],
-        "documentName": "Phương án sử dụng đất của công ty nông, lâm nghiệp tại địa phương",
+        "documentName": "Phương án sử dụng đất của công ty nông lâm",
     },
     _GCN: {
         "routes": [_GCN_ROUTE_A, _GCN_ROUTE_B],
@@ -160,21 +162,21 @@ _ROUTES: dict[str, dict[str, Any]] = {
     },
     _DON_DE_NGHI: {
         "routes": [{"index": _DON_DE_NGHI_INDEX, "name": _DON_DE_NGHI_NAME}],
-        "documentName": "Đơn đề nghị giao đất/thuê đất/chuyển mục đích sử dụng đất",
+        "documentName": "Đơn đề nghị giao, thuê, chuyển mục đích đất",
     },
     # Các loại dưới đây KHÔNG có dòng riêng trong bảng 15 dòng -> gom CHUNG vào dòng Đơn đề nghị,
     # giữ documentName mô tả để cán bộ phân biệt trong cùng ô upload.
     _DON_BIEN_DONG: {
         "routes": [{"index": _DON_DE_NGHI_INDEX, "name": _DON_DE_NGHI_NAME}],
-        "documentName": "Đơn đăng ký biến động đất đai (Mẫu số 18)",
+        "documentName": "Đơn đăng ký biến động đất đai Mẫu số 18",
     },
     _DON_THAM_DINH_NHU_CAU: {
         "routes": [{"index": _DON_DE_NGHI_INDEX, "name": _DON_DE_NGHI_NAME}],
-        "documentName": "Đơn đề nghị thẩm định nhu cầu sử dụng đất/chuyển mục đích",
+        "documentName": "Đơn đề nghị thẩm định nhu cầu sử dụng đất",
     },
     _TO_KHAI_THUE: {
         "routes": [{"index": _DON_DE_NGHI_INDEX, "name": _DON_DE_NGHI_NAME}],
-        "documentName": "Tờ khai thuế/lệ phí trước bạ",
+        "documentName": "Tờ khai thuế, lệ phí trước bạ",
     },
     _IDENTITY: {
         "routes": [{"index": _DON_DE_NGHI_INDEX, "name": _DON_DE_NGHI_NAME}],
@@ -188,6 +190,41 @@ _ROUTES: dict[str, dict[str, Any]] = {
 _ALLOWED = set(_ROUTES) | {_OTHER}
 
 
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text.strip(" -,;:")
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentIndex") or item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+
+
 def _normalize_doc_type(value: Any) -> str:
     folded = _fold(str(value or ""))
     for doc_type in _ALLOWED:
@@ -196,7 +233,7 @@ def _normalize_doc_type(value: Any) -> str:
     return _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -208,9 +245,12 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     result: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_type(item.get("docType") or item.get("type"))
+            idx = int(item.get("index"))
+            result[idx] = _normalize_doc_type(item.get("docType") or item.get("type"))
         except (TypeError, ValueError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return result
 
 
@@ -236,9 +276,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không dùng OCR text để suy luận rule ở đây.
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -261,11 +303,11 @@ def build_plan_items(
             continue
 
         # Bảng KHÔNG có dòng "Giấy tờ khác" -> KHÔNG bỏ file (sẽ rớt), mà đính CHUNG vào dòng ĐƠN ĐỀ
-        # NGHỊ (index 13). Giữ TÊN FILE GỐC làm documentName để cán bộ nhận ra và soát lại.
+        # NGHỊ (index 13). Mang tiêu đề LLM đọc trên giấy để cán bộ nhận ra và soát lại.
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,
-            "documentName": file_name,
+            "documentName": _other_name(file_name, llm_titles.get(index)),
             "componentName": _DON_DE_NGHI_NAME,
             "componentIndex": _DON_DE_NGHI_INDEX,
             "target": "attp-row",
@@ -284,6 +326,7 @@ def build_plan_items(
             "routedTo": _DON_DE_NGHI_INDEX,
         })
 
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -310,14 +353,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

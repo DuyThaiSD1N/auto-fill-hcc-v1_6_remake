@@ -90,7 +90,7 @@ def build_plan_items(
         if not catalog.is_valid(label):
             label = "khac"
         labels.add(label)
-        fallback = catalog.display_name(label)
+        fallback = _goc.fallback_name(label, file_name)
         document_name = _goc._unique_document_name(detected.get("documentName") or fallback, used_names, fallback)
         position = catalog.row_for(label)
         row = (_row(position, rows) if position else None) or don

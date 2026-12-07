@@ -103,8 +103,9 @@ kèm theo.
 </traps>
 
 <document_name_rules>
-- documentName: tên tiếng Việt ngắn gọn ĐÚNG theo tiêu đề tài liệu (tối đa ~60 ký tự). Nhiều tài liệu
-  cùng loại → đặt tên khác nhau để cán bộ phân biệt.
+- documentName: tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ quan), viết hoa
+  chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không "/", không đuôi
+  tệp. Nhiều tài liệu cùng loại → đặt tên khác nhau để cán bộ phân biệt.
 - Bảng kèm Đơn dùng ĐÚNG tên cố định sau, không tự đặt kiểu khác:
     · Mẫu số 15a → "Danh sách người cùng sử dụng đất Mẫu số 15a"
     · Mẫu số 15b → "Danh sách các thửa đất Mẫu số 15b"

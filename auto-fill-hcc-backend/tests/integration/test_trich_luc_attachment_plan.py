@@ -126,7 +126,7 @@ async def test_trich_luc_preserve_single_cccd_uses_subject_name(monkeypatch):
     )
 
     assert len(result["attachments"]) == 1
-    assert result["attachments"][0]["documentName"] == "CCCD NGUYỄN VĂN A"
+    assert result["attachments"][0]["documentName"] == "Căn cước công dân A"
     assert result["attachments"][0]["componentIndex"] == 3
     assert "sourceSegments" not in result["attachments"][0]
 
@@ -339,10 +339,10 @@ async def test_trich_luc_merges_every_identity_into_row_three_in_person_face_ord
     assert len(result["attachments"]) == 2
     first, second = result["attachments"]
     assert first["componentIndex"] == 3
-    assert first["documentName"] == "CCCD NGUYỄN A"
+    assert first["documentName"] == "Căn cước công dân A"
     assert [segment["fileIndex"] for segment in first["sourceSegments"]] == [1, 0]
     assert second["target"] == "new"
-    assert second["documentName"] == "CCCD NGUYỄN B"
+    assert second["documentName"] == "Căn cước công dân B"
     assert [segment["fileIndex"] for segment in second["sourceSegments"]] == [3, 2]
     assert len(result["extracted"]["classified"]) == 4
 

@@ -159,7 +159,19 @@ def test_cccd_di_chung_dong_don_vi_khong_bam_duoc_nut_them_giay_to():
 
     assert warnings == []
     assert attachments[0]["componentIndex"] == _ROW_DON
-    assert attachments[0]["documentName"] == "Căn cước công dân của người sử dụng đất"
+    assert attachments[0]["documentName"] == "Căn cước công dân"
+
+
+def test_giay_la_lay_tieu_de_llm_va_ten_trung_danh_so():
+    files = _files(["a.pdf", "b.pdf", "c.pdf", "d.pdf"])
+    llm_types = {0: "cccd", 1: "cccd", 2: "other", 3: "other"}
+    titles = {2: "Biên bản xác minh hiện trạng"}
+
+    attachments, _, _ = planner.build_plan_items(files, _ocr(files), llm_types, titles)
+
+    assert [item["documentName"] for item in attachments] == [
+        "Căn cước công dân", "Căn cước công dân 2", "Biên bản xác minh hiện trạng", "d",
+    ]
 
 
 def test_moi_docType_tro_dung_dong_cua_no():
@@ -213,7 +225,7 @@ def test_tuyet_doi_khong_miss_file_o_moi_kich_ban_hong():
         for item in attachments:
             if item["detectedType"] == "other":
                 assert item["componentIndex"] == _ROW_DON, label
-                assert item["documentName"].startswith("Tài liệu khác - "), label
+                assert item["documentName"] == item["fileName"].rsplit(".", 1)[0], label
                 assert any(item["fileName"] in w for w in warnings), label
 
 

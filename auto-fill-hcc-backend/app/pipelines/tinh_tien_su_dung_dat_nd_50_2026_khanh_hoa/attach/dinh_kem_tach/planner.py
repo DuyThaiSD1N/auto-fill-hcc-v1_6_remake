@@ -2,8 +2,8 @@
 
 LLM đọc đầu từng trang trong MỘT lượt, chỉ ra trang nào mở giấy mới và loại giấy; mỗi giấy thành một mục có
 `sourceSegments` (extension cắt đúng các trang) vào dòng duy nhất của bảng. Bảng trùng bản Lâm Đồng nên dùng lại hàm đọc
-JSON chia giấy và dựng mục của bản đó; prompt ghi cổng Khánh Hòa. Tệp không cắt được → nguyên tệp một lần; LLM chia giấy
-lỗi → đính như chế độ không tách (của Khánh Hòa).
+JSON chia giấy của bản đó; dựng mục riêng (tên giấy LLM làm sạch ≤45 ký tự); prompt ghi cổng Khánh Hòa. Tệp không cắt
+được → nguyên tệp một lần; LLM chia giấy lỗi → đính như chế độ không tách (của Khánh Hòa).
 """
 
 import time
@@ -11,11 +11,23 @@ import time
 from app.config import settings
 from app.pipelines._shared.documents import representative_excerpt
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import splittable_pages
-from app.pipelines.dinh_chinh_gcn_cap_lan_dau_sai_sot_tuyen_quang.attach.dinh_kem_tach.planner import _page_ocr
-from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_lam_dong.attach.dinh_kem_tach.planner import (
-    build_plan_items,
-    parse_documents,
+from app.pipelines._shared import fold as _fold
+from app.pipelines.dang_ky_dat_dai_lan_dau_khanh_hoa.attach.planner import _clip_title, _numbered, _other_name
+from app.pipelines.dinh_chinh_gcn_cap_lan_dau_sai_sot_tuyen_quang.attach.dinh_kem_tach.planner import (
+    _is_blank,
+    _label,
+    _page_ocr,
 )
+from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_lam_dong.attach.dinh_kem_khong_tach.planner import (
+    _NAMES,
+    _OTHER,
+    attachment,
+    document_name,
+    missing_request_warning,
+    primary,
+    resolve_row,
+)
+from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_lam_dong.attach.dinh_kem_tach.planner import parse_documents
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -26,6 +38,76 @@ from .prompt import SYSTEM_PROMPT, build_user_prompt
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 
 __all__ = ["build_plan_items", "parse_documents", "plan"]
+
+
+def build_plan_items(
+    files: list[dict],
+    pages_by_file: dict[int, list[str]],
+    documents: dict[int, list[tuple[int, str, str]]],
+    rows: list[tuple[int, str, str]] | None = None,
+) -> tuple[list[dict], list[str], list[dict]]:
+    """Như bản Lâm Đồng; riêng tên giấy LLM làm sạch ≤45 ký tự, giấy không tên mang tên tệp bỏ đuôi.
+
+    ``pages_by_file``: trang OCR của tệp cắt được (>1 trang khớp PDF); tệp có chữ mà không cắt được mang 1 "trang"."""
+    row, row_name, note = resolve_row(rows or [])
+    attachments: list[dict] = []
+    warnings: list[str] = [note] if note else []
+    segments: list[dict] = []
+    seen_names: dict[str, int] = {}
+    found: set[str] = set()
+
+    def add(file_index: int, doc_type: str, name: str, pages: list[int] | None) -> None:
+        file_name = str(files[file_index].get("name") or f"file-{file_index + 1}")
+        # Tên LLM đọc trên giấy làm sạch ≤45 ký tự; tệp gộp nhiều giấy giữ tên gốc.
+        if name != file_name:
+            name = _clip_title(name)
+        name = name or (_other_name(file_name) if doc_type == _OTHER else document_name(doc_type))
+        # Hai giấy cùng tên (CCCD hai người...) → đánh số để cổng và cán bộ phân biệt được.
+        key = _fold(name)
+        seen_names[key] = seen_names.get(key, 0) + 1
+        if seen_names[key] > 1:
+            name = _numbered(name, seen_names[key])
+        item = attachment(file_index, file_name, row, row_name, name, doc_type)
+        if pages is not None:
+            item["sourceSegments"] = [{"fileIndex": file_index, "pageIndexes": pages}]
+        attachments.append(item)
+        segments.append({"fileName": file_name, "documentName": name, "docType": doc_type, "row": row,
+                         "pages": "cả tệp" if pages is None else [p + 1 for p in pages]})
+        if doc_type == _OTHER:
+            where = f"{file_name}, {_label(pages)}" if pages is not None else file_name
+            warnings.append(f"Chưa nhận diện chắc loại giấy tờ '{name}' ({where}) — vẫn đính vào dòng {row}; cán bộ "
+                            "kiểm tra lại.")
+
+    for index in range(len(files)):
+        pages = pages_by_file.get(index) or []
+        docs = documents.get(index) or []
+        found.update(doc_type for _, doc_type, _ in docs)
+        if len(pages) <= 1:
+            # Ảnh / tệp không cắt được: nguyên tệp MỘT lần, tên theo giấy chính, như chế độ không tách.
+            types = [doc_type for _, doc_type, _ in docs]
+            doc_type = primary(types)
+            file_name = str(files[index].get("name") or f"file-{index + 1}")
+            bundled = {item for item in types if item in _NAMES}
+            name = file_name if len(bundled) > 1 else next((n for _, item, n in docs if item == doc_type), "")
+            add(index, doc_type, name, None)
+            continue
+        starts: dict[int, tuple[str, str]] = {}
+        for page, doc_type, name in docs:
+            starts.setdefault(page, (doc_type, name))
+        starts.setdefault(0, (_OTHER, ""))
+        bounds = sorted(starts) + [len(pages)]
+        for first, end in zip(bounds, bounds[1:]):
+            kept = [p for p in range(first, end) if not _is_blank(pages[p])]
+            if not kept:
+                continue  # đoạn toàn trang trắng (vd mặt sau trắng của Đơn)
+            doc_type, name = starts[first]
+            add(index, doc_type, name, None if kept == list(range(len(pages))) else kept)
+
+    if files:
+        message = missing_request_warning(found)
+        if message:
+            warnings.append(message)
+    return attachments, warnings, segments
 
 
 async def _segment(units: dict[int, list[str]]) -> dict[int, list[tuple[int, str, str]]]:
@@ -71,6 +153,9 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     started = time.monotonic()
     try:
         documents = await _segment(pages_by_file) if pages_by_file else {}
+        if pages_by_file and not any(documents.values()):
+            # LLM không trả bảng chia giấy cho tệp nào → như chia giấy lỗi, để lượt phân loại không tách đặt tên.
+            raise ValueError("LLM không trả bảng chia giấy")
     except Exception as exc:  # noqa: BLE001 — chia giấy hỏng thì đính nguyên tệp như chế độ không tách
         result = await plan_without_split(files, options, session)
         result["errors"] = [f"Tách giấy tờ: {exc} — đính nguyên tệp.", *errors, *result.get("errors", [])]

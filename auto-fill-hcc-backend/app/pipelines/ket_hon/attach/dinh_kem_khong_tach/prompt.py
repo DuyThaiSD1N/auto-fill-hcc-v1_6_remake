@@ -41,6 +41,9 @@ Mỗi file đầu vào phải được giữ nguyên, không chia theo trang hay
     hạng xe, ghi chú, số sê-ri, không có tiêu đề / họ tên). Khi đó CẢ HAI file trả thêm otherSide = fileIndex của
     file chứa mặt còn lại, và cùng documentName (tên của giấy đó). Chỉ ghi otherSide khi hai file rõ ràng là hai
     mặt của CÙNG MỘT tờ giấy; hai giấy khác nhau, hoặc CCCD/căn cước/CMND (backend tự ghép) thì không ghi.
+    Giấy NHIỀU TRANG của cùng một cuốn / một bộ (sổ hộ khẩu, sổ đỏ, giấy nhiều tờ) quét mỗi trang một file: file trang
+    đầu (có tiêu đề) không ghi otherSide; MỖI file trang tiếp ghi otherSide = fileIndex của file trang đầu, cùng
+    documentName. Chỉ ghép trang của CÙNG một cuốn / một người (cùng chủ hộ, cùng số sổ); hai cuốn khác nhau không ghép.
     Trước khi trả JSON, rà lại các file other: file nào chỉ có phần in tiếp không tiêu đề thì tìm file mặt có tiêu
     đề của cùng loại giấy trong danh sách để ghép otherSide.
 </critical_rules>
@@ -101,6 +104,8 @@ File hỗn hợp:
 {"documents":[{"fileIndex":0,"type":"other","documentName":"Hồ sơ đăng ký kết hôn","subjectName":"","containsTypes":["marriage_declaration","identity"]}]}
 Hai mặt của một giấy nằm ở hai file:
 {"documents":[{"fileIndex":0,"type":"other","documentName":"Tên giấy","subjectName":"","otherSide":1},{"fileIndex":1,"type":"other","documentName":"Tên giấy","subjectName":"","otherSide":0}]}
+Một cuốn sổ nhiều trang ở ba file:
+{"documents":[{"fileIndex":0,"type":"other","documentName":"Tên sổ","subjectName":""},{"fileIndex":1,"type":"other","documentName":"Tên sổ","subjectName":"","otherSide":0},{"fileIndex":2,"type":"other","documentName":"Tên sổ","subjectName":"","otherSide":0}]}
 </output_contract>
 """.strip()
 

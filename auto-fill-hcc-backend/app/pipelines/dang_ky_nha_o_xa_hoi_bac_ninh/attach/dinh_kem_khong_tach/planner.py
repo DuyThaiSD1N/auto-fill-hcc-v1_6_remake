@@ -2,11 +2,11 @@
 
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -91,21 +91,34 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
     return out
 
 
+_NAME_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|docx?|xlsx?)$", re.I)
+
+
+def _clip(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1]
+    return (head.rsplit(" ", 1)[0] if " " in head else text[:limit]).strip(" -_")
+
+
+def _clean_name(raw: str) -> str:
+    """Tên tài liệu: chỉ chữ, số, khoảng trắng, "_", "-" (cổng báo "Tên tài liệu không hợp lệ" với ký tự khác); ≤45 ký
+    tự cắt ở ranh giới từ — cổng cắt / từ chối tên dài, dấu chấm bị hiểu nhầm là đuôi tệp."""
+    text = unicodedata.normalize("NFC", _EXT_RE.sub("", (raw or "").strip()))
+    text = "".join(ch if ch.isalnum() or ch in " _-" else " " for ch in text)
+    return _clip(re.sub(r"\s+", " ", text).strip(), _NAME_MAX)
+
+
 def _unique_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip()
-    number = 2
-    while True:
-        candidate = f"{stem} {number}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
+    name = _clean_name(base) or _clean_name(fallback) or "Giấy tờ kèm theo"
+    candidate, number = name, 2
+    while _fold(candidate) in used:
+        suffix = f" {number}"
+        candidate = _clip(name, _NAME_MAX - len(suffix)) + suffix
         number += 1
+    used.add(_fold(candidate))
+    return candidate
 
 
 def _build_item(file: dict, index: int, detected_label: str, route_label: str, document_name: str) -> dict:
@@ -146,12 +159,15 @@ def build_plan_items(
 
     for index, file in enumerate(raw_files):
         ocr_text = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
-        llm_item = llm_types.get(index) or {}
-        labels = _ordered_labels(
-            list(llm_item.get("labels") or [])
-            + labels_by_keywords(ocr_text)
-            + _labels_by_filename(str(file.get("name") or ""))
-        )
+        llm_item = llm_types.get(index)
+        if llm_item is not None:
+            labels = _ordered_labels(list(llm_item.get("labels") or []))
+        else:
+            # LLM không trả kết quả cho tệp (lỗi / thiếu) → dự phòng từ khóa nội dung + tên tệp; LLM đã trả (kể cả
+            # "khac") thì giữ, không để luật dò chữ đè.
+            labels = _ordered_labels(
+                labels_by_keywords(ocr_text) + _labels_by_filename(str(file.get("name") or ""))
+            )
         if not labels:
             labels = ["khac"]
 
@@ -162,7 +178,10 @@ def build_plan_items(
             if len(labels) > 1
             else catalog.display_name(detected_label)
         )
-        suggested = str(llm_item.get("documentName") or "")
+        suggested = str((llm_item or {}).get("documentName") or "")
+        if not suggested and labels == ["khac"]:
+            # Giấy lạ không có tiêu đề LLM đọc được → tên tệp bỏ đuôi.
+            suggested = str(file.get("name") or "")
         document_name = _unique_name(suggested or fallback, used_names, fallback)
         item = _build_item(file, index, detected_label, route_label, document_name)
         attachments.append(item)

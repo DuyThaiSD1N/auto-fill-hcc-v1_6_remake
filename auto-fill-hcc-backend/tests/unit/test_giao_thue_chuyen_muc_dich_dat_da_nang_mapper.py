@@ -150,7 +150,7 @@ def _rows(items):
 
 def test_dinh_kem_llm_other_khong_bi_rule_ghi_de_va_khong_bo_tep():
     # Giấy ủy quyền nhắc tới "giấy chứng nhận quyền sử dụng đất" → rule cũ ép thành GCN; LLM nói other thì giữ other.
-    # Tệp không có dòng riêng (other, CCCD) đính chung vào dòng Đơn, giữ tên thật — đủ 5/5 tệp.
+    # Tệp không có dòng riêng (other, CCCD) đính chung vào dòng Đơn; LLM không đọc được tiêu đề → tên tệp bỏ đuôi — đủ 5/5 tệp.
     items, warnings, classified = _plan([
         ("don.pdf", _DON_CMD, "don_m01"),
         ("gcn.pdf", "GIẤY CHỨNG NHẬN QUYỀN SỬ DỤNG ĐẤT", "gcn"),
@@ -161,8 +161,8 @@ def test_dinh_kem_llm_other_khong_bi_rule_ghi_de_va_khong_bo_tep():
     assert _rows(items) == {"don.pdf": 1, "gcn.pdf": 8, "giấy ủy quyền_0001.pdf": 1, "to_khai.pdf": 1, "cccd.pdf": 1}
     assert {it["fileName"]: it["documentName"] for it in items if it["componentIndex"] == 1} == {
         "don.pdf": "Đơn đề nghị theo Mẫu số 01",
-        "giấy ủy quyền_0001.pdf": "giấy ủy quyền 0001",
-        "to_khai.pdf": "to khai",
+        "giấy ủy quyền_0001.pdf": "giấy ủy quyền_0001",
+        "to_khai.pdf": "to_khai",
         "cccd.pdf": "Căn cước công dân",
     }
     assert all(it["loaiBan"] == "Bản chính" for it in items if it["componentIndex"] == 1)
@@ -211,7 +211,7 @@ def test_dinh_kem_rule_chi_khi_llm_khong_tra_va_ten_khong_trung():
     ])
     assert [c["source"] for c in classified] == ["rule", "llm"]
     names = [it["documentName"] for it in items]
-    assert len(set(names)) == 2 and names[0].endswith("(1)")
+    assert len(set(names)) == 2 and names[1] == names[0] + " 2" and all(len(n) <= 45 for n in names)
 
 
 def test_dinh_kem_khong_co_attachment_context_dung_bang_mac_dinh():

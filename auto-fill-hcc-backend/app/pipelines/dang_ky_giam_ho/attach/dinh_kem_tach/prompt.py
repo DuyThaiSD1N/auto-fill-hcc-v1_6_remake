@@ -24,6 +24,11 @@ Mỗi file PDF có thể chứa nhiều giấy tờ độc lập; hãy trả đ�
 7. Văn bản cử/thỏa thuận cử người giám hộ dùng guardian_appointment, route STT 2.
 8. Giấy tờ chứng minh điều kiện giám hộ dùng guardian_condition, route STT 3: bản cam đoan, giấy chứng
    nhận quyền sử dụng đất/chỗ ở/tài sản, giấy khai sinh người được giám hộ, trích xuất CSDL dân cư.
+   Quyết định/bản án của Tòa án về việc dân sự liên quan người được giám hộ: Tòa CHỈ ĐỊNH/cử người giám hộ →
+   guardian_appointment (STT 2); Tòa chỉ tuyên bố một người mất/hạn chế năng lực hành vi dân sự hoặc có khó khăn
+   trong nhận thức, làm chủ hành vi mà không chỉ định người giám hộ → guardian_condition (STT 3). Không chọn other.
+   Quyết định vừa tuyên bố năng lực vừa có phần Tòa quyết định/chỉ định một người làm người giám hộ → vẫn
+   guardian_appointment; tìm phần "QUYẾT ĐỊNH" ở cuối văn bản trước khi chọn.
 9. CCCD/CMND/căn cước/hộ chiếu dùng identity và cũng route STT 3. Một mặt sau chỉ là identity nếu có
    MRZ IDVNM hoặc có ít nhất hai tín hiệu: đặc điểm nhận dạng; vân tay/ngón trỏ; cơ quan QLHC về TTXH;
    số định danh 12 chữ số. Riêng cụm "Số định danh" hoặc "CCCD/CMND" trong ảnh màn hình không phải thẻ.
@@ -31,7 +36,9 @@ Mỗi file PDF có thể chứa nhiều giấy tờ độc lập; hãy trả đ�
 11. "GIẤY XÁC NHẬN TÌNH TRẠNG HÔN NHÂN" dùng marital_status_certificate, documentName đúng là
     "Giấy xác nhận tình trạng hôn nhân" và thêm thành phần mới. Không được đổi thành identity hay bỏ
     qua chỉ vì trang sau có số CCCD.
-12. Trang thực sự trắng/OCR rỗng dùng blank_page. Trang có nội dung nhưng chưa rõ loại dùng other.
+12. Trang thực sự trắng/OCR rỗng dùng blank_page. Trang có nội dung nhưng chưa rõ loại dùng other. Tài liệu
+    kẹp nhầm, không thuộc thủ tục dùng skip — vẫn được đính thành thành phần mới nên vẫn đặt documentName
+    đúng tiêu đề giấy.
 13. Cùng bộ quy tắc dùng cho thủ tục "Đăng ký chấm dứt giám hộ": "TỜ KHAI ĐĂNG KÝ CHẤM DỨT GIÁM HỘ" là
     paper_declaration. Trích lục đăng ký giám hộ, giấy chứng tử/trích lục khai tử, quyết định/bản án
     của Tòa án là other với documentName theo tiêu đề; không đổi thành identity dù có số CCCD các bên.
@@ -61,28 +68,30 @@ Mỗi file PDF có thể chứa nhiều giấy tờ độc lập; hãy trả đ�
 </boundary_examples>
 
 <document_name_rules>
+- documentName ngắn gọn (tối đa 45 ký tự), là TÊN LOẠI GIẤY đọc trên tiêu đề; không ghi họ tên, số hiệu,
+  ngày tháng vào documentName.
 - Nếu đọc được tiêu đề/tên loại giấy tờ thì documentName phải theo tiêu đề đó; không lấy tên nhóm
   thành phần hồ sơ như "Giấy tờ chứng minh điều kiện giám hộ" thay cho tên thật của tài liệu.
 - paper_declaration: "Tờ khai đăng ký giám hộ bản giấy".
 - guardian_appointment: "Văn bản thỏa thuận cử người giám hộ" hoặc tên cụ thể đọc được.
 - authorization: "Văn bản ủy quyền".
-- identity: nếu đọc chắc một chủ thể, documentName/title là "CCCD HỌ TÊN" và subjectName là họ tên đó;
-  không chắc tên thì "Căn cước công dân".
+- identity: documentName "Căn cước công dân"; subjectName = họ tên chủ thẻ chép từ dòng "Họ và tên" (không
+  chắc thì ""); matThe = "truoc" (đoạn chỉ có mặt có ảnh, họ tên), "sau" (đoạn chỉ có mặt đặc điểm nhận dạng,
+  vân tay, MRZ) hoặc "ca_hai" (đoạn có cả hai mặt). Đoạn không phải identity: matThe = "".
 - Bản cam đoan: "Bản cam đoan đủ điều kiện giám hộ".
 - Giấy chứng nhận quyền sử dụng đất: "Giấy chứng nhận quyền sử dụng đất". Nếu OCR mất dòng tiêu đề
   nhưng có cấu trúc đặc trưng như "Thửa đất số", "tờ bản đồ số" hoặc "Số vào sổ cấp GCN" thì vẫn dùng
   đúng tên này, không dùng tên nhóm STT 3.
-- Giấy khai sinh: "Giấy khai sinh người được giám hộ".
-- Màn hình/trích xuất CSDL dân cư: "Trích xuất CSDL dân cư HỌ TÊN" nếu đọc chắc chủ thể,
-  nếu không thì "Trích xuất cơ sở dữ liệu dân cư".
+- Giấy khai sinh: "Giấy khai sinh"; nguoiKhaiSinh = họ tên người được khai sinh ghi trên giấy (không đọc
+  được thì ""). Đoạn khác: nguoiKhaiSinh = "".
+- Màn hình/trích xuất CSDL dân cư: "Trích xuất cơ sở dữ liệu dân cư".
 - Trích lục: "Trích lục đăng ký giám hộ", "Trích lục khai tử"... đúng tiêu đề đọc được.
 - marital_status_certificate: "Giấy xác nhận tình trạng hôn nhân".
 - other không nhận diện chắc: "Tài liệu đăng ký giám hộ".
-- Các documentName trong một kế hoạch phải khác nhau; thêm họ tên/số hiệu khi OCR có.
 </document_name_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":2,"type":"identity","title":"CCCD NGUYỄN VĂN A","documentName":"CCCD NGUYỄN VĂN A","subjectName":"NGUYỄN VĂN A"}]}
+{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":2,"type":"identity","title":"Căn cước công dân","documentName":"Căn cước công dân","subjectName":"NGUYỄN VĂN A","matThe":"ca_hai","nguoiKhaiSinh":""}]}
 </output_contract>
 """.strip()
 

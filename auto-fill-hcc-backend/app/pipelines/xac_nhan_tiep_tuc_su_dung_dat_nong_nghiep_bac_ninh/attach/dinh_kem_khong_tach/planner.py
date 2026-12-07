@@ -51,7 +51,9 @@ def whole_file_items(raw_files: list[dict], documents: list[dict]) -> list[dict]
                     continue
                 supplementary_done = True
             fallback = catalog.display_name(label)
-            attachments.append(build_item(file_index, name, unique_name(fallback, used, fallback), label))
+            # Giấy lạ là giấy duy nhất của tệp: tiêu đề LLM đọc trên giấy → không có thì tên tệp bỏ đuôi.
+            base = (docs[0].get("name") or name) if label == "khac" and len(docs) == 1 else fallback
+            attachments.append(build_item(file_index, name, unique_name(base, used, fallback), label))
     return attachments
 
 

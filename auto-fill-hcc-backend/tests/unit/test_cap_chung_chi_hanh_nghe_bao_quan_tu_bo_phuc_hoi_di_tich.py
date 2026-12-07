@@ -166,7 +166,7 @@ def test_moi_field_emit_co_trong_ui_fields():
                 assert known[(f["section"], f["name"])] == f["comp"]
 
 
-def test_ba_dong_dinh_kem_boi_duong_vao_dong_2_khong_dinh_cccd():
+def test_ba_dong_dinh_kem_boi_duong_va_cccd_vao_dong_2():
     """Trace req_ddac8c0e0653: chứng chỉ bồi dưỡng bị bỏ ngoài bảng → thiếu 1 tệp. Nay đính chung dòng (2)."""
     names = ["don.pdf", "bang.pdf", "cc_kt.pdf", "cc_xd.pdf", "anh1.jpg", "anh2.jpg", "boi_duong.pdf", "cccd.jpg"]
     types = {0: "don_de_nghi", 1: "van_bang", 2: "cchn_kien_truc", 3: "cchn_xay_dung", 4: "anh_the", 5: "anh_the",
@@ -174,12 +174,11 @@ def test_ba_dong_dinh_kem_boi_duong_vao_dong_2_khong_dinh_cccd():
     items, warnings, classified = planner.build_plan_items([{"name": n} for n in names], types)
     assert [(i["fileName"], i["slotIndex"]) for i in items] == [
         ("don.pdf", 0), ("bang.pdf", 1), ("cc_kt.pdf", 1), ("cc_xd.pdf", 1), ("anh1.jpg", 2), ("anh2.jpg", 2),
-        ("boi_duong.pdf", 1),
+        ("boi_duong.pdf", 1), ("cccd.jpg", 1),
     ]
     assert all(i["target"] == "fixed-slot" and i["sectionHeader"] == "Thành phần hồ sơ" for i in items)
     assert len({i["slotKey"] for i in items if i["slotIndex"] == 1}) == 1, "cùng dòng → chung slotKey"
-    skipped = {c["fileName"] for c in classified if c.get("target") == "skip"}
-    assert skipped == {"cccd.jpg"}
+    assert not any(c.get("target") == "skip" for c in classified), "không bỏ sót tệp"
     assert not any("boi_duong.pdf" in w for w in warnings)
     assert not any("ít nhất 02 ảnh" in w for w in warnings)
 

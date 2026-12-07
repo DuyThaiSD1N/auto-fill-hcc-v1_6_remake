@@ -17,6 +17,9 @@ của một CƠ SỞ khám bệnh, chữa bệnh. Mỗi yêu cầu chỉ chứa 
 2. Trả đúng một docType trong allowed_types.
 3. Không đủ bằng chứng → other. KHÔNG BỊA. Tệp other vẫn được đính, không bị bỏ.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), tối đa 50 ký tự, không ngoặc, không đuôi tệp, KHÔNG dùng tên tệp. Giấy không có tiêu đề đọc được → "".
+   docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -52,7 +55,7 @@ quyết định điều chỉnh nội dung giấy phép có tiêu đề "QUYẾT
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 </output_contract>
 """.strip()
 

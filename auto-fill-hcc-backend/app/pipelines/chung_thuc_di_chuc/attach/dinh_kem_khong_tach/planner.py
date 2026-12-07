@@ -14,7 +14,8 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_moi
 from app.pipelines.chung_thuc_di_chuc.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -51,7 +52,9 @@ def _normalize_type(value: str) -> str:
     if raw in _ALLOWED_TYPES:
         return raw
     text = fold(raw)
-    if not text or text == "other":
+    if not text:
+        return ""
+    if text == "other":
         return _DOC_OTHER
     if "will" in text or "di chuc" in text:
         return _DOC_WILL_DRAFT
@@ -149,37 +152,31 @@ def _route_for_type(doc_type: str) -> tuple[str, int | None, str] | None:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip()
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        n += 1
+    return ten_moi(base, used, fallback)
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
     if not documents:
         return {}
 
+    # Tệp scan cả bộ hồ sơ: văn bản chính hay nằm cuối tệp — chia ngân sách chữ theo số tệp thay vì cắt cứng 3000.
+    limit = max(3000, 24000 // len(documents))
     docs = [
-        {"index": item["index"], "text": _truncate_text(item.get("text", ""))}
+        {"index": item["index"], "text": _truncate_text(item.get("text", ""), limit)}
         for item in documents
     ]
     messages = [
         {"role": "system", "content": prompt.SYSTEM_PROMPT},
         {"role": "user", "content": prompt.build_user_prompt(docs)},
     ]
-    raw = await client.chat(messages, max_tokens=700, enable_thinking=settings.agent_reasoning)
-    parsed = client.extract_json_block(raw)
-    parsed_docs = parsed.get("documents", []) or []
+    # LLM đôi khi liệt kê TỪNG GIẤY trong một tệp scan cả bộ thành nhiều phần tử → lệch số tệp, phần tử đầu (giấy ở
+    # trang đầu) bị gán cho cả tệp. Lệch số phần tử thì hỏi lại một lần.
+    parsed_docs: list = []
+    for _ in range(2):
+        raw = await client.chat(messages, max_tokens=700, enable_thinking=settings.agent_reasoning)
+        parsed_docs = client.extract_json_block(raw).get("documents", []) or []
+        if len(parsed_docs) == len(documents):
+            break
 
     def _coerce(item: dict) -> dict[str, str]:
         return {
@@ -188,6 +185,13 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
         }
 
     out: dict[int, dict[str, str]] = {}
+    if len(documents) == 1 and len(parsed_docs) > 1:
+        # Hồ sơ một tệp mà LLM vẫn liệt kê từng giấy bên trong: tệp có văn bản chính ở bất kỳ trang nào là văn bản chính.
+        parts = [_coerce(item) for item in parsed_docs if isinstance(item, dict)]
+        main = next((part for part in parts if part["type"] == _DOC_WILL_DRAFT), None)
+        if parts:
+            out[documents[0]["index"]] = main or parts[0]
+            return out
     if len(parsed_docs) == len(documents):
         for pos, item in enumerate(parsed_docs):
             out[documents[pos]["index"]] = _coerce(item)
@@ -263,13 +267,11 @@ def build_plan_items(
         rule_type = _rule_doc_type(text)
         detected = llm_types.get(idx) or {}
         llm_type = detected.get("type") or ""
-        doc_type = rule_type or llm_type or _DOC_OTHER
-        if doc_type not in _ALLOWED_TYPES:
-            doc_type = _DOC_OTHER
+        llm_type = llm_type if llm_type in _ALLOWED_TYPES else ""
+        # LLM quyết loại; luật dò chữ chỉ dự phòng khi LLM không trả loại hợp lệ cho tệp này.
+        doc_type = llm_type or rule_type or _DOC_OTHER
 
-        title = _safe_title_for_type(doc_type, detected.get("title", ""))
-        if rule_type and llm_type and rule_type != llm_type:
-            title = ""
+        title = _safe_title_for_type(doc_type, detected.get("title", "")) if llm_type else ""
 
         resolved.append({
             "idx": idx,
@@ -302,7 +304,7 @@ def build_plan_items(
                 "target": "merged",
                 "componentIndex": 1,
                 "mergedIntoFileIndex": will_merge_index,
-                "source": "rule" if rule_type else ("llm" if llm_type else "default"),
+                "source": "llm" if llm_type else ("rule" if rule_type else "default"),
             })
             continue
 
@@ -346,7 +348,7 @@ def build_plan_items(
             "title": item["documentName"],
             "target": item["target"],
             "componentIndex": item["componentIndex"],
-            "source": "rule" if rule_type else ("llm" if llm_type else "default"),
+            "source": "llm" if llm_type else ("rule" if rule_type else "default"),
         })
 
     if extra_files:

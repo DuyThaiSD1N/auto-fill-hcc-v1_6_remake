@@ -30,12 +30,15 @@ từng giấy tờ.
 4. docType:{DOC_TYPES}
    - blank_page: trang trắng / ký tự rác.
 5. documentName: tên giấy tờ theo TIÊU ĐỀ in trên giấy (vd "Giấy báo tử", "Tờ khai đăng ký khai tử", "Hộ chiếu", "Văn
-   bản ủy quyền"); giấy không có tiêu đề thì gọi đúng loại giấy. Tối đa 50 ký tự, không ngoặc, không dấu chấm, không
-   đuôi tệp. KHÔNG dùng tên file, KHÔNG ghi chung chung "Tài liệu khác". Không xác định được → "".
+   bản ủy quyền"); giấy không có tiêu đề thì gọi đúng loại giấy. Ngắn gọn, KHÔNG ghi số hiệu, ngày tháng, họ tên;
+   không ngoặc, không dấu chấm, không đuôi tệp. KHÔNG dùng tên file, KHÔNG ghi chung chung "Tài liệu khác". Không xác
+   định được → "".
    Riêng thẻ CCCD / thẻ căn cước / CMND của Việt Nam: BẮT BUỘC trả "matThe" khác rỗng = "truoc" (mặt có ảnh, họ tên),
    "sau" (mặt có vân tay, 3 dòng MRZ) hoặc "ca_hai" (MỘT trang chụp cả hai mặt) và "chuThe" = họ tên chủ thẻ (mặt sau
    lấy dòng MRZ cuối, KHÔNG lấy tên người ký); không đọc được → "". Giấy khác (kể cả hộ chiếu, giấy tờ nước ngoài):
    "matThe" = "".
+   Giấy khai sinh (bản chính, bản sao) / trích lục khai sinh: "nguoiKhaiSinh" = họ tên NGƯỜI ĐƯỢC KHAI SINH ghi
+   trên giấy, chép nguyên dấu (KHÔNG lấy tên cha, mẹ, người đi khai); giấy khác → "".
 6. Làm HAI bước trong CÙNG một JSON:
    a. "tep": MỖI tệp có từ 2 trang trở lên một mục {{"fileIndex","tieuDeTrang"}} (tệp 1 trang KHÔNG liệt kê) —
       tieuDeTrang có ĐÚNG một mục cho MỖI trang của tệp, theo thứ tự trang. Trang là trang ĐẦU của một giấy tờ → tên
@@ -48,6 +51,6 @@ từng giấy tờ.
 </critical_rules>
 
 <output_contract>
-{{"tep":[{{"fileIndex":0,"tieuDeTrang":["Tờ khai đăng ký khai tử","Giấy báo tử"]}}],"documents":[{{"fileIndex":0,"pages":[1],"docType":"other","documentName":"Tờ khai đăng ký khai tử","matThe":"","chuThe":""}},{{"fileIndex":0,"pages":[2],"docType":"death_notice","documentName":"Giấy báo tử","matThe":"","chuThe":""}}]}}
+{{"tep":[{{"fileIndex":0,"tieuDeTrang":["Tờ khai đăng ký khai tử","Giấy báo tử"]}}],"documents":[{{"fileIndex":0,"pages":[1],"docType":"other","documentName":"Tờ khai đăng ký khai tử","matThe":"","chuThe":"","nguoiKhaiSinh":""}},{{"fileIndex":0,"pages":[2],"docType":"death_notice","documentName":"Giấy báo tử","matThe":"","chuThe":"","nguoiKhaiSinh":""}}]}}
 </output_contract>
 """.strip()

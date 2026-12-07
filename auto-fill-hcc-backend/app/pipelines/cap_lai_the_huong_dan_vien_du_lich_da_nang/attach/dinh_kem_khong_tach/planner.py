@@ -7,7 +7,7 @@ thiếu Đơn / ảnh đều qua `build_plan_items` của chế độ tách ở 
 trước, giấy tờ thay đổi, đơn sai mẫu, giấy đính chung dòng 1, ảnh cuối) nên hai chế độ đặt cùng dòng. Tệp gộp nhiều giấy
 thuộc dòng khác nhau → thêm cảnh báo (bật "Tách giấy tờ" để tách trang).
 
-OCR lỗi / LLM lỗi → tệp về dòng 1 (bản sao giấy tờ — ô duy nhất nhận giấy tờ kèm theo), giữ tên gốc. Không bỏ tệp nào.
+OCR lỗi / LLM lỗi → tệp về dòng 1 (bản sao giấy tờ — ô duy nhất nhận giấy tờ kèm theo), tên tệp bỏ đuôi. Không bỏ tệp nào.
 """
 
 import time
@@ -23,6 +23,7 @@ from ..dinh_kem_tach.planner import (
     _ROUTES,
     _SLOT_SHORT,
     _T_ANH,
+    _T_OTHER,
     _normalize_also,
     _normalize_doc_type,
     _split_pages,
@@ -41,15 +42,17 @@ def _excerpt(text: str, pages: list[str] | None) -> str:
     return (pages[0] if pages else text)[:_LLM_FILE_CHARS]
 
 
-async def _classify_all(documents: list[dict[str, Any]]) -> dict[int, tuple[str, list[str]]]:
-    """MỘT lượt LLM cho cả hồ sơ → {fileIndex: (docType, alsoTypes)}."""
+async def _classify_all(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None,
+) -> dict[int, tuple[str, list[str]]]:
+    """MỘT lượt LLM cho cả hồ sơ → {fileIndex: (docType, alsoTypes)}; tiêu đề giấy lạ (tenGiay) ghi vào `titles`."""
     if not documents:
         return {}
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_user_prompt(documents)},
     ]
-    raw = await client.chat(messages, max_tokens=max(300, 80 * len(documents) + 200),
+    raw = await client.chat(messages, max_tokens=max(400, 110 * len(documents) + 200),
                             enable_thinking=settings.agent_reasoning)
     answered = [d for d in client.extract_json_block(raw).get("documents", []) or [] if isinstance(d, dict)]
     sent = [d["index"] for d in documents]
@@ -63,6 +66,9 @@ async def _classify_all(documents: list[dict[str, Any]]) -> dict[int, tuple[str,
         if index in sent and index not in result:
             doc_type = _normalize_doc_type(item.get("docType") or item.get("type"))
             result[index] = (doc_type, _normalize_also(item.get("alsoTypes"), doc_type))
+            title = str(item.get("tenGiay") or "").strip()
+            if titles is not None and doc_type == _T_OTHER and title:
+                titles[index] = title
     return result
 
 
@@ -100,6 +106,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
             errors.append(f"OCR {raw_files[index].get('name')}: {result['error']}")
 
     llm_types: dict[int, tuple[str, list[str]]] = {}
+    titles: dict[int, str] = {}
     documents: list[dict[str, Any]] = []
     for index, file in enumerate(raw_files):
         entry = ocr_by_index.get(index, {})
@@ -117,12 +124,12 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     started = time.monotonic()
     if documents:
         try:
-            llm_types.update(await _classify_all(documents))
-        except Exception as exc:  # noqa: BLE001 — LLM lỗi → tệp về dòng 1, giữ tên gốc
+            llm_types.update(await _classify_all(documents, titles))
+        except Exception as exc:  # noqa: BLE001 — LLM lỗi → tệp về dòng 1, tên tệp bỏ đuôi
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, llm_types, None, titles)
     errors.extend(warnings)
     errors.extend(_gop_warnings(attachments, llm_types, raw_files))
     return {

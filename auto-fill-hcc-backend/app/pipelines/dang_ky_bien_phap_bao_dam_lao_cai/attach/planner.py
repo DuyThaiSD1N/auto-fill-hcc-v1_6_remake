@@ -74,7 +74,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _PHIEU: {
         "slotIndex": 2,
         "slotName": "Đơn yêu cầu đăng ký thế chấp",
-        "display": "Phiếu yêu cầu đăng ký biện pháp bảo đảm (Mẫu số 01a)",
+        "display": "Phiếu yêu cầu đăng ký thế chấp Mẫu số 01a",
     },
     _GCN_THU_HAI: {
         "slotIndex": 3,
@@ -85,7 +85,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
         "slotIndex": 4,
         "slotName": "Văn bản ủy quyền trong trường hợp người yêu cầu đăng ký xuất trình bản chính văn bản ủy "
                     "quyền thì chỉ cần nộp 01 bản sao để đối chiếu",
-        "display": "Văn bản ủy quyền / Giấy giới thiệu",
+        "display": "Văn bản ủy quyền, Giấy giới thiệu",
     },
 }
 # docType LLM được phép trả mà có dòng cố định.
@@ -95,13 +95,14 @@ _OTHER_NAMES = {
     "cccd": "Căn cước công dân",
     "dkdn": "Giấy chứng nhận đăng ký doanh nghiệp",
     "bien_ban_dinh_gia": "Biên bản định giá tài sản bảo đảm",
-    "other": "Giấy tờ kèm theo hồ sơ",
+    "other": "Giấy tờ kèm theo",
 }
 _ALLOWED = set(_FIXED_TYPES) | set(_OTHER_NAMES)
 # Thứ tự phủ dòng còn trống bằng tệp gộp: dòng bắt buộc trước.
 _ROW_PRIORITY = (_GCN, _PHIEU, _HOP_DONG, _UY_QUYEN)
 
-_MAX_DOCUMENT_NAME = 50
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_DOCUMENT_NAME = 45
 
 
 def _fold(value: Any) -> str:
@@ -149,13 +150,16 @@ def _serial(value: Any) -> str | None:
     return text if re.search(r"[A-Z]", text) and re.search(r"\d{5,}", text) else None
 
 
-def _clean_document_name(raw: str) -> str:
-    """Chuẩn hoá tên gõ vào ô "Tên giấy tờ": giữ số hiệu văn bản ("/" → "-"), bỏ ngoặc/dấu chấm/ký tự lạ."""
+def _clean_document_name(raw: str, limit: int = _MAX_DOCUMENT_NAME) -> str:
+    """Chuẩn hoá tên gõ vào ô "Tên giấy tờ": giữ số hiệu văn bản ("/" → "-"), bỏ ngoặc/dấu chấm/ký tự lạ, cắt ở
+    ranh giới chữ."""
     text = unicodedata.normalize("NFC", str(raw or "")).replace("/", "-")
     text = re.sub(r"\.pdf$", "", text, flags=re.IGNORECASE)
     chars = [ch if (ch.isalnum() or ch in " _-,") else " " for ch in text]
     text = re.sub(r"\s+", " ", "".join(chars)).strip(" -,")
-    return text[:_MAX_DOCUMENT_NAME].strip(" -,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,")
 
 
 def _unique_document_name(base: str, fallback: str, used: set[str]) -> str:
@@ -165,14 +169,21 @@ def _unique_document_name(base: str, fallback: str, used: set[str]) -> str:
     if key not in used:
         used.add(key)
         return value
-    stem = value[: _MAX_DOCUMENT_NAME - 3].strip()
     suffix = 2
     while True:
-        candidate = f"{stem} {suffix}"
+        candidate = f"{_clean_document_name(value, _MAX_DOCUMENT_NAME - len(f' {suffix}'))} {suffix}"
         if _fold(candidate) not in used:
             used.add(_fold(candidate))
             return candidate
         suffix += 1
+
+
+def _other_fallback(doc_type: str, file_name: str) -> str:
+    """Tên khi LLM không đọc được tiêu đề: tên cố định của loại; giấy lạ thì tên tệp bỏ đuôi, rỗng nữa thì tên chung."""
+    if doc_type != "other":
+        return _OTHER_NAMES[doc_type]
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).replace("_", " ")
+    return _clean_document_name(stem) or _OTHER_NAMES["other"]
 
 
 def _payload(file: dict) -> str | None:
@@ -328,8 +339,10 @@ def build_plan_items(
             entry["gcnSoPhatHanh"] = serial
 
         if route_key is None:
-            fallback = _OTHER_NAMES.get(doc_type) or _ROUTES[_GCN]["display"]
-            document_name = _unique_document_name(info["documentName"], fallback, used_names)
+            fallback = _other_fallback(doc_type, file_name) if doc_type in _OTHER_NAMES else _ROUTES[_GCN]["display"]
+            # Tên tài liệu thành tên tệp trên cổng → CCCD đặt tên cố định, không kèm họ tên công dân.
+            base_name = "" if doc_type == "cccd" else info["documentName"]
+            document_name = _unique_document_name(base_name, fallback, used_names)
             attachments.append(_other_item(index, file_name, document_name, doc_type))
             if doc_type == "other":
                 unknown.append(f"{file_name} → \"{document_name}\"")

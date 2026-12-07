@@ -42,8 +42,9 @@ nhận biết ranh giới tài liệu logic và trả các khoảng trang cần 
     cấu trúc và không mang dấu hiệu của giấy tờ hành chính phải là blank_page. Chỉ dùng other khi trang
     có bằng chứng của một tài liệu thật như tiêu đề, cơ quan ban hành, thông tin nhân thân, số hiệu,
     ngày tháng, chữ ký hoặc con dấu.
-11. documentName là tên tiếng Việt ngắn, cụ thể theo nội dung. Identity dùng "CCCD HỌ TÊN" nếu chắc tên,
-    nếu không dùng "Căn cước công dân". Không thêm số thứ tự giả định vào tên.
+11. documentName là tên tiếng Việt ngắn (tối đa 45 ký tự), cụ thể theo nội dung; bỏ số hiệu, ngày tháng, họ
+    tên người trong giấy. Identity dùng "Căn cước công dân" (CCCD/CMND/Thẻ căn cước) hoặc "Hộ chiếu"; họ tên
+    chủ thẻ chỉ trả ở subjectName. Không thêm số thứ tự giả định vào tên.
 12. Trả đúng một JSON object, không giải thích, không markdown.
 </critical_rules>
 

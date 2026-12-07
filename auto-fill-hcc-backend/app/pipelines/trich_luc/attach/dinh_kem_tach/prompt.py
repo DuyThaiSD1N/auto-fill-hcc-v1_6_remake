@@ -92,8 +92,8 @@ Không khớp rõ loại nào thì trả other + tiêu đề thật, KHÔNG ch�
     · civil_status_death    → "Giấy chứng tử" | "Trích lục khai tử"
 - Với other là giấy tờ đơn lẻ: title/documentName là ĐÚNG TIÊU ĐỀ in trên giấy, ghép các dòng tiêu đề bị
   ngắt ("TRÍCH LỤC" + "CẢI CHÍNH HỘ TỊCH" → "Trích lục cải chính hộ tịch"), không kèm số/ngày/tên người.
-- Với identity, title/documentName là "CCCD HỌ TÊN" nếu đọc chắc họ tên trên đúng thẻ;
-  nếu không đọc chắc tên thì dùng "Căn cước công dân".
+- Với identity, title/documentName là "Căn cước công dân" (CCCD/CMND/Thẻ căn cước) hoặc "Hộ chiếu"; họ tên
+  đọc chắc trên đúng thẻ trả ở subjectName, không đưa vào title/documentName.
 - Với authorization, title nên là "Văn bản ủy quyền".
 - Với residence_proof, title nên là "Giấy tờ chứng minh cư trú".
 - Với blank_page, title/documentName là "Trang trắng".
@@ -104,15 +104,15 @@ Không khớp rõ loại nào thì trả other + tiêu đề thật, KHÔNG ch�
 - TUYỆT ĐỐI KHÔNG đặt tên chung chung như "Tài liệu khác", "Tài liệu", "Giấy tờ". Phải nêu đúng loại
   giấy tờ đọc được. Ví dụ với type "other": "Học bạ", "Bằng tốt nghiệp THCS", "Bằng tốt nghiệp THPT",
   "Giấy khen", "Chứng chỉ", "Sổ hộ khẩu", "Quyết định"... — chọn đúng cái mà OCR thể hiện.
-- Nếu có nhiều tài liệu CÙNG loại, documentName của từng tài liệu BẮT BUỘC khác nhau
-  (thêm tên người, số hiệu, năm hoặc đặc điểm phân biệt nếu OCR có).
-- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa khoảng 50 ký tự.
+- Viết NGẮN GỌN: bỏ số hiệu, ngày tháng, họ tên người trong giấy. Nhiều tài liệu cùng loại vẫn dùng cùng tên
+  loại; backend tự đánh số tên trùng.
+- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa 45 ký tự.
 - Nếu OCR quá thiếu để biết loại giấy tờ, để documentName rỗng (Python sẽ tự đặt theo tên file).
 </document_name_rules>
 
 <output_contract>
 Schema bắt buộc:
-{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":1,"type":"identity","title":"CCCD HỌ TÊN","documentName":"CCCD HỌ TÊN","subjectName":"HỌ TÊN"}]}
+{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":1,"type":"identity","title":"Căn cước công dân","documentName":"Căn cước công dân","subjectName":"HỌ TÊN"}]}
 </output_contract>
 
 <reminder>

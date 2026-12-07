@@ -45,7 +45,7 @@ def test_sample_two_files_follow_attachment_mapping():
     assert [(item["fileIndex"], item["componentIndex"], item["loaiBan"]) for item in attachments] == [
         (0, 1, "Bản chính"), (1, 2, "Bản chính")]
     assert all(item["target"] == "attp-row" and item["untickUnplannedRows"] is True for item in attachments)
-    assert attachments[0]["documentName"] == "Đơn đề nghị thu hồi Giấy chứng nhận quyền sử dụng đất"
+    assert attachments[0]["documentName"] == "Đơn đề nghị thu hồi Giấy chứng nhận"
     assert warnings == []
 
 
@@ -68,7 +68,7 @@ def test_bundled_file_goes_to_every_place_and_keeps_name():
 
 def test_unknown_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(1, "la.pdf")]
+    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(1, "la")]
     assert "la.pdf" in warnings[0]
     assert any("dòng 1" in text and "Đơn đề nghị" in text for text in warnings)
     assert any("dòng 2" in text for text in warnings)
@@ -122,7 +122,7 @@ def test_split_each_document_to_its_row_without_missing_pages(monkeypatch):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["don_de_nghi"], 1: ["gcn"]}
         return {item["index"]: types[item["index"]] for item in documents}
 
@@ -147,7 +147,7 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["don_de_nghi", "gcn"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

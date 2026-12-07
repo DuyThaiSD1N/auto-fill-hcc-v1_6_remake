@@ -101,6 +101,17 @@
       return this._json(res);
     }
 
+    // POST /api/v1/assistant/conversations/{id}/client-log — sự kiện chỉ sidebar thấy (lỗi mạng, giọng nói, tải lại…)
+    // vào nhật ký lượt của phiên. Tối đa 100 sự kiện/lần. BE bản cũ trả 404/405 → bỏ qua, không thử lại.
+    async sendClientLog(convId, events) {
+      if (!convId || !events?.length) return;
+      await this._fetchApi(`/api/v1/assistant/conversations/${encodeURIComponent(convId)}/client-log`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ events }),
+      });
+    }
+
     // GET/PATCH /api/v1/account/settings — cài đặt THEO TÀI KHOẢN lưu ở BE (đổi tên tệp khi đính kèm…).
     async getAccountSettings() {
       return await this._json(await this._fetchApi(`/api/v1/account/settings`));

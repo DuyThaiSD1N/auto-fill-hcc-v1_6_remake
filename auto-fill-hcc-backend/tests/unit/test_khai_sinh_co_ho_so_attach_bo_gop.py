@@ -173,6 +173,27 @@ def test_khong_tach_ten_trung_giu_cach_dat_cu(monkeypatch):
     assert [a["documentName"] for a in res["attachments"]] == ["Giấy chứng nhận kết hôn", "Giấy chứng nhận kết hôn 2"]
 
 
+def test_llm_other_khong_bi_luat_cccd_de_va_the_dat_ten_rieng(monkeypatch):
+    async def fake_chat(*_a, **_k):
+        return json.dumps({"documents": [
+            {"index": 0, "type": "other", "title": "Phiếu hẹn trả kết quả", "matThe": "", "chuThe": ""},
+            {"index": 1, "type": "personal_document", "title": "Căn cước công dân", "matThe": "truoc",
+             "chuThe": "NGUYỄN VĂN AN"},
+        ]})
+
+    async def fake_ocr(files, *_a, **_k):
+        return [{"name": f["name"], "text": "CĂN CƯỚC CÔNG DÂN Số định danh cá nhân"} for f in files]
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(planner.client, "chat", fake_chat)
+    files = [FileItem(name=f"t{i}.pdf", type="application/pdf", dataUrl=f"data:,{i}", role="") for i in (1, 2)]
+    items = asyncio.run(attach.plan(files, {}))["attachments"]
+    # LLM trả other → giữ other (dòng mới), chữ "CĂN CƯỚC" trong OCR không kéo về STT 3.
+    assert (items[0]["target"], items[0]["documentName"]) == ("new", "Phiếu hẹn trả kết quả")
+    # Thẻ: tên riêng chủ thẻ + mặt, không ghi cả họ tên.
+    assert (items[1]["componentIndex"], items[1]["documentName"]) == (3, "Căn cước công dân An mặt trước")
+
+
 def test_registry_bat_tach_giay_to():
     from app.channels.handfree.procedure_registry import get_procedure as hf_get
     from app.procedures.registry import get_procedure

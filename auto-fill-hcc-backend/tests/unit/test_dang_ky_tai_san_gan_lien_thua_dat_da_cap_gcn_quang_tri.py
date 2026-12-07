@@ -70,7 +70,7 @@ def test_sample_five_files_like_mapping():
          4: ["chung_tu_nop_tien"]})
     rows = [(a["fileIndex"], a["componentIndex"], a["documentName"]) for a in attachments if a["target"] == "attp-row"]
     assert rows == [(2, 1, "GP_BV.pdf"),
-                    (0, 4, "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất"),
+                    (0, 4, "Đơn đăng ký biến động đất đai"),
                     (1, 6, "Giấy chứng nhận đã cấp"),
                     (2, 7, "GP_BV.pdf")]
     assert all(a["untickUnplannedRows"] is True and "loaiBan" not in a for a in attachments if a["target"] == "attp-row")
@@ -150,7 +150,7 @@ def _split_fixtures(monkeypatch, pages: int, starts: list[tuple[int, str]], type
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {item["index"]: types[item["index"]] for item in documents}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

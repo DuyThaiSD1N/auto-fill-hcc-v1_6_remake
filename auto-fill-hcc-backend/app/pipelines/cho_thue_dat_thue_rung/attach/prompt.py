@@ -29,6 +29,9 @@ nhật ký chính xác, KHÔNG được dồn hết về "don_mau_01" cho tiện
 5. Không đủ bằng chứng → "other". KHÔNG BỊA. Tài liệu "other" vẫn được đính (vào dòng "giấy tờ khác"),
    không bị bỏ.
 6. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+7. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên
+   cơ quan), tối đa 45 ký tự, không ngoặc, không đuôi tệp, KHÔNG dùng tên tệp. Giấy không có tiêu đề đọc được →
+   "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -112,7 +115,7 @@ chứng công chứng viên.
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_mau_01"}]}
+{"documents":[{"index":0,"docType":"don_mau_01","tenGiay":""}]}
 </output_contract>
 """.strip()
 

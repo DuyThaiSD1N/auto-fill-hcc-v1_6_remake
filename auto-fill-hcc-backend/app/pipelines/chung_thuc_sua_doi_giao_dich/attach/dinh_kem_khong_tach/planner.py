@@ -17,8 +17,9 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_moi
 from app.pipelines.chung_thuc_sua_doi_giao_dich.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -51,7 +52,7 @@ _ROW_2_COMPONENT = "Giao dịch đã được chứng thực"
 
 _MODIFICATION_LABEL = "Dự thảo giao dịch sửa đổi bổ sung hủy bỏ"
 _CERTIFIED_TRANSACTION_LABEL = "Giao dịch đã được chứng thực"
-_ASSET_LABEL = "Giấy tờ chứng minh quyền sở hữu quyền sử dụng tài sản"
+_ASSET_LABEL = "Giấy tờ chứng minh quyền sở hữu tài sản"
 _IDENTITY_LABEL = "Căn cước công dân"
 _AUTHORIZATION_LABEL = "Văn bản ủy quyền"
 _OTHER_LABEL = "Tài liệu sửa đổi bổ sung hủy bỏ giao dịch"
@@ -253,20 +254,7 @@ def _label_for_type(doc_type: str, title: str = "") -> str:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        n += 1
+    return ten_moi(base, used, fallback)
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:

@@ -164,10 +164,10 @@ def test_tep_gop_uu_tien_don_de_nghi_va_khong_nhan_ban():
     assert classified[0]["assignedType"] == "don_de_nghi"
 
 
-def test_giay_to_la_giu_ten_tep_lam_ten_tai_lieu():
+def test_giay_to_la_khong_tieu_de_thi_lay_ten_tep_bo_duoi():
     items, _, _ = planner.build_plan_items(_files(["Hop_dong_in.pdf"]), {0: ("other", [])})
 
-    assert items[0]["documentName"] == "Hop_dong_in.pdf"
+    assert items[0]["documentName"] == "Hop_dong_in"
     assert items[0]["slotIndex"] == 3
 
 

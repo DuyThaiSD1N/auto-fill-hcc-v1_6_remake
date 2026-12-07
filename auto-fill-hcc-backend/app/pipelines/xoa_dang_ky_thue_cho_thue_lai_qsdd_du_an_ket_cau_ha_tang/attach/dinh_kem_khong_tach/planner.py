@@ -18,12 +18,12 @@ QUY TẮC (theo ảnh ánh xạ đính kèm): KHÔNG tách trang. Mỗi file đi
 Phân loại LLM-primary theo từng file (loại chính + mọi loại có trong file); rule OCR chỉ vá khi LLM lỗi.
 """
 
+import re
 import time
 from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from . import prompt
 from app.process.schemas import FileItem
@@ -54,12 +54,40 @@ _ROWS: dict[int, dict[str, Any]] = {
     _ROW_DAI_DIEN: {"componentName": "Văn bản về việc đại diện", "componentIndex": 3, "loaiBan": "Bản sao",
                     "documentName": "Văn bản về việc đại diện"},
     _ROW_XOA_THUE: {"componentName": "Văn bản về việc xóa cho thuê", "componentIndex": 4, "loaiBan": "Bản sao",
-                    "documentName": "Văn bản về việc xóa cho thuê quyền sử dụng đất"},
+                    "documentName": "Văn bản xóa cho thuê quyền sử dụng đất"},
 }
 _ROW_BY_TYPE = {_DON: _ROW_DON, _GCN: _ROW_GCN, _DAI_DIEN: _ROW_DAI_DIEN, _XOA_THUE: _ROW_XOA_THUE}
-# Tên tài liệu của file theo loại chính (file có Đơn dùng tên dòng 1); loại lạ → tên file.
+# Tên tài liệu của file theo loại chính (file có Đơn dùng tên dòng 1); loại lạ → tiêu đề LLM đọc, rỗng thì tên tệp.
 _FILE_NAMES = {_GCN: "Giấy chứng nhận đã cấp", _DAI_DIEN: "Văn bản về việc đại diện",
-               _XOA_THUE: "Văn bản về việc xóa cho thuê quyền sử dụng đất", _CCCD: "Căn cước công dân"}
+               _XOA_THUE: "Văn bản xóa cho thuê quyền sử dụng đất", _CCCD: "Căn cước công dân"}
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
+_GIAY_TO_KEM = "Giấy tờ kèm theo"
+
+
+def _clip_title(value: Any) -> str:
+    """Tiêu đề LLM đọc trên giấy → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ ≤45."""
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    return _clip_title(title) or _clip_title(_EXT_RE.sub("", file_name)) or _GIAY_TO_KEM
+
+
+def _numbered(name: str, n: int) -> str:
+    """Tên trùng thứ n: cắt phần gốc ở ranh giới chữ để cả hậu tố vẫn ≤45."""
+    suffix = f" {n}"
+    base = name
+    if len(base) + len(suffix) > _TITLE_MAX:
+        base = base[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" -,;:")
+    return base + suffix
+
+
 _TYPE_LABELS = {
     _GCN: "Giấy chứng nhận đã cấp",
     _XOA_THUE: "Văn bản về việc xóa cho thuê (hợp đồng chấm dứt hợp đồng thuê)",
@@ -124,7 +152,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict]
             continue
         main = _normalize_type(item.get("docType") or item.get("type"))
         contains = {_normalize_type(t) for t in (item.get("containsTypes") or [])} | {main}
-        out[idx] = {"docType": main, "containsTypes": contains - {_OTHER} or {main}}
+        out[idx] = {"docType": main, "containsTypes": contains - {_OTHER} or {main},
+                    "title": str(item.get("tenGiay") or "") if main == _OTHER else ""}
     return out
 
 
@@ -144,11 +173,9 @@ def build_plan_items(
         file_name = str(file.get("name") or f"file-{idx + 1}")
         llm = llm_types.get(idx)
         rule_main, rule_found = _rule_types(texts.get(idx, ""))
-        if llm and llm["docType"] != _OTHER:
-            main, contains, source = llm["docType"], set(llm["containsTypes"]), "llm"
-            # Đơn là thứ quyết định dòng 1 — OCR thấy rõ tiêu đề Đơn thì tin OCR dù LLM bỏ sót.
-            if _DON in rule_found:
-                contains.add(_DON)
+        if llm:
+            # LLM đã trả lời (kể cả other) thì giữ; luật dò chữ chỉ dự phòng khi LLM không trả gì cho tệp.
+            main, contains, source = llm["docType"], set(llm["containsTypes"]) - {_OTHER}, "llm"
         elif rule_found:
             main, contains, source = rule_main, rule_found, "rule"
         else:
@@ -174,15 +201,14 @@ def build_plan_items(
             file_name = str(files[idx].get("name") or f"file-{idx + 1}")
             main = next(c["docType"] for c in classified if c["fileIndex"] == idx)
             if _DON in contains_by_file[idx]:
-                doc_name = "Đơn đăng ký biến động và văn bản chấm dứt thuê" if _XOA_THUE in contains_by_file[idx] \
+                doc_name = "Đơn đăng ký biến động, văn bản chấm dứt thuê" if _XOA_THUE in contains_by_file[idx] \
                     else spec["documentName"]
             else:
-                doc_name = _FILE_NAMES.get(main) or file_name
-            doc_name = normalize_document_name(doc_name, spec["documentName"])
+                doc_name = _FILE_NAMES.get(main) or _other_name(file_name, (llm_types.get(idx) or {}).get("title"))
             # Tên khác nhau từng file: FE coi tệp trùng tên đã có trên dòng là đã đính.
             base, n = doc_name, 2
             while _fold(doc_name) in used_names:
-                doc_name = f"{base[:45].strip()} {n}"
+                doc_name = _numbered(base, n)
                 n += 1
             used_names.add(_fold(doc_name))
             attachments.append({

@@ -157,7 +157,7 @@ def test_attach_other_vao_dong_don_mau_18_khong_bo_sot():
     attachments, warnings, classified = planner.build_plan_items(files, ocr, {0: "other"})
 
     assert len(attachments) == 1 and attachments[0]["componentIndex"] == 0
-    assert attachments[0]["documentName"] == "la.pdf"
+    assert attachments[0]["documentName"] == "la"  # LLM không đọc được tiêu đề → tên tệp bỏ đuôi
     assert len(warnings) == 1 and "la.pdf" in warnings[0]
     assert "skipped" not in classified[0]
 
@@ -201,3 +201,10 @@ def test_tro_ly_chi_tai_khoan_ninh_binh_dung_pipeline_loi():
     assert handfree.get_pipeline(key) is get_pipeline(key)
     assert handfree.get_attach_pipeline(key) is get_attach_pipeline(key)
     assert PROCEDURE_HMONG[key] and PROCEDURE_HINTS[key]
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    attachments, _, _ = planner.build_plan_items(files, [], {0: "other", 1: "other"},
+                                                 {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]

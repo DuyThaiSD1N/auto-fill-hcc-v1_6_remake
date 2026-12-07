@@ -12,6 +12,7 @@ FE (content/procedures/business-registration.js) tự suy ra attId (ô modal) + 
 """
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
@@ -85,22 +86,36 @@ def _detect_category(ocr_text: str) -> str | None:
     return None
 
 
-def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
 
-    stem = normalized[:45].strip() or fallback[:45].strip() or fallback
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
+
+def _clip(text: str, limit: int = _MAX_NAME) -> str:
+    """Tiêu đề LLM có thể mang số hiệu "x/UBND": normalize_document_name nhận TÊN TỆP (Path.stem cắt mất phần trước
+    "/") → tự làm sạch: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?)\s*$", "", unicodedata.normalize("NFC", str(text or "")), flags=re.I)
+    text = " ".join(re.sub(r"[^\w\s,\-]", " ", text).split()).strip(" -_,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -_,")
+
+
+def _fallback_name(category: str, file_name: str) -> str:
+    """LLM không đặt tên: loại đã học → tên loại; "Khác" (giấy lạ) → tên tệp bỏ đuôi (tên máy đặt → tên chung)."""
+    if category != _CAT_OTHERS:
+        return _LABEL_BY_CAT[category]
+    return _clip(normalize_document_name(file_name, _FALLBACK_NAME).replace("_", " ")) or _FALLBACK_NAME
+
+
+def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
+    value = _clip(base) or _clip(fallback) or _FALLBACK_NAME
+    name, n = value, 2
+    while _fold(name) in used:
+        name = f"{_clip(value, _MAX_NAME - len(f' {n}'))} {n}"
         n += 1
+    used.add(_fold(name))
+    return name
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -217,8 +232,8 @@ async def _plan_files(
         else:
             category = _detect_category(ocr_text) or _CAT_OTHERS
 
-        base_name = detected.get("documentName") or _LABEL_BY_CAT[category]
-        document_name = _unique_document_name(base_name, used_names, _LABEL_BY_CAT[category])
+        fallback = _fallback_name(category, str(file.get("name") or ""))
+        document_name = _unique_document_name(detected.get("documentName") or "", used_names, fallback)
 
         item = _build_item(file, idx, category, document_name)
         attachments.append(item)

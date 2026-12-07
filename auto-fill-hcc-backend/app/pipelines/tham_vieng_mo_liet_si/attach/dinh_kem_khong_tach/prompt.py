@@ -15,6 +15,9 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng MỘT l
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. Nếu OCR_TEXT rỗng hoặc không đủ bằng chứng, trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+   chấm, không số hiệu, không tên người. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -50,14 +53,14 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng MỘT l
 Output đúng 1 JSON object, không bọc code fence. Sau JSON không output thêm ký tự nào.
 
 Schema:
-{"documents":[{"index":0,"docType":"don_gioi_thieu","title":"Giấy giới thiệu thăm viếng mộ liệt sĩ"}]}
+{"documents":[{"index":0,"docType":"don_gioi_thieu","tenGiay":""}]}
 
 Ví dụ đúng:
-{"documents":[{"index":0,"docType":"don_gioi_thieu","title":"Giấy giới thiệu thăm viếng"},{"index":1,"docType":"cccd","title":"Căn cước công dân"},{"index":2,"docType":"ho_so_liet_si","title":"Trích lục hồ sơ liệt sĩ"}]}
+{"documents":[{"index":0,"docType":"don_gioi_thieu","tenGiay":""},{"index":1,"docType":"cccd","tenGiay":""},{"index":2,"docType":"other","tenGiay":"Giấy xác nhận cư trú"}]}
 
 Ví dụ sai:
 ```json
-{"documents":[{"index":0,"docType":"gioithieu","title":"Giấy"}]}
+{"documents":[{"index":0,"docType":"gioithieu","tenGiay":"Giấy"}]}
 ```
 Sai vì thừa code fence và docType không thuộc allowed_types.
 </output_contract>

@@ -128,17 +128,20 @@ def test_whole_bundle_goes_to_every_row_and_cover_page_is_ignored():
     assert len(warnings) == 1 and "dòng 1, dòng 2, dòng 3, dòng 8" in warnings[0]
 
 
-def test_cover_only_file_not_attached():
+def test_cover_only_file_attached_with_de_nghi_row():
+    """Không bỏ tệp theo loại: bìa / danh mục hồ sơ đính chung dòng 8 (Văn bản đề nghị) kèm cảnh báo."""
     attachments, warnings, _ = planner.build_plan_items(_files(["TP0_Bia.pdf", "de-nghi.pdf", "de-xuat.pdf"]), None,
                                                         {0: ["danh_muc"], 1: ["van_ban_de_nghi"], 2: ["de_xuat"]})
-    assert [item["fileIndex"] for item in attachments] == [2, 1]
-    assert warnings == ["'TP0_Bia.pdf' là bìa / danh mục hồ sơ — không đính lên cổng."]
+    assert [(item["fileIndex"], item["componentIndex"]) for item in attachments] == [(2, 1), (1, 8), (0, 8)]
+    assert attachments[-1]["documentName"] == "Danh mục hồ sơ"
+    assert warnings == ["'TP0_Bia.pdf' là bìa / danh mục hồ sơ — đính chung dòng 8 (Văn bản đề nghị); cán bộ bỏ nếu "
+                        "không cần."]
 
 
 def test_unknown_goes_to_project_row_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
     assert [(item["componentIndex"], item["documentName"], item["loaiBan"]) for item in attachments] == [
-        (3, "la.pdf", "Bản sao")]
+        (3, "la", "Bản sao")]
     assert "la.pdf" in warnings[0]
     assert any("dòng 1" in text and "Đề xuất dự án" in text for text in warnings)
     assert any("dòng 8" in text and "Văn bản đề nghị" in text for text in warnings)
@@ -210,7 +213,7 @@ def test_split_sample_bundle_each_document_to_its_row_without_missing_pages(monk
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["danh_muc"], 1: ["van_ban_de_nghi"], 2: ["identity"], 3: ["nang_luc_tai_chinh"],
                  4: ["nang_luc_tai_chinh"], 5: ["de_xuat"], 6: ["quyen_su_dung_dat"], 7: ["van_ban_du_an"],
                  8: ["giai_trinh_cong_nghe"]}
@@ -232,10 +235,10 @@ def test_split_sample_bundle_each_document_to_its_row_without_missing_pages(monk
         (1, "Bản chính", pages(13, 21)), (1, "Bản chính", pages(27, 28)),
         (2, "Bản sao", pages(11, 11)), (2, "Bản sao", pages(12, 12)),
         (3, "Bản sao", pages(22, 25)), (3, "Bản sao", pages(26, 26)),
-        (8, "Bản chính", pages(2, 9)), (8, "Bản chính", pages(10, 10)),
+        (8, "Bản chính", pages(2, 9)), (8, "Bản chính", pages(10, 10)), (8, "Bản chính", pages(0, 1)),
     ]
     used = sorted(p for item in result["attachments"] for seg in item["sourceSegments"] for p in seg["pageIndexes"])
-    assert used == list(range(2, 29))  # chỉ bìa – danh mục (tr.1–2) không đính
+    assert used == list(range(29))  # bìa – danh mục (tr.1–2) đính chung dòng 8, không bỏ trang
     assert not any(item.get("target") == "new" for item in result["attachments"])
     assert not any("Giấy tờ khác" in text for text in result["errors"])
 
@@ -249,7 +252,7 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["van_ban_de_nghi", "de_xuat"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

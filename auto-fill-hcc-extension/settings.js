@@ -473,3 +473,172 @@ pinFieldSelect.addEventListener("change", () => {
 pinSearch.addEventListener("input", renderPinResults);
 
 void restorePinSettings();
+
+// Gỡ chặn đăng nhập VNeID — cùng việc với nút cùng tên của extension handfree (background.js::clearVneidBlock): tường lửa
+// trước sso.dancuquocgia.gov.vn trả "URL được yêu cầu đã bị từ chối… Mã hỗ trợ…", hoặc VNeID xoay mãi, khi trình duyệt giữ
+// cookie/dữ liệu trang cũ, lệch của các miền đăng nhập. Xoá dữ liệu trang của ĐÚNG các miền đó + miền đơn vị cổng của tab
+// cổng cán bộ đang làm, trong kho cookie của tab đó (kể cả cửa sổ ẩn danh), rồi đưa tab về trang chủ DVCQG.
+const VNEID_BLOCK_DOMAINS = ["dancuquocgia.gov.vn", "dichvucong.gov.vn", "bocongan.gov.vn"];
+const VNEID_BLOCK_HOSTS = [
+  "sso.dancuquocgia.gov.vn", "dancuquocgia.gov.vn", "dichvucong.gov.vn", "lienthong.dichvucong.gov.vn",
+  "dichvucong.bocongan.gov.vn",
+];
+const VNEID_DVC_HOME_URL = "https://dichvucong.gov.vn/";
+const VNEID_UNBLOCK_LABEL = "Gỡ chặn";
+const VNEID_UNBLOCK_CONFIRM_MS = 5000;
+const VNEID_STORAGE_TIMEOUT_MS = 10000;
+const vneidUnblockBtn = document.getElementById("vneidUnblockBtn");
+const vneidUnblockStatus = document.getElementById("vneidUnblockStatus");
+let vneidUnblockArmedUntil = 0;
+
+function vneidGovHost(url) {
+  try {
+    const u = new URL(String(url || ""));
+    const host = u.hostname.toLowerCase();
+    return u.protocol === "https:" && host.endsWith(".gov.vn") ? host : "";
+  } catch (_) { return ""; }
+}
+
+// Miền đơn vị = 3 nhãn cuối (moj.gov.vn, moh.gov.vn…); "gov.vn" trần không bao giờ là miền đơn vị.
+function vneidUnitDomain(host) {
+  const labels = String(host || "").replace(/^\./, "").toLowerCase().split(".").filter(Boolean);
+  if (labels.length < 3 || labels.slice(-2).join(".") !== "gov.vn") return "";
+  return labels.slice(-3).join(".");
+}
+
+function vneidInDomains(host, domains) {
+  const h = String(host || "").replace(/^\./, "").toLowerCase();
+  return !!h && domains.some((d) => h === d || h.endsWith(`.${d}`));
+}
+
+function vneidWithTimeout(promise, ms) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+// Tab cổng cán bộ đang làm: popup mở trang này kèm ?tab=<id>; mở cách khác thì lấy tab gov.vn dùng gần nhất.
+async function vneidUnblockTargetTab() {
+  const fromTab = Number(new URLSearchParams(location.search).get("tab"));
+  if (fromTab > 0) {
+    try {
+      const tab = await chrome.tabs.get(fromTab);
+      if (vneidGovHost(tab?.url)) return tab;
+    } catch (_) { /* tab đã đóng */ }
+  }
+  const tabs = await chrome.tabs.query({ url: ["https://*.gov.vn/*"] }).catch(() => []);
+  return (tabs || []).sort((a, b) => (Number(b.lastAccessed) || 0) - (Number(a.lastAccessed) || 0))[0] || null;
+}
+
+async function clearVneidBlock(tab) {
+  const tabHost = vneidGovHost(tab?.url);
+  const domains = [...VNEID_BLOCK_DOMAINS];
+  const unit = vneidUnitDomain(tabHost);
+  if (unit && !domains.includes(unit)) domains.push(unit);
+
+  let storeId = null;
+  if (tab?.id) {
+    try {
+      storeId = (await chrome.cookies.getAllCookieStores())
+        .find((store) => (store?.tabIds || []).some((id) => Number(id) === Number(tab.id)))?.id || null;
+    } catch (_) { /* không đọc được kho thì dùng kho mặc định */ }
+  }
+  const query = storeId ? { storeId } : {};
+  const inScope = (cookie) => !!cookie?.name
+    && vneidInDomains(String(cookie.domain || "").replace(/^\./, "").toLowerCase(), domains);
+  const cookieKey = (cookie) => [cookie.domain, cookie.path, cookie.name, JSON.stringify(cookie.partitionKey || null)].join("|");
+  let cookies = [];
+  let queryError = "";
+  try { cookies = (await chrome.cookies.getAll(query)).filter(inScope); } catch (error) { queryError = error?.message || String(error); }
+  const origins = new Set([...VNEID_BLOCK_HOSTS, ...(tabHost ? [tabHost] : [])].map((host) => `https://${host}`));
+  let removed = 0;
+  const notRemoved = new Set();
+  await Promise.all(cookies.map(async (cookie) => {
+    const host = String(cookie.domain || "").replace(/^\./, "").toLowerCase();
+    origins.add(`https://${host}`);
+    const path = String(cookie.path || "/");
+    const details = { url: `https://${host}${path.startsWith("/") ? path : `/${path}`}`, name: cookie.name };
+    if (cookie.storeId || storeId) details.storeId = cookie.storeId || storeId;
+    if (cookie.partitionKey) details.partitionKey = cookie.partitionKey;
+    try {
+      if (await chrome.cookies.remove(details)) removed += 1;
+      else notRemoved.add(cookieKey(cookie));
+    } catch (_) { notRemoved.add(cookieKey(cookie)); }
+  }));
+  // remove trả null cả khi cookie đã mất trước đó (trùng tên host-only/miền, trang tự xoá) → chỉ tính là sót nếu quét lại
+  // vẫn còn đúng cookie đó.
+  let leftNames = [];
+  if (notRemoved.size) {
+    try {
+      leftNames = (await chrome.cookies.getAll(query)).filter((cookie) => inScope(cookie) && notRemoved.has(cookieKey(cookie)))
+        .map((cookie) => String(cookie.name).slice(0, 40));
+    } catch (_) { leftNames = [...notRemoved].map((key) => key.split("|")[2].slice(0, 40)); }
+  }
+
+  // Cookie phân vùng + localStorage/IndexedDB — phần quyết định đăng nhập, phải xong mới báo sạch.
+  let storageError = "";
+  try {
+    await vneidWithTimeout(chrome.browsingData.remove({ origins: [...origins] }, {
+      cookies: true, localStorage: true, indexedDB: true,
+    }), VNEID_STORAGE_TIMEOUT_MS);
+  } catch (error) { storageError = error?.message || String(error); }
+  // Bộ nhớ đệm + service worker: lọc theo origin trên hồ sơ trình duyệt lớn có thể mất hàng chục giây → chạy nền, không
+  // tính vào kết quả (không phải thứ tường lửa xét).
+  chrome.browsingData.remove({ origins: [...origins] }, { cacheStorage: true, serviceWorkers: true, cache: true })
+    .catch((error) => console.warn("[AutoFill] Gỡ chặn VNeID: chưa xoá được bộ nhớ đệm", error?.message || error));
+
+  const reason = queryError ? `cookie: ${queryError}`
+    : storageError ? `dữ liệu trang: ${storageError}`
+      : leftNames.length ? `còn cookie ${leftNames.slice(0, 5).join(", ")}` : "";
+  if (reason) console.warn("[AutoFill] Gỡ chặn VNeID chưa sạch:", reason);
+  return { ok: !reason, removed, leftNames, reason, domains };
+}
+
+function showVneidUnblockStatus(message, error = false) {
+  vneidUnblockStatus.textContent = message;
+  vneidUnblockStatus.className = error ? "save-status error" : "save-status";
+}
+
+async function runVneidUnblock() {
+  vneidUnblockBtn.disabled = true;
+  showVneidUnblockStatus("Đang xoá dữ liệu đăng nhập cũ…");
+  try {
+    const tab = await vneidUnblockTargetTab();
+    const res = await clearVneidBlock(tab);
+    if (!res.ok) {
+      // Kèm lý do ngắn (tên cookie còn sót / lỗi trình duyệt, không giá trị) để chụp màn hình là chẩn đoán được.
+      showVneidUnblockStatus(`Chưa xoá hết dữ liệu đăng nhập cũ (${String(res.reason).slice(0, 120)}). Bấm Gỡ chặn để thử lại.`, true);
+      return;
+    }
+    // Vào lại từ link cũ đang mở dễ bị chặn tiếp → mở trang chủ DVCQG ngay trên tab cổng và chuyển sang tab đó.
+    if (tab?.id) {
+      await chrome.tabs.update(tab.id, { url: VNEID_DVC_HOME_URL, active: true });
+      if (tab.windowId != null) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+    } else {
+      await chrome.tabs.create({ url: VNEID_DVC_HOME_URL });
+    }
+    showVneidUnblockStatus("✓ Đã gỡ chặn — đã mở lại trang chủ Dịch vụ công. Công dân đăng nhập lại từ đó.");
+  } catch (error) {
+    showVneidUnblockStatus(`Chưa gỡ chặn được (${String(error?.message || error).slice(0, 120)}). Bấm Gỡ chặn để thử lại.`, true);
+  } finally {
+    vneidUnblockBtn.disabled = false;
+  }
+}
+
+// Bấm hai lần trong 5 giây mới xoá: làm công dân đang đăng nhập bị đăng xuất.
+vneidUnblockBtn?.addEventListener("click", () => {
+  if (vneidUnblockBtn.disabled) return;
+  if (Date.now() > vneidUnblockArmedUntil) {
+    vneidUnblockArmedUntil = Date.now() + VNEID_UNBLOCK_CONFIRM_MS;
+    vneidUnblockBtn.textContent = "Bấm lần nữa để xác nhận";
+    setTimeout(() => {
+      if (Date.now() >= vneidUnblockArmedUntil) vneidUnblockBtn.textContent = VNEID_UNBLOCK_LABEL;
+    }, VNEID_UNBLOCK_CONFIRM_MS + 100);
+    return;
+  }
+  vneidUnblockArmedUntil = 0;
+  vneidUnblockBtn.textContent = VNEID_UNBLOCK_LABEL;
+  void runVneidUnblock();
+});

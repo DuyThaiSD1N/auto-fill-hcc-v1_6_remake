@@ -63,6 +63,9 @@ gcn > don_tach_thua > ban_ve_tach_thua > van_ban_co_quan > uy_quyen > giay_phep_
   QSDĐ", "Bản vẽ tách thửa", "Đơn đề nghị tách thửa", "Giấy ủy quyền", "Giấy phép hoạt động đo đạc và
   bản đồ"). Tên này TRỞ THÀNH TÊN TỆP trên cổng nên đừng đặt chung chung kiểu "Tài liệu kèm theo".
 - Nhiều tài liệu cùng loại thì documentName phải khác nhau. OCR quá thiếu thì để trống.
+- Giấy lạ ("khac"/"other"): documentName = TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+  quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+  chấm, không đuôi tệp. Giấy không có tiêu đề đọc được → để trống.
 </document_name_rules>
 
 <output_contract>

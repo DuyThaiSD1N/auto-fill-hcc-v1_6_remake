@@ -63,12 +63,15 @@ cho thuê đất và cho thuê rừng, gia hạn sử dụng đất" trên cổn
 2. Mỗi file trả docTypes gồm mọi loại giấy có mặt trong file, mỗi loại một lần, theo thứ tự xuất hiện.
 3. PHẢI trả đúng một mục cho MỖI index đầu vào. Không đủ bằng chứng thì trả ["other"].
 4. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docTypes = ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi tệp.
+   Giấy không có tiêu đề đọc được → "". Có loại khác other → "".
 </critical_rules>
 
 {DOC_TYPE_DEFINITIONS}
 
 <output_contract>
-{{"documents":[{{"index":0,"docTypes":["don_de_nghi"]}},{{"index":1,"docTypes":["gcn"]}},{{"index":2,"docTypes":["identity"]}}]}}
+{{"documents":[{{"index":0,"docTypes":["don_de_nghi"],"tenGiay":""}},{{"index":1,"docTypes":["gcn"]}},{{"index":2,"docTypes":["identity"]}}]}}
 </output_contract>
 """.strip()
 

@@ -17,6 +17,9 @@ tờ theo bảng thành phần hồ sơ.
 3. Mảng "documents" phải có SỐ PHẦN TỬ BẰNG số tài liệu đầu vào, đúng thứ tự, không bỏ sót.
 4. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other. KHÔNG BỊA.
 5. Trả JSON object duy nhất, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -58,7 +61,7 @@ DỤNG ĐẤT", "Thửa đất số", "Số vào sổ cấp GCN" hoặc số ph�
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"phieu_02a"}]}
+{"documents":[{"index":0,"docType":"phieu_02a","tenGiay":""}]}
 </output_contract>
 """.strip()
 

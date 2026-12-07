@@ -39,6 +39,7 @@ async def test_xet_tuyen_cong_chuc_attach_maps_phieu_to_fixed_slot_and_cccd_shar
     assert cccd["fileName"] == "cccd.pdf"
     assert cccd["target"] == "fixed-slot"
     assert cccd["slotIndex"] == 0
-    assert cccd["documentName"] == "cccd.pdf"
+    # LLM không trả tệp → giấy lạ mang tên tệp bỏ đuôi (không ".pdf").
+    assert cccd["documentName"] == "cccd"
     assert cccd["detectedType"] == "other"
     assert any("đã đính chung dòng" in err and "cccd.pdf" in err for err in res["errors"])

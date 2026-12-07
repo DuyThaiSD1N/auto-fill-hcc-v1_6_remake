@@ -6,6 +6,10 @@ Trang Lai Châu có 8 ô cố định nhưng thực chất là hai nhóm hồ s�
 
 Ba dòng hỗ trợ của hai nhóm có nhãn giống nhau. Vì vậy phải xác định mẫu đơn trước
 rồi gán bằng slotIndex tuyệt đối; không được dựa vào text để chọn dòng đầu tiên.
+
+Phân loại LLM-first: mọi tệp có chữ gửi LLM; tệp LLM đã trả (kể cả other) giữ kết quả LLM, luật dò tiêu đề chỉ chạy
+cho tệp LLM không trả gì. Tên tài liệu = tiêu đề LLM đọc trên giấy (không có thì tên loại; giấy lạ thì tên tệp bỏ
+đuôi), ≤45 ký tự, không ngoặc / "/" / dấu chấm, trùng tên đánh số " 2".
 """
 
 import re
@@ -14,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
 from . import prompt
 from app.process.schemas import FileItem
@@ -69,7 +73,7 @@ SLOTS: list[dict[str, Any]] = [
 _SLOT_BY_INDEX = {slot["slotIndex"]: slot for slot in SLOTS}
 
 _LABELS = {
-    _APP_11: "Đơn đăng ký biến động Mẫu số 11/ĐK",
+    _APP_11: "Đơn đăng ký biến động Mẫu số 11-ĐK",
     _APP_16: "Đơn đăng ký biến động Mẫu số 16",
     _APP_18: "Đơn đăng ký biến động Mẫu số 18",
     _APP_GENERIC: "Đơn đăng ký biến động đất đai",
@@ -301,6 +305,18 @@ def _slot_index(branch: str, doc_type: str) -> int | None:
     return None
 
 
+# Tên tệp đính ≤45 ký tự, không ngoặc / "/" / dấu chấm (cổng cắt tên dài, hiểu nhầm dấu chấm là đuôi tệp).
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(value or ""), flags=re.IGNORECASE)
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
     generic_names = {
         "tai lieu bo sung",
@@ -312,15 +328,17 @@ def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
     }
     if fold(base) in generic_names:
         base = fallback
-    value = normalize_document_name(base, fallback)
+    value = _clip_title(base) or _clip_title(fallback) or "Giấy tờ kèm theo"
     key = fold(value)
     if key and key not in used:
         used.add(key)
         return value
-    stem = value[:52].strip() or fallback[:52].strip()
     suffix = 2
     while True:
-        candidate = f"{stem} {suffix}"[:60].strip()
+        tail = f" {suffix}"
+        stem = value if len(value) + len(tail) <= _TITLE_MAX else (
+            value[:_TITLE_MAX - len(tail) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(tail)].rstrip(" ,;:-"))
+        candidate = f"{stem}{tail}"
         key = fold(candidate)
         if key not in used:
             used.add(key)
@@ -341,10 +359,10 @@ def build_plan_items(
         idx = int(file.get("_index", position))
         file_name = str(file.get("name") or f"file-{idx + 1}")
         text = str(ocr_by_name.get(file_name, {}).get("text") or "")
-        rule_type = _rule_doc_type(text)
         llm = llm_types.get(idx) or {}
-        llm_type = llm.get("type") or ""
-        doc_type = rule_type or llm_type or _OTHER
+        # LLM-first: tệp LLM đã trả (kể cả other) giữ kết quả LLM; dò tiêu đề chỉ dự phòng khi LLM không trả tệp đó.
+        rule_type = "" if idx in llm_types else _rule_doc_type(text)
+        doc_type = (llm.get("type") or _OTHER) if idx in llm_types else (rule_type or _OTHER)
         if doc_type not in _ALLOWED_TYPES:
             doc_type = _OTHER
         entries.append({
@@ -354,7 +372,7 @@ def build_plan_items(
             "text": text,
             "docType": doc_type,
             "title": llm.get("title", ""),
-            "source": "rule" if rule_type else ("llm" if llm_type else "unknown"),
+            "source": "llm" if idx in llm_types else ("rule" if rule_type else "unknown"),
         })
 
     branch, branch_source = _branch_from_entries(entries)
@@ -390,7 +408,7 @@ def build_plan_items(
         slot = _SLOT_BY_INDEX[slot_index]
         fallback = _LABELS[doc_type]
         if unknown_type:
-            fallback = normalize_document_name(Path(entry["fileName"]).stem, fallback)
+            fallback = _clip_title(Path(entry["fileName"]).stem) or "Giấy tờ kèm theo"
             warnings.append(
                 f"Không xác định được dòng cho file '{entry['fileName']}' — đã đính chung dòng Đơn, cán bộ kiểm lại."
             )
@@ -458,8 +476,8 @@ async def plan(
     llm_docs: list[dict[str, Any]] = []
     for file in valid_files:
         text = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
-        # Rule chắc chắn được giữ nguyên; chỉ gửi file chưa nhận diện sang LLM.
-        if not _rule_doc_type(text):
+        # LLM-first: mọi tệp có chữ; luật dò tiêu đề chỉ dự phòng cho tệp LLM không trả gì.
+        if text.strip():
             llm_docs.append({
                 "index": file["_index"],
                 "name": file["name"],

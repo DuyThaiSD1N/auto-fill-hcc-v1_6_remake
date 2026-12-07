@@ -5,13 +5,14 @@ OCR từng tệp → MỘT lượt LLM liệt kê mọi loại giấy trong từ
 `sourceSegments`), vào dòng của giấy chính trong tệp: Giấy đề nghị gia hạn (dòng 1) → Giấy phép liên vận (dòng 2) →
 giấy không có dòng riêng (báo giá / giấy chứng minh lý do, ủy quyền, CCCD) đính chung dòng 1. Bảng dòng, tên tài liệu
 và chuẩn hóa loại dùng CHUNG với chế độ tách. Phân loại THUẦN LLM như chế độ tách: LLM lỗi / OCR rỗng → dòng 1, giữ
-tên gốc, có cảnh báo. Tệp gộp Giấy đề nghị + Giấy phép liên vận → đính dòng 1, cảnh báo cán bộ.
+tên tệp bỏ đuôi, có cảnh báo; giấy chưa rõ loại mang tiêu đề LLM đọc trên giấy. Tệp gộp Giấy đề nghị + Giấy phép liên
+vận → đính dòng 1, cảnh báo cán bộ.
 """
 
 import time
-from pathlib import Path
 from typing import Any
 
+from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import ten_giay_la
 from app.pipelines.cap_moi_chung_chi_hanh_nghe_moi_gioi_bat_dong_san.attach.dinh_kem_khong_tach.planner import (
     classify_files,
     llm_documents,
@@ -47,8 +48,10 @@ _TIERS: tuple[frozenset[str], ...] = (
 def build_plan_items(
     raw_files: list[dict],
     llm_types: dict[int, list[str]] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """Mỗi tệp → đúng MỘT item đính nguyên tệp. Thuần tất định, không gọi OCR/LLM."""
+    titles = titles or {}
     used_names: set[str] = set()
     attachments: list[dict] = []
     classified: list[dict] = []
@@ -63,9 +66,12 @@ def build_plan_items(
         mixed = len(set(types)) > 1
         if primary == _OTHER:
             unknown.append(file_name)
-        # Tệp một giấy mang tên giấy; tệp gộp / không rõ loại giữ TÊN GỐC (bỏ đuôi tệp).
-        if mixed or primary == _OTHER:
-            base_name = Path(file_name).stem
+        # Tệp một giấy mang tên giấy; tệp gộp giữ TÊN GỐC (bỏ đuôi tệp) để cán bộ nhận ra; giấy chưa rõ loại mang tiêu
+        # đề LLM đọc trên giấy (không thì tên tệp bỏ đuôi).
+        if mixed:
+            base_name = ten_giay_la(file_name, None)
+        elif primary == _OTHER:
+            base_name = ten_giay_la(file_name, titles.get(index))
         else:
             base_name = row["documentName"] if primary in _ROWS else _EXTRA_NAMES.get(primary, "Giấy tờ kèm theo")
         document_name = _unique_name(base_name, used_names, row["documentName"])
@@ -97,11 +103,11 @@ def build_plan_items(
     return attachments, classified, warnings
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str]) -> dict[int, list[str]]:
     if not documents:
         return {}
     return await classify_files(SYSTEM_PROMPT, build_user_prompt(documents), {d["index"] for d in documents},
-                                _normalize_type)
+                                _normalize_type, titles)
 
 
 async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
@@ -113,14 +119,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types = await _classify_with_llm(llm_docs, titles)
         except Exception as exc:  # noqa: BLE001 — LLM lỗi → mọi tệp về dòng 1, giữ tên gốc
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, classified, warnings = build_plan_items(raw_files, llm_types)
+    attachments, classified, warnings = build_plan_items(raw_files, llm_types, titles)
     errors.extend(warnings)
     return plan_result(raw_files, ocr_by_index, llm_docs, llm_types, attachments, classified, errors, session,
                        ocr_ms, llm_ms)

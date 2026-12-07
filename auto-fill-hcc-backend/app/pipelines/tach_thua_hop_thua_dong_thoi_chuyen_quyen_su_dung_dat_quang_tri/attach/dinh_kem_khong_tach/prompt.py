@@ -16,6 +16,9 @@ nhiều giấy tờ (OCR_TEXT đánh dấu [Trang n]). Liệt kê MỌI loại g
 2. Mỗi file trả docTypes gồm mọi loại giấy có mặt trong file, mỗi loại một lần, theo thứ tự xuất hiện.
 3. Không đủ bằng chứng thì trả ["other"]. KHÔNG mặc định tài liệu lạ vào một loại gần giống.
 4. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docTypes là ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu /
+   tên cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". docTypes có loại khác → "".
 </critical_rules>
 
 <doc_type>
@@ -66,7 +69,7 @@ nhiều giấy tờ (OCR_TEXT đánh dấu [Trang n]). Liệt kê MỌI loại g
 </overlap_rules>
 
 <output_contract>
-{"documents":[{"index":0,"docTypes":["don_tach_thua"]},{"index":1,"docTypes":["hop_dong_chuyen_quyen"]}]}
+{"documents":[{"index":0,"docTypes":["don_tach_thua"],"tenGiay":""},{"index":1,"docTypes":["hop_dong_chuyen_quyen"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

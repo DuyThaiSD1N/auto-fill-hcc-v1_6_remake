@@ -1,14 +1,17 @@
 """Đính kèm bước "Thành phần hồ sơ" cho thủ tục "Xác nhận thông tin hộ tịch" (giữ nguyên file).
 
 Bảng thành phần hồ sơ trên cổng:
-  1. Mẫu điện tử tương tác đề nghị xác nhận thông tin hộ tịch → cổng tự sinh Tờ khai.pdf, KHÔNG đính.
-     Tờ khai bản giấy (có chữ ký) chính là nội dung dòng này → bỏ qua, không thêm thành phần mới.
+  1. Mẫu điện tử tương tác đề nghị xác nhận thông tin hộ tịch → cổng tự sinh Tờ khai.pdf, KHÔNG đính lên dòng này.
+     Tờ khai bản giấy (có chữ ký) → thêm thành phần mới mang tên tờ khai (không bỏ tệp).
   2. Giấy tờ, tài liệu có liên quan đến nội dung đề nghị xác nhận → TẤT CẢ giấy khai sinh / giấy hộ tịch,
      CCCD/CMND và giấy liên quan khác, dòng nhận nhiều tệp. Riêng giấy tùy thân: merge_identity_attachments
      chỉ cho MỘT chủ thể ở dòng có sẵn → CCCD người thứ hai thành thành phần mới.
   3. Văn bản ủy quyền (được chứng thực)                          → văn bản ủy quyền (con/cha/mẹ… nộp thay
      thì miễn, hồ sơ thường không có).
-Giấy không nhận ra loại → thêm thành phần mới.
+Giấy không nhận ra loại → thêm thành phần mới (cổng không có dòng "Giấy tờ khác").
+Tên tài liệu theo `_shared/ten_tai_lieu_tu_phap`: thẻ → "Căn cước công dân <tên riêng>", giấy khai sinh → "<tên giấy>
+<tên riêng người được khai sinh>", giấy khác → tiêu đề LLM đọc; LLM không đặt tên → tên tệp đọc được, tên tệp do máy sinh
+→ tên loại giấy.
 Hai mặt CCCD cùng người được gộp bằng ``sourceFileIndexes``.
 """
 
@@ -18,9 +21,9 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, TEN_THE, ten_moi, ten_rieng, ten_tai_lieu, ten_tu_tep
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -37,7 +40,7 @@ _ROW_AUTHORIZATION = (3, "Văn bản ủy quyền")
 _ROW_RELATED_TYPES = {"civil_status", "identity", "related"}
 
 _LABELS = {
-    "paper_declaration": "Tờ khai bản giấy",
+    "paper_declaration": "Tờ khai đề nghị xác nhận thông tin hộ tịch",
     "civil_status": "Giấy khai sinh",
     "identity": "Căn cước công dân",
     "authorization": "Văn bản ủy quyền",
@@ -97,30 +100,28 @@ def _clean_subject_name(value: Any) -> str:
     return subject[:40].strip()
 
 
-def _identity_document_name(text: str, subject_name: str = "") -> str:
-    folded = _fold(text)
-    if "chung minh nhan dan" in folded and "can cuoc" not in folded:
-        return "Chứng minh nhân dân"
-    if ("passport" in folded or "ho chieu" in folded) and "can cuoc" not in folded:
-        return "Hộ chiếu"
+def _identity_document_name(text: str, subject_name: str = "", document_name: str = "") -> str:
+    """Thẻ CCCD/CMND → "Căn cước công dân <tên riêng>"; hộ chiếu (tiêu đề LLM đọc) → "Hộ chiếu <tên riêng>".
+    Tệp có nhiều số định danh (thẻ của nhiều người) → không gắn tên riêng của một người."""
     subject = _clean_subject_name(subject_name)
-    if subject and len(set(_CCCD_RE.findall(str(text or "")))) <= 1:
-        return normalize_document_name(f"CCCD {subject}", _LABELS["identity"])
-    return _LABELS["identity"]
+    if len(set(_CCCD_RE.findall(str(text or "")))) > 1:
+        subject = ""
+    title = "Hộ chiếu" if _fold(document_name).startswith("ho chieu") else TEN_THE
+    return " ".join(part for part in (title, ten_rieng(subject)) if part)
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    if _fold(normalized) not in used:
-        used.add(_fold(normalized))
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip()
-    suffix = 2
-    while _fold(f"{stem} {suffix}") in used:
-        suffix += 1
-    candidate = f"{stem} {suffix}"[:50].strip()
-    used.add(_fold(candidate))
-    return candidate
+    return ten_moi(base, used, fallback)
+
+
+# Tệp ảo do bước tách giấy cắt ra ("<tệp gốc>_trang_<a>-<b>.pdf") cũng là tên máy sinh.
+_TEP_CAT_RE = re.compile(r"_trang_\d+(-\d+)?\.pdf$", re.IGNORECASE)
+
+
+def _untitled_name(file_name: str, label: str) -> str:
+    """LLM không đặt tên → tên tệp khi đọc được như chữ; tên tệp do máy sinh → tên loại giấy ``label``."""
+    from_file = ten_tu_tep(file_name)
+    return label if from_file == TEN_DU_PHONG or _TEP_CAT_RE.search(str(file_name or "")) else from_file
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> list[dict]:
@@ -174,22 +175,19 @@ def build_plan_items(
         doc_type = types[index]
         llm_item = llm_by_index.get(index) or {}
         text = ocr_text_by_index.get(index, "")
-        if doc_type == "paper_declaration":
-            # Dòng 1 đã có Tờ khai.pdf cổng sinh từ eForm — không đính lại bản giấy.
-            classified.append({
-                "fileIndex": index, "fileName": file.get("name"), "type": doc_type,
-                "documentName": _LABELS[doc_type], "target": "skip",
-                "reason": "Dòng 1 dùng Tờ khai điện tử cổng tự sinh",
-            })
-            continue
+        file_name = str(file.get("name") or f"file-{index + 1}")
+        title = llm_item.get("documentName") or ""
         if doc_type == "identity":
             identity_indexes.add(index)
             subject_by_index[index] = llm_item.get("subjectName") or ""
-            base = _identity_document_name(text, subject_by_index[index])
-        elif doc_type in ("civil_status", "related", "other"):
-            base = llm_item.get("documentName") or _LABELS[doc_type]
+            base = _identity_document_name(text, subject_by_index[index], title)
+        elif doc_type == "civil_status":
+            base = ten_tai_lieu(file_name, {"documentName": title or _LABELS[doc_type],
+                                            "nguoiKhaiSinh": llm_item.get("subjectName")})
+        elif doc_type == "other":
+            base = title or _untitled_name(file_name, _LABELS[doc_type])
         else:
-            base = _LABELS[doc_type]
+            base = title or _LABELS[doc_type]
         document_name = _unique_document_name(base, used_names, _LABELS[doc_type])
 
         if doc_type in _ROW_RELATED_TYPES:
@@ -197,10 +195,11 @@ def build_plan_items(
         elif doc_type == "authorization":
             target, component_index, component_name = "existing", *_ROW_AUTHORIZATION
         else:
+            # Tờ khai bản giấy: dòng 1 là Tờ khai.pdf cổng tự sinh, không đính đè → thành phần mới, không bỏ tệp.
             target, component_index, component_name = "new", None, document_name
         attachments.append({
             "fileIndex": index,
-            "fileName": str(file.get("name") or f"file-{index + 1}"),
+            "fileName": file_name,
             "documentName": document_name,
             "componentName": component_name,
             "target": target,

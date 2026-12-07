@@ -27,6 +27,9 @@ hải đảo trên cổng dịch vụ công tỉnh Quảng Ninh.
    thông tin về nhà ở), giấy phép xây dựng — khi KHÔNG nằm chung file với phiếu đo đạc.
 7. van_ban_dai_dien chỉ khi có nội dung xác lập việc đại diện hoặc ủy quyền.
 8. Không đủ bằng chứng thì trả other. Trả duy nhất một JSON object, không markdown, không giải thích.
+9. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -46,7 +49,7 @@ to_khai_03_bds_tncn | giay_to_tai_san | van_ban_dai_dien | other
 </type_guide>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_mau_18"}]}
+{"documents":[{"index":0,"docType":"don_mau_18","tenGiay":""}]}
 </output_contract>
 """.strip()
 

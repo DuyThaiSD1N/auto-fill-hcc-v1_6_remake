@@ -9,7 +9,9 @@ Hồ sơ hay là MỘT PDF scan chung Đơn đề nghị + nhiều Biên bản t
 Bảng thành phần hồ sơ CHỈ CÓ MỘT dòng (theo ảnh ánh xạ của thủ tục):
   1. Đơn đề nghị hỗ trợ theo từng loại hình cơ sở sản xuất theo Mẫu số 2a, Mẫu số 2b ... NĐ 116/2025/NĐ-CP
 Dòng attp-row nhận nhiều tệp → Đơn, từng Biên bản tiêu hủy, đoạn không rõ loại (kèm cảnh báo) và CCCD đều là item
-riêng cùng dòng 1 (Bản chính), thứ tự Đơn → Biên bản → không rõ loại → CCCD.
+riêng cùng dòng 1 (Bản chính), thứ tự Đơn → Biên bản → không rõ loại → CCCD. Loại đã biết mang tên cố định; đoạn
+không rõ loại mang tiêu đề LLM đọc trên giấy. LLM-first: đoạn LLM trả other giữ other; dò chữ chỉ cho đoạn LLM không
+trả (trang sót / LLM không chia được).
 """
 
 import re
@@ -19,6 +21,7 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import join_ocr_documents
+from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import ten_giay_la
 from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_tach.planner import (
     _segment_text,
     _source_segment,
@@ -26,9 +29,9 @@ from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_tach
 )
 from app.pipelines.dang_ky_bien_dong_chia_tach_hop_nhat_sap_nhap_to_chuc_cap_gcn_tung_thua.attach.dinh_kem_tach.planner import (
     _coerce_int,
-    _fallback_segment,
     _pdf_page_count,
     _truncate,
+    _unique_name,
 )
 from . import prompt
 from app.process.schemas import FileItem
@@ -47,7 +50,7 @@ _ALLOWED = {_DON, _BIEN_BAN, _CCCD, _OTHER}
 _DON_ROW = {
     "componentName": "Đơn đề nghị hỗ trợ theo từng loại hình cơ sở sản xuất",
     "componentIndex": 0,
-    "documentName": "Đơn đề nghị hỗ trợ thiệt hại do dịch bệnh động vật",
+    "documentName": "Đơn đề nghị hỗ trợ thiệt hại do dịch bệnh",
     "loaiBan": "Bản chính",
 }
 # Thứ tự các tệp trên dòng Đơn; CCCD đứng cuối.
@@ -58,6 +61,12 @@ _LABELS = {
     _OTHER: "Giấy tờ kèm theo hồ sơ",
     _CCCD: "Căn cước công dân",
 }
+
+
+def _fallback_segment(file_index: int, page_from: int, page_to: int) -> dict:
+    """Trang LLM không chia tới: đánh dấu `noLlm` để chỉ những đoạn này mới chạy dò chữ dự phòng."""
+    return {"fileIndex": file_index, "pageFrom": page_from, "pageTo": page_to, "type": _OTHER, "documentName": "",
+            "noLlm": True}
 
 
 def _normalize_type(value: Any) -> str:
@@ -155,8 +164,8 @@ def build_plan_items(
     typed: list[tuple[dict, str]] = []
     for segment in segments:
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type == _OTHER:
+        # LLM-first: đoạn LLM trả other giữ other; dò chữ chỉ cho đoạn LLM không trả (trang sót / không chia được).
+        if doc_type == _OTHER and segment.get("noLlm"):
             doc_type = _rule_type(_segment_text(segment, pages_by_file))
         typed.append((segment, doc_type))
     # Chỉ nối đoạn Đơn liền kề cùng file; mỗi Biên bản tiêu hủy là một giấy riêng (prompt tách theo tiêu đề biên
@@ -192,17 +201,15 @@ def build_plan_items(
     parts.sort(key=lambda p: (_ORDER.index(p[1]), p[0]["fileIndex"], p[0]["pageFrom"]))
     parts += [(segment, _CCCD) for segment in cccd_parts]
     attachments: list[dict] = []
-    # FE coi tệp trùng tên đã có trên dòng là đã đính → mỗi item một tên.
+    # FE coi tệp trùng tên đã có trên dòng là đã đính → mỗi item một tên (trùng thì " 2", cả tên ≤45 ký tự).
     used_names: set[str] = set()
     cccd_labels: list[str] = []
     for segment, doc_type in parts:
         file = raw_files[segment["fileIndex"]]
         file_name = str(file.get("name") or f"file-{segment['fileIndex'] + 1}")
-        base = (segment.get("documentName") or _LABELS[doc_type]).replace("/", "-")
-        document_name, n = base, 2
-        while document_name in used_names:
-            document_name, n = f"{base[:46]} {n}", n + 1
-        used_names.add(document_name)
+        # Loại đã biết → tên cố định; đoạn không rõ loại → tiêu đề LLM đọc trên giấy (không có thì tên tệp bỏ đuôi).
+        base = ten_giay_la(file_name, segment.get("documentName")) if doc_type == _OTHER else _LABELS[doc_type]
+        document_name = _unique_name(base, used_names, _LABELS[doc_type])
         item = {
             "fileIndex": segment["fileIndex"],
             "fileName": file_name,

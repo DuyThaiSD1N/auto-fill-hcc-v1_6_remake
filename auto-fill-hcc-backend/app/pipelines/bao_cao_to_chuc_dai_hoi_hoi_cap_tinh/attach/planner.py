@@ -34,6 +34,7 @@ from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.kinh_doanh_tach_giay_to import split_requested
 from app.pipelines.bao_cao_to_chuc_dai_hoi_hoi_cap_tinh.attach import prompt
+from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import ten_giay_la
 from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_tach.planner import (
     _page_subset,
     _segment_text,
@@ -87,7 +88,7 @@ _ROWS: dict[int, dict[str, str]] = {
     1: {"componentName": "Dự thảo điều lệ sửa đổi, bổ sung",
         "documentName": "Dự thảo điều lệ sửa đổi, bổ sung"},
     2: {"componentName": "Trường hợp dự kiến chủ tịch hội không phải là trưởng ban vận động thành lập hội",
-        "documentName": "Ý kiến đồng ý, sơ yếu lý lịch, phiếu LLTP số 1"},
+        "documentName": "Ý kiến đồng ý, sơ yếu lý lịch, phiếu LLTP"},
     3: {"componentName": "Đề án nhân sự, trong đó nêu rõ tiêu chuẩn",
         "documentName": "Đề án nhân sự"},
     4: {"componentName": "Báo cáo số lượng hội viên",
@@ -95,17 +96,17 @@ _ROWS: dict[int, dict[str, str]] = {
     5: {"componentName": "Văn bản báo cáo tổ chức đại hội bất thường của hội",
         "documentName": "Văn bản báo cáo tổ chức đại hội bất thường"},
     6: {"componentName": "Dự kiến thời gian, địa điểm tổ chức đại hội, số lượng đại biểu mời",
-        "documentName": "Dự kiến thời gian, địa điểm, chương trình đại hội"},
+        "documentName": "Dự kiến thời gian, địa điểm, chương trình"},
     7: {"componentName": "Dự kiến thời gian, địa điểm tổ chức đại hội, số lượng đại biểu mời",
-        "documentName": "Dự kiến thời gian, địa điểm, chương trình đại hội"},
+        "documentName": "Dự kiến thời gian, địa điểm, chương trình"},
     8: {"componentName": "Đề án nhân sự (bản gốc)",
-        "documentName": "Đề án nhân sự (bản gốc)"},
+        "documentName": "Đề án nhân sự bản gốc"},
     9: {"componentName": "dự kiến chương trình đại hội (bản gốc)",
-        "documentName": "Dự kiến thời gian, địa điểm đại hội (bản gốc)"},
+        "documentName": "Dự kiến thời gian, địa điểm đại hội bản gốc"},
     10: {"componentName": "Văn bản báo cáo tổ chức đại hội thành lập của Ban Vận động",
          "documentName": "Văn bản báo cáo tổ chức đại hội thành lập"},
     11: {"componentName": "Dự thảo báo cáo tổng kết công tác nhiệm kỳ",
-         "documentName": "Dự thảo báo cáo tổng kết, kiểm điểm, tài chính"},
+         "documentName": "Báo cáo tổng kết, kiểm điểm, tài chính"},
     12: {"componentName": "Nghị quyết của Ban chấp hành hội về việc tổ chức đại hội bất thường",
          "documentName": "Nghị quyết BCH về tổ chức đại hội bất thường"},
     13: {"componentName": "Nghị quyết của ban chấp hành hội về việc tổ chức đại hội nhiệm kỳ",
@@ -117,7 +118,7 @@ _ROWS: dict[int, dict[str, str]] = {
     16: {"componentName": "Sơ yếu lý lịch cá nhân và phiếu lý lịch tư pháp số 1 không quá 06 tháng",
          "documentName": "Sơ yếu lý lịch, phiếu lý lịch tư pháp số 1"},
     17: {"componentName": "Dự thảo những nội dung thảo luận và quyết định tại đại hội",
-         "documentName": "Dự thảo nội dung thảo luận, quyết định tại đại hội"},
+         "documentName": "Dự thảo nội dung thảo luận tại đại hội"},
     18: {"componentName": "thuộc thẩm quyền của đại hội theo quy định của điều lệ hội",
          "documentName": "Nội dung khác thuộc thẩm quyền đại hội"},
 }
@@ -167,7 +168,7 @@ _REQUIRED: dict[str, list[tuple[int, str]]] = {
     ],
     _THANH_LAP: [
         (10, "Văn bản báo cáo tổ chức đại hội thành lập của Ban vận động"),
-        (8, "Đề án nhân sự (bản gốc)"),
+        (8, "Đề án nhân sự bản gốc"),
         (9, "Dự kiến thời gian, địa điểm, chương trình đại hội (bản gốc)"),
         (2, "Ý kiến đồng ý / sơ yếu lý lịch, phiếu lý lịch tư pháp số 1 của nhân sự dự kiến Chủ tịch"),
     ],
@@ -405,10 +406,18 @@ def _whole_file_items(
                                "pageFrom": segment["pageFrom"], "pageTo": segment["pageTo"], "type": doc_type,
                                "componentIndex": head_row, "preservedFile": True,
                                **({"ownRow": own} if own is not None and own != head_row else {})})
+        # Tệp có giấy thuộc dòng riêng mang tên dòng; tệp chỉ có CCCD / giấy chưa rõ loại (đính nhờ dòng văn bản báo
+        # cáo) mang tên chuẩn CCCD hoặc tiêu đề LLM đọc trên giấy — không mượn tên văn bản báo cáo.
+        if any(case in _ROUTE.get(t, {}) for _, t in parts):
+            base_name = row["documentName"]
+        elif head_type == _CCCD:
+            base_name = "Căn cước công dân"
+        else:
+            base_name = ten_giay_la(file_name, parts[0][0].get("documentName"))
         attachments.append({
             "fileIndex": file_index,
             "fileName": file_name,
-            "documentName": _unique_name(row["documentName"].replace("/", "-"), used_names, row["documentName"]),
+            "documentName": _unique_name(base_name.replace("/", "-"), used_names, row["documentName"]),
             "componentName": row["componentName"],
             "componentIndex": head_row,
             "loaiBan": "Bản chính",
@@ -454,8 +463,8 @@ def build_plan_items(
     typed: list[tuple[dict, str]] = []
     for segment in segments:
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type == _OTHER:
+        # LLM là chính; rule OCR chỉ vá đoạn LLM không trả (noLlm) — LLM trả other thì giữ other.
+        if doc_type == _OTHER and segment.get("noLlm"):
             doc_type = _rule_type(_segment_text(segment, pages_by_file))
         typed.append((segment, doc_type))
     typed = _merge_adjacent(_inherit_continuations(typed, pages_by_file))

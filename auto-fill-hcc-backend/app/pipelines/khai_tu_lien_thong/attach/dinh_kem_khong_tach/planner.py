@@ -10,8 +10,8 @@ Cổng cho đính nhiều tệp rời vào một dòng (xem khai_sinh_lien_thong
 một item `repeatUpload`; giấy báo tử đứng trước để nếu cổng chỉ giữ một tệp thì đó là giấy báo tử.
 `slotKey` không có trong FIXED_SLOT_KEYWORDS của extension, extension khớp dòng theo `slotIndex`.
 
-Phân loại: tiêu đề chuẩn (TỜ KHAI ĐĂNG KÝ KHAI TỬ, GIẤY BÁO TỬ, thẻ CCCD) quyết định tất định; chỉ
-tài liệu không nhận ra theo tiêu đề mới hỏi LLM, để hồ sơ thường gặp không tốn một lượt gọi LLM.
+Phân loại: LLM đọc mọi tệp và quyết loại giấy + tiêu đề; tiêu đề chuẩn (TỜ KHAI ĐĂNG KÝ KHAI TỬ, GIẤY BÁO TỬ,
+thẻ CCCD) chỉ là lưới dự phòng cho tệp LLM không trả loại hợp lệ (LLM lỗi, thiếu index).
 """
 import re
 import time
@@ -19,6 +19,7 @@ import unicodedata
 from typing import Any
 
 from app.config import settings
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tai_lieu
 from app.pipelines.khai_tu_lien_thong.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -77,7 +78,7 @@ def _is_identity_head(head: str) -> bool:
 
 
 def _rule_type(text: str) -> str | None:
-    """Loại tài liệu theo tiêu đề chuẩn; None khi không đủ chắc để khỏi hỏi LLM."""
+    """Lưới dự phòng khi LLM không trả loại hợp lệ: loại theo tiêu đề chuẩn; None khi không đủ chắc."""
     folded = _fold(text)
     if not folded.strip():
         return None
@@ -97,18 +98,19 @@ def _rule_type(text: str) -> str | None:
     return None
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
-    """Trả {fileIndex: docType}. Index thiếu/sai thì bỏ để bên gọi giữ `other`, không đoán theo vị trí."""
+async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
+    """Trả {fileIndex: câu trả lời}; docType ngoài danh sách → "" để bên gọi dùng lưới dự phòng. Index thiếu/sai thì bỏ,
+    không đoán theo vị trí."""
     if not documents:
         return {}
     messages = [
         {"role": "system", "content": prompt.SYSTEM_PROMPT},
         {"role": "user", "content": prompt.build_user_prompt(documents)},
     ]
-    raw = await client.chat(messages, max_tokens=400, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=200 + 120 * len(documents), enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     valid = {doc["index"] for doc in documents}
-    out: dict[int, str] = {}
+    out: dict[int, dict[str, str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
             idx = int(item.get("index"))
@@ -116,8 +118,23 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
             continue
         doc_type = str(item.get("docType") or "").strip().lower()
         if idx in valid:
-            out[idx] = doc_type if doc_type in _LLM_TYPES else _DOC_OTHER
+            out[idx] = {
+                "type": doc_type if doc_type in _LLM_TYPES else "",
+                **{k: str(item.get(k) or "").strip() for k in ("documentName", "chuThe", "nguoiKhaiSinh")},
+                "matThe": str(item.get("matThe") or "").strip().lower(),
+            }
     return out
+
+
+def _document_name(file_name: str, doc_type: str, answer: dict) -> str:
+    """Thẻ CCCD → "Căn cước công dân <tên riêng> [mặt]"; loại đã học → nhãn cố định; giấy khác → tiêu đề LLM đọc →
+    tên tệp đọc được như chữ → tên dự phòng."""
+    if doc_type == _DOC_IDENTITY:
+        side = answer.get("matThe") if answer.get("matThe") in ("truoc", "sau") else "ca_hai"
+        return ten_tai_lieu(file_name, {"matThe": side, "chuThe": answer.get("chuThe")})
+    if doc_type in _DOCUMENT_LABELS:
+        return _DOCUMENT_LABELS[doc_type]
+    return ten_tai_lieu(file_name, answer)
 
 
 async def plan_khai_tu_lien_thong_attachments(
@@ -145,31 +162,25 @@ async def plan_khai_tu_lien_thong_attachments(
         for f in raw_files
     ]
 
-    final_types: dict[int, str] = {}
-    sources: dict[int, str] = {}
-    unresolved: list[int] = []
-    for idx, text in enumerate(texts):
-        rule_type = _rule_type(text)
-        if rule_type:
-            final_types[idx] = rule_type
-            sources[idx] = "rule"
-        else:
-            unresolved.append(idx)
-
     t1 = time.monotonic()
-    llm_types: dict[int, str] = {}
-    if unresolved:
+    answers: dict[int, dict[str, str]] = {}
+    if raw_files:
         try:
-            llm_types = await _classify_with_llm([
+            answers = await _classify_with_llm([
                 {"index": idx, "fileName": raw_files[idx]["name"], "text": texts[idx]}
-                for idx in unresolved
+                for idx in range(len(raw_files))
             ])
         except Exception as e:  # noqa: BLE001
             errors.append(f"attachment_agent: {e}")
     llm_ms = int((time.monotonic() - t1) * 1000)
-    for idx in unresolved:
-        final_types[idx] = llm_types.get(idx, _DOC_OTHER)
-        sources[idx] = "llm" if idx in llm_types else "default"
+
+    final_types: dict[int, str] = {}
+    sources: dict[int, str] = {}
+    for idx, text in enumerate(texts):
+        llm_type = (answers.get(idx) or {}).get("type") or ""
+        rule_type = "" if llm_type else _rule_type(text)
+        final_types[idx] = llm_type or rule_type or _DOC_OTHER
+        sources[idx] = "llm" if llm_type else ("rule" if rule_type else "default")
 
     indices_of = lambda doc_type: [i for i in range(len(raw_files)) if final_types[i] == doc_type]  # noqa: E731
     notices = indices_of(_DOC_DEATH_NOTICE)
@@ -198,8 +209,11 @@ async def plan_khai_tu_lien_thong_attachments(
         )
 
     attachments: list[dict] = []
+    used_names: set[str] = set()
     for idx in (*main, *declarations, *extras):
-        label = _DOCUMENT_LABELS.get(final_types[idx]) or raw_files[idx]["name"]
+        label = _document_name(raw_files[idx]["name"], final_types[idx], answers.get(idx) or {})
+        # Nhiều tệp cùng một dòng: cổng chặn trùng TÊN trong danh sách tệp của dòng → khử trùng.
+        label = ten_moi(label, used_names, TEN_DU_PHONG)
         attachments.append({
             "fileIndex": idx,
             "fileName": raw_files[idx]["name"],
@@ -220,7 +234,7 @@ async def plan_khai_tu_lien_thong_attachments(
         "extracted": {
             "documents": [f["name"] for f in raw_files],
             "ocrDocuments": [r.get("name") for r in ocr_results if r.get("text")],
-            "llmDocuments": [raw_files[i]["name"] for i in unresolved],
+            "llmDocuments": [f["name"] for f in raw_files],
             "classified": [
                 {"fileName": f["name"], "docType": final_types[i], "source": sources[i]}
                 for i, f in enumerate(raw_files)

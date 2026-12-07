@@ -24,8 +24,10 @@ from ..dinh_kem_tach.planner import (
     _GIAY_TO_148,
     _OTHER,
     _ROWS,
+    _CCCD_NAME,
     _SO_DO,
     _normalize_type,
+    _other_name,
     _unique_name,
 )
 from .prompt import SYSTEM_PROMPT, build_user_prompt
@@ -36,7 +38,7 @@ _PRIORITY: tuple[str, ...] = (*_ROWS, _CCCD)
 
 
 def build_plan_items(
-    raw_files: list[dict], types_by_file: dict[int, list[str]],
+    raw_files: list[dict], types_by_file: dict[int, list[str]], titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """Mỗi tệp → đúng một mục attp-row (không sourceSegments). Thuần tất định, không gọi OCR/LLM."""
     attachments: list[dict] = []
@@ -51,7 +53,12 @@ def build_plan_items(
         row = _ROWS.get(doc_type, _ROWS[_FALLBACK])
         others = sorted({_ROWS[item]["componentIndex"] for item in doc_types if item in _ROWS}
                         - {row["componentIndex"]})
-        base = row["documentName"] if doc_type in _ROWS and not others else file_name
+        if others:
+            base = file_name  # tệp gộp giấy của nhiều dòng: giữ tên gốc để cán bộ nhận ra.
+        elif doc_type in _ROWS:
+            base = row["documentName"]
+        else:
+            base = _CCCD_NAME if doc_type == _CCCD else _other_name(file_name, (titles or {}).get(index))
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,

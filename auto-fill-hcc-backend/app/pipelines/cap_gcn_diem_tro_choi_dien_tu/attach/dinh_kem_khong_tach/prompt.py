@@ -36,12 +36,14 @@ request | identity | business_registration | other
 - other: không rõ / thiếu thông tin.
 </type_definitions>
 
-<document_name_rules>
-- documentName: tên tiếng Việt ngắn gọn theo nội dung (tối đa ~50 ký tự). OCR quá thiếu → documentName rỗng.
-</document_name_rules>
+<ten_giay_rules>
+- tenGiay: CHỈ khi type = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+  quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+  tệp. Giấy không có tiêu đề đọc được → "". type khác other → "".
+</ten_giay_rules>
 
 <output_contract>
-Schema: {"documents":[{"index":0,"type":"request","documentName":"Đơn đề nghị cấp GCN (Mẫu 51a)"}]}
+Schema: {"documents":[{"index":0,"type":"request","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Không có tên file trong dữ liệu phân loại.</reminder>

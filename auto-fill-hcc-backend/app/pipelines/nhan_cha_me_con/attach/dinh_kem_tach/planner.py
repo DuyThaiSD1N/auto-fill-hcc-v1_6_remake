@@ -5,7 +5,8 @@ chia thành từng giấy và phân loại; mỗi giấy coi như một tệp ri
 (`build_plan_items`: STT2 văn bản xác nhận quan hệ cha / mẹ / con, STT3 văn bản cam đoan có người làm chứng — bỏ khi
 đã có STT2, còn lại thêm dòng mới, gộp hai mặt CCCD cùng người). Kết quả trỏ về tệp gốc kèm `sourceSegments` để
 extension cắt đúng trang; giấy chiếm trọn một tệp thì đính nguyên tệp. Không sót trang: trang LLM không nhắc tới gộp
-vào giấy liền trước của cùng tệp; chỉ trang LLM nói là trang trắng mới bỏ. OCR / LLM lỗi → quay về chế độ không tách.
+vào giấy liền trước của cùng tệp; trang LLM nói là trang trắng chỉ bỏ khi OCR cũng không có chữ cái nào (còn chữ thì
+nhập vào giấy liền kề). OCR / LLM lỗi → quay về chế độ không tách.
 """
 
 import re
@@ -14,7 +15,12 @@ from pathlib import Path
 
 from app.config import settings
 from app.pipelines._shared.identity_merge import merge_identity_attachments
-from app.pipelines.nhan_cha_me_con.attach.planner import _normalize_doc_type, build_plan_items, plan_without_split
+from app.pipelines.nhan_cha_me_con.attach.planner import (
+    _normalize_doc_type,
+    build_plan_items,
+    plan_without_split,
+    strip_merged_side,
+)
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -56,6 +62,8 @@ def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> lis
     """Giấy LLM chia → đoạn trang (0-based) theo tệp; trang không ai nhận gộp vào giấy liền trước, không sót trang."""
     taken: dict[int, set[int]] = {i: set() for i in pages_by_file}
     segments: list[dict] = []
+    # Trang LLM gọi trắng mà OCR vẫn có chữ cái (dấu, chữ ký, mặt sau mờ) → không bỏ, nhập vào giấy liền kề.
+    near_blank: set[tuple[int, int]] = set()
     for doc in documents:
         try:
             file_index = int(doc.get("fileIndex"))
@@ -74,17 +82,23 @@ def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> lis
                 pages.append(index)
         if not pages:
             continue
-        taken[file_index].update(pages)
         if str(doc.get("docType") or "").strip() == _BLANK:
+            lettered = {i for i in pages if re.search(r"[^\W\d_]", pages_by_file[file_index][i])}
+            near_blank |= {(file_index, i) for i in lettered}
+            taken[file_index].update(set(pages) - lettered)
             continue
+        taken[file_index].update(pages)
         segments.append({"fileIndex": file_index, "pages": sorted(pages), "doc": doc})
     for file_index, pages in pages_by_file.items():
         for index in range(len(pages)):
             if index in taken[file_index]:
                 continue
             before = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) < index]
+            after = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) > index]
             if before:
                 max(before, key=lambda s: max(s["pages"]))["pages"].append(index)
+            elif after and (file_index, index) in near_blank:
+                min(after, key=lambda s: min(s["pages"]))["pages"].append(index)
             else:
                 segments.append({"fileIndex": file_index, "pages": [index], "doc": {}})
     for segment in segments:
@@ -161,11 +175,13 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     # Giấy LLM không phân loại (trang lạc, tệp không OCR) để trống → build_plan_items tự dùng lưới rule.
     llm_types = {
         v: {"type": _normalize_doc_type(str(p["doc"].get("docType") or "")),
-            "documentName": str(p["doc"].get("documentName") or "").strip()}
+            "documentName": str(p["doc"].get("documentName") or "").strip(),
+            **{k: str(p["doc"].get(k) or "").strip() for k in ("chuThe", "nguoiKhaiSinh")},
+            "matThe": str(p["doc"].get("matThe") or "").strip().lower()}
         for v, p in enumerate(parts) if p["doc"]
     }
     attachments, classified, ocr_text_by_index, identity_indexes = build_plan_items(virtual_files, virtual_ocr, llm_types)
-    attachments = merge_identity_attachments(attachments, ocr_text_by_index, identity_indexes)
+    attachments = strip_merged_side(merge_identity_attachments(attachments, ocr_text_by_index, identity_indexes))
 
     return {
         "attachments": _to_sources(attachments, parts, raw_files),

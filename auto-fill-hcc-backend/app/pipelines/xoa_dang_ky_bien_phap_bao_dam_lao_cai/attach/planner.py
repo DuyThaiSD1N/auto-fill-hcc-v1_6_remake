@@ -65,13 +65,13 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _PHIEU: {
         "slotIndex": 1,
         "slotName": "Đơn yêu cầu xóa đăng ký thế chấp",
-        "display": "Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm (Mẫu số 03a)",
+        "display": "Phiếu yêu cầu xóa đăng ký Mẫu số 03a",
     },
     _DONG_Y: {
         "slotIndex": 2,
         "slotName": "Văn bản đồng ý xóa thế chấp của bên nhận thế chấp trong trường hợp yêu cầu xóa đăng "
                     "ký là bên thế chấp",
-        "display": "Văn bản đồng ý xóa thế chấp của bên nhận thế chấp",
+        "display": "Văn bản đồng ý xóa thế chấp",
     },
     _UY_QUYEN: {
         "slotIndex": 3,
@@ -83,13 +83,14 @@ _ROUTES: dict[str, dict[str, Any]] = {
 _OTHER_NAMES = {
     "cccd": "Căn cước công dân",
     "hop_dong_the_chap": "Hợp đồng thế chấp",
-    "other": "Tài liệu khác",
+    "other": "Giấy tờ kèm theo",
 }
 _ALLOWED = set(_ROUTES) | set(_OTHER_NAMES)
 # Thứ tự phủ dòng còn trống bằng tệp gộp: dòng bắt buộc trước.
 _ROW_PRIORITY = (_PHIEU, _GCN, _DONG_Y, _UY_QUYEN)
 
-_MAX_DOCUMENT_NAME = 60
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_DOCUMENT_NAME = 45
 
 
 def _fold(value: Any) -> str:
@@ -137,12 +138,16 @@ def _gcn_pages(value: Any) -> int | None:
     return pages if 1 <= pages <= _MAX_GCN_PAGES else None
 
 
-def _clean_document_name(raw: str) -> str:
-    """Chuẩn hoá tên gõ vào ô "Tên giấy tờ": giữ số hiệu văn bản ("/" → "-"), bỏ ký tự lạ."""
+def _clean_document_name(raw: str, limit: int = _MAX_DOCUMENT_NAME) -> str:
+    """Chuẩn hoá tên gõ vào ô "Tên giấy tờ": giữ số hiệu văn bản ("/" → "-"), bỏ ngoặc/dấu chấm/ký tự lạ, cắt ở
+    ranh giới chữ."""
     text = unicodedata.normalize("NFC", str(raw or "")).replace("/", "-")
-    chars = [ch if (ch.isalnum() or ch in " _-,.()") else " " for ch in text]
-    text = re.sub(r"\s+", " ", "".join(chars)).strip(" -,.")
-    return text[:_MAX_DOCUMENT_NAME].strip(" -,.")
+    text = re.sub(r"\.pdf$", "", text, flags=re.IGNORECASE)
+    chars = [ch if (ch.isalnum() or ch in " _-,") else " " for ch in text]
+    text = re.sub(r"\s+", " ", "".join(chars)).strip(" -,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,")
 
 
 def _unique_document_name(base: str, fallback: str, used: set[str]) -> str:
@@ -152,14 +157,21 @@ def _unique_document_name(base: str, fallback: str, used: set[str]) -> str:
     if key not in used:
         used.add(key)
         return value
-    stem = value[:52].strip()
     suffix = 2
     while True:
-        candidate = f"{stem} {suffix}"[:_MAX_DOCUMENT_NAME].strip()
+        candidate = f"{_clean_document_name(value, _MAX_DOCUMENT_NAME - len(f' {suffix}'))} {suffix}"
         if _fold(candidate) not in used:
             used.add(_fold(candidate))
             return candidate
         suffix += 1
+
+
+def _other_fallback(doc_type: str, file_name: str) -> str:
+    """Tên khi LLM không đọc được tiêu đề: tên cố định của loại; giấy lạ thì tên tệp bỏ đuôi, rỗng nữa thì tên chung."""
+    if doc_type != "other":
+        return _OTHER_NAMES[doc_type]
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).replace("_", " ")
+    return _clean_document_name(stem) or _OTHER_NAMES["other"]
 
 
 def _file_bytes(file: dict) -> int | None:
@@ -269,7 +281,9 @@ def build_plan_items(
         }
         if doc_type not in _ROUTES:
             # Dòng "Giấy tờ khác" phải có TÊN GIẤY TỜ; chỉ engine otherListFile của FE gõ được tên đó.
-            document_name = _unique_document_name(info["documentName"], _OTHER_NAMES[doc_type], used_names)
+            # Tên tài liệu thành tên tệp trên cổng → CCCD đặt tên cố định, không kèm họ tên công dân.
+            base_name = "" if doc_type == "cccd" else info["documentName"]
+            document_name = _unique_document_name(base_name, _other_fallback(doc_type, file_name), used_names)
             attachments.append({
                 "fileIndex": index,
                 "fileName": file_name,
@@ -319,7 +333,7 @@ def build_plan_items(
             index, file_name, _info, _src = signed
             attachments.append(_slot_item(
                 index, file_name, _DONG_Y,
-                display="Văn bản đồng ý xóa thế chấp (chữ ký, con dấu bên nhận bảo đảm trên Phiếu 03a)",
+                display="Phiếu 03a có chữ ký đồng ý xóa thế chấp",
             ))
             filled[_DONG_Y] = file_name
             warnings.append(

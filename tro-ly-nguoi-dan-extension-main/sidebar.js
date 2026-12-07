@@ -62,6 +62,44 @@
   // Upload session chứa giấy tờ công dân nên mọi request từ extension phải mang Bearer.
   // Trang mobile dùng capability riêng nhúng trong QR, không đi qua helper này.
   const uploadSessionFetch = (url, init) => window.tlndAuth.authFetch(url, init);
+
+  // Nhật ký phía sidebar: những gì BE không thấy qua /chat (lỗi mạng, lỗi giọng nói, cảnh báo hiện trên thanh
+  // trạng thái, tải lại sidebar, lỗi JS) — gom theo phiên, gửi mỗi 10 giây và ngay trước khi kết thúc phiên.
+  // Best-effort: gửi lỗi thì bỏ, không thử lại, không chặn luồng.
+  const CLIENT_LOG_BATCH = 100;
+  const CLIENT_LOG_DELAY_MS = 10000;
+  let clientLogQueue = [];
+  let clientLogTimer = null;
+  let clientLogLast = { key: "", at: 0 };
+  function clientLog(type, detail) {
+    const conv = api.conversationId;
+    if (!conv) return;
+    // Vòng thử lại đặt cùng một cảnh báo liên tục → chỉ ghi một lần trong 5 giây.
+    const key = `${type}|${typeof detail === "string" ? detail : JSON.stringify(detail ?? "")}`.slice(0, 500);
+    if (key === clientLogLast.key && Date.now() - clientLogLast.at < 5000) return;
+    clientLogLast = { key, at: Date.now() };
+    clientLogQueue.push({ conv, event: { t: Date.now(), type, ...(detail === undefined ? {} : { detail }) } });
+    if (clientLogQueue.length > 3 * CLIENT_LOG_BATCH) clientLogQueue = clientLogQueue.slice(-3 * CLIENT_LOG_BATCH);
+    if (!clientLogTimer) clientLogTimer = setTimeout(() => { void flushClientLog(); }, CLIENT_LOG_DELAY_MS);
+  }
+  async function flushClientLog() {
+    if (clientLogTimer) { clearTimeout(clientLogTimer); clientLogTimer = null; }
+    const pending = clientLogQueue;
+    clientLogQueue = [];
+    const byConv = new Map();
+    pending.forEach(({ conv, event }) => byConv.set(conv, [...(byConv.get(conv) || []), event]));
+    for (const [conv, events] of byConv) {
+      for (let i = 0; i < events.length; i += CLIENT_LOG_BATCH) {
+        try { await api.sendClientLog(conv, events.slice(i, i + CLIENT_LOG_BATCH)); } catch (_) { /* best-effort */ }
+      }
+    }
+  }
+  window.addEventListener("error", (e) => {
+    clientLog("js_error", { message: String(e?.message || "").slice(0, 300), at: `${e?.filename || ""}:${e?.lineno || ""}` });
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    clientLog("js_error", { message: String(e?.reason?.message || e?.reason || "").slice(0, 300), kind: "promise" });
+  });
   const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
   const JOURNEY_KEY = "tlnd_journey"; // { [tabId]: {conversation_id, ts} } — sống qua đổi origin
   const COMPLETION_LOGOUT_KEY_PREFIX = "tlnd_completion_logout:";
@@ -230,6 +268,10 @@
     // Gửi tên thủ tục (đầu thanh bước) + bước theo nút đi tiếp của wizard tư pháp trong page_context → BE đi tiếp từ hồ
     // sơ công dân đã mở sẵn thay vì mở lại trang thủ tục. Thiếu cờ → BE mở trang như cũ.
     supportsPageResume: true,
+    // Đi tiếp hồ sơ mở sẵn trên cổng iGate Bộ Y tế: tên thủ tục ở h2 trang kê khai + trang chọn trường hợp (MaTTHC).
+    supportsPageResumeIgate: true,
+    // Hộp thoại chọn trường hợp: ô Trường hợp hiện sau khi chọn đơn vị → engine dừng trước Đồng ý, BE hỏi rồi chọn.
+    supportsMaeProcessReread: true,
     // Có engine gạt công tắc "cách nhận kết quả" (portal-dvc.js::selectResultMethod). BE chỉ
     // chọn sẵn hộ khi thấy cờ này; thiếu cờ → giữ câu hướng dẫn ba cách để công dân tự gạt.
     supportsResultMethod: true,
@@ -484,6 +526,7 @@
   }
   function setStatus(msg, isErr) {
     if (!msg) { $status.hidden = true; return; }
+    if (isErr) clientLog("status_error", String(msg).slice(0, 500));
     $status.hidden = false;
     $status.textContent = msg;
     $status.classList.toggle("err", !!isErr);
@@ -976,6 +1019,8 @@
     } catch (e) {
       hideTyping();
       console.warn("[TLND] gọi trợ lý lỗi:", e);
+      clientLog("ask_error", { message: String(message || "").slice(0, 300), source, status: e?.status || 0,
+        error: String(e?.message || e || "").slice(0, 300) });
       setStatus(`⚠️ Trợ lý chưa trả lời được: ${viError(e)}`, true);
       setTimeout(() => setStatus(""), 5000);
       if ((source === "system" || source === "chip") && isTransientAskError(e)) {
@@ -1008,6 +1053,8 @@
   let completionReturnTimer = null;
   let completionLogoutMonitor = null;
   let completionLogoutState = null;
+  // Dấu tài khoản (băm) của công dân vừa xong — lượt dọn phiên dùng để nhận ra tab khác đã là tài khoản người sau.
+  let endedCitizenPrincipal = "";
   let completionLogoutGeneration = 0;
   let chatBootStarted = false;
   let chatBootFinished = false;
@@ -1052,6 +1099,7 @@
     if (!completionLogoutState) return;
     const eventType = COMPLETION_LOGOUT_EVENT[reason];
     if (eventType) void api.reportDossierEvent(completionLogoutState.conversationId, eventType);
+    endedCitizenPrincipal = String(completionLogoutState.principal || "");
     stopCompletionLogoutRuntime();
     completionLogoutState = null;
     await writeCompletionLogoutState(null);
@@ -1552,6 +1600,8 @@
       bnTab: Number(ctx?.bnTab) || 0,
       // Cổng Lai Châu: bước của trang (tiêu đề "Bước N - …") cho lệnh nói "bước tiếp theo".
       lcStep: Number(ctx?.lcStep) || 0,
+      // Cổng liên thông: bước trên thanh bước — BE nhận ra hồ sơ mở sẵn (mã thủ tục ở URL #/ke-khai/<mã>).
+      lienThongStep: Number(ctx?.lienThongStep) || 0,
       formKind: String(ctx?.formKind || ""),
       declarationTarget: !!ctx?.declarationTarget,
       attachmentTarget: !!ctx?.attachmentTarget,
@@ -1561,6 +1611,9 @@
       bcaKeKhaiForm: !!ctx?.bcaKeKhaiForm,
       businessHost: !!ctx?.businessHost,
       businessStage: String(ctx?.businessStage || ""),
+      // Hộ kinh doanh: loại hồ sơ đọc trên trang (thành lập / thay đổi / chấm dứt / tạm ngừng / cấp lại) — BE nhận ra hồ
+      // sơ mở sẵn theo đó (URL HkdOnline không mang thủ tục).
+      businessProcedureHint: String(ctx?.businessProcedureHint || ""),
       taiKhoan: String(ctx?.taiKhoan || ""),
     };
   }
@@ -1578,8 +1631,9 @@
       return maeDialogRead.data;
     }
     const res = await sendToContent({ action: "readMaeDialogOptions" });
-    const data = res?.ok && (res.agency || res.process)
-      ? { agency: res.agency || null, process: res.process || null } : null;
+    const data = res?.ok && (res.level || res.agency || res.branch || res.process)
+      ? { level: res.level || null, agency: res.agency || null, branch: res.branch || null, process: res.process || null }
+      : null;
     maeDialogRead = { url, at: Date.now(), data };
     return data;
   }
@@ -2506,16 +2560,20 @@
 
   async function runGuidedSubmit(a) {
     setStatus("Đang gửi hồ sơ…");
+    const before = await sendToContent({ action: "getPageContext" });
     // Cổng liz: nhãn ô cam kết để engine tích lại trước khi bấm (nút nộp của cổng chỉ mở sau khi tích); commitSelf =
     // công dân tự tích → engine chỉ soát, chưa tích thì không bấm.
     const res = await sendToContent({
       action: "guidedSubmit", commitLabel: a?.commitLabel || "", commitSelf: !!a?.commitSelf,
     });
+    // Trang chuyển đi trong lúc chờ phản hồi → khung chứa nút bị huỷ, kênh đóng, không có câu trả lời. Đó là cú bấm đã
+    // ăn (cổng đang sang trang kết quả), không phải bấm hụt; trang vẫn đứng yên mới là không có nút để bấm.
+    const moved = !res && !!before?.url && (await sendToContent({ action: "getPageContext" }))?.url !== before.url;
     setStatus("");
     // Nộp được hay không do chính cổng trả lời (màn xác nhận / event submitted). Ở đây chỉ
     // báo cú bấm có ăn không: không bấm được, hoặc cổng nháy toast báo thiếu.
     await ask(`__action:guided_submit_report:${JSON.stringify({
-      ok: !!res?.clicked && !res?.message, message: res?.message || "",
+      ok: (!!res?.clicked && !res?.message) || moved, message: res?.message || "",
       // Trang nộp một trang soát ô bắt buộc trước khi bấm: thiếu thì không bấm, trả danh sách ô.
       missing: Array.isArray(res?.missing) ? res.missing : [],
       ...(typeof res?.commit === "boolean" ? { commit: res.commit } : {}),
@@ -2791,7 +2849,56 @@
     ? `${Number(ctx.ownerForm.required) || 0}/${Number(ctx.ownerForm.missing) || 0}` : "");
   const isWatchedState = () => WATCH_STATES.includes(lastState)
     && (lastState !== "filling" || lastReplyData?.procedure_key === "dang-ky-kinh-doanh");
+  // Màn danh sách thủ tục: công dân có thể tự mở hồ sơ trên cổng sau khi đã bấm Bắt đầu. Hồ sơ trên trang đổi (tên thủ
+  // tục + bước của wizard tư pháp, hoặc trang nộp một trang) thì báo BE (chat/page_resume.py) để mời đi tiếp từ bước đó; BE tự đọc page_context của lượt, im lặng nếu không
+  // phải hồ sơ đi tiếp được.
+  let resumeProbeTimer = null;
+  let resumeProbeSig = "";
+  function scheduleResumeProbe() {
+    if (lastState !== "greet") {
+      if (resumeProbeTimer) { clearInterval(resumeProbeTimer); resumeProbeTimer = null; }
+      return;
+    }
+    if (resumeProbeTimer) return;
+    resumeProbeTimer = setInterval(async () => {
+      if (lastState !== "greet") { clearInterval(resumeProbeTimer); resumeProbeTimer = null; return; }
+      if (busy) return;
+      const c = await sendToContent({ action: "getPageContext" });
+      const step = Number(c?.wizardStep) || 0;
+      const wizard = c?.procedureTitle && step && Number(c.wizardButtonStep) === step ? `${c.procedureTitle}|${step}` : "";
+      // Trang nộp một trang (tư pháp mới): URL nop-ho-so mang formalityId + form SurveyJS đã dựng.
+      const onePage = c?.formKind === "surveyjs" && /[?&]formalityId=/.test(String(c?.url || "")) ? String(c.url) : "";
+      // Cổng iGate (Bộ Y tế): trang kê khai (tên ở h2 + thanh bước) hoặc trang chọn trường hợp (URL mang MaTTHC).
+      const url = String(c?.url || "");
+      const igate = c?.procedureTitle && step && /\/padsvc\/apply-online\//.test(url) ? `${c.procedureTitle}|${step}`
+        : (/\/nps\/apply\?(?:.*&)?MaTTHC=/.test(url) ? url : "");
+      // Cổng Bộ VHTTDL: trang nộp một trang mang MaTTHC + form liz đã dựng. Cổng Lai Châu: bước 2–3 có tiêu đề mang mã TTHC.
+      const ownPortal = c?.formKind === "liz" && /^https:\/\/dichvucong\.bvhttdl\.gov\.vn\/nop-ho-so\?(?:.*&)?MaTTHC=/.test(url)
+        ? url : (c?.procedureTitle && Number(c?.lcStep) >= 2 ? `${c.procedureTitle}|lc${c.lcStep}` : "");
+      const lienThong = /^https:\/\/lienthong\.dichvucong\.gov\.vn\/#\/ke-khai\/[0-9.]+/.test(url) && Number(c?.lienThongStep) > 0
+        ? `${url}|${c.lienThongStep}` : "";
+      // Cổng DVC Bộ Công an: trang chọn trường hợp (URL mang mã nội bộ) hoặc trang nhập thông tin (tiêu đề mang mã TTHC).
+      const bca = /^https:\/\/dichvucong\.bocongan\.gov\.vn\//.test(url)
+        ? (/\/chon-truong-hop-ho-so\?(?:.*&)?ma-thu-tuc-public=/.test(url) ? url
+          : (c?.bcaKeKhaiForm && c?.procedureTitle ? `${c.procedureTitle}|bca` : ""))
+        : "";
+      // Cổng cư trú / căn cước Bộ Công an: hồ sơ một trang /portal/p/home/<trang>.html (tham số TT phân biệt thủ tục).
+      const cuTru = c?.bcaAgencyBlock && /^https:\/\/dichvucong\.dancuquocgia\.gov\.vn\/portal\/p\/home\/[\w-]+\.html/.test(url)
+        ? url : "";
+      // Cổng Bắc Ninh: trang nộp 4 tab cùng trang, URL mang maThuTucHanhChinh + tab đang mở.
+      const bacNinh = Number(c?.bnTab) > 0 && /[?&]_org_bn_hoso_noptructuyen_maThuTucHanhChinh=/.test(url)
+        ? `${url}|${c.bnTab}` : "";
+      // Hộ kinh doanh HkdOnline: đang trong hồ sơ (trang Khối dữ liệu) và đọc được loại hồ sơ.
+      const hkd = c?.businessHost && ["main", "main-root"].includes(c?.businessStage) && c?.businessProcedureHint
+        ? `${c.businessProcedureHint}|${c.businessStage}|${url}` : "";
+      const sig = wizard || onePage || igate || ownPortal || lienThong || bca || cuTru || bacNinh || hkd;
+      if (sig === resumeProbeSig || lastState !== "greet" || busy) return;
+      resumeProbeSig = sig;
+      if (sig) void ask("__event:page_resume_probe", "system");
+    }, 3000);
+  }
   function schedulePageWatcher() {
+    scheduleResumeProbe();
     if (!isWatchedState()) {
       if (watcherTimer) { clearInterval(watcherTimer); watcherTimer = null; }
       return;
@@ -7448,13 +7555,26 @@
           variant: a.variant || "",
           variantMatch: a.variantMatch || "",
           variantAvoid: a.variantAvoid || "",
+          // Ô "Cấp thực hiện" (cổng iGate tỉnh) — chọn trước ô đơn vị.
+          levelExact: a.levelExact || "",
           // Hộp thoại Bộ Xây dựng: nhãn NGUYÊN VĂN công dân đã chọn trên thẻ mae_dialog_choice.
           agencyExact: a.agencyExact || "",
+          // Ô "Chi nhánh tiếp nhận hồ sơ" (một số Sở trên cổng Bộ Y tế).
+          branchExact: a.branchExact || "",
           processExact: a.processExact || "",
           // Trang chọn cơ quan không có ô "Trường hợp giải quyết" → engine khỏi chờ ô đó.
           noProcess: a.noProcess === true,
+          // Ô trường hợp hiện sau khi chọn đơn vị: từ 2 trường hợp thì engine dừng trước Đồng ý (needProcess).
+          askProcess: a.askProcess === true,
         });
-        if (res?.ok) {
+        if (res?.ok && res.needProcess) {
+          // Gửi lại lựa chọn vừa đọc để BE hỏi trường hợp; bỏ bộ nhớ đọc cũ (chưa có ô trường hợp).
+          setStatus("");
+          maeDialogRead = { url: "", at: 0, data: null };
+          const o = res.options || {};
+          const fresh = { agency: o.agency || null, branch: o.branch || null, process: o.process || null };
+          setTimeout(() => ask(`__event:mae_dialog_reread:${JSON.stringify(fresh)}`, "system"), 0);
+        } else if (res?.ok) {
           setStatus("Đã chọn cơ quan và trường hợp xong ✓");
           setTimeout(() => setStatus(""), 4000);
         } else {
@@ -7538,7 +7658,7 @@
     let cookieCleanup = null;
     for (let attempt = 1; attempt <= CITIZEN_CLEANUP_ATTEMPTS; attempt += 1) {
       cookieCleanup = await resolveWithin(
-        sendToBackground({ action: "clearCitizenDvcCookies", tabId: TAB_ID }),
+        sendToBackground({ action: "clearCitizenDvcCookies", tabId: TAB_ID, principal: endedCitizenPrincipal }),
         CITIZEN_CLEANUP_TIMEOUT_MS,
       );
       if (cookieCleanup?.ok) break;
@@ -7556,8 +7676,13 @@
       if (attempt < CITIZEN_CLEANUP_ATTEMPTS) await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     // Kết quả lượt cuối theo từng cổng vào nhật ký hồ sơ (không phản hồi thì danh sách rỗng).
+    endedCitizenPrincipal = "";
+    // Miền giữ lại vì tab khác đang là phiên người sau → thêm dòng có keptReason để theo dõi trên BE.
+    const keptPortals = (Array.isArray(cookieCleanup?.kept) ? cookieCleanup.kept : [])
+      .map((k) => ({ host: k.host, found: 0, removed: 0, left: 0, keptReason: k.reason }));
+    if (keptPortals.length) console.info("[TLND] Không xóa phiên ở miền tab khác đang đăng nhập:", cookieCleanup.kept);
     void api.reportDossierEvent(dossierId, "logout_result",
-      Array.isArray(cookieCleanup?.portals) ? cookieCleanup.portals : []);
+      [...(Array.isArray(cookieCleanup?.portals) ? cookieCleanup.portals : []), ...keptPortals]);
     if (!cookieCleanup?.ok) {
       setStatus("⚠️ Chưa xóa hết phiên đăng nhập DVC/VNeID/Bộ Tư pháp. Cán bộ vui lòng kiểm tra trước khi tiếp nhận công dân tiếp theo.", true);
     } else {
@@ -7624,6 +7749,8 @@
       // Lý do kết thúc đi kèm để BE đóng sổ hồ sơ dở dang đúng nguyên nhân.
       // Đổi tài khoản: token đang cầm là của tài khoản MỚI, BE từ chối xoá phiên của tài khoản
       // cũ (403) → chỉ bỏ con trỏ, phiên cũ để TTL 24h tự dọn.
+      clientLog("session_end", { reason: String(reason || "manual") });
+      await flushClientLog();
       if (reason === "account_switch") api.conversationId = null;
       else await api.deleteConversation(reason || "manual");
       await clearJourney();
@@ -8406,6 +8533,7 @@
         if (handsfree) setHandsfree(false);
       } else {
         console.warn("[TLND] lỗi giọng nói:", msg.name, msg.error);
+        clientLog("voice_error", { name: String(msg.name || ""), error: String(msg.error || "").slice(0, 300) });
         setStatus(`⚠️ ${viMicError(msg.name, msg.error)}`, true);
         setTimeout(() => setStatus(""), 4000);
         // Rớt mạng / dịch vụ chập chờn: rảnh tay vẫn bật, mở lại mic sau 1s, 2s, 4s… (tối đa 30s).
@@ -8558,6 +8686,7 @@
         }
         const conv = await api.getConversation(j.conversation_id).catch(() => null);
         if (conv) {
+          clientLog("sidebar_restore", { state: String(conv.state || "") });
           showChatScreen(activityAt);
           if (conv.lang) syncLangUI(conv.lang); // khôi phục chế độ tiếng Mông của phiên
           maybeRestoreHmongLang({ lang: conv.lang }); // phiên đang "vi" + máy lưu hmong → bật lại ngay
@@ -8575,6 +8704,7 @@
             if (conv.last_reply) renderReply(conv.last_reply, {});
             showProcedurePicker();
             setProgress(conv.progress);
+            scheduleResumeProbe();
             console.log(`[TLND] mở lại ở màn chào ${conv.conversation_id} → chào lại`);
             return;
           }
@@ -9460,6 +9590,48 @@
     } finally {
       $reportBtn.disabled = false;
     }
+  });
+  // Gỡ chặn đăng nhập VNeID: xóa dữ liệu trang của các miền đăng nhập (background clearVneidBlock) rồi mở lại trang chủ
+  // DVCQG — vào lại từ link cũ đang mở dễ bị chặn tiếp. Bấm hai lần trong 5 giây vì làm công dân đang đăng nhập bị đăng xuất.
+  const $vneidUnblockBtn = document.getElementById("vneid-unblock-btn");
+  const VNEID_UNBLOCK_LABEL = "Gỡ chặn";
+  const VNEID_UNBLOCK_CONFIRM_MS = 5000;
+  let vneidUnblockArmedUntil = 0;
+  async function runVneidUnblock() {
+    $vneidUnblockBtn.disabled = true;
+    setSettingStatus("vneid-unblock-status", "Đang xoá dữ liệu đăng nhập cũ…", { pending: true });
+    const res = await resolveWithin(sendToBackground({ action: "clearVneidBlock", tabId: TAB_ID }), CITIZEN_CLEANUP_TIMEOUT_MS);
+    $vneidUnblockBtn.disabled = false;
+    if (!res?.ok) {
+      // Kèm lý do ngắn (tên cookie còn sót / lỗi trình duyệt, không giá trị) để chụp màn hình là chẩn đoán được.
+      const why = res ? String(res.reason || res.error || "").slice(0, 120) : "trợ lý không phản hồi";
+      setSettingStatus("vneid-unblock-status", `Chưa xoá hết dữ liệu đăng nhập cũ${why ? ` (${why})` : ""}.`,
+        { error: true, retry: runVneidUnblock });
+      return;
+    }
+    setSettingStatus("vneid-unblock-status", "✓ Đã gỡ chặn — đang mở lại trang chủ Dịch vụ công.");
+    const nav = await resolveWithin(sendToContent({ action: "navigate", url: DVC_HOME_URL }), CITIZEN_NAVIGATE_TIMEOUT_MS);
+    if (nav?.ok) return;
+    const tabNav = await resolveWithin(
+      chrome.tabs.update(Number(TAB_ID), { url: DVC_HOME_URL }).then(() => true),
+      CITIZEN_NAVIGATE_TIMEOUT_MS,
+    );
+    if (!tabNav) setSettingStatus("vneid-unblock-status", "✓ Đã gỡ chặn. Vui lòng mở lại trang chủ Dịch vụ công.");
+  }
+  $vneidUnblockBtn?.addEventListener("click", () => {
+    markActivity();
+    if ($vneidUnblockBtn.disabled) return;
+    if (Date.now() > vneidUnblockArmedUntil) {
+      vneidUnblockArmedUntil = Date.now() + VNEID_UNBLOCK_CONFIRM_MS;
+      $vneidUnblockBtn.textContent = "Bấm lần nữa để xác nhận";
+      setTimeout(() => {
+        if (Date.now() >= vneidUnblockArmedUntil) $vneidUnblockBtn.textContent = VNEID_UNBLOCK_LABEL;
+      }, VNEID_UNBLOCK_CONFIRM_MS + 100);
+      return;
+    }
+    vneidUnblockArmedUntil = 0;
+    $vneidUnblockBtn.textContent = VNEID_UNBLOCK_LABEL;
+    void runVneidUnblock();
   });
   // Kéo: chỉ đổi chữ mẫu + %. Thả tay (change): lưu theo tài khoản, lưu xong cả khung phóng theo.
   $fontScaleRange?.addEventListener("input", () => showFontScalePreview(Number($fontScaleRange.value) || 100));

@@ -40,18 +40,18 @@ _BY_LABEL = {label: (kq, slot, desc) for label, kq, slot, desc in CATALOG}
 LABELS = [label for label, _, _, _ in CATALOG]
 
 _DISPLAY = {
-    "phieu_yc_03a": "Phiếu yêu cầu xóa đăng ký (Mẫu 03a)",
-    "gcn": "Giấy chứng nhận QSDĐ (bản gốc)",
+    "phieu_yc_03a": "Phiếu yêu cầu xóa đăng ký Mẫu 03a",
+    "gcn": "Bản gốc Giấy chứng nhận quyền sử dụng đất",
     "van_ban_dai_dien": "Văn bản về đại diện",
     "giay_to_chi_nhanh": "Giấy tờ chi nhánh pháp nhân",
     "vb_dong_y_ben_nhan": "Văn bản đồng ý xóa của bên nhận bảo đảm",
-    "giay_to_mien_phi": "Giấy tờ miễn phí/giá dịch vụ",
+    "giay_to_mien_phi": "Giấy tờ miễn phí, giá dịch vụ",
     "giay_to_nhieu_nguoi": "Giấy tờ đồng bảo đảm nhiều người",
-    "ban_an_toa_an": "Bản án/quyết định của Tòa án",
+    "ban_an_toa_an": "Bản án, quyết định của Tòa án",
     "danh_muc_nhieu_bpbd": "Danh mục xóa nhiều biện pháp bảo đảm",
     "hop_dong_the_chap": "Hợp đồng thế chấp",
     "cccd": "Căn cước công dân",
-    "khac": "Tài liệu kèm theo",
+    "khac": "Giấy tờ kèm theo",
 }
 
 
@@ -68,7 +68,7 @@ def resolve(label: str) -> tuple[str, str, str]:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options() -> str:

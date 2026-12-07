@@ -12,8 +12,8 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tai_lieu
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -35,10 +35,10 @@ _ALLOWED_LLM_TYPES = {
 # Nhãn mặc định cho từng loại (documentName khi LLM không trả cụ thể).
 _LABELS = {
     "medical": "Giấy xác nhận sức khỏe",
-    "marital_foreign": "Giấy chứng minh tình trạng hôn nhân (nước ngoài)",
-    "passport_foreign": "Hộ chiếu/giấy tờ tùy thân nước ngoài",
+    "marital_foreign": "Tình trạng hôn nhân do nước ngoài cấp",
+    "passport_foreign": "Hộ chiếu hoặc giấy tờ tùy thân nước ngoài",
     "agency_confirm": "Văn bản xác nhận của cơ quan",
-    "marital_diplomatic": "Giấy xác nhận tình trạng hôn nhân (cơ quan đại diện VN)",
+    "marital_diplomatic": "Tình trạng hôn nhân do cơ quan đại diện cấp",
     "marital_vn": "Giấy xác nhận tình trạng hôn nhân",
     "divorce_note": "Trích lục ghi chú ly hôn",
     "identity_vn": "Căn cước công dân",
@@ -65,21 +65,14 @@ def _canonical_type(value: str) -> str:
     return doc_type if doc_type in _ALLOWED_LLM_TYPES else "other"
 
 
-def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _LABELS["other"]
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        n += 1
+def _document_name(file_name: str, doc_type: str, detected: dict) -> str:
+    """Thẻ CCCD → "Căn cước công dân <tên riêng> [mặt]"; giấy khác → tiêu đề LLM đọc → tên tệp đọc được như chữ →
+    nhãn của loại giấy."""
+    if doc_type == "identity_vn":
+        side = detected.get("matThe") if detected.get("matThe") in ("truoc", "sau") else "ca_hai"
+        return ten_tai_lieu(file_name, {"matThe": side, "chuThe": detected.get("chuThe")})
+    name = ten_tai_lieu(file_name, detected)
+    return _LABELS.get(doc_type, _LABELS["other"]) if name == TEN_DU_PHONG else name
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -98,6 +91,9 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
         return {
             "type": _canonical_type(str(item.get("type") or "")),
             "documentName": str(item.get("documentName") or "").strip(),
+            "chuThe": str(item.get("chuThe") or "").strip(),
+            "matThe": str(item.get("matThe") or "").strip().lower(),
+            "nguoiKhaiSinh": str(item.get("nguoiKhaiSinh") or "").strip(),
         }
 
     out: dict[int, dict[str, str]] = {}
@@ -153,8 +149,8 @@ def build_plan_items(
         ocr_text_by_index[idx] = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
         if doc_type == "identity_vn":  # CCCD/CMND công dân VN → ứng viên gộp 2 mặt
             identity_indexes.add(idx)
-        base_name = detected.get("documentName") or _LABELS.get(doc_type, _LABELS["other"]) or file.get("name")
-        document_name = _unique_document_name(base_name, used_names, _LABELS.get(doc_type, _LABELS["other"]))
+        document_name = ten_moi(_document_name(str(file.get("name") or ""), doc_type, detected), used_names,
+                                _LABELS.get(doc_type, _LABELS["other"]))
 
         slot = _FIXED_SLOT.get(doc_type)
         if slot and slot[0] not in used_slots:  # ô cố định còn trống → chiếm
@@ -172,7 +168,26 @@ def build_plan_items(
 
     # Gộp CCCD 2 mặt cùng người → 1 item mang sourceFileIndexes (FE ghép pdf-lib); 2 người khác KHÔNG gộp.
     attachments = merge_identity_attachments(attachments, ocr_text_by_index, identity_indexes)
-    return attachments, classified
+    return _rename_merged_identity(attachments, files, llm_types), classified
+
+
+def _rename_merged_identity(attachments: list[dict], files: list[dict],
+                            llm_types: dict[int, dict[str, str]]) -> list[dict]:
+    """Item gộp hai mặt thẻ mang tên của mặt trước ("… mặt trước") → đặt lại tên không kèm mặt; mặt sau không có
+    dòng họ tên nên lấy tên chủ thẻ ở bất kỳ mặt nào trong nhóm."""
+    merged = [a for a in attachments if len(a.get("sourceFileIndexes") or []) > 1]
+    if not merged:
+        return attachments
+    merged_ids = {id(a) for a in merged}
+    used = {_fold(str(a.get("documentName") or "")) for a in attachments if id(a) not in merged_ids}
+    for item in merged:
+        sources = item["sourceFileIndexes"]
+        owner = next((llm_types[i].get("chuThe") for i in sources if (llm_types.get(i) or {}).get("chuThe")), "")
+        name = ten_tai_lieu(str(files[item["fileIndex"]].get("name") or ""), {"matThe": "ca_hai", "chuThe": owner})
+        item["documentName"] = item["detectedType"] = ten_moi(name, used, name)
+        if item.get("target") != "existing":
+            item["componentName"] = item["documentName"]
+    return attachments
 
 
 async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:

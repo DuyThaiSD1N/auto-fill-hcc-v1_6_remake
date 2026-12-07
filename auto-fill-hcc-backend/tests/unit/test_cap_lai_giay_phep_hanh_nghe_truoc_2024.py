@@ -123,7 +123,7 @@ def test_dinh_kem_moi_loai_dung_dong_va_cccd_other_vao_dong_don():
     comp = [i["componentName"] for i in items]
     assert comp[1] == "hợp lệ giấy phép hành nghề đã được cấp" and comp[2] == "02 ảnh chân dung cỡ 04"
     assert comp[3] == comp[4] == comp[0] == "Đơn theo Mẫu 08 Phụ lục I"
-    assert items[3]["documentName"] == "Căn cước công dân" and items[4]["documentName"] == "la.pdf"
+    assert items[3]["documentName"] == "Căn cước công dân" and items[4]["documentName"] == "la"
     assert warnings and "la.pdf" in warnings[0] and "cccd.jpg" not in warnings[0]
 
 

@@ -173,7 +173,7 @@ def test_dinh_kem_ba_muc_don_cccd_gop_dong_1_gcn_qua_them_giay_to():
     don_row = "Đơn đề nghị gia hạn giấy phép xây dựng theo Mẫu số 2"
     # Dòng 1 đính chung, Đơn đứng TRƯỚC CCCD; tệp không rõ loại đứng cuối, giữ tên file gốc.
     assert [i["fileName"] for i in items if i["componentName"] == don_row] == ["don.pdf", "cccd.jpg", "la.pdf"]
-    assert by_file["la.pdf"]["detectedType"] == "other" and by_file["la.pdf"]["documentName"] == "la.pdf"
+    assert by_file["la.pdf"]["detectedType"] == "other" and by_file["la.pdf"]["documentName"] == "la"
     assert by_file["cccd.jpg"]["target"] == "attp-row" and by_file["cccd.jpg"]["loaiBan"] == "Bản chính"
     assert by_file["gpxd.pdf"]["componentName"] == "Bản chính giấy phép xây dựng đã được cấp"
     gcn = by_file["gcn.pdf"]

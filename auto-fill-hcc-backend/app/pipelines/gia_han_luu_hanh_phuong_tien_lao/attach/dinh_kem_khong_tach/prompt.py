@@ -18,4 +18,5 @@ SYSTEM_PROMPT = build_system_prompt(
     DOC_TYPES,
     '{"documents":[{"index":0,"docTypes":["giay_de_nghi"]},'
     '{"index":1,"docTypes":["giay_to_chung_minh","giay_phep_lien_van"]}]}',
+    ten_giay=True,
 )

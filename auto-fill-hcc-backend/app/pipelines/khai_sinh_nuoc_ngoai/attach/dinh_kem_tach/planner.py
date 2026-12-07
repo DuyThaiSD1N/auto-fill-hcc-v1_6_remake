@@ -13,10 +13,9 @@ import time
 
 from app.config import settings
 from app.pipelines._shared.identity_merge import ho_ten_co_dau, mat_the, so_dinh_danh_the
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_khong_trung, ten_tai_lieu
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import shrink_merged, shrink_oversized
 from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_khong_tach.planner import (
-    _document_name,
-    _llm_document_name,
     both_sides,
     pair_card_sides,
 )
@@ -127,11 +126,8 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         doc = both_sides(parts[0]["doc"]) if len(parts) > 1 else parts[0]["doc"]
         file_index = parts[0]["fileIndex"]
         name = names[file_index]
-        document_name = _document_name(name, _llm_document_name(doc) if doc else "")
         # Hai giấy cùng tên (hai bản dịch, CCCD hai người...) → đánh số để cổng và cán bộ phân biệt được.
-        seen[document_name.lower()] = seen.get(document_name.lower(), 0) + 1
-        if seen[document_name.lower()] > 1:
-            document_name = f"{document_name} {seen[document_name.lower()]}"
+        document_name = ten_khong_trung(ten_tai_lieu(name, doc), seen)
         # Nhóm phủ đúng mọi phần của MỘT tệp → đính nguyên tệp, không dựng lại PDF.
         whole = {p["fileIndex"] for p in parts} == {file_index} and parts_of_file[file_index] == len(parts)
         sources = None if whole else [{"fileIndex": p["fileIndex"], "pageIndexes": p["pages"]} for p in parts]

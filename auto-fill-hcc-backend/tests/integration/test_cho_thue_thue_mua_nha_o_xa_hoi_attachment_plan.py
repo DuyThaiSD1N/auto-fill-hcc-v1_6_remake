@@ -106,7 +106,10 @@ def test_document_name_trung_duoc_danh_so():
 
     names = [i["documentName"] for i in items]
     assert len(set(names)) == 3, names
-    assert all(n.endswith((" (1)", " (2)", " (3)")) for n in names), names
+    # Trùng tên cùng dòng đánh số " 2" (không ngoặc, ≤45 ký tự, cắt ở ranh giới chữ); giấy chưa rõ loại mang tên riêng.
+    assert names[1].endswith(" 2") and not names[0][-1].isdigit(), names
+    assert names[1][:-2] == names[0].rsplit(" ", 1)[0] or names[1][:-2] == names[0], names
+    assert all(len(n) <= 45 and "(" not in n for n in names), names
 
 
 def test_document_name_don_le_khong_bi_danh_so():

@@ -151,7 +151,7 @@ def test_hai_tep_cccd_duoc_danh_so_de_khong_trung_ten():
     attachments, _, _ = planner.build_plan_items(files, _ocr(files), llm_types)
 
     names = [item["documentName"] for item in attachments]
-    assert names == ["Đơn đề nghị chuyển mục đích sử dụng đất", "Căn cước công dân (1)", "Căn cước công dân (2)"]
+    assert names == ["Đơn đề nghị chuyển mục đích sử dụng đất", "Căn cước công dân", "Căn cước công dân 2"]
     assert len(set(names)) == len(names)
 
 
@@ -229,7 +229,7 @@ def test_moi_componentName_chi_khop_dung_mot_dong():
 
 
 def test_file_la_duoc_xep_tai_lieu_khac_va_dinh_vao_dong_don():
-    """File không nhận ra loại: xếp 'Tài liệu khác', đính vào dòng Đơn, giữ tên gốc + cảnh báo."""
+    """File không nhận ra loại: đính vào dòng Đơn, tên = tiêu đề LLM, rỗng thì tên tệp bỏ đuôi + cảnh báo."""
     files = _files(["don-cmd.pdf", "giay-la.pdf"])
     llm_types = {0: "don_chuyen_muc_dich", 1: "other"}
 
@@ -240,10 +240,13 @@ def test_file_la_duoc_xep_tai_lieu_khac_va_dinh_vao_dong_don():
     assert other["fileIndex"] == 1
     assert other["componentIndex"] == _ROW_DON_MAU_02
     assert other["detectedType"] == "other"
-    assert other["documentName"] == "Tài liệu khác - giay-la.pdf"
+    assert other["documentName"] == "giay-la"
     assert "sourceFileIndexes" not in other
     assert any("giay-la.pdf" in w for w in warnings)
     assert classified[-1]["docType"] == "other"
+
+    titled, _, _ = planner.build_plan_items(files, _ocr(files), llm_types, None, {1: "Biên bản xác minh hiện trạng"})
+    assert titled[-1]["documentName"] == "Biên bản xác minh hiện trạng"
 
 
 def test_tuyet_doi_khong_miss_file_o_moi_kich_ban_hong():
@@ -269,7 +272,7 @@ def test_tuyet_doi_khong_miss_file_o_moi_kich_ban_hong():
         for item in attachments:
             if item["detectedType"] == "other":
                 assert item["componentIndex"] == _ROW_DON_MAU_02, label
-                assert item["documentName"].startswith("Tài liệu khác - "), label
+                assert item["documentName"] == item["fileName"].rsplit(".", 1)[0], label
                 assert any(item["fileName"] in w for w in warnings), label
 
 

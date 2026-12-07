@@ -41,17 +41,19 @@ Với docType identity trả thêm:
   được → "".
 - face: "ca_hai" nếu giấy gồm cả mặt trước lẫn mặt sau của thẻ; "truoc" nếu chỉ có mặt trước; "sau" nếu chỉ có mặt
   sau; không rõ → "".
-Giấy khác: side = "", face = "".
+- chuThe: họ tên chủ thẻ in trên chính thẻ; không có dòng họ tên hoặc đọc không chắc → "".
+Giấy khác: side = "", face = "", chuThe = "".
 </identity_fields>
 
 <document_name_rules>
-documentName: tên giấy ngắn gọn, cụ thể theo nội dung đọc được (vd "Giấy khai sinh", "Sổ hộ khẩu"). Chỉ chữ / số /
-khoảng trắng / gạch; tối đa ~50 ký tự; không dùng tên file, không ghi chung chung "Tài liệu khác". Không xác định
-được → "".
+documentName: tiêu đề in trên giấy, ngắn gọn (vd "Giấy khai sinh", "Sổ hộ khẩu"), tối đa 45 ký tự. Không kèm số
+hiệu, ngày tháng, họ tên người; chỉ chữ / số / khoảng trắng / gạch; không dùng tên file, không ghi chung chung "Tài
+liệu khác". Không xác định được → "".
+nguoiKhaiSinh: chỉ với giấy khai sinh / trích lục khai sinh — họ tên người được khai sinh; giấy khác → "".
 </document_name_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pages":[1],"docType":"commitment","side":"","face":"","documentName":"Bản cam đoan"},{"fileIndex":0,"pages":[2,3],"docType":"identity","side":"nam","face":"ca_hai","documentName":"Căn cước công dân"}]}
+{"documents":[{"fileIndex":0,"pages":[1],"docType":"commitment","side":"","face":"","chuThe":"","documentName":"Bản cam đoan","nguoiKhaiSinh":""},{"fileIndex":0,"pages":[2,3],"docType":"identity","side":"nam","face":"ca_hai","chuThe":"<họ tên chủ thẻ>","documentName":"Căn cước công dân","nguoiKhaiSinh":""}]}
 </output_contract>
 """.strip()
 

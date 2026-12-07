@@ -16,6 +16,9 @@ loại giấy có trong file (docTypes).
 3. nhieuNguoi = true khi file có Phiếu yêu cầu mà BÊN BẢO ĐẢM hoặc BÊN NHẬN BẢO ĐẢM gồm từ HAI người / chủ thể trở lên (vd
    "Ông A và Bà B" ở mục 1.1, hai người cùng ký ô "BÊN BẢO ĐẢM"); một người hoặc không có Phiếu thì false.
 4. Không đủ bằng chứng thì trả ["other"]. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docTypes = ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu /
+   tên cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". docTypes có loại khác other → "".
 </critical_rules>
 
 <doc_type>
@@ -40,7 +43,7 @@ làm Phiếu thành van_ban_dong_y_xoa.
 </doc_type>
 
 <output_contract>
-{"documents":[{"index":0,"docTypes":["phieu_yeu_cau"],"nhieuNguoi":false},{"index":1,"docTypes":["gcn"],"nhieuNguoi":false}]}
+{"documents":[{"index":0,"docTypes":["phieu_yeu_cau"],"tenGiay":"","nhieuNguoi":false},{"index":1,"docTypes":["gcn"],"tenGiay":"","nhieuNguoi":false}]}
 </output_contract>
 """.strip()
 

@@ -15,6 +15,9 @@ Bạn là agent phân loại tài liệu đính kèm cho thủ tục "Cấp trí
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng thì trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+   chấm, không số hiệu, không tên người. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -34,7 +37,7 @@ Bạn là agent phân loại tài liệu đính kèm cho thủ tục "Cấp trí
 Output đúng 1 JSON object, không bọc code fence.
 
 Schema:
-{"documents":[{"index":0,"docType":"don_de_nghi","title":"Đơn đề nghị cấp trích lục hồ sơ người có công"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 </output_contract>
 """.strip()
 

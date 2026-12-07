@@ -14,7 +14,7 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -26,6 +26,7 @@ from .prompt import SYSTEM_PROMPT, build_user_prompt
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 # Cổng Lào Cai: "Dung lượng tối đa là 6 Mb".
 _MAX_FILE_BYTES = 6 * 1024 * 1024
+_MAX_NAME = 45
 
 
 def _truncate_text(text: str, limit: int = 3500) -> str:
@@ -41,20 +42,30 @@ def _data_url_size(data_url: str) -> int:
     return max(0, (len(payload) * 3) // 4 - padding)
 
 
+def _clip_name(text: Any, limit: int = _MAX_NAME) -> str:
+    """Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf"; ngoặc, "/", dấu chấm làm
+    cổng hiểu nhầm thư mục / đuôi tệp → bỏ; cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|heic|tiff?|docx?|xlsx?)$", "", str(text or "").strip(), flags=re.IGNORECASE)
+    text = re.sub(r"[_\s]+", " ", re.sub(r"[()\[\]{}/\\.]", " ", text)).strip(" -,;:")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,;:")
+
+
+def fallback_name(label: str, file_name: str) -> str:
+    """LLM không đặt tên: loại đã học → tên cố định; giấy lạ → tên tệp bỏ đuôi → tên chung."""
+    if label != "khac":
+        return catalog.display_name(label)
+    return _clip_name(file_name) or catalog.display_name("khac")
+
+
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    value = normalize_document_name(base, fallback)
-    key = fold(value)
-    if key and key not in used:
-        used.add(key)
-        return value
-    stem = value[:52].strip() or fallback[:52].strip()
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:60].strip()
-        if fold(candidate) not in used:
-            used.add(fold(candidate))
-            return candidate
-        suffix += 1
+    value = _clip_name(base) or _clip_name(fallback) or catalog.display_name("khac")
+    name, suffix = value, 2
+    while fold(name) in used:
+        name, suffix = f"{_clip_name(value, _MAX_NAME - len(f' {suffix}'))} {suffix}", suffix + 1
+    used.add(fold(name))
+    return name
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -141,7 +152,7 @@ def build_plan_items(
         idx = int(file.get("_index", position))
         detected = llm_types.get(idx) or {}
         label = detected.get("label") or "khac"
-        fallback = catalog.display_name(label)
+        fallback = fallback_name(label, str(file.get("name") or ""))
         entries.append({
             "idx": idx,
             "fileName": str(file.get("name") or f"file-{idx + 1}"),

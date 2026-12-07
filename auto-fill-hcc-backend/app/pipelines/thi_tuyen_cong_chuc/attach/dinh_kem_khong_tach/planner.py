@@ -2,12 +2,14 @@
 
 Form bước "Thành phần hồ sơ" chỉ có một ô cố định: Phiếu đăng ký dự tuyển (slot 0).
 Cổng không có ô riêng cho CCCD/bằng cấp/chứng chỉ/giấy chưa rõ loại → các tệp đó đính chung
-ô Phiếu (mỗi tệp một item, giữ tên tệp gốc) + cảnh báo để cán bộ soát; không bỏ tệp nào.
+ô Phiếu (mỗi tệp một item, mang tiêu đề LLM đọc trên giấy) + cảnh báo để cán bộ soát; không bỏ tệp nào.
 """
 
 from __future__ import annotations
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -27,25 +29,22 @@ SLOT = {
 }
 
 
-def is_excluded_document(text: str, file_name: str = "") -> bool:
-    _ = file_name
-    haystack = _fold(text or "")
-    if not haystack:
-        return False
-    excluded_markers = (
-        "can cuoc cong dan",
-        "cccd",
-        "chung minh nhan dan",
-        "the can cuoc",
-        "citizen identity card",
-        "hochieu",
-        "ho chieu",
-        "passport",
-        "bang tot nghiep",
-        "chung chi",
-        "giay kham suc khoe",
-    )
-    return any(marker in haystack for marker in excluded_markers)
+
+# Tên tệp đính ≤45 ký tự, không ngoặc / "/" / dấu chấm (cổng cắt tên dài, hiểu nhầm dấu chấm là đuôi tệp).
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy không phải Phiếu: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
 
 
 def detect_slot_key(text: str, file_name: str = "") -> str:
@@ -77,7 +76,9 @@ def _slot_from_llm_type(value: str) -> str:
     return ""
 
 
-async def _classify_documents_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_documents_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -93,6 +94,8 @@ async def _classify_documents_with_llm(documents: list[dict[str, Any]]) -> dict[
         except Exception:  # noqa: BLE001
             continue
         out[idx] = _slot_from_llm_type(str(item.get("type") or ""))
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return out
 
 
@@ -100,8 +103,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
     llm_slots: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str]]:
     llm_slots = llm_slots or {}
+    llm_titles = llm_titles or {}
+    name_counts: dict[str, int] = {}
     by_name = {item.get("name"): item for item in ocr_results}
     items: list[dict] = []
     warnings: list[str] = []
@@ -111,17 +117,22 @@ def build_plan_items(
         file_name = str(file.get("name") or f"file-{idx + 1}")
         ocr_item = by_name.get(file_name, {})
         text = str(ocr_item.get("text") or "")
-        rule_slot = detect_slot_key(text, file_name)
-        slot_key = rule_slot or llm_slots.get(idx, "")
+        # LLM-first: tệp LLM đã trả (kể cả other) giữ kết quả LLM; dò chữ chỉ dự phòng khi LLM không trả tệp đó.
+        slot_key = llm_slots[idx] if idx in llm_slots else detect_slot_key(text, file_name)
         is_phieu = slot_key == SLOT["slotKey"]
         if not is_phieu:
-            # Không có ô riêng → đính chung ô Phiếu, giữ tên tệp gốc (không biết chắc là giấy gì).
+            # Không có ô riêng → đính chung ô Phiếu, mang tiêu đề LLM đọc trên giấy.
             extra_files.append(file_name)
+        document_name = SLOT["detectedType"] if is_phieu else _other_name(file_name, llm_titles.get(idx))
+        # Cùng một ô → trùng tên thì đánh số để cán bộ phân biệt từng tệp.
+        name_counts[document_name] = name_counts.get(document_name, 0) + 1
+        if name_counts[document_name] > 1:
+            document_name = f"{document_name[:_TITLE_MAX - 3].strip()} {name_counts[document_name]}"
         items.append(
             {
                 "fileIndex": idx,
                 "fileName": file_name,
-                "documentName": SLOT["detectedType"] if is_phieu else file_name,
+                "documentName": document_name,
                 "componentName": SLOT["slotName"],
                 "target": "fixed-slot",
                 "needsAddComponent": False,
@@ -163,19 +174,20 @@ async def plan(
     llm_docs: list[dict[str, Any]] = []
     for idx, f in enumerate(raw_files):
         text = str(ocr_by_name.get(f.get("name"), {}).get("text") or "")
-        if text.strip() and not detect_slot_key(text, str(f.get("name") or "")) and not is_excluded_document(text, str(f.get("name") or "")):
+        if text.strip():
             llm_docs.append({"index": idx, "fileName": f.get("name"), "text": text})
 
     t1 = time.monotonic()
     llm_slots: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_slots = await _classify_documents_with_llm(llm_docs)
+            llm_slots = await _classify_documents_with_llm(llm_docs, llm_titles)
         except Exception as e:  # noqa: BLE001
             errors.append(f"attachment_agent: {e}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, warnings = build_plan_items(raw_files, ocr_results, llm_slots)
+    attachments, warnings = build_plan_items(raw_files, ocr_results, llm_slots, llm_titles)
     errors.extend(warnings)
     skipped_ocr = [f["name"] for f in raw_files if f.get("type") not in _OCR_TYPES]
     ocr_text = "\n\n---\n\n".join(

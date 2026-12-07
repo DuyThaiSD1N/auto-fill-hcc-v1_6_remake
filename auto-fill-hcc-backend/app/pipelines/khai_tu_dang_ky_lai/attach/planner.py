@@ -5,7 +5,8 @@ Bảng thành phần hồ sơ:
   STT2 - Bản sao Giấy chứng tử trước đây hoặc giấy tờ liên quan chứng minh sự kiện chết.
   STT3 - Văn bản ủy quyền nếu có.
 
-Tờ khai bản giấy, CCCD/giấy tờ tùy thân và giấy tờ loại khác -> thêm thành phần hồ sơ mới.
+Tờ khai bản giấy, CCCD/giấy tờ tùy thân và giấy tờ loại khác -> thêm thành phần hồ sơ mới. Mỗi dòng có sẵn chỉ
+nhận một tệp: giấy cùng loại thứ hai trở đi cũng thêm thành phần mới.
 """
 
 import re
@@ -13,8 +14,9 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tai_lieu
 from app.pipelines.khai_tu_dang_ky_lai.attach import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -71,8 +73,7 @@ def _subject_from_text(text: str) -> str:
 
 
 def _identity_name(subject_name: Any) -> str:
-    subject = _clean_subject_name(subject_name)
-    return normalize_document_name(f"CCCD {subject}", _IDENTITY_LABEL) if subject else _IDENTITY_LABEL
+    return ten_tai_lieu("", {"matThe": "ca_hai", "chuThe": _clean_subject_name(subject_name)})
 
 
 def _truncate_text(text: str, limit: int = 3000) -> str:
@@ -87,7 +88,9 @@ def _normalize_doc_type(value: str) -> str:
     if raw in _ALLOWED_DOC_TYPES:
         return raw
     text = fold(raw)
-    if not text or text == "other":
+    if not text:
+        return ""
+    if text == "other":
         return _DOC_OTHER
     if "authorization" in text or "uy quyen" in text:
         return _DOC_AUTHORIZATION
@@ -97,7 +100,7 @@ def _normalize_doc_type(value: str) -> str:
         return _DOC_IDENTITY
     if "death" in text or "khai tu" in text or "chung tu" in text or "lang mo" in text or "bia mo" in text:
         return _DOC_DEATH_PROOF
-    return _DOC_OTHER
+    return ""
 
 
 # Tiêu đề "VĂN BẢN XÁC NHẬN VỀ VIỆC CHẾT (Của người làm chứng)": giấy chứng minh sự kiện chết khi không còn giấy
@@ -199,20 +202,7 @@ def _label_for_type(doc_type: str) -> str:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        n += 1
+    return ten_moi(base, used, fallback)
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -239,6 +229,7 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
             "type": _normalize_doc_type(str(item.get("docType") or item.get("type") or "")),
             "documentName": str(item.get("documentName") or item.get("title") or "").strip(),
             "subjectName": str(item.get("subjectName") or "").strip(),
+            "nguoiKhaiSinh": str(item.get("nguoiKhaiSinh") or "").strip(),
         }
 
     out: dict[int, dict[str, str]] = {}
@@ -265,17 +256,24 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
 def _resolve_document_name(file: dict, doc_type: str, detected: dict, used: set[str]) -> str:
     # Type ĐÃ BIẾT → dùng NHÃN CHUẨN theo type, KHÔNG lấy documentName tự do của LLM: tránh tờ khai bị
     # LLM đặt nhầm "Trích lục khai tử" (do đọc trúng dòng "Giấy chứng tử/Trích lục khai tử số..." trong
-    # tờ khai). Chỉ 'other' mới lấy tên LLM/tên file vì không có nhãn cố định.
+    # tờ khai). Chỉ 'other' mới lấy tiêu đề LLM / tên tệp đọc được như chữ vì không có nhãn cố định.
     fallback = _label_for_type(doc_type)
     if doc_type == _DOC_OTHER:
-        base = detected.get("documentName") or file.get("name") or ""
+        base = ten_tai_lieu(str(file.get("name") or ""), detected)
+        if base == TEN_DU_PHONG:
+            base = fallback
     else:
         base = fallback
     return _unique_document_name(base, used, fallback)
 
 
-def _build_item(file: dict, idx: int, doc_type: str, document_name: str) -> dict:
+def _build_item(file: dict, idx: int, doc_type: str, document_name: str, used_rows: set[int]) -> dict:
     target, component_index, existing_component = _route_for_type(doc_type)
+    if target == "existing" and component_index in used_rows:
+        # Dòng có sẵn chỉ nhận một tệp: giấy cùng loại thừa thêm thành phần mới để không bỏ sót.
+        target, component_index = "new", None
+    elif target == "existing":
+        used_rows.add(component_index)
     component_name = existing_component if target == "existing" else document_name
     return {
         "fileIndex": idx,
@@ -302,6 +300,7 @@ def build_plan_items(
     ocr_text_by_index: dict[int, str] = {}
     identity_indexes: set[int] = set()
     subject_by_index: dict[int, str] = {}
+    used_rows: set[int] = set()
 
     for idx, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{idx + 1}")
@@ -310,20 +309,9 @@ def build_plan_items(
         rule_type = _rule_doc_type(text)
         detected = llm_types.get(idx) or {}
         llm_type = detected.get("type") or ""
-        # ƯU TIÊN LLM cho phân loại chung; rule là LƯỚI ĐỠ khi LLM rỗng/không hợp lệ.
+        # LLM quyết loại; luật dò chữ chỉ dự phòng khi LLM không trả loại hợp lệ cho tệp này. Hai giấy cùng vào
+        # STT2 không còn mất tệp: giấy thứ hai thêm thành phần mới (_build_item).
         doc_type = llm_type or rule_type or _DOC_OTHER
-        # CHỐT CHẶN tất định: tờ khai (paper_declaration) và CCCD (identity) rule bắt RẤT CHẮC và TUYỆT
-        # ĐỐI không được vào STT2 (chúng là thành phần hồ sơ MỚI). Ép theo rule, đè LLM — vì LLM hay gán
-        # nhầm tờ khai thành death_proof (tờ khai có dòng "Đã chết..." + tham chiếu "Trích lục khai tử số"),
-        # khiến tờ khai và trích lục thật đụng cùng ô STT2 → FE bỏ qua 1 file.
-        rule_override = rule_type in (_DOC_PAPER_DECLARATION, _DOC_IDENTITY)
-        # Văn bản xác nhận về việc chết có tiêu đề rõ → STT2 kể cả khi LLM xếp nhầm là CCCD (thấy "Số CCCD/Hộ
-        # chiếu" của người làm chứng) hoặc other.
-        if (rule_type == _DOC_DEATH_PROOF and llm_type in ("", _DOC_IDENTITY, _DOC_OTHER)
-                and _has_death_witness_title(text)):
-            rule_override = True
-        if rule_override:
-            doc_type = rule_type
         if doc_type not in _ALLOWED_DOC_TYPES:
             doc_type = _DOC_OTHER
         if doc_type == _DOC_IDENTITY:
@@ -332,7 +320,7 @@ def build_plan_items(
         subject_by_index[idx] = _clean_subject_name(detected.get("subjectName")) or (
             _subject_from_text(text) if doc_type == _DOC_IDENTITY else "")
         document_name = _resolve_document_name(file, doc_type, detected, used_names)
-        item = _build_item(file, idx, doc_type, document_name)
+        item = _build_item(file, idx, doc_type, document_name, used_rows)
         attachments.append(item)
         classified.append({
             "fileName": file_name,
@@ -340,7 +328,7 @@ def build_plan_items(
             "documentName": document_name,
             "target": item["target"],
             "componentIndex": item["componentIndex"],
-            "source": "rule" if rule_override else ("llm" if llm_type else ("rule" if rule_type else "default")),
+            "source": "llm" if llm_type else ("rule" if rule_type else "default"),
         })
 
     # Gộp CCCD 2 mặt CÙNG người thành 1 PDF (mặt trước→sau) vào ô giấy tùy thân.
@@ -352,8 +340,8 @@ def build_plan_items(
 
 def _name_identity_by_subject(attachments: list[dict], classified: list[dict], identity_indexes: set[int],
                               subject_by_index: dict[int, str]) -> None:
-    """Dòng CCCD đặt tên "CCCD <Họ tên>" thay vì "Căn cước công dân 2, 3…". Đặt SAU khi gộp hai mặt: item gộp
-    có thể mang tên của mặt sau (không có dòng họ tên) → lấy họ tên từ bất kỳ mặt nào trong nhóm."""
+    """Dòng CCCD đặt tên "Căn cước công dân <tên riêng>" thay vì "Căn cước công dân 2, 3…". Đặt SAU khi gộp hai
+    mặt: item gộp có thể mang tên của mặt sau (không có dòng họ tên) → lấy họ tên từ bất kỳ mặt nào trong nhóm."""
     def sources(item: dict) -> list[int]:
         return list(item.get("sourceFileIndexes") or [item.get("fileIndex")])
 

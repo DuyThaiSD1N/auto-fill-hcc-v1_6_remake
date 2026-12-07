@@ -74,7 +74,7 @@ def test_sample_bundle_routes_like_attachment_mapping():
     assert attachments[0]["untickRows"] == ["Văn bản về việc ủy quyền"]
     don = attachments[2]
     assert don["needsAddComponent"] is True and don["fallbackComponentName"] == "Giấy tờ chứng minh sai sót thông tin"
-    assert "Mẫu số 27" in don["documentName"]
+    assert don["documentName"] == "Đơn đăng ký biến động đất đai"
     assert warnings == []
 
 
@@ -124,10 +124,10 @@ def test_missing_gcn_and_don_are_reminded_but_empty_upload_is_silent():
     assert planner.build_plan_items([], llm_types={}) == ([], [], [])
 
 
-def test_unknown_routed_to_row_two_with_original_name():
+def test_unknown_routed_to_row_two_named_by_llm_title_or_file_stem():
     attachments, warnings, classified = planner.build_plan_items(
         _files(["gcn.pdf", "la.pdf"]), llm_types={0: ["gcn"], 1: ["other"]})
-    assert attachments[-1]["componentIndex"] == 2 and attachments[-1]["documentName"] == "la.pdf"
+    assert attachments[-1]["componentIndex"] == 2 and attachments[-1]["documentName"] == "la"
     assert any("la.pdf" in w for w in warnings)
     assert classified[-1]["routedTo"] == 2
 

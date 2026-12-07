@@ -20,6 +20,7 @@ CCCD và tệp không đọc được chữ cũng đính chung dòng 1. Phân lo
 """
 
 import base64
+import re
 import time
 from typing import Any
 
@@ -52,22 +53,22 @@ _OTHER = "other"
 
 _ROWS: dict[str, dict[str, Any]] = {
     _DON: {"componentIndex": 1, "componentName": "(1) Đơn đăng ký biến động đất đai",
-           "documentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18)"},
+           "documentName": "Đơn đăng ký biến động đất đai Mẫu số 18"},
     _HD_TAI_SAN_CONG: {"componentIndex": 2, "componentName": "Hợp đồng mua bán tài sản công",
-           "documentName": "Hợp đồng mua bán tài sản công là quyền sử dụng đất"},
+           "documentName": "Hợp đồng mua bán tài sản công"},
     _VB_DAI_DIEN: {"componentIndex": 3, "componentName": "(6) Văn bản về việc đại diện",
-           "documentName": "Văn bản về việc đại diện (giấy ủy quyền)"},
+           "documentName": "Văn bản về việc đại diện"},
     _BAN_VE: {"componentIndex": 4, "componentName": "Bản vẽ tách thửa đất, hợp thửa đất",
-           "documentName": "Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22)"},
+           "documentName": "Bản vẽ tách thửa đất, hợp thửa đất Mẫu số 22"},
     _GCN: {"componentIndex": 5, "componentName": "(2) Bản gốc Giấy chứng nhận đã cấp",
            "documentName": "Bản gốc Giấy chứng nhận đã cấp"},
     _HD_CHUYEN_QUYEN: {"componentIndex": 6,
            "componentName": "Hợp đồng mua bán tài sản đấu giá quyền sử dụng đất",
-           "documentName": "Hợp đồng chuyển nhượng / mua bán tài sản đấu giá / thế chấp quyền sử dụng đất"},
+           "documentName": "Hợp đồng về quyền sử dụng đất"},
     _TRICH_DO: {"componentIndex": 7, "componentName": "Mảnh trích đo bản đồ địa chính",
            "documentName": "Mảnh trích đo bản đồ địa chính thửa đất"},
     _GIAI_QUYET: {"componentIndex": 12, "componentName": "Biên bản hòa giải thành",
-           "documentName": "Biên bản hòa giải thành / quyết định giải quyết tranh chấp / bản án / quyết định thi hành án"},
+           "documentName": "Văn bản giải quyết tranh chấp, bản án"},
 }
 for _r in _ROWS.values():
     _r["loaiBan"] = _LOAI_BAN
@@ -81,6 +82,45 @@ _DISPLAY = {
     _CCCD: "giấy tờ tùy thân",
     _OTHER: "giấy tờ không có dòng riêng hoặc chưa rõ loại",
 }
+
+
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
+_GIAY_TO_KEM = "Giấy tờ kèm theo"
+_CCCD_NAME = "Căn cước công dân"
+
+
+def _clip_title(value: Any) -> str:
+    """Tiêu đề LLM đọc trên giấy → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ ≤45."""
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    return _clip_title(title) or _clip_title(_EXT_RE.sub("", file_name)) or _GIAY_TO_KEM
+
+
+def _numbered(name: str, n: int) -> str:
+    """Tên trùng thứ n trong cùng dòng: cắt phần gốc ở ranh giới chữ để cả hậu tố vẫn ≤45."""
+    suffix = f" {n}"
+    base = name
+    if len(base) + len(suffix) > _TITLE_MAX:
+        base = base[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" -,;:")
+    return base + suffix
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Hai tệp cùng dòng cùng tên → engine FE coi là trùng tài liệu; đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (item["componentName"], item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def _is_identity_text(text: str) -> bool:
@@ -171,7 +211,8 @@ def _pdf_page_count(file: dict) -> int:
         return 1
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]],
+                             titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -187,6 +228,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
         except Exception:  # noqa: BLE001
             continue
         out[idx] = _normalize_doc_type(str(item.get("docType") or item.get("type") or ""))
+        if titles is not None and out[idx] == _OTHER:
+            titles[idx] = str(item.get("tenGiay") or "")
     return out
 
 
@@ -210,6 +253,7 @@ def build_plan_items(
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
     page_counts: dict[int, int] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
     page_counts = page_counts or {}
@@ -224,17 +268,15 @@ def build_plan_items(
         text = str(by_name.get(file_name, {}).get("text") or "")
         llm_type = llm_types.get(idx, "")
         rule_type = _rule_doc_type(text)
-        if rule_type == _DON:
-            # File gộp có Đơn ở trang đầu: LLM hay đoán theo giấy tờ khác cùng trang (tờ khai, GCN) → Đơn thắng.
-            doc_type = _DON
-            source = "rule" if not llm_type else ("llm" if llm_type == _DON else "priority-don")
-        elif llm_type and llm_type != _OTHER:
+        if idx in llm_types:
+            # LLM đã trả lời (kể cả other) thì giữ — ưu tiên Đơn ở trang đầu tệp gộp nằm ở prompt; luật dò chữ chỉ dự
+            # phòng khi LLM không trả gì cho tệp.
             doc_type, source = llm_type, "llm"
         elif rule_type:
             doc_type, source = rule_type, "rule"
         else:
             # Không thuộc dòng nào (tờ khai, hóa đơn…) hoặc không đọc được chữ → đính chung dòng Đơn.
-            doc_type, source = _OTHER, "llm" if llm_type == _OTHER else "unknown"
+            doc_type, source = _OTHER, "unknown"
 
         if doc_type in _ROWS:
             items.append(_build_row_item(file, idx, doc_type, doc_type))
@@ -248,12 +290,14 @@ def build_plan_items(
                 )
             continue
         item = _build_row_item(file, idx, _DON, doc_type)
-        # Giữ tên gốc: trùng tên chuẩn của Đơn thì FE coi là đã đính khi bấm đính lần sau.
-        item["documentName"] = file_name
+        # Tên riêng theo tiêu đề giấy: trùng tên chuẩn của Đơn thì FE coi là đã đính khi bấm đính lần sau.
+        item["documentName"] = (_CCCD_NAME if doc_type == _CCCD
+                                else _other_name(file_name, (llm_titles or {}).get(idx)))
         items.append(item)
         classified.append({"fileName": file_name, "docType": doc_type, "source": source, "routedTo": _DON})
         shared.append(f"{file_name} ({_DISPLAY[doc_type]})")
 
+    _dedupe_names(items)
     if shared:
         warnings.append(
             f"Dòng 1 đính kèm chung {len(shared)} tệp cùng Đơn đăng ký biến động: {'; '.join(shared)}. Lý do: bảng "
@@ -288,14 +332,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     t1 = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types = await _classify_with_llm(llm_docs, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, page_counts)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, page_counts, llm_titles)
     errors.extend(warnings)
     skipped_ocr = [f["name"] for f in raw_files if f.get("type") not in _OCR_TYPES]
 

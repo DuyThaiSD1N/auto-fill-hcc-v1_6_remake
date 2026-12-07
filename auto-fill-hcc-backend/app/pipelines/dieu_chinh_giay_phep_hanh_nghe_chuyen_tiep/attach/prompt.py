@@ -18,6 +18,9 @@ tệp: đọc OCR_TEXT (và tên tệp như gợi ý phụ) rồi xếp tệp đ
 2. Trả đúng một docType trong allowed_types.
 3. Không đủ bằng chứng → other. KHÔNG BỊA. Tệp other vẫn được đính (vào dòng Đơn), không bị bỏ.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), tối đa 50 ký tự, không ngoặc, không đuôi tệp, KHÔNG dùng tên tệp. Giấy không có tiêu đề đọc được → "".
+   docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -61,7 +64,7 @@ trả cccd khi tệp THỰC SỰ là ảnh/bản sao chiếc thẻ.
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"gphn"}]}
+{"documents":[{"index":0,"docType":"gphn","tenGiay":""}]}
 </output_contract>
 """.strip()
 

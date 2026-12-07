@@ -299,3 +299,13 @@ def test_cong_chinh_thuc_nen_moi_ra_muc_igate_con_eform_cu_khong_dinh():
         "https://dichvucong.laocai.gov.vn/vi/nps/apply?MaTTHC=1.115651&MaDVC=1.115651.01") == _KEY
     assert _popup_url_match(
         "https://dichvucong.laocai.gov.vn/dich-vu-cong/tiep-nhan-online/nhap-thong-tin-ho-so?sid=1") != _KEY
+
+
+def test_tieu_de_co_so_hieu_giu_phan_truoc_dau_gach_cheo():
+    # normalize_document_name nhận tên tệp (Path.stem) nên từng cắt mất "Quyết định số 1678" của "1678/QĐ-UBND".
+    from app.pipelines.chuyen_doi_md_sd_dat_lao_cai.attach import planner as goc
+    from app.pipelines.chuyen_md_sd_dat_phuong_xa_lao_cai.attach import planner as phuong_xa
+
+    for mod in (goc, phuong_xa):
+        name = mod._unique_document_name("Quyết định số 12/QĐ-UBND (bản sao).pdf", set(), "Giấy tờ kèm theo")
+        assert name == "Quyết định số 12 QĐ-UBND bản sao"

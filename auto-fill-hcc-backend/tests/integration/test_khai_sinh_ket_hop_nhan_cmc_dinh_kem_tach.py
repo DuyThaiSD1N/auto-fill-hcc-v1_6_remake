@@ -60,14 +60,15 @@ async def test_tep_quet_gop_ca_ho_so_tach_dung_dong(monkeypatch):
     assert by_name["Giấy chứng sinh"]["componentIndex"] == 3
     assert by_name["Giấy chứng sinh"]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [9]}]
     assert by_name["Kết quả xét nghiệm ADN"]["componentIndex"] == 4
-    assert by_name["Kết quả xét nghiệm ADN"]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [6, 7]}]
+    # Trang LLM gọi trắng nhưng OCR còn chữ cái → không bỏ, nhập vào giấy liền trước.
+    assert by_name["Kết quả xét nghiệm ADN"]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [6, 7, 8]}]
     assert by_name["Bản án ly hôn"]["target"] == "new"
     assert by_name["Tờ khai đăng ký khai sinh bản giấy"]["target"] == "new", "tờ khai nhắc giấy chứng sinh vẫn là tờ khai"
     cccd = [i for i in items if i.get("sourceSegments") and len(i["sourceSegments"]) == 2]
     assert cccd and cccd[0]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [10]},
                                                   {"fileIndex": 0, "pageIndexes": [11]}], "gộp hai mặt CCCD cùng người"
     covered = sorted(p for i in items for s in i["sourceSegments"] for p in s["pageIndexes"])
-    assert covered == [p for p in range(12) if p != 8], "không sót trang nào, chỉ bỏ trang trắng"
+    assert covered == list(range(12)), "không sót trang nào; chỉ trang OCR không có chữ cái mới bỏ"
     assert all(i["fileName"] == "hoso.pdf" for i in items)
     assert result["extracted"]["attachmentMode"] == "split_documents"
 
@@ -115,7 +116,7 @@ def test_registry_ca_hai_extension_bat_tach():
 
 async def test_phieu_adn_bi_cat_nhieu_doan_va_trang_chu_thich_bi_goi_la_trang_trang(monkeypatch):
     """LLM cắt phiếu ADN thành nhiều đoạn (trang trắng chen giữa) → gộp lại một giấy cho dòng 4; trang chú thích dài của
-    tờ khai bị gọi nhầm là trang trắng → không bỏ, gộp vào tờ khai; trang rác ngắn thì bỏ."""
+    tờ khai bị gọi nhầm là trang trắng → không bỏ, gộp vào tờ khai; trang OCR còn chữ cái cũng không bỏ."""
     long_note = _NOTE + " " + "hướng dẫn ghi " * 40
     _patch(monkeypatch, {"hoso.pdf": _paged(_DECL_KS, long_note, _ADN, "mã vạch mẫu", _JUNK, "biểu đồ điện di")}, [
         {"fileIndex": 0, "pages": [1], "docType": "birth_declaration", "documentName": "Tờ khai đăng ký khai sinh"},
@@ -130,5 +131,5 @@ async def test_phieu_adn_bi_cat_nhieu_doan_va_trang_chu_thich_bi_goi_la_trang_tr
 
     assert [(i["componentIndex"], i["sourceSegments"]) for i in items] == [
         (None, [{"fileIndex": 0, "pageIndexes": [0, 1]}]),
-        (4, [{"fileIndex": 0, "pageIndexes": [2, 3, 5]}]),
+        (4, [{"fileIndex": 0, "pageIndexes": [2, 3, 4, 5]}]),
     ]

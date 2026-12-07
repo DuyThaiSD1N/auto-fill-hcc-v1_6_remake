@@ -15,6 +15,9 @@ mục đích khác". Đọc OCR_TEXT của từng file và xếp vào đúng M�
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -33,7 +36,7 @@ mục đích khác". Đọc OCR_TEXT của từng file và xếp vào đúng M�
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"van_ban_de_nghi"}]}
+{"documents":[{"index":0,"docType":"van_ban_de_nghi","tenGiay":""}]}
 </output_contract>
 
 <reminder>Bảng đính kèm CHỈ có 2 dòng: Phương án (phuong_an) và Văn bản đề nghị (van_ban_de_nghi). Mọi

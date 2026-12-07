@@ -41,9 +41,9 @@ chấp" trên cổng dịch vụ công tỉnh Lào Cai.
 </critical_rules>
 
 <document_name_rules>
-- documentName: tên tiếng Việt ngắn gọn theo nội dung (vd "Quyết định 2743/QĐ-UBND điều chuyển trụ sở", "Biên
-  bản bàn giao tài sản công 15/7/2025"), tối đa khoảng 60 ký tự. Nhiều tài liệu cùng loại → tên khác nhau.
-  OCR quá thiếu thì để trống.
+- documentName: tên tiếng Việt ngắn gọn theo TIÊU ĐỀ in trên giấy (loại văn bản + số hiệu hoặc nội dung chính),
+  tối đa 45 ký tự, không ngoặc, không dấu chấm, không đuôi tệp, KHÔNG dùng tên tệp. Nhiều tài liệu cùng loại → tên
+  khác nhau. OCR quá thiếu thì để trống.
 </document_name_rules>
 
 <output_contract>

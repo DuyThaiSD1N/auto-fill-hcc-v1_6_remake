@@ -16,6 +16,9 @@ OCR_TEXT của từng file và xếp vào đúng MỘT loại giấy tờ theo b
 3. OCR_TEXT rỗng, chỉ có nhãn ảnh, hoặc chỉ vài chữ rời rạc kiểu biển hiệu/bảng quảng cáo/nhãn hàng (không có
    quốc hiệu, tiêu đề hay nội dung văn bản hành chính) → anh_hien_trang. Không đủ bằng chứng → other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -39,7 +42,7 @@ OCR_TEXT của từng file và xếp vào đúng MỘT loại giấy tờ theo b
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Đơn đề nghị Mẫu 01 (don_de_nghi) là giấy chính; ảnh chụp cây (OCR rỗng) →

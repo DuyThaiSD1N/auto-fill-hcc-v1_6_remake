@@ -1,9 +1,50 @@
-"""Planner đính kèm CTV (kênh Handfree) — thuần tất định, không OCR/LLM."""
+"""Planner đính kèm CTV (kênh Handfree) — xếp dòng tất định; OCR + LLM chỉ để đặt tên tài liệu."""
+import json
+
+import pytest
+
 from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach import plan
+from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach.dinh_kem_khong_tach import planner as khong_tach
 from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach.dinh_kem_khong_tach.planner import COMPONENT_NAME
 from app.process.schemas import FileItem
+from app.services import ocr
 
 PROCEDURE = "chung-thuc-chu-ky-nguoi-dich-ctv"
+
+
+@pytest.fixture(autouse=True)
+def _khong_goi_dich_vu(monkeypatch):
+    async def fake_ocr(files):
+        return [{"name": f["name"], "text": ""} for f in files]
+
+    async def fake_chat(*args, **kwargs):
+        raise AssertionError("không có chữ thì không gọi LLM")
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(khong_tach.client, "chat", fake_chat)
+
+
+async def test_ten_tai_lieu_theo_llm_khu_trung_va_du_phong_khi_khong_doc_duoc(monkeypatch):
+    async def fake_ocr(files):
+        return [{"name": f["name"], "text": "" if i == 3 else "BẢN DỊCH ..."} for i, f in enumerate(files)]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        return json.dumps({"documents": [
+            {"index": 0, "documentName": "Bản dịch Giấy khai sinh"},
+            {"index": 1, "documentName": "Bản dịch Giấy khai sinh"},
+            {"index": 2, "documentName": ""},
+        ]})
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(khong_tach.client, "chat", fake_chat)
+    files = [FileItem(name=n, type="application/pdf", dataUrl=f"data:{i}", role="")
+             for i, n in enumerate(["20251106_093512.pdf", "a.pdf", "Ho chieu dich.pdf", "IMG_1234.pdf"])]
+
+    items = (await plan(files, {"splitMode": False}))["attachments"]
+
+    assert [i["documentName"] for i in items] == [
+        "Bản dịch Giấy khai sinh", "Bản dịch Giấy khai sinh 2", "Ho chieu dich", "Bản dịch",
+    ]
 
 
 def _files(count: int) -> list[FileItem]:

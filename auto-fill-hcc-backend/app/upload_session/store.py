@@ -333,9 +333,11 @@ def new_staged_file_path(sid: str) -> Path:
     return _dir(sid) / f".upload-{secrets.token_hex(8)}.tmp"
 
 
-def commit_staged_file(sid: str, staged_path: Path, fid: str) -> None:
-    """Đổi tên nguyên tử trong cùng thư mục sau khi OCR/phân loại hoàn tất."""
-    staged_path.replace(_dir(sid) / fid)
+def commit_staged_file(sid: str, staged_path: Path, fid: str) -> Path:
+    """Đổi tên nguyên tử trong cùng thư mục sau khi OCR/phân loại hoàn tất → đường dẫn tệp đã lưu."""
+    target = _dir(sid) / fid
+    staged_path.replace(target)
+    return target
 
 
 def delete_staged_file(staged_path: Path) -> None:

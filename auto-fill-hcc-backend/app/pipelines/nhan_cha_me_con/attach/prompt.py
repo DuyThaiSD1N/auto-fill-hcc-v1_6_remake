@@ -56,15 +56,27 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng nhóm u
 - OCR có "VĂN BẢN ỦY QUYỀN", "GIẤY ỦY QUYỀN", "BÊN ỦY QUYỀN", "BÊN ĐƯỢC ỦY QUYỀN" thì chọn authorization.
 </classification_hints>
 
+<document_name_rules>
+- documentName ngắn gọn (tối đa 45 ký tự), là TÊN LOẠI GIẤY đọc trên tiêu đề; không ghi họ tên, số hiệu, ngày
+  tháng vào documentName.
+- identity (thẻ CCCD/CMND/thẻ căn cước): documentName "Căn cước công dân"; matThe = "truoc" (mặt có ảnh, họ tên),
+  "sau" (mặt có đặc điểm nhận dạng, vân tay, MRZ "IDVNM") hoặc "ca_hai" (có cả hai mặt hoặc thẻ của nhiều người);
+  chuThe = họ tên chủ thẻ chép từ dòng "Họ và tên" (không đọc được hoặc nhiều người thì ""). Giấy khác: matThe = "",
+  chuThe = "".
+- birth_document: nguoiKhaiSinh = họ tên người được khai sinh / người con ghi trên giấy (không đọc được thì "").
+  Giấy khác: nguoiKhaiSinh = "".
+- skip vẫn được đính thành thành phần mới mang documentName của nó, nên vẫn đặt documentName đúng tiêu đề giấy.
+</document_name_rules>
+
 <output_contract>
 Output đúng 1 JSON object, không bọc code fence.
 Sau JSON không output thêm ký tự nào.
 
 Schema:
-{"documents":[{"index":0,"docType":"relationship_proof","documentName":"Kết quả xét nghiệm ADN"}]}
+{"documents":[{"index":0,"docType":"relationship_proof","documentName":"Kết quả xét nghiệm ADN","matThe":"","chuThe":"","nguoiKhaiSinh":""}]}
 
 Ví dụ đúng:
-{"documents":[{"index":0,"docType":"relationship_proof","documentName":"Kết quả xét nghiệm ADN"},{"index":1,"docType":"paper_declaration","documentName":"Tờ khai đăng ký nhận cha, mẹ, con bản giấy"},{"index":2,"docType":"identity","documentName":"Căn cước công dân"}]}
+{"documents":[{"index":0,"docType":"relationship_proof","documentName":"Kết quả xét nghiệm ADN","matThe":"","chuThe":"","nguoiKhaiSinh":""},{"index":1,"docType":"paper_declaration","documentName":"Tờ khai đăng ký nhận cha, mẹ, con bản giấy","matThe":"","chuThe":"","nguoiKhaiSinh":""},{"index":2,"docType":"identity","documentName":"Căn cước công dân","matThe":"truoc","chuThe":"NGUYỄN VĂN A","nguoiKhaiSinh":""}]}
 
 Ví dụ sai:
 ```json

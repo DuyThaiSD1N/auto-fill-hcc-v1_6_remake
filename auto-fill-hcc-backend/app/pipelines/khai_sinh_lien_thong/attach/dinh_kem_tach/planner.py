@@ -6,9 +6,9 @@ TRANG trong MỘT lượt và chia thành từng giấy; mỗi giấy thành m�
 đặt vào đúng dòng như chế độ không tách: giấy chứng sinh → STT1, tờ khai cư trú → STT2, giấy khác → STT1 (tệp rời,
 sau giấy chứng sinh). Cấu hình theo tài khoản (Nghĩa Lộ, Song Liễu) áp y như chế độ không tách.
 
-Không sót trang: trang LLM không nhắc tới gộp vào giấy liền trước của cùng tệp; chỉ trang LLM nói là trang trắng mà
-OCR cũng không có chữ mới bỏ. Tệp gọn một giấy → đính nguyên tệp. OCR/LLM lỗi → quay về chế độ không tách. Tệp trên
-2 MB vẫn nén như chế độ không tách; extension cắt trang từ bản nén (giữ nguyên số trang).
+Không sót trang: trang LLM không nhắc tới gộp vào giấy liền kề của cùng tệp; chỉ trang LLM nói là trang trắng mà
+OCR cũng không có chữ cái nào mới bỏ. Tệp gọn một giấy → đính nguyên tệp. OCR/LLM lỗi → quay về chế độ không tách.
+Tệp trên 2 MB vẫn nén như chế độ không tách; extension cắt trang từ bản nén (giữ nguyên số trang).
 """
 
 import asyncio
@@ -23,6 +23,7 @@ from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import (
     shrink_merged,
     shrink_oversized,
 )
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_moi
 from app.pipelines.khai_sinh_lien_thong.attach import planner as base
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -37,7 +38,6 @@ _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 _PAGE_RE = re.compile(r"(?m)^\s*[─-]{3,}\s*Trang\s+(\d+)\s*/\s*(\d+)\s*[─-]{3,}\s*$")
 _BLANK = "blank_page"
 _DOC_TYPES = {base._DOC_BIRTH, base._DOC_RESIDENCE, base._DOC_DECLARATION, base._DOC_OTHER}
-_MIN_LETTERS = 8  # số chữ cái tối thiểu để coi trang là có nội dung (số trang, dấu chấm, gạch không tính)
 
 
 def _pages(text: str) -> list[str]:
@@ -83,12 +83,13 @@ async def _segment_all(pages_by_file: dict[int, list[str]]) -> list[dict]:
 
 
 def _has_letters(pages: list[str], indexes: list[int]) -> bool:
-    letters = sum(ch.isalpha() for i in indexes for ch in re.sub(r"(?i)trang\s*\d+", "", pages[i]))
-    return letters >= _MIN_LETTERS
+    """Có chữ cái nào ngoài dòng số trang (số, dấu chấm, gạch không tính)."""
+    return any(ch.isalpha() for i in indexes for ch in re.sub(r"(?i)trang\s*\d+", "", pages[i]))
 
 
 def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> list[dict]:
-    """Giấy LLM chia → đoạn trang (0-based) theo tệp; trang không ai nhận gộp vào giấy liền trước, không sót trang."""
+    """Giấy LLM chia → đoạn trang (0-based) theo tệp; trang không ai nhận gộp vào giấy liền trước (đầu tệp → giấy
+    liền sau), không sót trang."""
     taken: dict[int, set[int]] = {i: set() for i in pages_by_file}
     segments: list[dict] = []
     for doc in documents:
@@ -121,19 +122,16 @@ def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> lis
             if index in taken[file_index]:
                 continue
             before = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) < index]
+            after = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) > index]
             if before:
                 max(before, key=lambda s: max(s["pages"]))["pages"].append(index)
+            elif after:
+                min(after, key=lambda s: min(s["pages"]))["pages"].append(index)
             else:
                 segments.append({"fileIndex": file_index, "pages": [index], "doc": {}})
     for segment in segments:
         segment["pages"].sort()
     return sorted(segments, key=lambda s: (s["fileIndex"], s["pages"][0]))
-
-
-def _safe_name(value: str) -> str:
-    """Tên tệp cổng liên thông nhận: chữ, số, dấu cách, "-" (xem base._SAFE_STEM); tối đa 50 ký tự."""
-    text = re.sub(r"[^\w\s-]|_", " ", str(value or ""))
-    return re.sub(r"\s+", " ", text).strip()[:50].strip()
 
 
 def _fit_split_slot_budget(raw_files: list[dict], attachments: list[dict], replaced: dict[str, dict],
@@ -269,17 +267,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     segments.sort(key=lambda s: (s["fileIndex"], (s["pages"] or [0])[0]))
     parts_of_file = {i: sum(1 for s in segments if s["fileIndex"] == i) for i in range(len(raw_files))}
     page_counts = {i: len(p) for i, p in pages_by_file.items()}
-    whole_names = base._original_document_names(raw_files)
-
     used_names: set[str] = set()
-
-    def unique(name: str) -> str:
-        candidate, n = name, 2
-        while base._fold(candidate) in used_names:
-            candidate = f"{name} {n}"
-            n += 1
-        used_names.add(base._fold(candidate))
-        return candidate
 
     birth: list[dict] = []
     other: list[dict] = []
@@ -293,13 +281,10 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
             doc_type = base._DOC_OTHER
         file_index = s["fileIndex"]
         whole = s["pages"] is None or parts_of_file[file_index] == 1
-        if whole:
-            document_name = unique(whole_names[file_index])
-        else:
-            llm_name = _safe_name(s["doc"].get("documentName") or "")
-            if not llm_name or base._is_messy_stem(llm_name):
-                llm_name = base._DOC_TYPE_NAMES[doc_type]
-            document_name = unique(llm_name)
+        # Tên theo tiêu đề LLM đọc trên giấy; chỉ giấy chiếm trọn tệp mới được lấy tên tệp gốc khi LLM không đặt tên.
+        source_name = str(raw_files[file_index].get("name") or "") if whole else ""
+        document_name = ten_moi(base.document_name(source_name, doc_type, s["doc"]), used_names,
+                                base._DOC_TYPE_NAMES[doc_type])
         page_label = "cả tệp" if whole else [p + 1 for p in s["pages"]]
         classified.append({"fileName": raw_files[file_index]["name"], "pages": page_label,
                            "docType": doc_type, "documentName": document_name})

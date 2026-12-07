@@ -404,6 +404,31 @@ def test_tat_tach_thi_dinh_nguyen_tep(monkeypatch):
         assert (item["target"], item["componentIndex"]) == ("existing", ROWS["nationality_agreement"]["componentIndex"])
 
 
+def test_khong_tach_ten_tai_lieu_theo_luat_ten_tu_phap(monkeypatch):
+    # Thẻ → "Căn cước công dân <tên riêng>" (không "CCCD", không cả họ tên); giấy khai sinh kèm tên riêng người được
+    # khai sinh; tiêu đề in HOA dài được cắt ≤ 45 ký tự ở ranh giới chữ, bỏ ngoặc / dấu chấm.
+    async def fake_ocr(files):
+        # Chữ khác nhau từng tệp: tệp trùng chữ chỉ gửi LLM một bản và dùng chung đáp án.
+        return [{"text": f"Nội dung tệp {f['name']}"} for f in files]
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+
+    async def fake_chat(*_a, **_k):
+        return json.dumps({"documents": [
+            {"index": 0, "docType": "other", "documentName": "CĂN CƯỚC CÔNG DÂN", "matThe": "ca_hai",
+             "chuThe": "Họ Tên Một"},
+            {"index": 1, "docType": "other", "documentName": "GIẤY KHAI SINH", "nguoiKhaiSinh": "Họ Tên Hai"},
+            {"index": 2, "docType": "other",
+             "documentName": "Bản sao (có chứng thực) giấy xác nhận thông tin cư trú của người yêu cầu.pdf"},
+        ]})
+
+    monkeypatch.setattr(khong_tach.client, "chat", fake_chat)
+    res = asyncio.run(attach.plan(_files("a.pdf", "b.pdf", "c.pdf"), {}))
+    names = [i["documentName"] for i in res["attachments"]]
+    assert names[:2] == ["Căn cước công dân Một", "Giấy khai sinh Hai"]
+    assert len(names[2]) <= 45 and not re.search(r"[()./]", names[2])
+
+
 def test_tach_loi_quay_ve_khong_tach(monkeypatch):
     _patch(monkeypatch, [])
     calls = []

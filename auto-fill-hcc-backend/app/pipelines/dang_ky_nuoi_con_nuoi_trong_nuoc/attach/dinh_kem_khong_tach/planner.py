@@ -1,16 +1,16 @@
 """Đính kèm KHÔNG TÁCH cho "Đăng ký việc nuôi con nuôi trong nước" (2.001263, Cổng DVC quốc gia) — cài đặt "Tách
 giấy tờ" tắt.
 
-MỖI TỆP đính NGUYÊN, đúng MỘT lần (không `sourceSegments`), vào thành phần của giấy chính trong tệp. Loại giấy của tệp
-lấy như chế độ tách: luật OCR theo tiêu đề (cả tệp + từng trang, `_segments_of_file`) là chính, MỘT lượt LLM cho cả hồ
-sơ liệt kê loại giấy từng tệp (dùng khi luật không nhận ra), giấy tùy thân / khám sức khỏe / xác nhận tình trạng hôn
-nhân phân xử chủ thể bằng số định danh trên đơn. Giấy chính:
+MỖI TỆP đính NGUYÊN, đúng MỘT lần (không `sourceSegments`), vào thành phần của giấy chính trong tệp. MỘT lượt LLM cho
+cả hồ sơ liệt kê loại giấy từng tệp và quyết loại; luật OCR theo tiêu đề (cả tệp + từng trang, `_segments_of_file`) chỉ
+dự phòng cho tệp LLM không trả loại hợp lệ. Giấy tùy thân / khám sức khỏe / xác nhận tình trạng hôn nhân phân xử chủ thể
+bằng số định danh trên đơn. Giấy chính:
   dòng có sẵn STT 1–4 (CCCD, khám sức khỏe của cha mẹ nuôi, hoàn cảnh kinh tế, tình trạng hôn nhân) → thành phần thêm
-  mới (khai sinh, khám sức khỏe, ảnh của trẻ, giấy tờ cha mẹ đẻ, lý lịch tư pháp, ủy quyền) → giấy khác;
-cùng tầng thì giấy xuất hiện trước. Đơn xin nhận con nuôi khai bằng eForm (STT 5) nên không phải giấy chính; tệp CHỈ có
-đơn / tài liệu kẹp nhầm không đính, như chế độ tách. Mỗi dòng có sẵn / mỗi loại thêm mới nhận MỘT tệp: nhiều tệp cùng
-giấy chính → ghép nguyên tệp (`sourceFileIndexes`) như chế độ tách. Tệp gộp nhiều giấy thuộc thành phần khác → cảnh
-báo. LLM lỗi / OCR hụt → luật OCR; vẫn không rõ → thành phần thêm mới mang tên gốc của tệp.
+  mới (khai sinh, khám sức khỏe, ảnh của trẻ, giấy tờ cha mẹ đẻ, lý lịch tư pháp, ủy quyền) → đơn bản giấy (đã khai
+  eForm STT 5, giấy vẫn đính thành phần thêm mới) → giấy khác / kẹp nhầm (thành phần thêm mới mang tên giấy);
+cùng tầng thì giấy xuất hiện trước. Mỗi dòng có sẵn / mỗi loại thêm mới nhận MỘT tệp: nhiều tệp cùng giấy chính → ghép
+nguyên tệp (`sourceFileIndexes`) như chế độ tách. Tệp gộp nhiều giấy thuộc thành phần khác → cảnh báo. LLM lỗi / OCR
+hụt → luật OCR; vẫn không rõ → thành phần thêm mới mang tên tệp (đọc được như chữ) hoặc tên chung.
 """
 
 import time
@@ -31,7 +31,6 @@ from app.services.llm import client
 from ..dinh_kem_tach.planner import (
     _ALLOWED_DOC_TYPES,
     _APPLICATION,
-    _APPLICATION_LABEL,
     _CHILD_PHOTO,
     _EXISTING_ROWS,
     _MARRIAGE,
@@ -40,12 +39,12 @@ from ..dinh_kem_tach.planner import (
     _OTHER,
     _OTHER_LABEL,
     _SKIP,
-    _SKIP_LABEL,
     _application_ids,
     _application_text,
+    _has_type,
     _is_photo,
+    _loose_name,
     _normalize_doc_type,
-    _page_doc_type,
     _plan_item,
     _resolve_subject,
     _rule_doc_type,
@@ -57,8 +56,9 @@ from .prompt import SYSTEM_PROMPT, build_user_prompt
 
 _TIERS: tuple[frozenset[str], ...] = (
     frozenset(_EXISTING_ROWS),
-    frozenset(_NEW_GROUP_LABELS),
-    frozenset({_OTHER}),
+    frozenset(_NEW_GROUP_LABELS) - {_APPLICATION},
+    frozenset({_APPLICATION}),
+    frozenset({_OTHER, _SKIP}),
 )
 _LABELS = {**{t: row[2] for t, row in _EXISTING_ROWS.items()}, **_NEW_GROUP_LABELS}
 
@@ -78,13 +78,14 @@ def build_plan_items(
         detected = llm_types.get(idx) or {}
         llm_list = [t for t in detected.get("types") or [] if t in _ALLOWED_DOC_TYPES]
         if _is_photo(text, ocr_item.get("error")):
-            # Đi trước LLM như chế độ tách: vài ký tự chữ ký nháy trên ảnh từng bị LLM đặt làm tên tài liệu.
+            # Như chế độ tách: ảnh gần như không có chữ, vài ký tự chữ ký nháy từng bị LLM đặt làm tên tài liệu.
             doc_type, source, llm_list, llm_name = _CHILD_PHOTO, "rule", [], ""
         else:
-            rule_type = _rule_doc_type(text)
+            # LLM quyết loại; luật dò chữ chỉ dự phòng khi LLM không trả loại hợp lệ cho tệp này.
             llm_first = next((t for t in llm_list if t != _OTHER), llm_list[0] if llm_list else "")
-            doc_type = rule_type or llm_first or _OTHER
-            source = "rule" if rule_type else ("llm" if llm_first else "default")
+            rule_type = "" if llm_first else _rule_doc_type(text)
+            doc_type = llm_first or rule_type or _OTHER
+            source = "llm" if llm_first else ("rule" if rule_type else "default")
             llm_name = str(detected.get("documentName") or "")
         entries.append({"idx": idx, "fileName": file_name, "text": text, "pages": _split_pages(text),
                         "type": doc_type, "llmTypes": llm_list, "llmName": llm_name, "source": source})
@@ -92,11 +93,11 @@ def build_plan_items(
     adopter_ids: set[str] = set()
     child_ids: set[str] = set()
     for entry in entries:
-        if entry["type"] == _APPLICATION:
+        if entry["type"] == _APPLICATION or _APPLICATION in entry["llmTypes"]:
             adopters, children = _application_ids(_application_text(entry["pages"]) or entry["text"])
             adopter_ids |= adopters
             child_ids |= children
-    has_marriage = any(_page_doc_type(page) == _MARRIAGE for entry in entries for page in entry["pages"])
+    has_marriage = any(_has_type(entry, _MARRIAGE) for entry in entries)
 
     grouped: dict[str, list[dict]] = {}
     has_marriage_cert = False
@@ -107,44 +108,41 @@ def build_plan_items(
     for entry in entries:
         entry["type"] = _resolve_subject(entry["type"], entry["text"], adopter_ids, child_ids, has_marriage)
         types: list[str] = []
-        for segment in _segments_of_file(entry, adopter_ids, child_ids, has_marriage):
-            if segment["type"] not in types:
-                types.append(segment["type"])
-        # LLM chỉ bổ sung khi luật theo trang không thấy giấy đính được nào trong tệp.
-        if not any(t in _LABELS for t in types):
+        if entry["llmTypes"]:
             for raw in entry["llmTypes"]:
                 resolved = _resolve_subject(raw, entry["text"], adopter_ids, child_ids, has_marriage)
                 if resolved not in types:
                     types.append(resolved)
-        primary = pick_primary(types, _TIERS, "")
+        else:
+            for segment in _segments_of_file(entry, adopter_ids, child_ids, has_marriage):
+                if segment["type"] not in types:
+                    types.append(segment["type"])
+        primary = pick_primary(types, _TIERS, entry["type"])
         source = {"fileIndex": entry["idx"], "pageIndexes": None}
         record = {"fileName": entry["fileName"], "fileIndex": entry["idx"], "pageFrom": 1,
-                  "pageTo": max(1, len(entry["pages"])), "docType": primary or entry["type"], "docTypes": types,
+                  "pageTo": max(1, len(entry["pages"])), "docType": primary, "docTypes": types,
                   "source": entry["source"]}
-        if not primary:
-            # Chỉ có đơn (khai eForm ở STT 5) / tài liệu kẹp nhầm → không đính, như chế độ tách.
-            label = _APPLICATION_LABEL if _APPLICATION in types else _SKIP_LABEL
-            classified.append({**record, "docType": _APPLICATION if _APPLICATION in types else _SKIP,
-                               "documentName": label, "target": "skip", "componentIndex": None})
-            continue
-        others = [t for t in types if t in _LABELS and t != primary]
+        # Đơn bản giấy đi cùng giấy chính (đơn đã khai eForm) không phải giấy bị bỏ → không cảnh báo.
+        others = [t for t in types if t in _LABELS and t not in (primary, _APPLICATION)]
         if others:
             warnings.append(f"'{entry['fileName']}' gộp nhiều giấy tờ — đính nguyên tệp một lần vào "
                             f"\"{_LABELS.get(primary, _OTHER_LABEL)}\", không tách: "
                             + ", ".join(_LABELS[t] for t in others) + ".")
         if primary in _LABELS:
             grouped.setdefault(primary, []).append(source)
-            if primary == _MARRIAGE and any(_page_doc_type(page) == _MARRIAGE for page in entry["pages"]):
+            if primary == _MARRIAGE and _has_type(entry, _MARRIAGE):
                 has_marriage_cert = True
             classified.append({**record, "group": primary})
             continue
-        # Không rõ loại → thành phần thêm mới mang tên giấy LLM đọc được, không có thì tên gốc của tệp.
-        document_name = _unique_document_name(entry["llmName"] or entry["fileName"], used_names, _OTHER_LABEL)
+        # Không rõ loại / kẹp nhầm → thành phần thêm mới mang tên giấy LLM đọc được, không có thì tên tệp.
+        document_name = _unique_document_name(_loose_name(entry["llmName"], entry["fileName"]), used_names,
+                                              _OTHER_LABEL)
         attachments.append(_plan_item(files, [source], document_name,
                                       component_name=document_name, component_index=None))
         classified.append({**record, "documentName": document_name, "target": "new", "componentIndex": None})
-        warnings.append(f"Chưa nhận diện chắc loại giấy tờ cho '{entry['fileName']}' — đính thành phần mới "
-                        f"\"{document_name}\"; cán bộ kiểm tra lại.")
+        if primary != _SKIP:
+            warnings.append(f"Chưa nhận diện chắc loại giấy tờ cho '{entry['fileName']}' — đính thành phần mới "
+                            f"\"{document_name}\"; cán bộ kiểm tra lại.")
 
     group_items: dict[str, dict] = {}
 

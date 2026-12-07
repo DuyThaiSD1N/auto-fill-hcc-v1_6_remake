@@ -49,14 +49,15 @@ trên cổng dịch vụ công tỉnh Lai Châu.
 </type_definitions>
 
 <document_name_rules>
-- title là tên tiếng Việt ngắn gọn, cụ thể theo nội dung OCR, tối đa khoảng 60 ký tự.
+- title là tên giấy theo TIÊU ĐỀ in trên giấy, viết hoa chữ đầu như câu thường, tối đa 45 ký tự, không ngoặc, không
+  dấu "/", không đuôi tệp.
 - Không dùng các tên chung "Tài liệu bổ sung", "Tài liệu khác", "Hồ sơ bổ sung".
 - Nếu không đọc được tên cụ thể, để title rỗng.
 </document_name_rules>
 
 <output_contract>
 Chỉ output:
-{"documents":[{"index":0,"type":"application_11dk","title":"Đơn đăng ký biến động Mẫu số 11/ĐK"}]}
+{"documents":[{"index":0,"type":"application_11dk","title":"Đơn đăng ký biến động Mẫu số 11-ĐK"}]}
 </output_contract>
 """.strip()
 

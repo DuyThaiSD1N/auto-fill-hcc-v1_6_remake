@@ -83,7 +83,7 @@ def test_bundled_file_with_cccd_stays_on_rows_not_add_document():
 
 def test_unknown_document_goes_to_proof_row_with_warning():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(3, "la.pdf")]
+    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(3, "la")]
     assert any("la.pdf" in w and "dòng 3" in w for w in warnings)
 
 
@@ -137,7 +137,7 @@ def _patch_split(monkeypatch, segment):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         # Giấy cắt: 0 = Đơn (2 trang), 1 = Giấy chứng nhận (2 trang), 2 = CCCD hai mặt; tệp gốc gộp cả.
         if len(documents) == 1:
             return {0: ["don", "gcn", "identity"]}

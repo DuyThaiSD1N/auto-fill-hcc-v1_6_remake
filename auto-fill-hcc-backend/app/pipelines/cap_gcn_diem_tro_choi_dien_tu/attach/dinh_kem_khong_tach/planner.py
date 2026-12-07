@@ -9,16 +9,16 @@ Cổng Bộ VHTTDL — bảng `<table class="style_table">` 3 dòng cố định
   slot 1  "Giấy tờ tùy thân của chủ điểm"                ← CCCD (identity)
   slot 2  "GCN đăng ký hộ kinh doanh"                    ← Giấy phép kinh doanh (business_registration)
 
-LLM phân loại chính; rule dự phòng khi LLM lỗi/không chắc. Mỗi file một item; nhiều file cùng loại → cùng
+LLM phân loại chính (kể cả other); rule dò chữ chỉ dự phòng khi LLM không trả tệp đó. Mỗi file một item; nhiều file cùng loại → cùng
 slotKey, FE gom vào input multiple của ô. File không rõ loại → item RIÊNG ở slot 0 (Đơn đề nghị); không bỏ file nào.
 """
 import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -33,7 +33,6 @@ _T_BUSINESS = "business_registration"
 _T_OTHER = "other"
 
 _ALLOWED_LLM_TYPES = {_T_REQUEST, _T_IDENTITY, _T_BUSINESS}
-_CONFIDENT_LLM_TYPES = set(_ALLOWED_LLM_TYPES)
 
 # --- Slot (thành phần) trên bảng — slotIndex = thứ tự input file trên trang ---
 _G_REQUEST = "tro_choi_don_de_nghi"
@@ -57,11 +56,34 @@ _TYPE_TO_GROUP = {
 }
 
 _LABELS = {
-    _T_REQUEST: "Đơn đề nghị cấp GCN (Mẫu 51a)",
+    _T_REQUEST: "Đơn đề nghị cấp giấy chứng nhận Mẫu 51a",
     _T_IDENTITY: "Căn cước công dân",
     _T_BUSINESS: "Giấy chứng nhận đăng ký hộ kinh doanh",
-    _T_OTHER: "Giấy tờ kèm theo hồ sơ",
 }
+
+# Cổng cắt / từ chối tên tệp từ 50 ký tự tính cả ".pdf"; ngoặc, "/" và dấu chấm làm hỏng tên tệp tải lên.
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
 
 
 def _truncate_text(text: str, limit: int = 3000) -> str:
@@ -101,11 +123,9 @@ def _rule_doc_type(ocr_text: str, file_name: str = "") -> str | None:
     return None
 
 
-def _label_for_type(doc_type: str, title: str = "") -> str:
-    title = normalize_document_name(title, "") if title else ""
-    if title and doc_type not in {_T_IDENTITY}:
-        return title
-    return _LABELS.get(doc_type, _LABELS[_T_OTHER])
+def _label_for_type(doc_type: str, title: str = "", file_name: str = "") -> str:
+    """Loại đã biết → tên cố định; giấy lạ → tiêu đề LLM đọc trên giấy (rỗng thì tên tệp bỏ đuôi)."""
+    return _LABELS.get(doc_type) or _other_name(file_name, title)
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
@@ -123,7 +143,7 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[
     def _coerce(item: dict) -> dict[str, str]:
         return {
             "type": _canonical_type(str(item.get("type") or "")),
-            "documentName": str(item.get("documentName") or "").strip(),
+            "documentName": str(item.get("tenGiay") or item.get("documentName") or "").strip(),
         }
 
     out: dict[int, dict[str, str]] = {}
@@ -159,10 +179,10 @@ def build_plan_items(
         file_name = str(file.get("name") or f"file-{idx + 1}")
         text = str(by_name.get(file_name, {}).get("text") or "")
         detected = llm_types.get(idx) or {}
-        llm_type = detected.get("type") or ""
-        llm_ok = llm_type in _CONFIDENT_LLM_TYPES
+        # LLM-first: tệp LLM đã trả (kể cả other) giữ phán đoán LLM; dò chữ chỉ dự phòng khi LLM không trả tệp đó.
+        llm_ok = idx in llm_types
         rule_type = "" if llm_ok else (_rule_doc_type(text, file_name) or "")
-        doc_type = (llm_type if llm_ok else "") or rule_type or _T_OTHER
+        doc_type = (detected.get("type") or _T_OTHER) if llm_ok else (rule_type or _T_OTHER)
         resolved.append({
             "idx": idx, "fileName": file_name, "docType": doc_type,
             "title": detected.get("documentName", ""),
@@ -181,19 +201,19 @@ def build_plan_items(
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
-    # FE coi tệp trùng tên đã có trên ô là đã đính → mỗi item một tên.
+    # FE coi tệp trùng tên đã có trên ô là đã đính → mỗi item một tên; trùng đánh số " 2", " 3" (≤45 ký tự).
     used_names: set[str] = set()
 
     def _unique(label: str) -> str:
         name, n = label, 2
         while name in used_names:
-            name, n = f"{label[:46]} {n}", n + 1
+            name, n = _numbered(label, n), n + 1
         used_names.add(name)
         return name
 
     for group_key, meta in _GROUPS.items():
         for e in sorted(groups[group_key], key=lambda e: e["idx"]):
-            document_name = _unique(_label_for_type(e["docType"], e.get("title", "")))
+            document_name = _unique(_label_for_type(e["docType"], e.get("title", ""), e["fileName"]))
             attachments.append({
                 "fileIndex": e["idx"],
                 "fileName": e["fileName"],
@@ -215,7 +235,7 @@ def build_plan_items(
     # Không rõ loại → mỗi file một item ở ô Đơn (cùng slotKey → FE gom vào cùng input multiple).
     request_meta = _GROUPS[_G_REQUEST]
     for e in unclassified:
-        document_name = _unique(_label_for_type(_T_OTHER, e.get("title", "")))
+        document_name = _unique(_label_for_type(_T_OTHER, e.get("title", ""), e["fileName"]))
         attachments.append({
             "fileIndex": e["idx"],
             "fileName": e["fileName"],

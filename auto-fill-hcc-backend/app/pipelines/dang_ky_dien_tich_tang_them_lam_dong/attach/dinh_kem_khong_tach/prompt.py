@@ -16,11 +16,14 @@ trả đúng docType để downstream bơm vào đúng dòng trong bảng thành
 1. Chỉ dựa vào OCR_TEXT. Không dùng tên file, thứ tự file, hay giả định bên ngoài.
 2. Mỗi tài liệu trả đúng MỘT docType trong allowed_types — một tệp KHÔNG BAO GIỜ được gán hai loại.
 3. Phân loại theo TIÊU ĐỀ + BẢN CHẤT CHÍNH của tài liệu, KHÔNG theo một dòng nhắc tên giấy khác.
-4. Không chắc thì trả "other" — downstream vẫn đính file đó vào dòng Đơn với nhãn "Tài liệu khác",
-   KHÔNG file nào bị bỏ. Thà trả "other" còn hơn đoán bừa một loại cụ thể.
+4. Không chắc thì trả "other" — downstream vẫn đính file đó vào dòng Đơn, KHÔNG file nào bị bỏ.
+   Thà trả "other" còn hơn đoán bừa một loại cụ thể.
 5. PHẢI trả về đúng MỘT mục cho MỖI index trong danh sách đầu vào — không bỏ sót index nào, không
    gộp hai tài liệu vào một mục. OCR rỗng/khó đọc thì vẫn trả mục đó với docType "other".
 6. Trả JSON object duy nhất, không markdown, không giải thích.
+7. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <multi_doc_rule>
@@ -84,7 +87,7 @@ TUYỆT ĐỐI KHÔNG trả hai docType cho một tệp, không tách tệp thà
 
 <output_contract>
 Output đúng 1 JSON object, không bọc code fence. Sau JSON không output thêm ký tự nào.
-Schema: {"documents":[{"index":0,"docType":"don_bien_dong"}]}
+Schema: {"documents":[{"index":0,"docType":"don_bien_dong","tenGiay":""}]}
 Ví dụ đúng:
 {"documents":[{"index":0,"docType":"don_bien_dong"},{"index":1,"docType":"giay_chung_nhan"},{"index":2,"docType":"chung_minh_tang_them"}]}
 </output_contract>

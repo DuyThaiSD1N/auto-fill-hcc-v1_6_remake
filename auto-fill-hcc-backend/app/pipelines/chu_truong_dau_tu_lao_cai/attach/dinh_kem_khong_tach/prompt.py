@@ -16,7 +16,7 @@ tỉnh Lào Cai: xác định tài liệu có phải VĂN BẢN ĐỀ NGHỊ hay
      nhà đầu tư lập ("Kính gửi: Ban Quản lý…", mục "I. Nhà đầu tư", người đại diện theo pháp luật ký).
    - other: mọi tài liệu khác (đề xuất / thuyết minh dự án, báo cáo, quyết định, biên bản, báo cáo tài chính,
      giấy chứng nhận, hợp đồng, bản vẽ…). Tờ trình / quyết định có TRÍCH DẪN văn bản đề nghị vẫn là other.
-3. documentName: TÊN TIẾNG VIỆT CÓ DẤU, ngắn gọn theo nội dung (≤ 60 ký tự), kèm số hiệu/năm/lần để phân biệt
+3. documentName: TÊN TIẾNG VIỆT CÓ DẤU, ngắn gọn theo nội dung (≤ 45 ký tự), kèm số hiệu/năm/lần để phân biệt
    các tài liệu cùng loại — vd "Báo cáo tài chính năm 2024", "GCN đăng ký doanh nghiệp thay đổi lần 7",
    "QĐ 130-QĐ-UBND cho thuê đất". KHÔNG chép tên tệp, không ngoặc kép. OCR quá thiếu thì để trống.
 4. Trả DUY NHẤT một JSON object, không markdown, không giải thích.

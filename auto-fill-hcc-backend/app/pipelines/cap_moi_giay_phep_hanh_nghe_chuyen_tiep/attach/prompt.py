@@ -19,6 +19,9 @@ rồi xếp tệp đó vào đúng MỘT loại giấy tờ tương ứng dòng 
 2. Trả đúng một docType trong allowed_types.
 3. Không đủ bằng chứng → other. KHÔNG BỊA. Tệp other vẫn được đính (vào dòng Đơn), không bị bỏ.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), tối đa 50 ký tự, không ngoặc, không đuôi tệp, KHÔNG dùng tên tệp. Giấy không có tiêu đề đọc được → "".
+   docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -80,7 +83,7 @@ KHÔNG phải anh_chan_dung, dù tên tệp gợi ý là ảnh.
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"anh_chan_dung"}]}
+{"documents":[{"index":0,"docType":"anh_chan_dung","tenGiay":""}]}
 </output_contract>
 """.strip()
 

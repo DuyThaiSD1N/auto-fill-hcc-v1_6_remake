@@ -25,14 +25,15 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import join_ocr_documents
+from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import ten_giay_la
 from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_tach.planner import (
+    _fallback_segment,
     _segment_text,
     _source_segment,
     _split_ocr_pages,
 )
 from app.pipelines.dang_ky_bien_dong_chia_tach_hop_nhat_sap_nhap_to_chuc_cap_gcn_tung_thua.attach.dinh_kem_tach.planner import (
     _coerce_int,
-    _fallback_segment,
     _merge_adjacent,
     _pdf_page_count,
     _truncate,
@@ -83,7 +84,7 @@ _REQUIRED = [
     (4, "Bản vẽ thiết kế hoàn trả + thuyết minh, bản vẽ biện pháp tổ chức thi công, bảo đảm giao thông"),
     (5, "Bản vẽ thiết kế thi công (vị trí, lý trình, khoảng cách, bộ phận đường bộ phải đào, khoan)"),
 ]
-_OPTIONAL_LABELS = {
+_OPTIONAL_WARNING_TEXT = {
     2: "thông tin khoảng cách tới dải phân cách giữa (chỉ công trình trong phạm vi dải phân cách giữa)",
     3: "báo cáo thẩm tra thiết kế và tính toán khả năng chịu lực (chỉ công trình lắp vào cầu, hầm, kết cấu phức tạp)",
 }
@@ -116,7 +117,7 @@ def _normalize_type(value: str) -> str:
 
 
 def _rule_type(text: str) -> str:
-    """Fallback khi LLM trả other / lỗi. Nhận theo TIÊU ĐỀ đầu đoạn và khung tên bản vẽ — thân Đơn, báo cáo thẩm tra
+    """Dự phòng khi LLM không trả kết quả (lỗi / sót trang). Nhận theo TIÊU ĐỀ đầu đoạn và khung tên bản vẽ — thân Đơn, báo cáo thẩm tra
     nhắc tên các thành phần khác nên không dò cả trang."""
     h = _fold(text)
     if not h:
@@ -207,11 +208,12 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
 
 def _inherit_continuations(typed: list[tuple[dict, str]],
                            pages_by_file: dict[int, dict[int, str]]) -> list[tuple[dict, str]]:
-    """Đoạn `other` không có quốc hiệu, CÙNG file, ngay sau một thành phần → trang nối tiếp (trang ký, tờ bản vẽ)."""
+    """Đoạn LLM KHÔNG trả (``noLlm``) còn `other`, không có quốc hiệu, CÙNG file, ngay sau một thành phần → trang nối
+    tiếp (trang ký, tờ bản vẽ). Đoạn LLM đã trả other thì giữ other."""
     out: list[tuple[dict, str]] = []
     prev: tuple[dict, str] | None = None
     for segment, doc_type in typed:
-        if (doc_type == _OTHER and prev and prev[1] not in (_OTHER, _CCCD)
+        if (doc_type == _OTHER and segment.get("noLlm") and prev and prev[1] not in (_OTHER, _CCCD)
                 and prev[0]["fileIndex"] == segment["fileIndex"]):
             head = _fold(_segment_text(segment, pages_by_file))[:500]
             if "cong hoa xa hoi chu nghia" not in head:
@@ -231,7 +233,7 @@ def untick_optional(attachments: list[dict], rows_with_files: set[int]) -> None:
 def common_warnings(found_rows: set[int], found_types: set[str], extra_names: list[str]) -> list[str]:
     warnings = [f"Chưa có {label} (dòng {row}) — cần bổ sung." for row, label in _REQUIRED if row not in found_rows]
     warnings += [f"Hồ sơ không có {label} — đã bỏ tick dòng {row}; công trình thuộc diện này thì cần bổ sung."
-                 for row, label in _OPTIONAL_LABELS.items() if row not in found_rows]
+                 for row, label in _OPTIONAL_WARNING_TEXT.items() if row not in found_rows]
     if _CCCD in found_types:
         warnings.append("CCCD không có dòng riêng trong thành phần hồ sơ — đã đính chung dòng 1 (Đơn); chỉ dùng để "
                         "điền thông tin người nộp, có thể bỏ nếu không cần.")
@@ -251,8 +253,8 @@ def build_plan_items(
     typed: list[tuple[dict, str]] = []
     for segment in segments:
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type == _OTHER:
+        # LLM là chính — trả other thì giữ other; rule OCR chỉ cho đoạn LLM không trả (LLM lỗi / sót trang).
+        if segment.get("noLlm"):
             doc_type = _rule_type(_segment_text(segment, pages_by_file))
         if doc_type == _OTHER and _is_word(raw_files[segment["fileIndex"]]):
             doc_type = _DON
@@ -283,18 +285,21 @@ def build_plan_items(
         for segment, doc_type in parts:
             file = raw_files[segment["fileIndex"]]
             file_name = str(file.get("name") or f"file-{segment['fileIndex'] + 1}")
+            fallback_name = row["documentName"]
             if doc_type in _ROUTE:
-                base_name = segment.get("documentName") or row["documentName"]
+                base_name = ten_giay_la(row["documentName"], segment.get("documentName"))
             elif doc_type == _CCCD:
-                base_name = segment.get("documentName") or "Căn cước công dân"
+                base_name = fallback_name = "Căn cước công dân"
             else:
-                base_name = segment.get("documentName") or file_name
+                # Giấy chưa rõ loại: tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi; tên tệp chung chung kiểu scan_0001
+                # → "Giấy tờ kèm theo", không mượn tên Đơn.
+                base_name, fallback_name = ten_giay_la(file_name, segment.get("documentName")), "Giấy tờ kèm theo"
             page_count = file_meta[segment["fileIndex"]]["pageCount"]
             source = _source_segment(segment, page_count)
             item = {
                 "fileIndex": segment["fileIndex"],
                 "fileName": file_name,
-                "documentName": _unique_name(base_name.replace("/", "-"), used_names, row["documentName"]),
+                "documentName": _unique_name(base_name.replace("/", "-"), used_names, fallback_name),
                 "componentName": row["componentName"],
                 "componentIndex": row_idx,
                 "loaiBan": row["loaiBan"],

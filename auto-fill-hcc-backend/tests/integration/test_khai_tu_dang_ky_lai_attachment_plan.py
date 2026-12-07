@@ -115,14 +115,13 @@ async def test_khai_tu_dang_ky_lai_van_ban_xac_nhan_chet_vao_dong_giay_chung_tu(
     async def fake_ocr_per_file(files):
         return [
             {"name": "xac-nhan-chet.pdf", "text": _VAN_BAN_XAC_NHAN_CHET},
-            {"name": "cccd.pdf", "text": "CĂN CƯỚC CÔNG DÂN\nSố / No.: 001196000001\nHọ và tên / Full name:\nPHẠM THỊ HOA"},
+            {"name": "cccd.pdf", "text": "CĂN CƯỚC CÔNG DÂN\nSố / No.: 001196000001\nHọ và tên / Full name:\nNGUYỄN THỊ AN"},
         ]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        # LLM xếp nhầm văn bản xác nhận là CCCD vì dòng "Số CCCD/Hộ chiếu" của người làm chứng.
         return json.dumps({"documents": [
-            {"index": 0, "docType": "identity", "documentName": "Căn cước công dân", "subjectName": ""},
-            {"index": 1, "docType": "identity", "documentName": "Căn cước công dân", "subjectName": "PHẠM THỊ HOA"},
+            {"index": 0, "docType": "death_proof", "documentName": "Văn bản xác nhận về việc chết", "subjectName": ""},
+            {"index": 1, "docType": "identity", "documentName": "Căn cước công dân", "subjectName": "NGUYỄN THỊ AN"},
         ]})
 
     monkeypatch.setattr(planner.ocr, "ocr_per_file", fake_ocr_per_file)
@@ -138,7 +137,34 @@ async def test_khai_tu_dang_ky_lai_van_ban_xac_nhan_chet_vao_dong_giay_chung_tu(
     assert res["extracted"]["classified"][0]["docType"] == "death_proof"
 
     assert second["target"] == "new"
-    assert second["componentName"] == "CCCD PHẠM THỊ HOA"
+    assert second["componentName"] == "Căn cước công dân An"
+
+
+async def test_khai_tu_dang_ky_lai_llm_quyet_loai_chu_tren_giay_khong_de(monkeypatch):
+    """LLM xếp văn bản là CCCD thì giữ CCCD dù OCR có tiêu đề xác nhận việc chết (luật dò chữ chỉ dự phòng); hai giấy
+    cùng vào STT2 thì giấy sau thêm thành phần mới, không mất tệp."""
+    async def fake_ocr_per_file(files):
+        return [{"name": f["name"], "text": _VAN_BAN_XAC_NHAN_CHET} for f in files]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        return json.dumps({"documents": [
+            {"index": 0, "docType": "identity", "subjectName": ""},
+            {"index": 1, "docType": "death_proof", "documentName": "Giấy chứng tử"},
+            {"index": 2, "docType": "death_proof", "documentName": "Thông tin lăng mộ"},
+        ]})
+
+    monkeypatch.setattr(planner.ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(planner.client, "chat", fake_chat)
+
+    res = await planner.plan([_file("a.pdf"), _file("b.pdf"), _file("c.pdf")], {}, _session())
+    items = res["attachments"]
+
+    assert [c["source"] for c in res["extracted"]["classified"]] == ["llm", "llm", "llm"]
+    assert [(i["fileIndex"], i["target"], i["componentIndex"]) for i in items] == [
+        (0, "new", None), (1, "existing", 2), (2, "new", None),
+    ]
+    assert items[2]["componentName"] == items[2]["documentName"] == "Giấy tờ chứng minh sự kiện chết 2"
+    assert items[2]["needsAddComponent"] is True
 
 
 def test_khai_tu_dang_ky_lai_rule_van_ban_xac_nhan_chet_khong_phai_cccd():

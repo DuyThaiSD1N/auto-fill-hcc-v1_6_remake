@@ -18,7 +18,7 @@ from starlette.concurrency import run_in_threadpool
 from app.config import settings
 from app.core.deps import require_auth
 from app.core.errors import AppError
-from app.services import heic
+from app.services import heic, ocr
 from app.monitor import persist as monitor_persist
 from app.monitor import recorder as mon
 from app.traces import repo as traces_repo
@@ -295,10 +295,10 @@ async def _upload_files(sid: str, files: list[UploadFile], doc_key: str, sess: d
                 context={"owner": sess.get("owner_hint") or {}},
             )
         mon.output("classified", results)
-        accepted, metas = [], []
+        accepted, metas, saved = [], [], []
         for payload, staged_item, res in zip(payloads, staged, results):
             fid = store.new_file_id(payload["name"])
-            store.commit_staged_file(sid, staged_item["path"], fid)
+            saved.append({**payload, "path": str(store.commit_staged_file(sid, staged_item["path"], fid))})
             committed_file_ids.append(fid)
             meta = {"fid": fid, "doc_key": res["doc_key"], "side": res["side"],
                     "name": payload["name"], "type": payload["type"],
@@ -322,6 +322,10 @@ async def _upload_files(sid: str, files: list[UploadFile], doc_key: str, sess: d
                 detail=f"Tổng dung lượng giấy tờ trong phiên vượt {settings.max_total_payload_mb}MB.",
             )
         metadata_persisted = True
+        # Checklist một ô: phân loại không OCR, lượt đính kèm / điền phải OCR cả tệp lúc cán bộ bấm. OCR nền ngay từ
+        # khi nhận để lượt đó trúng cache (hoặc chờ nền đang chạy) — tệp nào cũng sẽ phải OCR, chỉ là OCR sớm hơn.
+        if len(sess["required_docs"]) == 1:
+            ocr.ocr_in_background(saved)
         sess = updated
     finally:
         # File tạm chưa commit luôn phải biến mất. File đã commit chỉ được giữ khi metadata Mongo

@@ -9,7 +9,9 @@ QUY TẮC ĐÍNH (theo cổng thật): CHỈ Trích lục khai tử/Giấy chứ
 slot 0 (dòng 1). Ô upload nhận NHIỀU file nên gom được cả bộ vào dòng 1.
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -34,13 +36,15 @@ _SLOT_QD = {
 _SLOT_CHUNG_TU = {"slotIndex": 1, "slotName": "Giấy chứng tử"}
 SLOTS = [_SLOT_QD, _SLOT_CHUNG_TU]
 
-# Tên hiển thị cho file đính (theo loại phát hiện được). File loại khác/không rõ giữ tên gốc.
+# Tên hiển thị cho file đính (theo loại phát hiện được) — ≤45 ký tự, không ngoặc / "/" / dấu chấm (cổng cắt tên dài,
+# hiểu nhầm dấu chấm là đuôi tệp). Loại khác/không rõ mang tiêu đề LLM đọc trên giấy.
+_TITLE_MAX = 45
 _DOC_NAME = {
-    _QD_TRO_CAP: "Bản trích sao Quyết định trợ cấp một lần của đối tượng từ trần",
-    _GIAY_CHUNG_TU: "Trích lục khai tử (thay Giấy chứng tử)",
-    _BAN_KHAI_02MTP: "Bản khai của thân nhân (Mẫu 02-MTP)",
-    _BIEN_BAN_80A: "Biên bản họp đồng thuận (Mẫu số 80A)",
-    _CCCD: "Căn cước công dân người khai",
+    _QD_TRO_CAP: "Bản trích sao Quyết định trợ cấp một lần",
+    _GIAY_CHUNG_TU: "Trích lục khai tử",
+    _BAN_KHAI_02MTP: "Bản khai của thân nhân Mẫu 02-MTP",
+    _BIEN_BAN_80A: "Biên bản họp đồng thuận Mẫu số 80A",
+    _CCCD: "Căn cước công dân",
 }
 _ALLOWED_DOC_TYPES = {_QD_TRO_CAP, _GIAY_CHUNG_TU, _BAN_KHAI_02MTP, _BIEN_BAN_80A, _CCCD, _OTHER}
 
@@ -88,7 +92,20 @@ def _normalize_doc_type(value: str) -> str:
     return value if value in _ALLOWED_DOC_TYPES else _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa xếp loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -104,14 +121,15 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
         except Exception:  # noqa: BLE001
             continue
         out[idx] = _normalize_doc_type(str(item.get("docType") or item.get("type") or ""))
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return out
 
 
-def _build_item(file: dict, file_index: int, doc_type: str) -> dict:
+def _build_item(file: dict, file_index: int, doc_type: str, document_name: str) -> dict:
     # CHỈ Giấy chứng tử/Trích lục khai tử vào slot 1; MỌI loại khác (kể cả 'other') vào slot 0.
     slot = _SLOT_CHUNG_TU if doc_type == _GIAY_CHUNG_TU else _SLOT_QD
     file_name = str(file.get("name") or f"file-{file_index + 1}")
-    document_name = _DOC_NAME.get(doc_type) or file_name
     return {
         "fileIndex": file_index,
         "fileName": file_name,
@@ -130,8 +148,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
+    name_counts: dict[tuple[int, str], int] = {}
     by_name = {item.get("name"): item for item in ocr_results}
     items: list[dict] = []
     warnings: list[str] = []
@@ -140,19 +161,23 @@ def build_plan_items(
     for idx, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{idx + 1}")
         text = str(by_name.get(file_name, {}).get("text") or "")
-        llm_type = llm_types.get(idx, "")
-        valid_llm = llm_type if llm_type in _ALLOWED_DOC_TYPES else ""
-
-        # LLM-PRIMARY: luôn ưu tiên phán đoán của LLM. Rule keyword CHỈ dùng dự phòng khi LLM lỗi (502)/
-        # trả rỗng/không hợp lệ. Prompt đã dặn: file gộp có Bản khai → ban_khai (không nhầm giấy chứng tử);
+        # LLM-PRIMARY: tệp LLM đã trả kết quả (kể cả other) giữ phán đoán của LLM. Rule keyword CHỈ dự phòng khi
+        # LLM lỗi (502)/không trả tệp đó. Prompt đã dặn: file gộp có Bản khai → ban_khai (không nhầm giấy chứng tử);
         # chỉ Trích lục khai tử ĐỘC LẬP mới là giay_chung_tu → slot 1. Các loại khác đều về slot 0.
-        if valid_llm and valid_llm != _OTHER:
-            doc_type, source = valid_llm, "llm"
+        if idx in llm_types:
+            llm_type = llm_types[idx]
+            doc_type, source = (llm_type if llm_type in _ALLOWED_DOC_TYPES else _OTHER), "llm"
         else:
             rule_type = _rule_doc_type(text)
             doc_type, source = (rule_type, "rule") if rule_type else (_OTHER, "unknown")
 
-        items.append(_build_item(file, idx, doc_type))
+        document_name = _DOC_NAME.get(doc_type) or _other_name(file_name, llm_titles.get(idx))
+        slot_index = _SLOT_CHUNG_TU["slotIndex"] if doc_type == _GIAY_CHUNG_TU else _SLOT_QD["slotIndex"]
+        # Trùng tên trong cùng ô → đánh số để cán bộ phân biệt từng tệp.
+        count = name_counts[(slot_index, document_name)] = name_counts.get((slot_index, document_name), 0) + 1
+        if count > 1:
+            document_name = f"{document_name[:_TITLE_MAX - 3].strip()} {count}"
+        items.append(_build_item(file, idx, doc_type, document_name))
         classified.append({
             "fileName": file_name,
             "docType": doc_type,
@@ -188,14 +213,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     t1 = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types = await _classify_with_llm(llm_docs, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     skipped_ocr = [f["name"] for f in raw_files if f.get("type") not in _OCR_TYPES]
 

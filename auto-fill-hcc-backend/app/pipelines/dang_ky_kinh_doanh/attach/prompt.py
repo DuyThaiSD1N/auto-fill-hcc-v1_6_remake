@@ -36,18 +36,17 @@ Mỗi tài liệu phải trả type thuộc đúng một trong: business_form | 
 </allowed_types>
 
 <document_name_rules>
-- documentName là tên tiếng Việt ngắn gọn, CỤ THỂ theo nội dung đọc được, dùng để hiển thị.
+- documentName là tên giấy theo TIÊU ĐỀ in trên giấy, tiếng Việt, viết đầy đủ KHÔNG viết tắt, dùng để hiển thị.
   Ví dụ: "Giấy đề nghị đăng ký hộ kinh doanh", "Căn cước công dân", "Biên bản họp hộ gia đình".
-- Nếu có nhiều tài liệu CÙNG loại, documentName mỗi tài liệu BẮT BUỘC khác nhau
-  (thêm tên người, số hiệu, năm nếu OCR có).
-- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa khoảng 50 ký tự.
+- KHÔNG kèm họ tên hay số định danh của người dân. Nhiều tài liệu cùng tiêu đề thì trả cùng tên — hệ thống tự đánh số.
+- Chỉ dùng chữ, số, khoảng trắng, dấu phẩy, gạch ngang; không ngoặc, không dấu chấm, không "/"; tối đa 45 ký tự.
 - Nếu OCR quá thiếu để biết loại giấy tờ, để documentName rỗng.
 </document_name_rules>
 
 <output_contract>
 Schema bắt buộc:
 {"documents":[{"index":0,"type":"business_form","documentName":"Giấy đề nghị đăng ký hộ kinh doanh"},
-{"index":1,"type":"personal_legal","documentName":"Căn cước công dân Nguyễn Văn A"}]}
+{"index":1,"type":"personal_legal","documentName":"Căn cước công dân"}]}
 </output_contract>
 
 <reminder>

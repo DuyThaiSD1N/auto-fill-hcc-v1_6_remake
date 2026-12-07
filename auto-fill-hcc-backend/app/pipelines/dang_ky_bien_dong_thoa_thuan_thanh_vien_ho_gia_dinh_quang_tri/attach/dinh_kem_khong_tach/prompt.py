@@ -16,6 +16,9 @@ file (docTypes).
 1. Chỉ dựa vào OCR_TEXT; không dùng tên file, thứ tự file hoặc giả định bên ngoài.
 2. Mỗi file trả docTypes gồm mọi loại giấy có mặt trong file, mỗi loại một lần, theo thứ tự xuất hiện.
 3. Không đủ bằng chứng thì trả ["other"]. Trả một JSON object duy nhất, không markdown, không giải thích.
+4. tenGiay: CHỈ khi docTypes là ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu /
+   tên cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". docTypes có loại khác → "".
 </critical_rules>
 
 <doc_type>
@@ -44,7 +47,7 @@ thấy chính văn bản thỏa thuận / Giấy chứng nhận mới thêm lo�
 </doc_type>
 
 <output_contract>
-{"documents":[{"index":0,"docTypes":["don","to_khai","can_cu"]},{"index":1,"docTypes":["gcn"]}]}
+{"documents":[{"index":0,"docTypes":["don","to_khai","can_cu"],"tenGiay":""},{"index":1,"docTypes":["gcn"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

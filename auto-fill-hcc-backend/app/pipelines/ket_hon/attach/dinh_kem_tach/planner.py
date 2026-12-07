@@ -7,9 +7,9 @@ import fitz
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_records
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_tu_tep
 from app.pipelines.ket_hon.attach.dinh_kem_tach.prompt import SYSTEM_PROMPT, build_user_prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -35,6 +35,7 @@ _PAGE_HEADER_RE = re.compile(
     r"[\t \u2500-\u257f-]*$"
 )
 _IDENTITY_NUMBER_RE = re.compile(r"(?<!\d)\d{12}(?!\d)")
+_HAS_LETTER_RE = re.compile(r"[^\W\d_]")
 _FACE_FRONT_MARKERS = (
     "can cuoc cong dan", "citizen identity", "identity card", "ho va ten", "full name",
     "ngay sinh", "date of birth", "gia tri den", "date of expiry", "passport", "ho chieu",
@@ -116,20 +117,7 @@ def _fallback_document_name(text: str) -> str:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
 
 
 def _decode_data_url(data_url: str) -> bytes:
@@ -225,11 +213,14 @@ def _validated_segments(
         if not 1 <= page_from <= page_to <= page_count:
             errors.append(f"Phân đoạn fileIndex={file_index} có khoảng trang không hợp lệ: {page_from}-{page_to}.")
             continue
+        doc_type = _canonical_type(item)
         by_file[file_index].append({
             "fileIndex": file_index,
             "pageFrom": page_from,
             "pageTo": page_to,
-            "type": _canonical_type(item),
+            "type": doc_type,
+            # LLM trả loại hợp lệ (kể cả "other") thì luật dò chữ không được đổi loại của đoạn này.
+            "llmTyped": doc_type != "other" or str(item.get("type") or "").strip().lower() == "other",
             "title": str(item.get("title") or "").strip(),
             "documentName": str(item.get("documentName") or "").strip(),
             "subjectName": _clean_subject_name(item.get("subjectName")),
@@ -287,6 +278,40 @@ def _segment_text(segment: dict, page_text_by_file: dict[int, dict[int, str]], f
     return "\n".join(
         pages.get(page, "") for page in range(segment["pageFrom"], segment["pageTo"] + 1)
     ).strip()
+
+
+def _absorb_blank_pages(segments: list[dict], has_text) -> list[dict]:
+    """Đoạn LLM gọi trang trắng mà OCR vẫn có chữ cái → nhập vào giấy liền trước cùng tệp (không có thì giấy liền
+    sau; không có giấy nào thì giữ thành giấy riêng loại other). Chỉ đoạn OCR không có chữ cái nào mới được bỏ."""
+    result: list[dict] = []
+    lead: dict | None = None
+
+    def _own(segment: dict) -> dict:
+        return {**segment, "type": "other", "title": "", "documentName": ""}
+
+    for segment in segments:
+        if lead is not None and lead["fileIndex"] != segment["fileIndex"]:
+            result.append(_own(lead))
+            lead = None
+        if segment["type"] == "blank_page" and has_text(segment):
+            previous = result[-1] if result else None
+            if previous and previous["fileIndex"] == segment["fileIndex"] and previous["type"] != "blank_page":
+                previous["pageTo"] = segment["pageTo"]
+            elif lead is not None:
+                lead["pageTo"] = segment["pageTo"]
+            else:
+                lead = dict(segment)
+            continue
+        if lead is not None:
+            if segment["type"] == "blank_page":
+                result.append(_own(lead))
+            else:
+                segment = {**segment, "pageFrom": lead["pageFrom"]}
+            lead = None
+        result.append(segment)
+    if lead is not None:
+        result.append(_own(lead))
+    return result
 
 
 def _face_rank(text: str) -> int:
@@ -376,16 +401,10 @@ def _identity_group_name(records: list[dict], subject_name: str = "") -> str:
     has_passport = "passport" in folded or "ho chieu" in folded
     has_cccd = "can cuoc" in folded or "citizen identity" in folded or "idvnm" in folded
     has_cmnd = "chung minh nhan dan" in folded
-    if has_cccd and not has_passport and not has_cmnd:
-        subject = _clean_subject_name(subject_name)
-        if subject:
-            return normalize_document_name(f"CCCD {subject}", "Căn cước công dân")
-        return "Căn cước công dân"
-    if has_passport and not has_cccd and not has_cmnd:
-        return "Hộ chiếu"
-    if has_cmnd and not has_cccd and not has_passport:
-        return "Chứng minh nhân dân"
-    return _IDENTITY_LABEL
+    # Thẻ CCCD/CMND gọi chung "Căn cước công dân" + tên riêng chủ thẻ: hồ sơ có thẻ của nhiều người, tên riêng đủ
+    # phân biệt mà không ghi cả họ tên.
+    title = "Hộ chiếu" if has_passport and not has_cccd and not has_cmnd else TEN_THE
+    return f"{title} {ten_rieng(_clean_subject_name(subject_name))}".strip()
 
 
 def _build_item(file: dict, segment: dict, document_name: str) -> dict:
@@ -451,6 +470,8 @@ async def plan_ket_hon_attachments(
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
     segments = _validated_segments(raw_segments, raw_files, file_meta, errors)
+    segments = _absorb_blank_pages(segments, lambda segment: bool(_HAS_LETTER_RE.search(
+        _segment_text(segment, page_text_by_file, full_text_by_file))))
 
     attachments: list[dict] = []
     classified: list[dict] = []
@@ -465,8 +486,8 @@ async def plan_ket_hon_attachments(
         segment = {**raw_segment, "pageCount": file_meta[file_index]["pageCount"]}
         ocr_text = _segment_text(segment, page_text_by_file, full_text_by_file)
         doc_type = segment["type"]
-        # Chỉ nâng fallback other thành loại chuyên biệt khi OCR có tiêu đề/dấu hiệu chắc chắn.
-        if doc_type == "other" and not segment.get("title") and not segment.get("documentName"):
+        # Dò chữ chỉ đỡ khi LLM không trả loại hợp lệ cho đoạn này (lỗi gọi, thiếu đoạn, mã loại lạ).
+        if not segment.get("llmTyped"):
             doc_type = _rule_doc_type(ocr_text)
 
         # Chỉ nhánh người dùng CHỦ ĐỘNG chọn tách mới được loại trang trắng. Không suy diễn bằng
@@ -493,10 +514,11 @@ async def plan_ket_hon_attachments(
         elif doc_type == "commitment":
             document_name = _unique_document_name(_COMMITMENT_LABEL, used_names, _COMMITMENT_LABEL)
         else:
-            base_name = (
-                segment.get("documentName") or segment.get("title") or _fallback_document_name(ocr_text)
-                or file.get("name") or ""
-            )
+            # "Tài liệu đính kèm" là nhãn prompt quy định cho đoạn không đọc được tiêu đề → coi như chưa có tên.
+            llm_name = segment.get("documentName") or segment.get("title") or ""
+            if _fold(llm_name).strip() == _fold(_OTHER_LABEL):
+                llm_name = ""
+            base_name = llm_name or _fallback_document_name(ocr_text) or ten_tu_tep(file.get("name") or "")
             document_name = _unique_document_name(base_name, used_names, _OTHER_LABEL)
 
         item = _build_item(file, segment, document_name)
@@ -542,7 +564,6 @@ async def plan_ket_hon_attachments(
                 key = (source["fileIndex"], tuple(indexes) if isinstance(indexes, list) else None)
                 record_by_source[key] = record
 
-        used_identity_names: set[str] = set()
         final_name_by_source: dict[tuple[int, tuple[int, ...] | None], str] = {}
         for item in grouped_identities:
             sources = item.get("sourceSegments") or [{
@@ -566,7 +587,7 @@ async def plan_ket_hon_attachments(
                     subjects.append(subject)
             subject_name = subjects[0] if len(subjects) == 1 else ""
             base_name = _identity_group_name(group_records, subject_name)
-            document_name = _unique_document_name(base_name, used_identity_names, _IDENTITY_LABEL)
+            document_name = _unique_document_name(base_name, used_names, TEN_THE)
             item["documentName"] = document_name
             item["detectedType"] = document_name
             if item.get("target") == "new":

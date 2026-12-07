@@ -26,6 +26,7 @@ import time
 from typing import Any
 
 from app.config import settings
+from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -41,7 +42,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     "don_mau_01": {
         "slotIndex": 0,
         "slotName": "Đơn theo mẫu số 01",
-        "display": "Đơn đề nghị giao đất, cho thuê đất (Mẫu số 01)",
+        "display": "Đơn đề nghị giao đất, cho thuê đất Mẫu số 01",
     },
     "van_ban_chu_truong_dau_tu": {
         "slotIndex": 1,
@@ -51,24 +52,24 @@ _ROUTES: dict[str, dict[str, Any]] = {
     "van_ban_dau_gia": {
         "slotIndex": 2,
         "slotName": "Bản sao văn bản của đơn vị được giao tổ chức thực hiện việc đấu giá quyền sử dụng đất",
-        "display": "Văn bản của đơn vị tổ chức đấu giá quyền sử dụng đất",
+        "display": "Văn bản của đơn vị tổ chức đấu giá",
     },
     "phuong_an_sdd_dieu_180": {
         "slotIndex": 3,
         "slotName": "Bản sao Phương án sử dụng đất đã được cơ quan, tổ chức có thẩm quyền phê duyệt đối "
                     "với tổ chức kinh tế, đơn vị sự nghiệp công lập",
-        "display": "Phương án sử dụng đất (Điều 180)",
+        "display": "Phương án sử dụng đất theo Điều 180",
     },
     "phuong_an_sdd_nong_lam_181": {
         "slotIndex": 4,
         "slotName": "Bản sao Phương án sử dụng đất của công ty nông, lâm nghiệp tại địa phương",
-        "display": "Phương án sử dụng đất công ty nông, lâm nghiệp (Điều 181)",
+        "display": "Phương án sử dụng đất theo Điều 181",
     },
     "phuong_an_sdd_dat_thu_hoi": {
         "slotIndex": 5,
         "slotName": "Bản sao Phương án sử dụng đất đã được cơ quan, tổ chức có thẩm quyền phê duyệt đối "
                     "với diện tích đất thu hồi của công ty nông, lâm nghiệp",
-        "display": "Phương án sử dụng đất thu hồi của công ty nông, lâm nghiệp",
+        "display": "Phương án sử dụng đất đối với đất thu hồi",
     },
     "giay_phep_khoang_san": {
         "slotIndex": 6,
@@ -83,13 +84,13 @@ _ROUTES: dict[str, dict[str, Any]] = {
     "giay_to_mien_giam": {
         "slotIndex": 8,
         "slotName": "Bản sao Giấy tờ chứng minh thuộc đối tượng miễn, giảm tiền sử dụng đất theo quy định của pháp luật",
-        "display": "Giấy tờ chứng minh miễn, giảm tiền sử dụng đất",
+        "display": "Giấy tờ chứng minh miễn giảm tiền sử dụng đất",
     },
     "van_ban_dieu_133": {
         "slotIndex": 9,
         "slotName": "Bản sao các văn bản theo quy định của pháp luật đối với trường hợp quy định tại "
                     "điểm i khoản 1 Điều 133 Luật Đất đai",
-        "display": "Văn bản theo điểm i khoản 1 Điều 133 Luật Đất đai",
+        "display": "Văn bản theo điểm i khoản 1 Điều 133",
     },
 }
 _ALLOWED = set(_ROUTES) | {"other"}
@@ -116,8 +117,9 @@ def _normalize_doc_type(value: Any) -> str:
     return "other"
 
 
-_FALLBACK_DOCUMENT_NAME = "Tài liệu khác"
-_MAX_DOCUMENT_NAME = 60
+_FALLBACK_DOCUMENT_NAME = "Giấy tờ kèm theo"
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_DOCUMENT_NAME = 45
 
 
 def _clean_document_name(raw: str) -> str:
@@ -126,27 +128,40 @@ def _clean_document_name(raw: str) -> str:
     KHÔNG dùng `normalize_document_name` của _shared: hàm đó nhận TÊN TỆP nên chạy `Path(raw).stem`,
     cắt mất phần trước dấu "/" — "QĐ 1678/QĐ-UBND điều chỉnh…" thành "QĐ-UBND điều chỉnh…", tức mất
     đúng số hiệu văn bản là thứ phân biệt các quyết định với nhau. Ở đây chỉ đổi "/" thành "-" (giữ
-    số hiệu, tránh ký tự cổng có thể từ chối) và bỏ ký tự lạ.
+    số hiệu, tránh ký tự cổng có thể từ chối) và bỏ ký tự lạ (ngoặc, dấu chấm làm cổng hiểu nhầm đuôi tệp); cắt
+    45 ký tự ở ranh giới chữ.
     """
     import unicodedata
 
     text = unicodedata.normalize("NFC", str(raw or "")).replace("/", "-")
-    chars = [ch if (ch.isalnum() or ch in " _-,.()") else " " for ch in text]
-    text = re.sub(r"\s+", " ", "".join(chars)).strip(" -,.")
-    return text[:_MAX_DOCUMENT_NAME].strip(" -,.")
+    chars = [ch if (ch.isalnum() or ch in " _-,") else " " for ch in text]
+    return _clip(re.sub(r"\s+", " ", "".join(chars)), _MAX_DOCUMENT_NAME)
 
 
-def _unique_document_name(base: str, used: set[str]) -> str:
-    """Tên gõ vào ô "Tên giấy tờ" của dòng Giấy tờ khác — hai dòng trùng tên là cán bộ không phân biệt được."""
-    value = _clean_document_name(base) or _FALLBACK_DOCUMENT_NAME
+def _clip(text: str, limit: int) -> str:
+    text = text.strip(" -,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,")
+
+
+def _stem_name(file_name: str) -> str:
+    """Dự phòng khi LLM không đọc được tiêu đề: tên tệp bỏ đuôi (tên máy quét/điện thoại tự đặt → tên chung)."""
+    stem = normalize_document_name(str(file_name or ""), _FALLBACK_DOCUMENT_NAME)
+    return _clean_document_name(stem.replace("_", " "))
+
+
+def _unique_document_name(base: str, used: set[str], file_name: str = "") -> str:
+    """Tên gõ vào ô "Tên giấy tờ" của dòng Giấy tờ khác — hai dòng trùng tên là cán bộ không phân biệt được.
+    Tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi → tên chung."""
+    value = _clean_document_name(base) or _stem_name(file_name) or _FALLBACK_DOCUMENT_NAME
     key = _fold(value)
     if key and key not in used:
         used.add(key)
         return value
-    stem = value[:52].strip() or _FALLBACK_DOCUMENT_NAME
     suffix = 2
     while True:
-        candidate = f"{stem} {suffix}"[:_MAX_DOCUMENT_NAME].strip()
+        candidate = f"{_clip(value, _MAX_DOCUMENT_NAME - len(f' {suffix}'))} {suffix}"
         if _fold(candidate) not in used:
             used.add(_fold(candidate))
             return candidate
@@ -223,8 +238,8 @@ def build_plan_items(
         if doc_type == "other":
             # Dòng "Giấy tờ khác" phải có TÊN GIẤY TỜ. Chỉ engine otherListFile của FE mới gõ được tên
             # đó (nó thêm dòng, điền ô tên rồi mới gán tệp) — đi fixed-slot thì tệp lên nhưng ô tên
-            # TRỐNG. Tên lấy từ LLM đọc nội dung, KHÔNG lấy tên tệp (mất dấu, dính số của hệ thống).
-            document_name = _unique_document_name(llm_name, used_names)
+            # TRỐNG. Tên lấy từ LLM đọc nội dung; LLM không đọc được tiêu đề mới dùng tên tệp bỏ đuôi.
+            document_name = _unique_document_name(llm_name, used_names, file_name)
             attachments.append({
                 "fileIndex": index,
                 "fileName": file_name,

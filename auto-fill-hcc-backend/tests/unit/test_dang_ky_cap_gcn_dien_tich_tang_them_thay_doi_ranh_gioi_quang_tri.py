@@ -89,7 +89,7 @@ def test_case_b_sample_proof_and_certificate_rows():
     attachments, warnings, _ = planner.build_plan_items(
         files, None, {0: ["don"], 1: ["chung_minh", "bien_ban", "trich_do"], 2: ["gcn"]})
     assert [(item["componentIndex"], item["fileIndex"], item["documentName"]) for item in attachments] == [
-        (1, 1, "TPb2_GiayToChungMinh.pdf"), (2, 0, "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất Mẫu số 18"),
+        (1, 1, "TPb2_GiayToChungMinh.pdf"), (2, 0, "Đơn đăng ký biến động đất đai"),
         (6, 2, "Bản gốc Giấy chứng nhận đã cấp"), (7, 1, "TPb2_GiayToChungMinh.pdf")]
     assert len(warnings) == 1 and "TPb2_GiayToChungMinh.pdf" in warnings[0]
 
@@ -119,7 +119,7 @@ def test_whole_bundle_case_a_goes_to_every_row_and_keeps_name():
 
 def test_unknown_goes_to_don_row_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(2, "la.pdf")]
+    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(2, "la")]
     assert "la.pdf" in warnings[0]
     assert any("dòng 2" in text and "Đơn" in text for text in warnings)
     assert any("dòng 1" in text and "Mảnh trích đo" in text for text in warnings)
@@ -188,7 +188,7 @@ def test_split_sample_bundle_each_document_to_its_row_without_missing_pages(monk
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["don"], 1: ["chuyen_quyen"], 2: ["gcn"], 3: ["trich_do"]}
         return {item["index"]: types[item["index"]] for item in documents}
 
@@ -221,7 +221,7 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["don", "gcn"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

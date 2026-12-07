@@ -68,7 +68,7 @@ def test_don_and_identity_share_don_row():
     assert {item["componentName"] for item in attachments} == {_DON_NAME}
     # documentName phân biệt để cán bộ đối chiếu dù đính chung một dòng.
     assert {item["documentName"] for item in attachments} == {
-        "Đơn đăng ký biến động (Mẫu số 11/ĐK)",
+        "Đơn đăng ký biến động đất đai Mẫu số 11",
         "Căn cước công dân",
     }
 
@@ -88,7 +88,7 @@ def test_other_is_routed_to_don_row_not_skipped():
     other_item = next(it for it in attachments if it["fileIndex"] == 1)
     assert other_item["componentIndex"] == 3  # dòng Đơn Mẫu 11
     assert other_item["detectedType"] == "other"
-    assert other_item["documentName"] == "la.pdf"  # giữ tên gốc
+    assert other_item["documentName"] == "la"  # LLM không đọc được tiêu đề → tên tệp bỏ đuôi
     assert len(warnings) == 1 and "la.pdf" in warnings[0]
     assert classified[1]["docType"] == "other"
     assert classified[1].get("routedTo") == 3
@@ -257,3 +257,10 @@ def test_tro_ly_chi_tai_khoan_ninh_binh_dung_pipeline_loi():
     assert handfree.get_pipeline(key) is get_pipeline(key)
     assert handfree.get_attach_pipeline(key) is get_attach_pipeline(key)
     assert PROCEDURE_HMONG[key] and PROCEDURE_HINTS[key]
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    attachments, _, _ = planner.build_plan_items(files, None, {0: "other", 1: "other"},
+                                                 {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]

@@ -44,13 +44,17 @@ Bạn là agent phân loại tài liệu đính kèm cho thủ tục ĐĂNG KÝ 
 </disambiguation>
 
 <document_name_rules>
-- documentName: tên ngắn CỤ THỂ theo nội dung, kèm tên người nếu OCR có (vd "Chứng minh thư HUANG WENJIN",
-  "Căn cước công dân Tẩn Thị Luận", "Bản trình bày tình trạng hôn nhân HUANG WENJIN").
-- Chỉ chữ/số/khoảng trắng/gạch; tối đa ~50 ký tự. Nhiều tài liệu cùng loại → documentName khác nhau.
+- documentName: tiêu đề in trên giấy, ngắn gọn (vd "Chứng minh thư", "Bản trình bày tình trạng hôn nhân"), tối đa
+  45 ký tự. KHÔNG kèm số hiệu, ngày tháng, họ tên người; không dùng tên file. Chỉ chữ/số/khoảng trắng/gạch. Không
+  đọc được tiêu đề → "".
+- Với identity_vn trả thêm chuThe = họ tên chủ thẻ in trên chính thẻ (mặt không có dòng họ tên / đọc không chắc →
+  ""), matThe = "truoc" nếu chỉ có mặt trước, "sau" nếu chỉ có mặt sau, "ca_hai" nếu có cả hai mặt. Loại khác: chuThe
+  = "", matThe = "".
+- nguoiKhaiSinh: chỉ với giấy khai sinh / trích lục khai sinh — họ tên người được khai sinh; giấy khác → "".
 </document_name_rules>
 
 <output_contract>
-Schema: {"documents":[{"index":0,"type":"passport_foreign","documentName":"Chứng minh thư HUANG WENJIN"}]}
+Schema: {"documents":[{"index":0,"type":"identity_vn","documentName":"Căn cước công dân","chuThe":"<họ tên chủ thẻ>","matThe":"truoc","nguoiKhaiSinh":""}]}
 </output_contract>
 """.strip()
 

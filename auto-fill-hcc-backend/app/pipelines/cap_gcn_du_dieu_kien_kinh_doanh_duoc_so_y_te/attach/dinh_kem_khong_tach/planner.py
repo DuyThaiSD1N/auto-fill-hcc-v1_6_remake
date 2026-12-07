@@ -23,11 +23,11 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold
+from app.pipelines._shared import fold, normalize_document_name
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.identity_merge import _looks_like_cccd
 from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_tach.planner import _OCR_TYPES, _pages
-from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import _coerce_int, _unique_document_name
+from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import _coerce_int
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -85,6 +85,25 @@ _TITLE_MARKERS: dict[str, tuple[str, ...]] = {
     CCHN: ("chung chi hanh nghe duoc",),
 }
 _HEAD_CHARS = 600
+
+
+def _clip_45(text: str) -> str:
+    """Cổng BYT cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → ≤45, cắt ở ranh giới chữ."""
+    text = text.strip()
+    if len(text) > 45:
+        text = text[:46].rsplit(" ", 1)[0][:45]
+    return text.strip(" -_,")
+
+
+def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
+    """Tên trùng trong cùng hồ sơ đánh số " 2", " 3"; cả tên kể cả hậu tố ≤45."""
+    name = _clip_45(normalize_document_name(base, fallback))
+    candidate, n = name, 2
+    while fold(candidate) in used:
+        suffix = f" {n}"
+        candidate, n = f"{_clip_45(name[:45 - len(suffix)] + ' ')}{suffix}", n + 1
+    used.add(fold(candidate))
+    return candidate
 
 
 def _norm(text: str) -> str:

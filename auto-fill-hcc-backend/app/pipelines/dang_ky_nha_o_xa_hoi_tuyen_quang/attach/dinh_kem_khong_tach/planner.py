@@ -22,7 +22,9 @@ Văn bản BHXH thường nằm cuối PDF gộp nên phải OCR đủ trang, kh
 cách nên ở đây chỉ đọc lại cache.
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -51,7 +53,7 @@ _VAY_VON_TIN_DUNG = "vay_von_tin_dung"
 _VAY_VON_NGAN_HANG_CSXH = "vay_von_ngan_hang_csxh"
 _OTHER = "other"
 
-_HOUSING_NAME = (
+_HOUSING_ROW_TEXT = (
     "Giấy tờ chứng minh điều kiện về nhà ở để được mua, thuê mua nhà ở xã hội/nhà ở cho lực lượng vũ trang nhân dân"
 )
 _ROW_INCOME = 3
@@ -67,12 +69,12 @@ _ROWS: dict[int, dict[str, str]] = {
     3: {"name": "Giấy tờ chứng minh đối tượng, thu nhập để được hưởng chính sách hỗ trợ về nhà ở xã hội",
         "documentName": "Giấy tờ chứng minh đối tượng, thu nhập"},
     4: {"name": "Giấy tờ chứng minh điều kiện vay vốn ưu đãi của Nhà nước tại tổ chức tín dụng",
-        "documentName": "Giấy tờ chứng minh điều kiện vay vốn tại tổ chức tín dụng"},
+        "documentName": "Giấy tờ vay vốn tại tổ chức tín dụng"},
     5: {"name": "Giấy tờ chứng minh điều kiện vay vốn ưu đãi của Nhà nước thông qua Ngân hàng Chính sách xã hội",
-        "documentName": "Giấy tờ chứng minh điều kiện vay vốn qua Ngân hàng Chính sách xã hội"},
-    6: {"name": f"{_HOUSING_NAME} (trường hợp có nhà ở nhưng diện tích nhà ở bình quân đầu người thấp hơn 15m2",
-        "documentName": "Giấy tờ chứng minh điều kiện về nhà ở (dưới 15m2 sàn/người)"},
-    7: {"name": f"{_HOUSING_NAME}.", "documentName": "Giấy tờ chứng minh điều kiện về nhà ở"},
+        "documentName": "Giấy tờ vay vốn Ngân hàng Chính sách xã hội"},
+    6: {"name": f"{_HOUSING_ROW_TEXT} (trường hợp có nhà ở nhưng diện tích nhà ở bình quân đầu người thấp hơn 15m2",
+        "documentName": "Giấy tờ chứng minh nhà ở dưới 15m2 mỗi người"},
+    7: {"name": f"{_HOUSING_ROW_TEXT}.", "documentName": "Giấy tờ chứng minh điều kiện về nhà ở"},
 }
 
 _TYPE_ROW: dict[str, int] = {
@@ -87,6 +89,37 @@ _TYPE_ROW: dict[str, int] = {
 # Không có dòng riêng: đi theo dòng nhà ở của hồ sơ.
 _SUPPORTING = {_GIAY_CHUNG_NHAN, _CCCD, _CU_TRU, _HON_NHAN}
 _ALLOWED = set(_TYPE_ROW) | _SUPPORTING | {_OTHER}
+# Giấy kèm không có dòng riêng vẫn mang tên của chính nó (không lấy tên dòng nhà ở) để cán bộ nhận ra.
+_SUPPORTING_NAMES = {
+    _GIAY_CHUNG_NHAN: "Giấy chứng nhận quyền sử dụng đất",
+    _CCCD: "Căn cước công dân",
+    _CU_TRU: "Xác nhận thông tin về cư trú",
+    _HON_NHAN: "Giấy tờ hôn nhân",
+}
+
+# Tên tệp đính ≤45 ký tự, không ngoặc / "/" / dấu chấm (cổng cắt tên dài, hiểu nhầm dấu chấm là đuôi tệp).
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
 
 
 def _doc_types(item: dict) -> list[str]:
@@ -102,7 +135,9 @@ def _doc_types(item: dict) -> list[str]:
     return out
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [
@@ -114,9 +149,12 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _doc_types(item)
+            index = int(item.get("index"))
+            result[index] = _doc_types(item)
         except (TypeError, ValueError, AttributeError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[index] = str(item["tenGiay"]).strip()
     return result
 
 
@@ -149,28 +187,25 @@ def _item(file_index: int, file_name: str, row: int, document_name: str, doc_typ
 
 
 def _dedupe_document_names(items: list[dict]) -> None:
-    """Engine đặt tên tệp tải lên theo documentName và chống trùng trong từng dòng: tên trùng trong CÙNG dòng phải đánh số.
-    Khác dòng thì trùng tên không sao, file gộp giữ nguyên tên gốc ở cả hai dòng."""
-    total: dict[tuple[int, str], int] = {}
+    """Engine đặt tên tệp tải lên theo documentName và chống trùng trong từng dòng: tên trùng trong CÙNG dòng đánh số
+    " 2", " 3" (không ngoặc). Khác dòng thì trùng tên không sao, file gộp giữ nguyên tên gốc ở cả hai dòng."""
+    seen: dict[tuple[int, str], int] = {}
     for item in items:
         key = (item["componentIndex"], item["documentName"])
-        total[key] = total.get(key, 0) + 1
-    counter: dict[tuple[int, str], int] = {}
-    for item in items:
-        key = (item["componentIndex"], item["documentName"])
-        if total[key] < 2:
-            continue
-        counter[key] = counter.get(key, 0) + 1
-        item["documentName"] = f"{item['documentName']} ({counter[key]})"
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # OCR chỉ để nuôi LLM; planner không tự đọc chữ để đoán loại.
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     types_by_file = [
         _doc_types({"docTypes": llm_types[index]}) if llm_types.get(index) else [] for index in range(len(files))
     ]
@@ -184,8 +219,14 @@ def build_plan_items(
         known = [item for item in doc_types if item != _OTHER]
         rows = _rows_of(known, housing_row)
         for row in rows:
-            # File gộp giữ tên gốc để cán bộ nhận ra đó là cả bộ hồ sơ, không chỉ một giấy.
-            name = file_name if len(known) != 1 else _ROWS[row]["documentName"]
+            # File gộp giữ tên gốc để cán bộ nhận ra đó là cả bộ hồ sơ, không chỉ một giấy; file chưa rõ loại mang
+            # tiêu đề LLM đọc trên giấy.
+            if not known:
+                name = _other_name(file_name, llm_titles.get(index))
+            elif len(known) > 1:
+                name = file_name
+            else:
+                name = _SUPPORTING_NAMES.get(known[0]) or _ROWS[row]["documentName"]
             attachments.append(_item(index, file_name, row, name, known[0] if len(known) == 1 else _OTHER))
         classified.append({"fileName": file_name, "docTypes": doc_types, "rows": rows,
                            "source": "llm" if doc_types else "unknown"})
@@ -236,14 +277,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

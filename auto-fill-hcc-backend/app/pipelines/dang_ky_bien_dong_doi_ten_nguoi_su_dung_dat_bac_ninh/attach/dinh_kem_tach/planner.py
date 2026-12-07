@@ -44,7 +44,9 @@ def split_items(raw_files: list[dict], pages_by_file: dict[int, list[str]], docu
         for doc in docs or [{"label": "khac", "name": "", "pages": None}]:
             label = doc["label"]
             fallback = catalog.display_name(label)
-            document_name = unique_name(doc.get("name") or fallback, used, fallback)
+            # Giấy lạ không có tiêu đề LLM → tên tệp bỏ đuôi.
+            base = doc.get("name") or (name if label == "khac" else fallback)
+            document_name = unique_name(base, used, fallback)
             sources = [{"fileIndex": file_index, "pageIndexes": doc["pages"]}] if cuttable else None
             attachments.extend(build_items(file_index, name, document_name, label, sources))
     return attachments

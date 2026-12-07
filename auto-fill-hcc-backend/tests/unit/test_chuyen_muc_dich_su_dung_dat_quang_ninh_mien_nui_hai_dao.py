@@ -1,6 +1,7 @@
 import pytest
 
-from app.pipelines.chuyen_muc_dich_su_dung_dat_quang_ninh_mien_nui_hai_dao.attach.dinh_kem_khong_tach import planner
+from app.pipelines.chuyen_muc_dich_su_dung_dat_quang_ninh_mien_nui_hai_dao.attach.dinh_kem_khong_tach import planner
+
 from app.pipelines.chuyen_muc_dich_su_dung_dat_quang_ninh_mien_nui_hai_dao.attach import planner as dieu_phoi
 from app.procedures.registry import get_attach_pipeline, get_pipeline, get_procedure
 
@@ -64,7 +65,8 @@ def test_ambiguous_certificate_without_application_goes_to_default_application_r
     assert attachments[0]["componentIndex"] == 3
     assert attachments[0]["target"] == "existing"
     assert attachments[0]["detectedType"] == "gcn"
-    assert attachments[0]["documentName"] == "gcn"
+    # Giấy đã biết loại đính nhờ hàng Đơn vẫn mang tên loại giấy, không lấy tên tệp.
+    assert attachments[0]["documentName"] == planner._wallet_name(planner._DISPLAY["gcn"])
     assert "chưa xác định được nhánh hồ sơ" in warnings[0] and "gcn.pdf" in warnings[0]
     assert classified[0]["routedTo"] == "don_chuyen_muc_dich"
 

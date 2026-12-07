@@ -157,7 +157,7 @@ async def test_success_report_moves_to_done_and_updates_both_traces(monkeypatch)
     assert conv["attach_done"] is True
     assert "8/8" in reply.display_md
     assert "rà lại" in reply.display_md
-    assert "tự bấm **Nộp hồ sơ**" in reply.display_md
+    assert "bấm **Chuẩn bị** trên trang" in reply.display_md
     assert [(request_id, kind) for request_id, kind, _ in reports] == [
         ("trace-fill", "autofill"), ("trace-attach", "attach")
     ]

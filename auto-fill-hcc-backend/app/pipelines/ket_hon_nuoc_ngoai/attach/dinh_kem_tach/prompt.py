@@ -53,13 +53,17 @@ giấy tờ và phân loại từng giấy để xếp vào đúng dòng của b
 </disambiguation>
 
 <document_name_rules>
-documentName: tên ngắn CỤ THỂ theo nội dung, kèm tên người nếu OCR có (vd "Hộ chiếu NGUYEN VAN A", "Căn cước công
-dân Nguyễn Thị B", "Bản trình bày tình trạng hôn nhân"). Chỉ chữ / số / khoảng trắng / gạch; tối đa ~50 ký tự;
-không dùng tên file. Không xác định được → "".
+documentName: tiêu đề in trên giấy, ngắn gọn (vd "Hộ chiếu", "Bản trình bày tình trạng hôn nhân"), tối đa 45 ký tự.
+KHÔNG kèm số hiệu, ngày tháng, họ tên người; chỉ chữ / số / khoảng trắng / gạch; không dùng tên file. Không xác định
+được → "".
+Với identity_vn trả thêm chuThe = họ tên chủ thẻ in trên chính thẻ (không có dòng họ tên / đọc không chắc → ""),
+matThe = "truoc" nếu chỉ có mặt trước, "sau" nếu chỉ có mặt sau, "ca_hai" nếu có cả hai mặt. Giấy khác: chuThe = "",
+matThe = "".
+nguoiKhaiSinh: chỉ với giấy khai sinh / trích lục khai sinh — họ tên người được khai sinh; giấy khác → "".
 </document_name_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pages":[1],"docType":"medical","documentName":"Giấy khám sức khỏe"},{"fileIndex":0,"pages":[2,3],"docType":"marital_foreign","documentName":"Bản trình bày tình trạng hôn nhân"}]}
+{"documents":[{"fileIndex":0,"pages":[1],"docType":"medical","documentName":"Giấy khám sức khỏe","chuThe":"","matThe":"","nguoiKhaiSinh":""},{"fileIndex":0,"pages":[2,3],"docType":"identity_vn","documentName":"Căn cước công dân","chuThe":"<họ tên chủ thẻ>","matThe":"ca_hai","nguoiKhaiSinh":""}]}
 </output_contract>
 """.strip()
 

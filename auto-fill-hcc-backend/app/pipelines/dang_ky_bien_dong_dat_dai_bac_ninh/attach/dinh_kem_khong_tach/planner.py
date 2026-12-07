@@ -10,11 +10,11 @@ trong dòng tiêu đề mỗi thành phần nên bền hơn mô tả dài.
 
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -29,21 +29,34 @@ def _truncate_text(text: str, limit: int = 3000) -> str:
     return text if len(text) <= limit else text[:limit] + "..."
 
 
+_NAME_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|docx?|xlsx?)$", re.I)
+
+
+def _clip(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1]
+    return (head.rsplit(" ", 1)[0] if " " in head else text[:limit]).strip(" -_")
+
+
+def _clean_name(raw: str) -> str:
+    """Tên tài liệu: chỉ chữ, số, khoảng trắng, "_", "-" (cổng báo "Tên tài liệu không hợp lệ" với ký tự khác); ≤45 ký
+    tự cắt ở ranh giới từ — cổng cắt / từ chối tên dài, dấu chấm bị hiểu nhầm là đuôi tệp."""
+    text = unicodedata.normalize("NFC", _EXT_RE.sub("", (raw or "").strip()))
+    text = "".join(ch if ch.isalnum() or ch in " _-" else " " for ch in text)
+    return _clip(re.sub(r"\s+", " ", text).strip(), _NAME_MAX)
+
+
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or "Tài liệu"
-    n = 2
-    while True:
-        candidate = f"{stem} {n}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
+    name = _clean_name(base) or _clean_name(fallback) or "Giấy tờ kèm theo"
+    candidate, n = name, 2
+    while _fold(candidate) in used:
+        suffix = f" {n}"
+        candidate = _clip(name, _NAME_MAX - len(suffix)) + suffix
         n += 1
+    used.add(_fold(candidate))
+    return candidate
 
 
 async def _classify_with_llm(
@@ -153,7 +166,9 @@ async def plan(
             route_src = route_src or "default"
 
         fallback_label = catalog.display_name(label)
-        base = (detected.get("documentName") if route_src == "llm" else "") or fallback_label
+        # Tiêu đề LLM đọc trên giấy; giấy lạ không có tiêu đề → tên tệp bỏ đuôi.
+        title = str(detected.get("documentName") or "")
+        base = title or (str(file.get("name") or "") if label == "khac" else fallback_label)
         document_name = _unique_document_name(base, used_names, fallback_label)
 
         item = _build_item(file, idx, label, document_name, ma)

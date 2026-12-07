@@ -20,12 +20,15 @@ Nghị định số 50/2026/NĐ-CP" trên cổng dịch vụ công tỉnh Quản
 2. Mỗi file trả docTypes gồm mọi loại giấy có mặt trong file, mỗi loại một lần, theo thứ tự xuất hiện.
 3. PHẢI trả đúng một mục cho MỖI index đầu vào. Không đủ bằng chứng thì trả ["other"].
 4. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docTypes là ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu /
+   tên cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". docTypes có loại khác → "".
 </critical_rules>
 
 {DOC_TYPE_DEFINITIONS}
 
 <output_contract>
-{{"documents":[{{"index":0,"docTypes":["van_ban_de_nghi","gcn"]}},{{"index":1,"docTypes":["thong_bao_nop_tien"]}}]}}
+{{"documents":[{{"index":0,"docTypes":["van_ban_de_nghi","gcn"],"tenGiay":""}},{{"index":1,"docTypes":["thong_bao_nop_tien"],"tenGiay":""}}]}}
 </output_contract>
 """.strip()
 

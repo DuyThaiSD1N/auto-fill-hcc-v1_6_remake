@@ -12,9 +12,26 @@ def test_giay_kem_theo_vao_o_don():
     assert [it["fileIndex"] for it in items] == [0, 1, 2, 3]
     assert all(it["target"] == "fixed-slot" and it["slotKey"] == "don_gioi_thieu" for it in items)
     assert all(it["needsAddComponent"] is False for it in items)
-    assert items[1]["documentName"] == "Căn cước công dân người nộp"
+    assert items[1]["documentName"] == "Căn cước công dân"
+    assert items[3]["documentName"] == "tep3"
     # Giấy chưa rõ loại vẫn đính (không miss file) nhưng báo cán bộ kiểm.
     assert len(warnings) == 1 and "tep3.pdf" in warnings[0]
+
+
+def test_giay_la_mang_tieu_de_llm_khong_trung_ten():
+    llm = {0: "other", 1: "other", 2: "other"}
+    titles = {0: "Giấy xác nhận cư trú", 1: "Giấy xác nhận cư trú"}
+    items, _, _ = planner.build_plan_items(_FILES[:3], [], llm, titles)
+    assert [it["documentName"] for it in items] == ["Giấy xác nhận cư trú", "Giấy xác nhận cư trú 2", "tep2"]
+
+
+def test_llm_other_khong_bi_luat_do_chu_de():
+    ocr = [{"name": "tep0.pdf", "text": "GIẤY GIỚI THIỆU THĂM VIẾNG MỘ LIỆT SĨ trân trọng giới thiệu"}]
+    _, _, classified = planner.build_plan_items(_FILES[:1], ocr, {0: "other"})
+    assert classified[0]["docType"] == "other"
+    # LLM không trả gì cho tệp → luật dò chữ mới dự phòng.
+    _, _, classified = planner.build_plan_items(_FILES[:1], ocr, {})
+    assert classified[0]["docType"] == "don_gioi_thieu"
 
 
 def test_giay_dung_dong_giu_nguyen_o_rieng():

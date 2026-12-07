@@ -33,7 +33,6 @@ import unicodedata
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -67,16 +66,19 @@ _ROUTES: dict[str, int] = {
     "ban_ve_tach_hop_thua": 7,
 }
 _DISPLAY = {
-    "qd_dieu_chinh_quy_hoach": "Quyết định phê duyệt điều chỉnh quy hoạch xây dựng chi tiết",
-    "van_ban_thanh_lap_to_chuc": "Văn bản về việc thành lập tổ chức sau khi thay đổi",
+    "qd_dieu_chinh_quy_hoach": "Quyết định điều chỉnh quy hoạch chi tiết",
+    "van_ban_thanh_lap_to_chuc": "Văn bản thành lập tổ chức sau khi thay đổi",
     "manh_trich_do": "Mảnh trích đo bản đồ địa chính thửa đất",
-    "qd_chia_tach_sap_nhap": "Quyết định về việc chia, tách, hợp nhất, sáp nhập, chuyển đổi tổ chức",
+    "qd_chia_tach_sap_nhap": "Quyết định chia, tách, hợp nhất, sáp nhập",
     "van_ban_dai_dien": "Văn bản về việc đại diện",
     "gcn_da_cap": "Giấy chứng nhận đã cấp",
-    "don_mau_24": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 24)",
-    "ban_ve_tach_hop_thua": "Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 28)",
+    "don_mau_24": "Đơn đăng ký biến động đất đai Mẫu số 24",
+    "ban_ve_tach_hop_thua": "Bản vẽ tách thửa, hợp thửa Mẫu số 28",
 }
 _ALLOWED = set(_ROUTES) | {"other"}
+# documentName thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
 
 # Thứ tự ưu tiên PHỦ DÒNG, theo mức bắt buộc của giấy tờ trong thủ tục: Đơn → quyết định làm phát sinh
 # biến động → Giấy chứng nhận đang có → tư cách tổ chức mới → nhóm chỉ dùng cho trường hợp đặc thù.
@@ -123,15 +125,33 @@ def _normalize_also(values: Any, primary: str) -> list[str]:
     return out
 
 
-def _other_component_name(file_name: str) -> str:
-    """Tên dòng 'Giấy tờ khác' — engine otherListFile điền chuỗi này vào ô tên tài liệu."""
+def _clip_name(value: Any, limit: int = _MAX_NAME) -> str:
+    # Ngoặc, "/", dấu chấm làm cổng / hệ điều hành hiểu nhầm thư mục hoặc đuôi tệp → bỏ; cắt ở ranh giới chữ.
+    text = re.sub(r"[()\[\]{}/\\.]", " ", str(value or ""))
+    text = re.sub(r"\s+", " ", text).strip(" -_,;:")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -_,;:")
+
+
+def _other_component_name(file_name: str, ten_giay: str = "") -> str:
+    """Tên dòng 'Giấy tờ khác' — engine otherListFile điền chuỗi này vào ô tên tài liệu.
+
+    Ưu tiên tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi; rỗng nữa thì tên chung.
+    """
+    title = _clip_name(ten_giay)
+    if title:
+        return title
     stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).strip()
-    stem = re.sub(r"[_]+", " ", stem)
-    stem = re.sub(r"\s+", " ", stem).strip()
-    return normalize_document_name(stem, "Tài liệu khác kèm theo") if stem else "Tài liệu khác kèm theo"
+    stem = _clip_name(re.sub(r"[_]+", " ", stem))
+    return stem or _FALLBACK_NAME
 
 
-async def _classify_one(document: dict[str, Any]) -> tuple[int, str, list[str]]:
+def _with_suffix(base: str, n: int) -> str:
+    return f"{_clip_name(base, _MAX_NAME - len(f' {n}'))} {n}"
+
+
+async def _classify_one(document: dict[str, Any]) -> tuple[int, str, list[str], str]:
     index = int(document.get("index"))
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -143,25 +163,36 @@ async def _classify_one(document: dict[str, Any]) -> tuple[int, str, list[str]]:
     parsed = client.extract_json_block(raw)
     first = next(iter(parsed.get("documents", []) or []), {})
     doc_type = _normalize_doc_type(first.get("docType") or first.get("type"))
-    return index, doc_type, _normalize_also(first.get("alsoTypes"), doc_type)
+    ten_giay = str(first.get("tenGiay") or "").strip() if doc_type == "other" else ""
+    return index, doc_type, _normalize_also(first.get("alsoTypes"), doc_type), ten_giay
 
 
 async def _classify_with_llm(
     documents: list[dict[str, Any]],
     errors: list[str] | None = None,
-) -> dict[int, tuple[str, list[str]]]:
+) -> dict[int, tuple[str, list[str], str]]:
     if not documents:
         return {}
     outcomes = await asyncio.gather(*(_classify_one(d) for d in documents), return_exceptions=True)
-    result: dict[int, tuple[str, list[str]]] = {}
+    result: dict[int, tuple[str, list[str], str]] = {}
     for document, outcome in zip(documents, outcomes, strict=True):
         if isinstance(outcome, BaseException):
             if errors is not None:
                 errors.append(f"attachment_agent file {document.get('index')}: {outcome}")
             continue
-        index, doc_type, also = outcome
-        result[index] = (doc_type, also)
+        index, doc_type, also, ten_giay = outcome
+        result[index] = (doc_type, also, ten_giay)
     return result
+
+
+def unpack_llm_type(raw: Any) -> tuple[Any, list[str], str]:
+    """(docType, alsoTypes, tenGiay) từ kết quả LLM; nhận cả dạng cũ (docType, alsoTypes) / chuỗi docType."""
+    if isinstance(raw, tuple):
+        doc_type = raw[0] if raw else None
+        also = raw[1] if len(raw) > 1 else []
+        ten_giay = raw[2] if len(raw) > 2 else ""
+        return doc_type, list(also or []), str(ten_giay or "")
+    return raw, [], ""
 
 
 def _slot_item(index: int, file_name: str, doc_type: str) -> dict:
@@ -185,7 +216,7 @@ def _slot_item(index: int, file_name: str, doc_type: str) -> dict:
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, tuple[str, list[str]] | str] | None = None,
+    llm_types: dict[int, tuple[str, list[str], str] | tuple[str, list[str]] | str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
 
@@ -196,12 +227,13 @@ def build_plan_items(
     con_thieu: list[str] = []
     by_slot: dict[int, list[str]] = {}
     da_dung: set[str] = set()
+    ten_da_dung: set[str] = set()
 
     resolved: list[tuple[int, str, str, list[str], str]] = []
+    ten_giay_of: dict[int, str] = {}
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        raw = llm_types.get(index)
-        doc_type, also = raw if isinstance(raw, tuple) else (raw, [])
+        doc_type, also, ten_giay_of[index] = unpack_llm_type(llm_types.get(index))
         if doc_type not in _ALLOWED:
             doc_type = "other"
         # Chuẩn hoá lại ngay tại đây: alsoTypes có thể tới thẳng từ LLM với loại lạ/trùng/"other".
@@ -210,7 +242,12 @@ def build_plan_items(
 
     for index, file_name, doc_type, also, source in resolved:
         if doc_type == "other":
-            component_name = _other_component_name(file_name)
+            # Mỗi giấy lạ là một dòng "Giấy tờ khác" riêng — trùng tên thì FE chống trùng bỏ tệp sau.
+            base = _other_component_name(file_name, ten_giay_of[index])
+            component_name, n = base, 2
+            while _fold(component_name) in ten_da_dung:
+                component_name, n = _with_suffix(base, n), n + 1
+            ten_da_dung.add(_fold(component_name))
             attachments.append({
                 "fileIndex": index,
                 "fileName": file_name,

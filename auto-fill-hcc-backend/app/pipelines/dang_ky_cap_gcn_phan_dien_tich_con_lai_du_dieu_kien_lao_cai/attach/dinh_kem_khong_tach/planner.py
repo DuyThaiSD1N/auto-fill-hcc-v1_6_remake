@@ -11,27 +11,32 @@ chính", mat-checkbox + "Scan tệp tin"/"Chọn tệp tin", có "Chọn/Bỏ ch
 Chỉ nộp MỘT bộ: không tích "Chọn/Bỏ chọn tất cả", chỉ tích dòng của bộ đó (untickUnplannedRows: FE bỏ chọn hết rồi tích
 dòng có tệp). Dòng 1 và 4 cùng tên (cổng ghi "theo theo") → Đơn Bộ A vào dòng Đơn ĐẦU, Bộ B vào dòng Đơn CUỐI.
 
-Chọn bộ: có tệp Thông báo xác nhận → Bộ B; không có mà có GCN / văn bản đại diện → Bộ A; chỉ có Đơn → theo chữ Đơn
-("Đã có Thông báo xác nhận…" → B, còn lại A). Giấy không thuộc bộ đã chọn, CCCD (không phải thành phần hồ sơ — thông tin
-đã khai ở bước 1), giấy lạ → đính chung dòng Đơn của bộ đó (vẫn là tệp riêng) + cảnh báo để cán bộ gỡ; không bỏ tệp
-nào, không dùng "Thêm giấy tờ".
+Chọn bộ: có tệp Thông báo xác nhận → Bộ B; không có mà có GCN / văn bản đại diện → Bộ A; chỉ có Đơn → theo Đơn ghi
+đã / chưa có Thông báo xác nhận (LLM đọc ``daCoThongBao``). Giấy không thuộc bộ đã chọn, CCCD (không phải thành phần hồ
+sơ — thông tin đã khai ở bước 1), giấy lạ → đính chung dòng Đơn của bộ đó (vẫn là tệp riêng) + cảnh báo để cán bộ gỡ;
+không bỏ tệp nào, không dùng "Thêm giấy tờ". Giấy lạ đặt tên theo tiêu đề LLM đọc trên giấy.
 
-Phân loại KHÔNG gọi LLM: so cụm tiêu đề xuất hiện SỚM NHẤT ở phần đầu chữ OCR (Đơn nhắc "Giấy chứng nhận", "Giấy ủy
-quyền", "Thông báo xác nhận" trong thân — tiêu đề "Mẫu số 24" đứng trước nên vẫn là Đơn). Trang nối tiếp bị tách riêng
-(trang 2 Đơn, trang sơ đồ/những thay đổi của GCN, trang lời chứng của Giấy ủy quyền) có cụm riêng. OCR rỗng → tên tệp.
+Phân loại LLM-first (OCR → LLM từng tệp). Dò cụm tiêu đề xuất hiện SỚM NHẤT ở phần đầu chữ OCR / tên tệp chỉ là DỰ PHÒNG
+khi LLM không trả kết quả cho tệp (lỗi provider, OCR rỗng) — không bao giờ đè kết quả LLM.
 
 Engine FE "attp-row" + untickUnplannedRows dùng chung với cho_thue_dat_thue_rung_igate_lao_cai.
 """
 
+import asyncio
 import re
 import time
 from pathlib import Path
+from typing import Any
 
+from app.config import settings
 from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines.cho_thue_dat_thue_rung_igate_lao_cai.attach.dinh_kem_khong_tach import planner as _igate
 from app.process.schemas import FileItem
 from app.services import ocr
+from app.services.llm import client
+
+from .prompt import SYSTEM_PROMPT, build_user_prompt
 
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 _GIOI_HAN_BYTE = 6 * 1024 * 1024
@@ -44,9 +49,12 @@ _TEN = {
     _T_GCN: "Giấy chứng nhận đã cấp",
     _T_DAI_DIEN: "Văn bản về việc đại diện",
     _T_THONG_BAO: "Thông báo xác nhận kết quả đăng ký đất đai",
-    _T_CCCD: "Căn cước",
+    _T_CCCD: "Căn cước công dân",
     _T_OTHER: "Giấy tờ kèm theo",
 }
+_LLM_TYPES = frozenset(_TEN)
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_TEN = 45
 
 BO_A, BO_B = "A", "B"
 
@@ -127,13 +135,64 @@ def phan_loai(text: str, file_name: str = "") -> tuple[str, str]:
     return _T_OTHER, "default"
 
 
-def chon_bo(doc_types: list[str], don_texts: list[str]) -> str:
-    """Bộ hồ sơ (A: chưa có Thông báo / B: đã có Thông báo)."""
+def chon_bo(doc_types: list[str], don_texts: list[str], don_flags: list[bool | None] | None = None) -> str:
+    """Bộ hồ sơ (A: chưa có Thông báo / B: đã có Thông báo). ``don_flags``: LLM đọc Đơn ghi đã/chưa có Thông báo; dò
+    chữ Đơn chỉ khi LLM không trả."""
     if _T_THONG_BAO in doc_types:
         return BO_B
     if _T_GCN in doc_types or _T_DAI_DIEN in doc_types:
         return BO_A
+    flags = [flag for flag in don_flags or [] if isinstance(flag, bool)]
+    if flags:
+        return BO_B if any(flags) else BO_A
     return BO_B if any(_DA_CO_THONG_BAO.search(_chu(t)) for t in don_texts) else BO_A
+
+
+def _cat_ten(text: Any) -> str:
+    """Ngoặc, "/", dấu chấm làm cổng hiểu nhầm thư mục / đuôi tệp → bỏ; cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|heic|tiff?|docx?|xlsx?)$", "", str(text or "").strip(), flags=re.IGNORECASE)
+    text = re.sub(r"[_\s]+", " ", re.sub(r"[()\[\]{}/\\.]", " ", text)).strip(" -,;:")
+    if len(text) > _MAX_TEN:
+        text = text[:_MAX_TEN + 1].rsplit(" ", 1)[0][:_MAX_TEN]
+    return text.strip(" -,;:")
+
+
+def _ten(doc_type: str, title: str, file_name: str) -> str:
+    """Giấy lạ: tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi → tên chung."""
+    if doc_type != _T_OTHER:
+        return _TEN[doc_type]
+    return _cat_ten(title) or _cat_ten(file_name) or _TEN[_T_OTHER]
+
+
+async def _classify_one(index: int, text: str) -> tuple[int, dict]:
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": build_user_prompt([{"index": index, "text": text[:12000]}])},
+    ]
+    raw = await client.chat(messages, max_tokens=160, enable_thinking=settings.agent_reasoning)
+    documents = client.extract_json_block(raw).get("documents") or []
+    same = [d for d in documents if isinstance(d, dict) and str(d.get("index")) == str(index)]
+    return index, (same or [d for d in documents if isinstance(d, dict)] or [{}])[0]
+
+
+async def _classify_with_llm(texts: dict[int, str], errors: list[str]) -> dict[int, dict]:
+    """{chỉ số tệp: {"docType", "tenGiay", "daCoThongBao"}}; tệp LLM lỗi / trả loại lạ không có mặt → dò chữ dự phòng."""
+    indexes = list(texts)
+    outcomes = await asyncio.gather(*(_classify_one(i, texts[i]) for i in indexes), return_exceptions=True)
+    result: dict[int, dict] = {}
+    for index, outcome in zip(indexes, outcomes, strict=True):
+        if isinstance(outcome, BaseException):
+            errors.append(f"attachment_agent file {index}: {outcome}")
+            continue
+        answer = outcome[1]
+        doc_type = str(answer.get("docType") or answer.get("type") or "").strip()
+        if doc_type in _LLM_TYPES:
+            result[index] = {
+                "docType": doc_type,
+                "tenGiay": str(answer.get("tenGiay") or "") if doc_type == _T_OTHER else "",
+                "daCoThongBao": answer.get("daCoThongBao") if doc_type == _T_DON else None,
+            }
+    return result
 
 
 def _kich_thuoc(file: dict) -> int:
@@ -167,15 +226,19 @@ def build_plan_items(
     files: list[dict],
     texts: dict[int, str] | None = None,
     components: list[dict] | None = None,
+    llm: dict[int, dict] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
-    texts = texts or {}
+    texts, llm = texts or {}, llm or {}
     rows = _igate._portal_rows(components) or _default_rows()
     warnings: list[str] = []
 
     names = [str(file.get("name") or f"file-{index + 1}") for index, file in enumerate(files)]
-    loai = [phan_loai(texts.get(index, ""), names[index]) for index in range(len(files))]
+    loai = [(llm[index]["docType"], "llm") if index in llm else phan_loai(texts.get(index, ""), names[index])
+            for index in range(len(files))]
     doc_types = [t for t, _ in loai]
-    bo = chon_bo(doc_types, [texts.get(i, "") for i, t in enumerate(doc_types) if t == _T_DON])
+    don_indexes = [i for i, t in enumerate(doc_types) if t == _T_DON]
+    bo = chon_bo(doc_types, [texts.get(i, "") for i in don_indexes],
+                 [llm.get(i, {}).get("daCoThongBao") for i in don_indexes])
     don = _don_row(bo, rows)
 
     attachments: list[dict] = []
@@ -184,6 +247,7 @@ def build_plan_items(
     bytes_per_row: dict[int, int] = {}
     for index, file in enumerate(files):
         file_name, (doc_type, source) = names[index], loai[index]
+        ten = _ten(doc_type, llm.get(index, {}).get("tenGiay", ""), file_name)
         row = None
         if doc_type == _T_DON:
             row = don
@@ -191,10 +255,10 @@ def build_plan_items(
             row = _row(doc_type, rows)
         if row is None:
             row = don
-            kem_theo.append(f"{file_name} → \"{_TEN[doc_type]}\"")
+            kem_theo.append(f"{file_name} → \"{ten}\"")
         bytes_per_row[row[0]] = bytes_per_row.get(row[0], 0) + _kich_thuoc(file)
-        attachments.append(_igate._item(index, file_name, _TEN[doc_type], row, doc_type))
-        classified.append({"fileName": file_name, "docType": doc_type, "documentName": _TEN[doc_type],
+        attachments.append(_igate._item(index, file_name, ten, row, doc_type))
+        classified.append({"fileName": file_name, "docType": doc_type, "documentName": ten,
                            "source": source, "componentIndex": row[0], "bo": bo})
 
     thieu = [ten for t, ten in _BAT_BUOC[bo].items() if t not in doc_types]
@@ -240,18 +304,27 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         for index, file in enumerate(raw_files)
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     }
-    attachments, warnings, classified = build_plan_items(raw_files, texts, components)
+    started = time.monotonic()
+    llm: dict[int, dict] = {}
+    if texts:
+        try:
+            llm = await _classify_with_llm(texts, errors)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"attachment_agent: {exc}")
+    llm_ms = int((time.monotonic() - started) * 1000)
+    attachments, warnings, classified = build_plan_items(raw_files, texts, components, llm)
     errors.extend(warnings)
     return {
         "attachments": attachments,
         "extracted": {
             "documents": [f["name"] for f in raw_files],
             "ocrDocuments": [r.get("name") for r in ocr_results if r.get("text")],
+            "llmDocuments": [raw_files[i]["name"] for i in llm],
             "portalRows": len(_igate._portal_rows(components)),
             "classified": classified,
             "sessionId": (session or {}).get("request_id"),
         },
-        "stats": {"ocr_latency_ms": ocr_ms, "llm_latency_ms": 0, "total_latency_ms": ocr_ms},
+        "stats": {"ocr_latency_ms": ocr_ms, "llm_latency_ms": llm_ms, "total_latency_ms": ocr_ms + llm_ms},
         "ocr_text": join_ocr_documents(ocr_results),
         "errors": errors,
     }

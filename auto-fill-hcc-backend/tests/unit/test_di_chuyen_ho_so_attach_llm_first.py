@@ -24,7 +24,7 @@ def test_mat_sau_cccd_luat_bo_sot_thi_llm_van_dinh():
 def test_llm_noi_giay_nguon_khac_thi_dinh_chung_o_don():
     items, warnings, classified = _plan(["PHIẾU BÁO DI CHUYỂN HỒ SƠ"], {0: "phieu_bao_di_chuyen"})
     assert [(i["slotKey"], i["slotIndex"], i["documentName"], i["detectedType"]) for i in items] == [
-        ("don_mau_27", 1, "f0.pdf", "phieu_bao_di_chuyen")]
+        ("don_mau_27", 1, "f0", "phieu_bao_di_chuyen")]
     assert classified[0]["routedTo"] == "don_mau_27" and len(warnings) == 1 and "f0.pdf" in warnings[0]
 
 
@@ -42,10 +42,16 @@ _GOP = (
 )
 
 
-def test_tep_gop_llm_noi_other_thi_do_tieu_de_tung_trang():
+def test_tep_gop_llm_noi_other_thi_giu_other_khong_do_tieu_de_trang():
     items, warnings, classified = _plan([_GOP], {0: "other"})
+    assert [(i["slotKey"], i["slotIndex"], i["detectedType"]) for i in items] == [("don_mau_27", 1, "other")]
+    assert classified[0]["source"] == "llm" and len(warnings) == 1
+
+
+def test_tep_gop_llm_khong_tra_loi_thi_moi_dung_luat_du_phong():
+    items, warnings, classified = _plan([_GOP], {})
     assert [(i["slotKey"], i["slotIndex"]) for i in items] == [("don_mau_27", 1)]
-    assert classified[0]["source"] == "pages" and not warnings
+    assert classified[0]["source"] in ("rule", "pages") and not warnings
 
 
 def test_tep_mot_trang_llm_noi_giay_khac_khong_bi_do_trang():
@@ -57,8 +63,21 @@ def test_tep_mot_trang_llm_noi_giay_khac_khong_bi_do_trang():
 
 def test_tep_gop_co_cccd_khong_co_don():
     text = "───── Trang 1/2 ─────\nCÔNG VĂN\n───── Trang 2/2 ─────\nCĂN CƯỚC CÔNG DÂN\nCitizen Identity Card\n"
+    items, _, _ = _plan([text], {})
+    assert [(i["slotKey"], i["documentName"]) for i in items] == [("cccd", "Căn cước công dân")]
+    # LLM đã xếp loại thì luật dò trang không đè.
     items, _, _ = _plan([text], {0: "phieu_bao_di_chuyen"})
-    assert [i["slotKey"] for i in items] == ["cccd"]
+    assert [(i["slotKey"], i["detectedType"]) for i in items] == [("don_mau_27", "phieu_bao_di_chuyen")]
+
+
+def test_giay_khong_co_o_mang_tieu_de_llm_hoac_ten_tep_bo_duoi():
+    files = [{"name": f"f{i}.pdf"} for i in range(3)]
+    ocr = [{"name": f"f{i}.pdf", "text": "noi dung"} for i in range(3)]
+    titles = {0: "GIẤY XÁC NHẬN (bản sao)/UBND." + " dài" * 20}
+    items, _, _ = build_plan_items(files, ocr, {0: "other", 1: "ban_khai", 2: "other"}, None, titles)
+    names = [i["documentName"] for i in items]
+    assert names[1:] == ["f1", "f2"]
+    assert len(names[0]) <= 45 and not any(c in names[0] for c in "()/.")
 
 
 def _llm_tra(monkeypatch, raw):
@@ -148,7 +167,7 @@ def test_tach_ca_tep_mot_loai_khong_trang_trang_thi_khong_cat():
 
 def test_tach_chi_co_giay_nguon_khac_thi_dinh_nguyen_tep_vao_o_don():
     items, warnings, classified = _plan_split(["phieu_bao_di_chuyen", "ban_khai", "ban_khai", "ban_khai", "to_quoc_ghi_cong"])
-    assert [(i["slotKey"], i["documentName"]) for i in items] == [("don_mau_27", "goc.pdf")]
+    assert [(i["slotKey"], i["documentName"]) for i in items] == [("don_mau_27", "goc")]
     assert "sourceSegments" not in items[0]
     assert classified[0]["routedTo"] == "don_mau_27" and len(warnings) == 1 and "goc.pdf" in warnings[0]
 
@@ -157,7 +176,7 @@ def test_tach_tep_toan_trang_trang_van_dinh_nguyen_tep():
     text = "\n".join(f"───── Trang {n + 1}/2 ─────\n(1)" for n in range(2))
     items, warnings, _ = build_plan_items([{"name": "trang.pdf"}], [{"name": "trang.pdf", "text": text}], {},
                                           {0: ["other", "other"]})
-    assert [(i["slotKey"], i["documentName"]) for i in items] == [("don_mau_27", "trang.pdf")]
+    assert [(i["slotKey"], i["documentName"]) for i in items] == [("don_mau_27", "trang")]
     assert "sourceSegments" not in items[0] and "trang.pdf" in warnings[0]
 
 

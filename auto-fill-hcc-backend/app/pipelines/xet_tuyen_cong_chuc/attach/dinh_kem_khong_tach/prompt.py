@@ -17,6 +17,9 @@ Nhiệm vụ của bạn là đọc OCR_TEXT của từng file và xác định 
 3. CCCD, căn cước, hộ chiếu, bằng cấp, chứng chỉ rời, giấy khám sức khỏe, sơ yếu lý lịch đều trả type other.
 4. OCR rỗng hoặc quá thiếu thông tin thì trả type other.
 5. Trả về JSON object duy nhất, không giải thích, không markdown.
+6. tenGiay: CHỈ khi type = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". type phieu_dang_ky_du_tuyen → "".
 </critical_rules>
 
 <allowed_types>
@@ -32,7 +35,7 @@ Nhiệm vụ của bạn là đọc OCR_TEXT của từng file và xác định 
 <output_contract>
 Output đúng 1 JSON object, không bọc trong code fence.
 Schema bắt buộc:
-{"documents":[{"index":0,"type":"phieu_dang_ky_du_tuyen","title":"Phiếu đăng ký dự tuyển"}]}
+{"documents":[{"index":0,"type":"phieu_dang_ky_du_tuyen","tenGiay":""}]}
 </output_contract>
 """.strip()
 

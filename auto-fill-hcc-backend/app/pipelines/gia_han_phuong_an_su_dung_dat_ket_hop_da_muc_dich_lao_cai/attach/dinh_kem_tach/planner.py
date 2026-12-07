@@ -51,10 +51,12 @@ def gop_doan_lien_trang(attachments: list[dict]) -> list[dict]:
             continue
         out.append(dict(item))
     if gop:
-        # Tên tài liệu đã đánh số "(1)", "(2)" theo số đoạn trước khi gộp → đặt lại tên gốc rồi đánh số lại.
+        # Tên cố định đã đánh số " 2", " 3" theo số đoạn trước khi gộp → đặt lại tên gốc rồi đánh số lại. Giấy lạ giữ tên
+        # theo tiêu đề đã đặt.
         hang = [i for i in out if i.get("target") == "attp-row" and "componentIndex" in i]
         for item in hang:
-            item["documentName"] = _khong_tach._TEN.get(item.get("detectedType"), item["documentName"])
+            if item.get("detectedType") in _GOP_DUOC:
+                item["documentName"] = _khong_tach._TEN[item["detectedType"]]
         _igate._dedupe_document_names(hang)
     return out
 

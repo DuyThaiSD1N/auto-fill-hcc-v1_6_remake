@@ -69,11 +69,11 @@ _LONG = "Nội dung giấy tờ có đủ chữ để không bị coi là ảnh 
 # ĐÍNH KÈM — KHÔNG TÁCH
 # --------------------------------------------------------------------------------------
 # Trường hợp A (ảnh ánh xạ 1): cá nhân, cấp mới.
-_SAMPLE_A = ["1_DonDeNghi_Mau01_CCHN_NhamDacDat.pdf", "0_DanhMuc_HoSo_CCHN_NhamDacDat.pdf", "2_Anh4x6_NhamDacDat.jpg",
-             "2_TrangAnh4x6_NhamDacDat.pdf", "3-1_BanSaoCT_BangTotNghiepCaoDang_NhamDacDat.pdf",
-             "3-2_BanSaoCT_BangDiemToanKhoa_NhamDacDat.pdf", "5-1_BanSaoCT_QD15-2023_DongHoaPhat_NhamDacDat.pdf",
-             "5-2_BanSaoCT_QD42-2024_TraGiang_NhamDacDat.pdf", "5-3_BanSaoCT_QD18-2025_TraGiang_NhamDacDat.pdf",
-             "5-4_BanSaoCT_XacNhanCDT_215-XN-UBND_NhamDacDat.pdf"]
+_SAMPLE_A = ["1_DonDeNghi_Mau01_CCHN_NguyenVanA.pdf", "0_DanhMuc_HoSo_CCHN_NguyenVanA.pdf", "2_Anh4x6_NguyenVanA.jpg",
+             "2_TrangAnh4x6_NguyenVanA.pdf", "3-1_BanSaoCT_BangTotNghiepCaoDang_NguyenVanA.pdf",
+             "3-2_BanSaoCT_BangDiemToanKhoa_NguyenVanA.pdf", "5-1_BanSaoCT_QD15-2023_DongHoaPhat_NguyenVanA.pdf",
+             "5-2_BanSaoCT_QD42-2024_TraGiang_NguyenVanA.pdf", "5-3_BanSaoCT_QD18-2025_TraGiang_NguyenVanA.pdf",
+             "5-4_BanSaoCT_XacNhanCDT_215-XN-UBND_NguyenVanA.pdf"]
 _TYPES_A = {0: ["don_de_nghi"], 1: ["danh_muc"], 3: ["anh_the"], 4: ["van_bang"], 5: ["van_bang"],
             6: ["kinh_nghiem"], 7: ["kinh_nghiem"], 8: ["kinh_nghiem"], 9: ["kinh_nghiem"]}
 
@@ -86,20 +86,21 @@ def test_ca_nhan_cap_moi_nhu_anh_anh_xa():
     attachments, warnings, _ = planner.build_plan_items(_files(_SAMPLE_A), texts, _TYPES_A)
     placed = [(a["fileIndex"], a["componentIndex"]) for a in attachments]
     assert placed == [(0, 1), (1, 1), (2, 2), (3, 2), (4, 3), (5, 3), (6, 5), (7, 5), (8, 5), (9, 5)]
-    assert attachments[0]["documentName"] == "Đơn đề nghị cấp chứng chỉ hành nghề (Mẫu số 01)"
-    assert attachments[1]["documentName"] == _SAMPLE_A[1]  # danh mục giữ tên gốc
-    # Nhiều tệp cùng loại trên một dòng giữ tên gốc → không trùng tên tài liệu.
+    assert attachments[0]["documentName"] == "Đơn đề nghị cấp chứng chỉ hành nghề"
+    assert attachments[1]["documentName"] == "Danh mục thành phần hồ sơ"
+    # Nhiều tệp cùng loại trên một dòng đánh số " 2", " 3" → không trùng tên tài liệu.
     names = [a["documentName"] for a in attachments if a["componentIndex"] in (3, 5)]
     assert len(set(names)) == len(names) == 6
+    assert names[:2] == ["Văn bằng, bảng điểm", "Văn bằng, bảng điểm 2"]
     assert all(a["untickUnplannedRows"] is True for a in attachments)
     assert not any("loaiBan" in a for a in attachments)
     assert not any("bắt buộc" in w or "Chưa nhận diện" in w for w in warnings)
 
 
 # Trường hợp B (ảnh ánh xạ 2): tổ chức, cấp lại.
-_SAMPLE_B = ["1B_DonDeNghi_Mau01_CapLai_CCHN_NhamDacDat.pdf", "1B-2_CongVan56-2026_DeNghiCapLai_TraGiang.pdf",
-             "2_Anh4x6_NhamDacDat.jpg", "2_TrangAnh4x6_NhamDacDat.pdf",
-             "4B_BanGoc_CCHN_HUY-00085217_BiHuHong_NhamDacDat.pdf"]
+_SAMPLE_B = ["1B_DonDeNghi_Mau01_CapLai_CCHN_NguyenVanA.pdf", "1B-2_CongVan56-2026_DeNghiCapLai_TraGiang.pdf",
+             "2_Anh4x6_NguyenVanA.jpg", "2_TrangAnh4x6_NguyenVanA.pdf",
+             "4B_BanGoc_CCHN_HUY-00000001_BiHuHong_NguyenVanA.pdf"]
 
 
 def test_to_chuc_cap_lai_nhu_anh_anh_xa():
@@ -107,19 +108,19 @@ def test_to_chuc_cap_lai_nhu_anh_anh_xa():
     types = {0: ["don_de_nghi"], 1: ["cong_van_to_chuc"], 3: ["anh_the"], 4: ["cchn_cu"]}
     attachments, warnings, _ = planner.build_plan_items(_files(_SAMPLE_B), texts, types)
     assert [(a["fileIndex"], a["componentIndex"]) for a in attachments] == [(0, 1), (1, 1), (2, 2), (3, 2), (4, 4)]
-    assert attachments[1]["documentName"] == _SAMPLE_B[1]
+    assert attachments[1]["documentName"] == "Công văn đề nghị của tổ chức"
     assert attachments[4]["documentName"] == "Chứng chỉ hành nghề đã được cấp"
     assert any("Công văn của tổ chức" in w and "dòng 1" in w for w in warnings)
     assert not any("bắt buộc" in w for w in warnings)
 
 
-def test_cccd_khong_dinh_giay_chua_ro_ve_dong_1_va_thieu_dong_bat_buoc():
+def test_cccd_va_giay_chua_ro_ve_dong_1_va_thieu_dong_bat_buoc():
     attachments, warnings, _ = planner.build_plan_items(
         _files(["cccd.pdf", "la.pdf", "vb.pdf"]), {0: _LONG, 1: _LONG, 2: _LONG},
         {0: ["identity"], 1: ["other"], 2: ["van_bang"]})
     assert [(a["fileIndex"], a["componentIndex"], a["documentName"]) for a in attachments] == [
-        (1, 1, "la.pdf"), (2, 3, "Văn bằng, bảng điểm")]
-    assert any("cccd.pdf" in w and "không đính" in w for w in warnings)
+        (0, 1, "Căn cước công dân"), (1, 1, "la"), (2, 3, "Văn bằng, bảng điểm")]
+    assert any("cccd.pdf" in w and "đính chung" in w for w in warnings)
     assert any("la.pdf" in w and "Chưa nhận diện" in w for w in warnings)
     assert sum("bắt buộc" in w for w in warnings) == 2
 
@@ -129,7 +130,7 @@ def test_tep_gop_khong_tach_dinh_cac_dong_chua_co_tep_rieng():
         _files(["bo.pdf", "qd.pdf"]), {0: _LONG, 1: _LONG},
         {0: ["danh_muc", "don_de_nghi", "anh_the", "van_bang", "kinh_nghiem"], 1: ["kinh_nghiem"]})
     assert [(a["fileIndex"], a["componentIndex"]) for a in attachments] == [(0, 1), (0, 2), (0, 3), (1, 5)]
-    assert all(a["documentName"] == "bo.pdf" for a in attachments if a["fileIndex"] == 0)
+    assert all(a["documentName"] == "bo" for a in attachments if a["fileIndex"] == 0)
     assert any("gộp nhiều giấy tờ" in w for w in warnings)
 
 
@@ -197,7 +198,7 @@ def _split_fakes(monkeypatch, pages: int, types: list[list[str]], chia=None):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": _LONG} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, *_args):
         return {item["index"]: types[item["index"]] for item in documents}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
@@ -281,11 +282,11 @@ _FACTS_A = dict(
 _FACTS_B = {
     **{k: v for k, v in _FACTS_A.items() if k not in ("QuaTrinh", "CCHNCu_So", "DeNghi_LoaiDeNghi")},
     "QuaTrinh": [{"thoiGian": "Không kê khai", "donVi": "Không kê khai", "kinhNghiem": "Không kê khai"}],
-    "CCHNCu_So": "HUY-00085217", "CCHNCu_NgayCap": "09/10/2026", "CCHNCu_NoiCap": "Sở Xây dựng tỉnh Hưng Yên",
+    "CCHNCu_So": "HUY-00000001", "CCHNCu_NgayCap": "09/10/2026", "CCHNCu_NoiCap": "Sở Xây dựng tỉnh Hưng Yên",
     "CCHNCu_LinhVuc": "Giám sát thi công xây dựng – Giám sát công tác xây dựng công trình (công trình dân dụng), hạng "
                       "III; có giá trị đến 09/10/2036",
     "DeNghi_LoaiDeNghi": "cap_lai",
-    "DeNghi_LyDoCapLai": "Chứng chỉ hành nghề số HUY-00085217 bị hư hỏng do ngấm nước, không còn sử dụng được.",
+    "DeNghi_LyDoCapLai": "Chứng chỉ hành nghề số HUY-00000001 bị hư hỏng do ngấm nước, không còn sử dụng được.",
     "ToChuc_Ten": "CÔNG TY CỔ PHẦN TƯ VẤN GIÁM SÁT XÂY DỰNG TRÀ GIANG", "ToChuc_MaSoThue": "1001287315",
     "ToChuc_NgayDangKy": "14/03/2016",
     "ToChuc_NoiDangKy": "Phòng Đăng ký kinh doanh – Sở Kế hoạch và Đầu tư tỉnh Thái Bình",
@@ -352,10 +353,10 @@ def test_to_chuc_cap_lai_dien_nhu_mapping():
         "CÔNG TY CỔ PHẦN TƯ VẤN GIÁM SÁT XÂY DỰNG TRÀ GIANG", "1001287315", "02273846215")
     assert (v["data[nation1]"], v["data[province1]"], v["data[district1]"], v["data[address1]"]) == (
         "Việt Nam", "Tỉnh Hưng Yên", "Phường Trần Hưng Đạo", "Số 18 Lê Quý Đôn")
-    assert v["data[tenHoSo]"] == ("Đề nghị cấp lại chứng chỉ hành nghề hoạt động xây dựng số HUY-00085217 – Nhâm Đắc Đạt "
+    assert v["data[tenHoSo]"] == ("Đề nghị cấp lại chứng chỉ hành nghề hoạt động xây dựng số HUY-00000001 – Nhâm Đắc Đạt "
                                   "– nộp qua CÔNG TY CỔ PHẦN TƯ VẤN GIÁM SÁT XÂY DỰNG TRÀ GIANG")
     assert (v[f"{_C}[soChungChi]"], v[f"{_C}[ngayCapChungChi]"], v[f"{_C}[noiCapChungChi]"]) == (
-        "HUY-00085217", "09/10/2026", "Sở Xây dựng tỉnh Hưng Yên")
+        "HUY-00000001", "09/10/2026", "Sở Xây dựng tỉnh Hưng Yên")
     assert v[f"{_C}[linhVucHoatDong]"].endswith("có giá trị đến 09/10/2036")
     assert not any("danhSachQuaTrinh" in name for name in v)  # cấp lại không kê khai quá trình
     assert v[f"{_C}[loaiDeNghi]"] == "capLai" and v[f"{_C}[lyDoCapLai]"].startswith("Chứng chỉ hành nghề số")
@@ -451,3 +452,11 @@ def test_tro_ly_toan_quoc_chon_so_xay_dung():
     assert all(handfree.is_allowed_in_province(procedure, slug) for slug in ("laocai", "quangtri", "khanhhoa", "danang"))
     assert handfree.get_pipeline(_KEY) is get_pipeline(_KEY)
     assert PROCEDURE_HMONG[_KEY] and PROCEDURE_HINTS[_KEY]
+
+
+def test_giay_la_mang_tieu_de_llm():
+    """Giấy lạ: tiêu đề LLM đọc trên giấy (bỏ ngoặc / đuôi); không có thì tên tệp bỏ đuôi."""
+    attachments, _, _ = planner.build_plan_items(
+        _files(["a.pdf", "b_c.pdf"]), {0: _LONG, 1: _LONG}, {0: ["other"], 1: ["other"]},
+        {0: "Giấy khám sức khỏe (bản sao).pdf"})
+    assert [a["documentName"] for a in attachments] == ["Giấy khám sức khỏe bản sao", "b c"]

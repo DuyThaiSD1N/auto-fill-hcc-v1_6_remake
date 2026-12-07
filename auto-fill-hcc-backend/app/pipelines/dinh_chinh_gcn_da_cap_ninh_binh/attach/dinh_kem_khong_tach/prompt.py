@@ -22,6 +22,9 @@ trên cổng dịch vụ công tỉnh Ninh Bình. Đọc OCR_TEXT của từng f
 7. Văn bản/hợp đồng/giấy ủy quyền có BÊN ỦY QUYỀN và BÊN ĐƯỢC ỦY QUYỀN là authorization.
 8. Không đủ bằng chứng thì trả other. Không mặc định tài liệu lạ là error_proof.
 9. Trả một JSON object duy nhất, không markdown, không giải thích.
+10. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -29,7 +32,7 @@ application | authorization | error_proof | land_certificate | identity | other
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"application"}]}
+{"documents":[{"index":0,"docType":"application","tenGiay":""}]}
 </output_contract>
 """.strip()
 

@@ -40,10 +40,12 @@ phân loại từng giấy để xếp vào đúng dòng của bước Thành ph
 
 <document_name_rules>
 documentName: tên giấy theo TIÊU ĐỀ in trên giấy (vd "Giấy chứng tử", "Trích lục khai tử", "Thông tin lăng mộ",
-"Giấy khai sinh"); giấy không có tiêu đề thì gọi đúng loại giấy. Tối đa 50 ký tự, không ngoặc, không dấu chấm,
-không đuôi tệp; không dùng tên file, không ghi chung chung "Tài liệu khác". Không xác định được → "".
+"Giấy khai sinh"); giấy không có tiêu đề thì gọi đúng loại giấy. Ngắn gọn, tối đa 45 ký tự, KHÔNG kèm số hiệu, ngày
+tháng, họ tên người; không ngoặc, không dấu chấm, không đuôi tệp; không dùng tên file, không ghi chung chung "Tài
+liệu khác". Không xác định được → "".
 subjectName: CHỈ với identity — họ tên CHỦ THẺ đọc chắc trên chính thẻ (dòng "Họ và tên" / "Họ, chữ đệm và tên
 khai sinh"); không chắc → "". Không lấy tên cán bộ ký, người đã chết hay người thân. Loại giấy khác → "".
+nguoiKhaiSinh: CHỈ với giấy khai sinh / trích lục khai sinh — họ tên người được khai sinh; giấy khác → "".
 </document_name_rules>
 
 <output_contract>

@@ -17,7 +17,7 @@ mặc định "Bản chính"). Ánh xạ theo sheet "Ánh xạ thành phần" + 
   dòng 8: Văn bản đề nghị thực hiện dự án đầu tư …        -> van_ban_de_nghi (Mẫu I.1.1) kèm identity (CCCD — tư cách pháp lý
                                                             của nhà đầu tư cá nhân), tu_cach_phap_ly (GCN đăng ký doanh
                                                             nghiệp, quyết định thành lập), authorization — Bản chính
-  "+ Thêm giấy tờ", "Lấy giấy tờ từ kho": không dùng. Bìa – danh mục hồ sơ: không đính.
+  "+ Thêm giấy tờ", "Lấy giấy tờ từ kho": không dùng. Bìa – danh mục hồ sơ (tệp riêng): đính chung dòng 8.
 
 Loại bản là của DÒNG (một ô chọn cho cả dòng) nên mọi tệp chung dòng mang loại bản của dòng. Trong một dòng giấy chính
 đứng trước giấy đính chung (① Đề xuất ② giải trình công nghệ; ① Văn bản đề nghị ② CCCD). Dòng không có tệp bỏ tick
@@ -25,6 +25,7 @@ Loại bản là của DÒNG (một ô chọn cho cả dòng) nên mọi tệp c
 lần); file gộp nhiều giấy giữ TÊN GỐC.
 """
 
+import re
 import time
 from typing import Any
 
@@ -66,8 +67,8 @@ _ROW_LOAI_BAN: dict[int, str] = {1: _BAN_CHINH, 2: _BAN_SAO, 3: _BAN_SAO, 4: _BA
 _ROUTES: dict[str, tuple[int, str]] = {
     "de_xuat": (1, "Đề xuất dự án đầu tư"),
     "bao_cao_tinh_hinh": (1, "Báo cáo tình hình thực hiện dự án đầu tư"),
-    "giai_trinh_cong_nghe": (1, "Nội dung giải trình về công nghệ sử dụng trong dự án"),
-    "nang_luc_tai_chinh": (2, "Tài liệu chứng minh năng lực tài chính của nhà đầu tư"),
+    "giai_trinh_cong_nghe": (1, "Giải trình về công nghệ sử dụng trong dự án"),
+    "nang_luc_tai_chinh": (2, "Tài liệu chứng minh năng lực tài chính"),
     "quyen_su_dung_dat": (3, "Giấy tờ về quyền sử dụng đất"),
     "van_ban_du_an": (3, "Văn bản, tài liệu về dự án đầu tư"),
     "hop_dong_chuyen_nhuong": (5, "Hợp đồng chuyển nhượng dự án đầu tư"),
@@ -83,6 +84,50 @@ _ALLOWED = set(_ROUTES) | {_DANH_MUC, _OTHER}
 # Tên LLM hay trả lệch → loại của thủ tục này.
 _SYNONYMS = {"gcn": "quyen_su_dung_dat", "cccd": "identity", "uy_quyen": "authorization", "de_nghi": "van_ban_de_nghi",
              "nang_luc": "nang_luc_tai_chinh", "cong_nghe": "giai_trinh_cong_nghe", "bia": _DANH_MUC}
+
+
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|tiff?|docx?|xlsx?)$", re.IGNORECASE)
+_NAME_BAD_RE = re.compile(r"[()\[\]{}/\\.]")
+
+
+def _clip_title(raw: Any) -> str:
+    """Tên tài liệu ≤45 ký tự, cắt ở ranh giới từ (cổng cắt / từ chối tên dài); bỏ đuôi tệp; ngoặc, "/" và dấu chấm
+    (cổng hiểu nhầm là đuôi tệp) thay bằng khoảng trắng."""
+    text = " ".join(_NAME_BAD_RE.sub(" ", _EXT_RE.sub("", str(raw or "").strip())).split()).strip(" ,;:-")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" ,;:-")
+    return text
+
+
+def _other_name(file_name: str, title: Any) -> str:
+    """Giấy lạ: tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi → tên chung."""
+    return _clip_title(title) or _clip_title(file_name) or "Giấy tờ kèm theo"
+
+
+def _name_others(attachments: list[dict], titles: dict[int, str]) -> None:
+    """Giấy lạ (loại other) mang tiêu đề LLM đọc trên giấy; tên khác làm sạch ≤45 ký tự, tệp gộp nhiều giấy giữ tên
+    gốc; tên trùng trong cùng dòng đánh số " 2", " 3" — FE dựng tên tệp từ documentName, hai tệp cùng tên trong một
+    dòng bị bộ chống trùng của cổng bỏ."""
+    for item in attachments:
+        file_name = str(item.get("fileName") or "")
+        current = str(item.get("documentName") or "")
+        if item.get("detectedType") == _OTHER:
+            title = titles.get(item.get("fileIndex")) or ("" if current == file_name else current)
+            item["documentName"] = _other_name(file_name, title)
+        elif current != file_name:
+            item["documentName"] = _clip_title(current) or current
+    seen: dict[tuple, int] = {}
+    for item in attachments:
+        key = (item.get("componentIndex") or item.get("componentName"), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            suffix = f" {seen[key]}"
+            base = item["documentName"]
+            if len(base) + len(suffix) > _TITLE_MAX:
+                base = base[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+            item["documentName"] = base + suffix
+
 
 
 def normalize_doc_type(value: Any) -> str:
@@ -122,9 +167,12 @@ def attachment(file_index: int, file_name: str, row: int, name: str, doc_type: s
 
 
 def whole_file_items(file_index: int, file_name: str, types: list[str]) -> tuple[list[dict], list[str]]:
-    """Nguyên tệp vào MỖI dòng của các loại giấy trong tệp; tệp gộp nhiều giấy hoặc giấy lạ giữ TÊN GỐC."""
+    """Nguyên tệp vào MỖI dòng của các loại giấy trong tệp; tệp gộp nhiều giấy giữ TÊN GỐC."""
     if types and all(doc_type == _DANH_MUC for doc_type in types):
-        return [], [f"'{file_name}' là bìa / danh mục hồ sơ — không đính lên cổng."]
+        # Bìa / danh mục hồ sơ không có dòng riêng → đính chung dòng Văn bản đề nghị, không bỏ tệp người dân đưa.
+        return [attachment(file_index, file_name, _DE_NGHI_ROW, "Danh mục hồ sơ", _DANH_MUC)], [
+            f"'{file_name}' là bìa / danh mục hồ sơ — đính chung dòng {_DE_NGHI_ROW} (Văn bản đề nghị); cán bộ bỏ nếu "
+            "không cần."]
     known = [doc_type for doc_type in types if doc_type not in (_OTHER, _DANH_MUC)] or [_OTHER]
     rows: dict[int, str] = {}
     for doc_type in known:
@@ -162,6 +210,7 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
     types_by_file = {index: doc_types(raw) for index, raw in (llm_types or {}).items() if raw}
@@ -181,10 +230,11 @@ def build_plan_items(
         warnings.extend(missing_warnings({doc_type for types in types_by_file.values() for doc_type in types}))
     # Dòng theo STT; trong một dòng giấy chính trước giấy đính chung.
     attachments.sort(key=_order)
+    _name_others(attachments, titles or {})
     return attachments, warnings, classified
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, list[str]]:
     if not documents:
         return {}
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": build_user_prompt(documents)}]
@@ -194,6 +244,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     for item in parsed.get("documents", []) or []:
         try:
             result[int(item.get("index"))] = doc_types(item.get("docTypes", item.get("docType")))
+            if titles is not None:
+                titles[int(item.get("index"))] = str(item.get("tenGiay") or "")
         except (TypeError, ValueError, AttributeError):
             continue
     return result
@@ -221,14 +273,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, titles=titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

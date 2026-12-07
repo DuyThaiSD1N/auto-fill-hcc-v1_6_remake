@@ -12,7 +12,9 @@ mẫu của file mapping) → vẫn đính, cảnh báo cán bộ bổ sung. OCR
 Hòa (chữ đủ trang từ cache bước điền), gửi LLM trích đoạn đầu từng trang.
 """
 
+import re
 import time
+from pathlib import Path
 from typing import Any
 
 from app.config import settings
@@ -36,7 +38,7 @@ _KEYS: tuple[str, ...] = (_fold(ROW_NAME), "van ban de nghi tinh", "tinh lai tie
 
 # Loại giấy -> tên tài liệu khi đính. Thứ tự = ưu tiên chọn giấy chính của file gộp (Văn bản đề nghị luôn thắng).
 _NAMES: dict[str, str] = {
-    _VAN_BAN: "Văn bản đề nghị tính hoặc tính lại tiền sử dụng đất",
+    _VAN_BAN: "Văn bản đề nghị tính tiền sử dụng đất",
     "don_gpxd": "Đơn đề nghị cấp giấy phép xây dựng",
     "thong_bao_nop_tien": "Thông báo nộp tiền sử dụng đất",
     "chung_tu_nop_tien": "Chứng từ nộp tiền vào ngân sách nhà nước",
@@ -47,6 +49,39 @@ _NAMES: dict[str, str] = {
 }
 _PRIORITY: tuple[str, ...] = tuple(_NAMES)
 _ALLOWED = set(_NAMES) | {_OTHER}
+
+
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(Path(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def attach_name(doc_type: str) -> str:
+    return document_name(doc_type)
+
+
+def stem_name(file_name: str) -> str:
+    """Tệp gộp nhiều giấy giữ tên tệp gốc (bỏ đuôi, đã làm sạch) để cán bộ nhận ra."""
+    return _clip_title(Path(file_name).stem) or "Giấy tờ kèm theo"
 
 
 def portal_rows(options: dict | None) -> list[tuple[int, str, str]]:
@@ -130,7 +165,10 @@ def missing_request_warning(found: set[str]) -> str | None:
     return f"Chưa nhận diện được '{ROW_NAME}' trong hồ sơ — cán bộ kiểm tra lại, cần thì bổ sung."
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, list[str]]:
+    """``titles`` (tuỳ chọn) nhận ``tenGiay`` LLM đọc trên giấy khi tệp chỉ có loại other."""
     if not documents:
         return {}
     messages = [
@@ -142,7 +180,10 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _doc_types(item.get("docTypes", item.get("docType")))
+            index = int(item.get("index"))
+            result[index] = _doc_types(item.get("docTypes", item.get("docType")))
+            if titles is not None and result[index] == [_OTHER] and str(item.get("tenGiay") or "").strip():
+                titles[index] = str(item["tenGiay"]).strip()
         except (TypeError, ValueError, AttributeError):
             continue
     return result
@@ -153,8 +194,11 @@ def build_plan_items(
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str] | str] | None = None,
     rows: list[tuple[int, str, str]] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không suy luận rule từ OCR text ở đây.
+    llm_titles = llm_titles or {}
+    seen_names: dict[str, int] = {}
     types_by_file = {index: _doc_types(raw) for index, raw in (llm_types or {}).items() if raw}
     row, row_name, note = resolve_row(rows or [])
     attachments: list[dict] = []
@@ -168,8 +212,17 @@ def build_plan_items(
         found.update(doc_types)
         doc_type = primary(doc_types)
         bundled = [item for item in doc_types if item in _NAMES]
-        # File gộp nhiều giấy hoặc không rõ loại giữ TÊN GỐC để cán bộ nhận ra; file một giấy mang tên giấy.
-        name = file_name if len(bundled) > 1 or doc_type == _OTHER else document_name(doc_type)
+        # File gộp giữ tên tệp gốc (bỏ đuôi) để cán bộ nhận ra; giấy lạ = tiêu đề LLM, rỗng thì tên tệp bỏ đuôi;
+        # file một giấy mang tên giấy. Bảng chỉ một dòng → trùng tên đánh số " 2" (tên ≤45 ký tự).
+        if len(bundled) > 1:
+            name = stem_name(file_name)
+        elif doc_type == _OTHER:
+            name = _other_name(file_name, llm_titles.get(index))
+        else:
+            name = attach_name(doc_type)
+        seen_names[name] = seen_names.get(name, 0) + 1
+        if seen_names[name] > 1:
+            name = _numbered(name, seen_names[name])
         attachments.append(attachment(index, file_name, row, row_name, name, doc_type))
         classified.append({"fileName": file_name, "docType": doc_type, "docTypes": doc_types,
                            "source": "llm" if index in types_by_file else "unknown", "rows": [row]})
@@ -209,14 +262,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, rows)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, rows, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

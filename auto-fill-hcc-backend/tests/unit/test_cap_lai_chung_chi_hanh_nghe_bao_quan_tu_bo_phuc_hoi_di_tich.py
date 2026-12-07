@@ -208,10 +208,11 @@ def test_ba_dong_dinh_kem_chung_chi_cu_va_van_bang_tam_dong_2():
     items, warnings, classified = planner.build_plan_items(files, types)
     assert [(i["fileName"], i["slotIndex"]) for i in items] == [
         ("don.pdf", 0), ("van_bang.pdf", 1), ("chung_chi_cu.pdf", 1), ("anh1.pdf", 2), ("anh2.pdf", 2),
+        ("cccd.jpg", 1),
     ]
     assert all(i["target"] == "fixed-slot" and i["sectionHeader"] == "Thành phần hồ sơ" for i in items)
     assert len({i["slotKey"] for i in items if i["slotIndex"] == 1}) == 1, "cùng dòng → chung slotKey"
-    assert {c["fileName"] for c in classified if c.get("target") == "skip"} == {"cccd.jpg"}
+    assert not any(c.get("target") == "skip" for c in classified), "không bỏ sót tệp"
     assert any("tạm đính" in w and "van_bang.pdf" in w and "chung_chi_cu.pdf" in w for w in warnings)
     assert any("giống hệt nhau" in w and "anh1.pdf" in w for w in warnings)
     assert not any("mới có" in w for w in warnings)

@@ -6,6 +6,7 @@ from functools import lru_cache
 
 # Pipeline đính kèm theo thủ tục (package-by-feature, app/pipelines/<thủ tục>/attach).
 from app.procedures import agency_plans, attach_compress
+from app.pipelines._shared.lao_cai_nen_tep import nen_tep_qua_6mb
 from app.pipelines.cap_ban_sao_so_goc.attach import plan as cap_ban_sao_so_goc_attach
 from app.pipelines.an_toan_thuc_pham.attach import plan as an_toan_thuc_pham_attach
 from app.pipelines.an_toan_thuc_pham.process import run as an_toan_thuc_pham_process
@@ -15002,6 +15003,15 @@ _ATTACH_PIPELINE = {
 }
 
 _BY_KEY = {p["key"]: p for p in PROCEDURES}
+
+# Cổng Lào Cai chặn tệp trên 6 MB: nén tệp vượt trước khi planner chạy, bản nén trả ở replaceFiles (xem lao_cai_nen_tep).
+# Cùng một planner (cổng chính + cổng thử) dùng chung một lớp bọc.
+_NEN_TEP: dict = {}
+for _key, _proc in _BY_KEY.items():
+    if _key in _ATTACH_PIPELINE and any("laocai.gov.vn" in str(scope)
+                                        for scope in (_proc.get("detect") or {}).get("urlScope") or []):
+        _plan = _ATTACH_PIPELINE[_key]
+        _ATTACH_PIPELINE[_key] = _NEN_TEP.setdefault(_plan, nen_tep_qua_6mb(_plan))
 
 
 def get_procedure(key: str) -> dict | None:

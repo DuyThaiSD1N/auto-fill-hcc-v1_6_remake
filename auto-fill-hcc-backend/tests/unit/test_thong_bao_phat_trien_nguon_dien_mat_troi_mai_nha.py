@@ -227,7 +227,7 @@ def test_dinh_kem_dinh_tuyen_theo_loai():
     assert by_file["ban ve.pdf"]["componentName"] == "Bản vẽ thiết kế lắp đặt nguồn điện"
     assert by_file["gcn.pdf"]["loaiBan"] == "Bản sao"
     assert all(by_file[n]["fallbackComponentName"] == main for n in ("ban ve.pdf", "gcn.pdf"))
-    assert by_file["la.pdf"]["documentName"] == "la.pdf"
+    assert by_file["la.pdf"]["documentName"] == "la"
     assert by_file["thong bao.pdf"]["documentName"] == "Thông báo phát triển điện mặt trời mái nhà"
     assert all(len(item["documentName"]) <= 50 for item in items)
     assert {c["fileName"] for c in classified if c.get("skipped")} == {"anh.xlsx"}
@@ -249,7 +249,7 @@ def test_dinh_kem_giay_co_quan_lap_dat_ten_theo_loai():
         "Giấy tiếp nhận hồ sơ và hẹn trả kết quả",
         "Phiếu kiểm soát quá trình giải quyết hồ sơ",
         "Thông báo của Ủy ban nhân dân",
-        "d.pdf",
+        "d",
     ]
     assert all(item["target"] == "attp-row" for item in items)
 

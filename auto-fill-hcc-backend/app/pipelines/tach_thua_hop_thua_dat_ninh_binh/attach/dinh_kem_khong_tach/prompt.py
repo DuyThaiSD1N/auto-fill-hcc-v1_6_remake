@@ -49,8 +49,14 @@ có thể là MỘT bản scan gộp nhiều giấy tờ (OCR_TEXT đánh dấu 
 don_tach_thua | ban_ve | giay_phep_do_dac | gcn | van_ban_cqctq | authorization | identity | other
 </allowed_types>
 
+<ten_giay>
+tenGiay: CHỈ khi docTypes là ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ quan),
+viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi tệp. Giấy không có
+tiêu đề đọc được → "". Có loại khác other → "".
+</ten_giay>
+
 <output_contract>
-{"documents":[{"index":0,"docTypes":["don_tach_thua","gcn","ban_ve","giay_phep_do_dac"]},{"index":1,"docTypes":["identity"]}]}
+{"documents":[{"index":0,"docTypes":["don_tach_thua","gcn","ban_ve","giay_phep_do_dac"],"tenGiay":""},{"index":1,"docTypes":["other"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

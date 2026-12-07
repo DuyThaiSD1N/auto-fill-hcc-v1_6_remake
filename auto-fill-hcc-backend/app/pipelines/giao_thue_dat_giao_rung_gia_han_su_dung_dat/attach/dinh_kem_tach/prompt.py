@@ -28,7 +28,8 @@ thứ tự, mỗi trang kèm chữ OCR (phần đầu trang).
 {DOC_TYPE_DEFINITIONS}
 
 <ten>
-"ten": tên tiếng Việt ngắn gọn (tối đa khoảng 60 ký tự) theo tiêu đề giấy, dùng làm tên tệp khi đính: "Đơn đề nghị cho
+"ten": tên tiếng Việt ngắn gọn (tối đa 45 ký tự, không ngoặc, không "/") theo tiêu đề giấy, viết hoa chữ đầu như câu
+thường, dùng làm tên tệp khi đính: "Đơn đề nghị cho
 phép chuyển mục đích sử dụng đất", "Giấy chứng nhận quyền sử dụng đất", "Mảnh trích đo địa chính", "Căn cước công dân".
 Không ghi họ tên, số giấy tờ. OCR quá thiếu → để trống.
 </ten>

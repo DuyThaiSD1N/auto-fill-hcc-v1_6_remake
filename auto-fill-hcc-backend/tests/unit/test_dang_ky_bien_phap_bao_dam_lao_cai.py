@@ -55,6 +55,8 @@ def test_moi_tep_dung_mot_dong_va_gcn_thu_hai_vao_dong_3():
         assert item["target"] == "new" and item["needsAddComponent"] and item["noChooserClick"]
         assert item["documentName"] and "/" not in item["documentName"]
     assert by_file[7][0]["documentName"] == "Biên bản định giá tài sản số 01-2026"
+    # CCCD tên cố định, không mang họ tên LLM đọc được.
+    assert by_file[5][0]["documentName"] == "Căn cước công dân"
 
 
 def test_gcn_cung_so_hoac_khong_doc_duoc_so_deu_vao_dong_1():
@@ -177,3 +179,20 @@ def test_ghi_chu_tep_gop_cat_500_ky_tu_va_khong_phat_ve_viec():
 def test_khong_co_tep_gop_thi_khong_phat_ghi_chu():
     fields, _ = mapper.enrich(_CA_NHAN, {})
     assert "HoSoOnline_ghiChu" not in _values(fields)
+
+
+def test_nhieu_cccd_ten_co_dinh_danh_so_ca_ba_goi_bien_phap_bao_dam():
+    from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_lao_cai.attach import planner as thay_doi
+    from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_lao_cai.attach import planner as xoa
+
+    files = [_file(f"cccd{i}.pdf", bytes([i])) for i in range(3)]
+    llm = {
+        0: {"docType": "cccd", "documentName": "Căn cước công dân người A"},
+        1: {"docType": "cccd", "documentName": "Căn cước công dân người B"},
+        2: {"docType": "cccd"},
+    }
+    for goi in (planner, thay_doi, xoa):
+        attachments = goi.build_plan_items(files, llm)[0]
+        assert [a["documentName"] for a in attachments] == [
+            "Căn cước công dân", "Căn cước công dân 2", "Căn cước công dân 3",
+        ]

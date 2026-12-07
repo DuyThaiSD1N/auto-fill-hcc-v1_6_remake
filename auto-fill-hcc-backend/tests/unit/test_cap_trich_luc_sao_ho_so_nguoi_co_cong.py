@@ -229,9 +229,18 @@ def test_attach_don_va_cccd_dinh_chung_dong_1():
 def test_attach_tep_la_van_dinh_dong_1_va_canh_bao_thieu_don():
     files = [{"name": "anh.jpg"}]
     items, warnings, _ = planner.build_plan_items(files, [{"name": "anh.jpg", "text": "Ảnh chụp không rõ"}])
-    assert items[0]["slotIndex"] == 0 and items[0]["documentName"] == "Giấy tờ kèm theo"
+    assert items[0]["slotIndex"] == 0 and items[0]["documentName"] == "anh"
     assert any("Không nhận ra loại giấy tờ" in w for w in warnings)
     assert any("Chưa có Đơn đề nghị" in w for w in warnings)
+
+
+def test_attach_giay_la_mang_tieu_de_llm_llm_other_giu_other():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    ocr = [{"name": n, "text": _DON_TEXT} for n in ("a.pdf", "b.pdf")]
+    titles = {0: "Giấy xác nhận cư trú", 1: "Giấy xác nhận cư trú"}
+    items, _, classified = planner.build_plan_items(files, ocr, {0: "other", 1: "other"}, titles)
+    assert [c["docType"] for c in classified] == ["other", "other"]
+    assert [i["documentName"] for i in items] == ["Giấy xác nhận cư trú", "Giấy xác nhận cư trú 2"]
 
 
 def test_attach_don_trich_luc_khong_canh_bao():

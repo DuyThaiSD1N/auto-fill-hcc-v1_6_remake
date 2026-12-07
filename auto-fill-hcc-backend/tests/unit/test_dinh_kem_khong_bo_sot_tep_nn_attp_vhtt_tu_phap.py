@@ -46,7 +46,7 @@ def test_dang_ky_tau_ca_cccd_va_tep_la_vao_dong_to_khai_02a():
     for idx, kind in ((1, "cccd"), (2, "other")):
         assert by[idx]["componentIndex"] == 5 and by[idx]["target"] == "attp-row"
         assert by[idx]["detectedType"] == kind
-    assert by[1]["documentName"] == "cccd.pdf" and by[2]["documentName"] == "la.pdf"
+    assert by[1]["documentName"] == "Căn cước công dân" and by[2]["documentName"] == "la"
     assert {c["fileName"] for c in classified if c.get("routedTo") == "to_khai_02a"} == {"cccd.pdf", "la.pdf"}
     assert _warned(warnings, "cccd.pdf", "la.pdf")
 
@@ -57,7 +57,7 @@ def test_cap_lai_cchn_thu_y_cccd_va_tep_la_vao_dong_don():
     by = _by_index(items)
     assert set(by) == {0, 1, 2}
     assert {by[i]["componentName"] for i in by} == {"Đơn đăng ký cấp lại"}
-    assert by[1]["detectedType"] == "cccd" and by[1]["documentName"] == "cccd.pdf"
+    assert by[1]["detectedType"] == "cccd" and by[1]["documentName"] == "Căn cước công dân"
     assert _warned(warnings, "cccd.pdf", "la.pdf")
 
 
@@ -68,7 +68,7 @@ def test_gia_han_cchn_thu_y_cccd_va_tep_la_vao_dong_don():
     assert set(by) == {0, 1, 2}
     don = gia_han_cchn._ROWS[gia_han_cchn._DON]["componentName"]
     assert by[1]["componentName"] == don and by[2]["componentName"] == don
-    assert by[1]["detectedType"] == "cccd" and by[1]["documentName"] == "cccd.pdf"
+    assert by[1]["detectedType"] == "cccd" and by[1]["documentName"] == "Căn cước công dân"
     assert not any(c.get("skipped") for c in classified)
     assert _warned(warnings, "cccd.pdf", "la.pdf")
 
@@ -80,7 +80,7 @@ def test_xoa_dang_ky_tau_ca_tep_la_vao_dong_to_khai_10_cccd_van_qua_modal():
     assert set(by) == {0, 1, 2}
     assert by[1]["target"] == "add-document-dialog"
     assert by[2]["componentName"] == by[0]["componentName"] and by[2]["target"] == "attp-row"
-    assert by[2]["detectedType"] == "other" and by[2]["documentName"] == "la.pdf"
+    assert by[2]["detectedType"] == "other" and by[2]["documentName"] == "la"
     assert any(c.get("routedTo") == "to_khai_10" for c in classified)
     assert _warned(warnings, "la.pdf")
 
@@ -119,7 +119,8 @@ def test_attp_cong_thuong_cccd_uy_quyen_tep_la_vao_dong_don():
     don = attp_cong_thuong._ROWS["don_01a"]["componentName"]
     assert all(by[i]["componentName"] == don for i in (1, 2, 3))
     assert [by[i]["detectedType"] for i in (1, 2, 3)] == ["cccd", "uy_quyen", "other"]
-    assert [by[i]["documentName"] for i in (1, 2, 3)] == ["cccd.pdf", "uq.pdf", "la.pdf"]
+    # CCCD/ủy quyền mang tên chuẩn; giấy lạ không tiêu đề → tên tệp bỏ đuôi.
+    assert [by[i]["documentName"] for i in (1, 2, 3)] == ["Căn cước công dân", "Giấy ủy quyền", "la"]
     assert _warned(warnings, "cccd.pdf", "uq.pdf", "la.pdf")
 
 
@@ -141,7 +142,7 @@ def test_dien_mat_troi_cccd_va_tep_la_vao_dong_thong_bao():
     assert set(by) == {0, 1, 2}
     main = dien_mat_troi._MAIN_ROW["componentName"]
     assert by[1]["componentName"] == main and by[2]["componentName"] == main
-    assert by[1]["detectedType"] == "cccd" and by[2]["documentName"] == "la.pdf"
+    assert by[1]["detectedType"] == "cccd" and by[2]["documentName"] == "la"
 
 
 def test_bau_to_truong_tep_la_item_rieng_dong_1():
@@ -232,7 +233,7 @@ def _mock_hai_che_do(monkeypatch, tach, khong_tach, texts, tach_result, khong_ta
             raise tach_result
         return tach_result
 
-    async def fake_khong_tach(documents):
+    async def fake_khong_tach(documents, titles=None):
         calls["khong_tach"] += 1
         if isinstance(khong_tach_result, Exception):
             raise khong_tach_result
@@ -335,9 +336,10 @@ def _nuoi_files():
 
 @pytest.mark.asyncio
 async def test_nuoi_con_nuoi_bat_tach_pdf_gop_tach_dung_dong_khong_sot_trang(monkeypatch):
-    # Luật OCR nhận ra đơn + giấy khám + giấy kết hôn; LLM chỉ được hỏi tệp lạ.
+    # LLM liệt kê giấy trong từng tệp; tiêu đề trang chỉ định vị ranh giới các giấy LLM đã thấy.
     calls = _mock_hai_che_do(monkeypatch, nuoi_tach, nuoi_khong_tach, _NUOI_TEXTS,
-                             {2: {"type": "other", "documentName": "Bản tường trình"}}, AssertionError("không gọi"))
+                             {i: {"types": v["types"], "documentName": v["documentName"]}
+                              for i, v in _NUOI_KHONG_TACH.items()}, AssertionError("không gọi"))
     res = await nuoi_dieu_phoi.plan(_nuoi_files(), {"splitDocuments": True}, None)
     items = res["attachments"]
     AttachmentPlanResp.model_validate({"attachments": items})
@@ -346,12 +348,13 @@ async def test_nuoi_con_nuoi_bat_tach_pdf_gop_tach_dung_dong_khong_sot_trang(mon
     assert health["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [1]}]
     marriage = next(i for i in items if i["componentIndex"] == 4)
     assert marriage["fileIndex"] == 1 and not marriage.get("sourceSegments")
-    other = next(i for i in items if i["target"] == "new")
-    assert other["fileIndex"] == 2 and other["documentName"] == "Bản tường trình"
-    # Trang đơn (khai eForm STT 5) không đính nhưng vẫn có bản ghi → không sót trang.
-    hoso = [(c["pageFrom"], c["target"] if c.get("target") == "skip" else c["componentIndex"])
-            for c in res["extracted"]["classified"] if c["fileName"] == "hoso.pdf"]
-    assert hoso == [(1, "skip"), (2, 2)]
+    other = next(i for i in items if i["target"] == "new" and i["fileIndex"] == 2)
+    assert other["documentName"] == "Bản tường trình"
+    # Trang đơn bản giấy (đơn đã khai eForm STT 5) vẫn đính: thành phần thêm mới, không bỏ trang.
+    don = next(i for i in items if i["documentName"] == "Đơn xin nhận con nuôi")
+    assert don["target"] == "new" and don["needsAddComponent"] is True
+    assert don["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [0]}]
+    assert not res["errors"]
 
 
 @pytest.mark.asyncio
@@ -394,6 +397,20 @@ async def test_nuoi_con_nuoi_khong_tach_llm_loi_tep_la_giu_ten_goc(monkeypatch):
     assert "attachment_agent: hết hạn" in res["errors"]
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("options", [{}, {"splitDocuments": True}])
+async def test_nuoi_con_nuoi_llm_other_va_skip_khong_bi_luat_tieu_de_de(monkeypatch, options):
+    # OCR có tiêu đề giấy khám / kết hôn nhưng LLM trả other / skip → giữ đáp án LLM, mỗi tệp một thành phần mới.
+    types = {0: {"types": ["other"], "documentName": "Giấy hẹn"}, 1: {"types": ["skip"], "documentName": ""},
+             2: {"types": ["other"], "documentName": "Bản tường trình"}}
+    _mock_hai_che_do(monkeypatch, nuoi_tach, nuoi_khong_tach, _NUOI_TEXTS, types, types)
+    res = await nuoi_dieu_phoi.plan(_nuoi_files(), options, None)
+    items = res["attachments"]
+    assert [(i["fileIndex"], i["target"], i["documentName"]) for i in items] == [
+        (0, "new", "Giấy hẹn"), (1, "new", "kethon"), (2, "new", "Bản tường trình")]
+    assert not any("kethon" in e for e in res["errors"])
+
+
 async def test_attp_ct_tach_giay_vao_dung_dong(monkeypatch):
     """Cấp GCN ATTP Bộ Công Thương 2.000591: bật "Tách giấy tờ" → PDF gộp chia
     theo trang, mỗi giấy vào đúng dòng, không sót trang; tắt tách đính
@@ -432,3 +449,17 @@ async def test_cap_lai_attp_tach_giay_vao_dung_dong(monkeypatch):
         "B": "Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đã được cấp",
         "C": "Bản thuyết minh về cơ sở vật chất",
     }
+
+
+async def test_cap_lai_attp_ten_theo_loai_va_tieu_de_llm(monkeypatch):
+    async def fake_chat(messages, **kwargs):
+        return ('{"documents":[{"index":0,"docType":"cccd","tenGiay":""},'
+                '{"index":1,"docType":"other","tenGiay":"Hợp đồng thuê nhà"},'
+                '{"index":2,"docType":"other","tenGiay":"Hợp đồng thuê nhà"},{"index":3,"docType":"other"}]}')
+
+    monkeypatch.setattr(cap_lai_attp.client, "chat", fake_chat)
+    titles: dict[int, str] = {}
+    llm = await cap_lai_attp._classify_with_llm([{"index": i, "text": "x"} for i in range(4)], titles)
+    items, _, _ = cap_lai_attp.build_plan_items(_files("a.pdf", "scan_1.pdf", "scan_2.pdf", "IMG_9.jpg"), [], llm, titles)
+    assert [i["documentName"] for i in items] == [
+        "Căn cước công dân", "Hợp đồng thuê nhà", "Hợp đồng thuê nhà 2", "IMG_9"]

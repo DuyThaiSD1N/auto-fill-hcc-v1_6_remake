@@ -1392,7 +1392,7 @@ BUSINESS_READY = {
 BUSINESS_DONE = {
     "md": (
         "✓ Đã điền **{filled_pages}/{total_pages} khối** · đính **{attached} tệp**.\n\n"
-        "Công dân rà lại → tự bấm **Nộp hồ sơ** ạ."
+        "Công dân rà lại → bấm **Chuẩn bị** trên trang (sang Trang xác nhận) → **Nộp hồ sơ vào Cơ quan ĐKKD** ạ."
     ),
     # [TTS-TẠM 17/09/2026] đọc VNeID→"vi en ai đi", QR→"quy rờ", bỏ CON SỐ tài liệu (để thu âm/cache tiếng Mông). Gỡ mốc này + bỏ comment khối dưới là về bản cũ.
     # "tts": (
@@ -1400,7 +1400,7 @@ BUSINESS_DONE = {
     # "Công dân rà soát các thông tin đã điền ở từng khối và các tệp đã đính kèm giúp em nhé ạ. "
     # "Sau khi kiểm tra xong, công dân tự bấm nộp hồ sơ trên trang giúp em."
     # ),
-    "tts": "Dạ, tôi đã điền và đính kèm xong. Công dân xem lại, rồi tự bấm Nộp hồ sơ ạ.",
+    "tts": "Dạ, tôi đã điền và đính kèm xong. Công dân xem lại, bấm Chuẩn bị, rồi bấm Nộp hồ sơ ạ.",
 }
 
 # Đính kèm bổ sung (luồng thay đổi nội dung hộ kinh doanh): chỉ đính tệp mới vào hồ sơ đang mở, không điền lại.
@@ -1425,9 +1425,9 @@ BUSINESS_ATTACH_MORE_NOTHING = {
 BUSINESS_ATTACH_MORE_DONE = {
     "md": (
         "✓ Đã đính kèm bổ sung **{added} tệp** · hồ sơ có **{attached} tệp** đính kèm.\n\n"
-        "Công dân rà lại → tự bấm **Nộp hồ sơ** ạ."
+        "Công dân rà lại → bấm **Chuẩn bị** trên trang (sang Trang xác nhận) → **Nộp hồ sơ vào Cơ quan ĐKKD** ạ."
     ),
-    "tts": "Dạ, tôi đã đính kèm bổ sung xong. Công dân xem lại, rồi tự bấm Nộp hồ sơ ạ.",
+    "tts": "Dạ, tôi đã đính kèm bổ sung xong. Công dân xem lại, bấm Chuẩn bị, rồi bấm Nộp hồ sơ ạ.",
 }
 
 BUSINESS_STOPPED = {

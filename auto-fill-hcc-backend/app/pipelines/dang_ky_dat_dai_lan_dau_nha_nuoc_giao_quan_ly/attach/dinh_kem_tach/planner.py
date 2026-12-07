@@ -90,7 +90,28 @@ _TYPE_NAMES = {
     _TO_KHAI_THUE: "Tờ khai lệ phí trước bạ",
     _DAI_DIEN: "Giấy ủy quyền",
     _KHAC: "Giấy tờ kèm theo",
+    _CCCD: "Căn cước công dân",
 }
+
+
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
+_GIAY_TO_KEM = "Giấy tờ kèm theo"
+
+
+def _clip_title(value: Any) -> str:
+    """Tiêu đề LLM đọc trên giấy → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ ≤45."""
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    return _clip_title(title) or _clip_title(_EXT_RE.sub("", file_name)) or _GIAY_TO_KEM
+
 
 
 def _fallback_segment(file_index: int, page_from: int, page_to: int) -> dict:
@@ -158,7 +179,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
         page_count = meta["pageCount"]
         items = sorted(by_file[file_index], key=lambda x: (x["pageFrom"], x["pageTo"]))
         if not meta["pageBoundariesAvailable"]:
-            first = items[0] if items else _fallback_segment(file_index, 1, page_count)
+            first = items[0] if items else {**_fallback_segment(file_index, 1, page_count), "noLlm": True}
             valid.append({**first, "pageFrom": 1, "pageTo": page_count})
             continue
         occupied: set[int] = set()
@@ -179,7 +200,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
                 prev = page
             else:
                 if start is not None:
-                    accepted.append(_fallback_segment(file_index, start, prev))
+                    accepted.append({**_fallback_segment(file_index, start, prev), "noLlm": True})
                 start = prev = page
         valid.extend(sorted(accepted, key=lambda x: x["pageFrom"]))
     return sorted(valid, key=lambda x: (x["fileIndex"], x["pageFrom"]))
@@ -256,7 +277,11 @@ def _file_name(row_idx: int, position: int, base: str, fallback: str) -> str:
     """"D1-03 Quyết định 500 QĐ-UBND cho thuê đất" — tiền tố giữ thứ tự và làm tên các file cùng dòng khác nhau
     (FE chống đính trùng theo 24 ký tự đầu của tên)."""
     prefix = f"D{row_idx}-{position:02d} "
-    name = normalize_document_name(base or fallback, fallback)
+    # Tên tệp làm dự phòng bỏ đuôi (".pdf" thành chữ "pdf" trong tên); cả tiền tố + tên ≤45 ký tự.
+    fallback = _clip_title(_EXT_RE.sub("", fallback or "")) or _GIAY_TO_KEM
+    name = normalize_document_name(_clip_title(base) or fallback, fallback)
+    if len(prefix) + len(name) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(prefix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(prefix)].strip()
     return normalize_document_name(prefix + name, prefix + fallback)
 
 
@@ -300,7 +325,8 @@ def build_plan_items(
                 prev["pageTo"] = segment["pageTo"]
             continue
         doc_type = segment["type"]
-        ruled = doc_type == _OTHER
+        # LLM là chính (kể cả other); rule OCR chỉ cho trang LLM không phân đoạn (đoạn bù noLlm).
+        ruled = doc_type == _OTHER and bool(segment.get("noLlm"))
         if ruled:
             text = "\n".join(texts.get(p, "") for p in pages)
             doc_type = _rule_type(text or full_text_by_file.get(segment["fileIndex"], ""))

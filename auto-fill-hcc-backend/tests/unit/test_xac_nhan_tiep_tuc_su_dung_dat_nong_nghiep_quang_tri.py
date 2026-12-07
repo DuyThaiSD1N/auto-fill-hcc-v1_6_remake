@@ -44,7 +44,7 @@ def test_sample_don_only_goes_to_row_2_and_warns_missing_gcn():
     attachments, warnings, _ = planner.build_plan_items(_files(["don.pdf"]), None, {0: ["don"]})
     assert [(a["fileIndex"], a["componentIndex"], a["loaiBan"]) for a in attachments] == [(0, 2, "Bản chính")]
     assert attachments[0]["target"] == "attp-row" and attachments[0]["untickUnplannedRows"] is True
-    assert attachments[0]["documentName"].startswith("Đơn xin xác nhận lại thời hạn")
+    assert attachments[0]["documentName"] == "Đơn xác nhận lại thời hạn đất nông nghiệp"
     assert any("Giấy chứng nhận đã cấp (dòng 1)" in w for w in warnings)
     assert not any("dòng 2" in w for w in warnings)
 
@@ -77,7 +77,7 @@ def test_identity_and_authorization_go_to_add_document():
 
 def test_unknown_document_goes_to_row_2_with_warning():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(2, "la.pdf")]
+    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(2, "la")]
     assert any("la.pdf" in w for w in warnings) and any("dòng 2" in w for w in warnings)
 
 
@@ -125,7 +125,7 @@ def _patch_split(monkeypatch, segment):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         # Giấy cắt: 0 = Đơn (2 trang), 1 = Giấy chứng nhận; tệp gốc (khi chia lỗi) gộp cả hai.
         types = {0: ["don", "gcn"]} if len(documents) == 1 else {0: ["don"], 1: ["gcn"]}
         return {item["index"]: types[item["index"]] for item in documents}

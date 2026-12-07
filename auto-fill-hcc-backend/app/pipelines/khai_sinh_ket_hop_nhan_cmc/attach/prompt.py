@@ -35,6 +35,10 @@ Với từng file, đọc tên file và OCR để xác định:
 3. Với other vẫn phải đặt tên cụ thể, ví dụ theo dạng "Giấy xác nhận ...", "Quyết định ...", "Biên bản ..." tương ứng nội dung thực tế.
 4. Cấm trả các tên chung: "Tài liệu bổ sung", "Tài liệu khác", "Hồ sơ bổ sung", "Giấy tờ bổ sung", "Tài liệu đính kèm", "Không xác định".
 5. Không bịa loại giấy tờ khi OCR và tên file không đủ căn cứ. Khi đó dùng tên mô tả cụ thể nhất có thể từ phần nội dung đọc được.
+6. documentName ngắn gọn, tối đa 45 ký tự; không ghi họ tên, số hiệu, ngày tháng vào documentName.
+7. Thẻ CCCD/CMND/thẻ căn cước (identity): documentName "Căn cước công dân"; matThe = "truoc" (mặt có ảnh, họ tên),
+   "sau" (mặt có đặc điểm nhận dạng, vân tay, MRZ "IDVNM") hoặc "ca_hai" (một file có cả hai mặt); chuThe = họ tên chủ
+   thẻ chép từ dòng "Họ và tên" (không đọc được thì ""). Giấy khác (kể cả hộ chiếu): matThe = "", chuThe = "".
 </naming_rules>
 
 <routing_rules>
@@ -48,7 +52,7 @@ Với từng file, đọc tên file và OCR để xác định:
 
 <output_contract>
 Chỉ trả một JSON object, không markdown, không giải thích:
-{"documents":[{"index":0,"docType":"other","documentName":"Tên giấy tờ cụ thể"}]}
+{"documents":[{"index":0,"docType":"other","documentName":"Tên giấy tờ cụ thể","matThe":"","chuThe":""}]}
 </output_contract>
 """.strip()
 

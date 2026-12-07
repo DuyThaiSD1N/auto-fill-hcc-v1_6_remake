@@ -33,11 +33,14 @@ KHÔNG gộp PDF (không dùng sourceFileIndexes): ô upload là input MULTIPLE,
 componentName rồi set cả loạt → mỗi giấy tờ vẫn là MỘT TỆP RIÊNG.
 
 Phân loại LLM-FIRST tuyệt đối: docType CHỈ lấy từ LLM, KHÔNG có nhánh rule keyword (giòn, dễ sai).
-Không rõ loại → "Tài liệu khác", đính vào dòng Đơn + cảnh báo; TUYỆT ĐỐI không bỏ sót file nào.
+Không rõ loại → đính vào dòng Đơn (tên = tiêu đề LLM ``tenGiay``, rỗng thì tên tệp bỏ đuôi) + cảnh báo;
+TUYỆT ĐỐI không bỏ sót file nào.
 KHÔNG set Bản chính/Bản sao: cả 6 dòng của cổng đã ghi cứng "1 Bản chính", không có radio để chọn.
 """
 
+import re
 import time
+from pathlib import Path
 from typing import Any
 
 from app.config import settings
@@ -76,14 +79,14 @@ _ROW_DAI_DIEN = {"index": 6, "name": "Văn bản về việc đại diện theo 
 # docType → (dòng, nhãn hiển thị). MỘT FILE CHỈ ĐI ĐÚNG MỘT DÒNG — xem quy tắc 1-file-1-loại ở
 # docstring đầu file; vì vậy map là 1-1, không có docType nào trỏ hai dòng.
 _ROUTES: dict[str, tuple[dict, str]] = {
-    _DON_BIEN_DONG: (_ROW_DON, "Đơn đăng ký biến động đất đai (Mẫu số 18)"),
+    _DON_BIEN_DONG: (_ROW_DON, "Đơn đăng ký biến động đất đai Mẫu số 18"),
     _GIAY_CHUNG_NHAN: (_ROW_GCN, "Giấy chứng nhận quyền sử dụng đất đã cấp"),
     _CHUNG_MINH_TANG_THEM: (_ROW_CHUNG_MINH, "Giấy tờ chứng minh phần diện tích tăng thêm"),
     _MANH_DO_DAC: (_ROW_DO_DAC, "Mảnh trích đo bản đồ địa chính thửa đất"),
     _TO_KHAI_THUE: (_ROW_THUE, "Tờ khai thuế"),
     _VAN_BAN_DAI_DIEN: (_ROW_DAI_DIEN, "Văn bản về việc đại diện"),
     # Bảng KHÔNG có dòng riêng cho CCCD (phải bấm "+ Thêm giấy tờ" — engine không bấm được) → dòng Đơn.
-    _CCCD: (_ROW_DON, "Căn cước công dân của người sử dụng đất"),
+    _CCCD: (_ROW_DON, "Căn cước công dân"),
 }
 _ALLOWED = set(_ROUTES) | {_OTHER}
 
@@ -107,7 +110,34 @@ def _normalize_doc_type(value: Any) -> str:
     return _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(Path(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, str]:
+    """``titles`` (tuỳ chọn) nhận ``tenGiay`` LLM đọc trên giấy loại other."""
     if not documents:
         return {}
     messages = [
@@ -119,8 +149,11 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     result: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_type(item.get("docType") or item.get("type"))
-        except (TypeError, ValueError):
+            index = int(item.get("index"))
+            result[index] = _normalize_doc_type(item.get("docType") or item.get("type"))
+            if titles is not None and result[index] == _OTHER and str(item.get("tenGiay") or "").strip():
+                titles[index] = str(item["tenGiay"]).strip()
+        except (TypeError, ValueError, AttributeError):
             continue
     return result
 
@@ -142,27 +175,24 @@ def _item(file_index: int, file_name: str, document_name: str, route: dict, doc_
 
 def _dedupe_document_names(attachments: list[dict]) -> None:
     """documentName trở thành TÊN TỆP khi FE dựng file → hai tệp cùng tên trong một ô (vd CCCD của
-    hai người) sẽ chồng nhau và bị bộ chống-trùng của FE bỏ qua. Đánh số từ bản thứ hai trở đi."""
-    counts: dict[tuple[int, str], int] = {}
+    hai người) sẽ chồng nhau và bị bộ chống-trùng của FE bỏ qua. Đánh số " 2", " 3" từ bản thứ hai, tên ≤45."""
+    seen: dict[tuple[int, str], int] = {}
     for item in attachments:
         key = (item["componentIndex"], item["documentName"])
-        counts[key] = counts.get(key, 0) + 1
-    used: dict[tuple[int, str], int] = {}
-    for item in attachments:
-        key = (item["componentIndex"], item["documentName"])
-        if counts[key] < 2:
-            continue
-        used[key] = used.get(key, 0) + 1
-        item["documentName"] = f"{item['documentName']} ({used[key]})"
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không dùng OCR text để suy luận rule ở đây.
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -176,9 +206,11 @@ def build_plan_items(
         file_name = name_of(index)
 
         if doc_type == _OTHER:
-            # Không rõ loại → "Tài liệu khác" vào dòng Đơn. Mọi nhánh hỏng (OCR rỗng, file không phải
-            # ảnh/PDF nên không tới LLM, LLM lỗi/trả loại lạ/lệch index) đều rơi về đây → không mất file.
-            attachments.append(_item(index, file_name, f"{_LABEL_OTHER} - {file_name}", _ROW_DON, _OTHER))
+            # Không rõ loại → dòng Đơn, tên = tiêu đề LLM đọc trên giấy, rỗng thì tên tệp bỏ đuôi. Mọi nhánh
+            # hỏng (OCR rỗng, file không phải ảnh/PDF nên không tới LLM, LLM lỗi/trả loại lạ/lệch index) đều
+            # rơi về đây → không mất file.
+            document_name = _other_name(file_name, llm_titles.get(index))
+            attachments.append(_item(index, file_name, document_name, _ROW_DON, _OTHER))
             warnings.append(
                 f"Chưa nhận diện chắc loại giấy tờ cho '{file_name}' — xếp '{_LABEL_OTHER}' và đính vào "
                 "dòng Đơn đăng ký biến động (Mẫu số 18); cán bộ kiểm tra lại."
@@ -220,7 +252,7 @@ def build_plan_items(
         if index in planned:
             continue
         file_name = name_of(index)
-        attachments.append(_item(index, file_name, f"{_LABEL_OTHER} - {file_name}", _ROW_DON, _OTHER))
+        attachments.append(_item(index, file_name, _other_name(file_name), _ROW_DON, _OTHER))
         warnings.append(
             f"'{file_name}' chưa được xếp vào dòng nào — đính bổ sung vào dòng Đơn đăng ký biến động "
             "(Mẫu số 18); cán bộ kiểm tra lại."
@@ -251,14 +283,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

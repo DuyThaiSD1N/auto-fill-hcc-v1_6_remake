@@ -7,6 +7,7 @@ import asyncio
 import contextvars
 import logging
 import re
+import weakref
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -246,6 +247,63 @@ async def _ocr_head(item: dict, key: str, total: int, head: int, need_tokens: in
         _bg_tasks.add(task)
         task.add_done_callback(_bg_tasks.discard)
     return out
+
+
+# OCR nền cả tệp ngay khi nhận chạy ngoài request tải lên nên không chịu giới hạn lượt của phiên: tự giới hạn theo
+# worker để một phiên gửi dồn hàng trăm tệp không đè OCR dùng chung (lô chưa tới lượt thì lượt sau tự OCR như cũ).
+_BG_FULL_PARALLEL = 4
+_bg_full_slots: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore]" = weakref.WeakKeyDictionary()
+
+
+def ocr_in_background(files: list[dict]) -> None:
+    """OCR nền cả tệp (trần token của lượt điền / đính kèm) vào cache, không chờ. Lượt sau thấy dấu ``ocr_inflight``
+    thì chờ nền, nền xong thì trúng cache."""
+    if not settings.ocr_cache_enabled or not files:
+        return
+    mon.flag("ocr_bg_upload")
+    task = asyncio.create_task(_ocr_full_bg(list(files)), context=contextvars.Context())
+    _bg_tasks.add(task)
+    task.add_done_callback(_bg_tasks.discard)
+
+
+async def _ocr_full_bg(files: list[dict]) -> None:
+    from app.services import ocr_cache
+
+    need_tokens = settings.ocr_tiengnoi_fill_max_tokens
+    slots = _bg_full_slots.setdefault(asyncio.get_running_loop(), asyncio.Semaphore(_BG_FULL_PARALLEL))
+    claimed: list[tuple[str, object]] = []
+    beats: list[asyncio.Task] = []
+    try:
+        async with slots:
+            keys = await asyncio.to_thread(lambda: [_cache_key(item) for item in files])
+            cached = await ocr_cache.get_many([key for key in keys if key])
+            todo: list[dict] = []
+            for item, key in zip(files, keys):
+                if not key or _cache_state(cached.get(key), need_tokens)[0] == "hit":
+                    continue
+                # Giữ dấu chỉ khi bắt đầu OCR thật: dấu lúc còn xếp hàng bắt lượt sau chờ lâu hơn tự OCR. Tệp trùng
+                # trong lô / đang OCR ở lượt khác thì claim trả None → bỏ qua.
+                at = await ocr_inflight.claim(key)
+                if at is None:
+                    continue
+                claimed.append((key, at))
+                beats.append(asyncio.create_task(ocr_inflight.keep_alive(key, at)))
+                todo.append(item)
+            if not todo:
+                return
+            results = await _run_uncached(todo, classify=False)
+            to_cache = [(key, result["text"], "tiengnoi", need_tokens)
+                        for (key, _at), result in zip(claimed, results)
+                        if not result.get("error") and _has_meaningful_ocr_text(result.get("text"))]
+            if to_cache:
+                await ocr_cache.put_many(to_cache)
+    except Exception as e:  # noqa: BLE001 — lượt sau tự OCR như cũ
+        logger.warning("OCR nền lúc nhận tệp lỗi: %r", e)
+    finally:
+        for beat in beats:
+            beat.cancel()
+        for key, at in claimed:
+            await ocr_inflight.release(key, at)
 
 
 async def _ocr_per_file(files: list[dict], *, classify: bool, head_pages: int | None = None) -> list[dict]:

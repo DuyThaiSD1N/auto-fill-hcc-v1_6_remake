@@ -82,8 +82,13 @@ thay mặt cơ quan.
 người quét, có thể sai; chỉ căn cứ nội dung OCR.
 </traps>
 
+<ten_giay>
+tenGiay: tiêu đề giấy tờ IN TRÊN GIẤY (chép theo OCR, viết hoa đầu câu), tối đa 45 ký tự, không ngoặc, không dấu
+chấm, không chép tên tệp. Không thấy tiêu đề rõ thì để "" — không bịa.
+</ten_giay>
+
 <output_contract>
-{"documents":[{"index":0,"docType":"van_ban_tang_cho"}]}
+{"documents":[{"index":0,"docType":"<nhãn>","tenGiay":"<tiêu đề in trên giấy hoặc rỗng>"}]}
 </output_contract>
 """.strip()
 

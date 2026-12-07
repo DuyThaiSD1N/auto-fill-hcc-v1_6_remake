@@ -39,8 +39,9 @@ async def test_khong_tach_o_co_dinh_giay_thua_va_hai_mat_cccd(monkeypatch):
         {"index": 0, "type": "medical", "documentName": "Giấy khám sức khỏe"},
         {"index": 1, "type": "medical", "documentName": "Giấy khám sức khỏe"},
         {"index": 2, "type": "passport_foreign", "documentName": "Hộ chiếu"},
-        {"index": 3, "type": "identity_vn", "documentName": "Căn cước công dân"},
-        {"index": 4, "type": "identity_vn", "documentName": "Căn cước công dân"},
+        {"index": 3, "type": "identity_vn", "documentName": "Căn cước công dân", "chuThe": "NGUYỄN THỊ B",
+         "matThe": "truoc"},
+        {"index": 4, "type": "identity_vn", "documentName": "Căn cước công dân", "chuThe": "", "matThe": "sau"},
     ])
 
     result = await dispatcher.plan([
@@ -54,6 +55,21 @@ async def test_khong_tach_o_co_dinh_giay_thua_va_hai_mat_cccd(monkeypatch):
     ]
     assert items[1]["documentName"] == "Giấy khám sức khỏe 2"
     assert items[3]["sourceFileIndexes"] == [3, 4]
+    # Thẻ gộp hai mặt: tên riêng chủ thẻ, không kèm mặt, không ghi cả họ tên.
+    assert items[3]["documentName"] == items[3]["componentName"] == "Căn cước công dân B"
+
+
+async def test_khong_tach_nhan_co_dinh_ngan_va_tieu_de_llm_lam_sach(monkeypatch):
+    _patch(monkeypatch, {"a.pdf": "x", "b.pdf": "y"}, [
+        {"index": 0, "type": "marital_diplomatic", "documentName": ""},
+        {"index": 1, "type": "other", "documentName": "Bản sao (công chứng) giấy xác nhận thử nghiệm có nội dung dài.pdf"},
+    ])
+
+    items = (await dispatcher.plan([_file("a.pdf"), _file("b.pdf")], {}, {}))["attachments"]
+
+    for item in items:
+        assert len(item["documentName"]) <= 45 and not set("()/.") & set(item["documentName"])
+    assert items[1]["documentName"].startswith("Bản sao công chứng giấy xác nhận")
 
 
 async def test_tach_tep_gop_xep_o_co_dinh_va_gop_hai_mat_cccd(monkeypatch):

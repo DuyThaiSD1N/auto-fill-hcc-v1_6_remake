@@ -1205,13 +1205,19 @@ def _render_other_declaration(documents: list[dict]) -> str:
     )
 
 
+_DECLARATION_TITLE_RE = re.compile(r"\bto khai\W+dang ky\W+(?:lai\W+)?khai sinh\b")
+
+
+def _has_declaration_title(text) -> bool:
+    """Có dòng tiêu đề "TỜ KHAI ĐĂNG KÝ (LẠI) KHAI SINH" (tiêu đề có thể gãy sang dòng sau). Chỉ đếm cụm "tờ khai" và
+    "đăng ký khai sinh" rời nhau trong cả tệp thì tập scan kèm trích lục ("Đăng ký khai sinh tại: ...") và phiếu tra
+    tàng thư ("tờ khai chứng minh nhân dân") bị nhận là tờ khai."""
+    lines = [_fold(line) for line in str(text or "").splitlines()]
+    return any(_DECLARATION_TITLE_RE.search(" ".join(lines[index:index + 2])) for index in range(len(lines)))
+
+
 def _declaration_documents(documents: list[dict]) -> list[dict]:
-    return [
-        document
-        for document in documents
-        if "to khai" in _fold(document.get("text"))
-        and "dang ky khai sinh" in _fold(document.get("text"))
-    ]
+    return [document for document in documents if _has_declaration_title(document.get("text"))]
 
 
 def _declaration_start(lines: list[str]) -> int:
@@ -2229,8 +2235,7 @@ def _declaration_source_names(documents: list[dict]) -> list[str]:
     """
     names: list[str] = []
     for document in documents:
-        folded = _fold(document.get("text"))
-        if "to khai" in folded and "dang ky khai sinh" in folded:
+        if _has_declaration_title(document.get("text")):
             names.append(str(document.get("name") or "(không tên)"))
     return names
 

@@ -17,6 +17,9 @@ xếp vào đúng MỘT loại giấy tờ.
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -55,7 +58,7 @@ xếp vào đúng MỘT loại giấy tờ.
 </disambiguation>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"thong_bao","bundle":false}]}
+{"documents":[{"index":0,"docType":"thong_bao","bundle":false,"tenGiay":""}]}
 Mảng documents có đúng một phần tử cho mỗi tài liệu đầu vào, giữ nguyên index đầu vào.
 </output_contract>
 

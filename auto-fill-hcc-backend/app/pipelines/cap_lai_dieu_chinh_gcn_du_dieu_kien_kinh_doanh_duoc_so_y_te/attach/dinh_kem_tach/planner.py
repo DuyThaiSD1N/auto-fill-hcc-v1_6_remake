@@ -23,6 +23,7 @@ chỉnh, còn lại dòng 1) + cảnh báo; không bỏ tệp nào.
 import base64
 import re
 import time
+from pathlib import Path
 from typing import Any
 
 import fitz
@@ -55,7 +56,7 @@ _ROWS: dict[str, dict[str, Any]] = {
     _DON_CAP_LAI: {
         "componentName": "Đơn đề nghị cấp lại Giấy chứng nhận đủ điều kiện kinh doanh dược",
         "componentIndex": 1,
-        "documentName": "Đơn đề nghị cấp lại GCN đủ ĐKKD dược (Mẫu 11)",
+        "documentName": "Đơn đề nghị cấp lại GCN đủ ĐKKD dược Mẫu 11",
     },
     _GCN_DKKD: {
         "componentName": "bị ghi sai do lỗi của cơ quan cấp",
@@ -65,7 +66,7 @@ _ROWS: dict[str, dict[str, Any]] = {
     _DON_DIEU_CHINH: {
         "componentName": "Đơn đề nghị điều chỉnh Giấy chứng nhận đủ điều kiện kinh doanh dược",
         "componentIndex": 3,
-        "documentName": "Đơn đề nghị điều chỉnh GCN đủ ĐKKD dược (Mẫu 12)",
+        "documentName": "Đơn đề nghị điều chỉnh GCN ĐKKD dược Mẫu 12",
     },
     _CCHN: {
         "componentName": "Chứng chỉ hành nghề dược đối với các trường hợp thay đổi vị trí công việc",
@@ -75,12 +76,12 @@ _ROWS: dict[str, dict[str, Any]] = {
     _PHAP_LY: {
         "componentName": "tài liệu pháp lý chứng minh việc thay đổi",
         "componentIndex": 5,
-        "documentName": "Tài liệu pháp lý chứng minh thay đổi tên, địa chỉ cơ sở",
+        "documentName": "Tài liệu pháp lý chứng minh thay đổi",
     },
     _THUYET_MINH: {
         "componentName": "Tài liệu thuyết minh cơ sở đáp ứng các biện pháp bảo đảm an ninh",
         "componentIndex": 6,
-        "documentName": "Tài liệu thuyết minh bảo đảm an ninh (Mẫu 11 PL II)",
+        "documentName": "Tài liệu thuyết minh bảo đảm an ninh",
     },
 }
 _LOAI_BAN = "Bản chính"
@@ -144,7 +145,9 @@ def _coerce_int(value: Any) -> int | None:
 
 
 def _fallback_segment(file_index: int, page_from: int, page_to: int) -> dict:
-    return {"fileIndex": file_index, "pageFrom": page_from, "pageTo": page_to, "type": _OTHER, "documentName": ""}
+    # noLlm: LLM không trả đoạn cho các trang này → luật OCR dự phòng được phép xếp loại.
+    return {"fileIndex": file_index, "pageFrom": page_from, "pageTo": page_to, "type": _OTHER, "documentName": "",
+            "noLlm": True}
 
 
 def _normalize_type(value: str) -> str:
@@ -267,16 +270,33 @@ def _rule_type(text: str) -> str:
     return _OTHER
 
 
+def _with_suffix(base: str, n: int, limit: int = 45) -> str:
+    """Tên trùng trong dòng thêm " n"; cả tên (kể cả hậu tố) ≤ limit — cắt phần gốc ở ranh giới từ."""
+    suffix = f" {n}"
+    room = limit - len(suffix)
+    if len(base) > room:
+        base = base[:room + 1].rsplit(" ", 1)[0] if " " in base[:room + 1] else base[:room]
+    return f"{base.rstrip(' ,')}{suffix}"
+
+
+def _clip_45(text: str) -> str:
+    """Cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → ≤45, cắt ở ranh giới chữ."""
+    text = text.strip()
+    if len(text) > 45:
+        text = text[:46].rsplit(" ", 1)[0][:45]
+    return text.strip(" -_,")
+
+
 def _unique_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base or fallback, fallback)
+    normalized = _clip_45(normalize_document_name(base or fallback, fallback))
     key = _fold(normalized)
     if key and key not in used:
         used.add(key)
         return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or "Tài liệu"
+    stem = normalized.strip() or fallback.strip() or "Tài liệu"
     n = 2
     while True:
-        cand = f"{stem} {n}"[:50].strip()
+        cand = _with_suffix(stem, n)
         if _fold(cand) not in used:
             used.add(_fold(cand))
             return cand
@@ -295,8 +315,8 @@ def build_plan_items(
     for segment in segments:
         seg_text = _segment_text(segment, page_text_by_file, full_text_by_file)
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type not in _ROWS and doc_type != _CCCD:
+        # LLM-first: rule OCR chỉ xếp loại đoạn LLM không trả kết quả; other LLM đã trả thì giữ other.
+        if segment.get("noLlm"):
             doc_type = _rule_type(seg_text)
         typed.append((segment, doc_type, seg_text))
 
@@ -345,7 +365,10 @@ def build_plan_items(
     for segment, doc_type, base in extras:
         file_index = segment["fileIndex"]
         file_name = str(raw_files[file_index].get("name") or f"file-{file_index + 1}")
-        document_name = _unique_name(segment.get("documentName") or file_name, used_names, file_name)
+        # Tên = tiêu đề LLM đọc trên giấy; không có thì CCCD tên chuẩn, giấy lạ lấy tên tệp bỏ đuôi.
+        stem = Path(file_name).stem or file_name
+        fallback = "Căn cước công dân" if doc_type == _CCCD else stem
+        document_name = _unique_name(segment.get("documentName") or fallback, used_names, fallback)
         item = {
             "fileIndex": file_index,
             "fileName": file_name,

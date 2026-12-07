@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Trợ lý nhân dân",
-  "version": "1.30.28",
+  "version": "1.31",
   "description": "Hỗ trợ nhân dân hoàn thiện thủ tục hành chính công",
   "incognito": "spanning",
   "permissions": [
@@ -10,14 +10,17 @@
     "unlimitedStorage",
     "scripting",
     "alarms",
-    "idle"
+    "idle",
+    "cookies",
+    "browsingData"
   ],
   "host_permissions": [
     "http://localhost:12105/*",
     "ws://localhost:12105/*",
     "https://trolyhoso-hcc-admin.tiengnoi.vn/*",
     "https://trolyhoso-hcc-admin.vnekyc.vn/*",
-    "https://apidvc.moj.gov.vn/*"
+    "https://apidvc.moj.gov.vn/*",
+    "https://*.gov.vn/*"
   ],
   "icons": {
     "16": "assets/icons/hcc-16.png",

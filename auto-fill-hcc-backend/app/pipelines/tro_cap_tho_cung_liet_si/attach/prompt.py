@@ -16,6 +16,9 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng MỘT l
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. Nếu OCR_TEXT rỗng hoặc không đủ bằng chứng, trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ cái đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   "/", không đuôi tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -54,16 +57,16 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng MỘT l
 Output đúng 1 JSON object, không bọc code fence. Sau JSON không output thêm ký tự nào.
 
 Schema:
-{"documents":[{"index":0,"docType":"don_de_nghi","title":"Đơn đề nghị trợ cấp thờ cúng liệt sĩ"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 
 Ví dụ đúng:
-{"documents":[{"index":0,"docType":"don_de_nghi","title":"Đơn đề nghị trợ cấp thờ cúng"},{"index":1,"docType":"bang_tqgc","title":"Bằng Tổ quốc ghi công"},{"index":2,"docType":"cccd","title":"Căn cước công dân"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""},{"index":1,"docType":"bang_tqgc","tenGiay":""},{"index":2,"docType":"cccd","tenGiay":""}]}
 
 Ví dụ sai:
 ```json
-{"documents":[{"index":0,"docType":"don","title":"Đơn"}]}
+{"documents":[{"index":0,"docType":"don","tenGiay":"Đơn"}]}
 ```
-Sai vì thừa code fence và docType không thuộc allowed_types.
+Sai vì thừa code fence, docType không thuộc allowed_types và tenGiay chỉ ghi khi docType = other.
 </output_contract>
 
 <reminder>
@@ -93,6 +96,9 @@ các trang theo thứ tự, mỗi trang kèm chữ OCR (chỉ phần đầu tran
 6. Trang trắng, không đọc được, hoặc chỉ có vài dòng rời rạc không phải tiêu đề giấy mới (tên cơ quan, dấu, chức
    danh người ký, chữ in xuyên từ mặt sau) → cùng loại với trang liền trước, KHÔNG trả other.
 7. Chỉ dùng chữ OCR, không dùng tên tệp. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+8. tenGiay: tiêu đề in trên trang mở đầu của giấy loại other ĐẦU TIÊN trong tệp (dòng tên văn bản sau quốc hiệu /
+   tên cơ quan), viết hoa chữ cái đầu như câu thường, tối đa 45 ký tự, không ngoặc, không "/". Tệp không có trang
+   other hoặc giấy other không có tiêu đề đọc được → "".
 </rules>
 
 <allowed_types>
@@ -108,7 +114,7 @@ các trang theo thứ tự, mỗi trang kèm chữ OCR (chỉ phần đầu tran
 </allowed_types>
 
 <output_contract>
-{"tep":[{"fileIndex":0,"trang":["don_de_nghi","van_ban_uy_quyen","van_ban_uy_quyen","cccd","bang_tqgc"]}]}
+{"tep":[{"fileIndex":0,"trang":["don_de_nghi","van_ban_uy_quyen","van_ban_uy_quyen","cccd","bang_tqgc"],"tenGiay":""}]}
 Mỗi tệp đầu vào đúng một phần tử "tep"; "trang" có ĐÚNG soTrang phần tử theo thứ tự trang.
 </output_contract>
 """.strip()

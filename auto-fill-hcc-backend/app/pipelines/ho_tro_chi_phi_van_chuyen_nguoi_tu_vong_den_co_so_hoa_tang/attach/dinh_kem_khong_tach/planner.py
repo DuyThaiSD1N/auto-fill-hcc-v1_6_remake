@@ -14,10 +14,13 @@ mỗi file và planner phát một item cho MỖI dòng mà file đó có giấy
 FE gom nhóm theo componentName nên mỗi dòng nhận file riêng).
 
 Phân loại LLM-FIRST: không có rule keyword. Giấy tờ không có dòng riêng (Trích lục khai tử, CCCD, ủy quyền,
-Quyết định hỗ trợ, không rõ loại) đính CHUNG vào dòng Đơn đề nghị để không rớt file, giữ documentName mô tả rõ.
+Quyết định hỗ trợ, không rõ loại) đính CHUNG vào dòng Đơn đề nghị để không rớt file, giữ documentName mô tả rõ
+(loại không có tên chuẩn → tiêu đề LLM đọc trên giấy).
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -59,14 +62,15 @@ _ROW_OF: dict[str, int] = {
     _IDENTITY: 0,
 }
 _NAME_OF: dict[str, str] = {
-    _DON: "Đơn đề nghị hỗ trợ chi phí vận chuyển người tử vong đến cơ sở hỏa táng",
+    _DON: "Đơn đề nghị hỗ trợ chi phí vận chuyển",
     _HOP_DONG: "Hợp đồng dịch vụ hỏa táng",
     _BIEN_BAN: "Biên bản giao nhận hũ đựng tro cốt",
-    _TRICH_LUC_KHAI_TU: "Trích lục khai tử/Giấy báo tử",
-    _AUTHORIZATION: "Văn bản ủy quyền/giấy giới thiệu",
+    _TRICH_LUC_KHAI_TU: "Trích lục khai tử - Giấy báo tử",
+    _AUTHORIZATION: "Văn bản ủy quyền - giấy giới thiệu",
     _IDENTITY: "Căn cước công dân",
 }
 _ALLOWED = set(_ROW_OF) | {_QUYET_DINH, _OTHER}
+_TITLE_MAX = 45
 
 
 def _normalize_doc_type(value: Any) -> str:
@@ -94,7 +98,10 @@ def _normalize_doc_types(item: dict) -> list[str]:
     return out
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None,
+) -> dict[int, list[str]]:
+    """``titles`` nhận tiêu đề LLM đọc trên giấy (đặt tên cho tệp không có tên chuẩn)."""
     if not documents:
         return {}
     messages = [
@@ -106,18 +113,34 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     result: dict[int, list[str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_types(item)
+            index = int(item.get("index"))
+            result[index] = _normalize_doc_types(item)
         except (TypeError, ValueError, AttributeError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[index] = str(item["tenGiay"])
     return result
 
 
-def _document_name(row_index: int, doc_types: list[str], file_name: str) -> str:
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên tệp không có tên chuẩn: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _document_name(row_index: int, doc_types: list[str], file_name: str, title: Any = "") -> str:
     names = [_NAME_OF[t] for t in doc_types if t in _NAME_OF and _ROW_OF[t] == row_index]
     if not names:
-        return file_name
+        return _other_name(file_name, title)
     if row_index == 2 and len(names) > 1:
-        return "Hợp đồng hỏa táng và biên bản giao nhận hũ tro cốt"
+        return "Hợp đồng hỏa táng, biên bản giao nhận tro cốt"
     return names[0]
 
 
@@ -125,9 +148,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, list[str]] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không dùng OCR text để suy luận rule ở đây.
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -142,7 +167,7 @@ def build_plan_items(
 
         rows = sorted({_ROW_OF[t] for t in doc_types if t in _ROW_OF})
         if not rows:
-            # Chỉ có "other"/Quyết định hỗ trợ (dòng kết quả bị bỏ tick) -> đính chung dòng Đơn, giữ tên gốc.
+            # Chỉ có "other"/Quyết định hỗ trợ (dòng kết quả bị bỏ tick) -> đính chung dòng Đơn, tên theo tiêu đề.
             rows = [0]
             extra_files.append(file_name)
 
@@ -151,7 +176,7 @@ def build_plan_items(
             attachments.append({
                 "fileIndex": index,
                 "fileName": file_name,
-                "documentName": _document_name(row_index, doc_types, file_name),
+                "documentName": _document_name(row_index, doc_types, file_name, llm_titles.get(index)),
                 "componentName": row["componentName"],
                 "componentIndex": row_index,
                 "loaiBan": row["loaiBan"],
@@ -168,6 +193,14 @@ def build_plan_items(
             "componentIndexes": rows,
             "routedTo": [_ROWS[i]["componentName"] for i in rows],
         })
+
+    # Hai tệp cùng tên trong một dòng → đánh số: extension chống trùng theo documentName.
+    used: dict[tuple[str, str], int] = {}
+    for item in attachments:
+        key = (item["componentName"], item["documentName"].casefold())
+        used[key] = used.get(key, 0) + 1
+        if used[key] > 1:
+            item["documentName"] = f"{item['documentName']} {used[key]}"
 
     if extra_files:
         warnings.append(
@@ -212,14 +245,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

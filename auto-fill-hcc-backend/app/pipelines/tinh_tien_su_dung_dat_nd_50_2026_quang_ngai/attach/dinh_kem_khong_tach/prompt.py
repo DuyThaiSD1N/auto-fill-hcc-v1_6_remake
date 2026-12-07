@@ -19,6 +19,9 @@ và d khoản 2 Điều 12 Nghị định 50/2026/NĐ-CP trên cổng dịch v�
    tiền sử dụng đất. Đơn có mục "4. Giấy tờ liên quan kèm theo" nhắc tới thông báo nộp tiền, biên lai...
    vẫn là don_de_nghi.
 4. Không đủ bằng chứng thì trả other. Trả duy nhất một JSON object, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -37,7 +40,7 @@ don_de_nghi | ban_cam_ket | giay_chung_nhan | thong_bao_nop_tien | bien_lai_nop_
 </type_guide>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi"}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","tenGiay":""}]}
 </output_contract>
 """.strip()
 

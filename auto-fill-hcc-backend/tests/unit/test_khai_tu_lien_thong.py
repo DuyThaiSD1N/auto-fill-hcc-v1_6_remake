@@ -370,12 +370,21 @@ def _fake_ocr(texts: list[str]):
     return fake_ocr_per_file
 
 
-async def test_attach_puts_notice_then_declaration_on_row_1_without_llm(monkeypatch):
-    async def fail_chat(*_args, **_kwargs):
-        raise AssertionError("tiêu đề chuẩn không được tốn lượt gọi LLM")
+def _fake_chat(documents, calls: list | None = None):
+    async def fake_chat(messages, **_kwargs):
+        if calls is not None:
+            calls.append(messages)
+        return json.dumps({"documents": documents})
+    return fake_chat
 
+
+async def test_attach_puts_notice_then_declaration_on_row_1_and_names_card_by_owner(monkeypatch):
     monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_DECLARATION_OCR, _IDENTITY_OCR, _NOTICE_OCR]))
-    monkeypatch.setattr(planner.client, "chat", fail_chat)
+    monkeypatch.setattr(planner.client, "chat", _fake_chat([
+        {"index": 0, "docType": "paper_declaration", "documentName": "Tờ khai đăng ký khai tử"},
+        {"index": 1, "docType": "identity", "chuThe": "TRẦN THỊ MAI", "matThe": "truoc"},
+        {"index": 2, "docType": "death_notice", "documentName": "Giấy báo tử"},
+    ]))
 
     result = await planner.plan([_file("image.pdf"), _file("image.pdf"), _file("image.pdf")], {}, {})
 
@@ -383,16 +392,49 @@ async def test_attach_puts_notice_then_declaration_on_row_1_without_llm(monkeypa
     assert {item["slotIndex"] for item in result["attachments"]} == {0}
     assert all(item["repeatUpload"] and item["target"] == "fixed-slot" for item in result["attachments"])
     assert [item["documentName"] for item in result["attachments"]] == [
-        "Giấy báo tử", "Tờ khai đăng ký khai tử", "Căn cước công dân",
+        "Giấy báo tử", "Tờ khai đăng ký khai tử", "Căn cước công dân Mai mặt trước",
     ]
     assert len(result["errors"]) == 1 and "đính chung dòng" in result["errors"][0]
-    classified = [row["docType"] for row in result["extracted"]["classified"]]
-    assert classified == ["paper_declaration", "identity", "death_notice"]
+    assert [row["source"] for row in result["extracted"]["classified"]] == ["llm", "llm", "llm"]
+
+
+async def test_attach_llm_loi_thi_tieu_de_chuan_la_luoi_du_phong(monkeypatch):
+    async def fail_chat(*_args, **_kwargs):
+        raise RuntimeError("llm down")
+
+    monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_DECLARATION_OCR, _IDENTITY_OCR, _NOTICE_OCR]))
+    monkeypatch.setattr(planner.client, "chat", fail_chat)
+
+    result = await planner.plan([_file("image.pdf"), _file("image.pdf"), _file("image.pdf")], {}, {})
+
+    assert [item["fileIndex"] for item in result["attachments"]] == [2, 0, 1]
+    assert [item["documentName"] for item in result["attachments"]] == [
+        "Giấy báo tử", "Tờ khai đăng ký khai tử", "Căn cước công dân",
+    ]
+    classified = result["extracted"]["classified"]
+    assert [row["docType"] for row in classified] == ["paper_declaration", "identity", "death_notice"]
+    assert {row["source"] for row in classified} == {"rule"}
+
+
+async def test_attach_llm_quyet_loai_khong_bi_tieu_de_chuan_de(monkeypatch):
+    """Tệp có tiêu đề GIẤY BÁO TỬ mà LLM xếp other thì theo LLM; tên lấy tiêu đề LLM đã làm sạch, ≤ 45 ký tự."""
+    monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_NOTICE_OCR]))
+    monkeypatch.setattr(planner.client, "chat", _fake_chat([
+        {"index": 0, "docType": "other",
+         "documentName": "Bản sao (công chứng) giấy xác nhận thử nghiệm có nội dung rất dài.pdf"},
+    ]))
+
+    result = await planner.plan([_file("scan_0001.pdf")], {}, {})
+
+    assert result["extracted"]["classified"][0] == {"fileName": "scan_0001.pdf", "docType": "other", "source": "llm"}
+    name = result["attachments"][0]["documentName"]
+    assert len(name) <= 45 and not set("()./") & set(name) and name.startswith("Bản sao công chứng")
 
 
 async def test_attach_scanned_declaration_with_notice_page_counts_as_notice(monkeypatch):
     combined = _DECLARATION_OCR + "\n--- Trang 2/2 ---\n" + _NOTICE_OCR
     monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([combined]))
+    monkeypatch.setattr(planner.client, "chat", _fake_chat([{"index": 0, "docType": "death_notice"}]))
 
     result = await planner.plan([_file("ho_so.pdf")], {}, {})
 
@@ -403,19 +445,15 @@ async def test_attach_scanned_declaration_with_notice_page_counts_as_notice(monk
 
 async def test_attach_uses_row_2_when_llm_finds_proof_and_no_notice(monkeypatch):
     calls = []
-
-    async def fake_chat(messages, **_kwargs):
-        calls.append(messages)
-        prompt = messages[1]["content"]
-        assert "Ảnh bia mộ" in prompt and "TỜ KHAI" not in prompt  # chỉ gửi tài liệu chưa nhận ra
-        return json.dumps({"documents": [{"index": 1, "docType": "death_event_proof"}]})
-
     monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_DECLARATION_OCR, "Ảnh bia mộ, mất năm 1990"]))
-    monkeypatch.setattr(planner.client, "chat", fake_chat)
+    monkeypatch.setattr(planner.client, "chat", _fake_chat([
+        {"index": 0, "docType": "paper_declaration"}, {"index": 1, "docType": "death_event_proof"},
+    ], calls))
 
     result = await planner.plan([_file("to_khai.pdf"), _file("bia_mo.jpg")], {}, {})
 
     assert len(calls) == 1
+    assert "Ảnh bia mộ" in calls[0][1]["content"] and "TỜ KHAI" in calls[0][1]["content"]
     assert [(item["fileIndex"], item["slotIndex"]) for item in result["attachments"]] == [(1, 1), (0, 1)]
     assert result["errors"] == []
 
@@ -426,20 +464,16 @@ async def test_attach_does_not_trust_a_mere_mention_of_giay_bao_tu(monkeypatch):
         "DỊCH VỤ CÔNG LIÊN THÔNG ĐĂNG KÝ KHAI TỬ, XÓA ĐĂNG KÝ THƯỜNG TRÚ\n"
         "Trợ lý hồ sơ HCC\nGIẤY BÁO TỬ THY.pdf\nTK THY.pdf\nQuét và nhập dữ liệu"
     )
-    calls = []
-
-    async def fake_chat(messages, **_kwargs):
-        calls.append(messages)
-        return json.dumps({"documents": [{"index": 1, "docType": "other"}]})
-
     monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_NOTICE_OCR, screenshot]))
-    monkeypatch.setattr(planner.client, "chat", fake_chat)
+    monkeypatch.setattr(planner.client, "chat", _fake_chat([
+        {"index": 0, "docType": "death_notice"}, {"index": 1, "docType": "other", "documentName": ""},
+    ]))
 
     result = await planner.plan([_file("gbt.pdf"), _file("anh_man_hinh.png")], {}, {})
 
-    assert len(calls) == 1, "tài liệu chưa chắc phải đưa LLM quyết, không tự nhận là giấy báo tử"
     assert [item["fileIndex"] for item in result["attachments"]] == [0, 1]
-    assert result["attachments"][1]["documentName"] == "anh_man_hinh.png"
+    # LLM không đọc được tiêu đề → tên tệp đã làm sạch (không đuôi, không "_").
+    assert result["attachments"][1]["documentName"] == "anh man hinh"
     assert result["extracted"]["skipped"] == []
 
 
@@ -450,6 +484,7 @@ def test_rule_accepts_notice_title_merged_into_one_line():
 
 async def test_attach_reports_missing_notice_and_still_attaches_identity_on_row_1(monkeypatch):
     monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_IDENTITY_OCR]))
+    monkeypatch.setattr(planner.client, "chat", _fake_chat([{"index": 0, "docType": "identity"}]))
 
     result = await planner.plan([_file("cccd.pdf")], {}, {})
 

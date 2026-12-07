@@ -208,3 +208,49 @@ async def test_ocr_page_range_cat_dung_khoang_trang_cua_pdf(monkeypatch):
     assert len(sent) > 2  # khoảng dài vẫn cắt phần gửi song song
     joined = ocr_tiengnoi.join_pages(head + rest, 12)
     assert joined.count("Trang ") == 12 and "Trang 12/12 ─────\npage 12" in joined
+
+
+async def test_nhan_tep_ocr_nen_ca_tep_luot_sau_trung_cache(env):
+    ocr.ocr_in_background([_pdf("a", 10), {"name": "anh", "type": "image/jpeg", "pages": 1}])
+    await _drain()
+
+    assert env["calls"]["full"] == [["a", "anh"]]
+    assert env["coll"].docs == {}
+    out = await ocr.ocr_per_file([_pdf("a", 10)])
+    assert out[0]["text"] == "ca tep a" and len(env["calls"]["full"]) == 1
+
+
+async def test_luot_dinh_kem_den_khi_ocr_nen_dang_chay_thi_cho_khong_ocr_lai(env, monkeypatch):
+    gate = asyncio.Event()
+    calls = []
+
+    async def slow_full(files, *, classify):
+        calls.append([f["name"] for f in files])
+        await gate.wait()
+        return [{"name": f["name"], "text": f"ca tep {f['name']}", "provider": "tiengnoi"} for f in files]
+
+    monkeypatch.setattr(ocr, "_run_uncached", slow_full)
+    ocr.ocr_in_background([_pdf("a", 10)])
+    await asyncio.sleep(0.02)
+    attach = asyncio.create_task(ocr.ocr_per_file([_pdf("a", 10)]))
+    await asyncio.sleep(0.05)
+    assert not attach.done()  # đang chờ nền
+    gate.set()
+    out = await attach
+
+    assert out[0]["text"] == "ca tep a" and calls == [["a"]]
+    await _drain()
+
+
+async def test_tep_da_co_cache_hoac_ocr_nen_loi_thi_khong_ghi_va_khong_giu_dau(env, monkeypatch):
+    env["cache"]["k:co"] = {"text": "da co", "provider": "tiengnoi",
+                            "max_tokens": ocr.settings.ocr_tiengnoi_fill_max_tokens}
+
+    async def broken(files, *, classify):
+        return [{"name": f["name"], "text": "", "error": "OCR lỗi"} for f in files]
+
+    monkeypatch.setattr(ocr, "_run_uncached", broken)
+    ocr.ocr_in_background([_pdf("co", 1), _pdf("loi", 1)])
+    await _drain()
+
+    assert "k:loi" not in env["cache"] and env["coll"].docs == {}

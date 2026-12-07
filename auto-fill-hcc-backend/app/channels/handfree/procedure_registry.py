@@ -3012,6 +3012,9 @@ PROCEDURES: list[dict] = [
         "needsAgencySelect": True,
         "maePortal": True,
         "maeAgencyLevel": "ward",
+        # Ô Trường hợp hiện sau khi chọn xã (Hà Nội: "Trường hợp do Chi cục Phát triển nông thôn" / "… (Cấp Xã)") → nộp ở
+        # xã thì giữ trường hợp cấp xã, khỏi hỏi; tỉnh không có nhãn "cấp xã" thì hỏi công dân (flow._narrow_mae_process).
+        "maeDialogChoice": {"processMatch": "cap xa"},
         # Wizard MAE: 1 Thông tin hồ sơ (kê khai Form.io) → 2 Thành phần hồ sơ → 3 → 4 Nộp hồ sơ.
         "wizard": {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4},
         # Dẫn đủ 4 bước bằng luồng chung chat/bxd như các thủ tục khác của cổng NN&MT; bản extension cũ chưa chạy
@@ -8902,6 +8905,12 @@ PROCEDURES: list[dict] = [
         "agencySoFirst": True,
         "maePortal": True,
         "agencyDeptLabel": "Sở Nội vụ",
+        # Trang chọn cơ quan của cổng Bộ Nội vụ ở Hà Nội: ô Sở/Ban ngành chỉ có Ban QLCKCNC-KCN, Sở Nội vụ nằm ở ô
+        # Trường hợp giải quyết ("Sở Nội vụ - Phòng Lao động việc làm …", cạnh trường hợp Xã / BQLCKCNC) → chọn đơn vị
+        # đó, đọc ô trường hợp rồi giữ trường hợp của Sở Nội vụ. Tỉnh khác ô trường hợp không hiện (một quy trình).
+        "maeAgencyByProvince": {"hanoi": "Ban QLCKCNC"},
+        "maeAskProcess": True,
+        "maeDialogChoice": {"processMatch": "so noi vu"},
         "wizard": {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4},
         "bxdFlow": {
             "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
@@ -10580,6 +10589,9 @@ PROCEDURES: list[dict] = [
         "icon": "💰",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019e8732-a3da-753b-85f5-0590fe1e27c7",
         "flowProfile": "xay-dung",
+        # Trang chọn trường hợp có ô "Cấp thực hiện" (Cấp Tỉnh / Cấp Xã) đứng trước ô đơn vị; cấp tỉnh không có đơn vị
+        # nào → chọn cấp xã rồi chọn UBND đúng phường/xã của tài khoản.
+        "maeDialogChoice": {"levelMatch": "xa", "agencyByWard": True},
         "agencyProvince": "Lâm Đồng",
         "bxdFlow": _LD_BXD_FLOW,
         "supportsSplitDocuments": True,
@@ -12231,6 +12243,9 @@ PROCEDURES: list[dict] = [
         "icon": "💰",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019e8732-a3da-753b-85f5-0590fe1e27c7",
         "flowProfile": "xay-dung",
+        # Trang chọn trường hợp có ô "Cấp thực hiện" (Cấp Tỉnh / Cấp Xã) đứng trước ô đơn vị; cấp tỉnh không có đơn vị
+        # nào → chọn cấp xã rồi chọn UBND đúng phường/xã của tài khoản.
+        "maeDialogChoice": {"levelMatch": "xa", "agencyByWard": True},
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "supportsSplitDocuments": True,
@@ -12967,6 +12982,10 @@ PROCEDURES: list[dict] = [
         "agencyProvinceOnly": True,
         "agencySoFirst": True,
         "agencyDeptLabel": "Sở Công Thương",
+        # Đi tiếp hồ sơ mở sẵn: chỉ ở trang kê khai cổng Bộ Công Thương (tên h2 trùng nhãn); trang chọn trường hợp do công
+        # dân tự bấm Đồng ý (thủ tục không maePortal) nên không mời ở đó.
+        "portalHost": "dichvucong-tthc.moit.gov.vn",
+        "pageResume": True,
         # Cổng Bộ Công Thương cùng stepper iGate 4 bước với cổng NN&MT (1 Thông tin hồ sơ = kê khai, 2 Thành phần hồ
         # sơ): extension báo wizardStep trên host này → khai đúng bước, không thì BE hiểu theo mặc định tư pháp.
         "wizard": {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4},
@@ -13331,6 +13350,9 @@ PROCEDURES: list[dict] = [
         "icon": "📝",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d90b5-0f50-773c-88d5-07d6ef77b613",
         "needsAgencySelect": True,
+        # DVCQG chọn UBND xã → cổng Bộ Nội vụ (iGate): đi tiếp hồ sơ mở sẵn chỉ ở trang kê khai (tên h2 trùng nhãn).
+        "portalHost": "dichvucongbnv.moha.gov.vn",
+        "pageResume": True,
         "hasAttachmentStep": True,
         "hideRepeatableHint": True,
         "requiredDocs": [
@@ -13494,6 +13516,9 @@ PROCEDURES: list[dict] = [
         "agencyProvinceOnly": True,
         "agencySoFirst": True,
         "agencyDeptLabel": "Sở Nội vụ",
+        # DVCQG chọn Tỉnh + Sở Nội vụ → cổng Bộ Nội vụ (iGate): đi tiếp hồ sơ mở sẵn chỉ ở trang kê khai (tên h2 trùng nhãn).
+        "portalHost": "dichvucongbnv.moha.gov.vn",
+        "pageResume": True,
         "hasAttachmentStep": True,
         "hideRepeatableHint": True,
         "requiredDocs": [
@@ -13548,6 +13573,9 @@ PROCEDURES: list[dict] = [
         "agencyProvinceOnly": True,
         "agencySoFirst": True,
         "agencyDeptLabel": "Sở Nội vụ",
+        # DVCQG chọn Tỉnh + Sở Nội vụ → cổng Bộ Nội vụ (iGate): đi tiếp hồ sơ mở sẵn chỉ ở trang kê khai (tên h2 trùng nhãn).
+        "portalHost": "dichvucongbnv.moha.gov.vn",
+        "pageResume": True,
         "hasAttachmentStep": True,
         "hideRepeatableHint": True,
         "requiredDocs": [
@@ -13606,6 +13634,9 @@ PROCEDURES: list[dict] = [
         "agencyProvinceOnly": True,
         "agencySoFirst": True,
         "agencyDeptLabel": "Sở Nội vụ",
+        # DVCQG chọn Tỉnh + Sở Nội vụ → cổng Bộ Nội vụ (iGate): đi tiếp hồ sơ mở sẵn chỉ ở trang kê khai (tên h2 trùng nhãn).
+        "portalHost": "dichvucongbnv.moha.gov.vn",
+        "pageResume": True,
         "hasAttachmentStep": True,
         "hideRepeatableHint": True,
         "requiredDocs": [
@@ -14678,6 +14709,95 @@ for _procedure in PROCEDURES:
 # Materialize reusable flow capabilities once. Runtime and extension continue consuming
 # the same resolved procedure contract; they never need procedure-specific profile logic.
 PROCEDURES = [resolve_flow_profile(procedure) for procedure in PROCEDURES]
+# maePortal đến từ flow profile → gán SAU khi gộp profile. Đi tiếp hồ sơ mở sẵn trên cổng iGate Bộ Y tế, Bộ Xây dựng,
+# Bộ Nông nghiệp và Môi trường, Bộ Nội vụ, Bộ Công Thương, Bộ GD&ĐT, cổng tỉnh Khánh Hòa, Ninh Bình, Lâm Đồng, Tuyên Quang (chat/page_resume.py): trang chọn trường hợp nhận theo MaTTHC, trang kê khai theo tên ở h2.
+# Cổng tỉnh: khai đúng chữ urlScope của thủ tục (Khánh Hòa, Lâm Đồng, Tuyên Quang ghi tên miền gốc, Ninh Bình ghi host).
+_PAGE_RESUME_IGATE_HOSTS = (_BYT_HOST, "dvc.moc.gov.vn", "dichvucongnnmt.mae.gov.vn", "dichvucongbnv.moha.gov.vn",
+                            "dichvucong-tthc.moit.gov.vn", "khanhhoa.gov.vn", "dichvucong.ninhbinh.gov.vn",
+                            "lamdong.gov.vn", "tuyenquang.gov.vn")
+# Tên ở h2 trang kê khai khác nhãn registry (đọc trên cổng thật 05/12/2026): cổng ghi tên đầy đủ hoặc bớt chữ.
+_IGATE_PORTAL_TITLES = {
+    "cap-giay-phep-xay-dung-moi-nha-o-rieng-le": [
+        "Cấp giấy phép xây dựng mới, có thời hạn đối với công trình cấp III, cấp IV và công trình nhà ở riêng lẻ của hộ "
+        "gia đình, cá nhân (công trình không theo tuyến/Theo tuyến trong đô thị/Tín ngưỡng, tôn giáo /Tượng đài, tranh "
+        "hoành tráng/Theo giai đoạn cho công trình không theo tuyến/Theo giai đoạn cho công trình theo tuyến trong đô "
+        "thị/Dự án) và nhà ở riêng lẻ.",
+    ],
+    "xoa-dang-ky-phuong-tien-thuy": ["Xóa đăng ký phương tiện"],
+    # Cổng Bộ Nội vụ ghi ngoặc kép cong quanh tên bằng.
+    "cap-lai-to-quoc-ghi-cong": ["Cấp lại Bằng “Tổ quốc ghi công”"],
+    # Cổng Lâm Đồng ghi đủ căn cứ nghị định / tên thủ tục mới.
+    "dang-ky-dien-tich-tang-them-lam-dong": [
+        "Đăng ký, cấp Giấy chứng nhận đối với thửa đất có diện tích tăng thêm do thay đổi ranh giới so với Giấy chứng nhận "
+        "đã cấp; đăng ký, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đối với toàn bộ "
+        "diện tích đất đang sử dụng theo quy định tại khoản 2 và khoản 4 Điều 24 Nghị định số 101/2024/NĐ-CP được bổ "
+        "sung tại khoản 6 Điều 12 Nghị định số 49/2026/NĐ-CP",
+    ],
+    "giao-thue-dat-giao-rung-gia-han-su-dung-dat": [
+        "Giao đất, cho thuê đất đối với trường hợp giao đất, cho thuê đất không đấu giá quyền sử dụng đất, không đấu thầu "
+        "lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; trường hợp giao đất, cho thuê đất thông qua đấu thầu lựa chọn "
+        "nhà đầu tư thực hiện dự án có sử dụng đất; giao đất và giao rừng; cho thuê đất và cho thuê rừng; giao đất, cho "
+        "thuê đất đồng thời giao khu vực biển để thực hiện hoạt động lấn biển",
+    ],
+    "dieu-chinh-giay-phep-xay-dung": [
+        "Cấp điều chỉnh giấy phép xây dựng đối với công trình cấp III, cấp IV (công trình Không theo tuyến/Theo tuyến trong "
+        "đô thị/Tín ngưỡng, tôn giáo/Tượng đài, tranh hoành tráng/Theo giai đoạn cho công trình không theo tuyến/Theo giai "
+        "đoạn cho công trình theo tuyến trong đô thị/Dự án) và nhà ở riêng lẻ",
+    ],
+    "gia-han-giay-phep-xay-dung": [
+        "Gia hạn giấy phép xây dựng đối với công trình cấp III, cấp IV (công trình Không theo tuyến/Theo tuyến trong đô "
+        "thị/Tín ngưỡng, tôn giáo/Tượng đài, tranh hoành tráng/Sửa chữa, cải tạo/Theo giai đoạn cho công trình không theo "
+        "tuyến/Theo giai đoạn cho công trình theo tuyến trong đô thị/Dự án) và nhà ở riêng lẻ",
+    ],
+}
+# Thủ tục cổng Bộ Xây dựng mà detect không khai urlScope (đã mở trên cổng thật 05/12/2026: trang nộp ở dvc.moc.gov.vn).
+# Không gồm hai thẻ sửa chữa, cải tạo GPXD: chung mã TTHC + chung tên trên cổng, trang hồ sơ không cho biết thẻ nào.
+_IGATE_HOST_BY_KEY = {
+    key: "dvc.moc.gov.vn" for key in (
+        "dieu-chinh-giay-phep-xay-dung", "gia-han-giay-phep-xay-dung", "cung-cap-thong-tin-quy-hoach",
+        "cap-phep-long-duong-via-he", "cap-giay-phep-lien-van-viet-lao", "cap-giay-phep-lien-van-viet-lao-campuchia",
+        "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to", "cap-moi-chung-chi-hanh-nghe-xay-dung",
+    )
+}
+# Cổng Bộ Nông nghiệp và Môi trường, detect không khai urlScope (snapshot trang chọn trường hợp + kê khai ở dichvucongnnmt).
+_IGATE_HOST_BY_KEY["cap-giay-phep-khai-thac-thuy-san"] = "dichvucongnnmt.mae.gov.vn"
+_MAE_HOST = "dichvucongnnmt.mae.gov.vn"
+# Thủ tục không maePortal của cổng Bộ GD&ĐT, Bộ Y tế, Bộ Công Thương: DVCQG chọn Tỉnh (+ Xã) rồi vào thẳng trang kê khai
+# (stepper 4 bước, luồng bxdFlow) → chỉ đi tiếp ở trang kê khai.
+_PAGE_RESUME_OWN_PORTALS = ("dichvucong.bvhttdl.gov.vn", "laichau.gov.vn", "dichvucong.bocongan.gov.vn",
+                            "dichvucong.bacninh.gov.vn")
+_KE_KHAI_ONLY_HOSTS = ("dvc.moet.gov.vn", _BYT_HOST, "dichvucong-tthc.moit.gov.vn")
+# Thủ tục cổng Bộ Công Thương detect không khai urlScope.
+_IGATE_HOST_BY_KEY["thong-bao-phat-trien-nguon-dien-mat-troi-mai-nha"] = "dichvucong-tthc.moit.gov.vn"
+for _procedure in PROCEDURES:
+    if (_procedure.get("maePortal") or _procedure.get("bxdFlow")) and _procedure.get("key") in _IGATE_HOST_BY_KEY:
+        _procedure.setdefault("portalHost", _IGATE_HOST_BY_KEY[_procedure["key"]])
+    _scopes = (_procedure.get("detect") or {}).get("urlScope") or []
+    if (_procedure.get("maePortal") and (_procedure.get("portalHost") in _PAGE_RESUME_IGATE_HOSTS or any(
+            host in _scopes for host in _PAGE_RESUME_IGATE_HOSTS))) or (
+            _procedure.get("bxdFlow") and (_procedure.get("portalHost") in _KE_KHAI_ONLY_HOSTS
+                                           or any(host in _scopes for host in _KE_KHAI_ONLY_HOSTS))):
+        _procedure.setdefault("pageResume", True)
+        if _procedure.get("key") in _IGATE_PORTAL_TITLES:
+            _procedure.setdefault("portalTitles", list(_IGATE_PORTAL_TITLES[_procedure["key"]]))
+    # Cổng riêng Bộ VHTTDL (trang nộp một trang mang MaTTHC) và Lai Châu (bước 2–3 ghi mã TTHC ở tiêu đề): nhận ra theo mã.
+    if any(scope == host or scope.endswith("." + host) for scope in _scopes for host in _PAGE_RESUME_OWN_PORTALS):
+        _procedure.setdefault("pageResume", True)
+    # Cổng cư trú / căn cước Bộ Công an: hồ sơ một trang, nhận ra theo cặp (trang, tham số TT) của keKhaiUrl.
+    if str(_procedure.get("keKhaiUrl") or "").startswith("https://dichvucong.dancuquocgia.gov.vn/portal/p/home/"):
+        _procedure.setdefault("pageResume", True)
+    # Hộ kinh doanh HkdOnline: nhận ra theo loại hồ sơ extension đọc trên trang (businessWorkflow), không theo URL.
+    if _procedure.get("businessWorkflow") and "hokinhdoanh.dkkd.gov.vn" in str(_procedure.get("keKhaiUrl") or ""):
+        _procedure.setdefault("pageResume", True)
+    # Cổng liên thông khai sinh / khai tử: URL #/ke-khai/<mã> giữ nguyên qua các bước → nhận ra theo mã đó.
+    if any("lienthong.dichvucong.gov.vn/#/ke-khai/" in str(url)
+           for url in (_procedure.get("detect") or {}).get("urlIncludes") or []):
+        _procedure.setdefault("pageResume", True)
+    if _procedure.get("maePortal") and (_procedure.get("portalHost") == _MAE_HOST
+                                        or _MAE_HOST in ((_procedure.get("detect") or {}).get("urlScope") or [])):
+        # Trang "chọn nơi và loại" của cổng Bộ NN&MT: số trường hợp giải quyết đổi theo tỉnh (Hà Nội: đăng ký tàu cá 7,
+        # xóa đăng ký 6) → đọc ô trường hợp trên trang rồi hỏi (flow._mae_ask_process).
+        _procedure.setdefault("maeAskProcess", True)
 
 
 # Map procedure key → hàm pipeline.run

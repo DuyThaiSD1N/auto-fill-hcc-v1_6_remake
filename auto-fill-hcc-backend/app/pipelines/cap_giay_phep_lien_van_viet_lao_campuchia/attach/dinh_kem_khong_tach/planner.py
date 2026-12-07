@@ -5,13 +5,15 @@ Cài đặt "Tách giấy tờ" tắt (hoặc client cũ): OCR từng tệp, M�
 (docTypes), rồi MỖI TỆP đính NGUYÊN, MỘT lần (không `sourceSegments`), vào dòng của giấy chính theo _PRIORITY: Giấy đề nghị
 trước, rồi đăng ký xe, tài liệu quyền sử dụng xe, hợp đồng dự án; CCCD, giấy chưa rõ cuối (về dòng Giấy đề nghị). Bảng
 dòng, nhóm thương mại / phi thương mại (theo loại Giấy đề nghị LLM gán), dòng bỏ tick lấy từ chế độ tách nên hai chế độ
-đặt cùng dòng. LLM trả other thì giữ other (không dò tiêu đề đè lên). Tệp gộp nhiều giấy
-có dòng riêng → cảnh báo. OCR rỗng / LLM lỗi → tệp về dòng Giấy đề nghị, giữ tên gốc + cảnh báo. Không bỏ tệp nào.
+đặt cùng dòng. LLM trả other thì giữ other (không dò tiêu đề đè lên); giấy chưa rõ loại mang tiêu đề LLM đọc trên giấy.
+Tệp gộp nhiều giấy có dòng riêng → cảnh báo. OCR rỗng / LLM lỗi → tệp về dòng Giấy đề nghị, tên tệp bỏ đuôi + cảnh báo.
+Không bỏ tệp nào.
 """
 
 from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import (
     gop_warning,
     run_plan,
+    ten_giay_la,
 )
 from app.pipelines.dang_ky_bien_dong_chia_tach_hop_nhat_sap_nhap_to_chuc_cap_gcn_tung_thua.attach.dinh_kem_tach.planner import (
     _unique_name,
@@ -49,9 +51,11 @@ def build_plan_items(
     raw_files: list[dict],
     types_by_file: dict[int, list[str]],
     texts: dict[int, str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """{fileIndex: docTypes} → (attachments, classified, warnings). Thuần tất định, không gọi OCR/LLM."""
     del texts
+    titles = titles or {}
     # Nhóm theo loại Giấy đề nghị LLM gán (thương mại / phi thương mại).
     thuong_mai, _ = split_group(t for types in types_by_file.values() for t in types)
     types_by_file = {i: split_group(types)[1] for i, types in types_by_file.items()}
@@ -71,15 +75,22 @@ def build_plan_items(
         other_rows = sorted({route(t, thuong_mai) for t in types if has_own_row(t, thuong_mai)} - {row_idx})
         row = ROWS[row_idx]
         own = has_own_row(doc_type, thuong_mai)
-        # Tệp gộp / chưa rõ loại giữ TÊN GỐC để cán bộ nhận ra; tệp một giấy mang tên giấy.
-        if other_rows or not own:
+        # Tệp gộp giữ TÊN GỐC để cán bộ nhận ra; tệp một giấy mang tên giấy; CCCD tên chuẩn; giấy chưa có dòng riêng /
+        # chưa rõ loại mang tiêu đề LLM đọc trên giấy (không thì tên tệp bỏ đuôi; tên tệp chung chung kiểu scan_0001 →
+        # "Giấy tờ kèm theo", không mượn tên Giấy đề nghị).
+        fallback_name = row["documentName"]
+        if other_rows:
             base_name = file_name
-        else:
+        elif own:
             base_name = _EXTRA_NAMES.get(doc_type, row["documentName"])
+        elif doc_type == _CCCD:
+            base_name = fallback_name = _EXTRA_NAMES[_CCCD]
+        else:
+            base_name, fallback_name = ten_giay_la(file_name, titles.get(index)), "Giấy tờ kèm theo"
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,
-            "documentName": _unique_name(base_name.replace("/", "-"), used_names, row["documentName"]),
+            "documentName": _unique_name(base_name.replace("/", "-"), used_names, fallback_name),
             "loaiBan": row["loaiBan"],
             "detectedType": doc_type,
             "includedTypes": types,
@@ -120,6 +131,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         rule_type=lambda _text: _OTHER,  # LLM-first: không dò tiêu đề đè loại other LLM đã gán
         build_items=build_plan_items,
         rows=[{"componentIndex": k, **row} for k, row in ROWS.items()],
+        llm_first=True,
     )
     result["extracted"]["thuongMai"] = any(a["componentIndex"] in THUONG_MAI_ROWS for a in result["attachments"])
     return result

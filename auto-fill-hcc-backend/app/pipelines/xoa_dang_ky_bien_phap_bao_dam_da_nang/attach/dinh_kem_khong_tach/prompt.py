@@ -16,6 +16,9 @@ giấy tờ theo bảng thành phần hồ sơ.
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -40,12 +43,12 @@ giấy tờ theo bảng thành phần hồ sơ.
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"phieu_yeu_cau_03a"}]}
+{"documents":[{"index":0,"docType":"phieu_yeu_cau_03a","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt PHIẾU yêu cầu Mẫu 03a (phieu_yeu_cau_03a) với GIẤY CHỨNG NHẬN
 QSDĐ (ban_goc_gcn), văn bản giải chấp của ngân hàng (van_ban_dong_y_xoa) và Giấy ủy quyền (van_ban_dai_dien).
-CCCD → cccd (bỏ qua).
+CCCD → cccd (đính chung dòng chính).
 </reminder>
 """.strip()
 

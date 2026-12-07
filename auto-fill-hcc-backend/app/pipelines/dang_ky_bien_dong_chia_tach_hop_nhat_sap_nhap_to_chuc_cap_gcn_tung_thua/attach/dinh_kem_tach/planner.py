@@ -66,7 +66,7 @@ _ALLOWED = {
 _ROWS: dict[int, dict[str, Any]] = {
     1: {
         "componentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất theo Mẫu số 18",
-        "documentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18)",
+        "documentName": "Đơn đăng ký biến động đất đai Mẫu số 18",
         "loaiBan": "Bản chính",
         "types": [_DON18, _TO_KHAI_THUE, _NGHIA_VU_TC],
     },
@@ -84,7 +84,7 @@ _ROWS: dict[int, dict[str, Any]] = {
     },
     4: {
         "componentName": "Quyết định phê duyệt quy hoạch xây dựng chi tiết",
-        "documentName": "Quyết định phê duyệt quy hoạch xây dựng chi tiết",
+        "documentName": "Quyết định phê duyệt quy hoạch chi tiết",
         "loaiBan": "Bản sao",
         "types": [_QH_CHI_TIET],
     },
@@ -96,7 +96,7 @@ _ROWS: dict[int, dict[str, Any]] = {
     },
     6: {
         "componentName": "Bản vẽ tách thửa đất, hợp thửa đất theo Mẫu số 22",
-        "documentName": "Bản vẽ tách thửa đất, hợp thửa đất (Mẫu số 22)",
+        "documentName": "Bản vẽ tách thửa đất, hợp thửa đất Mẫu số 22",
         "loaiBan": "Bản sao",
         "types": [_TACH_HOP],
     },
@@ -108,13 +108,13 @@ _ROWS: dict[int, dict[str, Any]] = {
     },
     8: {
         "componentName": "văn bản về việc chia, tách, hợp nhất, sáp nhập, chuyển đổi mô hình tổ chức",
-        "documentName": "Quyết định về việc chia, tách, hợp nhất, sáp nhập, chuyển đổi tổ chức",
+        "documentName": "Quyết định chia, tách, sáp nhập tổ chức",
         "loaiBan": "Bản sao",
         "types": [_TO_CHUC_LAI],
     },
     9: {
         "componentName": "Quyết định phê duyệt điều chỉnh quy hoạch xây dựng chi tiết",
-        "documentName": "Quyết định phê duyệt điều chỉnh quy hoạch xây dựng chi tiết",
+        "documentName": "Quyết định phê duyệt điều chỉnh quy hoạch",
         "loaiBan": "Bản sao",
         "types": [_DIEU_CHINH_QH, _NGHIA_VU_TC],
     },
@@ -138,6 +138,26 @@ _PAGE_HEADER_RE = re.compile(
 # ---------------- Segment engine (copy pattern dang_ky_tai_san_gan_lien_thua_dat_da_cap_gcn) ----------------
 # Hồ sơ thủ tục này hay là PDF gộp 50-60 trang: 2000 ký tự/trang làm prompt vượt ngữ cảnh model chính. Phân đoạn
 # chỉ cần tiêu đề + số trang đầu trang nên 800 ký tự là đủ.
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
+_GIAY_TO_KEM = "Giấy tờ kèm theo"
+_CCCD_NAME = "Căn cước công dân"
+
+
+def _clip_title(value: Any) -> str:
+    """Tiêu đề LLM đọc trên giấy → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ ≤45."""
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    return _clip_title(title) or _clip_title(_EXT_RE.sub("", file_name)) or _GIAY_TO_KEM
+
+
 def _truncate(text: str, limit: int = 800) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
     return value if len(value) <= limit else value[:limit] + "..."
@@ -258,7 +278,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
         page_count = meta["pageCount"]
         items = sorted(by_file[file_index], key=lambda x: (x["pageFrom"], x["pageTo"]))
         if not meta["pageBoundariesAvailable"]:
-            first = items[0] if items else _fallback_segment(file_index, 1, page_count)
+            first = items[0] if items else {**_fallback_segment(file_index, 1, page_count), "noLlm": True}
             valid.append({**first, "pageFrom": 1, "pageTo": page_count})
             continue
         occupied: set[int] = set()
@@ -279,7 +299,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
                 prev = page
             else:
                 if start is not None:
-                    accepted.append(_fallback_segment(file_index, start, prev))
+                    accepted.append({**_fallback_segment(file_index, start, prev), "noLlm": True})
                 start = prev = page
         valid.extend(sorted(accepted, key=lambda x: x["pageFrom"]))
     return sorted(valid, key=lambda x: (x["fileIndex"], x["pageFrom"]))
@@ -398,8 +418,8 @@ def build_plan_items(
     typed: list[tuple[dict, str]] = []
     for segment in segments:
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type == _OTHER:
+        # LLM là chính (kể cả other); rule OCR chỉ cho trang LLM không phân đoạn (đoạn bù noLlm).
+        if doc_type == _OTHER and segment.get("noLlm"):
             doc_type = _rule_type(_segment_text(segment, page_text_by_file, full_text_by_file))
         typed.append((segment, doc_type))
     typed = _merge_adjacent(typed)
@@ -446,7 +466,8 @@ def build_plan_items(
                 "fileIndex": file_index,
                 "fileName": str(raw_files[file_index].get("name") or f"file-{file_index + 1}"),
                 # Tên khác nhau từng file: FE coi tệp trùng tên đã có trên dòng là đã đính.
-                "documentName": _unique_name(segment.get("documentName") or default_name, used_names, default_name),
+                "documentName": _unique_name(_clip_title(segment.get("documentName")) or default_name, used_names,
+                                             default_name),
                 "componentName": row["componentName"],
                 "componentIndex": row_idx,
                 "loaiBan": row["loaiBan"],
@@ -465,8 +486,9 @@ def build_plan_items(
     for segment, doc_type in extra:
         file_index = segment["fileIndex"]
         file_name = str(raw_files[file_index].get("name") or f"file-{file_index + 1}")
-        # Tên LLM đặt cho đoạn, không có thì tên tệp gốc.
-        document_name = _unique_name(segment.get("documentName") or file_name, used_names, file_name)
+        # Tên LLM đặt cho đoạn (tiêu đề giấy), không có thì tên tệp bỏ đuôi; CCCD mang tên loại.
+        base_name = _CCCD_NAME if doc_type == _CCCD else _other_name(file_name, segment.get("documentName"))
+        document_name = _unique_name(base_name, used_names, base_name)
         item = {
             "fileIndex": file_index,
             "fileName": file_name,
@@ -512,16 +534,26 @@ def build_plan_items(
     return attachments, classified, warnings
 
 
+def _clip_45(text: str) -> str:
+    """Cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → ≤45, cắt ở ranh giới chữ."""
+    text = text.strip()
+    if len(text) > 45:
+        text = text[:46].rsplit(" ", 1)[0][:45]
+    return text.strip(" -_,")
+
+
 def _unique_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base or fallback, fallback)
+    normalized = _clip_45(normalize_document_name(base or fallback, fallback))
     key = _fold(normalized)
     if key and key not in used:
         used.add(key)
         return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or "Tài liệu"
+    stem = normalized.strip() or fallback.strip() or "Tài liệu"
     n = 2
     while True:
-        cand = f"{stem} {n}"[:50].strip()
+        # Cổng cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → cắt phần gốc để CẢ tên kèm hậu tố số ≤45.
+        suffix = f" {n}"
+        cand = f"{stem[:45 - len(suffix)].strip()}{suffix}"
         if _fold(cand) not in used:
             used.add(_fold(cand))
             return cand

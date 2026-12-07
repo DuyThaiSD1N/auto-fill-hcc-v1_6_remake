@@ -6,8 +6,8 @@ Bảng "Thành phần hồ sơ" trên cổng (wizard tư pháp DVCQG) theo ảnh
   3. Bản sao Hợp đồng lao động ký kết với cơ quan, tổ chức        → labor_contract (kèm lời chứng chứng thực)
   4. Bản sao Thẻ luật sư                                          → lawyer_card
   5. Đơn đề nghị đăng ký hành nghề luật sư (Bắt buộc) — "Tờ khai.pdf" cổng tự sinh từ bước Kê khai → KHÔNG đính Đơn
-     bản giấy (trùng nội dung). CCCD chỉ để đối chiếu tờ khai (mục (1)–(5) lấy từ CSDL dân cư), Danh mục hồ sơ chỉ
-     dùng khi nộp giấy → không đính, báo trong cảnh báo.
+     bản giấy lên dòng này. Đơn bản giấy, CCCD, Danh mục hồ sơ → "Thêm thành phần hồ sơ" mang tên giấy (không bỏ tệp,
+     không cảnh báo).
 Thẻ luật sư đính CHUNG một tệp vào cả dòng 2 và dòng 4; Chứng chỉ vào cả dòng 1 và dòng 2. Thiếu Chứng chỉ (bộ hồ sơ
 hay chỉ có Thẻ) thì dòng 1 để trống, dòng 2 chỉ có Thẻ — cảnh báo cần bổ sung, KHÔNG lấy Thẻ thay Chứng chỉ.
 
@@ -16,7 +16,8 @@ rồi thứ tự tải lên), mỗi tệp đính nguyên khối. Tệp gộp nhi
 nhất); loại giấy không có tệp riêng mà nằm trong tệp gộp thì đính nguyên tệp đó (trừ Danh mục hồ sơ — bảng kê nhắc tên
 mọi giấy). Giấy lạ (other) → "Thêm thành phần hồ sơ" mang tên giấy để không bỏ tệp.
 
-Phân loại: tiêu đề giấy (rule) trước; tệp rule không nhận ra mới hỏi LLM (MỘT lượt), LLM lỗi thì rule căn cước / other.
+Phân loại: LLM quyết loại giấy của mọi tệp (MỘT lượt); tiêu đề giấy (rule) chỉ dự phòng cho tệp LLM không trả loại,
+rồi mới đến căn cước / other. Tên tài liệu theo `_shared/ten_tai_lieu_tu_phap` (≤ 45 ký tự).
 """
 
 import re
@@ -27,7 +28,14 @@ from app.config import settings
 from app.pipelines._shared import fold
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
 from app.pipelines._shared.identity_merge import _looks_like_cccd
-from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import _coerce_int, _unique_document_name
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, TEN_THE
+from app.pipelines.xac_nhan_thong_tin_ho_tich.attach.dinh_kem_khong_tach.planner import (
+    _clean_subject_name,
+    _coerce_int,
+    _identity_document_name,
+    _unique_document_name,
+    _untitled_name,
+)
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -50,7 +58,7 @@ ALLOWED_TYPES = {CERTIFICATE, LAWYER_CARD, LABOR_CONTRACT, APPLICATION, DOSSIER_
 ROWS: tuple[tuple[int, tuple[str, ...], str, str], ...] = (
     (1, (CERTIFICATE,), "Bản sao Chứng chỉ hành nghề luật sư", "Bản sao Chứng chỉ hành nghề luật sư"),
     (2, (CERTIFICATE, LAWYER_CARD), "Bản sao Chứng chỉ hành nghề luật sư, bản sao Thẻ luật sư",
-     "Bản sao Chứng chỉ hành nghề, Thẻ luật sư"),
+     "Bản sao Chứng chỉ hành nghề và Thẻ luật sư"),
     (3, (LABOR_CONTRACT,), "Bản sao Hợp đồng lao động ký kết với cơ quan, tổ chức", "Bản sao Hợp đồng lao động"),
     (4, (LAWYER_CARD,), "Bản sao Thẻ luật sư", "Bản sao Thẻ luật sư"),
 )
@@ -63,15 +71,15 @@ MISSING = {
     LABOR_CONTRACT: "Bản sao Hợp đồng lao động ký kết với cơ quan, tổ chức",
 }
 
-# Giấy không đính (cổng đã có / không thuộc thành phần hồ sơ) → lý do báo trong cảnh báo.
-SKIPPED = {
-    APPLICATION: "Đơn đề nghị đăng ký hành nghề luật sư đã có ở dòng 5 (Tờ khai cổng tự sinh từ bước Kê khai) nên "
-                 "không đính lại",
-    DOSSIER_INDEX: "Danh mục hồ sơ chỉ dùng khi nộp hồ sơ giấy nên không đính",
-    IDENTITY: "Căn cước của luật sư chỉ dùng để đối chiếu tờ khai, không thuộc thành phần hồ sơ nên không đính",
+# Giấy không có dòng để đính (Đơn: dòng 5 là Tờ khai cổng tự sinh; Danh mục hồ sơ, căn cước: không thuộc bảng) →
+# "Thêm thành phần hồ sơ" mang tên giấy, không bỏ tệp.
+NEW_ROW_LABELS = {
+    APPLICATION: "Đơn đề nghị đăng ký hành nghề luật sư",
+    DOSSIER_INDEX: "Danh mục hồ sơ",
+    IDENTITY: TEN_THE,
 }
 
-OTHER_LABEL = "Tài liệu khác"
+OTHER_LABEL = TEN_DU_PHONG
 
 # Tiêu đề giấy (đã fold, bỏ dấu câu). Chọn cụm RIÊNG của tiêu đề: Đơn có câu "Thẻ luật sư số … do Liên đoàn Luật sư Việt
 # Nam cấp" và "ký hợp đồng lao động" nên Thẻ / HĐLĐ chỉ nhận theo chữ in trên chính thẻ / hợp đồng.
@@ -134,6 +142,7 @@ def validated_classifications(raw_items: list[dict], file_count: int) -> dict[in
         result[file_index] = {
             "type": canonical_type(raw.get("type") or raw.get("docType")),
             "documentName": str(raw.get("documentName") or raw.get("title") or "").strip(),
+            "subjectName": _clean_subject_name(raw.get("subjectName")),
         }
     return result
 
@@ -167,7 +176,18 @@ def row_item(row: int, doc_type: str, component: str, label: str, file_index: in
     }
 
 
-def new_item(file_index: int, file_name: str, base_name: str, used_names: set[str]) -> dict:
+def document_base_name(doc_type: str, doc: dict, file_name: str, text: str = "") -> str:
+    """Tên trước khi khử trùng: căn cước → "Căn cước công dân <tên riêng>"; Đơn / Danh mục → tên loại giấy; giấy lạ →
+    tiêu đề LLM đọc, không có thì tên tệp đọc được, tên tệp do máy sinh → tên dự phòng."""
+    title = str(doc.get("documentName") or "").strip()
+    if doc_type == IDENTITY:
+        return _identity_document_name(text, doc.get("subjectName") or "", title)
+    if doc_type in NEW_ROW_LABELS:
+        return NEW_ROW_LABELS[doc_type]
+    return title or _untitled_name(file_name, OTHER_LABEL)
+
+
+def new_item(file_index: int, file_name: str, base_name: str, used_names: set[str], doc_type: str = OTHER) -> dict:
     document_name = _unique_document_name(base_name or OTHER_LABEL, used_names, OTHER_LABEL)
     return {
         "fileIndex": file_index,
@@ -177,7 +197,7 @@ def new_item(file_index: int, file_name: str, base_name: str, used_names: set[st
         "target": "new",
         "componentIndex": None,
         "needsAddComponent": True,
-        "detectedType": OTHER,
+        "detectedType": doc_type,
     }
 
 
@@ -187,11 +207,6 @@ def missing_warnings(missing_rows: dict[str, list[int]]) -> list[str]:
         f"Hồ sơ đã gửi không có {MISSING[doc_type]} (dòng {', '.join(str(r) for r in rows)}). Cần bổ sung."
         for doc_type, rows in missing_rows.items() if rows
     ]
-
-
-def skipped_warnings(skipped: dict[str, list[str]]) -> list[str]:
-    """{loại giấy: [tên tệp / đoạn trang]} → câu cảnh báo theo lý do không đính."""
-    return [f"{SKIPPED[doc_type]}: {', '.join(names)}." for doc_type, names in skipped.items() if names]
 
 
 def build_plan_items(
@@ -210,15 +225,16 @@ def build_plan_items(
     source: dict[int, str] = {}
     for index in range(len(raw_files)):
         text = ocr_text_by_index.get(index, "")
+        llm_item = llm_by_index.get(index)
+        if llm_item:
+            # LLM quyết loại; tiêu đề dò được trong chữ không đè, cũng không đẩy thêm tệp vào dòng khác.
+            main_type[index], covers[index], source[index] = llm_item["type"], [llm_item["type"]], "llm"
+            continue
         found = rule_types(text)
         if found:
             main_type[index], covers[index], source[index] = found[0], found, "rule"
             continue
-        llm_item = llm_by_index.get(index)
-        if llm_item:
-            doc_type, source[index] = llm_item["type"], "llm"
-        else:
-            doc_type, source[index] = (IDENTITY if _looks_like_cccd(text) else OTHER), "default"
+        doc_type, source[index] = (IDENTITY if _looks_like_cccd(text) else OTHER), "default"
         main_type[index], covers[index] = doc_type, [doc_type]
 
     def sources_of(doc_type: str) -> tuple[list[int], bool]:
@@ -254,20 +270,19 @@ def build_plan_items(
         for index in files:
             rows_by_file[index].append(row)
 
-    skipped: dict[str, list[str]] = {doc_type: [] for doc_type in SKIPPED}
     extra_files: list[str] = []
     for index in range(len(raw_files)):
         doc_type = main_type[index]
         if doc_type in ROW_TYPES:
             continue
-        if doc_type in SKIPPED:
-            # Tệp gộp đã đính vào một dòng (vd Đơn kèm HĐLĐ) thì không báo bỏ.
-            if not rows_by_file[index]:
-                skipped[doc_type].append(file_name(index))
+        # Tệp gộp đã đính vào một dòng (vd Đơn kèm HĐLĐ) thì không thêm thành phần nữa.
+        if doc_type in NEW_ROW_LABELS and rows_by_file[index]:
             continue
-        base = (llm_by_index.get(index) or {}).get("documentName") or ""
-        attachments.append(new_item(index, file_name(index), base, used_names))
-        extra_files.append(file_name(index))
+        base = document_base_name(doc_type, llm_by_index.get(index) or {}, file_name(index),
+                                  ocr_text_by_index.get(index, ""))
+        attachments.append(new_item(index, file_name(index), base, used_names, doc_type))
+        if doc_type not in NEW_ROW_LABELS:
+            extra_files.append(file_name(index))
 
     classified = []
     for index in range(len(raw_files)):
@@ -278,7 +293,7 @@ def build_plan_items(
             "type": main_type[index],
             "covers": covers[index],
             "source": source[index],
-            "target": "existing" if rows else ("skip" if main_type[index] in SKIPPED else "new"),
+            "target": "existing" if rows else "new",
             "componentIndex": rows[0] if rows else None,
             "componentIndexes": rows,
         })
@@ -288,7 +303,6 @@ def build_plan_items(
         warnings.append(
             "Tệp chứa nhiều giấy được đính nguyên tệp vào cả dòng không có tệp riêng — " + "; ".join(shared_notes) + "."
         )
-    warnings.extend(skipped_warnings(skipped))
     if extra_files:
         warnings.append("Giấy tờ ngoài 4 thành phần hồ sơ đã thêm thành phần hồ sơ mới: " + ", ".join(extra_files) + ".")
     return attachments, classified, warnings
@@ -312,12 +326,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if _is_docx(f) and not ocr_text_by_index[i]:
             ocr_text_by_index[i] = str(_extract_docx_text(f).get("text") or "")
 
-    # Chỉ hỏi LLM những tệp tiêu đề không nhận ra — hồ sơ đúng mẫu thì không tốn lượt gọi.
-    llm_docs = [
-        {"fileIndex": i, "ocrText": ocr_text_by_index[i][:12000]}
-        for i in range(len(raw_files))
-        if not rule_types(ocr_text_by_index[i])
-    ]
+    llm_docs = [{"fileIndex": i, "ocrText": ocr_text_by_index[i][:12000]} for i in range(len(raw_files))]
     started = time.monotonic()
     raw_classifications: list[dict] = []
     if llm_docs:
@@ -327,11 +336,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    llm_indexes = {doc["fileIndex"] for doc in llm_docs}
-    llm_by_index = {
-        i: item for i, item in validated_classifications(raw_classifications, len(raw_files)).items()
-        if i in llm_indexes
-    }
+    llm_by_index = validated_classifications(raw_classifications, len(raw_files))
     attachments, classified, warnings = build_plan_items(raw_files, ocr_text_by_index, llm_by_index)
     errors.extend(warnings)
     return {

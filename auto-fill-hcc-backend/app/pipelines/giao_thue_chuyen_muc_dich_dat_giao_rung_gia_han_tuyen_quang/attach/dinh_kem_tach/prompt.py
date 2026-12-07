@@ -26,7 +26,7 @@ từng GIẤY TỜ riêng và gán loại cho từng giấy. Mỗi tệp gồm c
 {DOC_TYPE_DEFINITIONS}
 
 <ten>
-"ten": tên tiếng Việt ngắn gọn (tối đa khoảng 60 ký tự) theo tiêu đề giấy, dùng làm tên tệp khi đính: "Đơn đề nghị chuyển
+"ten": tên tiếng Việt ngắn gọn (tối đa 45 ký tự, không ngoặc) theo tiêu đề giấy, dùng làm tên tệp khi đính: "Đơn đề nghị chuyển
 mục đích sử dụng đất", "Giấy chứng nhận quyền sử dụng đất", "Giấy ủy quyền", "Căn cước công dân". Không ghi họ tên, số
 giấy tờ. OCR quá thiếu → để trống.
 </ten>

@@ -13,6 +13,9 @@ là một giấy hoặc một PDF gộp nhiều giấy. Nhiệm vụ: với MỖ
 1. Chỉ dựa vào OCR_TEXT của file. Không đoán theo tên file.
 2. Mỗi file trả: index (đúng index đầu vào) và docTypes (mảng, loại trong allowed_types, giấy chính đứng trước).
 3. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+4. tenGiay: tên giấy CHÍNH của file theo TIÊU ĐỀ in ở trang đầu (dòng tên văn bản sau quốc hiệu / tên cơ quan, vd
+   tên giấy chứng nhận, hợp đồng, thông báo, phiếu), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA),
+   tối đa 45 ký tự, không ngoặc, không đuôi tệp. File có Đơn yêu cầu hòa giải hoặc không có tiêu đề đọc được → "".
 </critical_rules>
 
 <allowed_types>
@@ -33,8 +36,8 @@ là một giấy hoặc một PDF gộp nhiều giấy. Nhiệm vụ: với MỖ
 
 <output_contract>
 {"documents":[
-  {"index":0,"docTypes":["giay_to_su_dung_dat"]},
-  {"index":1,"docTypes":["don_yeu_cau_hoa_giai"]}
+  {"index":0,"docTypes":["giay_to_su_dung_dat"],"tenGiay":""},
+  {"index":1,"docTypes":["don_yeu_cau_hoa_giai"],"tenGiay":""}
 ]}
 </output_contract>
 """.strip()

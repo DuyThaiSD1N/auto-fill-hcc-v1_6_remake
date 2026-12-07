@@ -26,6 +26,9 @@ hải đảo trên cổng dịch vụ công tỉnh Quảng Ninh.
    ghi "người được ủy quyền".
 8. Giấy tờ KHÁC không thuộc các loại trên (vd CCCD, giấy tờ lạ) → other.
 9. Trả duy nhất một JSON object, không markdown, không giải thích.
+10. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -34,7 +37,7 @@ ban_ve_mau_27 | van_ban_co_quan | van_ban_uy_quyen | other
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_mau_26"}]}
+{"documents":[{"index":0,"docType":"don_mau_26","tenGiay":""}]}
 </output_contract>
 """.strip()
 

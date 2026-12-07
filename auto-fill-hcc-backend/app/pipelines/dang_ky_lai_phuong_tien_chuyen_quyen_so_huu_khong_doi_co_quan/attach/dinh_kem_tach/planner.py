@@ -25,14 +25,15 @@ from app.config import settings
 from app.pipelines._shared import fold as _fold
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines.cap_moi_chung_chi_hanh_nghe_moi_gioi_bat_dong_san.attach.dinh_kem_tach.planner import _certified
+from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import ten_giay_la
 from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_tach.planner import (
+    _fallback_segment,
     _segment_text,
     _source_segment,
     _split_ocr_pages,
 )
 from app.pipelines.dang_ky_bien_dong_chia_tach_hop_nhat_sap_nhap_to_chuc_cap_gcn_tung_thua.attach.dinh_kem_tach.planner import (
     _coerce_int,
-    _fallback_segment,
     _merge_adjacent,
     _pdf_page_count,
     _truncate,
@@ -63,9 +64,9 @@ _ROWS: dict[int, dict[str, str]] = {
     1: {"componentName": "Biên lai nộp lệ phí trước bạ",
         "documentName": "Biên lai nộp lệ phí trước bạ", "loaiBan": "Bản chính"},
     2: {"componentName": "Giấy chứng nhận an toàn kỹ thuật và bảo vệ môi trường của phương tiện",
-        "documentName": "Giấy chứng nhận an toàn kỹ thuật và BVMT", "loaiBan": "Bản chính"},
+        "documentName": "Giấy chứng nhận an toàn kỹ thuật, môi trường", "loaiBan": "Bản chính"},
     3: {"componentName": "Hợp đồng mua bán phương tiện hoặc quyết định điều chuyển phương tiện",
-        "documentName": "Hợp đồng mua bán, hóa đơn, GCN đăng ký cũ", "loaiBan": "Bản sao"},
+        "documentName": "Hợp đồng mua bán, hóa đơn, giấy đăng ký cũ", "loaiBan": "Bản sao"},
     4: {"componentName": "Đơn đề nghị đăng ký lại phương tiện thủy nội địa",
         "documentName": "Đơn đề nghị đăng ký lại, đơn xóa đăng ký", "loaiBan": "Bản chính"},
 }
@@ -162,7 +163,7 @@ def _validated_segments(raw_segments: list[dict], raw_files: list[dict], file_me
 
 
 def _rule_type(text: str) -> str:
-    """Fallback khi LLM trả other. Nhận theo TIÊU ĐỀ đầu đoạn — Đơn 07, hóa đơn, hợp đồng đều nhắc số đăng ký / GCN
+    """Dự phòng khi LLM không trả kết quả (lỗi / sót trang). Nhận theo TIÊU ĐỀ đầu đoạn — Đơn 07, hóa đơn, hợp đồng đều nhắc số đăng ký / GCN
     đăng ký trong thân văn bản."""
     h = _fold(text)
     if not h:
@@ -189,12 +190,12 @@ def _rule_type(text: str) -> str:
 
 def _inherit_continuations(typed: list[tuple[dict, str]],
                            pages_by_file: dict[int, dict[int, str]]) -> list[tuple[dict, str]]:
-    """Đoạn `other` không có quốc hiệu, CÙNG file, ngay sau một giấy tờ → trang nối tiếp (trang 2-3 hợp đồng, lời
-    chứng, trang chứng thực bản sao)."""
+    """Đoạn LLM KHÔNG trả (``noLlm``) còn `other`, không có quốc hiệu, CÙNG file, ngay sau một giấy tờ → trang nối tiếp
+    (trang 2-3 hợp đồng, lời chứng, trang chứng thực bản sao). Đoạn LLM đã trả other thì giữ other."""
     out: list[tuple[dict, str]] = []
     prev: tuple[dict, str] | None = None
     for segment, doc_type in typed:
-        if (doc_type == _OTHER and prev and prev[1] not in (_OTHER, _CCCD)
+        if (doc_type == _OTHER and segment.get("noLlm") and prev and prev[1] not in (_OTHER, _CCCD)
                 and prev[0]["fileIndex"] == segment["fileIndex"]):
             head = _fold(_segment_text(segment, pages_by_file))[:500]
             if "cong hoa xa hoi chu nghia" not in head:
@@ -214,8 +215,8 @@ def build_plan_items(
     typed: list[tuple[dict, str]] = []
     for segment in segments:
         doc_type = segment["type"]
-        # LLM là chính; rule OCR chỉ vá khi LLM trả other/không rõ.
-        if doc_type == _OTHER:
+        # LLM là chính — trả other thì giữ other; rule OCR chỉ cho đoạn LLM không trả (LLM lỗi / sót trang).
+        if segment.get("noLlm"):
             doc_type = _rule_type(_segment_text(segment, pages_by_file))
         typed.append((segment, doc_type))
     typed = _merge_adjacent(_inherit_continuations(typed, pages_by_file))
@@ -244,14 +245,15 @@ def build_plan_items(
     attachments: list[dict] = []
     used_names: set[str] = set()
 
-    def segment_item(segment: dict, doc_type: str, base_name: str, row: dict) -> dict:
+    def segment_item(segment: dict, doc_type: str, base_name: str, row: dict, fallback_name: str = "") -> dict:
         """Một giấy = một file riêng (dòng attp-row nhận nhiều file); chỉ cắt trang khi giấy chiếm một phần file."""
         page_count = file_meta[segment["fileIndex"]]["pageCount"]
         source = _source_segment(segment, page_count)
         item = {
             "fileIndex": segment["fileIndex"],
             "fileName": str(raw_files[segment["fileIndex"]].get("name") or f"file-{segment['fileIndex'] + 1}"),
-            "documentName": _unique_name(base_name.replace("/", "-"), used_names, row["documentName"]),
+            "documentName": _unique_name(base_name.replace("/", "-"), used_names,
+                                         fallback_name or row["documentName"]),
             "componentName": row["componentName"],
             "loaiBan": row["loaiBan"],
             "target": "attp-row",
@@ -267,17 +269,22 @@ def build_plan_items(
         row = _ROWS[row_idx]
         parts = sorted(by_row[row_idx], key=lambda p: (order.get(p[1], 99), p[0]["fileIndex"], p[0]["pageFrom"]))
         for segment, doc_type in parts:
-            item = segment_item(segment, doc_type, segment.get("documentName") or row["documentName"], row)
+            item = segment_item(segment, doc_type, ten_giay_la(row["documentName"], segment.get("documentName")), row)
             if row_idx == 2 and _certified(_segment_text(segment, pages_by_file)):
                 item["loaiBan"] = "Bản sao"
             attachments.append({**item, "componentIndex": row_idx})
 
-    # Đoạn không có dòng riêng: mỗi đoạn một tệp riêng ở dòng Đơn. Giữ tên LLM đặt, không có thì tên file gốc.
+    # Đoạn không có dòng riêng: mỗi đoạn một tệp riêng ở dòng Đơn. CCCD tên chuẩn; giấy khác mang tiêu đề LLM đọc
+    # trên giấy (không có thì tên tệp bỏ đuôi; tên tệp chung chung kiểu scan_0001 → "Giấy tờ kèm theo").
     fallback_row = _ROWS[_FALLBACK_ROW]
     for segment, doc_type in extra_parts:
         file_name = str(raw_files[segment["fileIndex"]].get("name") or f"file-{segment['fileIndex'] + 1}")
+        if doc_type == _CCCD:
+            name = fallback_name = "Căn cước công dân"
+        else:
+            name, fallback_name = ten_giay_la(file_name, segment.get("documentName")), "Giấy tờ kèm theo"
         attachments.append({
-            **segment_item(segment, doc_type, segment.get("documentName") or file_name, fallback_row),
+            **segment_item(segment, doc_type, name, fallback_row, fallback_name),
             "componentIndex": _FALLBACK_ROW,
         })
 

@@ -10,7 +10,7 @@ chưa dùng). Hai trường hợp nối liền nhau, mỗi trường hợp mở 
    3 Đơn Mẫu 24 · 4 Bản gốc GCN đã cấp · 5 Giấy tờ chuyển quyền đủ chữ ký 2 bên → b)
 Dòng 1 và 3 TRÙNG tên nguyên văn → gửi componentIndex để FE chọn đúng dòng. GCN chỉ có MỘT dòng (4) nên dùng cho cả
 hai trường hợp như cổng cũ. Giấy tờ ngoài danh mục (cổng cũ thêm dòng "Giấy tờ khác" kèm tên) → dòng Đơn của trường hợp,
-giữ tên theo tệp + cảnh báo. Không bỏ tệp nào.
+giữ tiêu đề LLM đọc trên giấy (không có thì tên tệp) + cảnh báo. Không bỏ tệp nào.
 
 Engine FE "attp-row" + untickUnplannedRows dùng chung với cho_thue_dat_thue_rung_igate_lao_cai: FE bỏ chọn tất cả rồi
 chỉ tích dòng có tệp, nên dòng của trường hợp còn lại tự được bỏ tick.
@@ -60,8 +60,10 @@ def build_plan_items(
     files: list[dict],
     llm_types: dict[int, str] | None = None,
     components: list[dict] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    titles = titles or {}
     all_rows = _igate._portal_rows(components) or _default_rows()
     resolved = [
         (index, str(file.get("name") or f"file-{index + 1}"),
@@ -87,7 +89,7 @@ def build_plan_items(
     bytes_per_row: dict[int, int] = {}
     for index, file_name, doc_type in resolved:
         if doc_type == "other":
-            row, document_name = don, _goc._other_component_name(file_name)
+            row, document_name = don, _goc._other_component_name(file_name, titles.get(index, ""))
             unknown.append(file_name)
         else:
             document_name = _goc._DISPLAY[doc_type]
@@ -151,14 +153,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _goc._classify_with_llm(llm_documents, errors)
+            llm_types = await _goc._classify_with_llm(llm_documents, errors, titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, llm_types, components)
+    attachments, warnings, classified = build_plan_items(raw_files, llm_types, components, titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

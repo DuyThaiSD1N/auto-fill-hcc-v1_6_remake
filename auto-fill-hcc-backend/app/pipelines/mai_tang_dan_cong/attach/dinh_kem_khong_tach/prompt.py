@@ -21,6 +21,9 @@ hỏa tuyến" (Quyết định 49/2015/QĐ-TTg). Đọc OCR_TEXT của từng f
      Bản khai).
 4. CCCD/CMND/thẻ căn cước/hộ chiếu (file riêng chỉ có thẻ) là "cccd".
 5. Trả JSON object duy nhất, không markdown, không giải thích.
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -46,7 +49,7 @@ hỏa tuyến" (Quyết định 49/2015/QĐ-TTg). Đọc OCR_TEXT của từng f
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"ban_khai_02mtp","title":"Bản khai thân nhân (Mẫu 02-MTP)"}]}
+{"documents":[{"index":0,"docType":"ban_khai_02mtp","tenGiay":""}]}
 </output_contract>
 """.strip()
 

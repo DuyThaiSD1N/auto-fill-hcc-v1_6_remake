@@ -21,7 +21,7 @@ SYSTEM_PROMPT = build_system_prompt(
     (
         "Không cần phân biệt giấy tờ của cha mẹ nuôi hay của trẻ/mẹ đẻ đối với identity, health, marital_status: hệ "
         "thống tự đối chiếu số định danh với đơn.",
-        "documentName: tên giấy tờ ở trang đầu tệp theo tiêu đề in trên giấy, ≤ 50 ký tự, không dùng tên tệp; không "
-        "xác định được → \"\".",
+        "documentName: tên giấy tờ ở trang đầu tệp theo tiêu đề in trên giấy, ngắn gọn ≤ 45 ký tự, bỏ số hiệu / "
+        "ngày tháng / họ tên, không dùng tên tệp; không xác định được → \"\".",
     ),
 )

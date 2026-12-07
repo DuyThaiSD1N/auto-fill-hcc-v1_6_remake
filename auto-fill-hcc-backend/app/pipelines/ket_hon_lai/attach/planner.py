@@ -5,17 +5,14 @@ import unicodedata
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tai_lieu
 from app.pipelines.ket_hon_lai.attach.prompt import SYSTEM_PROMPT, build_user_prompt
 from app.process.schemas import FileItem
 from app.services.llm import client
 
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
-_MALE_LABEL = "CCCD bên nam"
-_FEMALE_LABEL = "CCCD bên nữ"
-_BOTH_LABEL = "CCCD của cả bên nam và bên nữ"
-_UNKNOWN_LABEL = "CCCD"
 
 _DECLARATION_LABEL = "Tờ khai đăng ký lại kết hôn"
 _COMMITMENT_LABEL = "Bản cam đoan"
@@ -28,10 +25,11 @@ _ROW_2_COMPONENT = "Bản sao Giấy chứng nhận kết hôn"
 _ROW_2_DOCUMENT_NAME = "Bản sao Giấy chứng nhận kết hôn"
 # Dòng STT2 ghi rõ: không có bản sao GCN kết hôn thì nộp bản sao hồ sơ, giấy tờ cá nhân có thông tin
 # liên quan đến nội dung đăng ký kết hôn → giấy tờ thay thế cũng vào dòng này, không thêm dòng mới.
-_ROW_2_SUBSTITUTE_NAME = "Giấy tờ liên quan đến nội dung đăng ký kết hôn"
+_ROW_2_SUBSTITUTE_NAME = "Giấy tờ liên quan đến đăng ký kết hôn"
 
 _SIDE_MAP = {"nam": "male", "nu": "female", "ca_hai": "both", "both": "both", "male": "male", "female": "female"}
 _FACE_MAP = {"truoc": "front", "sau": "back", "ca_hai": "", "both": "", "front": "front", "back": "back"}
+_MAT_THE = {"front": "truoc", "back": "sau"}
 
 
 def _fold(value: str) -> str:
@@ -73,6 +71,8 @@ async def _classify_doc_types_with_llm(documents: list[dict[str, Any]]) -> dict[
             "side": re.sub(r"[\s-]+", "_", str(item.get("side") or "").strip().lower()),
             "face": re.sub(r"[\s-]+", "_", str(item.get("face") or "").strip().lower()),
             "documentName": str(item.get("documentName") or "").strip(),
+            "chuThe": str(item.get("chuThe") or "").strip(),
+            "nguoiKhaiSinh": str(item.get("nguoiKhaiSinh") or "").strip(),
         }
 
     out: dict[int, dict[str, str]] = {}
@@ -189,47 +189,35 @@ def _resolve_unknown_sides(sides: list[str]) -> list[str]:
     return resolved
 
 
-def _label_for_side(side: str) -> str:
-    if side == "male":
-        return _MALE_LABEL
-    if side == "female":
-        return _FEMALE_LABEL
-    if side == "both":
-        return _BOTH_LABEL
-    return _UNKNOWN_LABEL
+def _identity_name(file_name: str, face: str, info: dict) -> str:
+    """Tên dòng CCCD theo tên riêng chủ thẻ LLM đọc + mặt thẻ; không đọc được tên thì chỉ "Căn cước công dân"."""
+    return ten_tai_lieu(file_name, {"matThe": _MAT_THE.get(face, "ca_hai"), "chuThe": info.get("chuThe")})
 
 
-def _dedup_label(label: str, used: set[str]) -> str:
-    candidate = label
-    n = 2
-    while _fold(candidate) in used:
-        candidate = f"{label} {n}"
-        n += 1
-    used.add(_fold(candidate))
-    return candidate
+def _paper_name(file_name: str, info: dict, fallback: str) -> str:
+    """Giấy khác: tiêu đề LLM đọc trên giấy → tên tệp đọc được như chữ → ``fallback`` khi tên tệp do máy sinh."""
+    name = ten_tai_lieu(file_name, info)
+    return fallback if name == TEN_DU_PHONG else name
 
 
-def _compose_label(side: str, face: str, used: set[str]) -> str:
-    base = _label_for_side(side)
-    suffix = {"front": " - mặt trước", "back": " - mặt sau"}.get(face, "")
-    return _dedup_label(f"{base}{suffix}", used)
-
-
-def _rename_merged_identity(attachments: list[dict], sides: list[str]) -> list[dict]:
+def _rename_merged_identity(attachments: list[dict], files: list[dict], infos: list[dict]) -> list[dict]:
     """Item CCCD đã gộp mặt trước + mặt sau thành 1 PDF → bỏ hậu tố mặt khỏi tên.
 
     merge_identity_attachments giữ nguyên tên của item mặt trước, nên tài liệu chứa CẢ hai mặt lại
-    mang tên "CCCD bên nam - mặt trước". Đặt lại theo bên (nam/nữ) như ca một file có đủ hai mặt.
+    mang tên "… mặt trước". Đặt lại như ca một file có đủ hai mặt; mặt sau không có dòng họ tên nên lấy tên chủ
+    thẻ ở bất kỳ mặt nào trong nhóm.
     """
     merged = [a for a in attachments if len(a.get("sourceFileIndexes") or []) > 1]
     if not merged:
         return attachments
     merged_ids = {id(a) for a in merged}
-    used = {_fold(str(a.get("documentName") or "")) for a in attachments if id(a) not in merged_ids}
+    used = {fold(str(a.get("documentName") or "")) for a in attachments if id(a) not in merged_ids}
     renamed: dict[int, dict] = {}
     for item in merged:
-        side = sides[item["fileIndex"]] if item["fileIndex"] < len(sides) else ""
-        label = _compose_label(side or "unknown", "", used)
+        sources = item["sourceFileIndexes"]
+        owner = next((infos[i].get("chuThe") for i in sources if i < len(infos) and infos[i].get("chuThe")), "")
+        name = _identity_name(str(files[item["fileIndex"]].get("name") or ""), "", {"chuThe": owner})
+        label = ten_moi(name, used, name)
         update = {"documentName": label, "detectedType": label}
         if item.get("target") != "existing":
             update["componentName"] = label
@@ -250,16 +238,6 @@ def _build_item(file: dict, idx: int, label: str, detected_type: str) -> dict:
     }
 
 
-def _is_marriage_cert(doc_type: str, document_name: str, text: str) -> bool:
-    """Giấy chứng nhận/trích lục kết hôn cũ, khác tờ khai đăng ký lại kết hôn."""
-    folded = _fold(f"{document_name} {text}")
-    if "to khai" in folded:
-        return False
-    if doc_type == "marriage_certificate":
-        return True
-    return "giay chung nhan ket hon" in folded or "chung nhan ket hon" in folded or "trich luc ket hon" in folded
-
-
 def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
@@ -276,8 +254,9 @@ def build_plan_items(
     for idx, file in enumerate(files):
         text = str(ocr_by_name.get(file.get("name"), {}).get("text") or "")
         info = llm_types.get(idx) or {}
+        # LLM quyết loại; luật dò chữ chỉ dự phòng khi LLM không trả gì cho tệp này.
         doc_type = info.get("type") or _rule_doc_type(text)
-        cert = _is_marriage_cert(doc_type, info.get("documentName", ""), text)
+        cert = doc_type == "marriage_certificate"
         is_cert.append(cert)
         doc_types.append(doc_type)
         if doc_type == "identity" and not cert:
@@ -310,12 +289,20 @@ def build_plan_items(
 
     attachments: list[dict] = []
     used_labels: set[str] = set()
+    infos = [llm_types.get(idx) or {} for idx in range(len(files))]
     for idx, file in enumerate(files):
+        file_name = str(file.get("name") or "")
         if idx == row_2_idx:
+            if is_cert[idx]:
+                row_2_name = _ROW_2_DOCUMENT_NAME
+            elif doc_types[idx] == "other":
+                row_2_name = _paper_name(file_name, infos[idx], _ROW_2_SUBSTITUTE_NAME)
+            else:
+                row_2_name = _ROW_2_SUBSTITUTE_NAME
             attachments.append({
                 "fileIndex": idx,
                 "fileName": str(file.get("name") or f"file-{idx + 1}"),
-                "documentName": _ROW_2_DOCUMENT_NAME if is_cert[idx] else _ROW_2_SUBSTITUTE_NAME,
+                "documentName": ten_moi(row_2_name, used_labels, _ROW_2_SUBSTITUTE_NAME),
                 "componentName": _ROW_2_COMPONENT,
                 "target": "existing",
                 "componentIndex": 2,
@@ -324,12 +311,14 @@ def build_plan_items(
             })
             continue
         if doc_types[idx] == "identity" and not is_cert[idx]:
-            label = _compose_label(sides[idx], faces[idx], used_labels)
+            # Một tệp chứa thẻ của cả hai bên: không gắn tên riêng của một người cho cả tệp.
+            both = _SIDE_MAP.get(infos[idx].get("side", "")) == "both"
+            base = _identity_name(file_name, faces[idx], {} if both else infos[idx])
         elif doc_types[idx] in {"marriage_declaration", "commitment"}:
-            label = _dedup_label(_label_for_doc_type(doc_types[idx]), used_labels)
+            base = _label_for_doc_type(doc_types[idx])
         else:
-            base = (llm_types.get(idx) or {}).get("documentName") or file.get("name") or ""
-            label = _dedup_label(normalize_document_name(base, _OTHER_LABEL), used_labels)
+            base = _paper_name(file_name, infos[idx], _OTHER_LABEL)
+        label = ten_moi(base, used_labels, _OTHER_LABEL)
         attachments.append(_build_item(file, idx, label, label))
 
     # Chỉ ghép mặt trước/mặt sau của cùng một số định danh. CCCD của hai bên
@@ -342,7 +331,7 @@ def build_plan_items(
         },
         id_indexes,
     )
-    attachments = _rename_merged_identity(attachments, sides)
+    attachments = _rename_merged_identity(attachments, files, infos)
 
     matched = [
         {

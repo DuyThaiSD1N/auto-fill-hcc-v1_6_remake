@@ -19,9 +19,9 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_tu_tep
 from app.pipelines.trich_luc.attach.civil_status_names import civil_status_name, is_civil_status
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -179,16 +179,12 @@ def _identity_document_name(text: str, subject_name: str = "") -> str:
     has_passport = "passport" in folded or "ho chieu" in folded
     has_cccd = "can cuoc" in folded or "citizen identity" in folded or "idvnm" in folded
     has_cmnd = "chung minh nhan dan" in folded or "cmnd" in folded
-    if has_cccd and not has_passport and not has_cmnd:
-        subject = _clean_subject_name(subject_name)
-        if subject and len(set(_CCCD_RE.findall(str(text or "")))) <= 1:
-            return normalize_document_name(f"CCCD {subject}", _IDENTITY_LABEL)
-        return _IDENTITY_LABEL
-    if has_passport and not has_cccd and not has_cmnd:
-        return "Hộ chiếu"
-    if has_cmnd and not has_cccd and not has_passport:
-        return "Chứng minh nhân dân"
-    return "Giấy tờ tùy thân"
+    # Thẻ CCCD/CMND gọi chung "Căn cước công dân" + tên riêng chủ thẻ (không ghi cả họ tên); file có thẻ của
+    # nhiều người giữ tên chung.
+    title = "Hộ chiếu" if has_passport and not has_cccd and not has_cmnd else TEN_THE
+    if len(set(_CCCD_RE.findall(str(text or "")))) > 1:
+        return title
+    return f"{title} {ten_rieng(_clean_subject_name(subject_name))}".strip()
 
 
 def _label_for_type(doc_type: str) -> str:
@@ -203,20 +199,7 @@ def _label_for_type(doc_type: str) -> str:
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
 
 
 async def _classify_one(document: dict[str, Any]) -> dict | None:
@@ -350,9 +333,10 @@ async def plan_trich_luc_attachments_without_split(
             document_name = _unique_document_name(label, used_names, label)
         else:
             # Giấy tờ đơn lẻ "lạ" (trích lục cải chính, bổ sung…) giữ ĐÚNG tiêu đề LLM đọc được. Không
-            # có tiêu đề thì dùng tên chung — KHÔNG đoán tên bằng chữ trong giấy: trích lục cải chính
-            # luôn có câu "…Giấy khai sinh số…" nên đoán theo chữ là gọi nó thành Giấy khai sinh.
-            proposed = llm_item.get("documentName") or _OTHER_LABEL
+            # có tiêu đề thì dùng tên tệp đọc được (tên máy sinh → tên chung) — KHÔNG đoán tên bằng chữ trong
+            # giấy: trích lục cải chính luôn có câu "…Giấy khai sinh số…" nên đoán theo chữ là gọi nó thành
+            # Giấy khai sinh.
+            proposed = llm_item.get("documentName") or ten_tu_tep(file.get("name") or "")
             document_name = _unique_document_name(proposed, used_names, _OTHER_LABEL)
 
         target, component_index, component_name, needs_add = _route_for_type(

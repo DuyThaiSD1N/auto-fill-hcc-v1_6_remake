@@ -39,7 +39,7 @@ _ROW_KEYS: dict[str, tuple[list[str], int]] = {
     "gcn": (["giay chung nhan da cap"], 2),
 }
 # Tên tài liệu: cổng mới dùng Mẫu số 20 nên bỏ số mẫu của cổng cũ khỏi tên Đơn.
-_TEN_DON = "Văn bản đề nghị sử dụng đất kết hợp đa mục đích"
+_TEN_DON = "Văn bản đề nghị sử dụng đất đa mục đích"
 
 Row = _igate.Row
 
@@ -58,7 +58,7 @@ def _row(doc_type: str, rows: list[Row]) -> Row | None:
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, tuple[str, str] | str] | None = None,
     components: list[dict] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
@@ -75,11 +75,12 @@ def build_plan_items(
     bytes_per_row: dict[int, int] = {}
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        llm_type = llm_types.get(index, "")
+        raw = llm_types.get(index)
+        llm_type, title = raw if isinstance(raw, tuple) else (raw or "", "")
         doc_type = llm_type if llm_type in _goc._ALLOWED else _goc._OTHER
         seen_types.add(doc_type)
         if doc_type == _goc._OTHER:
-            base = _goc._other_display(file_name)
+            base = _goc._other_display(file_name, title)
         else:
             base = _TEN_DON if doc_type == "don_de_nghi" else _goc._DOC_NAMES[doc_type]
         document_name = _goc._unique_document_name(base, used_names)
@@ -136,7 +137,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     ]
     started = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, tuple[str, str]] = {}
     if llm_documents:
         try:
             llm_types = await _goc._classify_with_llm(llm_documents, errors)

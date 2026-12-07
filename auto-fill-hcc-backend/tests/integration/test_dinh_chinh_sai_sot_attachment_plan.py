@@ -197,7 +197,7 @@ def test_build_plan_routes_unknown_to_application_row_not_error_proof():
     assert any("dòng Đơn" in error for error in errors)
 
 
-async def test_plan_uses_llm_only_for_unresolved_documents(monkeypatch):
+async def test_plan_gui_moi_tep_cho_llm_tep_llm_im_lang_moi_do_tieu_de(monkeypatch):
     async def fake_ocr(files):
         return [
             {
@@ -226,7 +226,8 @@ async def test_plan_uses_llm_only_for_unresolved_documents(monkeypatch):
 
     result = await planner.plan([_file("gcn.pdf"), _file("xac-nhan.pdf")])
 
-    assert [(doc["index"], doc["name"]) for doc in seen] == [(1, "xac-nhan.pdf")]
+    # LLM-first: mọi tệp có chữ đều gửi LLM; LLM không trả gcn.pdf → luật dò tiêu đề dự phòng vẫn đưa vào dòng GCN.
+    assert [(doc["index"], doc["name"]) for doc in seen] == [(0, "gcn.pdf"), (1, "xac-nhan.pdf")]
     assert {item["slotIndex"] for item in result["attachments"]} == {0, 1}
     proof = next(item for item in result["attachments"] if item["slotIndex"] == 1)
     assert proof["documentName"] == "Giấy xác nhận thông tin nhân thân"
@@ -323,3 +324,16 @@ def test_tro_ly_cung_key_va_dung_pipeline_loi():
     assert not handfree.is_allowed_in_province(procedure, "lamdong")
     assert {doc["key"] for doc in procedure["requiredDocs"] if not doc.get("optional")} == {"don", "gcn", "chung_minh"}
     assert PROCEDURE_HMONG[key] and PROCEDURE_HINTS[key]
+
+
+def test_build_plan_llm_other_giu_other_khong_bi_luat_de():
+    files = [_raw("gcn.pdf", 0)]
+    ocr = [{"name": "gcn.pdf", "text": "GIẤY CHỨNG NHẬN QUYỀN SỬ DỤNG ĐẤT\nSố vào sổ cấp GCN"}]
+    llm = {0: {"type": "other", "title": "Giấy xác nhận thử nghiệm"}}
+
+    attachments, _, classified, _, _ = planner.build_plan_items(files, ocr, llm)
+
+    # Chữ OCR có tiêu đề GCN nhưng LLM trả other → không đè; giấy lạ đính chung dòng Đơn, mang tiêu đề LLM.
+    assert attachments[0]["slotIndex"] == 3
+    assert attachments[0]["documentName"] == "Giấy xác nhận thử nghiệm"
+    assert classified[0]["source"] == "llm"

@@ -24,6 +24,13 @@ MỘT NHÃN RÚT GỌN trong danh mục dưới đây.
 5. Trả về DUY NHẤT một JSON object, không giải thích, không markdown.
 </critical_rules>
 
+<document_name_rules>
+- documentName: tên tiếng Việt ngắn gọn, cụ thể theo nội dung. Nhiều tài liệu cùng loại thì documentName khác nhau.
+- Giấy lạ ("khac"): documentName = TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ quan), viết hoa
+  chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu chấm, không đuôi
+  tệp. Giấy không có tiêu đề đọc được → để trống.
+</document_name_rules>
+
 <output_contract>
 {{"documents":[{{"index":0,"label":"gcn","documentName":"Giấy chứng nhận QSDĐ"}}]}}
 </output_contract>

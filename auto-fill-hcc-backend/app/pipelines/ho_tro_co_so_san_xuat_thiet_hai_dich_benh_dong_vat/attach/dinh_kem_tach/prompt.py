@@ -14,8 +14,9 @@ header "Trang n/m". Nhiệm vụ: chia mỗi file thành các ĐOẠN theo KHO�
 <critical_rules>
 1. Chỉ dựa vào OCR_TEXT từng trang. Mỗi đoạn phải là các trang LIÊN TIẾP (pageFrom..pageTo).
 2. PHỦ ĐỦ mọi trang của mỗi file, KHÔNG chồng trang, KHÔNG bỏ sót trang.
-3. Mỗi đoạn trả: fileIndex, pageFrom, pageTo, type (trong allowed_types), documentName (tên tiếng Việt ngắn,
-   ≤ 50 ký tự, KHÔNG chứa số hiệu văn bản hay dấu "/").
+3. Mỗi đoạn trả: fileIndex, pageFrom, pageTo, type (trong allowed_types), documentName (TIÊU ĐỀ in trên giấy, viết
+   hoa chữ đầu như câu thường — không chép nguyên chữ IN HOA, ≤ 45 ký tự, không ngoặc, không số hiệu văn bản, không
+   dấu "/"; không có tiêu đề đọc được → "").
 4. Mỗi Biên bản tiêu hủy là MỘT đoạn riêng: trang mở đầu bằng "UỶ BAN NHÂN DÂN ... Số: .../BBTH" + "BIÊN BẢN
    Tiêu hủy động vật" là trang ĐẦU của một biên bản mới. Trang nối tiếp KHÔNG có tiêu đề mới (bắt đầu bằng
    "+ Tiêu hủy...", "+ Địa điểm tiêu hủy", phần chữ ký "TRƯỞNG BẢN", "CHỦ HỘ CHĂN NUÔI", "ĐẠI DIỆN UBND XÃ")

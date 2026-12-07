@@ -22,6 +22,7 @@ from app.process.schemas import FileItem
 from app.services.llm import client
 
 from ..dinh_kem_khong_tach.planner import (
+    _name_others,
     _OTHER,
     attachment,
     document_name,
@@ -145,7 +146,9 @@ def build_plan_items(
                                 f"{', '.join(str(p + 1) for p in kept)} — tạm đính vào dòng 1 (Đơn); cán bộ kiểm tra lại.")
     if files:
         warnings.extend(missing_don_warning(seen_types))
-    return ordered(attachments), warnings, segments
+    attachments = ordered(attachments)
+    _name_others(attachments, {})
+    return attachments, warnings, segments
 
 
 async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
@@ -173,6 +176,12 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     except Exception as exc:  # noqa: BLE001 — chia giấy hỏng thì đính nguyên tệp như chế độ không tách
         result = await plan_without_split(files, options, session)
         result["errors"] = [f"Tách giấy tờ: {exc} — đính nguyên tệp.", *errors, *result.get("errors", [])]
+        return result
+    if pages_by_file and not any(documents.values()):
+        # LLM chia giấy không trả giấy nào → đính nguyên tệp như chế độ không tách (LLM phân loại + đọc tiêu đề giấy lạ),
+        # không để mọi tệp thành giấy lạ mang tên tệp.
+        result = await plan_without_split(files, options, session)
+        result["errors"] = ["Tách giấy tờ: không chia được giấy — đính nguyên tệp.", *errors, *result.get("errors", [])]
         return result
     llm_ms = int((time.monotonic() - started) * 1000)
 

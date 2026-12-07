@@ -24,6 +24,9 @@ người gốc Việt Nam định cư ở nước ngoài) tại khu vực miền
    tổ chức, người gốc Việt Nam định cư ở nước ngoài, cộng đồng dân cư).
 8. Giấy tờ KHÁC (CCCD, giấy tờ lạ không thuộc loại trên) → other.
 9. Trả duy nhất một JSON object, không markdown, không giải thích.
+10. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -32,7 +35,7 @@ van_ban_cho_phep_doi_ten | other
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_mau_18"}]}
+{"documents":[{"index":0,"docType":"don_mau_18","tenGiay":""}]}
 </output_contract>
 """.strip()
 

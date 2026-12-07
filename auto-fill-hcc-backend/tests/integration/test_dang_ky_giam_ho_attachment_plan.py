@@ -108,8 +108,10 @@ async def test_dang_ky_giam_ho_attachment_puts_all_identity_files_to_row_3(monke
     async def fake_chat(messages, max_tokens, enable_thinking):
         return json.dumps({
             "documents": [
-                {"index": 0, "docType": "skip", "documentName": "Không liên quan"},
-                {"index": 1, "docType": "other", "documentName": "Tài liệu khác"},
+                {"index": 0, "docType": "guardian_condition", "documentName": "Căn cước công dân",
+                 "matThe": "truoc", "subjectName": "NGUYỄN VĂN AN"},
+                {"index": 1, "docType": "guardian_condition", "documentName": "Căn cước công dân",
+                 "matThe": "truoc", "subjectName": "TRẦN THỊ BÌNH"},
             ]
         })
 
@@ -124,7 +126,41 @@ async def test_dang_ky_giam_ho_attachment_puts_all_identity_files_to_row_3(monke
     assert items[0]["target"] == "existing"
     assert items[1]["componentIndex"] is None
     assert items[1]["target"] == "new"
-    assert items[0]["documentName"] == "Căn cước công dân"
+    # Thẻ đặt tên theo tên riêng chủ thẻ, không ghi cả họ tên, không viết tắt "CCCD".
+    assert [item["documentName"] for item in items] == [
+        "Căn cước công dân An mặt trước",
+        "Căn cước công dân Bình mặt trước",
+    ]
+
+
+async def test_llm_skip_va_other_khong_bi_luat_cccd_de_va_van_dinh_dong_moi(monkeypatch):
+    async def fake_ocr_per_file(files):
+        return [
+            {"name": "tep-a.pdf", "text": "CĂN CƯỚC CÔNG DÂN Số / No.: 012099002088"},
+            {"name": "tep-b.pdf", "text": "CĂN CƯỚC CÔNG DÂN Số / No.: 012177003172"},
+        ]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        return json.dumps({
+            "documents": [
+                {"index": 0, "docType": "skip", "documentName": "Phiếu hẹn trả kết quả"},
+                {"index": 1, "docType": "other", "documentName": "Giấy xác nhận cư trú"},
+            ]
+        })
+
+    monkeypatch.setattr(preserve_planner.ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(preserve_planner.client, "chat", fake_chat)
+
+    res = await planner.plan([_file("tep-a.pdf"), _file("tep-b.pdf")], {}, _session())
+    items = res["attachments"]
+
+    # LLM quyết loại: chữ "CĂN CƯỚC CÔNG DÂN" trong OCR không kéo tệp về STT 3; loại skip vẫn đính dòng mới.
+    assert [(item["target"], item["documentName"]) for item in items] == [
+        ("new", "Phiếu hẹn trả kết quả"),
+        ("new", "Giấy xác nhận cư trú"),
+    ]
+    assert all(item["needsAddComponent"] is True for item in items)
+    assert not res.get("warnings")
 
 
 def test_dang_ky_giam_ho_attachment_registry():
@@ -168,12 +204,12 @@ Số định danh: 012099002088
         return [{"name": files[0]["name"], "text": ocr_text, "provider": "tiengnoi"}]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        # Cố tình trả sai như trace thực tế; rule tiêu đề trang đầu phải thắng.
+        # Quy tắc "tiêu đề trang đầu quyết loại cả tệp" nằm trong prompt; LLM quyết loại.
         return json.dumps({
             "documents": [{
                 "index": 0,
-                "docType": "guardian_condition",
-                "documentName": "Căn cước công dân 2",
+                "docType": "marital_status_certificate",
+                "documentName": "Giấy xác nhận tình trạng hôn nhân",
                 "subjectName": "",
             }]
         })
@@ -200,7 +236,7 @@ Số định danh: 012099002088
         "documentName": "Giấy xác nhận tình trạng hôn nhân",
         "target": "new",
         "componentIndex": None,
-        "source": "rule",
+        "source": "llm",
     }
 
 
@@ -232,9 +268,9 @@ TẨN SỦ MẨY Vợ
     async def fake_chat(messages, max_tokens, enable_thinking):
         return json.dumps({
             "documents": [
-                {"fileIndex": 0, "pageFrom": 1, "pageTo": 1, "type": "identity", "documentName": "Căn cước công dân"},
-                {"fileIndex": 0, "pageFrom": 2, "pageTo": 3, "type": "guardian_condition", "documentName": "Trích xuất CSDL dân cư CHẺO YẾN NHI"},
-                {"fileIndex": 0, "pageFrom": 4, "pageTo": 5, "type": "guardian_condition", "documentName": "Trích xuất CSDL dân cư HOÀNG A TOAN"},
+                {"fileIndex": 0, "pageFrom": 1, "pageTo": 1, "type": "marital_status_certificate", "documentName": "Giấy xác nhận tình trạng hôn nhân"},
+                {"fileIndex": 0, "pageFrom": 2, "pageTo": 3, "type": "guardian_condition", "documentName": "Trích xuất cơ sở dữ liệu dân cư"},
+                {"fileIndex": 0, "pageFrom": 4, "pageTo": 5, "type": "guardian_condition", "documentName": "Trích xuất cơ sở dữ liệu dân cư"},
             ]
         })
 
@@ -250,8 +286,8 @@ TẨN SỦ MẨY Vợ
     assert result["extracted"]["attachmentMode"] == "split_documents"
     assert [item["documentName"] for item in result["attachments"]] == [
         "Giấy xác nhận tình trạng hôn nhân",
-        "Trích xuất CSDL dân cư CHẺO YẾN NHI",
-        "Trích xuất CSDL dân cư HOÀNG A TOAN",
+        "Trích xuất cơ sở dữ liệu dân cư",
+        "Trích xuất cơ sở dữ liệu dân cư 2",
     ]
     assert result["attachments"][0]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [0]}]
     assert result["attachments"][0]["target"] == "new"
@@ -279,12 +315,8 @@ Số vào sổ cấp GCN: CH00563
         return [{"name": files[0]["name"], "text": ocr_text, "provider": "tiengnoi"}]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        return json.dumps({"documents": [{
-            "index": 0,
-            "docType": "guardian_condition",
-            "documentName": "Giấy tờ chứng minh điều kiện giám hộ",
-            "subjectName": "",
-        }]})
+        # LLM không trả loại → luật dò chữ dự phòng đặt tên theo cấu trúc giấy.
+        return json.dumps({"documents": []})
 
     monkeypatch.setattr(preserve_planner.ocr, "ocr_per_file", fake_ocr_per_file)
     monkeypatch.setattr(preserve_planner.client, "chat", fake_chat)
@@ -299,7 +331,7 @@ Số vào sổ cấp GCN: CH00563
 async def test_split_mode_splits_multiple_identity_subjects_without_reusing_component(monkeypatch):
     ocr_text = """───── Trang 1/4 ─────
 CĂN CƯỚC CÔNG DÂN
-Họ và tên: TẨN SỦ MẨY
+Họ và tên: NGUYỄN VĂN AN
 Số / No.: 012181000685
 ───── Trang 2/4 ─────
 Đặc điểm nhận dạng
@@ -307,7 +339,7 @@ CỤC TRƯỞNG CỤC CẢNH SÁT QUẢN LÝ HÀNH CHÍNH VỀ TRẬT TỰ XÃ H
 IDVNM1810006853012181000685
 ───── Trang 3/4 ─────
 CĂN CƯỚC CÔNG DÂN
-Họ và tên: HOÀNG MÍ PHÚ
+Họ và tên: TRẦN THỊ BÌNH
 Số / No.: 012300000558
 ───── Trang 4/4 ─────
 Đặc điểm nhận dạng
@@ -321,8 +353,8 @@ IDVNM3000005589012300000558
     async def fake_chat(messages, max_tokens, enable_thinking):
         return json.dumps({
             "documents": [
-                {"fileIndex": 0, "pageFrom": 1, "pageTo": 2, "type": "identity", "documentName": "CCCD TẨN SỦ MẨY", "subjectName": "TẨN SỦ MẨY"},
-                {"fileIndex": 0, "pageFrom": 3, "pageTo": 4, "type": "identity", "documentName": "CCCD HOÀNG MÍ PHÚ", "subjectName": "HOÀNG MÍ PHÚ"},
+                {"fileIndex": 0, "pageFrom": 1, "pageTo": 2, "type": "identity", "documentName": "Căn cước công dân", "subjectName": "NGUYỄN VĂN AN", "matThe": "ca_hai"},
+                {"fileIndex": 0, "pageFrom": 3, "pageTo": 4, "type": "identity", "documentName": "Căn cước công dân", "subjectName": "TRẦN THỊ BÌNH", "matThe": "ca_hai"},
             ]
         })
 
@@ -336,8 +368,8 @@ IDVNM3000005589012300000558
     )
 
     assert [item["documentName"] for item in result["attachments"]] == [
-        "CCCD TẨN SỦ MẨY",
-        "CCCD HOÀNG MÍ PHÚ",
+        "Căn cước công dân An",
+        "Căn cước công dân Bình",
     ]
     assert result["attachments"][0]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [0, 1]}]
     assert result["attachments"][1]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [2, 3]}]
@@ -454,12 +486,12 @@ Giấy tờ tùy thân: CCCD số: 001090000111
         return [{"name": files[0]["name"], "text": ocr_text, "provider": "tiengnoi"}]
 
     async def fake_chat(messages, max_tokens, enable_thinking):
-        # LLM đoán sai trang 2 là CCCD — luật tiêu đề trích lục phải thắng.
+        # Prompt dặn trích lục có số CCCD các bên vẫn là other theo tiêu đề; LLM quyết loại.
         return json.dumps({"documents": [
             {"fileIndex": 0, "pageFrom": 1, "pageTo": 1, "type": "guardian_condition",
              "documentName": "Bản cam đoan đủ điều kiện giám hộ"},
-            {"fileIndex": 0, "pageFrom": 2, "pageTo": 2, "type": "identity",
-             "documentName": "CCCD TRẦN VĂN CƯỜNG", "subjectName": "TRẦN VĂN CƯỜNG"},
+            {"fileIndex": 0, "pageFrom": 2, "pageTo": 2, "type": "other",
+             "documentName": "Trích lục đăng ký giám hộ"},
             {"fileIndex": 0, "pageFrom": 3, "pageTo": 3, "type": "paper_declaration",
              "documentName": "Tờ khai đăng ký giám hộ bản giấy"},
         ]})
@@ -488,3 +520,33 @@ Giấy tờ tùy thân: CCCD số: 001090000111
     assert items[1]["target"] == "new" and items[1]["needsAddComponent"] is True
     assert items[2]["target"] == "new" and items[2]["needsAddComponent"] is True
     assert res["extracted"]["classified"][1]["type"] == "other"
+
+
+async def test_split_mode_trang_llm_goi_trang_ma_ocr_co_chu_nhap_vao_giay_lien_ke(monkeypatch):
+    ocr_text = """───── Trang 1/3 ─────
+VĂN BẢN ỦY QUYỀN
+Bên ủy quyền: NGUYỄN VĂN A
+───── Trang 2/3 ─────
+Chữ ký và dấu xác nhận
+───── Trang 3/3 ─────
+"""
+
+    async def fake_ocr_per_file(files):
+        return [{"name": files[0]["name"], "text": ocr_text, "provider": "tiengnoi"}]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        return json.dumps({"documents": [
+            {"fileIndex": 0, "pageFrom": 1, "pageTo": 1, "type": "authorization", "documentName": "Văn bản ủy quyền"},
+            {"fileIndex": 0, "pageFrom": 2, "pageTo": 2, "type": "blank_page", "documentName": ""},
+            {"fileIndex": 0, "pageFrom": 3, "pageTo": 3, "type": "blank_page", "documentName": ""},
+        ]})
+
+    monkeypatch.setattr(split_planner.ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(split_planner.client, "chat", fake_chat)
+
+    result = await planner.plan([_file("scan.pdf")], {"splitDocuments": True}, _session())
+
+    assert len(result["attachments"]) == 1
+    assert result["attachments"][0]["documentName"] == "Văn bản ủy quyền"
+    assert result["attachments"][0]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [0, 1]}]
+    assert [entry["target"] for entry in result["extracted"]["classified"]] == ["existing", "ignored"]

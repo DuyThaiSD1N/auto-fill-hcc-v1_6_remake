@@ -21,7 +21,9 @@ Bắc Ninh. Đọc OCR của từng FILE; một file có thể là PDF gộp nhi
 3. "giay_xac_nhan_nha_o" là Giấy xác nhận về điều kiện nhà ở theo Mẫu số 02 (đơn đăng ký nhà ở xã hội).
 4. "giay_ket_hon" là Giấy chứng nhận kết hôn; "cccd" là căn cước/CMND/hộ chiếu.
 5. Chỉ trả "khac" khi không xác định được bất kỳ nhãn cụ thể nào.
-6. documentName phải là tên tiếng Việt cụ thể theo nội dung; không dùng "Tài liệu bổ sung".
+6. documentName phải là tên tiếng Việt cụ thể theo nội dung; không dùng "Tài liệu bổ sung". Tối đa 45 ký tự, không
+   ngoặc, không dấu chấm, không đuôi tệp. Giấy lạ ("khac"): documentName = TIÊU ĐỀ in trên giấy (dòng tên văn bản
+   sau quốc hiệu / tên cơ quan), viết hoa chữ đầu như câu thường; không có tiêu đề đọc được → để trống.
 7. Trả duy nhất JSON, không markdown và không giải thích.
 </critical_rules>
 

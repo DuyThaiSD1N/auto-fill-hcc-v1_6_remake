@@ -152,10 +152,10 @@ def test_authorization_bundle_with_identity_goes_to_add_dialog_without_warning()
     assert warnings == []
 
 
-def test_unknown_routed_to_don_row_with_original_name():
+def test_unknown_routed_to_don_row_named_by_file_stem_without_llm_title():
     attachments, warnings, classified = planner.build_plan_items(_files(["la.pdf", "trong.pdf"]), None, {0: "abc"})
     assert [item["componentIndex"] for item in attachments] == [_DON_INDEX, _DON_INDEX]
-    assert [item["documentName"] for item in attachments] == ["la.pdf", "trong.pdf"]
+    assert [item["documentName"] for item in attachments] == ["la", "trong"]
     assert len(warnings) == 2
     assert [item["source"] for item in classified] == ["llm", "unknown"]
 

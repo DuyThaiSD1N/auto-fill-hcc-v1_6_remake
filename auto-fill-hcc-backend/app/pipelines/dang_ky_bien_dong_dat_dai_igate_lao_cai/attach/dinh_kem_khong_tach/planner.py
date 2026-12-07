@@ -64,12 +64,14 @@ def build_plan_items(
         detected = llm_types.get(index) or {}
         label = detected.get("label") or "khac"
         fallback = catalog.display_name(label)
+        file_name = str(file.get("name") or f"file-{index + 1}")
         entries.append({
             "index": index,
             "file": file,
-            "fileName": str(file.get("name") or f"file-{index + 1}"),
+            "fileName": file_name,
             "label": label,
-            "documentName": _goc._unique_document_name(detected.get("documentName") or fallback, used_names, fallback),
+            "documentName": _goc._unique_document_name(detected.get("documentName") or "", used_names, fallback,
+                                                       file_name),
         })
 
     b_rows = sorted(

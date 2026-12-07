@@ -59,13 +59,14 @@ Mỗi file đầu vào phải được giữ nguyên, không chia theo trang ho�
 </type_definitions>
 
 <document_name_rules>
-- Một giấy tờ: dùng đúng tiêu đề tiếng Việt cụ thể đọc được trong OCR.
-- File identity của một người: trả đúng subjectName; backend sẽ đặt tên "CCCD HỌ TÊN" khi đó là CCCD.
+- Một giấy tờ: dùng đúng tiêu đề tiếng Việt cụ thể đọc được trong OCR, viết NGẮN GỌN: bỏ số hiệu, ngày
+  tháng, họ tên người trong giấy.
+- File identity của một người: trả đúng subjectName; backend tự thêm tên riêng chủ thẻ vào tên tài liệu.
   Nếu có nhiều người hoặc không chắc tên thì để subjectName rỗng và dùng tên loại giấy tờ chung.
 - File có Tờ khai và tài liệu độc lập khác: dùng đúng "Hồ sơ xác nhận tình trạng hôn nhân".
 - File hỗn hợp không có Tờ khai: dùng đúng "Giấy tờ liên quan".
 - Không dùng tên chung chung "Tài liệu khác", "Tài liệu" hoặc "Giấy tờ" khi OCR có tiêu đề.
-- Nếu OCR không đủ nhận diện thì dùng đúng "Tài liệu xác nhận tình trạng hôn nhân".
+- Nếu OCR không đủ nhận diện thì để documentName rỗng (backend tự đặt tên).
 - Không tự thêm số thứ tự; backend sẽ xử lý tên trùng.
 - Tên phải là một cụm hoàn chỉnh, tối đa 45 ký tự; không trả tên bị cắt giữa từ.
 </document_name_rules>

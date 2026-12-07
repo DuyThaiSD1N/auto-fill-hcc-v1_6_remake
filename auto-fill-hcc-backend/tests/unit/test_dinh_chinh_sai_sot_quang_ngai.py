@@ -182,7 +182,7 @@ def test_other_is_routed_to_don_row_not_skipped():
     assert other_item["componentIndex"] == _DON_INDEX
     assert other_item["componentName"] == _DON_NAME
     assert other_item["detectedType"] == "other"
-    assert other_item["documentName"] == "xac-nhan-cu-tru.pdf"  # giữ tên gốc
+    assert other_item["documentName"] == "xac-nhan-cu-tru"  # LLM không đọc được tiêu đề → tên tệp bỏ đuôi
     assert len(warnings) == 1 and "xac-nhan-cu-tru.pdf" in warnings[0]
     assert classified[1]["docType"] == "other"
     assert classified[1].get("routedTo") == _DON_INDEX
@@ -676,3 +676,10 @@ def test_prompt_don_xin_xac_nhan_co_ubnd_xac_nhan_la_chung_minh_sai_sot():
 
     assert "ĐƠN XIN XÁC NHẬN" in SYSTEM_PROMPT
     assert "KHÔNG phải \"don_bien_dong\" hay \"other\" dù mở đầu bằng chữ \"ĐƠN\"" in SYSTEM_PROMPT
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    attachments, _, _ = planner.build_plan_items(files, [], {0: "other", 1: "other"},
+                                                 {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]

@@ -55,10 +55,10 @@ _BY_LABEL = {label: (code, desc) for label, code, desc in CATALOG}
 LABELS = [label for label, _, _ in CATALOG]
 
 _DISPLAY = {
-    "don_mau_15": "Đơn đăng ký đất đai (Mẫu 15)",
-    "don_mau_18": "Đơn đăng ký biến động (Mẫu 18)",
-    "thong_bao_mau_16": "Thông báo xác nhận kết quả đăng ký (Mẫu 16)",
-    "danh_sach_15a": "Danh sách người sử dụng chung (Mẫu 15a)",
+    "don_mau_15": "Đơn đăng ký đất đai Mẫu 15",
+    "don_mau_18": "Đơn đăng ký biến động Mẫu 18",
+    "thong_bao_mau_16": "Thông báo xác nhận kết quả đăng ký Mẫu 16",
+    "danh_sach_15a": "Danh sách người sử dụng chung Mẫu 15a",
     "gcn_da_cap": "Giấy chứng nhận đã cấp",
     "trich_do_dia_chinh": "Trích đo, đo đạc thửa đất",
     "giay_to_nguon_goc": "Giấy tờ nguồn gốc sử dụng đất",
@@ -74,7 +74,7 @@ _DISPLAY = {
     "xac_nhan_xay_dung": "Giấy xác nhận xây dựng",
     "cccd": "Căn cước công dân",
     "gcn_ket_hon": "Giấy chứng nhận kết hôn",
-    "khac": "Tài liệu kèm theo",
+    "khac": "Giấy tờ kèm theo",
 }
 
 
@@ -88,7 +88,7 @@ def resolve(label: str) -> tuple[str, str]:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options() -> str:

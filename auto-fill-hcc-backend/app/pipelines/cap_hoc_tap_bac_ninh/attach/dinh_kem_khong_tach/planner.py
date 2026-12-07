@@ -28,6 +28,7 @@ from ..dinh_kem_tach.planner import (
     _pdf_page_count,
     _rule_page_type,
     _split_pages,
+    _unique_document_name,
 )
 from .prompt import SYSTEM_PROMPT, build_user_prompt
 
@@ -63,9 +64,10 @@ def rule_types(text: str, page_count: int) -> list[str]:
     return doc_types([_rule_page_type(u.get("text") or "") for u in units])
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[str]]:
+async def _classify_with_llm(documents: list[dict[str, Any]]) -> tuple[dict[int, list[str]], dict[int, str]]:
+    """→ (docTypes theo index tệp, tiêu đề giấy lạ theo index tệp)."""
     if not documents:
-        return {}
+        return {}, {}
     raw = await client.chat(
         [
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -76,23 +78,28 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, list[
     )
     parsed = client.extract_json_block(raw)
     result: dict[int, list[str]] = {}
+    titles: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = doc_types(item.get("docTypes", item.get("docType")))
+            idx = int(item.get("index"))
+            result[idx] = doc_types(item.get("docTypes", item.get("docType")))
         except (TypeError, ValueError, AttributeError):
             continue
-    return result
+        titles[idx] = str(item.get("tenGiay") or "").strip()
+    return result, titles
 
 
 def build_plan_items(
     raw_files: list[dict],
     types_by_file: dict[int, list[str]],
     page_counts: dict[int, int],
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """Mỗi tệp → đúng 1 item (shape `_build_item` của chế độ tách, đoạn phủ trọn tệp). Thuần tất định."""
     attachments: list[dict] = []
     classified: list[dict] = []
     warnings: list[str] = []
+    used_names: set[str] = set()
     for idx, file in enumerate(raw_files):
         page_count = page_counts.get(idx, 1)
         types = types_by_file.get(idx) or ["khac"]
@@ -100,9 +107,16 @@ def build_plan_items(
         item = _build_item(file, idx, {"pageFrom": 1, "pageTo": page_count, "docType": label}, page_count)
         kq_codes = sorted({code for code in (catalog.resolve(t)[1] for t in types) if code})
         others = [code for code in kq_codes if code != item["componentName"]]
-        # Tệp gộp nhiều giấy có mã KQ riêng hoặc chưa rõ loại giữ TÊN GỐC để cán bộ nhận ra.
-        if others or label == "khac":
-            item["documentName"] = item["fileName"]
+        # Tệp gộp nhiều giấy có mã KQ riêng giữ TÊN GỐC để cán bộ nhận ra; giấy lạ lấy tiêu đề LLM đọc, không có thì
+        # tên tệp; giấy đã học dùng tên cố định. Mọi tên bỏ đuôi tệp, ≤45 ký tự, không trùng.
+        fallback = item["documentName"]
+        if others:
+            name_base = item["fileName"]
+        elif label == "khac":
+            name_base = (titles or {}).get(idx) or item["fileName"]
+        else:
+            name_base = fallback
+        item["documentName"] = _unique_document_name(name_base, used_names, fallback)
         attachments.append(item)
         classified.append({
             "fileName": file.get("name"),
@@ -150,9 +164,10 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     t1 = time.monotonic()
     llm_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types, llm_titles = await _classify_with_llm(llm_docs)
         except Exception as exc:  # noqa: BLE001 - fallback rule keyword giữ đủ tài liệu
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
@@ -160,7 +175,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     types_by_file = {
         i: llm_types.get(i) or rule_types(texts[i], page_counts[i]) for i in texts
     }
-    attachments, classified, warnings = build_plan_items(raw_files, types_by_file, page_counts)
+    attachments, classified, warnings = build_plan_items(raw_files, types_by_file, page_counts, llm_titles)
     errors.extend(warnings)
 
     return {

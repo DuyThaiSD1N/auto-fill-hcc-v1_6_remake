@@ -175,27 +175,33 @@ def test_dinh_tuyen_ho_so_mau_theo_rule_khi_khong_co_llm():
     identity = [item for item in attachments if item["target"] == "new"]
     assert len(identity) == 1
     assert identity[0]["fileName"] == "cccd.pdf"
-    assert identity[0]["componentName"] == "Căn cước người nộp - Lò Văn A"
+    assert identity[0]["componentName"] == "Căn cước công dân"
     assert identity[0]["needsAddComponent"] is True
     assert warnings == []
 
 
-def test_file_gop_hai_mau_thang_nhan_don_cua_llm():
+def test_file_gop_hai_mau_llm_quyet_rule_chi_du_phong():
     names = ["hs-mai-tang.docx"]
+    # LLM-first: nhãn LLM giữ nguyên, rule dò tiêu đề không đè.
     attachments, _, classified = planner.build_plan_items(_files(names), _ocr(names), {0: "to_khai_de_nghi"})
+    assert [item["slotIndex"] for item in attachments] == [3]
+    assert classified[0]["source"] == "llm"
 
+    attachments, _, classified = planner.build_plan_items(_files(names), _ocr(names), {})
     assert [item["slotIndex"] for item in attachments] == [0, 3]
-    assert classified[0]["docType"] == "to_khai_va_bien_ban"
+    assert classified[0]["docType"] == "to_khai_va_bien_ban" and classified[0]["source"] == "rule"
 
 
-def test_llm_thang_rule_va_llm_other_thi_ve_rule():
-    names = ["hoa-tang.pdf", "trich-luc.pdf"]
+def test_llm_thang_rule_llm_other_giu_other_llm_im_lang_moi_ve_rule():
+    names = ["hoa-tang.pdf", "trich-luc.pdf", "ho-ngheo.pdf"]
     attachments, _, classified = planner.build_plan_items(
-        _files(names), _ocr(names), {0: "xac_nhan_hoa_tang", 1: "other"}
+        _files(names), _ocr(names), {0: "xac_nhan_hoa_tang", 1: "other"}, {1: "Giấy xác nhận thử nghiệm"}
     )
 
-    assert [(item["fileName"], item["slotIndex"]) for item in attachments] == [("hoa-tang.pdf", 4), ("trich-luc.pdf", 1)]
-    assert [entry["source"] for entry in classified] == ["llm", "rule"]
+    assert [(item["fileName"], item.get("slotIndex")) for item in attachments] == [
+        ("hoa-tang.pdf", 4), ("trich-luc.pdf", None), ("ho-ngheo.pdf", 2)]
+    assert attachments[1]["target"] == "new" and attachments[1]["documentName"] == "Giấy xác nhận thử nghiệm"
+    assert [entry["source"] for entry in classified] == ["llm", "llm", "rule"]
 
 
 def test_file_khong_ro_vao_giay_to_khac_kem_canh_bao():
@@ -217,9 +223,12 @@ def test_file_qua_6mb_bi_loai_kem_canh_bao():
     assert classified[0]["skipped"] is True
 
 
-def test_ten_chu_the_cccd_cung_dong_va_khong_doc_duoc():
-    assert planner._identity_holder_name("Họ, chữ đệm và tên khai sinh / Full name: NGUYỄN THỊ C\n") == "Nguyễn Thị C"
-    assert planner._identity_holder_name("CĂN CƯỚC\nSố định danh cá nhân: 012000000001") is None
+def test_hai_cccd_ten_chuan_danh_so_khong_trung():
+    names = ["cccd.pdf", "cccd-2.pdf"]
+    files = _files(names)
+    ocr_results = [{"name": name, "text": _TEXTS["cccd.pdf"]} for name in names]
+    attachments, _, _ = planner.build_plan_items(files, ocr_results, {})
+    assert [item["componentName"] for item in attachments] == ["Căn cước công dân", "Căn cước công dân 2"]
 
 
 # ---------------------------------------------------------------- registry

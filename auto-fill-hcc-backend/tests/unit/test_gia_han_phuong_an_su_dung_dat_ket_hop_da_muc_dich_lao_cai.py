@@ -299,7 +299,7 @@ def test_ba_giay_vao_dung_ba_dong():
         items, warnings, _ = planner.build_plan_items(files, {0: _DON, 1: _PA, 2: _GCN}, rows)
         assert [(i["fileIndex"], i["componentIndex"]) for i in items] == [(0, 1), (1, 2), (2, 3)]
         assert [i["documentName"] for i in items] == [
-            "Văn bản đề nghị gia hạn phương án sử dụng đất kết hợp", "Phương án sử dụng đất kết hợp",
+            "Văn bản đề nghị gia hạn phương án sử dụng đất", "Phương án sử dụng đất kết hợp",
             "Giấy chứng nhận quyền sử dụng đất"]
         assert items[1]["componentName"] == "Phương án sử dụng đất kết hợp"
         assert all(i["target"] == "attp-row" and i["untickUnplannedRows"] is True for i in items)
@@ -310,10 +310,21 @@ def test_cccd_va_giay_la_vao_dong_don_canh_bao_khong_bo_tep():
     files = [{"name": "don.pdf"}, {"name": "pa.pdf"}, {"name": "cccd.jpg"}, {"name": "qd.pdf"}]
     items, warnings, _ = planner.build_plan_items(files, {0: _DON, 1: _PA, 2: _CCCD, 3: "QUYẾT ĐỊNH phê duyệt"}, _ROWS)
     assert [i["componentIndex"] for i in items] == [1, 2, 1, 1]
-    assert [i["documentName"] for i in items][2:] == ["Căn cước", "Giấy tờ kèm theo"]
+    # LLM không trả gì → dò cụm chữ; giấy lạ không có tiêu đề LLM → tên tệp bỏ đuôi.
+    assert [i["documentName"] for i in items][2:] == ["Căn cước công dân", "qd"]
     assert any("cccd.jpg" in w and "qd.pdf" in w and "CCCD không phải thành phần hồ sơ" in w for w in warnings)
     # GCN là "(nếu có)" → không báo thiếu.
     assert not any("Chưa nhận ra" in w for w in warnings)
+
+
+def test_llm_quyet_loai_va_ten_giay_la_theo_tieu_de():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    # Chữ OCR của tệp 0 mang dấu hiệu Phương án nhưng LLM đọc là giấy khác → giữ other, tên theo tiêu đề LLM.
+    llm = {0: ("other", "Quyết định phê duyệt"), 1: ("don_mau_30", "")}
+    items, _, classified = planner.build_plan_items(files, {0: _PA, 1: ""}, _ROWS, llm)
+    assert [(i["componentIndex"], i["documentName"]) for i in items] == [
+        (1, "Quyết định phê duyệt"), (1, "Văn bản đề nghị gia hạn phương án sử dụng đất")]
+    assert [c["source"] for c in classified] == ["llm", "llm"]
 
 
 def test_thieu_don_va_phuong_an_canh_bao():
@@ -355,7 +366,12 @@ def gia_lap(monkeypatch):
                  "text": ocr.preset_text(f.get("dataUrl")) or (_ocr_text(_PAGES) if f.get("dataUrl") == original else "")}
                 for f in files]
 
+    async def no_llm(texts, errors):
+        return {}
+
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    # LLM phân loại không trả gì → planner dò cụm chữ (kiểm riêng ở test_llm_quyet_loai_va_ten_giay_la_theo_tieu_de).
+    monkeypatch.setattr(planner, "_classify", no_llm)
     return [FileItem(name="ho_so_gop.pdf", type="application/pdf", dataUrl=original, role="other")]
 
 
@@ -368,7 +384,7 @@ def test_bat_tach_dung_dong_gop_so_do_vao_phuong_an_khong_sot_trang(gia_lap, mon
     result = asyncio.run(dispatcher.plan(gia_lap, {"splitDocuments": True, "attachmentContext": {"components": _ROWS}}))
     items = result["attachments"]
     assert [(i["componentIndex"], i["documentName"], i["sourceSegments"]) for i in items] == [
-        (1, "Văn bản đề nghị gia hạn phương án sử dụng đất kết hợp", [{"fileIndex": 0, "pageIndexes": [0, 1]}]),
+        (1, "Văn bản đề nghị gia hạn phương án sử dụng đất", [{"fileIndex": 0, "pageIndexes": [0, 1]}]),
         (2, "Phương án sử dụng đất kết hợp", [{"fileIndex": 0, "pageIndexes": [2, 3]}]),
         (3, "Giấy chứng nhận quyền sử dụng đất", [{"fileIndex": 0, "pageIndexes": [4, 5]}]),
     ]
@@ -396,7 +412,7 @@ def test_tat_tach_dinh_nguyen_tep(gia_lap, monkeypatch):
         items = asyncio.run(dispatcher.plan(gia_lap, options))["attachments"]
         assert len(items) == 1 and "sourceSegments" not in items[0]
         assert items[0]["componentIndex"] == 1
-        assert items[0]["documentName"] == "Văn bản đề nghị gia hạn phương án sử dụng đất kết hợp"
+        assert items[0]["documentName"] == "Văn bản đề nghị gia hạn phương án sử dụng đất"
 
 
 def test_tach_loi_quay_ve_dinh_nguyen_tep(gia_lap, monkeypatch):

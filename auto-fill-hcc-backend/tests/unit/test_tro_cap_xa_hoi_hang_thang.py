@@ -296,7 +296,7 @@ def test_attach_other_and_uy_quyen_both_get_item_on_declaration_row():
     assert [i["fileName"] for i in items] == ["la.pdf", "uq.pdf", "tk.pdf"]
     assert {i["componentName"] for i in items} == {"Mẫu số 1a, 1b, 1c, 1d"}
     assert [i["detectedType"] for i in items[:2]] == ["other", "uy_quyen"]
-    assert [i["documentName"] for i in items[:2]] == ["la.pdf", "uq.pdf"]
+    assert [i["documentName"] for i in items[:2]] == ["la", "Giấy ủy quyền"]
     assert [c.get("routedTo") for c in classified[:2]] == ["to_khai_doi_tuong"] * 2
     assert len(warnings) == 1 and "la.pdf, uq.pdf" in warnings[0]
 
@@ -318,3 +318,18 @@ def test_co_email_nguoi_nop_thi_dien_email_do():
 def test_o_ghi_chu_chu_ho_so_de_trong():
     ui, _ = _mapped({**_subject_fields(), "DoiTuong_GhiChu": "Khuyết tật vận động, mức độ Nặng"})
     assert "data[ghiChu]" not in ui
+
+
+async def test_giay_la_lay_tieu_de_llm_va_khu_trung(monkeypatch):
+    async def fake_chat(messages, **kwargs):
+        return ('{"documents":[{"index":0,"docType":"other","tenGiay":"Giấy xác nhận hộ nghèo"},'
+                '{"index":1,"docType":"other","tenGiay":"Giấy xác nhận hộ nghèo"},'
+                '{"index":2,"docType":"other","tenGiay":"Quyết định (bản sao).pdf"}]}')
+
+    monkeypatch.setattr(attach_planner.client, "chat", fake_chat)
+    titles: dict[int, str] = {}
+    llm = await attach_planner._classify_with_llm([{"index": i, "text": "x"} for i in range(3)], titles)
+    files = [{"name": n, "type": "application/pdf", "dataUrl": ""} for n in ("scan_1.pdf", "scan_2.pdf", "IMG_3.jpg")]
+    items, _, _ = attach_planner.build_plan_items(files, [], llm, titles)
+    assert [i["documentName"] for i in items] == ["Giấy xác nhận hộ nghèo", "Giấy xác nhận hộ nghèo 2", "Quyết định bản sao"]
+    assert {i["componentName"] for i in items} == {"Mẫu số 1a, 1b, 1c, 1d"}

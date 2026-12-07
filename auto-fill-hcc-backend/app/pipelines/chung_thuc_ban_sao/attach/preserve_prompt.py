@@ -44,6 +44,11 @@ Mỗi file có thể chứa một hoặc nhiều giấy tờ, nhưng tuyệt đ�
 10. isPartOfLargerDocument = true CHỈ KHI file này là MỘT PHẦN của một giấy tờ mà phần còn lại nằm ở
    file KHÁC (mặt trước/mặt sau tách 2 file, trang 1 và trang 2 tách 2 file, học bạ chia nhiều file);
    các file phần đó dùng chung logicalKey. File tự nó đã là một giấy tờ đầy đủ → false.
+   continuesFrom: file là TRANG TIẾP của một giấy bị chụp rời từng trang thành nhiều file — không có
+   quốc hiệu/tiêu đề, mở đầu giữa chừng bằng các mục nối tiếp của mẫu đang dở ở file khác (như hoàn cảnh
+   gia đình, quá trình hoạt động, lời cam đoan của sơ yếu lý lịch) → fileIndex của file chứa trang NGAY
+   TRƯỚC nó. Mọi file còn lại → null; file tự đủ một giấy luôn null, kể cả khi cùng loại hoặc trùng nội
+   dung với file khác. Tên bố, mẹ, vợ/chồng, con trong mục gia đình của trang tiếp không phải chủ thể.
 11. Hồ sơ có từ 2 giấy CÙNG LOẠI trở lên thì documentName của chúng PHẢI khác nhau nhờ mốc phân biệt
    (ngày, số hiệu) theo document_name_rules.
 12. documentName chỉ gồm chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa 40 ký tự (quá dài thì
@@ -57,7 +62,7 @@ Mỗi file có thể chứa một hoặc nhiều giấy tờ, nhưng tuyệt đ�
 """ + DOCUMENT_NAME_RULES + """
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":3,"detectedType":"Hồ sơ tổng hợp","documentName":"Hồ sơ đăng ký khai sinh","subjectName":"","identityNumber":"","logicalKey":"","isPartOfLargerDocument":false}]}
+{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":3,"detectedType":"Hồ sơ tổng hợp","documentName":"Hồ sơ đăng ký khai sinh","subjectName":"","identityNumber":"","logicalKey":"","isPartOfLargerDocument":false,"continuesFrom":null}]}
 </output_contract>
 """.strip()
 

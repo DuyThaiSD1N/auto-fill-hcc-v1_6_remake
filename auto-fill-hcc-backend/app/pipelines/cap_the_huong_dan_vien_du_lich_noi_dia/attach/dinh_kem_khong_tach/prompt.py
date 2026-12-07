@@ -20,6 +20,9 @@ công Bộ Văn hóa, Thể thao và Du lịch.
    thêm, TUYỆT ĐỐI KHÔNG BỎ SÓT tài liệu nào.
 5. Không đủ bằng chứng → "other". KHÔNG BỊA. Tài liệu "other" vẫn được đính vào hồ sơ.
 6. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+7. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên
+   cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -57,7 +60,7 @@ thành `van_bang`; tệp chỉ có tờ đơn thì `alsoTypes` RỖNG.
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_de_nghi","alsoTypes":[]}]}
+{"documents":[{"index":0,"docType":"don_de_nghi","alsoTypes":[],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

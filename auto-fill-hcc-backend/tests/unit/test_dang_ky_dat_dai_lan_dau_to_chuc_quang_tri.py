@@ -83,7 +83,7 @@ def test_sample_four_files_follow_attachment_mapping():
     added = attachments[3]
     assert added["target"] == "add-document-dialog" and added["needsAddComponent"] is True
     assert (added["componentName"], added["loaiBan"], added["quantity"]) == ("Căn cước công dân", "Bản sao", 1)
-    assert added["documentName"] == "Căn cước công dân (bản photo)"
+    assert added["documentName"] == "Căn cước công dân"
     assert added["fallbackComponentName"] == _DON
     assert len(warnings) == 1 and "don-kem-cccd.pdf" in warnings[0] and "đã nộp chung" in warnings[0]
 
@@ -107,16 +107,24 @@ def test_documents_without_row_go_through_add_document():
 
 def test_unknown_goes_to_don_row_with_original_name():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(8, "la.pdf")]
+    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(8, "la")]
     assert "la.pdf" in warnings[0]
 
 
 def test_shared_users_list_alone_still_goes_to_don_row():
-    """Danh sách người sử dụng chung (Mẫu 13a) đứng riêng file, LLM trả other → luật chữ OCR đưa về dòng Đơn."""
+    """Danh sách người sử dụng chung (Mẫu 13a) đứng riêng file, LLM không trả kết quả → luật chữ OCR đưa về dòng Đơn."""
     ocr = [{"name": "ds.pdf", "text": "Mẫu số 13a. DANH SÁCH NHỮNG NGƯỜI SỬ DỤNG CHUNG THỬA ĐẤT, SỞ HỮU CHUNG TÀI SẢN"}]
-    attachments, warnings, classified = planner.build_plan_items(_files(["ds.pdf"]), ocr, {0: ["other"]})
+    attachments, warnings, classified = planner.build_plan_items(_files(["ds.pdf"]), ocr, {0: []})
     assert attachments[0]["componentIndex"] == 8 and warnings == []
     assert classified[0]["source"] == "rule"
+
+
+def test_llm_other_is_kept_over_text_rule():
+    """LLM-first: LLM trả other thì giữ other (dòng Đơn + cảnh báo), luật chữ OCR không đè."""
+    ocr = [{"name": "ds.pdf", "text": "Mẫu số 13a. DANH SÁCH NHỮNG NGƯỜI SỬ DỤNG CHUNG THỬA ĐẤT, SỞ HỮU CHUNG TÀI SẢN"}]
+    attachments, warnings, _ = planner.build_plan_items(_files(["ds.pdf"]), ocr, {0: ["other"]})
+    assert attachments[0]["componentIndex"] == 8 and attachments[0]["detectedType"] == "other"
+    assert any("'ds.pdf'" in w for w in warnings)
 
 
 @pytest.mark.parametrize("rows", [_ROWS_KHONG_NOP_TIEN, _ROWS_PHAI_NOP_TIEN])
@@ -179,7 +187,7 @@ def _patch_split(monkeypatch, starts, types_by_virtual_index):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {item["index"]: types_by_virtual_index[item["index"]] for item in documents}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
@@ -212,7 +220,7 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["don_dang_ky", "identity"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

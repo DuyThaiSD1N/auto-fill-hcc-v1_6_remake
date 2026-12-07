@@ -60,18 +60,20 @@ _SAMPLE_TYPES = {0: ["giay_de_nghi"], 1: ["giay_de_nghi"], 2: ["qd_bo_phan_an_to
 
 
 def test_sample_like_mapping():
-    """Ảnh ánh xạ: dòng 1 = 01a + tệp gộp 00_Bo_ho_so (không tách); 01b (mẫu hộ kinh doanh) không đính; dòng 2 = 03,
+    """Ảnh ánh xạ: dòng 1 = 01a + tệp gộp 00_Bo_ho_so (không tách); 01b (mẫu hộ kinh doanh) vẫn đính dòng 1 sau bản mẫu
+    Phụ lục I (không bỏ tệp); dòng 2 = 03,
     dòng 4 = 04; dòng 3 chưa có văn bằng → nhắc bổ sung. Tệp gộp không đính lặp vào dòng 2 / 4 đã có tệp riêng."""
     attachments, warnings, _ = planner.build_plan_items(_files(_SAMPLE), None, _SAMPLE_TYPES, {0, 4})
     placed = [(a["fileIndex"], a["componentIndex"], a["documentName"]) for a in attachments]
     assert placed == [
-        (0, 1, "Giấy đề nghị cấp Giấy phép kinh doanh vận tải bằng xe ô tô"),
-        (4, 1, "00_Bo_ho_so.pdf"),
-        (2, 2, "Quyết định thành lập Bộ phận quản lý an toàn giao thông"),
-        (3, 4, "Quyết định giao nhiệm vụ người điều hành vận tải"),
+        (0, 1, "Giấy đề nghị cấp phép kinh doanh vận tải"),
+        (4, 1, "00 Bo ho so"),
+        (1, 1, "Giấy đề nghị cấp phép kinh doanh vận tải 2"),
+        (2, 2, "Quyết định thành lập bộ phận quản lý an toàn"),
+        (3, 4, "Quyết định giao nhiệm vụ người điều hành"),
     ]
     assert not any("loaiBan" in a for a in attachments)
-    assert any("01b_Giay_de_nghi_mau_HKD.pdf" in w for w in warnings)
+    assert not any("01b_Giay_de_nghi_mau_HKD.pdf" in w for w in warnings)
     assert any("dòng 3" in w and "văn bằng" in w for w in warnings)
     assert not any("bắt buộc" in w for w in warnings)
 
@@ -91,7 +93,7 @@ def test_bundle_alone_covers_its_rows():
     attachments, warnings, _ = planner.build_plan_items(
         _files(["bo.pdf"]), None, {0: ["danh_muc", "giay_de_nghi", "qd_bo_phan_an_toan", "van_bang", "qd_giao_nhiem_vu"]})
     assert [a["componentIndex"] for a in attachments] == [1, 2, 3, 4]
-    assert all(a["documentName"] == "bo.pdf" for a in attachments)
+    assert all(a["documentName"] == "bo" for a in attachments)
     assert any("gộp nhiều giấy tờ" in w for w in warnings)
 
 
@@ -106,8 +108,8 @@ def test_extras_unknown_and_missing():
         _files(["cccd.pdf", "la.pdf", "dm.pdf", "vb.pdf"]), None,
         {0: ["identity"], 1: ["other"], 2: ["danh_muc"], 3: ["van_bang"]})
     assert [(a["fileIndex"], a["componentIndex"], a["documentName"]) for a in attachments] == [
-        (0, 1, "cccd.pdf"), (1, 1, "la.pdf"), (2, 1, "dm.pdf"),
-        (3, 3, "Văn bằng, chứng chỉ của người điều hành vận tải")]
+        (0, 1, "Căn cước công dân"), (1, 1, "la"), (2, 1, "Danh mục thành phần hồ sơ"),
+        (3, 3, "Văn bằng, chứng chỉ người điều hành vận tải")]
     assert any("cccd.pdf" in w and "không có dòng riêng" in w for w in warnings)
     assert any("la.pdf" in w for w in warnings) and not any("dm.pdf" in w for w in warnings)
     assert sum("bắt buộc" in w for w in warnings) == 3
@@ -178,7 +180,7 @@ def test_split_bundle_to_rows_without_missing_pages(monkeypatch):
 
     types = [["danh_muc"], ["giay_de_nghi"], ["danh_muc"], ["qd_bo_phan_an_toan"], ["qd_giao_nhiem_vu"]]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, *_args):
         return {item["index"]: types[item["index"]] for item in documents}, set()
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
@@ -357,3 +359,14 @@ def test_tro_ly_toan_quoc_chon_so_xay_dung():
     assert all(handfree.is_allowed_in_province(procedure, slug) for slug in ("laocai", "quangtri", "khanhhoa"))
     assert handfree.get_pipeline(_KEY) is get_pipeline(_KEY)
     assert PROCEDURE_HMONG[_KEY] and PROCEDURE_HINTS[_KEY]
+
+
+def test_giay_la_mang_tieu_de_llm_va_ten_trung_danh_so():
+    """Giấy lạ: tiêu đề LLM đọc trên giấy (bỏ ngoặc / đuôi); không có thì tên tệp bỏ đuôi; tên trùng cùng dòng " 2"."""
+    attachments, _, _ = planner.build_plan_items(
+        _files(["a.pdf", "b.pdf", "c.pdf", "d.pdf"]), None,
+        {0: ["other"], 1: ["other"], 2: ["giay_de_nghi"], 3: ["giay_de_nghi"]}, None,
+        {0: "Hợp đồng thuê xe (bản sao).pdf"})
+    assert [(a["fileIndex"], a["documentName"]) for a in attachments] == [
+        (0, "Hợp đồng thuê xe bản sao"), (1, "b"), (2, "Giấy đề nghị cấp phép kinh doanh vận tải"),
+        (3, "Giấy đề nghị cấp phép kinh doanh vận tải 2")]

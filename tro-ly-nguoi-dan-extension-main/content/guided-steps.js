@@ -81,7 +81,7 @@
       if (!folded || before.has(folded)) continue;
       // Cổng cũng dùng đúng khung toast đó để báo NỘP THÀNH CÔNG. Đọc nó như lời chặn thì
       // bot sẽ bảo "trang chưa cho chuyển bước" ngay lúc hồ sơ vừa nộp xong.
-      if (folded.includes("thanh cong")) continue;
+      if (folded.includes("thanh cong") && !folded.includes("khong thanh cong")) continue;
       return plainText(el).slice(0, 200);
     }
     return "";
@@ -96,16 +96,25 @@
     }
   }
 
-  async function pressAndWatch(button) {
+  // Bấm "Gửi hồ sơ": cổng gọi máy chủ lưu hồ sơ rồi mới chuyển trang / báo lỗi — lúc cổng chậm mất vài giây tới hơn
+  // chục giây. Báo về sớm là trợ lý nói "chưa sang bước" giữa lúc hồ sơ đang được nộp, công dân bấm lại thành nộp đôi.
+  const CLICK_WATCH_MS = 1600;
+  const SUBMIT_WATCH_MS = 15000;
+
+  async function pressAndWatch(button, watchMs = CLICK_WATCH_MS) {
     const before = snapshotMessages();
-    ownClickUntil = Date.now() + OWN_CLICK_MS;
+    const url = location.href;
+    ownClickUntil = Date.now() + Math.max(OWN_CLICK_MS, watchMs + 1000);
     button.scrollIntoView({ block: "center" });
     clickLikeUser(button);
     // Cổng validate rồi mới hiện toast; toast tự tắt nên phải rình chứ không đọc một lần.
     let message = "";
-    for (let i = 0; i < 8 && !message; i++) {
+    const until = Date.now() + watchMs;
+    while (!message && Date.now() < until) {
       await sleep(200);
       message = newMessage(before);
+      // Chờ dài: trang đã đổi (sang trang khác, nút nộp biến mất) là cổng đã nhận cú bấm — không chờ hết hạn.
+      if (!message && watchMs > CLICK_WATCH_MS && (location.href !== url || !isVisible(button))) break;
     }
     return { ok: true, clicked: true, message };
   }
@@ -354,7 +363,7 @@
       sendResponse({ ok: false, clicked: false, message: "" });
       return true;
     }
-    pressAndWatch(button)
+    pressAndWatch(button, submit ? SUBMIT_WATCH_MS : CLICK_WATCH_MS)
       .then(sendResponse)
       .catch((e) => sendResponse({ ok: false, clicked: false, message: String(e?.message || e) }));
     return true; // async

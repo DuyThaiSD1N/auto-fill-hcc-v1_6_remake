@@ -9,9 +9,9 @@ import fitz
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_records
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_tu_tep
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -45,6 +45,7 @@ _PAGE_HEADER_RE = re.compile(
     r"(?im)^[\t \u2500-\u257f-]*(?:trang|page)\s+(\d+)\s*/\s*(\d+)[\t \u2500-\u257f-]*$"
 )
 _IDENTITY_NUMBER_RE = re.compile(r"(?<!\d)\d{12}(?!\d)")
+_HAS_LETTER_RE = re.compile(r"[^\W\d_]")
 _FACE_FRONT_MARKERS = (
     "can cuoc cong dan", "citizen identity", "identity card", "ho va ten", "full name",
     "ngay sinh", "date of birth", "gia tri den", "date of expiry", "passport", "ho chieu",
@@ -92,17 +93,10 @@ def _clean_subject_name(value: Any) -> str:
 
 
 def _identity_name(document_type: Any, subject_name: Any) -> str:
+    # Thẻ CCCD/CMND gọi chung "Căn cước công dân" + tên riêng chủ thẻ (không ghi cả họ tên).
     folded_type = _fold(str(document_type or ""))
-    if "chung minh nhan dan" in folded_type or "cmnd" in folded_type:
-        label, fallback = "CMND", "Chứng minh nhân dân"
-    elif "ho chieu" in folded_type or "passport" in folded_type:
-        label = fallback = "Hộ chiếu"
-    elif "can cuoc" in folded_type or "cccd" in folded_type or "identity card" in folded_type:
-        label, fallback = "CCCD", _IDENTITY_LABEL
-    else:
-        label = fallback = _IDENTITY_MIXED_LABEL
-    subject = _clean_subject_name(subject_name)
-    return normalize_document_name(f"{label} {subject}", fallback) if subject else fallback
+    title = "Hộ chiếu" if "ho chieu" in folded_type or "passport" in folded_type else TEN_THE
+    return f"{title} {ten_rieng(_clean_subject_name(subject_name))}".strip()
 
 
 def _label_for_type(doc_type: str) -> str:
@@ -115,20 +109,7 @@ def _label_for_type(doc_type: str) -> str:
 
 
 def _unique_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
 
 
 def _decode_data_url(data_url: str) -> bytes:
@@ -275,6 +256,40 @@ def _segment_text(segment: dict, page_texts: dict[int, dict[int, str]], full_tex
     return "\n".join(
         pages.get(page, "") for page in range(segment["pageFrom"], segment["pageTo"] + 1)
     ).strip()
+
+
+def _absorb_blank_pages(segments: list[dict], has_text) -> list[dict]:
+    """Đoạn LLM gọi trang trắng mà OCR vẫn có chữ cái → nhập vào giấy liền trước cùng tệp (không có thì giấy liền
+    sau; không có giấy nào thì giữ thành giấy riêng loại other). Chỉ đoạn OCR không có chữ cái nào mới được bỏ."""
+    result: list[dict] = []
+    lead: dict | None = None
+
+    def _own(segment: dict) -> dict:
+        return {**segment, "type": "other", "documentName": "", "titleText": ""}
+
+    for segment in segments:
+        if lead is not None and lead["fileIndex"] != segment["fileIndex"]:
+            result.append(_own(lead))
+            lead = None
+        if segment["type"] == "blank_page" and has_text(segment):
+            previous = result[-1] if result else None
+            if previous and previous["fileIndex"] == segment["fileIndex"] and previous["type"] != "blank_page":
+                previous["pageTo"] = segment["pageTo"]
+            elif lead is not None:
+                lead["pageTo"] = segment["pageTo"]
+            else:
+                lead = dict(segment)
+            continue
+        if lead is not None:
+            if segment["type"] == "blank_page":
+                result.append(_own(lead))
+            else:
+                segment = {**segment, "pageFrom": lead["pageFrom"]}
+            lead = None
+        result.append(segment)
+    if lead is not None:
+        result.append(_own(lead))
+    return result
 
 
 def _ensure_unique_component_targets(attachments: list[dict], errors: list[str]) -> None:
@@ -480,6 +495,8 @@ async def plan_thay_doi_ho_tich_attachments(
         errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
     segments = _validate_segments(raw_segments, raw_files, meta, errors)
+    segments = _absorb_blank_pages(segments, lambda segment: bool(_HAS_LETTER_RE.search(
+        _segment_text(segment, page_texts, full_texts))))
 
     attachments: list[dict] = []
     classified: list[dict] = []
@@ -515,7 +532,7 @@ async def plan_thay_doi_ho_tich_attachments(
         else:
             base = (
                 segment.get("documentName")
-                or _label_for_type(doc_type)
+                or (ten_tu_tep(file.get("name") or "") if doc_type == "other" else _label_for_type(doc_type))
             )
             document_name = _unique_name(base, used_names, _label_for_type(doc_type))
         item = _build_item(

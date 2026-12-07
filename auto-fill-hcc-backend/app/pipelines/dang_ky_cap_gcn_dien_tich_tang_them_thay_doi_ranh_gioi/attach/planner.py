@@ -13,7 +13,7 @@ nút `.act.add` để thêm dòng mới, gõ `componentName` vào ô tên rồi 
 `input[name^="HoSoOnline_giayToKhac_file_"]`.
 
 ⚠ `componentName` CHÍNH LÀ TÊN GIẤY TỜ hiện trên hồ sơ nộp — không phải nhãn nội bộ. Hai item trùng
-tên sẽ ghi đè nhau trong ô tên nên `_unique_document_name` thêm hậu tố "(2)", "(3)"…
+tên sẽ ghi đè nhau trong ô tên nên `_unique_document_name` thêm hậu tố " 2", " 3"…
 
 ⚠ `noChooserClick: True` (bắt buộc với cổng iGate VNPT): bấm option "Chọn tệp tin" ở đây MỞ HỘP THOẠI
 FILE của hệ điều hành và chặn UI. FE gán thẳng vào input, gán hụt thì bỏ qua tệp đó chứ không bấm.
@@ -28,7 +28,8 @@ tờ khai thuế). Planner KHÔNG cắt trang bằng sourceSegments — cắt sa
 một tệp vào hai dòng.
 
 Phân loại THUẦN LLM (không lưới keyword), mỗi file một call để PDF dài hoặc lỗi provider chỉ làm file
-đó rơi về "khac". Không rõ loại vẫn được thêm dòng với tên lấy theo tên tệp — tuyệt đối không bỏ sót.
+đó rơi về "khac". Không rõ loại vẫn được thêm dòng với tên theo tiêu đề LLM đọc trên giấy (không có thì tên
+tệp bỏ đuôi) — tuyệt đối không bỏ sót.
 """
 
 import asyncio
@@ -37,7 +38,6 @@ import time
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import normalize_document_name
 from app.process.schemas import FileItem
 from app.services.llm import client
 
@@ -54,17 +54,20 @@ _OTHER = "khac"
 # Tên lấy nguyên theo cột "Tên giấy tờ nhập" của ảnh ánh xạ hồ sơ mẫu, có mở rộng cho các giấy tờ
 # ảnh ánh xạ ghi là "CHƯA CÓ TRONG FILE SCAN" (GCN gốc, giấy ủy quyền, giấy tờ nhận chuyển quyền) —
 # hồ sơ đầy đủ sẽ có chúng và cần đúng tên dòng ngay.
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf" → ≤45, chừa chỗ hậu tố " 2".
 _ROUTES: dict[str, str] = {
-    "don_bien_dong": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất",
+    "don_bien_dong": "Đơn đăng ký biến động đất đai",
     "gcn": "Giấy chứng nhận quyền sử dụng đất đã cấp",
-    "phieu_do_dac": "Phiếu đo đạc chỉnh lý thửa đất kèm Bản mô tả ranh giới, mốc giới thửa đất",
-    "bien_ban_ranh_gioi": "Biên bản làm việc xác nhận ranh giới, mốc giới và hiện trạng sử dụng đất",
+    "phieu_do_dac": "Phiếu đo đạc chỉnh lý, mô tả ranh giới",
+    "bien_ban_ranh_gioi": "Biên bản xác nhận ranh giới, mốc giới",
     "giay_cam_ket_chu_ky": "Giấy cam kết xác nhận chữ ký",
-    "van_ban_dai_dien": "Giấy ủy quyền (văn bản về việc đại diện)",
-    "giay_to_chuyen_quyen": "Giấy tờ về việc nhận chuyển quyền phần diện tích tăng thêm",
-    "to_khai_thue": "Tờ khai lệ phí trước bạ, Tờ khai tiền sử dụng đất, Tờ khai thuế SDĐ phi nông nghiệp",
+    "van_ban_dai_dien": "Giấy ủy quyền, văn bản về việc đại diện",
+    "giay_to_chuyen_quyen": "Giấy tờ nhận chuyển quyền đất tăng thêm",
+    "to_khai_thue": "Tờ khai lệ phí trước bạ, tiền sử dụng đất",
     "giay_to_nhan_than": "Căn cước công dân của người sử dụng đất",
 }
+_MAX_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
 _ALLOWED = set(_ROUTES) | {_OTHER}
 
 # THÀNH PHẦN HỒ SƠ CHÍNH theo ảnh hướng dẫn ánh xạ (cột "TP"). Thiếu thì phải nhắc cán bộ, không im
@@ -112,30 +115,36 @@ def _data_url_size(data_url: Any) -> int:
     return max(0, (len(payload) * 3) // 4 - padding)
 
 
-def _other_display(file_name: str) -> str:
-    """Tài liệu chưa rõ loại giữ TÊN THẬT theo tệp để cán bộ biết là giấy gì."""
-    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", str(file_name or "")).strip()
-    stem = re.sub(r"[_]+", " ", stem)
-    stem = re.sub(r"\s+", " ", stem).strip()
-    return normalize_document_name(stem, "Tài liệu kèm theo") if stem else "Tài liệu kèm theo"
+def _clip_name(text: Any, limit: int = _MAX_NAME) -> str:
+    """Ngoặc, "/", dấu chấm làm cổng hiểu nhầm thư mục / đuôi tệp → bỏ; cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|heic|tiff?|docx?|xlsx?)$", "", str(text or "").strip(), flags=re.IGNORECASE)
+    text = re.sub(r"[_\s]+", " ", re.sub(r"[()\[\]{}/\\.]", " ", text)).strip(" -,;:")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,;:")
+
+
+def _other_display(file_name: str, title: str = "") -> str:
+    """Tài liệu chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi để cán bộ biết là giấy gì."""
+    return _clip_name(title) or _clip_name(file_name) or _FALLBACK_NAME
 
 
 def _unique_document_name(base: str, used: set[str]) -> str:
     """documentName thành TÊN DÒNG ở "Giấy tờ khác" → hai dòng trùng tên sẽ đè nhau."""
-    key = _fold(base)
-    if key and key not in used:
-        used.add(key)
-        return base
-    suffix = 2
-    while True:
-        candidate = f"{base} ({suffix})"
-        if _fold(candidate) not in used:
-            used.add(_fold(candidate))
-            return candidate
-        suffix += 1
+    base = _clip_name(base) or _FALLBACK_NAME
+    name, suffix = base, 2
+    while _fold(name) in used:
+        name, suffix = f"{_clip_name(base, _MAX_NAME - len(f' {suffix}'))} {suffix}", suffix + 1
+    used.add(_fold(name))
+    return name
 
 
-async def _classify_one(document: dict[str, Any]) -> tuple[int, str]:
+def _llm_result(raw: Any) -> tuple[str, str]:
+    """Kết quả LLM của một tệp: (docType, tiêu đề) — nhận cả dạng cũ chỉ có docType."""
+    return raw if isinstance(raw, tuple) else (raw or "", "")
+
+
+async def _classify_one(document: dict[str, Any]) -> tuple[int, str, str]:
     index = int(document.get("index"))
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -146,30 +155,31 @@ async def _classify_one(document: dict[str, Any]) -> tuple[int, str]:
     raw = await client.chat(messages, max_tokens=120, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     first = next(iter(parsed.get("documents", []) or []), {})
-    return index, _normalize_doc_type(first.get("docType") or first.get("type"))
+    doc_type = _normalize_doc_type(first.get("docType") or first.get("type"))
+    return index, doc_type, str(first.get("tenGiay") or "") if doc_type == _OTHER else ""
 
 
 async def _classify_with_llm(
     documents: list[dict[str, Any]],
     errors: list[str] | None = None,
-) -> dict[int, str]:
+) -> dict[int, tuple[str, str]]:
     if not documents:
         return {}
     outcomes = await asyncio.gather(*(_classify_one(d) for d in documents), return_exceptions=True)
-    result: dict[int, str] = {}
+    result: dict[int, tuple[str, str]] = {}
     for document, outcome in zip(documents, outcomes, strict=True):
         if isinstance(outcome, BaseException):
             if errors is not None:
                 errors.append(f"attachment_agent file {document.get('index')}: {outcome}")
             continue
-        index, doc_type = outcome
-        result[index] = doc_type
+        index, doc_type, title = outcome
+        result[index] = (doc_type, title)
     return result
 
 
 def build_plan_items(
     files: list[dict],
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, tuple[str, str] | str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
     attachments: list[dict] = []
@@ -180,13 +190,13 @@ def build_plan_items(
 
     for index, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{index + 1}")
-        llm_type = llm_types.get(index, "")
+        llm_type, llm_title = _llm_result(llm_types.get(index))
         doc_type = llm_type if llm_type in _ALLOWED else _OTHER
         source = "llm" if llm_type else "default"
 
         if doc_type == _OTHER:
             unknown.append(file_name)
-            base_name = _other_display(file_name)
+            base_name = _other_display(file_name, llm_title)
         else:
             base_name = _ROUTES[doc_type]
         document_name = _unique_document_name(base_name, used_names)
@@ -208,7 +218,7 @@ def build_plan_items(
 
     if unknown:
         warnings.append(
-            "Chưa nhận ra loại giấy tờ, đã thêm dòng \"Giấy tờ khác\" theo tên tệp để không bỏ sót — "
+            "Chưa nhận ra loại giấy tờ, đã thêm dòng \"Giấy tờ khác\" theo tiêu đề đọc được để không bỏ sót — "
             f"cán bộ sửa lại tên dòng cho đúng: {', '.join(unknown)}."
         )
 
@@ -270,7 +280,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         if str(by_name.get(file.get("name"), {}).get("text") or "").strip()
     ]
     started = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, tuple[str, str]] = {}
     if llm_documents:
         try:
             llm_types = await _classify_with_llm(llm_documents, errors)

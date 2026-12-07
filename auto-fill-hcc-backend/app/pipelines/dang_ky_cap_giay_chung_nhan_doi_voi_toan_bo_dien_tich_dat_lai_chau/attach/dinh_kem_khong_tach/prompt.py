@@ -19,6 +19,9 @@ OCR_TEXT của từng file và trả đúng MỘT docType cho mỗi file.
 4. Một file chứa CẢ Đơn đăng ký biến động LẪN Giấy ủy quyền (scan chung nhiều trang) → don_va_uy_quyen.
 5. Không đủ bằng chứng thì trả other.
 6. Trả đúng một JSON object, không markdown, không giải thích.
+7. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <doc_type_definitions>
@@ -45,7 +48,7 @@ giay_to_dien_tich_tang_them | identity | other
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_dang_ky_bien_dong"}]}
+{"documents":[{"index":0,"docType":"don_dang_ky_bien_dong","tenGiay":""}]}
 </output_contract>
 """.strip()
 

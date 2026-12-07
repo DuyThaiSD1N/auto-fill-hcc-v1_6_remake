@@ -122,7 +122,7 @@ def test_separate_files_each_go_to_their_own_place():
         _files(["don.pdf", "gcn.pdf", "cccd.jpg", "uy-quyen.pdf"]), None,
         {0: ["don_de_nghi"], 1: ["gcn"], 2: ["identity"], 3: ["authorization"]})
     assert [(item["fileIndex"], _place(item), item["documentName"]) for item in attachments] == [
-        (0, 1, "Đơn đề nghị giao đất, cho thuê đất, chuyển mục đích sử dụng đất"),
+        (0, 1, "Đơn đề nghị giao, thuê, chuyển mục đích đất"),
         (1, 6, "Giấy chứng nhận quyền sử dụng đất"), (1, 15, "Giấy chứng nhận quyền sử dụng đất"),
         (2, "Giấy tờ nhân thân", "Giấy tờ nhân thân"), (3, "Văn bản ủy quyền", "Văn bản ủy quyền")]
     assert warnings == []
@@ -130,7 +130,7 @@ def test_separate_files_each_go_to_their_own_place():
 
 def test_unknown_goes_to_don_row_with_original_name_and_missing_don_warns():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(_place(item), item["documentName"]) for item in attachments] == [(1, "la.pdf")]
+    assert [(_place(item), item["documentName"]) for item in attachments] == [(1, "la")]
     assert "la.pdf" in warnings[0] and "Không thấy Đơn" in warnings[1]
 
 

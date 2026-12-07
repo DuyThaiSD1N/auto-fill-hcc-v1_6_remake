@@ -41,7 +41,7 @@ def test_cchn_duoc_tep_la_va_cccd_vao_dong_don():
         _files("la.pdf", "cccd.pdf"), _ocr(la=_LA, cccd=_CCCD), {0: "other", 1: "cccd"})
     by = _by_file(items)
     assert by["la.pdf"]["componentName"] == by["cccd.pdf"]["componentName"] == "Đơn đề nghị cấp Chứng chỉ hành nghề dược"
-    assert by["la.pdf"]["documentName"] == "la.pdf" and by["la.pdf"]["detectedType"] == "other"
+    assert by["la.pdf"]["documentName"] == "la" and by["la.pdf"]["detectedType"] == "other"
     assert classified[0]["routedTo"] == "don_de_nghi"
     assert len(warnings) == 1 and "la.pdf" in warnings[0]
 
@@ -59,7 +59,7 @@ def _seg(i, t):
 def test_gcn_duoc_tep_la_va_cccd_vao_dong_don_cap_lai():
     items, classified, warnings = _gcn_plan([_seg(0, "other"), _seg(1, "cccd")], [_LA, _CCCD])
     assert [(i["fileName"], i["componentIndex"], i["detectedType"], i["documentName"]) for i in items] == [
-        ("f0.pdf", 1, "other", "f0"), ("f1.pdf", 1, "cccd", "f1")]
+        ("f0.pdf", 1, "other", "f0"), ("f1.pdf", 1, "cccd", "Căn cước công dân")]
     assert all(i["target"] == "attp-row" and "sourceSegments" not in i for i in items)
     assert [c["routedTo"] for c in classified] == ["don_cap_lai"] * 2
     assert any("f0.pdf, f1.pdf" in w for w in warnings)
@@ -73,7 +73,7 @@ def test_gcn_duoc_ho_so_dieu_chinh_thi_vao_dong_don_dieu_chinh():
 def test_kcb_cccd_vao_dong_giay_to_chung_minh():
     items, warnings, classified = kcb.build_plan_items(_files("la.pdf", "cccd.pdf"), {0: ["other"], 1: ["cccd"]})
     assert [(i["fileName"], i["componentIndex"], i["detectedType"], i["documentName"]) for i in items] == [
-        ("la.pdf", 5, "other", "la.pdf"), ("cccd.pdf", 5, "cccd", "cccd.pdf")]
+        ("la.pdf", 5, "other", "la"), ("cccd.pdf", 5, "cccd", "Căn cước công dân")]
     assert [c.get("routedTo") for c in classified] == ["giay_to_chung_minh"] * 2
     assert len(warnings) == 1 and "la.pdf, cccd.pdf" in warnings[0]
 
@@ -81,7 +81,7 @@ def test_kcb_cccd_vao_dong_giay_to_chung_minh():
 def test_gphn_chuyen_tiep_cccd_vao_dong_don():
     items, warnings, _ = gphn.build_plan_items(_files("la.pdf", "cccd.pdf"), {0: "other", 1: "cccd"})
     assert [(i["fileName"], i["componentIndex"], i["detectedType"], i["documentName"]) for i in items] == [
-        ("la.pdf", 1, "other", "la.pdf"), ("cccd.pdf", 1, "cccd", "cccd.pdf")]
+        ("la.pdf", 1, "other", "la"), ("cccd.pdf", 1, "cccd", "Căn cước công dân")]
     assert len(warnings) == 1 and "la.pdf, cccd.pdf" in warnings[0]
 
 
@@ -95,10 +95,30 @@ def test_tiem_chung_tep_la_va_cccd_vao_dong_duy_nhat():
     assert any("la.pdf, cccd.pdf" in w for w in warnings)
 
 
+def test_tiem_chung_ten_theo_tieu_de_llm_va_khu_trung():
+    items, _, _ = tiem_chung.build_plan_items(
+        _files("tb.pdf", "tb2.pdf", "scan_1.pdf", "scan_2.pdf", "IMG_3.jpg"), [],
+        {0: "thong_bao", 1: "thong_bao", 2: "other", 3: "other", 4: "other"},
+        {2: "Giấy ủy quyền", 3: "Giấy ủy quyền", 4: "Quyết định (bản sao).pdf"})
+    assert [i["documentName"] for i in items] == [
+        "Thông báo cơ sở đủ điều kiện tiêm chủng", "Thông báo cơ sở đủ điều kiện tiêm chủng 2",
+        "Giấy ủy quyền", "Giấy ủy quyền 2", "Quyết định bản sao"]
+
+
+async def test_tiem_chung_llm_tra_ten_giay(monkeypatch):
+    async def fake_chat(messages, **kwargs):
+        return '{"documents":[{"index":1,"docType":"other","tenGiay":"Giấy ủy quyền"},{"index":0,"docType":"thong_bao"}]}'
+
+    monkeypatch.setattr(llm_client, "chat", fake_chat)
+    titles: dict[int, str] = {}
+    types = await tiem_chung._classify_with_llm([{"index": 0, "text": "x"}, {"index": 1, "text": "y"}], titles)
+    assert types == {0: "thong_bao", 1: "other"} and titles == {1: "Giấy ủy quyền"}
+
+
 def test_khuyet_tat_tep_la_vao_o_don_cccd_vao_dong_1():
     items, warnings, classified = khuyet_tat.build_plan_items(_files("la.pdf", "cccd.pdf"), _ocr(la=_LA, cccd=_CCCD), {})
     assert [(i["fileName"], i["slotKey"], i["slotIndex"], i["detectedType"], i["documentName"]) for i in items] == [
-        ("la.pdf", "disability_application_form", 3, "other", "la.pdf"),
+        ("la.pdf", "disability_application_form", 3, "other", "la"),
         ("cccd.pdf", "disability_related_docs", 0, "cccd", "Căn cước công dân")]
     assert all(i["target"] == "fixed-slot" for i in items)
     assert [c["routedTo"] for c in classified] == ["disability_application_form", "disability_related_docs"]
@@ -111,7 +131,7 @@ def test_tqgc_tep_la_vao_o_don_cccd_vao_giay_to_khac():
     assert by["la.pdf"]["target"] == "fixed-slot" and by["la.pdf"]["slotKey"] == "don_de_nghi_mau16"
     assert by["la.pdf"]["slotIndex"] == 1  # cổng: dòng 1 Bằng cũ, dòng 2 Đơn Mẫu 16
     assert by["cccd.pdf"]["target"] == "new"
-    assert by["la.pdf"]["documentName"] == "la.pdf" and by["la.pdf"]["detectedType"] == "other"
+    assert by["la.pdf"]["documentName"] == "la" and by["la.pdf"]["detectedType"] == "other"
     assert len(warnings) == 1 and "la.pdf" in warnings[0]
 
 
@@ -151,7 +171,7 @@ def test_tqgc_da_co_don_thi_giay_chua_ro_loai_vao_dong_bang_cu():
     assert (by["don.pdf"]["slotKey"], by["don.pdf"]["slotIndex"]) == ("don_de_nghi_mau16", 1)
     assert (by["bang.pdf"]["slotKey"], by["bang.pdf"]["slotIndex"]) == ("bang_tqgc_cu", 0)
     assert by["bang.pdf"]["slotKeywords"] == ["cu neu con"]
-    assert by["bang.pdf"]["documentName"] == "bang.pdf" and by["bang.pdf"]["detectedType"] == "other"
+    assert by["bang.pdf"]["documentName"] == "bang" and by["bang.pdf"]["detectedType"] == "other"
     assert classified[1]["routedTo"] == "bang_tqgc_cu"
     assert len(warnings) == 1 and "bang.pdf" in warnings[0] and "cũ nếu còn" in warnings[0]
 
@@ -220,8 +240,8 @@ def test_khang_chien_cccd_bhxh_va_tep_la_vao_o_ban_khai():
         _files("la.pdf", "cccd.pdf", "bhxh.pdf"), _ocr(la=_LA, cccd=_CCCD, bhxh=""),
         {0: "other", 1: "cccd", 2: "so_bhxh"})
     assert [(i["fileName"], i["slotKey"], i["detectedType"], i["documentName"]) for i in items] == [
-        ("la.pdf", "ban_khai", "other", "la.pdf"), ("cccd.pdf", "ban_khai", "cccd", "cccd.pdf"),
-        ("bhxh.pdf", "ban_khai", "so_bhxh", "bhxh.pdf")]
+        ("la.pdf", "ban_khai", "other", "la"), ("cccd.pdf", "ban_khai", "cccd", "Căn cước công dân"),
+        ("bhxh.pdf", "ban_khai", "so_bhxh", "Sổ bảo hiểm xã hội")]
     assert len(warnings) == 1 and "la.pdf, cccd.pdf, bhxh.pdf" in warnings[0]
 
 
@@ -501,3 +521,25 @@ async def test_gphd_kcb_tach_giay_vao_dung_dong(monkeypatch):
         "B": "Bản kê khai cơ sở vật chất, danh mục thiết bị y tế",
         "C": "Danh sách ghi rõ họ tên, số giấy phép hành nghề của từng người",
     }
+
+
+async def test_cchn_duoc_giay_la_lay_tieu_de_llm_va_khu_trung(monkeypatch):
+    async def fake_chat(messages, **kwargs):
+        return ('{"documents":[{"index":0,"docType":"other","tenGiay":"Giấy xác nhận công tác"},'
+                '{"index":1,"docType":"other","tenGiay":"Giấy xác nhận công tác"},'
+                '{"index":2,"docType":"other","tenGiay":"Quyết định (bản sao).pdf"}]}')
+
+    monkeypatch.setattr(cchn_duoc.client, "chat", fake_chat)
+    titles: dict[int, str] = {}
+    llm = await cchn_duoc._classify_with_llm([{"index": i, "text": _LA} for i in range(3)], titles)
+    items, _, _ = cchn_duoc.build_plan_items(
+        _files("scan_1.pdf", "scan_2.pdf", "IMG_3.jpg"),
+        [{"name": n, "text": _LA} for n in ("scan_1.pdf", "scan_2.pdf", "IMG_3.jpg")], llm, titles)
+    assert [i["documentName"] for i in items] == ["Giấy xác nhận công tác", "Giấy xác nhận công tác 2", "Quyết định bản sao"]
+
+
+def test_kcb_va_gphn_hai_tep_cung_loai_danh_so_khong_ngoac_ten_tep():
+    items, _, _ = kcb.build_plan_items(_files("cccd_1.pdf", "cccd_2.pdf"), {0: ["cccd"], 1: ["cccd"]})
+    assert [i["documentName"] for i in items] == ["Căn cước công dân", "Căn cước công dân 2"]
+    items, _, _ = gphn.build_plan_items(_files("cccd_1.pdf", "cccd_2.pdf"), {0: "cccd", 1: "cccd"})
+    assert [i["documentName"] for i in items] == ["Căn cước công dân", "Căn cước công dân 2"]

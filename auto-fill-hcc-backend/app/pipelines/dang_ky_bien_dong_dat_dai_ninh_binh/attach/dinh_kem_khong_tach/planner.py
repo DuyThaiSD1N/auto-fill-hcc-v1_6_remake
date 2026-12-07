@@ -32,7 +32,9 @@ Không rõ/không hợp lệ -> đính CHUNG vào dòng Đơn Mẫu 18 (index 10
 KHÔNG set Bản chính/Bản sao (loaiBan): cán bộ tự chọn.
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -68,7 +70,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _AUTHORIZATION: {
         "index": 0,
         "name": "Văn bản về việc đại diện theo quy định của pháp luật về dân sự",
-        "documentName": "Văn bản ủy quyền/đại diện",
+        "documentName": "Văn bản ủy quyền, đại diện",
     },
     _LAND_CERTIFICATE: {
         "index": 1,
@@ -78,17 +80,17 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _BAN_VE_TACH_THUA: {
         "index": 2,
         "name": "Bản vẽ tách thửa đất, hợp thửa đất theo Mẫu số 22",
-        "documentName": "Bản vẽ tách thửa/hợp thửa (Mẫu số 22)",
+        "documentName": "Bản vẽ tách thửa, hợp thửa Mẫu số 22",
     },
     _HOP_DONG_TAI_SAN: {
         "index": 3,
         "name": "Hợp đồng hoặc văn bản về việc bán hoặc tặng cho hoặc để thừa kế hoặc góp vốn bằng tài sản gắn liền với đất",
-        "documentName": "Hợp đồng/văn bản về tài sản gắn liền với đất thuê Nhà nước",
+        "documentName": "Hợp đồng về tài sản gắn liền với đất",
     },
     _HOP_DONG_CHUYEN_QUYEN: {
         "index": 4,
         "name": "Hợp đồng hoặc văn bản về việc chuyển quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất",
-        "documentName": "Hợp đồng/văn bản chuyển quyền sử dụng đất",
+        "documentName": "Hợp đồng chuyển quyền sử dụng đất",
     },
     _TRICH_DO: {
         "index": 5,
@@ -103,32 +105,32 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _VAN_BAN_DONG_Y_SU_DUNG_DAT: {
         "index": 7,
         "name": "Văn bản của người sử dụng đất đồng ý cho chủ sở hữu tài sản gắn liền với đất được chuyển nhượng, tặng cho, góp vốn",
-        "documentName": "Văn bản người sử dụng đất đồng ý cho chủ tài sản",
+        "documentName": "Văn bản đồng ý của người sử dụng đất",
     },
     _THOA_THUAN_CAP_CHUNG: {
         "index": 8,
         "name": "Văn bản thỏa thuận về việc cấp chung một Giấy chứng nhận",
-        "documentName": "Văn bản thỏa thuận cấp chung một GCN",
+        "documentName": "Văn bản thỏa thuận cấp chung Giấy chứng nhận",
     },
     _VAN_BAN_CHO_THUE: {
         "index": 9,
         "name": "Văn bản về việc cho thuê, cho thuê lại quyền sử dụng đất",
-        "documentName": "Văn bản cho thuê/cho thuê lại quyền sử dụng đất",
+        "documentName": "Văn bản cho thuê quyền sử dụng đất",
     },
     _DON_BIEN_DONG: {
         "index": 10,
         "name": _DON_BIEN_DONG_NAME,
-        "documentName": "Đơn đăng ký biến động (Mẫu số 18)",
+        "documentName": "Đơn đăng ký biến động đất đai Mẫu số 18",
     },
     _BIEN_BAN_HOP_UBND: {
         "index": 11,
         "name": "biên bản họp giữa Ủy ban nhân dân cấp xã với người sử dụng đất về việc tặng cho quyền sử dụng đất",
-        "documentName": "Biên bản họp UBND cấp xã về tặng cho QSDĐ",
+        "documentName": "Biên bản họp Ủy ban nhân dân cấp xã",
     },
     _VAN_BAN_TANG_CHO: {
         "index": 12,
         "name": "Văn bản tặng cho quyền sử dụng đất hoặc biên bản họp giữa đại diện thôn",
-        "documentName": "Văn bản tặng cho QSDĐ / biên bản họp thôn",
+        "documentName": "Văn bản tặng cho quyền sử dụng đất",
     },
     # Form KHÔNG có dòng riêng cho các giấy tờ dưới đây -> gom CHUNG vào dòng Đơn Mẫu 18 (index 10),
     # giữ documentName mô tả để cán bộ phân biệt trong cùng ô upload. data[note] đã nêu rõ chỗ này.
@@ -140,7 +142,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     _TO_KHAI_THUE: {
         "index": 10,
         "name": _DON_BIEN_DONG_NAME,
-        "documentName": "Tờ khai thuế/lệ phí",
+        "documentName": "Tờ khai thuế, lệ phí",
     },
     _HO_TICH: {
         "index": 10,
@@ -151,6 +153,41 @@ _ROUTES: dict[str, dict[str, Any]] = {
 _ALLOWED = set(_ROUTES) | {_OTHER}
 
 
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text.strip(" -,;:")
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentIndex") or item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+
+
 def _normalize_doc_type(value: Any) -> str:
     folded = _fold(str(value or ""))
     for doc_type in _ALLOWED:
@@ -159,7 +196,7 @@ def _normalize_doc_type(value: Any) -> str:
     return _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -171,9 +208,12 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     result: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_type(item.get("docType") or item.get("type"))
+            idx = int(item.get("index"))
+            result[idx] = _normalize_doc_type(item.get("docType") or item.get("type"))
         except (TypeError, ValueError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return result
 
 
@@ -195,9 +235,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     del ocr_results  # LLM-first: không dùng OCR text để suy luận rule ở đây.
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -222,11 +264,11 @@ def build_plan_items(
             continue
 
         # Form KHÔNG có dòng "Giấy tờ khác" → KHÔNG bỏ file (sẽ rớt), mà đính CHUNG vào dòng ĐƠN đăng ký
-        # biến động (Mẫu 18, index 10). Giữ TÊN FILE GỐC làm documentName để cán bộ nhận ra và soát lại.
+        # biến động (Mẫu 18, index 10), mang tiêu đề LLM đọc trên giấy để cán bộ nhận ra và soát lại.
         attachments.append({
             "fileIndex": index,
             "fileName": file_name,
-            "documentName": file_name,
+            "documentName": _other_name(file_name, llm_titles.get(index)),
             "componentName": _DON_BIEN_DONG_NAME,
             "componentIndex": 10,
             "target": "attp-row",
@@ -240,6 +282,7 @@ def build_plan_items(
         source = "llm" if llm_type == _OTHER else "unknown"
         classified.append({"fileName": file_name, "docType": _OTHER, "source": source, "routedTo": 10})
 
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -266,14 +309,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

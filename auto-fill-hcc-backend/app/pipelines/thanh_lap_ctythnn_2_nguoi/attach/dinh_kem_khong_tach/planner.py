@@ -14,6 +14,8 @@ Khác bản công ty cổ phần: không có "Danh sách cổ đông sáng lập
 
 import re
 import time
+import unicodedata
+from pathlib import Path
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
@@ -41,6 +43,15 @@ _LABEL_BY_CAT = {
     _CAT_CPID: "Bản sao giấy tờ pháp lý của cá nhân",
     _CAT_AUTH: "Văn bản ủy quyền cho người đi nộp hồ sơ",
     _CAT_OTHERS: "Khác",
+}
+
+# Tên tài liệu (documentName) khi LLM không đọc ra tiêu đề: tên tệp nộp lên cổng nên ≤45 ký tự (cổng cắt / từ chối từ
+# 50 tính cả ".pdf"); nhãn cổng ở _LABEL_BY_CAT giữ nguyên chữ để khớp option. Khác → tên tệp bỏ đuôi.
+_MAX_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
+_DISPLAY_BY_CAT = {
+    **_LABEL_BY_CAT,
+    _CAT_BENEFICIAL: "Danh sách chủ sở hữu hưởng lợi",
 }
 
 _LLM_TO_CAT = {
@@ -109,19 +120,33 @@ def _detect_category(ocr_text: str) -> str | None:
     return None
 
 
-def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    name = re.sub(r"\s+", " ", str(base or "")).strip() or fallback
-    name = name[:50].strip()
-    if name not in used:
-        used.add(name)
+def _clip(text: str, limit: int = _MAX_NAME) -> str:
+    text = text.strip(" -_,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -_,")
+
+
+def _clean_name(raw: str) -> str:
+    """Tiêu đề LLM / tên tệp → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm (cổng hiểu nhầm đuôi / thư mục), cắt
+    ≤45 ở ranh giới chữ. Không dùng normalize_document_name (hàm cho TÊN TỆP, cắt mất phần trước "/" của số hiệu)."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?)\s*$", "", unicodedata.normalize("NFC", str(raw or "")), flags=re.I)
+    return _clip(" ".join(re.sub(r"[^\w\s,\-]", " ", text).replace("_", " ").split()))
+
+
+def _unique_document_name(base: str, used: set[str]) -> str:
+    """Trùng tên → " 2", " 3" (tổng vẫn ≤45)."""
+    name = _clean_name(base) or _FALLBACK_NAME
+    if _fold(name) not in used:
+        used.add(_fold(name))
         return name
-    for i in range(2, 50):
-        candidate = f"{name} {i}"[:50].strip()
-        if candidate not in used:
-            used.add(candidate)
+    n = 2
+    while True:
+        candidate = f"{_clip(name, _MAX_NAME - len(f' {n}'))} {n}"
+        if _fold(candidate) not in used:
+            used.add(_fold(candidate))
             return candidate
-    used.add(name)
-    return name
+        n += 1
 
 
 async def _classify_with_llm(documents: list[dict]) -> dict[int, dict[str, str]]:
@@ -226,8 +251,12 @@ async def plan(
         else:
             category = _detect_category(ocr_text) or _CAT_OTHERS
 
-        base_name = detected.get("documentName") or _LABEL_BY_CAT[category]
-        document_name = _unique_document_name(base_name, used_names, _LABEL_BY_CAT[category])
+        # Tên: tiêu đề LLM đọc trên giấy → loại đã biết thì tên loại; giấy lạ thì tên tệp bỏ đuôi → tên chung.
+        base_name = _clean_name(detected.get("documentName"))
+        if not base_name:
+            base_name = (_DISPLAY_BY_CAT[category] if category != _CAT_OTHERS
+                         else _clean_name(Path(str(file.get("name") or "")).stem) or _FALLBACK_NAME)
+        document_name = _unique_document_name(base_name, used_names)
 
         attachments.append(_build_item(file, idx, category, document_name))
         classified.append({

@@ -94,6 +94,11 @@ Với tài liệu building_permit_application, trả thêm khoá "chuDauTu": h�
 Tài liệu khác không có khoá này.
 </chu_dau_tu>
 
+<title_rule>
+Mỗi tài liệu trả thêm "title": tên đúng TIÊU ĐỀ in trên giấy, viết hoa chữ đầu như câu thường, viết đầy đủ KHÔNG viết
+tắt, không kèm tên người/tổ chức/số hiệu, tối đa 45 ký tự, không ngoặc. OCR quá thiếu không đọc được tiêu đề → "".
+</title_rule>
+
 <output_contract>
 Output đúng 1 JSON object, không bọc code fence.
 Sau JSON không output thêm ký tự nào.

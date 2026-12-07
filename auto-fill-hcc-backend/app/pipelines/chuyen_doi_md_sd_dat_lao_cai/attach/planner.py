@@ -10,6 +10,7 @@ CCCD không có dòng riêng → cũng xuống "Giấy tờ khác" (giữ tên) 
 
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
@@ -40,20 +41,45 @@ def _data_url_size(data_url: str) -> int:
     return max(0, (len(payload) * 3) // 4 - padding)
 
 
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
+
+
+def _clip(text: str, limit: int = _MAX_NAME) -> str:
+    text = text.strip(" -_,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -_,")
+
+
+def _clean_title(text: str) -> str:
+    """Tiêu đề LLM có số hiệu "1678/QĐ-UBND": normalize_document_name nhận TÊN TỆP (Path.stem cắt mất phần trước
+    "/") → tự làm sạch: "/", ngoặc, dấu chấm, ký tự lạ thành khoảng trắng."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?)\s*$", "", unicodedata.normalize("NFC", str(text or "")), flags=re.I)
+    return " ".join(re.sub(r"[^\w\s,\-]", " ", text).split())
+
+
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    value = normalize_document_name(base, fallback)
+    value = _clip(_clean_title(base)) or _clip(fallback)
     key = fold(value)
     if key and key not in used:
         used.add(key)
         return value
-    stem = value[:52].strip() or fallback[:52].strip()
     suffix = 2
     while True:
-        candidate = f"{stem} {suffix}"[:60].strip()
+        candidate = f"{_clip(value, _MAX_NAME - len(f' {suffix}'))} {suffix}"
         if fold(candidate) not in used:
             used.add(fold(candidate))
             return candidate
         suffix += 1
+
+
+def _fallback_name(label: str, file_name: str) -> str:
+    """Tên khi LLM không đọc được tiêu đề: loại đã học → tên loại; giấy lạ → tên tệp bỏ đuôi → tên chung."""
+    if label != "khac":
+        return catalog.display_name(label)
+    return _clip(normalize_document_name(file_name, _FALLBACK_NAME).replace("_", " ")) or _FALLBACK_NAME
 
 
 async def _classify_with_llm(documents: list[dict[str, Any]]) -> tuple[str, dict[int, dict[str, str]]]:
@@ -152,7 +178,7 @@ def build_plan_items(
         idx = int(file.get("_index", position))
         detected = llm_types.get(idx) or {}
         label = detected.get("label") or "khac"
-        fallback = catalog.display_name(label)
+        fallback = _fallback_name(label, str(file.get("name") or ""))
         entries.append({
             "idx": idx,
             "fileName": str(file.get("name") or f"file-{idx + 1}"),

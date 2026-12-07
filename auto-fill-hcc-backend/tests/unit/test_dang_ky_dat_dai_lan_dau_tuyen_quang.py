@@ -153,7 +153,7 @@ def test_identity_goes_to_don_row_without_bundle_warning():
     attachments, warnings, _classified = planner.build_plan_items(
         _files(["cccd.pdf", "don-cccd.pdf"]), None, {0: ["identity"], 1: ["don_dang_ky", "identity"]})
     assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [
-        (16, "Giấy tờ nhân thân (CCCD/giấy khai sinh)"), (16, "Đơn đăng ký đất đai, tài sản gắn liền với đất (Mẫu số 19)")]
+        (16, "Giấy tờ nhân thân"), (16, "Đơn đăng ký đất đai Mẫu số 19")]
     assert warnings == []
 
 
@@ -170,7 +170,7 @@ def test_separate_documents_go_to_their_own_rows():
 def test_unknown_or_missing_type_routed_to_don_row_with_original_name():
     attachments, warnings, classified = planner.build_plan_items(_files(["la.pdf", "trong.pdf"]), None, {0: "abc"})
     assert [item["componentIndex"] for item in attachments] == [16, 16]
-    assert [item["documentName"] for item in attachments] == ["la.pdf", "trong.pdf"]
+    assert [item["documentName"] for item in attachments] == ["la", "trong"]  # không có tiêu đề LLM → tên tệp bỏ đuôi
     assert len(warnings) == 2 and "dòng 16" in warnings[0]
     assert [item["source"] for item in classified] == ["llm", "unknown"]
 
@@ -446,3 +446,10 @@ def test_tro_ly_chi_tai_khoan_tuyen_quang_dung_pipeline_loi():
                            ("1.013978_VBDLIS_20", {"quyTrinh": "vbdlis"})):
         conv = {"mae_dialog_options": {"process": {"options": [label], "current": label}}}
         assert handfree.case_pipeline_options(procedure, conv) == options, label
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    attachments, _, _ = planner.build_plan_items(
+        _files(["a.pdf", "b.pdf"]), None, {0: "other", 1: "other"},
+        {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]

@@ -20,7 +20,10 @@ trong file (docTypes); hệ thống đính NGUYÊN file một lần, không tác
 3. Giấy chỉ được NHẮC trong đơn (vd "kèm theo Bằng tốt nghiệp", "thuộc hộ nghèo") không phải giấy có trong file —
    phải thấy chính trang giấy đó.
 4. PHẢI trả đúng một mục cho MỖI index đầu vào. Không đọc được/không rõ loại → ["khac"].
-5. Trả JSON object duy nhất, không markdown, không giải thích.
+5. File chỉ có giấy "khac" → thêm "tenGiay" = TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ quan),
+   viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu chấm,
+   không đuôi tệp. Không có tiêu đề đọc được → "".
+6. Trả JSON object duy nhất, không markdown, không giải thích.
 </critical_rules>
 
 <allowed_types>
@@ -28,7 +31,7 @@ trong file (docTypes); hệ thống đính NGUYÊN file một lần, không tác
 </allowed_types>
 
 <output_contract>
-{{"documents":[{{"index":0,"docTypes":["don_de_nghi","xac_nhan_dao_tao"]}},{{"index":1,"docTypes":["cccd"]}}]}}
+{{"documents":[{{"index":0,"docTypes":["don_de_nghi","xac_nhan_dao_tao"]}},{{"index":1,"docTypes":["cccd"]}},{{"index":2,"docTypes":["khac"],"tenGiay":"..."}}]}}
 </output_contract>
 """.strip()
 

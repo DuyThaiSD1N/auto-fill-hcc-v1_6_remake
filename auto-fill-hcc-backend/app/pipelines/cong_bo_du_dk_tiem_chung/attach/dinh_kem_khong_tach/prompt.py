@@ -15,6 +15,9 @@ của từng file và xếp vào đúng MỘT loại giấy tờ.
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = cccd hoặc other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu /
+   tên cơ quan), tối đa 50 ký tự, không ngoặc, không đuôi tệp, KHÔNG dùng tên file. Không có tiêu đề đọc được → "".
+   docType khác → "".
 </critical_rules>
 
 <allowed_types>
@@ -36,7 +39,7 @@ của từng file và xếp vào đúng MỘT loại giấy tờ.
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"thong_bao"}]}
+{"documents":[{"index":0,"docType":"thong_bao","tenGiay":""}]}
 </output_contract>
 """.strip()
 

@@ -46,7 +46,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
     "don_mau_04": {
         "slotIndex": 0,
         "slotName": "Đơn theo Mẫu số 04 kèm theo Quyết định số 47/2026/QĐ-UBND",
-        "display": "Đơn đề nghị điều chỉnh quyết định giao đất, cho thuê đất (Mẫu số 04)",
+        "display": "Đơn đề nghị điều chỉnh quyết định giao đất",
     },
     "quyet_dinh_bi_dieu_chinh": {
         "slotIndex": 1,
@@ -55,7 +55,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
             "hoặc một trong các loại giấy tờ quy định tại Điều 137 Luật Đất đai hoặc quyết định giao "
             "đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất của cơ quan nhà nước có thẩm quyền"
         ),
-        "display": "Quyết định giao đất, cho thuê đất đề nghị điều chỉnh",
+        "display": "Quyết định giao đất đề nghị điều chỉnh",
     },
     "van_ban_thay_doi_can_cu": {
         "slotIndex": 2,
@@ -63,7 +63,7 @@ _ROUTES: dict[str, dict[str, Any]] = {
             "Văn bản của cơ quan nhà nước có thẩm quyền có nội dung làm thay đổi căn cứ quyết định giao "
             "đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất"
         ),
-        "display": "Văn bản làm thay đổi căn cứ quyết định giao đất, cho thuê đất",
+        "display": "Văn bản thay đổi căn cứ quyết định giao đất",
     },
 }
 _ALLOWED = set(_ROUTES) | {"other"}
@@ -102,8 +102,9 @@ def _normalize_doc_type(value: Any) -> str:
     return "other"
 
 
-_FALLBACK_DOCUMENT_NAME = "Tài liệu khác"
-_MAX_DOCUMENT_NAME = 60
+_FALLBACK_DOCUMENT_NAME = "Giấy tờ kèm theo"
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_DOCUMENT_NAME = 45
 
 
 def _clean_document_name(raw: str) -> str:
@@ -117,22 +118,29 @@ def _clean_document_name(raw: str) -> str:
     import unicodedata
 
     text = unicodedata.normalize("NFC", str(raw or "")).replace("/", "-")
-    chars = [ch if (ch.isalnum() or ch in " _-,.()") else " " for ch in text]
-    text = re.sub(r"\s+", " ", "".join(chars)).strip(" -,.")
-    return text[:_MAX_DOCUMENT_NAME].strip(" -,.")
+    # Ngoặc / dấu chấm làm cổng hiểu nhầm đuôi tệp → bỏ; cắt ở ranh giới chữ.
+    chars = [ch if (ch.isalnum() or ch in " _-,") else " " for ch in text]
+    text = re.sub(r"\s+", " ", "".join(chars)).strip(" -,")
+    if len(text) > _MAX_DOCUMENT_NAME:
+        text = text[:_MAX_DOCUMENT_NAME + 1].rsplit(" ", 1)[0][:_MAX_DOCUMENT_NAME]
+    return text.strip(" -,")
 
 
-def _unique_document_name(base: str, used: set[str]) -> str:
-    """Hai dòng "Giấy tờ khác" trùng tên là cán bộ không phân biệt được văn bản nào."""
-    value = _clean_document_name(base) or _FALLBACK_DOCUMENT_NAME
+def _unique_document_name(base: str, used: set[str], file_name: str = "") -> str:
+    """Hai dòng "Giấy tờ khác" trùng tên là cán bộ không phân biệt được văn bản nào.
+
+    LLM không đọc ra tên → tên tệp bỏ đuôi (vẫn hơn tên chung chung), rỗng nữa mới dùng tên mặc định."""
+    value = (_clean_document_name(base) or _clean_document_name(str(file_name or "").rsplit(".", 1)[0])
+             or _FALLBACK_DOCUMENT_NAME)
     key = _fold(value)
     if key and key not in used:
         used.add(key)
         return value
-    stem = value[:52].strip() or _FALLBACK_DOCUMENT_NAME
     suffix = 2
     while True:
-        candidate = f"{stem} {suffix}"[:_MAX_DOCUMENT_NAME].strip()
+        room = _MAX_DOCUMENT_NAME - len(f" {suffix}")
+        stem = value[:room + 1].rsplit(" ", 1)[0][:room] if len(value) > room else value
+        candidate = f"{stem.strip(' -,')} {suffix}"
         if _fold(candidate) not in used:
             used.add(_fold(candidate))
             return candidate
@@ -213,7 +221,7 @@ def build_plan_items(
             # tiếp nhận; loại chưa nhận ra thì lấy tên LLM đọc nội dung đặt, KHÔNG lấy tên tệp (mất
             # dấu, dính số của hệ thống upload).
             component_name = _unique_document_name(
-                _TEN_DONG_GIAY_TO_KHAC.get(doc_type) or llm_name, used_names,
+                _TEN_DONG_GIAY_TO_KHAC.get(doc_type) or llm_name, used_names, file_name,
             )
             item = {
                 "fileIndex": index,

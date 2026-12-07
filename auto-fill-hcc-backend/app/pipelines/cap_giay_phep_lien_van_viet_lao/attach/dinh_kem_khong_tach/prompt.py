@@ -16,6 +16,9 @@ tiện THƯƠNG MẠI hay PHI THƯƠNG MẠI (đọc Giấy đề nghị).
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên
+   cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -46,7 +49,7 @@ công trình/dự án của đơn vị). Không xác định được → false.
 </thuong_mai_field>
 
 <output_contract>
-{"thuongMai":false,"documents":[{"index":0,"docType":"giay_de_nghi"}]}
+{"thuongMai":false,"documents":[{"index":0,"docType":"giay_de_nghi","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt Giấy đề nghị (giay_de_nghi) với Giấy đăng ký xe (dang_ky_xe).

@@ -287,19 +287,22 @@ def test_rule_types_nhan_tieu_de_khong_nham_cau_nhac_lai():
     assert rule_types(CCCD_TEXT) == []
 
 
-def test_du_giay_vao_dung_3_dong_don_danh_muc_cccd_khong_dinh():
+def test_du_giay_vao_dung_3_dong_don_danh_muc_cccd_thanh_phan_moi():
     items, classified, warnings = build_plan_items(
         _raw("ds.pdf", "qc.pdf", "qd.pdf", "don.pdf", "dm.pdf", "cccd.jpg"),
         {0: STAFF_TEXT, 1: CHARTER_TEXT, 2: DECISION_TEXT, 3: APPLICATION_TEXT, 4: INDEX_TEXT, 5: CCCD_TEXT})
     rows = _rows(items)
     assert {k: v["fileIndex"] for k, v in rows.items()} == {1: 0, 2: 1, 3: 2}
-    assert all(not item["needsAddComponent"] for item in items) and len(items) == 3
+    assert len(items) == 6
     assert rows[3]["componentName"].startswith("Quyết định của tổ chức chủ quản")
-    assert [c["target"] for c in classified] == ["existing"] * 3 + ["skip"] * 3
-    assert len(warnings) == 3
-    assert "dòng 4" in warnings[0] and "don.pdf" in warnings[0]
-    assert "Danh mục hồ sơ" in warnings[1] and "dm.pdf" in warnings[1]
-    assert "cccd.jpg" in warnings[2]
+    # Đơn bản giấy (dòng 4 là Tờ khai cổng tự sinh), Danh mục, CCCD → thành phần mới mang tên giấy, không cảnh báo.
+    assert [c["target"] for c in classified] == ["existing"] * 3 + ["new"] * 3
+    new = [i for i in items if i["target"] == "new"]
+    assert [(i["fileIndex"], i["documentName"]) for i in new][:2] == [
+        (3, "Đơn đăng ký hoạt động Trung tâm tư vấn"), (4, "Danh mục hồ sơ")]
+    assert new[2]["fileIndex"] == 5 and new[2]["documentName"].startswith("Căn cước công dân")
+    assert all(i["needsAddComponent"] and i["componentName"] == i["documentName"] for i in new)
+    assert warnings == []
 
 
 def test_nhieu_tep_cung_dong_gop_mot_pdf_va_thieu_dong_thi_canh_bao():
@@ -316,9 +319,10 @@ def test_tep_gop_ca_bo_dinh_nguyen_tep_vao_dong_thieu_danh_muc_khong_tinh():
     rows = _rows(items)
     assert {k: v["fileIndex"] for k, v in rows.items()} == {2: 0, 3: 0}
     assert classified[0]["componentIndexes"] == [2, 3]
-    # Tệp gộp đã đính vào dòng → không báo "không đính" cho Đơn; Danh mục (nhắc tên mọi giấy) không bị kéo vào dòng.
-    assert not any("dòng 4" in w for w in warnings)
-    assert any("Danh mục hồ sơ" in w for w in warnings)
+    # Tệp gộp đã đính vào dòng → không thêm thành phần cho Đơn; Danh mục (nhắc tên mọi giấy) không bị kéo vào dòng mà
+    # thành thành phần mới.
+    assert not any(i["fileIndex"] == 0 and i["target"] == "new" for i in items)
+    assert [(i["fileIndex"], i["documentName"]) for i in items if i["target"] == "new"] == [(1, "Danh mục hồ sơ")]
 
 
 def test_giay_la_them_thanh_phan_moi_theo_ten_llm():
@@ -334,10 +338,11 @@ def test_validated_classifications_bo_index_sai_va_chuan_hoa_type():
     out = validated_classifications(
         [{"fileIndex": 0, "type": "quy_che"}, {"fileIndex": 5, "type": "decision"}, {"index": 1, "type": "lạ"},
          {"fileIndex": 0, "type": "decision"}], 2)
-    assert out == {0: {"type": "charter", "documentName": ""}, 1: {"type": "other", "documentName": ""}}
+    assert out == {0: {"type": "charter", "documentName": "", "subjectName": ""},
+                   1: {"type": "other", "documentName": "", "subjectName": ""}}
 
 
-def test_khong_tach_chi_hoi_llm_tep_tieu_de_khong_nhan_ra(monkeypatch):
+def test_khong_tach_hoi_llm_moi_tep_llm_quyet_loai(monkeypatch):
     texts = {"qd.pdf": DECISION_TEXT, "the_ls.pdf": "THẺ LUẬT SƯ Số 5432/LS"}
     asked = []
 
@@ -346,12 +351,12 @@ def test_khong_tach_chi_hoi_llm_tep_tieu_de_khong_nhan_ra(monkeypatch):
 
     async def fake_classify(documents):
         asked.append([d["fileIndex"] for d in documents])
-        return [{"fileIndex": 1, "type": "staff_list"}, {"fileIndex": 0, "type": "other"}]
+        return [{"fileIndex": 1, "type": "staff_list"}, {"fileIndex": 0, "type": "decision"}]
 
     monkeypatch.setattr(khong_tach.ocr, "ocr_per_file", fake_ocr)
     monkeypatch.setattr(khong_tach, "_classify_with_llm", fake_classify)
     out = asyncio.run(attach.plan(_files("qd.pdf", "the_ls.pdf"), {}))
-    assert asked == [[1]]
+    assert asked == [[0, 1]]
     assert {k: v["fileIndex"] for k, v in _rows(out["attachments"]).items()} == {1: 1, 3: 0}
     assert out["extracted"]["attachmentMode"] == "preserve_files"
 
@@ -388,16 +393,18 @@ def test_tach_file_dung_dong_va_khong_sot_trang(monkeypatch):
     ])
     res = asyncio.run(attach.plan(_files("hoso.pdf"), {"splitDocuments": True}))
     rows = _rows(res["attachments"])
-    assert set(rows) == {2, 3} and len(res["attachments"]) == 2
+    assert set(rows) == {2, 3} and len(res["attachments"]) == 3
     assert rows[2]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [2, 3, 4, 5]}]
     # Hai quyết định chung MỘT thành phần (dòng 3): extension ghép hai đoạn thành một PDF.
     assert rows[3]["sourceSegments"] == [{"fileIndex": 0, "pageIndexes": [6, 7]},
                                          {"fileIndex": 0, "pageIndexes": [8, 9]}]
-    assert res["extracted"]["skipped"] == [{"fileIndex": 0, "pages": [0, 1], "docType": "application"}]
+    # Đơn bản giấy → thành phần mới mang tên giấy, không bỏ trang.
+    new = [i for i in res["attachments"] if i["target"] == "new"]
+    assert [(i["documentName"], i["sourceSegments"]) for i in new] == [
+        ("Đơn đăng ký hoạt động Trung tâm tư vấn", [{"fileIndex": 0, "pageIndexes": [0, 1]}])]
     attached = {p for item in res["attachments"] for s in item["sourceSegments"] for p in s["pageIndexes"]}
-    skipped = {p for s in res["extracted"]["skipped"] for p in s["pages"]}
-    assert attached | skipped == set(range(len(_PAGES))) and not attached & skipped
-    assert any("dòng 4" in e and "hoso.pdf (trang 1, 2)" in e for e in res["errors"])
+    assert attached == set(range(len(_PAGES)))
+    assert not any("dòng 4" in e for e in res["errors"])
     assert any("(dòng 1). Cần bổ sung" in e for e in res["errors"])
 
 
@@ -405,23 +412,23 @@ def test_tach_tep_gon_mot_giay_thi_dinh_nguyen_tep():
     segments = [{"fileIndex": 0, "pages": [0, 1], "doc": {"docType": "decision"}},
                 {"fileIndex": 1, "pages": [0], "doc": {"docType": "decision"}},
                 {"fileIndex": 2, "pages": None, "doc": {}}]
-    items, warnings, skipped = tach.build_split_items(["qd1.pdf", "qd2.pdf", "anh.heic"], segments)
+    items, warnings = tach.build_split_items(["qd1.pdf", "qd2.pdf", "anh.heic"], segments)
     rows = _rows(items)
     assert "sourceSegments" not in rows[3] and rows[3]["sourceFileIndexes"] == [0, 1]
     assert [(i["fileIndex"], i["target"]) for i in items if i["target"] == "new"] == [(2, "new")]
-    assert skipped == []
 
 
 def test_tat_tach_thi_dinh_nguyen_tep(monkeypatch):
     _patch_split(monkeypatch, [])
 
     async def fake_classify(_documents):
-        return [{"fileIndex": 0, "type": "decision"}]
+        return []
 
     monkeypatch.setattr(khong_tach, "_classify_with_llm", fake_classify)
     for options in ({}, {"splitDocuments": "true"}, None):
         res = asyncio.run(attach.plan(_files("hoso.pdf"), options))
-        # Tệp gộp: tiêu đề đầu là Đơn, chứa Quy chế + quyết định → đính nguyên tệp vào dòng 2 và 3.
+        # LLM không trả loại → tiêu đề dự phòng: tệp gộp (Đơn đầu, chứa Quy chế + quyết định) đính nguyên tệp vào dòng
+        # 2 và 3.
         rows = _rows(res["attachments"])
         assert set(rows) == {2, 3}
         assert all("sourceSegments" not in item for item in res["attachments"])

@@ -16,6 +16,9 @@ Nhiệm vụ của bạn là đọc OCR_TEXT của từng file và xác định 
 3. CCCD, căn cước, hộ chiếu, ảnh giấy tờ tùy thân, bằng cấp, chứng chỉ, sơ yếu lý lịch, giấy khám sức khỏe đều trả type other.
 4. OCR rỗng hoặc quá thiếu thông tin thì trả type other.
 5. Trả về JSON object duy nhất, không giải thích, không markdown.
+6. tenGiay: CHỈ khi type = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". type phieu_dang_ky_du_tuyen → "".
 </critical_rules>
 
 <allowed_types>
@@ -28,24 +31,19 @@ Nhiệm vụ của bạn là đọc OCR_TEXT của từng file và xác định 
 - other: mọi tài liệu khác.
 </type_definitions>
 
-<title_rules>
-- phieu_dang_ky_du_tuyen -> "Phiếu đăng ký dự tuyển".
-- other -> title ngắn theo tài liệu nếu nhận ra, hoặc "Tài liệu khác".
-</title_rules>
-
 <output_contract>
 Output đúng 1 JSON object, không bọc trong code fence.
 Sau JSON, không output bất kỳ ký tự nào khác.
 
 Schema bắt buộc:
-{"documents":[{"index":0,"type":"phieu_dang_ky_du_tuyen","title":"Phiếu đăng ký dự tuyển"}]}
+{"documents":[{"index":0,"type":"phieu_dang_ky_du_tuyen","tenGiay":""}]}
 
 Ví dụ đúng:
-{"documents":[{"index":0,"type":"phieu_dang_ky_du_tuyen","title":"Phiếu đăng ký dự tuyển"},{"index":1,"type":"other","title":"Căn cước công dân"}]}
+{"documents":[{"index":0,"type":"phieu_dang_ky_du_tuyen","tenGiay":""},{"index":1,"type":"other","tenGiay":"Căn cước công dân"}]}
 
 Ví dụ sai:
 ```json
-{"documents":[{"index":0,"type":"phieu","title":"Phiếu"}]}
+{"documents":[{"index":0,"type":"phieu","tenGiay":""}]}
 ```
 Sai vì thừa code fence và type không thuộc allowed_types.
 </output_contract>

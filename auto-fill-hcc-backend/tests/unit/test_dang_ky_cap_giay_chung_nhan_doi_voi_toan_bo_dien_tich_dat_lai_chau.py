@@ -216,25 +216,34 @@ def test_don_rieng_uy_quyen_rieng_tang_them_va_cccd():
     assert slots == [("don.pdf", 0), ("uy-quyen.pdf", 2), ("chuyen-nhuong.pdf", 4)]
     identity = [item for item in attachments if item["target"] == "new"]
     assert len(identity) == 1
-    assert identity[0]["componentName"] == "Căn cước người nộp - Trần Thị Mẫu"
+    assert identity[0]["componentName"] == "Căn cước công dân"
     assert identity[0]["needsAddComponent"] is True
     assert warnings == []
 
 
-def test_file_chung_don_uy_quyen_thang_nhan_don_cua_llm():
+def test_file_chung_don_uy_quyen_llm_quyet_rule_chi_du_phong():
     names = ["don-uy-quyen.pdf"]
+    # LLM-first: nhãn LLM giữ nguyên, rule dò tiêu đề không đè.
     attachments, _, classified = planner.build_plan_items(_files(names), _ocr(names), {0: "don_dang_ky_bien_dong"})
+    assert [item["slotIndex"] for item in attachments] == [0]
+    assert classified[0]["source"] == "llm"
 
+    attachments, _, classified = planner.build_plan_items(_files(names), _ocr(names), {})
     assert [item["slotIndex"] for item in attachments] == [0, 2]
-    assert classified[0]["docType"] == "don_va_uy_quyen"
+    assert classified[0]["docType"] == "don_va_uy_quyen" and classified[0]["source"] == "rule"
 
 
-def test_llm_thang_rule_va_llm_other_thi_ve_rule():
+def test_llm_thang_rule_llm_other_giu_other_llm_im_lang_moi_ve_rule():
     names = ["phieu-do-dac.pdf", "gcn.pdf"]
     attachments, _, classified = planner.build_plan_items(
-        _files(names), _ocr(names), {0: "manh_trich_do", 1: "other"}
+        _files(names), _ocr(names), {0: "manh_trich_do", 1: "other"}, {1: "Giấy xác nhận thử nghiệm"}
     )
+    assert [(item["fileName"], item.get("slotIndex")) for item in attachments] == [
+        ("phieu-do-dac.pdf", 3), ("gcn.pdf", None)]
+    assert attachments[1]["documentName"] == "Giấy xác nhận thử nghiệm"
+    assert [entry["source"] for entry in classified] == ["llm", "llm"]
 
+    attachments, _, classified = planner.build_plan_items(_files(names), _ocr(names), {0: "manh_trich_do"})
     assert [(item["fileName"], item["slotIndex"]) for item in attachments] == [("phieu-do-dac.pdf", 3), ("gcn.pdf", 1)]
     assert [entry["source"] for entry in classified] == ["llm", "rule"]
 

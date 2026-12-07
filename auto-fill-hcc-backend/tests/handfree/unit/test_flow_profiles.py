@@ -839,7 +839,9 @@ def test_registered_procedures_use_their_declared_flow_family():
         kh = procedures.pop(key)
         assert kh["provinceOnly"] == ["khanhhoa"], key
         assert kh["flowProfile"] == "xay-dung" and kh["maePortal"] is True, key
-        assert kh["maeDialogChoice"] == {"enabled": True}, key
+        # 1.115148: trang chọn trường hợp có ô "Cấp thực hiện" → chọn cấp xã + UBND phường/xã của tài khoản.
+        level = {"levelMatch": "xa", "agencyByWard": True} if key == "tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa" else {}
+        assert kh["maeDialogChoice"] == {"enabled": True, **level}, key
         assert kh["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}, key
         assert kh["needsAgencySelect"] is True and kh["agencyProvince"] == "Khánh Hòa", key
         if key == "tach-thua-hop-thua-dat-khanh-hoa":
@@ -864,7 +866,9 @@ def test_registered_procedures_use_their_declared_flow_family():
         ld = procedures.pop(key)
         assert ld["provinceOnly"] == ["lamdong"], key
         assert ld["flowProfile"] == "xay-dung" and ld["maePortal"] is True, key
-        assert ld["maeDialogChoice"] == {"enabled": True}, key
+        # 1.115148: trang chọn trường hợp có ô "Cấp thực hiện" → chọn cấp xã + UBND phường/xã của tài khoản.
+        level = {"levelMatch": "xa", "agencyByWard": True} if key == "tinh-tien-su-dung-dat-nd-50-2026-lam-dong" else {}
+        assert ld["maeDialogChoice"] == {"enabled": True, **level}, key
         assert ld["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}, key
         assert ld["needsAgencySelect"] is True and ld["agencyProvince"] == "Lâm Đồng", key
         assert "agencyProvinceOnly" not in ld and "agencySoFirst" not in ld, key

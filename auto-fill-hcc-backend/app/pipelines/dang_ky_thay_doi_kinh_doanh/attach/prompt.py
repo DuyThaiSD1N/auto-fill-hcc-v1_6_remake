@@ -21,8 +21,9 @@ kinh doanh" hay số Giấy chứng nhận; chỉ ủy quyền của thành viê
 hộ mới là family_authorization. Văn bản chỉ NHẮC tên/số GCN hay Thông báo thì không thuộc các loại đó.
 
 Trả duy nhất JSON:
-{"documents":[{"index":0,"type":"change_notice","documentName":"Thông báo thay đổi nội dung đăng ký hộ kinh doanh"}]}
-documentName phải cụ thể, tiếng Việt, tối đa 50 ký tự; không rõ thì để rỗng.
+{"documents":[{"index":0,"type":"change_notice","documentName":"Thông báo thay đổi đăng ký hộ kinh doanh"}]}
+documentName: tên giấy theo TIÊU ĐỀ in trên giấy, tiếng Việt, viết đầy đủ KHÔNG viết tắt, tối đa 45 ký tự, không
+ngoặc, không dấu chấm, không "/", không kèm họ tên hay số định danh của người dân; không rõ thì để rỗng.
 """.strip()
 
 

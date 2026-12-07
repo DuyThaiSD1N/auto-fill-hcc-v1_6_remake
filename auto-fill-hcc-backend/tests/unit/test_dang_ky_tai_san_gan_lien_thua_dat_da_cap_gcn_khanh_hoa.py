@@ -135,13 +135,13 @@ def test_missing_core_documents_are_reminded_but_empty_upload_is_silent():
     assert planner.build_plan_items([], None, {}) == ([], [], [])
 
 
-def test_unknown_routed_to_don_row_with_original_name():
+def test_unknown_routed_to_don_row_named_by_file_stem_without_llm_title():
     attachments, warnings, classified = planner.build_plan_items(
         _files(["d.pdf", "g.pdf", "gp.pdf", "la.pdf", "trong.pdf"]), None,
         {0: ["don_bien_dong"], 1: ["gcn"], 2: ["giay_to_148_149"], 3: "abc"},
     )
     assert [item["componentIndex"] for item in attachments[3:]] == [1, 1]
-    assert [item["documentName"] for item in attachments[3:]] == ["la.pdf", "trong.pdf"]
+    assert [item["documentName"] for item in attachments[3:]] == ["la", "trong"]
     assert sum("Chưa nhận diện chắc" in warning for warning in warnings) == 2
     assert [item["source"] for item in classified[3:]] == ["llm", "unknown"]
 

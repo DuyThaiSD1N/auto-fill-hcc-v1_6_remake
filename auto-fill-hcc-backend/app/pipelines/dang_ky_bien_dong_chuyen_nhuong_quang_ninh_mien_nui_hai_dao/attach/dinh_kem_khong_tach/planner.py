@@ -6,6 +6,7 @@ item; nhiều Giấy chứng nhận độc lập được phép cùng đi vào h
 """
 
 import asyncio
+import re
 import time
 from typing import Any
 
@@ -16,6 +17,41 @@ from app.process.schemas import FileItem
 from app.services.llm import client
 
 from .prompt import SYSTEM_PROMPT, build_user_prompt
+
+
+_NAME_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|tiff?|docx?)$", re.I)
+
+
+def _wallet_name(text: str, suffix: str = "") -> str:
+    """Ô "Tên tài liệu" của ví giấy tờ Quảng Ninh chỉ nhận chữ/số/"_"/"-" → qua ``_wallet_label``; giữ ≤45 ký tự kể cả
+    hậu tố trùng, cắt ở ranh giới từ để không đứt giữa chữ."""
+    name = _wallet_label(text, "")
+    limit = _NAME_MAX - len(suffix)
+    if len(name) > limit:
+        cut = name[:limit]
+        name = (cut.rsplit("_", 1)[0] if "_" in cut else cut).rstrip("_-")
+    return name + suffix
+
+
+def _clean_title(title: Any) -> str:
+    return _EXT_RE.sub("", str(title or "").strip()).strip()
+
+
+def _other_name(file_name: str, title: Any) -> str:
+    """Giấy ngoài danh mục: tên theo tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi."""
+    return (_wallet_name(_clean_title(title)) or _wallet_name(_EXT_RE.sub("", file_name))
+            or _wallet_name("Giấy tờ kèm theo"))
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Trùng tên trong cùng thành phần hồ sơ → hậu tố _2, _3 để cán bộ phân biệt các tệp."""
+    seen: dict[tuple, int] = {}
+    for item in items:
+        key = (item.get("componentName"), item.get("documentName"))
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _wallet_name(str(item["documentName"]), f"_{seen[key]}")
 
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 _LOAI_BAN = "Bản chính"
@@ -85,17 +121,17 @@ _ROUTES: dict[str, dict[str, Any]] = {
 _ALLOWED = set(_ROUTES) | {_AGRICULTURAL_TAX, "other"}
 
 _DISPLAY = {
-    "manh_trich_do": "Phiếu đo đạc chỉnh lý, mảnh trích đo địa chính",
+    "manh_trich_do": "Phiếu đo đạc chỉnh lý, trích đo địa chính",
     "ban_ve_tach_hop_thua": "Bản vẽ tách thửa đất, hợp thửa đất Mẫu số 27",
-    "to_khai_01_lptb": "Tờ khai lệ phí trước bạ Mẫu số 01/LPTB",
-    "to_khai_04_sddpnn": "Tờ khai thuế sử dụng đất phi nông nghiệp Mẫu số 04/TK-SDDPNN",
-    "to_khai_03_bds_tncn": "Tờ khai thuế thu nhập cá nhân Mẫu số 03/BĐS-TNCN",
+    "to_khai_01_lptb": "Tờ khai lệ phí trước bạ Mẫu số 01",
+    "to_khai_04_sddpnn": "Tờ khai thuế đất phi nông nghiệp Mẫu số 04",
+    "to_khai_03_bds_tncn": "Tờ khai thuế thu nhập cá nhân Mẫu số 03",
     "gcn_da_cap": "Giấy chứng nhận quyền sử dụng đất đã cấp",
     "don_mau_18": "Đơn đăng ký biến động đất đai Mẫu số 18",
-    "hop_dong_chuyen_quyen": "Hợp đồng hoặc văn bản chuyển quyền sử dụng đất",
-    "hop_dong_tai_san_dat_thue_hang_nam": "Văn bản chuyển quyền tài sản gắn liền với đất thuê trả tiền hằng năm",
-    "van_ban_cho_thue_lai": "Văn bản cho thuê, cho thuê lại quyền sử dụng đất",
-    "thoa_thuan_cap_chung_gcn": "Văn bản thỏa thuận cấp chung một Giấy chứng nhận",
+    "hop_dong_chuyen_quyen": "Hợp đồng chuyển quyền sử dụng đất",
+    "hop_dong_tai_san_dat_thue_hang_nam": "Văn bản chuyển quyền tài sản trên đất thuê",
+    "van_ban_cho_thue_lai": "Văn bản cho thuê lại quyền sử dụng đất",
+    "thoa_thuan_cap_chung_gcn": "Thỏa thuận cấp chung một Giấy chứng nhận",
     "dong_y_chu_so_huu_tai_san": "Văn bản đồng ý của người sử dụng đất",
     "dong_y_ben_nhan_the_chap": "Văn bản đồng ý của bên nhận thế chấp",
     "van_ban_dai_dien": "Văn bản đại diện hoặc ủy quyền",
@@ -192,7 +228,7 @@ def _llm_document(document: dict[str, Any]) -> dict[str, Any]:
     return {"index": document.get("index"), "text": text[:12000]}
 
 
-async def _classify_one_with_llm(document: dict[str, Any]) -> tuple[int, str]:
+async def _classify_one_with_llm(document: dict[str, Any]) -> tuple[int, str, str]:
     index = int(document.get("index"))
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -200,13 +236,16 @@ async def _classify_one_with_llm(document: dict[str, Any]) -> tuple[int, str]:
     ]
     raw = await client.chat(messages, max_tokens=120, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
-    first = next(iter(parsed.get("documents", []) or []), {})
-    return index, _normalize_doc_type(first.get("docType") or first.get("type"))
+    returned = [item for item in parsed.get("documents", []) or [] if isinstance(item, dict)]
+    # Lấy đúng mục của tệp này theo index (LLM có thể trả kèm mục khác); không có thì mục đầu.
+    first = next((item for item in returned if str(item.get("index")) == str(index)), returned[0] if returned else {})
+    return index, _normalize_doc_type(first.get("docType") or first.get("type")), str(first.get("tenGiay") or "")
 
 
 async def _classify_with_llm(
     documents: list[dict[str, Any]],
     errors: list[str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> dict[int, str]:
     if not documents:
         return {}
@@ -223,8 +262,10 @@ async def _classify_with_llm(
             if errors is not None:
                 errors.append(f"attachment_agent file {document.get('index')}: {outcome}")
             continue
-        index, doc_type = outcome
+        index, doc_type, title = outcome
         result[index] = doc_type
+        if titles is not None:
+            titles[index] = title
     return result
 
 
@@ -232,7 +273,7 @@ def _build_item(file: dict, file_index: int, doc_type: str) -> dict:
     base = {
         "fileIndex": file_index,
         "fileName": str(file.get("name") or f"file-{file_index + 1}"),
-        "documentName": _wallet_label(_DISPLAY[doc_type]),
+        "documentName": _wallet_name(_DISPLAY[doc_type]),
         "loaiBan": _LOAI_BAN,
         "detectedType": doc_type,
     }
@@ -260,8 +301,10 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     ocr_by_name = {item.get("name"): item for item in ocr_results}
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -272,7 +315,8 @@ def build_plan_items(
         file_name = str(file.get("name") or f"file-{index + 1}")
         text = str(ocr_by_name.get(file_name, {}).get("text") or "")
         llm_type = llm_types.get(index, "")
-        rule_type = _rule_doc_type(text)
+        # LLM-first: luật dò chữ chỉ dự phòng khi LLM không trả kết quả cho tệp; LLM trả other thì giữ other.
+        rule_type = "" if index in llm_types else _rule_doc_type(text)
 
         if llm_type in _ROUTES or llm_type == _AGRICULTURAL_TAX:
             doc_type, source = llm_type, "llm"
@@ -295,9 +339,9 @@ def build_plan_items(
             classified.append(classified_item)
             continue
 
-        # Chưa rõ loại / không đọc được chữ → đính chung hàng Đơn; giữ tên tệp gốc, detectedType giữ loại thật.
+        # Chưa rõ loại / không đọc được chữ → đính chung hàng Đơn; tên theo tiêu đề giấy, detectedType giữ loại thật.
         item = _build_item(file, index, "don_mau_18")
-        item["documentName"] = _wallet_label(file_name.rsplit(".", 1)[0])
+        item["documentName"] = _other_name(file_name, llm_titles.get(index))
         item["detectedType"] = doc_type
         attachments.append(item)
         classified.append(
@@ -316,6 +360,7 @@ def build_plan_items(
             f"Giấy tờ không có dòng riêng hoặc chưa rõ loại đã đính chung dòng \"{_ROUTES['don_mau_18']['name']}\": "
             + ", ".join(extra_files) + "."
         )
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -342,14 +387,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents, errors)
+            llm_types = await _classify_with_llm(llm_documents, errors, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

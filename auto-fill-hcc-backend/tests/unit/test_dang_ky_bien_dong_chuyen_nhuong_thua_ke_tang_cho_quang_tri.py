@@ -100,7 +100,7 @@ def test_sample_ten_files_follow_attachment_mapping():
 
 def test_unknown_goes_to_don_row_and_missing_core_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(5, "la.pdf")]
+    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(5, "la")]
     assert any("la.pdf" in w for w in warnings)
     assert sum("chưa có" in w for w in warnings) == 3
 
@@ -137,7 +137,7 @@ def test_to_khai_thue_su_dung_dat_khong_thanh_le_phi_truoc_ba():
 def test_phieu_do_dac_llm_bo_sot_van_vao_dong_trich_do():
     text = "CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM\nPHIẾU XÁC NHẬN KẾT QUẢ ĐO ĐẠC HIỆN TRẠNG THỬA ĐẤT\n1. Thửa đất số"
     attachments, warnings, _ = planner.build_plan_items(_files(["do.pdf", "la.pdf"]),
-                                                        [{"name": "do.pdf", "text": text}], {0: ["other"], 1: ["other"]})
+                                                        [{"name": "do.pdf", "text": text}], {0: [], 1: ["other"]})
     assert [(a["componentIndex"], a["detectedType"]) for a in attachments] == [(2, "manh_trich_do"), (5, "other")]
     assert not any("'do.pdf'" in w for w in warnings) and any("'la.pdf'" in w for w in warnings)
 
@@ -197,7 +197,7 @@ def test_split_each_document_to_its_place_without_missing_pages(monkeypatch):
         return [{"name": item["name"], "text": "TỜ KHAI LỆ PHÍ TRƯỚC BẠ" if i == 2 else "ocr"}
                 for i, item in enumerate(files)]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["don_bien_dong"], 1: ["gcn"], 2: ["to_khai_thue"]}
         return {item["index"]: types[item["index"]] for item in documents}
 
@@ -239,7 +239,7 @@ def test_split_mat_sau_trang_gop_ve_giay_lien_truoc(monkeypatch):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["identity"], 1: ["other"], 2: ["identity"], 3: ["other"], 4: ["manh_trich_do"]}
         return {item["index"]: types[item["index"]] for item in documents}
 

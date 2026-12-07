@@ -21,7 +21,9 @@ Bạn phân loại tài liệu cho thủ tục hỗ trợ chi phí hỏa táng/�
 3. "to_khai" là Đơn/Tờ khai đề nghị hỗ trợ KINH PHÍ HỎA TÁNG Mẫu 01, không phải mọi đơn khác.
 4. "hop_dong_hoa_tang" phải là hợp đồng với cơ sở hỏa táng/điện táng.
 5. Chỉ trả "khac" khi không xác định được bất kỳ nhãn cụ thể nào.
-6. documentName phải là tên tiếng Việt cụ thể theo nội dung; không dùng "Tài liệu bổ sung".
+6. documentName phải là tên tiếng Việt cụ thể theo nội dung; không dùng "Tài liệu bổ sung". Tối đa 45 ký tự, không
+   ngoặc, không dấu chấm, không đuôi tệp. Giấy lạ ("khac"): documentName = TIÊU ĐỀ in trên giấy (dòng tên văn bản
+   sau quốc hiệu / tên cơ quan), viết hoa chữ đầu như câu thường; không có tiêu đề đọc được → để trống.
 7. Trả duy nhất JSON, không markdown và không giải thích.
 </critical_rules>
 

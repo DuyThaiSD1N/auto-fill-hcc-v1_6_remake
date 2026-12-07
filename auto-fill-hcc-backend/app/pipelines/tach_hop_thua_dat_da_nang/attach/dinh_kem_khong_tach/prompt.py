@@ -15,6 +15,9 @@ Nẵng). Đọc OCR_TEXT của từng file và xếp vào đúng MỘT loại gi
 2. Mỗi tài liệu trả đúng một docType trong allowed_types.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -44,11 +47,11 @@ Nẵng). Đọc OCR_TEXT của từng file và xếp vào đúng MỘT loại gi
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_m21"}]}
+{"documents":[{"index":0,"docType":"don_m21","tenGiay":""}]}
 </output_contract>
 
 <reminder>Chỉ dựa vào OCR_TEXT. Phân biệt BẢN VẼ tách/hợp thửa Mẫu 22 (ban_ve_m22) với GIẤY PHÉP đo đạc
-của đơn vị lập bản vẽ (giay_phep_do_dac), và với GIẤY CHỨNG NHẬN QSDĐ đã cấp (gcn). CCCD → cccd (bỏ qua).
+của đơn vị lập bản vẽ (giay_phep_do_dac), và với GIẤY CHỨNG NHẬN QSDĐ đã cấp (gcn). CCCD → cccd (đính chung dòng chính).
 </reminder>
 """.strip()
 

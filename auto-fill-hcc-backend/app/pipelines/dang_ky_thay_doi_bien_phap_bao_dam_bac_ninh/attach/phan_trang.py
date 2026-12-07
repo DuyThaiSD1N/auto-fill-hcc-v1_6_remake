@@ -174,8 +174,8 @@ mỗi trang kèm phần đầu chữ OCR.
 <output_contract>
 {{"giayTo":[{{"fileIndex":0,"trangDau":1,"loai":"phieu_02a","ten":"Phiếu yêu cầu đăng ký thay đổi"}},
 {{"fileIndex":0,"trangDau":5,"loai":"hd_sua_doi","ten":"Hợp đồng sửa đổi, bổ sung hợp đồng thế chấp"}}]}}
-"trangDau" đếm từ 1 trong tệp; "loai" là đúng một nhãn trong <loai_giay>; "ten" là tên tiếng Việt ngắn (≤ 50 ký tự),
-cụ thể theo nội dung (vd thêm số hiệu văn bản), hai giấy khác nhau không trùng tên.
+"trangDau" đếm từ 1 trong tệp; "loai" là đúng một nhãn trong <loai_giay>; "ten" là TIÊU ĐỀ in trên giấy, viết hoa
+chữ đầu như câu thường (≤ 45 ký tự, không ngoặc, không dấu chấm), cụ thể theo nội dung (vd thêm số hiệu văn bản), hai giấy khác nhau không trùng tên.
 </output_contract>
 """.strip()
 
@@ -204,7 +204,8 @@ def documents_from_starts(pages_by_file: dict[int, list[str]], starts: list[dict
             continue
         try:
             file_index = int(item.get("fileIndex"))
-            page = int(item.get("trangDau")) - 1
+            # Model đôi khi trả khoá tiếng Anh (pages / docType / title) thay cho trangDau / loai / ten.
+            page = int(item.get("trangDau") or (item.get("pages") or [0])[0]) - 1
         except (TypeError, ValueError):
             continue
         pages = pages_by_file.get(file_index)
@@ -213,8 +214,8 @@ def documents_from_starts(pages_by_file: dict[int, list[str]], starts: list[dict
         if page > 0 and is_blank(pages[page]):
             continue
         by_file.setdefault(file_index, {}).setdefault(page, {
-            "label": catalog.normalize(item.get("loai")),
-            "name": " ".join(str(item.get("ten") or "").split())[:60],
+            "label": catalog.normalize(item.get("loai") or item.get("docType")),
+            "name": " ".join(str(item.get("ten") or item.get("title") or "").split())[:60],
         })
     documents: list[dict] = []
     for file_index, pages in pages_by_file.items():
@@ -242,7 +243,8 @@ async def segment_documents(pages_by_file: dict[int, list[str]]) -> list[dict]:
         raw = await client.chat(messages, temperature=0, max_tokens=max(400, min(3000, 200 + 60 * total)),
                                 enable_thinking=settings.agent_reasoning)
         try:
-            starts = client.extract_json_block(raw).get("giayTo") or []
+            parsed = client.extract_json_block(raw)
+            starts = parsed.get("giayTo") or parsed.get("documents") or []
         except Exception:  # noqa: BLE001
             if attempt:
                 raise

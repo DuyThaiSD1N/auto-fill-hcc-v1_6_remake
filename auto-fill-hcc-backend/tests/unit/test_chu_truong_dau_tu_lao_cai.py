@@ -110,7 +110,8 @@ def test_planner_toi_da_5_tep_moi_dong_va_canh_bao_tep_qua_6mb():
     items, warnings = planner.build_plan_items(_files(4, big={1}), planner.CONFIG_DIEU_CHINH_UBND)
     assert [i["fileIndex"] for i in items] == [0, 1, 2, 3]
     assert all(i["target"] == "fixed-slot" and i["slotIndex"] == 5 and i["tickRow"] for i in items)
-    assert all(i["documentName"] == i["fileName"] for i in items)
+    # Không có tiêu đề LLM (≤5 tệp không gọi LLM) → tên tệp bỏ đuôi, bỏ dãy số hệ thống.
+    assert [i["documentName"] for i in items] == [f"tep {i}" for i in range(4)]
     assert len(warnings) == 1 and "tep_1_" in warnings[0] and "tep_0_" not in warnings[0]
 
 

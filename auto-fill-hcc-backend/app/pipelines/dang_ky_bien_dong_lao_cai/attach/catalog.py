@@ -131,7 +131,7 @@ LABELS: list[tuple[str, str, str]] = [
     ("vb_thoa_thuan_ho_gia_dinh", "Văn bản thỏa thuận của hộ gia đình, vợ chồng",
      "VĂN BẢN THỎA THUẬN về việc thay đổi quyền sử dụng đất, quyền sở hữu tài sản giữa CÁC THÀNH VIÊN HỘ GIA "
      "ĐÌNH hoặc giữa VỢ VÀ CHỒNG (kèm giấy chứng nhận kết hôn/ly hôn nếu có trong cùng file)"),
-    ("vb_cho_phep_cong_trinh_ngam", "Văn bản cho phép thay đổi QSDĐ công trình ngầm",
+    ("vb_cho_phep_cong_trinh_ngam", "Văn bản cho phép về công trình ngầm",
      "VĂN BẢN của cơ quan, người có thẩm quyền CHO PHÉP thay đổi quyền sử dụng đất xây dựng CÔNG TRÌNH TRÊN MẶT "
      "ĐẤT phục vụ vận hành, khai thác CÔNG TRÌNH NGẦM, quyền sở hữu công trình ngầm"),
     ("vb_cho_phep_tai_san_cong", "Văn bản cho phép điều chuyển tài sản công",
@@ -158,7 +158,7 @@ LABELS: list[tuple[str, str, str]] = [
      "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP (mã số doanh nghiệp, người đại diện theo pháp luật) hoặc quyết "
      "định/quy định về chức năng, nhiệm vụ, tổ chức bộ máy xác lập tư cách pháp nhân của tổ chức làm hồ sơ"),
     ("cccd", "Căn cước công dân", "CCCD/CMND/thẻ căn cước/hộ chiếu của bất kỳ ai"),
-    ("khac", "Tài liệu kèm theo", "Giấy tờ khác (hóa đơn, tờ khai thuế, biên lai…) hoặc không xác định được loại"),
+    ("khac", "Giấy tờ kèm theo", "Giấy tờ khác (hóa đơn, tờ khai thuế, biên lai…) hoặc không xác định được loại"),
 ]
 
 # CCCD không có dòng riêng trong bảng → planner đính vào dòng hứng chung, không bỏ tệp.
@@ -188,7 +188,7 @@ def slot(row: tuple[str, int]) -> dict:
 
 
 def display_name(label: str) -> str:
-    return _DISPLAY.get(label, "Tài liệu kèm theo")
+    return _DISPLAY.get(label, "Giấy tờ kèm theo")
 
 
 def llm_options() -> str:

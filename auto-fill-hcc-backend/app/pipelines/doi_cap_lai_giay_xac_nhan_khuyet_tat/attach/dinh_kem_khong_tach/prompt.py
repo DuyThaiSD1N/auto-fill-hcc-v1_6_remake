@@ -30,16 +30,22 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng MỘT l
 - don_de_nghi: Đơn đề nghị theo Mẫu số 01 (Thông tư 01/2019/TT-BLĐTBXH, sửa đổi tại Thông tư 08/2023/TT-BLĐTBXH);
   tiêu đề thường là "ĐƠN ĐỀ NGHỊ XÁC ĐỊNH, XÁC ĐỊNH LẠI MỨC ĐỘ KHUYẾT TẬT VÀ CẤP, CẤP ĐỔI, CẤP LẠI GIẤY XÁC NHẬN KHUYẾT TẬT".
 - giay_xac_nhan_khuyet_tat: Giấy xác nhận khuyết tật cũ do UBND cấp xã cấp (có dạng tật, mức độ khuyết tật).
-- cccd: thẻ căn cước/căn cước công dân/CMND/hộ chiếu.
-- other: tài liệu khác không thuộc các nhóm trên.
+- cccd: thẻ căn cước/căn cước công dân/CMND.
+- other: tài liệu khác không thuộc các nhóm trên (kể cả hộ chiếu).
 </type_definitions>
+
+<title_rule>
+title = tiêu đề in trên giấy (dòng tên văn bản), viết hoa chữ đầu như câu thường, viết đầy đủ không viết tắt, không
+kèm tên người / tổ chức / số hiệu / ngày, tối đa 45 ký tự, không ngoặc, không dấu chấm. Với type other, title là tên
+hệ thống đặt cho tệp nên bắt buộc đọc từ giấy; OCR không có tiêu đề rõ thì để chuỗi rỗng.
+</title_rule>
 
 <output_contract>
 Output đúng 1 JSON object, không bọc code fence.
 Sau JSON không output thêm ký tự nào.
 
 Schema:
-{"documents":[{"index":0,"type":"don_de_nghi","title":"Đơn đề nghị cấp đổi, cấp lại Giấy xác nhận khuyết tật"}]}
+{"documents":[{"index":0,"type":"don_de_nghi","title":"Đơn đề nghị đổi, cấp lại xác nhận khuyết tật"}]}
 
 Ví dụ sai:
 {"documents":[{"index":0,"type":"don","title":"Đơn"}]}

@@ -4,9 +4,8 @@ eForm iGate, engine FE `fixed-slot` + "Giấy tờ khác" `otherListFile`).
 Hồ sơ đầu tư gồm hàng chục văn bản trong khi bảng thành phần chia theo TRƯỜNG HỢP điều chỉnh với nhiều dòng gần
 trùng nội dung. Ảnh hướng dẫn đính kèm của cơ quan tiếp nhận ĐÍNH CHUNG hồ sơ vào MỘT dòng — nhưng mỗi dòng
 cổng chỉ nhận TỐI ĐA 5 TỆP ("Chỉ có thể chọn tối đa 5 tệp tin"). Vì vậy:
-  - ≤ 5 tệp: tất cả vào dòng chính, tất định, không cần OCR/LLM.
-  - > 5 tệp: LLM đọc từng tệp để (1) nhận ra VĂN BẢN ĐỀ NGHỊ — luôn xếp vào dòng chính trước — và (2) đặt tên
-    tài liệu. Dòng chính nhận 5 tệp; phần tràn:
+  - LLM đọc từng tệp để (1) nhận ra VĂN BẢN ĐỀ NGHỊ — luôn xếp vào dòng chính trước — và (2) đặt tên tài liệu
+    theo tiêu đề giấy (kể cả khi ≤ 5 tệp, tất cả vào dòng chính). Dòng chính nhận 5 tệp; phần tràn:
       · trang có "Giấy tờ khác" (1.009759, 1.009646) → mỗi tệp một dòng "Giấy tờ khác" có TÊN tài liệu
         (`target="new"`, FE tự bấm "+" thêm dòng, gõ tên rồi gán tệp);
       · trang không có "Giấy tờ khác" (1.009645) → các dòng cùng hồ sơ đề nghị (trường hợp 1, đề xuất dự án
@@ -33,7 +32,9 @@ _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 _MAX_FILE_BYTES = 6 * 1024 * 1024
 MAX_FILES_PER_ROW = 5
 _DE_NGHI = "van_ban_de_nghi"
-_MAX_DOCUMENT_NAME = 60
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_DOCUMENT_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
 
 
 def _slot(key: str, index: int, name: str) -> dict:
@@ -80,11 +81,14 @@ def _file_bytes(file: dict) -> int | None:
 
 
 def _clean_document_name(raw: str) -> str:
-    """Tên gõ vào ô "Tên giấy tờ": giữ số hiệu văn bản ("/" → "-"), bỏ ký tự lạ, cắt 60 ký tự."""
+    """Tên gõ vào ô "Tên giấy tờ": giữ số hiệu văn bản ("/" → "-"), bỏ ký tự lạ (ngoặc, dấu chấm làm cổng hiểu nhầm
+    đuôi tệp), cắt 45 ký tự ở ranh giới chữ."""
     text = unicodedata.normalize("NFC", str(raw or "")).replace("/", "-")
-    chars = [ch if (ch.isalnum() or ch in " _-,.()") else " " for ch in text]
-    text = re.sub(r"\s+", " ", "".join(chars)).strip(" -,.")
-    return text[:_MAX_DOCUMENT_NAME].strip(" -,.")
+    chars = [ch if (ch.isalnum() or ch in " _-,") else " " for ch in text]
+    text = re.sub(r"\s+", " ", "".join(chars)).strip(" -,")
+    if len(text) > _MAX_DOCUMENT_NAME:
+        text = text[:_MAX_DOCUMENT_NAME + 1].rsplit(" ", 1)[0][:_MAX_DOCUMENT_NAME]
+    return text.strip(" -,")
 
 
 def _name_from_file(file_name: str) -> str:
@@ -95,20 +99,22 @@ def _name_from_file(file_name: str) -> str:
 
 
 def _unique_name(base: str, used: set[str]) -> str:
-    value = base or "Tài liệu kèm theo"
+    value = base or _FALLBACK_NAME
     candidate, suffix = value, 2
     while _fold(candidate) in used:
-        candidate = f"{value[:52].strip()} {suffix}"
+        room = _MAX_DOCUMENT_NAME - len(f" {suffix}")
+        head = value[:room + 1].rsplit(" ", 1)[0][:room] if len(value) > room else value
+        candidate = f"{head.strip(' -,')} {suffix}"
         suffix += 1
     used.add(_fold(candidate))
     return candidate
 
 
-def _fixed_item(index: int, file_name: str, row: dict, detected_type: str) -> dict:
+def _fixed_item(index: int, file_name: str, name: str, row: dict, detected_type: str) -> dict:
     return {
         "fileIndex": index,
         "fileName": file_name,
-        "documentName": file_name,
+        "documentName": name,
         "componentName": row["slotName"],
         "target": "fixed-slot",
         "needsAddComponent": False,
@@ -153,10 +159,11 @@ def build_plan_items(
     used_names: set[str] = set()
     for position, index in enumerate(order):
         row_no = position // MAX_FILES_PER_ROW
+        llm_name = _clean_document_name((llm_types.get(index) or ("", ""))[1])
         if row_no < len(rows):
-            items.append(_fixed_item(index, names[index], rows[row_no], doc_type[index]))
+            name = _unique_name(llm_name or _name_from_file(names[index]), used_names)
+            items.append(_fixed_item(index, names[index], name, rows[row_no], doc_type[index]))
         elif config["otherList"]:
-            llm_name = _clean_document_name((llm_types.get(index) or ("", ""))[1])
             name = _unique_name(llm_name or _name_from_file(names[index]), used_names)
             items.append(_other_item(index, names[index], name, doc_type[index]))
         else:
@@ -202,28 +209,27 @@ async def _plan(files: list[FileItem], config: dict) -> dict:
     raw_files = [{"name": f.name, "type": f.type, "dataUrl": f.dataUrl} for f in files]
     errors: list[str] = []
     llm_types: dict[int, tuple[str, str]] = {}
-    ocr_ms = llm_ms = 0
-    if len(raw_files) > MAX_FILES_PER_ROW:
-        from app.services import ocr
+    # LLM đọc MỌI tệp (kể cả ≤5 tệp vào thẳng dòng chính) để đặt tên tài liệu theo tiêu đề giấy.
+    from app.services import ocr
 
-        pairs = [(i, f) for i, f in enumerate(raw_files) if f.get("type") in _OCR_TYPES]
-        started = time.monotonic()
-        ocr_results = await ocr.ocr_per_file([f for _, f in pairs]) if pairs else []
-        ocr_ms = int((time.monotonic() - started) * 1000)
-        texts = {}
-        for (index, file), result in zip(pairs, ocr_results):
-            if result.get("error"):
-                errors.append(f"OCR {file.get('name')}: {result['error']}")
-            if str(result.get("text") or "").strip():
-                texts[index] = str(result["text"])
-        started = time.monotonic()
-        outcomes = await asyncio.gather(*(_classify_one(i, t) for i, t in texts.items()), return_exceptions=True)
-        llm_ms = int((time.monotonic() - started) * 1000)
-        for index, outcome in zip(texts, outcomes):
-            if isinstance(outcome, BaseException):
-                errors.append(f"attachment_agent file {index}: {outcome}")
-                continue
-            llm_types[index] = (outcome[1], outcome[2])
+    pairs = [(i, f) for i, f in enumerate(raw_files) if f.get("type") in _OCR_TYPES]
+    started = time.monotonic()
+    ocr_results = await ocr.ocr_per_file([f for _, f in pairs]) if pairs else []
+    ocr_ms = int((time.monotonic() - started) * 1000)
+    texts = {}
+    for (index, file), result in zip(pairs, ocr_results):
+        if result.get("error"):
+            errors.append(f"OCR {file.get('name')}: {result['error']}")
+        if str(result.get("text") or "").strip():
+            texts[index] = str(result["text"])
+    started = time.monotonic()
+    outcomes = await asyncio.gather(*(_classify_one(i, t) for i, t in texts.items()), return_exceptions=True)
+    llm_ms = int((time.monotonic() - started) * 1000)
+    for index, outcome in zip(texts, outcomes):
+        if isinstance(outcome, BaseException):
+            errors.append(f"attachment_agent file {index}: {outcome}")
+            continue
+        llm_types[index] = (outcome[1], outcome[2])
 
     attachments, warnings = build_plan_items(raw_files, config, llm_types)
     errors.extend(warnings)

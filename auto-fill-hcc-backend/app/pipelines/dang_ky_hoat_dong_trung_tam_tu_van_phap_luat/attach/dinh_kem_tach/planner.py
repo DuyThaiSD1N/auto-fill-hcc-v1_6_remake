@@ -5,8 +5,8 @@ thành từng giấy (cơ chế chia trang dùng chung với khai sinh 1.001193:
 thuẫn, không sót trang); mỗi giấy xếp vào ĐÚNG dòng của bảng chế độ không tách. Mỗi thành phần = MỘT tệp: mọi đoạn
 cùng dòng (vd quyết định thành lập + quyết định cử Giám đốc) gộp thành một mục — extension cắt đúng trang theo
 ``sourceSegments`` rồi ghép một PDF; dòng chỉ gồm tệp nguyên vẹn thì đính nguyên tệp (``sourceFileIndexes``).
-Đơn / Danh mục hồ sơ / CCCD không đính (lý do ở cảnh báo, trang nằm trong ``extracted.skipped``). Giấy lạ → thêm thành
-phần hồ sơ mới. OCR / LLM lỗi → quay về chế độ không tách.
+Đơn / Danh mục hồ sơ / CCCD / giấy lạ → thêm thành phần hồ sơ mới mang tên giấy (không bỏ trang). OCR / LLM lỗi → quay
+về chế độ không tách.
 """
 
 import time
@@ -29,11 +29,11 @@ from app.pipelines._shared.documents import dedupe_identical_files, page_head_ta
 from ..dinh_kem_khong_tach.planner import (
     MISSING,
     ROWS,
-    SKIPPED,
+    NEW_ROW_LABELS,
     canonical_type,
+    document_base_name,
     new_item,
     row_item,
-    skipped_warnings,
 )
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 from .prompt import SYSTEM_PROMPT, build_user_prompt
@@ -72,10 +72,11 @@ def _label(name: str, pages: list[int] | None) -> str:
     return f"{name} (trang {', '.join(str(p + 1) for p in pages)})"
 
 
-def build_split_items(names: list[str], segments: list[dict]) -> tuple[list[dict], list[str], list[dict]]:
-    """Đoạn trang đã phân loại → (mục đính kèm, cảnh báo, đoạn không đính). Tách khỏi I/O để test.
+def build_split_items(names: list[str], segments: list[dict]) -> tuple[list[dict], list[str]]:
+    """Đoạn trang đã phân loại → (mục đính kèm, cảnh báo). Tách khỏi I/O để test.
 
-    ``segments``: [{fileIndex, pages (0-based, None = cả tệp), doc: {docType, documentName}}] theo thứ tự tệp, trang.
+    ``segments``: [{fileIndex, pages (0-based, None = cả tệp), doc: {docType, documentName, subjectName}}] theo thứ tự
+    tệp, trang.
     """
     parts_of_file: dict[int, int] = {}
     for s in segments:
@@ -103,8 +104,6 @@ def build_split_items(names: list[str], segments: list[dict]) -> tuple[list[dict
                                       for p in parts]
         attachments.append(item)
 
-    skipped: dict[str, list[str]] = {doc_type: [] for doc_type in SKIPPED}
-    skipped_parts: list[dict] = []
     extra: list[str] = []
     row_types = {doc_type for _, doc_type, _, _ in ROWS}
     for s in segments:
@@ -113,20 +112,17 @@ def build_split_items(names: list[str], segments: list[dict]) -> tuple[list[dict
             continue
         name = names[s["fileIndex"]]
         pages = None if whole(s) else s["pages"]
-        if doc_type in SKIPPED:
-            skipped[doc_type].append(_label(name, pages))
-            skipped_parts.append({"fileIndex": s["fileIndex"], "pages": pages, "docType": doc_type})
-            continue
-        item = new_item(s["fileIndex"], name, str(s["doc"].get("documentName") or "").strip(), used_names)
+        item = new_item(s["fileIndex"], name, document_base_name(doc_type, s["doc"], name, s.get("text") or ""),
+                        used_names, doc_type)
         if pages is not None:
             item["sourceSegments"] = [{"fileIndex": s["fileIndex"], "pageIndexes": pages}]
         attachments.append(item)
-        extra.append(_label(name, pages))
+        if doc_type not in NEW_ROW_LABELS:
+            extra.append(_label(name, pages))
 
-    warnings.extend(skipped_warnings(skipped))
     if extra:
         warnings.append("Giấy tờ ngoài 3 thành phần hồ sơ đã thêm thành phần hồ sơ mới: " + ", ".join(extra) + ".")
-    return attachments, warnings, skipped_parts
+    return attachments, warnings
 
 
 async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
@@ -162,7 +158,11 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     segments += [{"fileIndex": i, "pages": None, "doc": {}} for i in range(len(names)) if i not in covered]
     segments.sort(key=lambda s: (s["fileIndex"], (s["pages"] or [0])[0]))
 
-    attachments, warnings, skipped = build_split_items(names, segments)
+    for s in segments:
+        # Chữ OCR của đoạn: số định danh để không gắn tên riêng khi một đoạn có thẻ của nhiều người.
+        pages = pages_by_file.get(s["fileIndex"], [])
+        s["text"] = "\n".join(pages if s["pages"] is None else [pages[i] for i in s["pages"] if i < len(pages)])
+    attachments, warnings = build_split_items(names, segments)
     errors.extend(warnings)
     return {
         "attachments": attachments,
@@ -174,7 +174,6 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
                  "pages": [p + 1 for p in s["pages"]] if s["pages"] is not None else "cả tệp"}
                 for s in segments
             ],
-            "skipped": skipped,
             "attachmentMode": "split",
         },
         "stats": {"ocr_latency_ms": ocr_ms, "llm_latency_ms": llm_ms, "total_latency_ms": ocr_ms + llm_ms},

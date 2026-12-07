@@ -32,9 +32,8 @@ sản)" trên cổng dịch vụ công tỉnh Lào Cai.
 </critical_rules>
 
 <document_name_rules>
-- documentName: tên tiếng Việt ngắn gọn theo nội dung (vd "Hợp đồng mua bán tài sản đấu giá", "GCN đăng ký
-  doanh nghiệp La Giang"), tối đa khoảng 60 ký tự. Nhiều tài liệu cùng loại → tên khác nhau. OCR quá thiếu thì
-  để trống.
+- documentName: tên đúng TIÊU ĐỀ in trên giấy, viết hoa chữ đầu như câu thường, viết đầy đủ KHÔNG viết tắt, không
+  kèm tên người/tổ chức/số hiệu, tối đa 45 ký tự, không ngoặc. OCR quá thiếu thì để trống.
 </document_name_rules>
 
 <output_contract>

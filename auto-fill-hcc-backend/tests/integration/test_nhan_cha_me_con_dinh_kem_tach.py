@@ -56,7 +56,7 @@ async def test_tep_gop_tach_tung_giay_dung_dong_gop_hai_mat_cccd_bo_trang_trang(
     assert result["extracted"]["attachmentMode"] == "split_documents"
 
 
-async def test_co_ket_qua_adn_thi_bo_van_ban_cam_doan(monkeypatch):
+async def test_co_ket_qua_adn_thi_van_ban_cam_doan_thanh_dong_moi(monkeypatch):
     _patch(monkeypatch, {"hoso.pdf": _paged(_ADN, _COMMIT)}, [
         {"fileIndex": 0, "pages": [1], "docType": "relationship_proof", "documentName": "Kết quả xét nghiệm ADN"},
         {"fileIndex": 0, "pages": [2], "docType": "witness_commitment", "documentName": "Văn bản cam đoan"},
@@ -64,9 +64,9 @@ async def test_co_ket_qua_adn_thi_bo_van_ban_cam_doan(monkeypatch):
 
     result = await dispatcher.plan([_file("hoso.pdf")], {"splitDocuments": True}, {})
 
-    assert [(i["componentIndex"], i["sourceSegments"]) for i in result["attachments"]] == [
-        (2, [{"fileIndex": 0, "pageIndexes": [0]}])]
-    assert any(c["docType"] == "witness_commitment" and c["target"] == "skip" for c in result["extracted"]["classified"])
+    assert [(i["componentIndex"], i["target"], i["sourceSegments"]) for i in result["attachments"]] == [
+        (2, "existing", [{"fileIndex": 0, "pageIndexes": [0]}]), (None, "new", [{"fileIndex": 0, "pageIndexes": [1]}])]
+    assert result["attachments"][1]["documentName"] == "Văn bản cam đoan"
 
 
 async def test_khong_co_ket_qua_adn_thi_cam_doan_vao_stt3(monkeypatch):
@@ -105,3 +105,17 @@ async def test_chi_true_moi_tach(monkeypatch):
     for options in ({}, {"splitDocuments": False}, {"splitDocuments": "true"}, {"splitDocuments": True}):
         await dispatcher.plan([_file("a.pdf")], options, {})
     assert calls == ["whole", "whole", "whole", "split"]
+
+
+async def test_trang_llm_goi_trang_ma_ocr_co_chu_nhap_vao_giay_lien_ke(monkeypatch):
+    _patch(monkeypatch, {"hoso.pdf": _paged("Dấu giáp lai", _ADN, "")}, [
+        {"fileIndex": 0, "pages": [1], "docType": "blank_page", "documentName": ""},
+        {"fileIndex": 0, "pages": [2], "docType": "relationship_proof", "documentName": "Kết quả xét nghiệm ADN"},
+        {"fileIndex": 0, "pages": [3], "docType": "blank_page", "documentName": ""},
+    ])
+
+    items = (await dispatcher.plan([_file("hoso.pdf")], {"splitDocuments": True}, {}))["attachments"]
+
+    # Trang đầu còn chữ → nhập vào giấy liền sau; trang cuối OCR không có chữ cái → bỏ.
+    assert [(i["componentIndex"], i["sourceSegments"]) for i in items] == [
+        (2, [{"fileIndex": 0, "pageIndexes": [0, 1]}])]

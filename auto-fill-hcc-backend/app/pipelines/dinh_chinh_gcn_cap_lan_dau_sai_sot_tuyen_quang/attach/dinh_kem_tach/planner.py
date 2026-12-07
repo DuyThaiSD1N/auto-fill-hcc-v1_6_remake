@@ -24,7 +24,17 @@ from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import spl
 from app.process.schemas import FileItem
 from app.services.llm import client
 
-from ..dinh_kem_khong_tach.planner import _DON_ROW, _OTHER, _PRIORITY, _ROWS, _TYPE_ROW, _normalize_doc_type
+from ..dinh_kem_khong_tach.planner import (
+    _DON_ROW,
+    _OTHER,
+    _PRIORITY,
+    _ROWS,
+    _TYPE_ROW,
+    _clip_title,
+    _normalize_doc_type,
+    _numbered,
+    _other_name,
+)
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 from .prompt import SYSTEM_PROMPT, build_user_prompt
 
@@ -136,15 +146,20 @@ def build_plan_items(
     segments: list[dict] = []
     seen_names: dict[str, int] = {}
 
-    def add(file_index: int, doc_type: str, name: str, pages: list[int] | None) -> None:
+    def add(file_index: int, doc_type: str, name: str, pages: list[int] | None, bundled: bool = False) -> None:
         file_name = str(files[file_index].get("name") or f"file-{file_index + 1}")
         row = _row(doc_type)
-        document_name = name or (file_name if doc_type == _OTHER else _ROWS[row]["documentName"])
+        # Tệp gộp nhiều giấy giữ tên gốc; giấy LLM không đặt được tên → tên cố định của dòng, giấy lạ → tên tệp bỏ đuôi.
+        if bundled:
+            document_name = file_name
+        else:
+            document_name = _clip_title(name) or (
+                _other_name(file_name) if doc_type == _OTHER else _ROWS[row]["documentName"])
         # Hai giấy cùng tên (CCCD hai người...) → đánh số để cổng và cán bộ phân biệt được.
         key = _fold(document_name)
         seen_names[key] = seen_names.get(key, 0) + 1
         if seen_names[key] > 1:
-            document_name = f"{document_name} {seen_names[key]}"
+            document_name = _numbered(document_name, seen_names[key])
         attachments.append(_item(file_index, file_name, row, document_name, doc_type, pages))
         segments.append({"fileName": file_name, "documentName": document_name, "docType": doc_type, "row": row,
                          "pages": "cả tệp" if pages is None else [p + 1 for p in pages]})
@@ -162,8 +177,8 @@ def build_plan_items(
             doc_type = next((item for item in _PRIORITY if item in types), _OTHER)
             others = sorted({_row(item) for item in types if item in _TYPE_ROW} - {_row(doc_type)})
             file_name = str(files[index].get("name") or f"file-{index + 1}")
-            name = file_name if others else next((n for _, item, n in docs if item == doc_type), "")
-            add(index, doc_type, name, None)
+            name = next((n for _, item, n in docs if item == doc_type), "")
+            add(index, doc_type, name, None, bundled=bool(others))
             if others:
                 warnings.append(f"'{file_name}' gộp nhiều giấy tờ nhưng không tách được trang — đính nguyên tệp một "
                                 f"lần vào dòng {_row(doc_type)}, không tách sang dòng "
@@ -208,6 +223,8 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     started = time.monotonic()
     try:
         documents = await _segment(pages_by_file) if pages_by_file else {}
+        if pages_by_file and not any(documents.values()):
+            raise ValueError("LLM không trả bảng chia giấy")
     except Exception as exc:  # noqa: BLE001 — chia giấy hỏng thì đính nguyên tệp như chế độ không tách
         result = await plan_without_split(files, options, session)
         result["errors"] = [f"Tách giấy tờ: {exc} — đính nguyên tệp.", *errors, *result.get("errors", [])]

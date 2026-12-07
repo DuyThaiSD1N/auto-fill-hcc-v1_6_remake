@@ -28,6 +28,9 @@ thửa đất theo quy hoạch xây dựng chi tiết" trên cổng dịch vụ 
 5. Không đủ bằng chứng → "other". KHÔNG BỊA. Tài liệu "other" vẫn được đính (thêm dòng "Giấy tờ khác"
    kèm TÊN tài liệu), không bị bỏ.
 6. Trả DUY NHẤT một JSON object, không markdown, không giải thích.
+7. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), tối đa 45 ký tự, không ngoặc, không đuôi tệp, KHÔNG dùng tên tệp. Giấy không có tiêu đề đọc được → "".
+   docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -91,7 +94,7 @@ sẽ cảnh báo cho cán bộ.
 </traps>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_mau_24","alsoTypes":[]},{"index":1,"docType":"qd_chia_tach_sap_nhap","alsoTypes":["van_ban_thanh_lap_to_chuc","gcn_da_cap"]}]}
+{"documents":[{"index":0,"docType":"don_mau_24","alsoTypes":[],"tenGiay":""},{"index":1,"docType":"qd_chia_tach_sap_nhap","alsoTypes":["van_ban_thanh_lap_to_chuc","gcn_da_cap"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

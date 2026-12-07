@@ -3,8 +3,8 @@ cài đặt "Có tách hồ sơ khi đính kèm".
 
 Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc, LLM
 chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con rồi chạy
-planner không tách của thủ tục trên các giấy đã cắt → cổng chỉ có một dòng Đăng ký tham dự; CCCD / thẻ hướng dẫn viên
-chỉ để điền, không đính — tách thì chỉ các trang đăng ký vào dòng đó. Kế hoạch đổi về tệp gốc bằng ``sourceSegments``.
+planner không tách của thủ tục trên các giấy đã cắt → cổng chỉ có một dòng Đăng ký tham dự; mỗi giấy đã cắt (đơn,
+CCCD, thẻ hướng dẫn viên, giấy lạ) vào dòng đó với tên riêng. Kế hoạch đổi về tệp gốc bằng ``sourceSegments``.
 OCR / LLM chia giấy lỗi → chạy chế độ không tách trên tệp gốc.
 """
 

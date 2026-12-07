@@ -25,8 +25,8 @@ def test_giay_phep_cu_va_cccd_di_kem_dong_don_dat_ten_theo_loai():
     assert items[0]["documentName"] == "Giấy phép khai thác thủy sản đã cấp"
     assert items[0]["detectedType"] == "giay_phep_cu"
     assert items[2]["documentName"] == "Căn cước công dân"
-    assert items[3]["documentName"] == "tau.pdf", "giấy chưa nhận ra loại giữ tên gốc"
-    assert items[1]["documentName"].startswith("Đơn đề nghị cấp lại")
+    assert items[3]["documentName"] == "tau", "LLM không đọc được tiêu đề → tên tệp bỏ đuôi"
+    assert items[1]["documentName"] == "Đơn cấp lại giấy phép khai thác thủy sản"
     assert all(c.get("routedTo") == "don_cap_lai" for c in classified if c["fileName"] != "don.pdf")
     assert not warnings
 

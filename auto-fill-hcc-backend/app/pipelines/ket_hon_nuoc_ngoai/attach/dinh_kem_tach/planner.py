@@ -5,7 +5,8 @@ từng giấy và phân loại; mỗi giấy coi như một tệp riêng rồi x
 (`build_plan_items`: 5 ô cố định STT2-STT6 mỗi ô nhận giấy đầu tiên, giấy cùng loại thừa và loại không có ô thêm
 dòng mới, gộp hai mặt CCCD cùng người). Kết quả trỏ về tệp gốc kèm `sourceSegments` để extension cắt đúng trang; giấy
 chiếm trọn một tệp thì đính nguyên tệp. Không sót trang: trang LLM không nhắc tới gộp vào giấy liền trước của cùng
-tệp; chỉ trang LLM nói là trang trắng mới bỏ. OCR / LLM lỗi → quay về chế độ không tách.
+tệp (đầu tệp → giấy liền sau); chỉ trang LLM nói là trang trắng mà OCR không có chữ cái nào mới bỏ. OCR / LLM lỗi →
+quay về chế độ không tách.
 """
 
 import re
@@ -73,17 +74,22 @@ def _segments(pages_by_file: dict[int, list[str]], documents: list[dict]) -> lis
                 pages.append(index)
         if not pages:
             continue
-        taken[file_index].update(pages)
         if str(doc.get("docType") or "").strip() == _BLANK:
+            # Chỉ bỏ trang OCR không có chữ cái nào; LLM gọi trắng mà OCR có chữ → để vòng dưới gộp vào giấy liền kề.
+            taken[file_index].update(i for i in pages if not any(ch.isalpha() for ch in pages_by_file[file_index][i]))
             continue
+        taken[file_index].update(pages)
         segments.append({"fileIndex": file_index, "pages": sorted(pages), "doc": doc})
     for file_index, pages in pages_by_file.items():
         for index in range(len(pages)):
             if index in taken[file_index]:
                 continue
             before = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) < index]
+            after = [s for s in segments if s["fileIndex"] == file_index and min(s["pages"]) > index]
             if before:
                 max(before, key=lambda s: max(s["pages"]))["pages"].append(index)
+            elif after:
+                min(after, key=lambda s: min(s["pages"]))["pages"].append(index)
             else:
                 segments.append({"fileIndex": file_index, "pages": [index], "doc": {}})
     for segment in segments:
@@ -160,7 +166,10 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     # Giấy LLM không phân loại (trang lạc, tệp không OCR) để trống → build_plan_items coi là giấy khác.
     llm_types = {
         v: {"type": _canonical_type(str(p["doc"].get("docType") or "")),
-            "documentName": str(p["doc"].get("documentName") or "").strip()}
+            "documentName": str(p["doc"].get("documentName") or "").strip(),
+            "chuThe": str(p["doc"].get("chuThe") or "").strip(),
+            "matThe": str(p["doc"].get("matThe") or "").strip().lower(),
+            "nguoiKhaiSinh": str(p["doc"].get("nguoiKhaiSinh") or "").strip()}
         for v, p in enumerate(parts) if p["doc"]
     }
     attachments, classified = build_plan_items(virtual_files, virtual_ocr, llm_types)

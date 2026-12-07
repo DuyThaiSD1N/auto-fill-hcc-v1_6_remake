@@ -148,7 +148,7 @@ def test_dinh_kem_hai_dong_va_giay_to_ngoai_danh_muc():
         items, warnings, _ = planner.build_plan_items(files, llm, rows)
         assert [i["componentIndex"] for i in items] == [1, 2, 1, 1]
         assert all(i["target"] == "attp-row" and i["untickUnplannedRows"] is True for i in items)
-        assert items[2]["documentName"] == "Văn bản về việc đại diện (Giấy ủy quyền)"
+        assert items[2]["documentName"] == "Văn bản về việc đại diện, giấy ủy quyền"
         assert any("Thêm giấy tờ" in w and "uy_quyen.pdf" in w and "anh_la.jpg" in w for w in warnings)
         assert any("mảnh trích đo" in w for w in warnings)
 

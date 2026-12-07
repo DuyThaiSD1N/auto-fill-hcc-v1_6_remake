@@ -13,17 +13,16 @@ LLM đọc từng tệp (một lượt) để phân loại, đặt tên theo ti�
 """
 
 import asyncio
+import os
+import re
 import time
+import unicodedata
 
 from app.config import settings
+from app.pipelines._shared import fold
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import shrink_merged, shrink_oversized
-from app.pipelines.cap_phieu_ly_lich_tu_phap_cong_an_cap_tinh.attach.dinh_kem_khong_tach.planner import (
-    card_meta,
-    unique_name,
-)
+from app.pipelines.cap_phieu_ly_lich_tu_phap_cong_an_cap_tinh.attach.dinh_kem_khong_tach.planner import card_meta
 from app.pipelines.khai_sinh_dvc_moi.attach.dinh_kem_khong_tach.planner import (
-    _document_name,
-    _llm_document_name,
     _max_tokens,
     both_sides,
     pair_card_sides,
@@ -65,6 +64,43 @@ ROW_UY_QUYEN_NOP = {
 
 # Thứ tự trên dòng 1: giấy đề nghị rồi giấy khác theo thứ tự tải lên.
 _ORDER = {GIAY_DE_NGHI: 0, UY_QUYEN_NOP: 1}
+
+
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
+_CARD_SIDE = {"truoc": " mặt trước", "sau": " mặt sau", "ca_hai": ""}
+
+
+def _clip(text: str, limit: int = _MAX_NAME) -> str:
+    """Bỏ đuôi tệp, ngoặc, "/", dấu chấm (tiêu đề có số hiệu "x/UBND" giữ phần trước "/"); tiêu đề in HOA → hoa chữ
+    đầu; cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?)\s*$", "", unicodedata.normalize("NFC", str(text or "")), flags=re.I)
+    text = " ".join(re.sub(r"[^\w\s,\-]", " ", text).replace("_", " ").split()).strip(" -,")
+    letters = [ch for ch in text if ch.isalpha()]
+    if letters and sum(ch.isupper() for ch in letters) * 2 > len(letters):
+        text = text[:1].upper() + text[1:].lower()
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -,")
+
+
+def ten_tai_lieu(file_name: str, doc: dict) -> str:
+    """Tiêu đề LLM đọc trên giấy; thẻ căn cước → "Căn cước công dân" (không ghi họ tên công dân vào tên tệp nộp
+    lên cổng, không viết tắt); LLM không đọc ra → tên tệp bỏ đuôi → tên chung."""
+    side = str((doc or {}).get("matThe") or "").strip().lower()
+    title = f"Căn cước công dân{_CARD_SIDE[side]}" if side in _CARD_SIDE else str((doc or {}).get("documentName") or "")
+    return _clip(title) or _clip(os.path.splitext(file_name)[0]) or _FALLBACK_NAME
+
+
+def ten_khong_trung(name: str, used: set[str]) -> str:
+    """Tên trùng → " 2", " 3", tổng vẫn ≤45."""
+    out, number = name, 2
+    while fold(out) in used:
+        out = f"{_clip(name, _MAX_NAME - len(f' {number}'))} {number}"
+        number += 1
+    used.add(fold(out))
+    return out
 
 
 def row_of(doc_type: str) -> dict:
@@ -120,12 +156,12 @@ def build_items(names: list[str], answers: dict[int, dict]) -> list[dict]:
     """Mỗi tệp (hai mặt thẻ cùng người gộp một) → một mục ở dòng theo loại giấy."""
     docs = [answers.get(i, {}) for i in range(len(names))]
     items: list[dict] = []
-    seen: dict[str, int] = {}
+    used: set[str] = set()
     for group in pair_card_sides(docs):
         first = group[0]
         doc = both_sides(docs[first]) if len(group) > 1 else docs[first]
         doc_type = str(doc.get("docType") or "").strip()
-        name = unique_name(_document_name(names[first], _llm_document_name(doc) if doc else ""), seen)
+        name = ten_khong_trung(ten_tai_lieu(names[first], doc), used)
         items.append(item(first, names[first], name, doc_type, file_indexes=group))
     return ordered(items)
 
@@ -152,7 +188,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     if texts:
         try:
             answers = await _classify_all(texts)
-        except Exception as exc:  # noqa: BLE001 — LLM lỗi → vẫn đính đủ tệp vào dòng 1, giữ tên gốc
+        except Exception as exc:  # noqa: BLE001 — LLM lỗi → vẫn đính đủ tệp vào dòng 1, tên tệp bỏ đuôi
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
     answers = {i: card_meta(a, texts.get(i, "")) for i, a in answers.items()}

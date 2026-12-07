@@ -49,8 +49,8 @@ def test_mat_sau_lay_nham_ten_nguoi_ky_van_gop_mot_muc_ten_co_dau(monkeypatch, p
     ]
     _patch(monkeypatch, module, [_SAU, _TRUOC], docs)
     res = asyncio.run(module.plan(_files("sau.jpg", "truoc.jpg"), {"splitDocuments": che_do == "dinh_kem_tach"}))
-    cccd = [a for a in res["attachments"] if a["documentName"].startswith("CCCD")]
-    assert [a["documentName"] for a in cccd] == ["CCCD Trần Thị Bình"]
+    cccd = [a for a in res["attachments"] if a["documentName"].startswith("Căn cước")]
+    assert [a["documentName"] for a in cccd] == ["Căn cước công dân Bình"]
     item = cccd[0]
     sources = item.get("sourceFileIndexes") or [s["fileIndex"] for s in item.get("sourceSegments") or []]
     assert sources == [1, 0]                      # mặt trước đứng trước trong PDF gộp
@@ -82,8 +82,7 @@ def test_llm_bo_trong_mat_the_van_nhan_mat_sau_tu_ocr(monkeypatch, pkg, che_do):
     ]
     _patch(monkeypatch, module, [_TRUOC, _SAU], docs)
     res = asyncio.run(module.plan(_files("truoc.jpg", "sau.jpg"), {"splitDocuments": che_do == "dinh_kem_tach"}))
-    assert [a["documentName"] for a in res["attachments"] if "Căn cước" in a["documentName"]
-            or a["documentName"].startswith("CCCD")] == ["CCCD Trần Thị Bình"]
+    assert [a["documentName"] for a in res["attachments"] if "Căn cước" in a["documentName"]] == ["Căn cước công dân Bình"]
 
 
 @pytest.mark.parametrize("pkg", _PKGS)
@@ -104,11 +103,9 @@ def test_ho_ten_khong_dau_lay_lai_dau_tu_chu_ocr():
     assert ho_ten_co_dau("Trần Thị Bình", "") == "Trần Thị Bình"
 
 
-@pytest.mark.parametrize("pkg", _PKGS)
-def test_ten_cccd_ngan_khong_bi_ha_chu_thuong(pkg):
-    module = importlib.import_module(f"app.pipelines.{pkg}.attach.dinh_kem_khong_tach.planner")
-    name = module._llm_document_name({"matThe": "ca_hai", "chuThe": "VŨ HỮU NINH"})
-    assert module._document_name("a.jpg", name) == "CCCD Vũ Hữu Ninh"
+def test_ten_cccd_chi_kem_ten_rieng():
+    from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_tai_lieu
+    assert ten_tai_lieu("a.jpg", {"matThe": "ca_hai", "chuThe": "VŨ HỮU NINH"}) == "Căn cước công dân Ninh"
 
 
 @pytest.mark.parametrize("pkg", _PKGS)
@@ -118,4 +115,4 @@ def test_llm_tra_ten_mat_truoc_khong_dau_van_ra_ten_co_dau(monkeypatch, pkg):
             {"index": 1, "matThe": "sau", "chuThe": "TRAN THI BINH"}]
     _patch(monkeypatch, module, [_TRUOC, _SAU], docs)
     res = asyncio.run(module.plan(_files("truoc.jpg", "sau.jpg"), {}))
-    assert [a["documentName"] for a in res["attachments"]] == ["CCCD Trần Thị Bình"]
+    assert [a["documentName"] for a in res["attachments"]] == ["Căn cước công dân Bình"]

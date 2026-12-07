@@ -42,8 +42,11 @@ identity | application | land_certificate | authorization | error_proof
   Ví dụ: "Căn cước công dân", "Đơn đăng ký biến động Mẫu số 18", "Giấy chứng nhận QSDĐ",
   "Văn bản ủy quyền", "Giấy khai sinh".
 - Nếu nhiều tài liệu CÙNG loại, documentName mỗi tài liệu BẮT BUỘC khác nhau (thêm tên người/số hiệu/năm).
-- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa khoảng 50 ký tự.
+- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa 45 ký tự.
 - Nếu OCR quá thiếu để biết loại, để documentName rỗng.
+- Giấy lạ / giấy chứng minh sai sót (error_proof): documentName = TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+  quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không dấu
+  chấm, không đuôi tệp. Giấy không có tiêu đề đọc được → để trống.
 </document_name_rules>
 
 <output_contract>

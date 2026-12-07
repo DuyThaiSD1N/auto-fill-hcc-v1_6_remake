@@ -11,9 +11,9 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_attachments
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_THE, ten_moi, ten_rieng, ten_tu_tep
 from app.pipelines.ket_hon.attach.dinh_kem_khong_tach.prompt import SYSTEM_PROMPT, build_user_prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -105,36 +105,17 @@ def _identity_document_name(text: str, subject_name: str = "") -> str:
     has_passport = "passport" in folded or "ho chieu" in folded
     has_cccd = "can cuoc" in folded or "citizen identity" in folded or "idvnm" in folded
     has_cmnd = "chung minh nhan dan" in folded or "cmnd" in folded
-    if has_cccd and not has_passport and not has_cmnd:
-        # Một file nguyên bản có nhiều số định danh là danh sách CCCD của nhiều người: chế độ
-        # không tách phải giữ chung đúng tên tổng quát, dù LLM có trả tên của một người trong file.
-        identity_numbers = set(_IDENTITY_NUMBER_RE.findall(str(text or "")))
-        subject = _clean_subject_name(subject_name)
-        if subject and len(identity_numbers) <= 1:
-            return normalize_document_name(f"CCCD {subject}", "Căn cước công dân")
-        return "Căn cước công dân"
-    if has_passport and not has_cccd and not has_cmnd:
-        return "Hộ chiếu"
-    if has_cmnd and not has_cccd and not has_passport:
-        return "Chứng minh nhân dân"
-    return _IDENTITY_LABEL
+    # Thẻ CCCD/CMND gọi chung "Căn cước công dân" + tên riêng chủ thẻ (không ghi cả họ tên).
+    title = "Hộ chiếu" if has_passport and not has_cccd and not has_cmnd else TEN_THE
+    # Một file nguyên bản có nhiều số định danh là danh sách thẻ của nhiều người: chế độ
+    # không tách phải giữ chung đúng tên tổng quát, dù LLM có trả tên của một người trong file.
+    if len(set(_IDENTITY_NUMBER_RE.findall(str(text or "")))) > 1:
+        return title
+    return f"{title} {ten_rieng(_clean_subject_name(subject_name))}".strip()
 
 
 def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = _fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip()
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = _fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
 
 
 def _identity_slot(options: dict | None) -> tuple[int, str]:
@@ -204,43 +185,53 @@ def _validated_classifications(raw_items: list[dict], file_count: int) -> dict[i
 
 def _merge_two_sided(attachments: list[dict], classified: list[dict], llm_by_index: dict[int, dict],
                      ocr_text_by_index: dict[int, str]) -> list[dict]:
-    """Giấy hai mặt (không phải CCCD) quét thành hai file, LLM chỉ ra file mặt còn lại bằng ``otherSide`` → một tài liệu
-    gộp hai mặt qua ``sourceFileIndexes`` (cơ chế gộp extension đã có cho CCCD hai mặt). Chỉ ghép hai file cùng loại
-    "other", chỉ về nhau (hoặc file kia không chỉ ai); mỗi file nằm trong tối đa một cặp.
-    Thứ tự trang: file mang tiêu đề giấy (tên tài liệu) trên OCR đứng trước; không phân định được thì theo fileIndex."""
+    """Giấy nhiều mặt / nhiều trang (không phải CCCD) quét thành nhiều file, LLM chỉ ra file cùng giấy bằng ``otherSide``
+    → một tài liệu gộp qua ``sourceFileIndexes`` (cơ chế gộp extension đã có cho CCCD hai mặt). Chỉ ghép file loại "other".
+    Nhận một liên kết A→B khi B không chỉ ai, chỉ lại A, hoặc B đã ghép đôi với file khác chỉ về B (trang đầu của giấy
+    nhiều trang); chuỗi A→B→C không về đâu thì không nhận. Thứ tự trang: file mang tiêu đề giấy (tên tài liệu) trên OCR
+    đứng trước; không phân định được thì theo fileIndex."""
     type_by_index = {item["fileIndex"]: item["type"] for item in classified}
-    pairs: dict[int, int] = {}
-    used: set[int] = set()
-    for index in sorted(llm_by_index):
-        other = llm_by_index[index].get("otherSide")
-        if other is None or index in used or other in used:
+    links = {index: raw.get("otherSide") for index, raw in llm_by_index.items()
+             if raw.get("otherSide") is not None and type_by_index.get(index) == "other"
+             and type_by_index.get(raw.get("otherSide")) == "other"}
+    group_of: dict[int, int] = {}
+
+    def root(index: int) -> int:
+        while group_of.get(index, index) != index:
+            index = group_of[index]
+        return index
+
+    for index, other in sorted(links.items()):
+        back = links.get(other)
+        if back is not None and back != index and links.get(back) != other:
             continue
-        if type_by_index.get(index) != "other" or type_by_index.get(other) != "other":
-            continue
-        if (llm_by_index.get(other) or {}).get("otherSide") not in (index, None):
-            continue
-        first, second = sorted((index, other))
-        pairs[first] = second
-        used.update((first, second))
-    if not pairs:
+        first, second = sorted((root(index), root(other)))
+        if first != second:
+            group_of[second] = first
+    groups: dict[int, list[int]] = {}
+    for index in sorted({*links, *links.values()}):
+        groups.setdefault(root(index), []).append(index)
+    groups = {first: members for first, members in groups.items() if len(members) > 1}
+    if not groups:
         return attachments
-    dropped = set(pairs.values())
+    dropped = {index: first for first, members in groups.items() for index in members if index != first}
     out = []
     for item in attachments:
         index = item.get("fileIndex")
         if index in dropped:
             continue
-        if index in pairs:
-            order = [index, pairs[index]]
+        if index in groups:
+            order = list(groups[index])
             title = _fold(re.sub(r"\s+\d+$", "", str(item.get("documentName") or "")))
-            if title and title not in _fold(ocr_text_by_index.get(index)) and title in _fold(
-                    ocr_text_by_index.get(pairs[index])):
-                order.reverse()
+            titled = [member for member in order if title and title in _fold(ocr_text_by_index.get(member))]
+            if titled and titled[0] != order[0] and order[0] not in titled:
+                order.remove(titled[0])
+                order.insert(0, titled[0])
             item = {**item, "fileIndex": order[0], "sourceFileIndexes": order}
         out.append(item)
     for item in classified:
         if item["fileIndex"] in dropped:
-            item["otherSide"] = next(first for first, second in pairs.items() if second == item["fileIndex"])
+            item["otherSide"] = dropped[item["fileIndex"]]
     return out
 
 
@@ -312,7 +303,14 @@ async def plan_ket_hon_attachments_without_split(
             document_name = _unique_document_name(_COMMITMENT_LABEL, used_names, _COMMITMENT_LABEL)
             target, component_index, component_name, needs_add = "new", None, document_name, True
         else:
-            proposed = llm_item.get("documentName") or _fallback_document_name(ocr_text)
+            # "Tài liệu đính kèm" là nhãn prompt quy định cho tệp không đọc được tiêu đề → coi như chưa có tên.
+            llm_name = llm_item.get("documentName") or ""
+            if _fold(llm_name).strip() == _fold(_OTHER_LABEL):
+                llm_name = ""
+            proposed = (
+                llm_name or _fallback_document_name(ocr_text)
+                or ten_tu_tep(file.get("name") or "")
+            )
             document_name = _unique_document_name(proposed, used_names, _OTHER_LABEL)
             target, component_index, component_name, needs_add = "new", None, document_name, True
 
@@ -351,7 +349,7 @@ async def plan_ket_hon_attachments_without_split(
     attachments = _merge_two_sided(attachments, classified, classified_by_index, ocr_text_by_index)
     attachments = merge_identity_attachments(attachments, ocr_text_by_index, identity_indexes)
     # Tên được đánh lại SAU KHI gộp: lấy tên đọc được ở bất kỳ mặt nào của cùng người. Component
-    # có sẵn vẫn giữ nguyên tên DOM; chỉ documentName/component mới dùng "CCCD HỌ TÊN".
+    # có sẵn vẫn giữ nguyên tên DOM; chỉ documentName/component mới dùng "Căn cước công dân <tên riêng>".
     used_identity_names: set[str] = set()
     final_identity_name_by_file: dict[int, str] = {}
     for item in attachments:

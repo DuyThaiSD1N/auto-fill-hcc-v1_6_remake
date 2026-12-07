@@ -15,6 +15,7 @@ OCR rỗng / LLM lỗi → tệp về dòng 1 (Nội quy lao động), giữ tê
 from app.pipelines.chia_tach_sap_nhap_hop_nhat_hoi_cap_tinh.attach.dinh_kem_khong_tach.planner import (
     gop_warning,
     run_plan,
+    ten_giay_la,
 )
 from app.pipelines.dang_ky_bien_dong_chia_tach_hop_nhat_sap_nhap_to_chuc_cap_gcn_tung_thua.attach.dinh_kem_tach.planner import (
     _unique_name,
@@ -50,7 +51,7 @@ _NAMES = {
     _QUYET_DINH: "Quyết định ban hành Nội quy lao động",
     _NOI_QUY: "Nội quy lao động",
     _GOP_Y: "Văn bản góp ý của tổ chức đại diện NLĐ",
-    _KY_LUAT: "Văn bản về kỷ luật lao động, trách nhiệm vật chất",
+    _KY_LUAT: "Kỷ luật lao động, trách nhiệm vật chất",
     _UY_QUYEN: _ROW_UY_QUYEN["documentName"],
     **_EXTRA_NAMES,
 }
@@ -70,6 +71,7 @@ def build_plan_items(
     raw_files: list[dict],
     types_by_file: dict[int, list[str]],
     texts: dict[int, str] | None = None,
+    titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """{fileIndex: docTypes} → (attachments, classified, warnings). Thuần tất định, không gọi OCR/LLM."""
     del texts
@@ -87,8 +89,13 @@ def build_plan_items(
         doc_type = primary(types)
         slot = _slot(doc_type)
         other_slots = {s for s in map(_slot, types) if s is not None} - {slot}
-        # Tệp gộp hoặc chưa rõ loại giữ TÊN GỐC để cán bộ nhận ra; tệp một giấy mang tên giấy.
-        base_name = _NAMES[doc_type] if doc_type in _NAMES and not other_slots else file_name
+        # Tệp gộp giữ TÊN GỐC để cán bộ nhận ra; giấy chưa có tên riêng mang tiêu đề LLM đọc trên giấy.
+        if other_slots:
+            base_name = file_name
+        elif doc_type in _NAMES:
+            base_name = _NAMES[doc_type]
+        else:
+            base_name = ten_giay_la(file_name, (titles or {}).get(index))
         base = {"fileIndex": index, "fileName": file_name, "type": doc_type, "docTypes": types,
                 "source": "llm" if index in types_by_file else "unknown"}
         if slot == _DIALOG:
@@ -163,5 +170,6 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         normalize=_normalize_type,
         rule_type=_rule_type,
         build_items=build_plan_items,
+        llm_first=True,
         rows=[{"componentIndex": k, **row} for k, row in _ROWS.items()],
     )

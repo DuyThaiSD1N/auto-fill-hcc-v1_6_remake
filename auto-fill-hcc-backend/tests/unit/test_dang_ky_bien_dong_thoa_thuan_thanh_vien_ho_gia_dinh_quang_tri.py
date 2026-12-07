@@ -82,8 +82,8 @@ def test_sample_on_process_19_table_uses_single_row_and_add_document():
         (5, "Bản gốc Giấy chứng nhận đã cấp", "Bản gốc Giấy chứng nhận đã cấp"),
         (1, "Văn bản cam kết về tài sản, xác nhận thành viên hộ gia đình", "Hs đâ2.pdf"),
         (0, "Tờ khai thuế, lệ phí trước bạ", "Hs đất 1 trường.pdf"),
-        (2, "Căn cước công dân", "Căn cước công dân (1)"),
-        (3, "Căn cước công dân", "Căn cước công dân (2)"),
+        (2, "Căn cước công dân", "Căn cước công dân"),
+        (3, "Căn cước công dân", "Căn cước công dân 2"),
         (4, "Giấy khai sinh", "Giấy khai sinh"),
     ]
     assert all(item["fallbackComponentName"] == _ROW_19 for item in attachments
@@ -120,7 +120,7 @@ def test_without_portal_table_falls_back_to_process_19_row_and_warns():
 
 def test_unknown_goes_to_basis_row_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]}, _COMPONENTS_19)
-    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(1, "la.pdf")]
+    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(1, "la")]
     assert "la.pdf" in warnings[0] and "dòng 1" in warnings[0]
     assert any("văn bản căn cứ" in text for text in warnings)
     assert any("Mẫu số 18" in text for text in warnings)
@@ -182,7 +182,7 @@ def test_split_sample_bundle_each_document_to_its_place_without_missing_pages(mo
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["don"], 1: ["to_khai"], 2: ["to_khai"], 3: ["to_khai"], 4: ["to_khai"], 5: ["can_cu"]}
         return {item["index"]: types[item["index"]] for item in documents}
 
@@ -212,7 +212,7 @@ def test_split_sample_bundle_each_document_to_its_place_without_missing_pages(mo
     assert not any(item.get("target") == "new" for item in result["attachments"])
     # Bốn tờ khai cùng một dòng "Thêm giấy tờ" → tên tài liệu đánh số để FE không bỏ tệp trùng tên.
     assert [item["documentName"] for item in result["attachments"][2:]] == [
-        f"Tờ khai thuế, lệ phí trước bạ ({n})" for n in range(1, 5)]
+        "Tờ khai thuế, lệ phí trước bạ", *(f"Tờ khai thuế, lệ phí trước bạ {n}" for n in range(2, 5))]
 
 
 def test_split_failure_falls_back_to_whole_file(monkeypatch):
@@ -224,7 +224,7 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["can_cu", "gcn"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

@@ -18,6 +18,9 @@ giao nhận hũ tro cốt + Hợp đồng hỏa táng), nên một file có th�
    docTypes, theo thứ tự xuất hiện. Giấy tờ chỉ được NHẮC TÊN bên trong giấy tờ khác thì KHÔNG tính.
 3. Không đủ bằng chứng thì docTypes = ["other"]. Không đoán.
 4. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docTypes chỉ có quyet_dinh_ho_tro và/hoặc other — tên giấy đầu tiên của file theo TIÊU ĐỀ in
+   trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ quan), tối đa 50 ký tự, không ngoặc, không đuôi tệp, KHÔNG
+   dùng tên file. Không có tiêu đề đọc được → "". Trường hợp khác → "".
 </critical_rules>
 
 <doc_type_definitions>
@@ -52,7 +55,7 @@ don_de_nghi | hop_dong_hoa_tang | bien_ban_giao_nhan_tro_cot | quyet_dinh_ho_tro
 </allowed_types>
 
 <output_contract>
-{"documents":[{"index":0,"docTypes":["don_de_nghi","bien_ban_giao_nhan_tro_cot","hop_dong_hoa_tang"]}]}
+{"documents":[{"index":0,"docTypes":["don_de_nghi","bien_ban_giao_nhan_tro_cot","hop_dong_hoa_tang"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

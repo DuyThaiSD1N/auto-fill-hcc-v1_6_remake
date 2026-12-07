@@ -2,6 +2,7 @@
 
 import re
 import time
+import unicodedata
 from typing import Any
 
 from app.config import settings
@@ -69,20 +70,43 @@ async def _classify(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]
     return out
 
 
+# Tên thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
+_FALLBACK_NAME = "Giấy tờ kèm theo"
+# Tên khi LLM không đặt tên: tên dòng cổng (componentName, giữ nguyên để khớp) dài quá 45 → bản rút gọn, không viết tắt.
+_DOC_NAMES = {
+    "family_minutes": "Biên bản họp thành viên hộ gia đình",
+    "tax_termination_notice": "Thông báo chấm dứt hiệu lực mã số thuế",
+    "dissolution_notice": "Thông báo chấm dứt hoạt động hộ kinh doanh",
+    "registration_certificate": "Giấy chứng nhận đăng ký hộ kinh doanh",
+}
+
+
+def _clip(text: str, limit: int = _MAX_NAME) -> str:
+    """Tiêu đề LLM có thể mang số hiệu "x/UBND": normalize_document_name nhận TÊN TỆP (Path.stem cắt mất phần trước
+    "/") → tự làm sạch: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?)\s*$", "", unicodedata.normalize("NFC", str(text or "")), flags=re.I)
+    text = " ".join(re.sub(r"[^\w\s,\-]", " ", text).split()).strip(" -_,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -_,")
+
+
+def _fallback_name(doc_type: str, file_name: str) -> str:
+    """Loại đã học → tên loại; giấy lạ LLM không đọc ra tiêu đề → tên tệp bỏ đuôi (tên máy đặt → tên chung)."""
+    if doc_type in _DOC_NAMES:
+        return _DOC_NAMES[doc_type]
+    return _clip(normalize_document_name(file_name, _FALLBACK_NAME).replace("_", " ")) or _FALLBACK_NAME
+
+
 def _unique_name(value: str, used: set[str], fallback: str) -> str:
-    base = normalize_document_name(value, fallback)
-    folded = _fold(base)
-    if folded not in used:
-        used.add(folded)
-        return base
-    number = 2
-    while True:
-        candidate = f"{base[:43].strip()} {number}"[:50]
-        folded = _fold(candidate)
-        if folded not in used:
-            used.add(folded)
-            return candidate
+    base = _clip(value) or _clip(fallback) or _FALLBACK_NAME
+    name, number = base, 2
+    while _fold(name) in used:
+        name = f"{_clip(base, _MAX_NAME - len(f' {number}'))} {number}"
         number += 1
+    used.add(_fold(name))
+    return name
 
 
 async def _plan_files(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
@@ -129,7 +153,8 @@ async def _plan_files(files: list[FileItem], options: dict | None = None, sessio
         if doc_type not in _TYPE_CONFIG:
             doc_type = "other"
         category, component = _TYPE_CONFIG[doc_type]
-        document_name = _unique_name(str(llm.get("documentName") or ""), used_names, component)
+        document_name = _unique_name(str(llm.get("documentName") or ""), used_names,
+                                     _fallback_name(doc_type, str(item.get("name") or "")))
         attachments.append({
             "fileIndex": index,
             "fileName": item.get("name") or f"file-{index + 1}",

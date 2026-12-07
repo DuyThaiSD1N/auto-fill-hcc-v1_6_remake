@@ -23,7 +23,15 @@ def prompt_blocks(system_prompt: str, *tags: str) -> str:
     return "\n\n".join(blocks)
 
 
-def build_system_prompt(thu_tuc: str, split_system_prompt: str, example: str) -> str:
+# Tiêu đề giấy để đặt tên tệp cho giấy chưa có dòng riêng / chưa rõ loại; chỉ thủ tục đọc được "tenGiay" mới bật.
+_TEN_GIAY_RULE = """
+6. Mỗi mục kèm "tenGiay": tiêu đề in trên giấy CHÍNH của tệp (giấy đứng đầu), viết hoa chữ đầu như câu thường (không
+   chép nguyên chữ IN HOA), bỏ số hiệu / ngày tháng / tên người, tối đa 10 từ. Không thấy tiêu đề → "".
+   Mỗi mục có dạng {"index":0,"docTypes":[...],"tenGiay":""}."""
+
+
+def build_system_prompt(thu_tuc: str, split_system_prompt: str, example: str, *, ten_giay: bool = False) -> str:
+    ten_giay_rule = _TEN_GIAY_RULE if ten_giay else ""
     return f"""
 <persona>
 Bạn phân loại tài liệu đính kèm cho thủ tục "{thu_tuc}". Mỗi tệp có thể là bản scan GỘP nhiều giấy tờ (OCR_TEXT đánh dấu
@@ -36,7 +44,7 @@ Bạn phân loại tài liệu đính kèm cho thủ tục "{thu_tuc}". Mỗi t�
    một lần, theo thứ tự xuất hiện. Giấy chỉ được NHẮC TỚI (phần "Căn cứ", "Hồ sơ gửi kèm", "Nơi nhận") không tính.
 3. Trang nối tiếp không có tiêu đề mới thuộc giấy ở trang trước, không thêm loại.
 4. PHẢI trả đúng một mục cho MỖI index đầu vào. Không đủ bằng chứng thì trả ["other"].
-5. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. Trả một JSON object duy nhất, không markdown, không giải thích.{ten_giay_rule}
 </critical_rules>
 
 {prompt_blocks(split_system_prompt, "allowed_types", "disambiguation")}
@@ -60,4 +68,5 @@ SYSTEM_PROMPT = build_system_prompt(
     split_prompt.SYSTEM_PROMPT,
     '{"documents":[{"index":0,"docTypes":["don_de_nghi","bien_ban_hop","nghi_quyet"]},'
     '{"index":1,"docTypes":["de_an"]},{"index":2,"docTypes":["cccd"]}]}',
+    ten_giay=True,
 )

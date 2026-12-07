@@ -105,7 +105,7 @@ def build_plan_items(
     for index, file in enumerate(files):
         detected = llm_types.get(index) or {}
         label = detected.get("label") or "khac"
-        fallback = catalog.display_name(label)
+        fallback = _goc._fallback_name(label, str(file.get("name") or ""))
         entries.append({
             "idx": index,
             "fileName": str(file.get("name") or f"file-{index + 1}"),

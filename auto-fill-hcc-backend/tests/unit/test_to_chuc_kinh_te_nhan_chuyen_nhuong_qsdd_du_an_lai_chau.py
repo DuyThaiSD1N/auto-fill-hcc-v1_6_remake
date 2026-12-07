@@ -217,8 +217,21 @@ def test_moi_tep_dung_mot_dong_cccd_vao_giay_to_khac():
     assert slots == [("trich-do.pdf", 0, "trich_luc_vi_tri"), ("cong-van.pdf", 1, "van_ban_de_nghi")]
     assert all(item["tickRow"] for item in attachments if item["target"] == "fixed-slot")
     others = [item for item in attachments if item["target"] == "new"]
-    assert [item["componentName"] for item in others] == ["Căn cước người đại diện - Lê Thị Mẫu"]
+    assert [item["componentName"] for item in others] == ["Căn cước công dân"]
     assert warnings == []
+
+
+def test_llm_first_llm_other_giu_other_luat_chi_du_phong():
+    names = ["cong-van.pdf", "trich-do.pdf", "bien-lai.pdf"]
+    attachments, _, classified = planner.build_plan_items(
+        _files(names), _texts(names), {0: "trich_luc_vi_tri", 1: "other", 2: "other"},
+        {1: "Giấy xác nhận thử nghiệm", 2: "Giấy xác nhận thử nghiệm"})
+    # LLM quyết: công văn theo nhãn LLM, trích đo LLM trả other vẫn "Giấy tờ khác" mang tiêu đề LLM (khử trùng tên).
+    assert [(item["fileName"], item.get("slotIndex")) for item in attachments] == [
+        ("cong-van.pdf", 0), ("trich-do.pdf", None), ("bien-lai.pdf", None)]
+    assert [item["componentName"] for item in attachments if item["target"] == "new"] == [
+        "Giấy xác nhận thử nghiệm", "Giấy xác nhận thử nghiệm 2"]
+    assert [entry["source"] for entry in classified] == ["llm", "llm", "llm"]
 
 
 def test_ban_ve_ocr_meo_van_la_trich_luc_giay_la_canh_bao():
@@ -278,7 +291,12 @@ def gia_lap(monkeypatch):
                  "text": ocr.preset_text(f.get("dataUrl")) or (_ocr_text(_PAGES) if f.get("dataUrl") == original else "")}
                 for f in files]
 
+    async def llm_im_lang(*_a, **_k):
+        raise RuntimeError("LLM giả không trả lời")
+
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    # LLM phân loại không trả gì → planner dự phòng theo tiêu đề, kiểm phần chia trang tất định.
+    monkeypatch.setattr(planner.client, "chat", llm_im_lang)
     return [FileItem(name="ho_so_gop.pdf", type="application/pdf", dataUrl=original, role="other")]
 
 

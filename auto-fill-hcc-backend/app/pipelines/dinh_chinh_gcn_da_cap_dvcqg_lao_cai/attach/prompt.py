@@ -33,11 +33,14 @@ cấp, giấy tờ chứng minh sai sót, văn bản ủy quyền, CCCD.
 3. Một file có thể quét gộp nhiều giấy tờ → chọn nhãn theo GIẤY TỜ CHÍNH (trang đầu, tiêu đề lớn nhất).
 4. Đơn và Giấy chứng nhận đều nhắc số thửa, diện tích → phân biệt theo TIÊU ĐỀ.
 5. Không chắc chắn thì trả "khac" — tuyệt đối không đoán bừa.
-6. Trả về DUY NHẤT một JSON object, không giải thích, không markdown.
+6. tenGiay: chép TIÊU ĐỀ in trên giấy tờ chính của file (dòng tên loại văn bản, thường in hoa ở đầu trang),
+   viết thường trừ chữ đầu, bỏ số hiệu, ngày tháng, tên người; ngắn gọn tối đa 45 ký tự, không ngoặc, không
+   dấu "/". Không thấy tiêu đề rõ thì để rỗng "". KHÔNG lấy tên file.
+7. Trả về DUY NHẤT một JSON object, không giải thích, không markdown.
 </critical_rules>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_bien_dong"}]}
+{"documents":[{"index":0,"docType":"don_bien_dong","tenGiay":"<tiêu đề in trên giấy>"}]}
 </output_contract>
 """.strip()
 

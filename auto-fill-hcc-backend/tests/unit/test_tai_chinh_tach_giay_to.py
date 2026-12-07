@@ -7,6 +7,8 @@ mang tên giấy; > 5 giấy tràn sang "Giấy tờ khác"; 1.009645 (không c�
 nguyên tệp.
 """
 
+import inspect
+
 import pytest
 
 from app.attachments.schemas import AttachmentPlanResp
@@ -112,7 +114,8 @@ def _mock_ctdt(monkeypatch, texts, segments):
 @pytest.mark.parametrize("key", list(_CTDT))
 def test_chu_truong_dau_tu_khai_co_tach_va_tro_vao_bo_dieu_phoi(key):
     assert registry.get_procedure(key)["supportsSplitDocuments"] is True
-    assert registry.get_attach_pipeline(key) is getattr(dieu_phoi, _CTDT[key])
+    # Cổng Lào Cai bọc planner bằng lớp nén tệp quá 6 MB (lao_cai_nen_tep) → so với planner bên trong.
+    assert inspect.unwrap(registry.get_attach_pipeline(key)) is getattr(dieu_phoi, _CTDT[key])
 
 
 @pytest.mark.asyncio

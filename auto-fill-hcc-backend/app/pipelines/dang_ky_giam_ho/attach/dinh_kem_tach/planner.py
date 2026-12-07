@@ -8,8 +8,9 @@ from typing import Any
 import fitz
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, TEN_THE, ten_moi, ten_rieng, ten_tai_lieu
 from app.process.schemas import FileItem
 from app.services import ocr
 from app.services.llm import client
@@ -134,7 +135,8 @@ def _canonical_type(value: Any) -> str:
         "declaration": "paper_declaration", "irrelevant": "skip",
     }
     raw = aliases.get(raw, raw)
-    return raw if raw in _ALLOWED_TYPES else "other"
+    # Mã loại lạ / rỗng = LLM không trả loại hợp lệ → luật dò chữ dự phòng quyết.
+    return raw if raw in _ALLOWED_TYPES else ""
 
 
 def _clean_subject(value: Any) -> str:
@@ -182,8 +184,8 @@ def _rule_segment(text: str, proposed_subject: str = "") -> tuple[str, str] | No
     if "toa an nhan dan" in head and ("quyet dinh" in head or "ban an" in head):
         return "other", "Quyết định của Tòa án" if "quyet dinh" in head else "Bản án của Tòa án"
     if _has_identity_evidence(text):
-        subject = _clean_subject(proposed_subject)
-        return "identity", f"CCCD {subject}" if subject else _IDENTITY_LABEL
+        subject = ten_rieng(_clean_subject(proposed_subject))
+        return "identity", f"{TEN_THE} {subject}" if subject else _IDENTITY_LABEL
     if "ban cam doan" in folded and any(marker in folded for marker in (
         "nang luc hanh vi dan su", "du dieu kien giam ho", "khong bi truy cuu trach nhiem hinh su",
     )):
@@ -222,7 +224,7 @@ def _fallback_segment(file_index: int, page_from: int, page_to: int) -> dict:
         "fileIndex": file_index,
         "pageFrom": page_from,
         "pageTo": page_to,
-        "type": "other",
+        "type": "",
         "title": "",
         "documentName": "",
         "subjectName": "",
@@ -253,6 +255,8 @@ def _validated_segments(
             "title": str(raw.get("title") or "").strip(),
             "documentName": str(raw.get("documentName") or "").strip(),
             "subjectName": _clean_subject(raw.get("subjectName")),
+            "matThe": str(raw.get("matThe") or "").strip().lower(),
+            "nguoiKhaiSinh": _clean_subject(raw.get("nguoiKhaiSinh")),
         })
 
     valid: list[dict] = []
@@ -315,20 +319,48 @@ def _label_for_type(doc_type: str) -> str:
 
 
 def _unique_name(base: str, used: set[str], fallback: str) -> str:
-    normalized = normalize_document_name(base, fallback)
-    key = fold(normalized)
-    if key and key not in used:
-        used.add(key)
-        return normalized
-    stem = normalized[:45].strip() or fallback[:45].strip() or _OTHER_LABEL
-    suffix = 2
-    while True:
-        candidate = f"{stem} {suffix}"[:50].strip()
-        key = fold(candidate)
-        if key not in used:
-            used.add(key)
-            return candidate
-        suffix += 1
+    return ten_moi(base, used, fallback)
+
+
+def _has_letters(text: str) -> bool:
+    folded = fold(text).strip()
+    return bool(re.search(r"[^\W\d_]", folded)) and folded not in {"trang trang", "trang trong", "markdown"}
+
+
+def _is_blank(segment: dict, text: str) -> bool:
+    return segment["type"] == "blank_page" or (not segment["type"] and not _has_letters(text))
+
+
+def _merge_blank_pages(segments: list[dict], texts: list[str]) -> tuple[list[dict], list[dict]]:
+    """Trả (giữ lại, đã bỏ). Chỉ bỏ khoảng trang trắng mà OCR không có chữ cái nào; khoảng LLM gọi trắng nhưng OCR
+    có chữ nhập vào giấy liền kề cùng tệp (LLM có thể xem nhầm mặt sau mờ / có dấu là trang trắng). Tệp chỉ toàn
+    trang trắng vẫn đính nguyên tệp để không bỏ sót tệp."""
+    kept: list[dict] = []
+    dropped: list[dict] = []
+    for file_index in dict.fromkeys(segment["fileIndex"] for segment in segments):
+        pairs = [(dict(seg), text) for seg, text in zip(segments, texts) if seg["fileIndex"] == file_index]
+        content = [seg for seg, text in pairs if not _is_blank(seg, text)]
+        if not content:
+            whole = _fallback_segment(file_index, pairs[0][0]["pageFrom"], pairs[-1][0]["pageTo"])
+            kept.append({**whole, "type": "other"})
+            continue
+        for seg, text in pairs:
+            if not _is_blank(seg, text):
+                continue
+            if not _has_letters(text):
+                dropped.append(seg)
+                continue
+            before = [c for c in content if c["pageTo"] < seg["pageFrom"]]
+            if before:
+                before[-1]["pageTo"] = seg["pageTo"]
+            else:
+                next(c for c in content if c["pageFrom"] > seg["pageTo"])["pageFrom"] = seg["pageFrom"]
+        dropped = [d for d in dropped if not any(
+            c["fileIndex"] == d["fileIndex"] and c["pageFrom"] <= d["pageFrom"] and d["pageTo"] <= c["pageTo"]
+            for c in content
+        )]
+        kept.extend(content)
+    return kept, dropped
 
 
 def _source_segment(segment: dict, page_count: int) -> dict | None:
@@ -399,6 +431,9 @@ async def plan(
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
     segments = _validated_segments(raw_segments, raw_files, file_meta, errors)
+    segments, blank_segments = _merge_blank_pages(
+        segments, [_segment_text(segment, page_text, full_text) for segment in segments]
+    )
 
     attachments: list[dict] = []
     classified: list[dict] = []
@@ -409,29 +444,25 @@ async def plan(
         file_index = segment["fileIndex"]
         file = raw_files[file_index]
         text = _segment_text(segment, page_text, full_text)
-        rule = _rule_segment(text, segment.get("subjectName") or "")
-        doc_type, rule_name = rule if rule else (segment["type"], "")
-        fallback = _label_for_type(doc_type)
-        proposed_name = segment.get("documentName") or segment.get("title") or ""
-        if rule_name == "Trích xuất cơ sở dữ liệu dân cư" and fold(proposed_name).startswith("trich xuat"):
-            base_name = proposed_name
-        else:
-            base_name = rule_name or proposed_name or fallback
-
-        if doc_type in {"skip", "blank_page"}:
-            document_name = _MARITAL_STATUS_LABEL if doc_type == "skip" else _BLANK_LABEL
-            classified.append({
-                "fileIndex": file_index,
-                "fileName": file.get("name"),
-                "pageFrom": segment["pageFrom"],
-                "pageTo": segment["pageTo"],
-                "type": doc_type,
-                "documentName": document_name,
-                "target": "ignored",
-                "componentIndex": None,
+        # LLM quyết loại; luật dò chữ chỉ dự phòng cho đoạn LLM không trả loại hợp lệ.
+        if segment["type"]:
+            doc_type = segment["type"]
+            fallback = _label_for_type(doc_type)
+            side = segment.get("matThe") or ("ca_hai" if doc_type == "identity" else "")
+            # LLM không đặt tên: loại đã học mang tên loại; giấy chưa học → tên tệp đọc được như chữ.
+            base_name = ten_tai_lieu(str(file.get("name") or "") if fallback == _OTHER_LABEL else "", {
+                "documentName": segment.get("documentName") or segment.get("title"),
+                "matThe": side,
+                "chuThe": segment.get("subjectName"),
+                "nguoiKhaiSinh": segment.get("nguoiKhaiSinh"),
             })
-            continue
+            base_name = fallback if base_name == TEN_DU_PHONG else base_name
+        else:
+            rule = _rule_segment(text, segment.get("subjectName") or "")
+            doc_type, base_name = rule if rule and rule[0] != "blank_page" else ("other", "")
+            fallback = _label_for_type(doc_type)
 
+        # skip (LLM cho là kẹp nhầm) vẫn đính: thêm thành phần mới mang tên giấy.
         document_name = _unique_name(base_name, used_names, fallback)
         target, component_index, component_name, needs_add = _route(doc_type, document_name, used_slots)
         item = {
@@ -457,6 +488,18 @@ async def plan(
             "documentName": document_name,
             "target": target,
             "componentIndex": component_index,
+        })
+
+    for segment in blank_segments:
+        classified.append({
+            "fileIndex": segment["fileIndex"],
+            "fileName": raw_files[segment["fileIndex"]].get("name"),
+            "pageFrom": segment["pageFrom"],
+            "pageTo": segment["pageTo"],
+            "type": "blank_page",
+            "documentName": _BLANK_LABEL,
+            "target": "ignored",
+            "componentIndex": None,
         })
 
     indexed_ocr = [

@@ -100,7 +100,7 @@ def test_sample_like_mapping_images():
         (5, 7, "Bản sao")]
     assert all(a["target"] == "attp-row" and a["untickUnplannedRows"] for a in attachments)
     assert [a["documentName"] for a in attachments if a["componentIndex"] == 7] == [
-        "Văn bản về việc đại diện", "Căn cước công dân", "Căn cước công dân"]
+        "Văn bản về việc đại diện", "Căn cước công dân", "Căn cước công dân 2"]
     assert warnings == []
 
 
@@ -129,7 +129,7 @@ def test_bundled_file_and_extra_documents():
         {0: ["phieu_yeu_cau", "gcn", "dai_dien", "identity"], 1: ["hop_dong_the_chap"], 2: ["other"]})
     assert [(a.get("componentIndex") or a["componentName"], a["documentName"]) for a in attachments] == [
         (1, "ho-so.pdf"), (2, "ho-so.pdf"), (7, "ho-so.pdf"), ("Hợp đồng thế chấp", "Hợp đồng thế chấp"),
-        ("Giấy tờ khác", "la.pdf")]
+        ("Giấy tờ khác", "la")]
     assert any("gộp nhiều giấy tờ" in w and "dòng 1, dòng 2, dòng 7" in w for w in warnings)
     assert any("la.pdf" in w and "Chưa nhận diện" in w for w in warnings)
     assert any("văn bản làm căn cứ thay đổi" in w for w in warnings)
@@ -191,7 +191,7 @@ def _patch_split(monkeypatch, segment):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         if len(documents) == 1:  # tệp gốc (chia giấy hỏng) gộp cả
             return {0: ["gcn", "phieu_yeu_cau", "can_cu_khac", "dai_dien", "identity"]}
         return {item["index"]: _SPLIT_TYPES[item["index"]] for item in documents}

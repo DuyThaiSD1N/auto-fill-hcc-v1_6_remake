@@ -85,7 +85,8 @@ def test_missing_don_warns_and_unknown_goes_to_row_one():
         {0: "HỢP ĐỒNG ỦY QUYỀN\nĐIỀU 5 PHƯƠNG THỨC GIẢI QUYẾT TRANH CHẤP HỢP ĐỒNG", 1: ""},
     )
     assert [item["componentIndex"] for item in attachments] == [1, 1]
-    assert [item["source"] for item in classified] == ["rule", "unknown"]
+    # LLM đã trả other → giữ other, không để keyword đè.
+    assert [item["source"] for item in classified] == ["llm", "unknown"]
     assert any("trang.pdf" in warning and "dòng 1" in warning for warning in warnings)
     assert any("Chưa có Đơn yêu cầu hòa giải" in warning for warning in warnings)
 

@@ -12,15 +12,17 @@ bảng thành phần hồ sơ có các dòng cố định, FE bơm file theo V�
   [3] "Văn bản về việc đại diện…"                                         ← Giấy ủy quyền (khi nộp qua người đại diện).
 Mỗi ô gửi kèm slotKeywords để extension khớp dòng theo chữ trước, slotIndex chỉ là dự phòng (bản cũ chỉ có
 slotIndex nên khi cổng đổi thứ tự dòng thì GCN rơi vào dòng Đơn, Đơn rơi vào dòng chứng minh).
-Giấy chưa rõ loại (other/skip) → đính chung dòng [0] Đơn Mẫu 18, mỗi tệp một item, giữ tiêu đề LLM hoặc tên tệp gốc.
+Giấy chưa rõ loại (other/skip) → đính chung dòng [0] Đơn Mẫu 18, mỗi tệp một item, giữ tiêu đề LLM hoặc tên tệp bỏ
+đuôi; tên ≤45 ký tự, trùng trong cùng dòng đánh số " 2". LLM-first: rule keyword chỉ chạy khi LLM không trả cho tệp.
 """
 
 import re
 import time
+from pathlib import Path
 from typing import Any
 
 from app.config import settings
-from app.pipelines._shared import fold, normalize_document_name
+from app.pipelines._shared import fold
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines.dinh_chinh_sai_sot_lam_dong.attach.dinh_kem_khong_tach import prompt
 from app.process.schemas import FileItem
@@ -48,9 +50,6 @@ _AUTH_TYPES = {_DOC_AUTHORIZATION}
 _APPLICATION_TYPES = {_DOC_APPLICATION, _DOC_IDENTITY}
 _ROUTED_TYPES = _LAND_TYPES | _PROOF_TYPES | _AUTH_TYPES | _APPLICATION_TYPES
 
-# LLM là bộ phân loại CHÍNH (đọc đủ OCR, nhận đúng bản chất giấy tờ). Rule chỉ DỰ PHÒNG khi LLM trả
-# other/lỗi. Các type "đáng tin" của LLM (mọi type định tuyến được, trừ other/skip) → dùng thẳng.
-_CONFIDENT_LLM_TYPES = {_DOC_LAND, _DOC_BIRTH, _DOC_APPLICATION, _DOC_IDENTITY, _DOC_AUTHORIZATION}
 
 _ROW_APPLICATION = (
     "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất, Mẫu số 18 Phụ lục VI ban hành kèm theo Quyết "
@@ -124,7 +123,7 @@ _SLOT_BY_KEY = {item["slotKey"]: item for item in SLOTS}
 _LABELS = {
     _DOC_LAND: "Giấy chứng nhận quyền sử dụng đất",
     _DOC_BIRTH: "Giấy khai sinh",
-    _DOC_APPLICATION: "Đơn đăng ký biến động đất đai (Mẫu số 18)",
+    _DOC_APPLICATION: "Đơn đăng ký biến động đất đai Mẫu số 18",
     _DOC_IDENTITY: "Căn cước công dân",
     _DOC_AUTHORIZATION: "Văn bản ủy quyền",
     _DOC_OTHER: "Tài liệu đính chính Giấy chứng nhận",
@@ -139,6 +138,42 @@ _GROUP_PRIORITY = {
     _DOC_IDENTITY: 20,
     _DOC_AUTHORIZATION: 10,
 }
+
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(Path(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Tên trùng trong cùng dòng (cùng ô bảng, hoặc cùng khối "Giấy tờ khác") đánh số " 2", " 3"; dòng "Giấy tờ
+    khác" lấy tên làm ô tên nên đổi cả componentName."""
+    seen: dict[tuple, int] = {}
+    for item in items:
+        key = (item.get("target"), item.get("slotIndex"), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+            if item.get("target") == "new":
+                item["componentName"] = item["documentName"]
 
 
 def _truncate_text(text: str, limit: int = 3000) -> str:
@@ -213,7 +248,7 @@ def _rule_doc_type(text: str, file_name: str = "") -> str:
 
 
 def _label_for_type(doc_type: str, title: str = "") -> str:
-    title = normalize_document_name(title, "") if title else ""
+    title = _clip_title(title)
     if title and doc_type not in {_DOC_IDENTITY, _DOC_LAND, _DOC_BIRTH}:
         return title
     return _LABELS.get(doc_type, _LABELS[_DOC_OTHER])
@@ -307,12 +342,12 @@ def build_plan_items(
         text = str(by_name.get(file_name, {}).get("text") or "")
         detected = llm_types.get(idx) or {}
         llm_type = detected.get("type") or ""
-        llm_ok = llm_type in _CONFIDENT_LLM_TYPES
-        # LLM PHÂN LOẠI CHÍNH: nhận đúng bản chất tài liệu theo tiêu đề (vd Đơn Mẫu 18 dù mục IV có LIỆT KÊ
-        # "Giấy ủy quyền"). Rule CHỈ chạy khi LLM trả other/skip hoặc LLM lỗi — không để keyword rule (dễ
-        # dính chữ "giấy ủy quyền" in kèm trong đơn) đè quyết định của LLM.
+        llm_ok = bool(llm_type)
+        # LLM-first: nhận đúng bản chất tài liệu theo tiêu đề (vd Đơn Mẫu 18 dù mục IV có LIỆT KÊ "Giấy ủy
+        # quyền"). LLM trả other/skip thì giữ (đi dòng Đơn); rule keyword CHỈ chạy khi LLM không trả kết quả
+        # cho tệp (lỗi/thiếu index) — chữ "giấy ủy quyền" in kèm trong đơn dễ làm rule đè sai.
         rule_type = "" if llm_ok else _rule_doc_type(text, file_name)
-        doc_type = (llm_type if llm_ok else "") or rule_type or _DOC_OTHER
+        doc_type = llm_type or rule_type or _DOC_OTHER
         if doc_type not in _ALLOWED_DOC_TYPES:
             doc_type = _DOC_OTHER
         resolved.append({
@@ -358,8 +393,7 @@ def build_plan_items(
     slot = _SLOT_BY_KEY[_SLOT_APPLICATION]
     for entry in skipped_entries:
         idx = entry["idx"]
-        title = normalize_document_name(entry.get("title", ""), "") if entry.get("title") else ""
-        document_name = title or normalize_document_name(entry["fileName"], _LABELS[_DOC_OTHER])
+        document_name = _other_name(entry["fileName"], entry.get("title", ""))
         attachments.append({
             "fileIndex": idx,
             "fileName": entry["fileName"],
@@ -391,6 +425,9 @@ def build_plan_items(
             + ", ".join(e["fileName"] for e in skipped_entries) + "."
         )
 
+    _dedupe_names(attachments)
+    for item, row in zip(attachments, classified):
+        row["documentName"] = item["documentName"]
     return attachments, warnings, classified
 
 

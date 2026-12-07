@@ -8,7 +8,7 @@ mỗi giấy mang tên của bước chia trang. Kế hoạch đổi về tệp 
 chế độ không tách trên tệp gốc.
 """
 
-from app.pipelines._shared import normalize_document_name
+from app.pipelines._shared.ten_tai_lieu_tu_phap import ten_sach
 from app.pipelines.an_toan_thuc_pham.attach.dinh_kem_tach.planner import dat_ten_theo_giay, plan_tach_theo_trang
 from app.pipelines.an_toan_thuc_pham.attach.dinh_kem_tach.prompt import build_system_prompt
 from app.process.schemas import FileItem
@@ -26,12 +26,11 @@ SYSTEM_PROMPT = build_system_prompt(
 
 
 def _ten_tai_lieu(name: str) -> str:
-    """Ô "Tên tài liệu" của cổng chỉ nhận chữ, số, khoảng trắng, gạch; bỏ "/" "." trước để Path.stem không cắt tên."""
-    return normalize_document_name(name.replace("/", " ").replace(".", " "), "Bản dịch")
+    """Ô "Tên tài liệu" của cổng chỉ nhận chữ, số, khoảng trắng, gạch; ≤ 45 ký tự."""
+    return ten_sach(name, "Bản dịch")
 
 
 async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
-    # Planner không tách không đọc chữ, đặt tên theo tên tệp ("bo_trang_1-2") → mỗi giấy đã cắt lấy tên giấy của bước
-    # chia trang.
+    # Mỗi giấy đã cắt lấy tên giấy của bước chia trang; mục đính cả tệp giữ tên planner không tách đặt.
     result = await plan_tach_theo_trang(plan_without_split, SYSTEM_PROMPT, files, options, session)
     return dat_ten_theo_giay(result, _ten_tai_lieu)

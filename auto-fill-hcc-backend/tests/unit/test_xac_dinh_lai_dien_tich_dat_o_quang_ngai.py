@@ -50,7 +50,7 @@ def test_core_doc_types_route_to_their_own_rows():
     assert attachments[2]["componentName"] == _UY_QUYEN_NAME
     # documentName phân biệt để cán bộ đối chiếu dù CCCD đính chung dòng Đơn.
     assert attachments[3]["componentName"] == _DON_NAME
-    assert attachments[3]["documentName"] == "Căn cước công dân/giấy xác nhận số định danh cá nhân"
+    assert attachments[3]["documentName"] == "Căn cước công dân"
 
 
 def test_every_dedicated_row_reachable_with_expected_index():
@@ -152,7 +152,7 @@ def test_other_is_routed_to_don_row_not_skipped():
     assert other_item["componentIndex"] == _DON_INDEX
     assert other_item["componentName"] == _DON_NAME
     assert other_item["detectedType"] == "other"
-    assert other_item["documentName"] == "cong-van-la.pdf"  # giữ tên gốc
+    assert other_item["documentName"] == "cong-van-la"  # LLM không đọc được tiêu đề → tên tệp bỏ đuôi
     assert len(warnings) == 1 and "cong-van-la.pdf" in warnings[0]
     assert classified[1]["docType"] == "other"
     assert classified[1].get("routedTo") == _DON_INDEX
@@ -592,3 +592,10 @@ def test_don_dia_chi_fields_declared_and_exclusive_to_don():
     desc = next(f["desc"] for f in FIELDS if f["name"] == "ChuHoSo_DonDiaChi")
     assert "TUYỆT ĐỐI KHÔNG lấy từ CCCD" in desc
     assert "BỎ FIELD" in desc
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    attachments, _, _ = planner.build_plan_items(files, [], {0: "other", 1: "other"},
+                                                 {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]

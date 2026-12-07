@@ -16,6 +16,7 @@ DOC_TYPES = split_prompt_blocks(_tach.SYSTEM_PROMPT, "allowed_types", "disambigu
 SYSTEM_PROMPT = build_system_prompt(
     "Hỗ trợ cơ sở sản xuất bị thiệt hại do dịch bệnh động vật",
     DOC_TYPES,
-    '{"documents":[{"index":0,"docTypes":["don_de_nghi","bien_ban_tieu_huy"]},'
-    '{"index":1,"docTypes":["bien_ban_tieu_huy"]},{"index":2,"docTypes":["cccd"]}]}',
+    '{"documents":[{"index":0,"docTypes":["don_de_nghi","bien_ban_tieu_huy"],"tenGiay":""},'
+    '{"index":1,"docTypes":["bien_ban_tieu_huy"],"tenGiay":""},{"index":2,"docTypes":["cccd"],"tenGiay":""}]}',
+    ten_giay=True,
 )

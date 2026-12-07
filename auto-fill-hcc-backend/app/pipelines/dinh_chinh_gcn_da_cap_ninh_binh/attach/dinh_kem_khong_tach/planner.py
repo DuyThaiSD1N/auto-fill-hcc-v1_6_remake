@@ -11,7 +11,9 @@ Form KHÔNG có dòng "Giấy tờ khác": file "other"/không phân loại đư
 (không bỏ sót file). Rule keyword chỉ dùng khi LLM không trả gì, không đè kết quả LLM (kể cả "other").
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -60,6 +62,41 @@ _ROUTES: dict[str, dict[str, Any]] = {
     },
 }
 _ALLOWED = set(_ROUTES) | {_OTHER}
+
+
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text.strip(" -,;:")
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentIndex") or item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
 
 
 def _normalize_doc_type(value: Any) -> str:
@@ -115,7 +152,7 @@ def _rule_doc_type(text: str) -> str:
     return ""
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -127,20 +164,23 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     result: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_type(item.get("docType") or item.get("type"))
+            idx = int(item.get("index"))
+            result[idx] = _normalize_doc_type(item.get("docType") or item.get("type"))
         except (TypeError, ValueError):
             continue
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return result
 
 
-def _build_item(file: dict, file_index: int, doc_type: str) -> dict:
+def _build_item(file: dict, file_index: int, doc_type: str, title: str = "") -> dict:
     file_name = str(file.get("name") or f"file-{file_index + 1}")
     route = _ROUTES.get(doc_type) or _ROUTES[_APPLICATION]
     return {
         "fileIndex": file_index,
         "fileName": file_name,
-        # Giấy lạ giữ tên file gốc để cán bộ nhận ra khi soát (cùng cách các thủ tục đất đai Ninh Bình khác).
-        "documentName": route["documentName"] if doc_type in _ROUTES else file_name,
+        # Giấy lạ mang tiêu đề LLM đọc trên giấy để cán bộ nhận ra khi soát.
+        "documentName": route["documentName"] if doc_type in _ROUTES else _other_name(file_name, title),
         "componentName": route["name"],
         "componentIndex": route["index"],
         "loaiBan": _LOAI_BAN,
@@ -154,8 +194,10 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     ocr_by_name = {item.get("name"): item for item in ocr_results}
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -174,7 +216,7 @@ def build_plan_items(
         else:
             doc_type, source = _OTHER, "llm" if llm_type else "unknown"
 
-        item = _build_item(file, index, doc_type)
+        item = _build_item(file, index, doc_type, llm_titles.get(index, ""))
         attachments.append(item)
         if doc_type == _OTHER:
             warnings.append(
@@ -190,6 +232,7 @@ def build_plan_items(
             }
         )
 
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -216,14 +259,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

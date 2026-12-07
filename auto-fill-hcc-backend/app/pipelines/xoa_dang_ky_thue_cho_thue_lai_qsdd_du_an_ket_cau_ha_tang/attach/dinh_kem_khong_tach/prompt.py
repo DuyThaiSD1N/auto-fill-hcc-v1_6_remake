@@ -19,7 +19,12 @@ giấy tờ. Đọc OCR_TEXT của từng file, cho biết loại giấy tờ CH
 3. Văn bản chỉ NHẮC TỚI giấy tờ khác (vd hợp đồng ghi "theo Giấy chứng nhận số …", "theo Giấy ủy quyền số
    …") KHÔNG làm file đó chứa giấy tờ được nhắc.
 4. OCR_TEXT rỗng hoặc không đủ bằng chứng → other.
-5. Trả JSON object duy nhất, không markdown, không giải thích.
+5. File gộp có trang ĐƠN ĐĂNG KÝ BIẾN ĐỘNG (Mẫu số 18) — dù ở trang nào — thì containsTypes phải có
+   don_bien_dong (Đơn quyết định file vào dòng 1).
+6. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
+7. Trả JSON object duy nhất, không markdown, không giải thích.
 </critical_rules>
 
 <allowed_types>
@@ -45,7 +50,7 @@ giấy tờ. Đọc OCR_TEXT của từng file, cho biết loại giấy tờ CH
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"van_ban_xoa_thue","containsTypes":["van_ban_xoa_thue","don_bien_dong"]}]}
+{"documents":[{"index":0,"docType":"van_ban_xoa_thue","containsTypes":["van_ban_xoa_thue","don_bien_dong"],"tenGiay":""}]}
 </output_contract>
 
 <reminder>Giấy ủy quyền để KÝ HỢP ĐỒNG chỉ được nhắc trong hợp đồng chấm dứt thuê KHÔNG phải van_ban_dai_dien.

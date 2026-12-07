@@ -16,8 +16,11 @@ tạo nghề luật sư, miễn tập sự hành nghề luật sư. Mỗi file g
 2. Tập fileIndex đầu ra GIỐNG HỆT đầu vào, mỗi fileIndex đúng một lần; phân loại theo GIẤY TỜ CHÍNH của file (trang
    đầu có nội dung). Trang trắng, trang bìa không tính.
 3. OCR rỗng hoặc không đủ nhận biết → other.
-4. documentName: tên tiếng Việt ngắn ≤ 50 ký tự, KHÔNG chứa số hiệu văn bản hay dấu "/".
-5. Trả đúng một JSON object, không giải thích, không markdown.
+4. documentName: tên giấy theo TIÊU ĐỀ in trên giấy, ngắn gọn; KHÔNG ghi số hiệu, ngày tháng, họ tên; không ngoặc,
+   không dấu "/", không đuôi tệp. Không xác định được → "".
+5. identity: subjectName = họ tên chủ thẻ khi toàn file chỉ thuộc một người; không chắc thì rỗng. Type khác để
+   subjectName rỗng.
+6. Trả đúng một JSON object, không giải thích, không markdown.
 </critical_rules>
 
 <allowed_types>
@@ -50,7 +53,7 @@ tạo nghề luật sư, miễn tập sự hành nghề luật sư. Mỗi file g
 </type_definitions>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"type":"degree","documentName":"Bằng tốt nghiệp đại học"}]}
+{"documents":[{"fileIndex":0,"type":"degree","documentName":"Bằng tốt nghiệp đại học","subjectName":""}]}
 </output_contract>
 """.strip()
 

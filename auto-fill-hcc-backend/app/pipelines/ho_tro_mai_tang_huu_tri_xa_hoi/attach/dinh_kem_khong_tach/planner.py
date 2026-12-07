@@ -42,7 +42,7 @@ SLOTS: list[dict] = [SLOT]  # giữ tên cũ cho chỗ đọc `extracted.slots`.
 # Nhãn hiển thị theo loại LLM nhận ra (chỉ để cán bộ soát trong kế hoạch, không đổi đích đến).
 _LABELS = {
     "to_khai_mai_tang": "Tờ khai đề nghị hỗ trợ chi phí mai táng",
-    "giay_chung_tu": "Giấy chứng tử/Trích lục khai tử",
+    "giay_chung_tu": "Giấy chứng tử - Trích lục khai tử",
     "quyet_dinh_thoi_huong": "Quyết định thôi hưởng trợ cấp",
 }
 
@@ -121,7 +121,9 @@ def _slot_from_llm_type(value: str) -> str:
 def _clean_title(value: str) -> str:
     """Tên ô tài liệu: ≤50 ký tự, không ngoặc / dấu chấm (cổng cắt tên dài khi hiển thị)."""
     text = re.sub(r"[()\[\]{}.]+", " ", str(value or ""))
-    return re.sub(r"\s+", " ", text).strip()[:50].strip()
+    text = re.sub(r"\s+", " ", text).strip()
+    # Cổng BYT cắt / từ chối tên từ 50 ký tự tính cả ".pdf" → ≤45, cắt ở ranh giới chữ.
+    return (text[:46].rsplit(" ", 1)[0][:45] if len(text) > 45 else text).strip(" -,;:")
 
 
 async def _classify_documents_with_llm(documents: list[dict[str, Any]],

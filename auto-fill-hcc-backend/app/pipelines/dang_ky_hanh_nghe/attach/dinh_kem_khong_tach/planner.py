@@ -15,11 +15,13 @@ CHỈ dòng đó có ("đã thay đổi theo Mẫu 01", "đã bổ sung theo M�
 Cả 3 loại danh sách dùng chung biểu mẫu Mẫu 01 nên rất khó phân biệt: mặc định là danh sách LẦN ĐẦU, chỉ
 xếp vào dòng 2/4 khi LLM thấy RÕ là thay đổi/bổ sung (rule dự phòng không bao giờ tự đoán sang dòng 2/4).
 
-Phân loại **LLM-primary**: LLM đọc OCR quyết định loại; rule keyword chỉ DỰ PHÒNG. CCCD và giấy không có dòng riêng
-(bằng cấp, chứng chỉ hành nghề, giấy xác nhận, hợp đồng lao động...) hoặc không xác định → ĐÍNH CHUNG dòng 1, giữ tên
-file gốc + cảnh báo; không bỏ file nào.
+Phân loại **LLM-first**: LLM đọc OCR quyết định loại; rule keyword chỉ chạy cho tệp LLM KHÔNG trả kết quả. CCCD và giấy
+không có dòng riêng (bằng cấp, chứng chỉ hành nghề, giấy xác nhận, hợp đồng lao động...) hoặc không xác định → ĐÍNH
+CHUNG dòng 1 + cảnh báo; không bỏ file nào. Tên giấy lạ = tiêu đề LLM đọc trên giấy (``tenGiay``) → tên tệp bỏ đuôi →
+"Giấy tờ kèm theo".
 """
 
+import re
 import time
 from typing import Any
 
@@ -46,13 +48,13 @@ _ROWS: dict[str, dict[str, Any]] = {
         "componentIndex": 1,
         "componentName": "Danh sách đăng ký hành nghề",
         "loaiBan": _LOAI_BAN,
-        "documentName": "Danh sách đăng ký hành nghề (Mẫu 01 Phụ lục II NĐ 96/2023/NĐ-CP)",
+        "documentName": "Danh sách đăng ký hành nghề Mẫu 01",
     },
     _DS_THAY_DOI: {
         "componentIndex": 2,
         "componentName": "đã thay đổi theo Mẫu 01",
         "loaiBan": _LOAI_BAN,
-        "documentName": "Danh sách đăng ký hành nghề đã thay đổi (Mẫu 01 Phụ lục II NĐ 96/2023/NĐ-CP)",
+        "documentName": "Danh sách đăng ký hành nghề đã thay đổi",
     },
     _BAO_CAO: {
         "componentIndex": 3,
@@ -64,12 +66,38 @@ _ROWS: dict[str, dict[str, Any]] = {
         "componentIndex": 4,
         "componentName": "đã bổ sung theo Mẫu 01",
         "loaiBan": _LOAI_BAN,
-        "documentName": "Danh sách đăng ký hành nghề đã bổ sung (Mẫu 01 Phụ lục II NĐ 96/2023/NĐ-CP)",
+        "documentName": "Danh sách đăng ký hành nghề đã bổ sung",
     },
 }
 _DS_TYPES = {_DS_LAN_DAU, _DS_THAY_DOI, _DS_BO_SUNG}
 _SKIP_DOCS = {_CCCD}
 _ALLOWED_DOC_TYPES = set(_ROWS) | _SKIP_DOCS | {_OTHER}
+
+# documentName thành tên tệp khi FE dựng file: cổng cắt / từ chối từ 50 ký tự tính cả ".pdf".
+_MAX_NAME = 45
+_CCCD_NAME = "Căn cước công dân"
+_FALLBACK_NAME = "Giấy tờ kèm theo"
+
+
+def _clip(text: str, limit: int = _MAX_NAME) -> str:
+    """Bỏ đuôi tệp, ngoặc, "/", dấu chấm (cổng hiểu nhầm đuôi tệp / thư mục), cắt ở ranh giới chữ."""
+    text = re.sub(r"\.(pdf|jpe?g|png|docx?|heic)\s*$", "", str(text or ""), flags=re.IGNORECASE)
+    text = re.sub(r"\s+", " ", re.sub(r"[()\[\]{}/.\\]", " ", text)).strip(" -_,")
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0][:limit]
+    return text.strip(" -_,")
+
+
+def _other_name(title: str, file_name: str) -> str:
+    """Giấy lạ: tiêu đề LLM đọc trên giấy → tên tệp bỏ đuôi → tên chung."""
+    return _clip(title) or _clip(str(file_name or "").replace("_", " ")) or _FALLBACK_NAME
+
+
+def _unpack(value: Any) -> tuple[str, str]:
+    """Kết quả LLM của một tệp: chuỗi docType (kiểu cũ) hoặc {docType, tenGiay}."""
+    if isinstance(value, dict):
+        return str(value.get("docType") or ""), str(value.get("tenGiay") or "")
+    return str(value or ""), ""
 
 
 def _is_identity_text(h: str) -> bool:
@@ -120,22 +148,25 @@ def _normalize_doc_type(value: str) -> str:
     return _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, dict[str, str]]:
     if not documents:
         return {}
     messages = [
         {"role": "system", "content": prompt.SYSTEM_PROMPT},
         {"role": "user", "content": prompt.build_user_prompt(documents)},
     ]
-    raw = await client.chat(messages, max_tokens=400, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=800, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
-    out: dict[int, str] = {}
+    out: dict[int, dict[str, str]] = {}
     for item in parsed.get("documents", []) or []:
         try:
             idx = int(item.get("index"))
         except Exception:  # noqa: BLE001
             continue
-        out[idx] = _normalize_doc_type(str(item.get("docType") or item.get("type") or ""))
+        out[idx] = {
+            "docType": _normalize_doc_type(str(item.get("docType") or item.get("type") or "")),
+            "tenGiay": str(item.get("tenGiay") or ""),
+        }
     return out
 
 
@@ -157,8 +188,9 @@ def _build_row_item(file_index: int, file_name: str, doc_type: str, document_nam
 def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
-    llm_types: dict[int, str] | None = None,
+    llm_types: dict[int, Any] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
+    """``llm_types`` = {fileIndex: docType | {docType, tenGiay}} của LLM; tệp LLM không trả mới chạy rule dò chữ."""
     llm_types = llm_types or {}
     by_name = {item.get("name"): item for item in ocr_results}
     items: list[dict] = []
@@ -169,18 +201,18 @@ def build_plan_items(
     for idx, file in enumerate(files):
         file_name = str(file.get("name") or f"file-{idx + 1}")
         text = str(by_name.get(file_name, {}).get("text") or "")
-        llm_type = llm_types.get(idx, "")
-        rule_type = _rule_doc_type(text)
-        if llm_type in _ALLOWED_DOC_TYPES and llm_type != _OTHER:
-            doc_type, source = llm_type, "llm"
-        elif rule_type:
-            doc_type, source = rule_type, "rule"
+        llm_type, title = _unpack(llm_types.get(idx)) if idx in llm_types else ("", "")
+        if idx in llm_types:
+            doc_type = llm_type if llm_type in _ALLOWED_DOC_TYPES else _OTHER
+            source = "llm"
         else:
-            doc_type, source = _OTHER, "unknown"
+            rule_type = _rule_doc_type(text)
+            doc_type, source = (rule_type, "rule") if rule_type else (_OTHER, "unknown")
 
         if doc_type in _SKIP_DOCS or doc_type == _OTHER:
-            # Không có dòng riêng/không rõ loại → dòng 1, giữ tên gốc (không biết chắc là giấy gì).
-            item = _build_row_item(idx, file_name, _DS_LAN_DAU, file_name)
+            # Không có dòng riêng / không rõ loại → dòng 1 (không bỏ tệp).
+            name = _CCCD_NAME if doc_type == _CCCD else _other_name(title, file_name)
+            item = _build_row_item(idx, file_name, _DS_LAN_DAU, name)
             item["detectedType"] = doc_type
             items.append(item)
             classified.append({"fileName": file_name, "docType": doc_type, "source": source, "routedTo": _DS_LAN_DAU})
@@ -196,14 +228,17 @@ def build_plan_items(
                 "danh sách dùng chung Mẫu 01, vui lòng kiểm tra lại đúng dòng."
             )
 
-    # Một dòng nhận NHIỀU file (vd 3 danh sách của 3 cơ sở): FE chống trùng theo documentName, cùng một tên
-    # chuẩn là file thứ 2 trở đi bị coi như đã đính → giữ TÊN GỐC cho từng file khi dòng có hơn 1 file.
-    per_row: dict[str, int] = {}
+    # Một dòng nhận NHIỀU file (vd 3 danh sách của 3 cơ sở): FE chống trùng theo documentName → tên trùng trong
+    # cùng dòng đánh số " 2", " 3" (tổng vẫn ≤45 ký tự).
+    used: set[tuple[int, str]] = set()
     for item in items:
-        per_row[item["detectedType"]] = per_row.get(item["detectedType"], 0) + 1
-    for item in items:
-        if per_row[item["detectedType"]] > 1:
-            item["documentName"] = item["fileName"]
+        base, suffix = item["documentName"], 2
+        name = base
+        while (item["componentIndex"], _fold(name)) in used:
+            name = f"{_clip(base, _MAX_NAME - len(f' {suffix}'))} {suffix}"
+            suffix += 1
+        used.add((item["componentIndex"], _fold(name)))
+        item["documentName"] = name
     if extra_files:
         warnings.append(
             "Giấy tờ không có dòng riêng hoặc chưa rõ loại đã đính chung dòng 1 (Danh sách đăng ký hành nghề): "
@@ -247,7 +282,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
             llm_docs.append({"index": idx, "text": text[:6000]})
 
     t1 = time.monotonic()
-    llm_types: dict[int, str] = {}
+    llm_types: dict[int, dict[str, str]] = {}
     if llm_docs:
         try:
             llm_types = await _classify_with_llm(llm_docs)

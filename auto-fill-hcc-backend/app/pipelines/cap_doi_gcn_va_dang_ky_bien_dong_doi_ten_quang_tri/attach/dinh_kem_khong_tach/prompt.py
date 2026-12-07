@@ -17,6 +17,9 @@ loại giấy tờ có trong file đó.
    Bảng 16a). Đọc HẾT văn bản và trả docTypes là danh sách MỌI loại có mặt, theo thứ tự xuất hiện, mỗi loại một lần.
 3. Không đủ bằng chứng cho loại nào thì trả ["other"]. KHÔNG mặc định tài liệu lạ vào một loại gần giống.
 4. Trả một JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docTypes là ["other"] — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu /
+   tên cơ quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không
+   đuôi tệp. Giấy không có tiêu đề đọc được → "". docTypes có loại khác → "".
 </critical_rules>
 
 <doc_type>
@@ -50,7 +53,7 @@ loại giấy tờ có trong file đó.
 </overlap_rules>
 
 <output_contract>
-{"documents":[{"index":0,"docTypes":["don_bien_dong"]},{"index":1,"docTypes":["identity","proof"]}]}
+{"documents":[{"index":0,"docTypes":["don_bien_dong"],"tenGiay":""},{"index":1,"docTypes":["identity","proof"],"tenGiay":""}]}
 </output_contract>
 """.strip()
 

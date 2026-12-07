@@ -47,11 +47,14 @@ Bạn phân loại tài liệu đính kèm cho thủ tục "Xác định lại d
 6. Phân biệt kỹ "gcn" (Giấy chứng nhận quyền sử dụng ĐẤT) với "giay_to_nhan_than" (giấy chứng nhận
    kết hôn, giấy khai sinh) và với Giấy chứng nhận ĐĂNG KÝ DOANH NGHIỆP (cái sau xếp "khac").
 7. Không chắc chắn thì trả "khac" — tuyệt đối không đoán bừa.
-8. Trả về DUY NHẤT một JSON object, không giải thích, không markdown.
+8. tenGiay: chép TIÊU ĐỀ in trên giấy tờ chính của file (dòng tên loại văn bản, thường in hoa ở đầu trang),
+   viết thường trừ chữ đầu, bỏ số hiệu, ngày tháng, tên người; ngắn gọn tối đa 45 ký tự, không ngoặc, không
+   dấu "/". Không thấy tiêu đề rõ thì để rỗng "". KHÔNG lấy tên file.
+9. Trả về DUY NHẤT một JSON object, không giải thích, không markdown.
 </critical_rules>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_bien_dong"}]}
+{"documents":[{"index":0,"docType":"don_bien_dong","tenGiay":"<tiêu đề in trên giấy>"}]}
 </output_contract>
 """.strip()
 

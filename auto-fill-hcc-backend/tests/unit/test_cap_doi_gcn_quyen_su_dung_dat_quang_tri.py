@@ -54,7 +54,7 @@ def test_sample_don_goes_whole_to_row_2_and_warns_missing_gcn_and_cccd():
     (dòng 1) và bản phô tô căn cước (+ Thêm giấy tờ) → cảnh báo; dòng 3 mảnh trích đo không có tệp → FE bỏ tích."""
     attachments, warnings, _ = planner.build_plan_items(_files(["Đơn lan.pdf"]), None, {0: ["don"]})
     assert [(a["fileIndex"], a["componentIndex"], a["loaiBan"], a["documentName"]) for a in attachments] == [
-        (0, 2, "Bản chính", "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18)")]
+        (0, 2, "Bản chính", "Đơn đăng ký biến động đất đai")]
     assert attachments[0]["target"] == "attp-row" and attachments[0]["untickUnplannedRows"] is True
     assert any("Giấy chứng nhận đã cấp (dòng 1)" in w for w in warnings)
     assert any("Bản phô tô căn cước công dân" in w and "Thêm giấy tờ" in w for w in warnings)
@@ -86,7 +86,7 @@ def test_bundled_file_with_cccd_stays_on_rows_not_add_document():
 
 def test_unknown_document_goes_to_don_row_with_warning():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(2, "la.pdf")]
+    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(2, "la")]
     assert any("la.pdf" in w and "dòng 2" in w for w in warnings)
 
 
@@ -134,7 +134,7 @@ def _patch_split(monkeypatch, segment):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         # Giấy cắt: 0 = Đơn (2 trang), 1 = Giấy chứng nhận (2 trang), 2 = CCCD hai mặt; tệp gốc gộp cả.
         if len(documents) == 1:
             return {0: ["don", "gcn", "identity"]}

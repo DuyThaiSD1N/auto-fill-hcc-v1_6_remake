@@ -17,8 +17,8 @@ tỉnh Ninh Bình. Đọc OCR_TEXT của từng file và trả đúng một lo�
 3. Nếu một PDF gộp nhiều loại giấy tờ, phân loại theo TÀI LIỆU CHÍNH ở trang đầu.
 4. Không đủ bằng chứng thì trả other. KHÔNG mặc định tài liệu lạ vào một dòng gần giống.
 5. Trả một JSON object duy nhất, không markdown, không giải thích.
-6. Với docType nhan_than hoặc other: thêm "documentName" = tiêu đề thật của giấy trên trang đầu (≤50 ký tự,
-   không ngoặc, không dấu chấm, không dùng tên file, không ghi chung chung "Tài liệu khác").
+6. Với docType nhan_than hoặc other: thêm "documentName" = tiêu đề thật của giấy trên trang đầu, viết hoa chữ đầu như câu thường (≤45 ký tự,
+   không ngoặc, không dấu chấm, không "/", không dùng tên file, không ghi chung chung "Tài liệu khác").
 </critical_rules>
 
 <doc_type_definitions>

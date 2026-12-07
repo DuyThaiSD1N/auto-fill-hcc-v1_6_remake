@@ -36,12 +36,18 @@ OCR_TEXT của từng file và xếp vào đúng MỘT loại giấy tờ tươn
 - ds_bo_sung: danh sách trên nhưng nói RÕ là danh sách BỔ SUNG người hành nghề MỚI vào cơ sở. Cùng lưu ý như
   ds_thay_doi.
 - bao_cao: văn bản BÁO CÁO của cơ sở gửi Sở Y tế (tiêu đề "BÁO CÁO"), không phải danh sách Mẫu 01.
-- cccd: Thẻ Căn cước công dân / Căn cước / CMND / hộ chiếu (chỉ dùng ở bước thông tin, KHÔNG đính kèm).
+- cccd: Thẻ Căn cước công dân / Căn cước / CMND / hộ chiếu.
 - other: tài liệu khác hoặc không đủ bằng chứng.
 </type_definitions>
 
+<ten_giay>
+Chỉ với docType other: thêm "tenGiay" = tên loại giấy theo TIÊU ĐỀ in trên giấy (vd văn bằng, chứng chỉ hành nghề, hợp
+đồng lao động), viết hoa chữ đầu như câu thường, viết đầy đủ KHÔNG viết tắt, không kèm tên người / tổ chức / số hiệu /
+ngày tháng, tối đa 45 ký tự, không ngoặc, không dấu chấm, không "/". Không đọc ra tiêu đề → "". Loại khác → bỏ trống.
+</ten_giay>
+
 <output_contract>
-{"documents":[{"index":0,"docType":"ds_lan_dau"}]}
+{"documents":[{"index":0,"docType":"ds_lan_dau","tenGiay":""}]}
 </output_contract>
 """.strip()
 

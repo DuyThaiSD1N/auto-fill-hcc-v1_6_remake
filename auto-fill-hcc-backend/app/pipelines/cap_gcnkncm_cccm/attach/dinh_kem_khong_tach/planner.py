@@ -4,10 +4,12 @@ Bảng 4 dòng (mat-checkbox + rdo_File Bản chính/Bản sao + input file) →
 đoạn text đặc trưng của dòng (FE khớp substring đã fold dấu).
 ⚠ Dòng GCNKNCM/CCCM có NHÃN dạng dấu chấm trong DOM (không có text đặc trưng) → componentName best-effort
 + componentIndex; CẦN VERIFY trên trang thật. CCCD và giấy chưa rõ loại không có dòng riêng → đính chung dòng
-Đơn đề nghị, giữ tên file gốc + cảnh báo.
+Đơn đề nghị: CCCD tên "Căn cước công dân", giấy chưa rõ loại mang tiêu đề LLM đọc trên giấy + cảnh báo.
 """
 
+import re
 import time
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -39,7 +41,7 @@ _ROWS: dict[str, dict[str, Any]] = {
         "componentName": "thuyền trưởng hoặc máy trưởng",
         "componentIndex": 2,
         "loaiBan": "Bản chính",
-        "documentName": "Giấy chứng nhận khả năng chuyên môn/Chứng chỉ chuyên môn",
+        "documentName": "Giấy chứng nhận, chứng chỉ chuyên môn",
     },
     _ANH: {
         "componentName": "02 (hai) ảnh màu",
@@ -51,11 +53,27 @@ _ROWS: dict[str, dict[str, Any]] = {
         "componentName": "Đơn đề nghị theo quy định",
         "componentIndex": 4,
         "loaiBan": "Bản chính",
-        "documentName": "Đơn đề nghị cấp/cấp lại/chuyển đổi GCNKNCM, CCCM",
+        "documentName": "Đơn đề nghị cấp, cấp lại, chuyển đổi",
     },
 }
 _SKIP_DOCS = {_CCCD}
 _ALLOWED = set(_ROWS) | _SKIP_DOCS | {_OTHER}
+
+# Tên tệp đính ≤45 ký tự, không ngoặc / "/" / dấu chấm (cổng cắt tên dài, hiểu nhầm dấu chấm là đuôi tệp).
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
 
 
 def _normalize(value: str) -> str:
@@ -73,21 +91,24 @@ def _normalize(value: str) -> str:
     return value if value in _ALLOWED else _OTHER
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]], titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
         {"role": "system", "content": prompt.SYSTEM_PROMPT},
         {"role": "user", "content": prompt.build_user_prompt(documents)},
     ]
-    raw = await client.chat(messages, max_tokens=400, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=800, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     out: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            out[int(item.get("index"))] = _normalize(str(item.get("docType") or item.get("type") or ""))
+            idx = int(item.get("index"))
         except Exception:  # noqa: BLE001
             continue
+        out[idx] = _normalize(str(item.get("docType") or item.get("type") or ""))
+        if titles is not None and str(item.get("tenGiay") or "").strip():
+            titles[idx] = str(item["tenGiay"]).strip()
     return out
 
 
@@ -112,9 +133,11 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     _ = ocr_results
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     attachments: list[dict] = []
     warnings: list[str] = []
     classified: list[dict] = []
@@ -131,14 +154,24 @@ def build_plan_items(
             attachments.append(_build_row_item(file, index, doc_type))
             classified.append({"fileName": file_name, "docType": doc_type, "source": source})
         else:
-            # Không có dòng riêng/không rõ loại → dòng Đơn, giữ tên gốc để FE không coi là trùng tài liệu của dòng.
+            # Không có dòng riêng/không rõ loại → dòng Đơn, tên riêng (không trùng tên Đơn) để FE không coi là trùng
+            # tài liệu của dòng.
             item = _build_row_item(file, index, _DON)
-            item["documentName"] = file_name
+            item["documentName"] = (
+                "Căn cước công dân" if doc_type == _CCCD else _other_name(file_name, llm_titles.get(index))
+            )
             item["detectedType"] = doc_type
             attachments.append(item)
             extra_files.append(file_name)
             classified.append({"fileName": file_name, "docType": doc_type, "source": source, "routedTo": _DON})
 
+    # Cùng một dòng → trùng tên thì đánh số để cán bộ phân biệt từng tệp.
+    seen: dict[tuple[str, str], int] = {}
+    for item in attachments:
+        key = (item["componentName"], item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = f"{item['documentName'][:_TITLE_MAX - 3].strip()} {seen[key]}"
     if extra_files:
         warnings.append(
             f"Giấy tờ không có dòng riêng hoặc chưa rõ loại đã đính chung dòng \"{_ROWS[_DON]['componentName']}\": "
@@ -170,14 +203,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_docs:
         try:
-            llm_types = await _classify_with_llm(llm_docs)
+            llm_types = await _classify_with_llm(llm_docs, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

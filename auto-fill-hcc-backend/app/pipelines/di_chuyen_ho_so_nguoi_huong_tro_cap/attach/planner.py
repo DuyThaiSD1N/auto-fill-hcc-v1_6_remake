@@ -8,10 +8,10 @@
 
 Giấy tờ nguồn khác (Bản khai thân nhân Mẫu 05, Giấy chứng nhận GĐ liệt sĩ, Giấy khai sinh, Bằng Tổ quốc
 ghi công, Phiếu báo di chuyển hồ sơ...) và giấy chưa rõ loại KHÔNG có ô cố định riêng → đính chung ô Đơn Mẫu 27
-(FE gom nhiều tệp cùng slotKey vào một ô), giữ tên tệp gốc + cảnh báo; KHÔNG route "new".
-LLM phân loại MỌI tệp; luật dò chữ (`_rule_doc_type`) chỉ dự phòng cho tệp LLM không trả lời, không đè kết luận
-đính được của LLM. Ngoại lệ là tệp GỘP nhiều trang mà LLM xếp loại không có ô (other / giấy nguồn khác): dò tiêu đề
-từng trang, có trang là Đơn Mẫu 27 / CCCD / CT07 thì đính cả tệp vào ô đó (`_combined_slot_type`, luật 5 của prompt).
+(FE gom nhiều tệp cùng slotKey vào một ô), tên = tiêu đề LLM đọc trên giấy (rỗng thì tên tệp bỏ đuôi) + cảnh báo;
+KHÔNG route "new".
+LLM phân loại MỌI tệp (tệp gộp nhiều giấy: luật 5 của prompt); luật dò chữ (`_rule_doc_type`, `_combined_slot_type`)
+chỉ dự phòng cho tệp LLM không trả lời, không đè kết luận của LLM kể cả other.
 
 Cài đặt "Có tách hồ sơ khi đính kèm" (``options.splitDocuments``, cách làm như thủ tục Form.io iGate Lào Cai): LLM xếp
 loại TỪNG TRANG; mỗi loại có ô nhận đúng các trang của nó qua ``sourceSegments`` (extension cắt PDF), bỏ trang trắng.
@@ -55,14 +55,14 @@ SLOTS: list[dict[str, Any]] = [
         "slotIndex": 0,
         "slotName": "Bản sao được chứng thực từ căn cước công dân hoặc giấy xác nhận của cơ quan đăng ký cư trú",
         "detectedType": "CCCD/CMND hoặc Xác nhận cư trú",
-        "documentName": "Bản sao chứng thực CCCD/CMND hoặc Xác nhận cư trú",
+        "documentName": "Căn cước công dân hoặc xác nhận cư trú",
     },
     {
         "slotKey": _DON,
         "slotIndex": 1,
         "slotName": "Đơn đề nghị theo Mẫu số 27 Phụ lục I Nghị định số 131/2021/NĐ-CP",
         "detectedType": "Đơn đề nghị Mẫu số 27",
-        "documentName": "Đơn đề nghị di chuyển hồ sơ (Mẫu số 27)",
+        "documentName": "Đơn đề nghị di chuyển hồ sơ Mẫu số 27",
     },
 ]
 _SLOT_BY_KEY = {s["slotKey"]: s for s in SLOTS}
@@ -72,6 +72,40 @@ _ROUTE_TO_SLOT = {_DON: _DON, _CCCD: _CCCD, _CU_TRU: _CCCD}
 # Giấy tờ nguồn KHÁC không có ô cố định → đính chung ô Đơn.
 _SKIP_DOCS = {_BAN_KHAI, _KHAI_SINH, _GCN_GD_LS, _TQGC, _PHIEU_BAO}
 _ALLOWED_DOC_TYPES = set(_ROUTE_TO_SLOT) | _SKIP_DOCS | {_OTHER}
+# Hai loại chung ô CCCD mang tên riêng để cán bộ phân biệt (và không trùng tên khi đính cả hai).
+_TYPE_NAMES = {_CCCD: "Căn cước công dân", _CU_TRU: "Xác nhận thông tin về cư trú"}
+
+_TITLE_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", re.I)
+_GIAY_TO_KEM = "Giấy tờ kèm theo"
+
+
+def _clip_title(value: Any) -> str:
+    """Tiêu đề LLM đọc trên giấy → tên tài liệu: bỏ đuôi tệp, ngoặc, "/", dấu chấm; cắt ở ranh giới chữ ≤45."""
+    text = _EXT_RE.sub("", str(value or "").strip())
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX].rstrip(" -,;:")
+    return text
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    return _clip_title(title) or _clip_title(_EXT_RE.sub("", file_name)) or _GIAY_TO_KEM
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Hai tệp cùng ô cùng tên → engine FE coi là trùng tài liệu; đánh số " 2", " 3" (cả hậu tố vẫn ≤45)."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (item["slotKey"], item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            suffix = f" {seen[key]}"
+            base = item["documentName"]
+            if len(base) + len(suffix) > _TITLE_MAX:
+                base = base[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" -,;:")
+            item["documentName"] = base + suffix
 
 
 def _is_identity_text(text: str) -> bool:
@@ -162,7 +196,8 @@ def _combined_slot_type(text: str) -> str:
     return _merge_page_types(found) if found else ""
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(documents: list[dict[str, Any]],
+                             titles: dict[int, str] | None = None) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -178,6 +213,8 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
         except Exception:  # noqa: BLE001
             continue
         entries.append((idx, _normalize_doc_type(str(item.get("docType") or item.get("type") or ""))))
+        if titles is not None and item.get("tenGiay"):
+            titles[idx] = str(item.get("tenGiay"))
     requested = {int(doc["index"]) for doc in documents}
     # Model hay coi mốc "───── Trang i/n ─────" là ranh giới tài liệu và trả MỖI TRANG một phần tử → index lệch tệp.
     if len(entries) > len(documents) or any(idx not in requested for idx, _ in entries):
@@ -187,13 +224,13 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     return dict(entries)
 
 
-def _build_fixed_item(file: dict, file_index: int, slot_key: str) -> dict:
+def _build_fixed_item(file: dict, file_index: int, slot_key: str, doc_type: str = "") -> dict:
     slot = _SLOT_BY_KEY[slot_key]
     file_name = str(file.get("name") or f"file-{file_index + 1}")
     return {
         "fileIndex": file_index,
         "fileName": file_name,
-        "documentName": slot["documentName"],
+        "documentName": _TYPE_NAMES.get(doc_type, slot["documentName"]),
         "componentName": slot["slotName"],
         "target": "fixed-slot",
         "needsAddComponent": False,
@@ -236,7 +273,8 @@ def splittable_pages(file: dict, text: str) -> list[str]:
     return pages
 
 
-async def _classify_pages(pages_by_file: dict[int, list[str]]) -> dict[int, list[str]]:
+async def _classify_pages(pages_by_file: dict[int, list[str]],
+                          titles: dict[int, str] | None = None) -> dict[int, list[str]]:
     """LLM xếp loại TỪNG TRANG (trang nối tiếp mang loại của giấy chứa nó) → {tệp: [docType mỗi trang]}."""
     total = sum(len(p) for p in pages_by_file.values())
     messages = [
@@ -256,6 +294,8 @@ async def _classify_pages(pages_by_file: dict[int, list[str]]) -> dict[int, list
         # Số phần tử lệch số trang → không biết trang nào là gì, tệp đó đính nguyên như chế độ thường.
         if idx in pages_by_file and idx not in out and len(types) == len(pages_by_file[idx]):
             out[idx] = types
+            if titles is not None and item.get("tenGiay"):
+                titles[idx] = str(item.get("tenGiay"))
     return out
 
 
@@ -272,7 +312,8 @@ def _page_runs(types: list[str], pages: list[str]) -> list[dict]:
     return runs
 
 
-def _split_file_items(file: dict, idx: int, pages: list[str], types: list[str]) -> tuple[list[dict], str, dict]:
+def _split_file_items(file: dict, idx: int, pages: list[str], types: list[str],
+                      title: str = "") -> tuple[list[dict], str, dict]:
     """Tệp đã xếp loại theo trang → mỗi loại có ô (Đơn / CCCD / CT07) một mục chỉ gồm đúng các trang của nó.
     Phần tử thứ 2 = tên tệp khi phải đính nguyên tệp vào ô Đơn (để gom vào cảnh báo chung), còn lại ""."""
     file_name = str(file.get("name") or f"file-{idx + 1}")
@@ -285,7 +326,7 @@ def _split_file_items(file: dict, idx: int, pages: list[str], types: list[str]) 
         page_indexes = by_type.get(doc_type)
         if not page_indexes:
             continue
-        item = _build_fixed_item(file, idx, _ROUTE_TO_SLOT[doc_type])
+        item = _build_fixed_item(file, idx, _ROUTE_TO_SLOT[doc_type], doc_type)
         if page_indexes != list(range(len(pages))):
             item["sourceSegments"] = [{"fileIndex": idx, "pageIndexes": page_indexes}]
         items.append(item)
@@ -295,7 +336,7 @@ def _split_file_items(file: dict, idx: int, pages: list[str], types: list[str]) 
     if not items:
         # Không trang nào thuộc giấy có ô (giấy nguồn khác / chưa rõ / toàn trang trắng) → đính NGUYÊN tệp vào ô Đơn.
         item = _build_fixed_item(file, idx, _DON)
-        item["documentName"] = file_name
+        item["documentName"] = _other_name(file_name, title)
         item["detectedType"] = ",".join(by_type) or _OTHER
         items.append(item)
         entry["routedTo"] = _DON
@@ -308,9 +349,11 @@ def build_plan_items(
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
     page_types: dict[int, list[str]] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
     page_types = page_types or {}
+    llm_titles = llm_titles or {}
     by_name = {item.get("name"): item for item in ocr_results}
     items: list[dict] = []
     warnings: list[str] = []
@@ -321,7 +364,8 @@ def build_plan_items(
         file_name = str(file.get("name") or f"file-{idx + 1}")
         text = str(by_name.get(file_name, {}).get("text") or "")
         if idx in page_types:
-            split_items, extra_name, entry = _split_file_items(file, idx, split_pages(text), page_types[idx])
+            split_items, extra_name, entry = _split_file_items(file, idx, split_pages(text), page_types[idx],
+                                                               llm_titles.get(idx, ""))
             items.extend(split_items)
             extra_files.extend([extra_name] if extra_name else [])
             classified.append(entry)
@@ -333,25 +377,25 @@ def build_plan_items(
             # LLM không trả lời cho tệp này (lỗi / thiếu) → mới dùng luật dò chữ.
             rule_type = _rule_doc_type(text)
             doc_type, source = (rule_type or _OTHER), ("rule" if rule_type else "unknown")
-
-        if doc_type not in _ROUTE_TO_SLOT:
-            combined_type = _combined_slot_type(text)
-            if combined_type:
-                doc_type, source = combined_type, "pages"
+            if doc_type not in _ROUTE_TO_SLOT:
+                combined_type = _combined_slot_type(text)
+                if combined_type:
+                    doc_type, source = combined_type, "pages"
 
         slot_key = _ROUTE_TO_SLOT.get(doc_type)
         if slot_key:
-            items.append(_build_fixed_item(file, idx, slot_key))
+            items.append(_build_fixed_item(file, idx, slot_key, doc_type))
             classified.append({"fileName": file_name, "docType": doc_type, "source": source})
             continue
-        # Giấy nguồn khác / chưa rõ loại → ô Đơn, giữ tên gốc.
+        # Giấy nguồn khác / chưa rõ loại → ô Đơn, tên theo tiêu đề LLM đọc (rỗng thì tên tệp bỏ đuôi).
         item = _build_fixed_item(file, idx, _DON)
-        item["documentName"] = file_name
+        item["documentName"] = _other_name(file_name, llm_titles.get(idx))
         item["detectedType"] = doc_type
         items.append(item)
         classified.append({"fileName": file_name, "docType": doc_type, "source": source, "routedTo": _DON})
         extra_files.append(file_name)
 
+    _dedupe_names(items)
     if extra_files:
         warnings.append(
             f"Giấy tờ không có dòng riêng hoặc chưa rõ loại đã đính chung dòng \"{_SLOT_BY_KEY[_DON]['slotName']}\": "
@@ -385,6 +429,7 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
 
     t1 = time.monotonic()
     page_types: dict[int, list[str]] = {}
+    llm_titles: dict[int, str] = {}
     if split:
         pages_by_file = {
             doc["index"]: pages
@@ -393,19 +438,19 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
         }
         if pages_by_file:
             try:
-                page_types = await _classify_pages(pages_by_file)
+                page_types = await _classify_pages(pages_by_file, llm_titles)
             except Exception as exc:  # noqa: BLE001 — chia trang hỏng thì đính nguyên tệp
                 errors.append(f"Tách giấy tờ: {exc} — đính nguyên tệp.")
     llm_types: dict[int, str] = {}
     whole_docs = [doc for doc in llm_docs if doc["index"] not in page_types]
     if whole_docs:
         try:
-            llm_types = await _classify_with_llm(whole_docs)
+            llm_types = await _classify_with_llm(whole_docs, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, page_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, page_types, llm_titles)
     errors.extend(warnings)
     skipped_ocr = [f["name"] for f in raw_files if f.get("type") not in _OCR_TYPES]
 

@@ -33,8 +33,10 @@ from ..dinh_kem_tach.planner import (
     _OCR_TYPES,
     _OTHER,
     _ROWS,
+    _CCCD_NAME,
     _SHARED_NAMES,
     _normalize_type,
+    _other_name,
     _row_of,
     _unique_name,
 )
@@ -52,7 +54,7 @@ _PRIORITY: tuple[str, ...] = tuple(dict.fromkeys((
     _CCCD,
 )))
 
-BuildItems = Callable[[list[dict], dict[int, list[str]]], tuple[list[dict], list[dict], list[str]]]
+BuildItems = Callable[[list[dict], dict[int, list[str]], dict[int, str]], tuple[list[dict], list[dict], list[str]]]
 
 
 # ---------------- Lõi dùng chung: OCR + một lượt LLM + gom kết quả ----------------
@@ -133,7 +135,16 @@ async def plan_whole_files(
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    attachments, classified, warnings = build_items(raw_files, types_by_file)
+    # Tiêu đề LLM đọc trên giấy lạ (docTypes chỉ có other) → tên tài liệu thay tên tệp.
+    titles: dict[int, str] = {}
+    for item in raw_documents:
+        try:
+            index = int(item.get("index", item.get("fileIndex")))
+        except (TypeError, ValueError):
+            continue
+        if index in types_by_file and index not in titles:
+            titles[index] = str(item.get("tenGiay") or "").strip()
+    attachments, classified, warnings = build_items(raw_files, types_by_file, titles)
     errors.extend(warnings)
 
     indexed_ocr = [{**res, "name": f"fileIndex={i} · {raw_files[i].get('name')}"} for i, res in ocr_by_index.items()]
@@ -166,7 +177,7 @@ def merged_file_warning(file_name: str, row: int, row_label: str, others: list[i
 
 # ---------------- Bảng 9 dòng của thủ tục này ----------------
 def build_plan_items(
-    raw_files: list[dict], types_by_file: dict[int, list[str]],
+    raw_files: list[dict], types_by_file: dict[int, list[str]], titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[dict], list[str]]:
     """Mỗi tệp → đúng một mục attp-row (không sourceSegments). Thuần tất định, không gọi OCR/LLM."""
     found = {doc_type for doc_types in types_by_file.values() for doc_type in doc_types}
@@ -189,8 +200,11 @@ def build_plan_items(
     used_names: set[str] = set()
     for index, file_name, doc_type, doc_types, row_idx, others in sorted(entries, key=order):
         row = _ROWS[row_idx]
-        if others or _row_of(doc_type, found) is None:
-            base = file_name  # tệp gộp nhiều dòng / CCCD / chưa rõ loại: giữ tên gốc để cán bộ nhận ra.
+        if others:
+            base = file_name  # tệp gộp giấy của nhiều dòng: giữ tên gốc để cán bộ nhận ra.
+        elif _row_of(doc_type, found) is None:
+            # CCCD mang tên loại; giấy chưa rõ loại mang tiêu đề LLM đọc trên giấy, không có thì tên tệp bỏ đuôi.
+            base = _CCCD_NAME if doc_type == _CCCD else _other_name(file_name, (titles or {}).get(index))
         elif _MAIN_TYPES.get(doc_type) == row_idx:
             base = row["documentName"]
         else:

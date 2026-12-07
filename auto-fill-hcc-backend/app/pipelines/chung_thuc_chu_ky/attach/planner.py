@@ -18,11 +18,12 @@ from typing import Any
 
 from app.config import settings
 from app.pipelines._shared import fold as _fold
-from app.pipelines._shared import normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents
 from app.pipelines._shared.identity_merge import merge_identity_attachments, merge_identity_records
 from app.pipelines._shared.naming import GENERIC_DOCUMENT_TYPE as _GENERIC_DOCUMENT_TYPE
+from app.pipelines._shared.ten_tai_lieu_tu_phap import TEN_DU_PHONG, ten_moi, ten_tu_tep
 from app.pipelines.chung_thuc_ban_sao.attach.planner import (
+    _continuation_roots,
     _pdf_page_count,
     _preserve_source_file_segments,
     _segment_text,
@@ -30,7 +31,6 @@ from app.pipelines.chung_thuc_ban_sao.attach.planner import (
     _split_ocr_pages,
     _validated_segments,
     _coerce_llm_document_info,
-    _unique_document_name,
     canonical_document_type,
     detect_document_type,
 )
@@ -67,6 +67,17 @@ _IDENTITY_KEYWORDS_FOLDED = (
     "giay to co gia tri di lai quoc te",
 )
 
+
+
+def _unique_document_name(base: str, used: set[str], fallback: str) -> str:
+    """Tên ≤ 45 ký tự cắt ở ranh giới chữ, trùng → " 2" vẫn ≤ 45 (bản của chứng thực bản sao giới hạn 50)."""
+    return ten_moi(base, used, fallback)
+
+
+def _ten_tu_tep(file_name: str, detected: str) -> str:
+    """LLM không đặt tên: tên tệp đọc được như chữ; tên máy sinh (ảnh, mã, ngày giờ) → loại giấy đã nhận ra."""
+    ten = ten_tu_tep(file_name)
+    return detected if ten == TEN_DU_PHONG else ten
 
 def _normalize_identity_number(value: Any) -> str:
     """Chuẩn hóa khóa ghép nhưng vẫn giữ chữ của số hộ chiếu."""
@@ -286,7 +297,7 @@ def build_plan_items(
             "index": idx,
             "fileName": file_name,
             "detectedType": detected,
-            "documentName": llm_info["documentName"] or normalize_document_name(file_name, detected),
+            "documentName": llm_info["documentName"] or _ten_tu_tep(file_name, detected),
             "isIdentity": _is_identity(detected, ocr_text, file_name),
             "ocrText": ocr_text,
         })
@@ -808,6 +819,7 @@ def build_segment_plan_items(
     document_groups: list[list[dict]] = []
     group_position: dict[str, int] = {}
     identity_records: list[dict] = []
+    continuation_roots = _continuation_roots(records)
     for record in records:
         if record["isIdentity"]:
             identity_records.append(record)
@@ -818,6 +830,8 @@ def build_segment_plan_items(
             if explicit
             else f"single:{record['order']}"
         )
+        if record["fileIndex"] in continuation_roots:
+            key = f"cont:{continuation_roots[record['fileIndex']]}"
         # Hai bản cùng tiêu đề trong một tệp quét (mỗi bản kèm CCCD riêng) hay bị LLM cho chung
         # logicalKey. Phần có tiêu đề thật ở trang đầu và không nằm sát phần trước của nhóm là bản
         # mới bắt đầu; phần không tiêu đề (trang tiếp bị CCCD chen giữa) vẫn ở lại nhóm cũ.

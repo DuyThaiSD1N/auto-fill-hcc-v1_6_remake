@@ -115,7 +115,8 @@ def build_plan_items(
         detected = llm_types.get(index) or {}
         label = detected.get("label") or "khac"
         fallback = catalog.display_name(label)
-        document_name = _goc._unique_document_name(detected.get("documentName") or fallback, used_names, fallback)
+        document_name = _goc._unique_document_name(detected.get("documentName") or "", used_names, fallback,
+                                                   file_name)
         row = _igate._find(_ROW_KEYS[label], rows) if catalog.has_slot(label) else None
         routed = row is None
         if routed:

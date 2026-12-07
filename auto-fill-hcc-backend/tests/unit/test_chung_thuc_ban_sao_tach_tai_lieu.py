@@ -127,6 +127,20 @@ async def test_tach_tai_lieu_khong_bo_sot_trang_co_noi_dung(monkeypatch):
     assert covered == [0, 1, 2, 4, 5, 6, 7]
 
 
+async def test_trang_llm_goi_trang_trang_ma_ocr_co_chu_van_duoc_dinh_vao_giay_lien_truoc(monkeypatch):
+    pages = list(_BUNDLE_PAGES)
+    pages[3] = "Dấu xác nhận mặt sau"
+    _patch(monkeypatch, tuple(pages), _SPLIT_SEGMENTS)
+
+    result = await planner.plan(_files(), options={"splitDocuments": True})
+    covered = sorted(page for item in result["attachments"] for page in _pages_of(item, 8))
+
+    assert covered == list(range(8))
+    chung_chi = next(i for i in result["attachments"] if 2 in _pages_of(i, 8))
+    assert _pages_of(chung_chi, 8) == [2, 3]
+    assert all(row.get("target") != "skipped" for row in result["extracted"]["classified"])
+
+
 async def test_file_toan_trang_trang_van_duoc_dinh_nguyen_file(monkeypatch):
     pages = ("", "")
     segments = [{"fileIndex": 0, "pageFrom": 1, "pageTo": 2, "detectedType": "Trang trắng",

@@ -7,6 +7,10 @@ Khung chung (vai trò, giấy nào → nhóm field nào, bên nam/bên nữ, đ�
 
 EXTRA_RULES = """
 <the_can_cuoc>
+- HỌ TÊN (BenNam_HoTen, BenNu_HoTen): chép theo thẻ. OCR ảnh chụp / bản quét thẻ hay đọc lệch DẤU THANH (huyền ↔ sắc,
+  hỏi ↔ ngã). Hồ sơ có ảnh màn hình VNeID / thông tin cư trú (chữ máy, nhãn "Họ và tên", "Số định danh cá nhân") của
+  CÙNG người (cùng số định danh hoặc cùng ngày sinh) mà họ tên chỉ khác thẻ ở DẤU (bỏ dấu giống hệt) → chép cách viết
+  trên màn hình VNeID. Khác chữ cái (không chỉ khác dấu) → vẫn theo thẻ.
 - SỐ ĐỊNH DANH (BenNam_SoDinhDanh, BenNu_SoDinhDanh): CHỈ đọc ở MẶT TRƯỚC thẻ, đúng dãy 12 chữ số ngay sau nhãn
   "Số / No." hoặc "Số định danh cá nhân / Personal identification number" (CMND cũ: 9 số). TUYỆT ĐỐI không lấy bất kỳ
   cụm số nào từ dòng MRZ/IDVNM ở mặt sau, kể cả khi mặt sau có chuỗi giống số định danh — dòng mã máy chỉ dùng để

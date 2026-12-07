@@ -24,6 +24,7 @@ from app.process.schemas import FileItem
 from app.procedures.ke_khai_links import KE_KHAI_LINKS
 from app.procedures.registry import _ATTACH_PIPELINE, _PIPELINE, PROCEDURES
 from app.services import ocr
+from app.services.llm import client
 
 _KEY = "dang-ky-cap-gcn-phan-dien-tich-con-lai-du-dieu-kien-lao-cai"
 _CHU = "001200000777"
@@ -389,8 +390,22 @@ def test_bo_a_cccd_vao_dong_don_khong_bo_tep():
     files = [{"name": "don.pdf"}, {"name": "gcn.pdf"}, {"name": "cccd.jpg"}]
     items, warnings, _ = planner.build_plan_items(files, {0: _DON_A, 1: _GCN, 2: _CCCD}, _ROWS)
     assert [i["componentIndex"] for i in items] == [1, 2, 1]
-    assert items[2]["documentName"] == "Căn cước"
+    assert items[2]["documentName"] == "Căn cước công dân"
     assert any("cccd.jpg" in w and "CCCD không phải thành phần hồ sơ" in w for w in warnings)
+
+
+def test_llm_first_dat_ten_giay_la_theo_tieu_de_va_chon_bo_theo_don():
+    files = [{"name": "don.pdf"}, {"name": "x.pdf"}, {"name": "y.pdf"}]
+    llm = {
+        0: {"docType": "don_mau_24", "tenGiay": "", "daCoThongBao": True},
+        # Chữ có cụm của GCN nhưng LLM nói giấy lạ → giữ kết quả LLM.
+        1: {"docType": "other", "tenGiay": "Biên bản (kiểm tra) hiện trạng sử dụng đất.pdf", "daCoThongBao": None},
+    }
+    items, _, classified = planner.build_plan_items(files, {0: _DON_A, 1: _GCN, 2: _CCCD}, _ROWS, llm)
+    # Chữ Đơn ghi "Chưa có" nhưng LLM đọc đã có → Bộ B; tệp 2 không có kết quả LLM → dò chữ dự phòng (CCCD).
+    assert [i["componentIndex"] for i in items] == [4, 4, 4]
+    assert items[1]["documentName"] == "Biên bản kiểm tra hiện trạng sử dụng đất"
+    assert [c["source"] for c in classified] == ["llm", "llm", "ocr"]
 
 
 def test_vuot_6mb_canh_bao_theo_dong():
@@ -426,7 +441,12 @@ def gia_lap(monkeypatch):
                  "text": ocr.preset_text(f.get("dataUrl")) or (_ocr_text(_PAGES) if f.get("dataUrl") == original else "")}
                 for f in files]
 
+    async def llm_down(*_a, **_k):
+        raise RuntimeError("LLM không chạy trong test")
+
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    # LLM không trả → dò cụm tiêu đề dự phòng (đường các test tách giấy dưới đây kiểm).
+    monkeypatch.setattr(client, "chat", llm_down)
     return [FileItem(name="BoA_TronBo.pdf", type="application/pdf", dataUrl=original, role="other")]
 
 

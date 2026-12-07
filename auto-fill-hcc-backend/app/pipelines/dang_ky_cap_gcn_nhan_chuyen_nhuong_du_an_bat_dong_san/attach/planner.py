@@ -84,7 +84,7 @@ _ROWS: dict[int, dict[str, Any]] = {
     6: {"componentName": "đủ điều kiện được chuyển nhượng", "componentIndex": 6, "loaiBan": "Bản chính",
         "documentName": "Văn bản đủ điều kiện chuyển nhượng"},
     7: {"componentName": "hoàn thành nghĩa vụ tài chính", "componentIndex": 7, "loaiBan": "Bản sao",
-        "documentName": "Chứng từ nghĩa vụ tài chính và giấy tờ kèm theo"},
+        "documentName": "Chứng từ nghĩa vụ tài chính, giấy tờ kèm theo"},
     # Dòng trùng tên: componentName khác dòng gốc để FE không gom chung một nhóm.
     8: {"componentName": "Biên bản bàn giao nhà, đất, công trình xây dựng, hạng mục công trình xây dựng.",
         "componentIndex": 8, "loaiBan": "Bản chính"},
@@ -298,10 +298,14 @@ def _rows_for_file(segments: list[dict]) -> list[int]:
 
 
 def _clean_name(value: str) -> str:
-    """Tên tài liệu: bỏ ngoặc, "/" (engine đặt tên tệp theo tên này), gọn khoảng trắng, ≤ 50 ký tự."""
-    text = re.sub(r"[()\[\]{}]", " ", str(value or "")).replace("/", "-")
-    text = re.sub(r"\s+", " ", text).strip(" .-")
-    return text[:50].rstrip(" .-")
+    """Tên tài liệu: bỏ đuôi tệp, ngoặc, dấu chấm, "/" (engine đặt tên tệp theo tên này); cắt ở ranh giới chữ ≤45
+    (cổng cắt tên ở 50 ký tự tính cả ".pdf")."""
+    text = re.sub(r"\.(pdf|jpe?g|png|heic|docx?|tiff?)$", "", str(value or "").strip(), flags=re.I)
+    text = re.sub(r"[()\[\]{}.]", " ", text).replace("/", "-")
+    text = re.sub(r"\s+", " ", text).strip(" -,;:")
+    if len(text) > 45:
+        text = text[:45 + 1].rsplit(" ", 1)[0][:45].rstrip(" -,;:")
+    return text
 
 
 def _unique_name(base: str, used: set[str], fallback: str) -> str:
@@ -310,10 +314,12 @@ def _unique_name(base: str, used: set[str], fallback: str) -> str:
     if key not in used:
         used.add(key)
         return normalized
-    stem = normalized[:45].strip()
     n = 2
     while True:
-        cand = f"{stem} {n}"
+        suffix = f" {n}"
+        stem = normalized if len(normalized) + len(suffix) <= 45 else (
+            normalized[:45 - len(suffix) + 1].rsplit(" ", 1)[0][:45 - len(suffix)].rstrip(" -,;:"))
+        cand = stem + suffix
         if _fold(cand) not in used:
             used.add(_fold(cand))
             return cand

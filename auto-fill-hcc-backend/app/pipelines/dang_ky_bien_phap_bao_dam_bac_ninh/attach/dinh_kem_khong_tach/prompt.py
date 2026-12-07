@@ -21,7 +21,9 @@ với đất" trên cổng DVC tỉnh Bắc Ninh. Đọc OCR của từng FILE; 
 4. "hop_dong_bao_dam" là hợp đồng thế chấp/bảo đảm (kể cả có lời chứng công chứng).
 5. "gcn_qsdd" là Giấy chứng nhận quyền sử dụng đất; "gcn_dkdn" là GCN đăng ký doanh nghiệp/hộ kinh doanh.
 6. Chỉ trả "khac" khi không xác định được nhãn cụ thể nào.
-7. documentName phải là tên tiếng Việt cụ thể theo nội dung; không dùng "Tài liệu bổ sung".
+7. documentName phải là tên tiếng Việt cụ thể theo nội dung; không dùng "Tài liệu bổ sung". Tối đa 45 ký tự, không
+   ngoặc, không dấu chấm, không đuôi tệp. Giấy lạ ("khac"): documentName = TIÊU ĐỀ in trên giấy (dòng tên văn bản
+   sau quốc hiệu / tên cơ quan), viết hoa chữ đầu như câu thường; không có tiêu đề đọc được → để trống.
 8. Trả duy nhất JSON, không markdown và không giải thích.
 </critical_rules>
 

@@ -23,7 +23,8 @@ Thủ tục có ĐÚNG 2 thành phần hồ sơ:
    → type = identity (đính vào STT 2).
 3. Mọi giấy tờ hộ tịch/chứng minh quan hệ khác (Giấy khai sinh, Giấy chứng nhận kết hôn,
    Giấy báo tử, Trích lục khai tử, Sổ hộ khẩu, giấy tờ thừa kế...) → type = relationship_proof
-   (đính vào STT 1).
+   (đính vào STT 1). Giấy khai sinh, trích lục, giấy chứng nhận kết hôn đời mới có in "Số định danh cá nhân"
+   của người được ghi trong giấy — vẫn là relationship_proof; identity chỉ khi file là chính tấm thẻ/hộ chiếu.
 4. Nếu OCR_TEXT rỗng hoặc quá thiếu để nhận biết, mặc định type = relationship_proof.
 5. Trả về DUY NHẤT một JSON object, không giải thích, không markdown.
 </critical_rules>
@@ -36,9 +37,8 @@ Mỗi tài liệu phải trả type thuộc đúng một trong: identity | relat
 - documentName là tên tiếng Việt ngắn gọn, CỤ THỂ theo nội dung đọc được, dùng để hiển thị.
   Ví dụ: "Căn cước công dân", "Giấy khai sinh", "Giấy chứng nhận kết hôn", "Giấy báo tử",
   "Trích lục khai tử", "Sổ hộ khẩu".
-- Nếu có nhiều tài liệu CÙNG loại, documentName mỗi tài liệu BẮT BUỘC khác nhau
-  (thêm tên người, số hiệu, năm nếu OCR có).
-- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa khoảng 50 ký tự.
+- Tên NGẮN GỌN: BỎ số hiệu, ngày tháng, họ tên. Nhiều tài liệu cùng loại để cùng tên — hệ thống tự đánh số.
+- Chỉ dùng chữ, số, khoảng trắng, gạch dưới, gạch ngang; tối đa 45 ký tự.
 - Nếu OCR quá thiếu để biết loại giấy tờ, để documentName rỗng.
 </document_name_rules>
 

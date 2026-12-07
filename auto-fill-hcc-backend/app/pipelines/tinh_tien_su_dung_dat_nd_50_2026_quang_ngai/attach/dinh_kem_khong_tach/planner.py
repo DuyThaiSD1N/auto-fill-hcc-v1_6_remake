@@ -10,14 +10,16 @@ theo ánh xạ của bộ phận một cửa:
   2. Bản sao thông báo nộp tiền sử dụng đất (Bản sao) — mục 4.b của Đơn.
   3. Biên lai đã nộp tiền vào Ngân sách nhà nước (Bản sao) — mục 4.c của Đơn.
 Dòng 2/3 chỉ tạo khi có tệp tương ứng; thiếu thì nhắc cán bộ bổ sung. Giấy tờ không rõ loại vẫn đính chung
-dòng 1 (giữ tên tệp gốc), không bỏ.
+dòng 1 (mang tiêu đề LLM đọc trên giấy), không bỏ.
 
 Phân loại LLM-primary (một lượt gọi cho mỗi file); rule tiêu đề chỉ dự phòng khi LLM lỗi.
 """
 
 import asyncio
+import re
 import time
 import unicodedata
+from pathlib import PurePath
 from typing import Any
 
 from app.config import settings
@@ -81,6 +83,41 @@ _ROUTES: dict[str, dict[str, Any]] = {
 }
 _ALLOWED = set(_ROUTES) | {_OTHER}
 
+
+_TITLE_MAX = 45
+
+
+def _clip_title(value: Any) -> str:
+    text = " ".join(re.sub(r"[()\[\]{}.]", " ", str(value or "")).replace("/", "-").split()).strip(" -,;:")
+    if len(text) > _TITLE_MAX:
+        text = text[:_TITLE_MAX + 1].rsplit(" ", 1)[0][:_TITLE_MAX]
+    return text.strip(" -,;:")
+
+
+def _other_name(file_name: str, title: Any = "") -> str:
+    """Tên giấy chưa rõ loại: tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi (đã làm sạch)."""
+    title = re.sub(r"\.(pdf|jpe?g|png|heic|docx?)\s*$", "", str(title or ""), flags=re.IGNORECASE)
+    return _clip_title(title) or _clip_title(PurePath(file_name).stem) or "Giấy tờ kèm theo"
+
+
+def _numbered(name: str, number: int) -> str:
+    """Thêm hậu tố số, cắt tên ở ranh giới chữ để cả tên vẫn ≤45 ký tự."""
+    suffix = f" {number}"
+    if len(name) + len(suffix) > _TITLE_MAX:
+        name = name[:_TITLE_MAX - len(suffix) + 1].rsplit(" ", 1)[0][:_TITLE_MAX - len(suffix)].rstrip(" ,;:-")
+    return f"{name}{suffix}"
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Engine attp-row đặt tên tệp tải lên theo documentName và chống trùng theo tên trong từng dòng → tên trùng
+    trong cùng dòng đánh số " 2", " 3"."""
+    seen: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (str(item.get("componentIndex") or item.get("componentName")), item["documentName"])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _numbered(item["documentName"], seen[key])
+
 # Rule dự phòng: chỉ xét TIÊU ĐỀ ở phần đầu file (đơn nhắc lại "thông báo nộp tiền" ở mục 4).
 _HEAD_CHARS = 1200
 _RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -99,8 +136,8 @@ _RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
 _BUNDLE_TITLES: tuple[tuple[str, str], ...] = (
     ("ĐƠN ĐỀ NGHỊ", "Đơn đề nghị"),
     ("BẢN CAM KẾT", "Bản cam kết"),
-    ("GIẤY CHỨNG NHẬN", "Bản sao Giấy chứng nhận"),
-    ("THÔNG BÁO NỘP TIỀN", "Thông báo nộp tiền sử dụng đất"),
+    ("GIẤY CHỨNG NHẬN", "Giấy chứng nhận"),
+    ("THÔNG BÁO NỘP TIỀN", "Thông báo nộp tiền"),
     ("BIÊN LAI", "Biên lai nộp tiền"),
 )
 
@@ -123,25 +160,38 @@ def _rule_doc_type(text: str) -> str:
     return ""
 
 
+def _bundle_name(labels: list[str]) -> str:
+    """Tên tệp gộp: nối tên các giấy theo thứ tự, dừng trước giấy làm tên vượt 45 ký tự."""
+    name = labels[0]
+    for label in labels[1:]:
+        if len(f"{name}, {label}") > _TITLE_MAX:
+            break
+        name = f"{name}, {label}"
+    return name
+
+
 def _bundled_titles(text: str) -> list[str]:
     raw = unicodedata.normalize("NFC", text or "")
     return [label for title, label in _BUNDLE_TITLES if title in raw]
 
 
-async def _classify_one_with_llm(document: dict[str, Any]) -> tuple[int, str]:
+async def _classify_one_with_llm(document: dict[str, Any]) -> tuple[int, str, str]:
     index = int(document.get("index"))
     payload = {"index": index, "text": str(document.get("text") or "")[:12000]}
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_user_prompt([payload])},
     ]
-    raw = await client.chat(messages, max_tokens=120, enable_thinking=settings.agent_reasoning)
+    raw = await client.chat(messages, max_tokens=200, enable_thinking=settings.agent_reasoning)
     parsed = client.extract_json_block(raw)
     first = next(iter(parsed.get("documents", []) or []), {})
-    return index, _normalize_doc_type(first.get("docType") or first.get("type"))
+    title = str(first.get("tenGiay") or "").strip()
+    return index, _normalize_doc_type(first.get("docType") or first.get("type")), title
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]], errors: list[str]) -> dict[int, str]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], errors: list[str], titles: dict[int, str] | None = None
+) -> dict[int, str]:
     if not documents:
         return {}
     # Một call cho mỗi file: một PDF dài hay một lỗi provider chỉ làm file đó rơi về rule dự phòng.
@@ -154,8 +204,10 @@ async def _classify_with_llm(documents: list[dict[str, Any]], errors: list[str])
         if isinstance(outcome, BaseException):
             errors.append(f"attachment_agent file {document.get('index')}: {outcome}")
             continue
-        index, doc_type = outcome
+        index, doc_type, title = outcome
         result[index] = doc_type
+        if titles is not None and title:
+            titles[index] = title
     return result
 
 
@@ -178,8 +230,10 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict] | None = None,
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     ocr_by_name = {item.get("name"): item for item in ocr_results or []}
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -203,15 +257,15 @@ def build_plan_items(
             if doc_type == _DON:
                 bundled = _bundled_titles(text)
                 if len(bundled) > 1:
-                    document_name = " + ".join(bundled)
+                    document_name = _bundle_name(bundled)
                     warnings.append(
                         f'Tệp "{file_name}" gồm: {"; ".join(bundled)} — đính nguyên một file vào dòng '
                         f'"{_ROW_DON["componentName"]}" (không tách trang).'
                     )
         else:
-            # Không rõ loại → vẫn đính chung dòng Đơn, giữ tên tệp gốc để cán bộ nhận ra.
+            # Không rõ loại → vẫn đính chung dòng Đơn, mang tiêu đề LLM đọc trên giấy để cán bộ nhận ra.
             route = _ROW_DON
-            document_name = file_name
+            document_name = _other_name(file_name, llm_titles.get(index))
             warnings.append(
                 f'Chưa nhận diện chắc loại giấy tờ cho "{file_name}" — tạm đính vào dòng '
                 f'"{_ROW_DON["componentName"]}"; cán bộ kiểm tra lại.'
@@ -229,6 +283,7 @@ def build_plan_items(
     # FE tạo dòng theo thứ tự plan: Đơn → Thông báo nộp tiền → Biên lai; trong cùng dòng giữ thứ tự tải lên.
     order = {route["componentName"]: route["order"] for route in (_ROW_DON, _ROW_THONG_BAO, _ROW_BIEN_LAI)}
     attachments.sort(key=lambda item: (order[item["componentName"]], item["fileIndex"]))
+    _dedupe_names(attachments)
 
     found = {item["detectedType"] for item in attachments}
     if _DON not in found:
@@ -265,14 +320,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents, errors)
+            llm_types = await _classify_with_llm(llm_documents, errors, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

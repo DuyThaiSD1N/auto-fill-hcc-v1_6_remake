@@ -16,14 +16,19 @@ DOC_TYPES_RULE = """docType:
 
 DOCUMENT_NAME_RULE = """documentName: tên giấy tờ theo TIÊU ĐỀ in trên giấy (vd "Tờ khai cấp Giấy xác nhận tình trạng
    hôn nhân", "Quyết định công nhận thuận tình ly hôn", "Trích lục khai tử"); giấy không có tiêu đề thì gọi đúng loại
-   giấy; tệp gộp nhiều giấy tờ → tên giấy tờ ở trang đầu. Tối đa 50 ký tự, không ngoặc, không dấu chấm, không đuôi
-   tệp. KHÔNG dùng tên file, KHÔNG ghi chung chung "Tài liệu khác", KHÔNG dùng số / ký hiệu văn bản làm tên (bản án
+   giấy; tệp gộp nhiều giấy tờ → tên giấy tờ ở trang đầu. Tên NGẮN GỌN của loại giấy, tối đa 45 ký tự:
+   BỎ số hiệu, ngày tháng, họ tên người ghi trên giấy (vd "Quyết định số …/QĐ-UBND về việc cải chính hộ tịch" →
+   "Quyết định về việc cải chính hộ tịch"; "Tờ khai đăng ký việc thay đổi, cải chính, bổ sung thông tin hộ tịch" →
+   "Tờ khai thay đổi cải chính hộ tịch"). Không ngoặc, không dấu chấm, không "/", không đuôi tệp.
+   KHÔNG dùng tên file, KHÔNG ghi chung chung "Tài liệu khác", KHÔNG dùng số / ký hiệu văn bản làm tên (bản án
    "Số: 12/2011/HNGĐ-ST" → "Bản án ly hôn"). Không xác định được → "".
    Riêng thẻ CCCD / thẻ căn cước / CMND (kể cả CMND cũ 9 số): BẮT BUỘC trả "matThe" khác rỗng = "truoc" (mặt có
    ảnh, họ tên), "sau" (mặt có đặc điểm nhận dạng, vân tay, 3 dòng MRZ) hoặc "ca_hai" (MỘT trang/ảnh chụp cả hai
    mặt) và "chuThe" = họ tên chủ thẻ — có dòng "Họ và tên" thì chép nguyên dấu, mặt sau lấy dòng MRZ cuối (vd
    "NGUYEN<<VAN<A" → "NGUYEN VAN A") — KHÔNG lấy tên người ký in trên mặt sau (tên dưới "CỤC TRƯỞNG CỤC CẢNH
    SÁT…" / "DIRECTOR GENERAL…"); không đọc được → "". Giấy khác: "matThe" = "".
+   Giấy khai sinh (bản chính, bản sao) / trích lục khai sinh: "nguoiKhaiSinh" = họ tên NGƯỜI ĐƯỢC KHAI SINH ghi
+   trên giấy, chép nguyên dấu (KHÔNG lấy tên cha, mẹ, người đi khai); giấy khác → "".
    Riêng divorce_decision (bản án / quyết định ly hôn hay bị chụp thành nhiều ảnh rời, tải lên có thể ĐẢO thứ tự):
    "trangDau" = index (chế độ chia trang: fileIndex) của tài liệu chứa TRANG ĐẦU của chính bản án / quyết định đó —
    trang có tên Tòa án, số, quốc hiệu, tiêu đề; là chính tài liệu này nếu nó chứa trang đầu. "trangSo" = thứ tự trang
@@ -46,7 +51,7 @@ nào, tên giấy tờ là gì.
 </critical_rules>
 
 <output_contract>
-{{"documents":[{{"index":0,"docType":"declaration","documentName":"Tờ khai cấp Giấy xác nhận tình trạng hôn nhân","matThe":"","chuThe":"","trangDau":null,"trangSo":null}}]}}
+{{"documents":[{{"index":0,"docType":"declaration","documentName":"Tờ khai cấp Giấy xác nhận tình trạng hôn nhân","matThe":"","chuThe":"","nguoiKhaiSinh":"","trangDau":null,"trangSo":null}}]}}
 </output_contract>
 """.strip()
 

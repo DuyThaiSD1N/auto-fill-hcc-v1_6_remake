@@ -1270,13 +1270,21 @@ def _render_other_declaration(documents: list[dict]) -> str:
     )
 
 
+_DECLARATION_TITLE_RE = re.compile(r"\bto khai\W+dang k[yi]\W+(?:lai\W+)?khai sinh\b")
+
+
+def _has_declaration_title(text) -> bool:
+    """Tờ khai của thủ tục đăng ký lại: có dòng tiêu đề "TỜ KHAI ĐĂNG KÝ (LẠI) KHAI SINH" (người dân hay dùng cả mẫu đăng
+    ký khai sinh thường; tiêu đề có thể gãy sang hai dòng sau) và có cụm "đăng ký lại khai sinh". Chỉ đếm cụm "tờ khai" và
+    "đăng ký lại khai sinh" rời nhau trong cả tệp thì tập scan kèm giấy ủy quyền ("... đăng ký lại khai sinh") và giấy có
+    chữ "tờ khai" khác bị nhận là tờ khai, rồi vai đọc từ giấy đó đè phân vai."""
+    lines = [_fold(line) for line in str(text or "").splitlines()]
+    return "dang ky lai khai sinh" in " ".join(lines) and any(
+        _DECLARATION_TITLE_RE.search(" ".join(lines[index:index + 3])) for index in range(len(lines)))
+
+
 def _declaration_documents(documents: list[dict]) -> list[dict]:
-    return [
-        document
-        for document in documents
-        if "to khai" in _fold(document.get("text"))
-        and "dang ky lai khai sinh" in _fold(document.get("text"))
-    ]
+    return [document for document in documents if _has_declaration_title(document.get("text"))]
 
 
 def _declaration_start(lines: list[str]) -> int:
@@ -2202,8 +2210,7 @@ def _declaration_source_names(documents: list[dict]) -> list[str]:
     """
     names: list[str] = []
     for document in documents:
-        folded = _fold(document.get("text"))
-        if "to khai" in folded and "dang ky lai khai sinh" in folded:
+        if _has_declaration_title(document.get("text")):
             names.append(str(document.get("name") or "(không tên)"))
     return names
 

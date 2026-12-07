@@ -12,10 +12,13 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và trả đúng type hồ s�
 
 <critical_rules>
 1. Chỉ dựa vào OCR_TEXT. Không dùng tên file, thứ tự file, hoặc giả định bên ngoài để phân loại.
-2. Mỗi tài liệu trả đúng một type trong allowed_types.
+2. Mỗi tài liệu trả đúng một type trong allowed_types. Mỗi TỆP đúng MỘT phần tử (số phần tử = số tệp), kể cả tệp scan
+   chung nhiều giấy — KHÔNG liệt kê riêng từng giấy bên trong tệp.
 3. Dòng 1 nhận dự thảo/văn bản từ chối nhận di sản.
 4. Dòng 2 nhận và gộp chung giấy chứng nhận quyền sở hữu/quyền sử dụng tài sản, CCCD/căn cước của các bên, giấy chứng tử/trích lục khai tử hoặc giấy tờ chứng minh người để lại di sản đã chết.
 5. Nếu văn bản từ chối nhận di sản có nhắc tới CCCD, giấy chứng nhận quyền sử dụng đất, trích lục khai tử trong phần nội dung, vẫn chọn refusal_draft vì đó là văn bản chính.
+   Một tệp scan chung cả bộ (trích lục khai tử, CCCD, giấy chứng nhận…) mà ở BẤT KỲ trang nào có văn bản/dự thảo từ chối
+   nhận di sản → cả tệp là refusal_draft.
 6. Văn bản ủy quyền hoặc tài liệu khác không thuộc 2 dòng cố định thì trả authorization/other để downstream thêm thành phần hồ sơ mới.
 7. Trả JSON object duy nhất, không markdown, không giải thích.
 </critical_rules>
@@ -65,6 +68,8 @@ Sai vì thừa code fence và type inheritance_refusal không thuộc allowed_ty
 
 <reminder>
 Chỉ dựa vào OCR_TEXT. Không có tên file trong dữ liệu phân loại.
+Đọc HẾT OCR của từng tệp trước khi chọn type: tệp nhiều trang có thể mở đầu bằng trích lục khai tử/CCCD/giấy chứng nhận
+rồi tới văn bản từ chối nhận di sản ở các trang sau — khi đó type là refusal_draft.
 </reminder>
 """.strip()
 

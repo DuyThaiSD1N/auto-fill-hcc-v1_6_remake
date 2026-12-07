@@ -109,7 +109,7 @@ def test_separate_documents_go_to_their_own_rows():
 
 def test_unknown_goes_to_don_row_with_original_name():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(19, "la.pdf")]
+    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(19, "la")]
     assert "la.pdf" in warnings[0]
 
 
@@ -170,7 +170,7 @@ def _patch_split(monkeypatch, starts, types_by_virtual_index):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {item["index"]: types_by_virtual_index[item["index"]] for item in documents}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
@@ -207,7 +207,7 @@ def test_split_don_keeps_its_name_and_row19_docs_use_split_names(monkeypatch):
     result = asyncio.run(attach.plan(files, {"splitDocuments": True}))
 
     assert [(item["componentIndex"], item["documentName"]) for item in result["attachments"]] == [
-        (19, "Đơn đăng ký đất đai, tài sản gắn liền với đất (Mẫu số 19)"),
+        (19, "Đơn đăng ký đất đai, tài sản gắn liền với đất"),
         (19, "Căn cước công dân 035060003959"),
         (19, "Trích lục khai tử 83-2024-TLKT-BS"),
         (19, "Trích lục khai tử 57-TLKT")]
@@ -225,7 +225,7 @@ def test_split_failure_keeps_bundle_rule_on_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["don_dang_ky", "manh_trich_do"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
@@ -249,7 +249,7 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["don_dang_ky", "to_khai_thue"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

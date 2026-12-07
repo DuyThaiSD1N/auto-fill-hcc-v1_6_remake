@@ -114,8 +114,8 @@ def test_no_dedicated_row_docs_merge_into_expected_rows():
     assert [item["componentName"] for item in attachments] == [_DON_NAME, _DON_NAME, _TAI_CHINH_NAME]
     assert [item["documentName"] for item in attachments] == [
         "Căn cước công dân",
-        "Giấy xác nhận số định danh cá nhân/số CMND 9 số",
-        "Tờ khai thuế/lệ phí trước bạ",
+        "Giấy xác nhận số định danh cá nhân",
+        "Tờ khai thuế, lệ phí trước bạ",
     ]
 
 
@@ -132,7 +132,7 @@ def test_other_is_routed_to_don_row_not_skipped():
     assert other_item["componentIndex"] == _DON_INDEX
     assert other_item["componentName"] == _DON_NAME
     assert other_item["detectedType"] == "other"
-    assert other_item["documentName"] == "bien-ban-la.pdf"  # giữ tên gốc
+    assert other_item["documentName"] == "bien-ban-la"  # LLM không đọc được tiêu đề → tên tệp bỏ đuôi
     assert len(warnings) == 1 and "bien-ban-la.pdf" in warnings[0]
     assert classified[1]["docType"] == "other"
     assert classified[1].get("routedTo") == _DON_INDEX
@@ -523,3 +523,10 @@ def test_detect_text_isolates_from_sibling_quang_ngai_procedures():
                 continue
             # Không cụm nào được là con của cụm khác (FE khớp substring trên body).
             assert phrase not in other_phrase
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    attachments, _, _ = planner.build_plan_items(files, [], {0: "other", 1: "other"},
+                                                 {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]

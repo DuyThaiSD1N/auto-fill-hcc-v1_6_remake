@@ -27,7 +27,10 @@ Mỗi tài liệu trả đúng một docType:
 
 Ưu tiên tiêu đề và cấu trúc thật của tài liệu. Đơn có nhắc Giấy chứng nhận vẫn là don_mau_04 hoặc
 don_mau_01; Giấy chứng nhận thật có số phát hành, số vào sổ, thửa đất/tờ bản đồ là gcn.
-Trả duy nhất JSON: {"documents":[{"index":0,"docType":"gcn"}]}
+- tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+  quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+  tệp. Giấy không có tiêu đề đọc được → "". Loại khác other → "".
+Trả duy nhất JSON: {"documents":[{"index":0,"docType":"gcn","tenGiay":""}]}
 """.strip()
 
 

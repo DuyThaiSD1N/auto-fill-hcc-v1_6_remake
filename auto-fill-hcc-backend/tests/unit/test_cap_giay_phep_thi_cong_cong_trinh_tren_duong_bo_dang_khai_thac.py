@@ -281,13 +281,27 @@ def test_tach_bo_ho_so_gop_moi_thanh_phan_ve_dung_dong_khong_sot_trang(monkeypat
     assert calls == [tach.prompt.SYSTEM_PROMPT]  # MỘT lượt LLM cho cả bộ
 
 
-def test_tach_llm_tra_other_thi_rule_tieu_de_va_khung_ten_ban_ve_van_ra_dung_dong(monkeypatch):
+def test_tach_trang_llm_bo_sot_thi_rule_tieu_de_va_khung_ten_ban_ve_van_ra_dung_dong(monkeypatch):
+    # LLM bỏ sót trang đầu mỗi thành phần (Đơn, thẩm tra, BPTC, thiết kế) → đoạn dự phòng `noLlm` → rule tiêu đề vá.
+    sot = {1, 9, 14, 24}
+    _patch_ocr(monkeypatch, {"00_toan_bo_ho_so.pdf": _BO})
+    _patch_llm(monkeypatch, {"documents": [{"fileIndex": 0, "pageFrom": i, "pageTo": i, "type": t}
+                                           for i, (_, t) in enumerate(_TRANG, 1) if i not in sot]})
+    res = asyncio.run(attach.plan(_bo_ho_so(), {"splitDocuments": True}))
+    got = [(a["componentIndex"], a["sourceSegments"][0]["pageIndexes"]) for a in res["attachments"]]
+    assert got == [(row, list(range(a - 1, b))) for a, b, _, row in _DOAN]
+
+
+def test_tach_llm_tra_other_thi_giu_other_khong_do_tieu_de_de_len(monkeypatch):
     _patch_ocr(monkeypatch, {"00_toan_bo_ho_so.pdf": _BO})
     _patch_llm(monkeypatch, {"documents": [{"fileIndex": 0, "pageFrom": i, "pageTo": i, "type": "other"}
                                            for i in range(1, len(_TRANG) + 1)]})
     res = asyncio.run(attach.plan(_bo_ho_so(), {"splitDocuments": True}))
-    got = [(a["componentIndex"], a["sourceSegments"][0]["pageIndexes"]) for a in res["attachments"]]
-    assert got == [(row, list(range(a - 1, b))) for a, b, _, row in _DOAN]
+    items = res["attachments"]
+    assert {(a["componentIndex"], a["detectedType"]) for a in items} == {(1, "other")}
+    assert sorted(p for a in items for p in a["sourceSegments"][0]["pageIndexes"]) == list(range(len(_TRANG)))
+    names = [a["documentName"] for a in items]
+    assert len(set(names)) == len(names) and all(len(n) <= 45 for n in names)
 
 
 def test_rule_khong_nhan_nham_cum_nhac_toi_trong_than_van_ban():

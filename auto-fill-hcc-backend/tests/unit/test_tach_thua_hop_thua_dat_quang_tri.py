@@ -85,7 +85,7 @@ def test_missing_core_documents_warn():
 
 def test_unknown_document_goes_to_row_1_with_warning():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(1, "la.pdf")]
+    assert [(a["componentIndex"], a["documentName"]) for a in attachments] == [(1, "la")]
     assert any("la.pdf" in w and "dòng 1" in w for w in warnings)
 
 
@@ -136,7 +136,7 @@ def _patch_split(monkeypatch, segment):
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         # Giấy cắt theo thứ tự của _SPLIT_TYPES; tệp gốc (khi chia lỗi) gộp cả bộ.
         if len(documents) == 1:
             return {documents[0]["index"]: list(_SPLIT_TYPES)}

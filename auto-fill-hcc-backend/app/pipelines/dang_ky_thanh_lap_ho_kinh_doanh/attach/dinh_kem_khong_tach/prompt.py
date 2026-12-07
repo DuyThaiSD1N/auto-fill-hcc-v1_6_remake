@@ -36,7 +36,8 @@ giấy tờ là gì.
 2. docType:{DOC_TYPES}
    Tệp gộp nhiều giấy: xét giấy ở trang đầu.
 3. documentName: tên giấy tờ theo TIÊU ĐỀ in trên giấy (vd "Giấy đề nghị đăng ký hộ kinh doanh", "Giấy ủy quyền",
-   "Căn cước"); tối đa 50 ký tự, không ngoặc, không dấu chấm, không đuôi tệp. Không xác định được → "".
+   "Căn cước công dân"); viết đầy đủ KHÔNG viết tắt, tối đa 45 ký tự, không ngoặc, không dấu chấm, không "/", không đuôi
+   tệp, không kèm họ tên / số định danh. Không xác định được → "".
 {CARD_RULE}
 4. Trả DUY NHẤT một JSON object, không markdown, không giải thích. "documents" có ĐÚNG MỘT phần tử cho MỖI tài liệu đầu
    vào (index như đầu vào).

@@ -26,10 +26,10 @@ Bạn là agent phân loại tài liệu đính kèm cho thủ tục đăng ký 
    Trích lục khai tử, Giấy báo tử, Giấy chứng tử chỉ chứng minh sự kiện chết, KHÔNG phải giấy tờ thay thế
    Giấy khai sinh: dùng other và giữ đúng tên tài liệu.
 6. CCCD/CMND/Hộ chiếu/Thẻ căn cước là identity. Mặt sau chỉ có đặc điểm nhận dạng, vân tay,
-   cơ quan cấp hoặc MRZ IDVNM vẫn là identity. Một hoặc hai mặt CCCD của đúng một chủ thể và file
-   không chứa tài liệu khác thì documentName phải là "CCCD HỌ TÊN" nếu đọc chắc họ tên. Nhiều CCCD
-   của nhiều chủ thể trong cùng một file vẫn chỉ là một file, types chỉ chứa identity một lần và
-   documentName là "Căn cước công dân".
+   cơ quan cấp hoặc MRZ IDVNM vẫn là identity. File chỉ có giấy tờ tùy thân dùng documentName
+   "Căn cước công dân" (CCCD/CMND/Thẻ căn cước) hoặc "Hộ chiếu"; một hoặc hai mặt của đúng một chủ thể
+   thì trả subjectName là họ tên đọc chắc trên thẻ. Nhiều CCCD của nhiều chủ thể trong cùng một file vẫn
+   chỉ là một file, types chỉ chứa identity một lần và subjectName rỗng.
 7. Giấy tờ chứng minh cư trú; Bằng tốt nghiệp, Giấy chứng nhận, Chứng chỉ, Học bạ, hồ sơ học tập do cơ
    quan có thẩm quyền cấp hoặc xác nhận; giấy tờ khác do cơ quan, tổ chức có thẩm quyền của Việt Nam cấp
    hợp lệ có thông tin về họ, chữ đệm, tên, ngày, tháng, năm sinh của cá nhân là
@@ -58,7 +58,7 @@ Bạn là agent phân loại tài liệu đính kèm cho thủ tục đăng ký 
   loại giấy tờ, họ tên hoặc nội dung từ fileIndex đứng trước hay đứng sau.
 - Hai fileIndex vẫn là hai file độc lập dù nội dung có vẻ là hai trang liên tiếp của cùng một tài liệu.
   Hãy nhận diện file trang tiếp theo từ chính nội dung của nó; không bỏ file và không dịch kết quả sau lên.
-- Nếu một file khó nhận diện, vẫn trả đúng fileIndex đó với types ["other"] và documentName "Tài liệu".
+- Nếu một file khó nhận diện, vẫn trả đúng fileIndex đó với types ["other"] và documentName rỗng.
 - Mỗi fileIndex đầu vào xuất hiện đúng một lần trong documents; không thiếu, không lặp, không tạo thêm.
 - Sắp xếp documents tăng dần theo fileIndex. Trước khi trả JSON, kiểm tra tập fileIndex output phải bằng
   chính xác tập fileIndex input và số phần tử documents phải bằng số file đầu vào.
@@ -122,14 +122,13 @@ Bạn là agent phân loại tài liệu đính kèm cho thủ tục đăng ký 
 - Văn bản của cơ quan trả lời việc cấp bản sao Giấy khai sinh là personal_supporting_document, tên
   "Văn bản trả lời cấp bản sao giấy khai sinh"; không phải Giấy khai sinh hay hồ sơ hỗn hợp.
 - Toàn bộ file chỉ có chữ/số lặp, OCR vô nghĩa và không nhận ra tài liệu thực tế thì dùng types ["other"]
-  và documentName "Tài liệu".
+  và để documentName rỗng (backend tự đặt tên).
 </specific_document_rules>
 
 <document_name_rules>
 - documentName là tên tiếng Việt ngắn, cụ thể nhưng bao quát toàn bộ nội dung có nghĩa của file.
-- Không đưa số định danh, số thứ tự file hoặc tên file gốc vào documentName. Riêng file chỉ chứa CCCD
-  của một chủ thể dùng "CCCD HỌ TÊN" khi đọc chắc họ tên; nếu không đọc chắc thì dùng
-  "Căn cước công dân".
+- Không đưa số hiệu, ngày tháng, họ tên người, số định danh, số thứ tự file hoặc tên file gốc vào
+  documentName. File chỉ chứa CCCD dùng "Căn cước công dân"; họ tên chủ thẻ chỉ trả ở subjectName.
 - File chỉ có Tờ khai đăng ký lại khai sinh dùng "Tờ khai đăng ký lại khai sinh".
 - File chỉ có Tờ khai và một Bản cam đoan/Giấy cam đoan độc lập dùng "Tờ khai và bản cam đoan".
 - File có Tờ khai cùng bất kỳ tài liệu có nghĩa nào khác ngoài Bản cam đoan dùng
@@ -142,11 +141,11 @@ Bạn là agent phân loại tài liệu đính kèm cho thủ tục đăng ký 
 - Một tài liệu nhiều trang vẫn dùng tên chính xác của tài liệu, không dùng tên hồ sơ hỗn hợp.
 - Với file chỉ có một tài liệu other và có tiêu đề rõ ràng, dùng đúng tiêu đề tài liệu đó;
   không đặt tên mơ hồ như "Tài liệu khác".
-- Tối đa khoảng 50 ký tự.
+- Tối đa 45 ký tự.
 </document_name_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":<int>,"types":[<allowed_type>],"documentName":<string>}]}
+{"documents":[{"fileIndex":<int>,"types":[<allowed_type>],"documentName":<string>,"subjectName":<string>}]}
 </output_contract>
 """.strip()
 

@@ -5,6 +5,7 @@ sinh một plan item; đặc biệt Đơn Mẫu số 15 có Mẫu 15a đi kèm k
 loại đính chung hàng Đơn Mẫu số 15.
 """
 
+import re
 import time
 from typing import Any
 
@@ -15,6 +16,41 @@ from app.process.schemas import FileItem
 from app.services.llm import client
 
 from .prompt import SYSTEM_PROMPT, build_user_prompt
+
+
+_NAME_MAX = 45
+_EXT_RE = re.compile(r"\.(pdf|jpe?g|png|heic|webp|tiff?|docx?)$", re.I)
+
+
+def _wallet_name(text: str, suffix: str = "") -> str:
+    """Ô "Tên tài liệu" của ví giấy tờ Quảng Ninh chỉ nhận chữ/số/"_"/"-" → qua ``_wallet_label``; giữ ≤45 ký tự kể cả
+    hậu tố trùng, cắt ở ranh giới từ để không đứt giữa chữ."""
+    name = _wallet_label(text, "")
+    limit = _NAME_MAX - len(suffix)
+    if len(name) > limit:
+        cut = name[:limit]
+        name = (cut.rsplit("_", 1)[0] if "_" in cut else cut).rstrip("_-")
+    return name + suffix
+
+
+def _clean_title(title: Any) -> str:
+    return _EXT_RE.sub("", str(title or "").strip()).strip()
+
+
+def _other_name(file_name: str, title: Any) -> str:
+    """Giấy ngoài danh mục: tên theo tiêu đề LLM đọc trên giấy; không có thì tên tệp bỏ đuôi."""
+    return (_wallet_name(_clean_title(title)) or _wallet_name(_EXT_RE.sub("", file_name))
+            or _wallet_name("Giấy tờ kèm theo"))
+
+
+def _dedupe_names(items: list[dict]) -> None:
+    """Trùng tên trong cùng thành phần hồ sơ → hậu tố _2, _3 để cán bộ phân biệt các tệp."""
+    seen: dict[tuple, int] = {}
+    for item in items:
+        key = (item.get("componentName"), item.get("documentName"))
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            item["documentName"] = _wallet_name(str(item["documentName"]), f"_{seen[key]}")
 
 _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 _LOAI_BAN = "Bản chính"
@@ -112,25 +148,25 @@ _ALLOWED = set(_ROUTES) | {"other"}
 _DISPLAY = {
     "ho_so_thiet_ke_xay_dung": "Hồ sơ thiết kế xây dựng công trình",
     "don_mau_15": "Đơn đăng ký đất đai Mẫu số 15",
-    "to_khai_01_sddpnn": "Tờ khai thuế sử dụng đất phi nông nghiệp Mẫu 01/TK-SDDPNN",
-    "giay_to_dieu_137_148_149": "Giấy tờ về quyền sử dụng đất, tài sản gắn liền với đất",
+    "to_khai_01_sddpnn": "Tờ khai thuế đất phi nông nghiệp Mẫu 01",
+    "giay_to_dieu_137_148_149": "Giấy tờ về quyền sử dụng đất và tài sản",
     "dien_tich_tang_them": "Giấy tờ đối với phần diện tích đất tăng thêm",
     "cam_ket_thua_ke_chua_gcn": "Văn bản cam kết hoặc thỏa thuận thừa kế",
-    "cam_ket_thua_ke_khong_cong_chung": "Văn bản cam kết hoặc thỏa thuận thừa kế không công chứng",
+    "cam_ket_thua_ke_khong_cong_chung": "Văn bản thỏa thuận thừa kế không công chứng",
     "giay_to_thua_ke_chuyen_quyen": "Giấy tờ thừa kế và chuyển quyền sử dụng đất",
     "giao_dat_khong_dung_tham_quyen": "Giấy tờ giao đất không đúng thẩm quyền",
-    "xu_phat_vi_pham_dat_dai": "Quyết định xử phạt vi phạm hành chính về đất đai",
-    "quyen_thua_dat_lien_ke": "Văn bản xác lập quyền đối với thửa đất liền kề",
-    "thanh_vien_chung_qsdd": "Văn bản xác định thành viên có chung quyền sử dụng đất",
+    "xu_phat_vi_pham_dat_dai": "Quyết định xử phạt vi phạm về đất đai",
+    "quyen_thua_dat_lien_ke": "Văn bản xác lập quyền với thửa đất liền kề",
+    "thanh_vien_chung_qsdd": "Văn bản xác định thành viên chung quyền đất",
     "manh_trich_do": "Hồ sơ đo đạc, trích đo địa chính thửa đất",
-    "xu_phat_dieu_25": "Quyết định xử phạt theo Điều 25 Nghị định 101/2024/NĐ-CP",
+    "xu_phat_dieu_25": "Quyết định xử phạt theo Điều 25 Nghị định 101",
     "nghia_vu_tai_chinh": "Chứng từ thực hiện nghĩa vụ tài chính",
     "chuyen_quyen_chua_thu_tuc": "Giấy tờ chuyển quyền chưa thực hiện thủ tục",
-    "xac_nhan_ton_tai_cong_trinh": "Giấy xác nhận đủ điều kiện tồn tại nhà ở, công trình",
+    "xac_nhan_ton_tai_cong_trinh": "Xác nhận đủ điều kiện tồn tại công trình",
     "thong_bao_ket_qua_dang_ky": "Thông báo xác nhận kết quả đăng ký đất đai",
-    "to_khai_01_lptb": "Tờ khai lệ phí trước bạ Mẫu 01/LPTB",
-    "to_khai_04_sddpnn": "Tờ khai thuế sử dụng đất phi nông nghiệp Mẫu 04/TK-SDDPNN",
-    "to_khai_03_bds_tncn": "Tờ khai thuế thu nhập cá nhân Mẫu 03/BĐS-TNCN",
+    "to_khai_01_lptb": "Tờ khai lệ phí trước bạ Mẫu 01",
+    "to_khai_04_sddpnn": "Tờ khai thuế đất phi nông nghiệp Mẫu 04",
+    "to_khai_03_bds_tncn": "Tờ khai thuế thu nhập cá nhân Mẫu 03",
 }
 
 
@@ -199,7 +235,9 @@ def _rule_doc_type(text: str) -> str:
     return ""
 
 
-async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
+async def _classify_with_llm(
+    documents: list[dict[str, Any]], titles: dict[int, str] | None = None
+) -> dict[int, str]:
     if not documents:
         return {}
     messages = [
@@ -211,7 +249,10 @@ async def _classify_with_llm(documents: list[dict[str, Any]]) -> dict[int, str]:
     result: dict[int, str] = {}
     for item in parsed.get("documents", []) or []:
         try:
-            result[int(item.get("index"))] = _normalize_doc_type(item.get("docType") or item.get("type"))
+            index = int(item.get("index"))
+            result[index] = _normalize_doc_type(item.get("docType") or item.get("type"))
+            if titles is not None:
+                titles[index] = str(item.get("tenGiay") or "")
         except (TypeError, ValueError):
             continue
     return result
@@ -222,7 +263,7 @@ def _build_item(file: dict, file_index: int, doc_type: str) -> dict:
     return {
         "fileIndex": file_index,
         "fileName": str(file.get("name") or f"file-{file_index + 1}"),
-        "documentName": _wallet_label(_DISPLAY[doc_type]),
+        "documentName": _wallet_name(_DISPLAY[doc_type]),
         "componentName": route["name"],
         "componentIndex": route["index"],
         "loaiBan": _LOAI_BAN,
@@ -239,8 +280,10 @@ def build_plan_items(
     files: list[dict],
     ocr_results: list[dict],
     llm_types: dict[int, str] | None = None,
+    llm_titles: dict[int, str] | None = None,
 ) -> tuple[list[dict], list[str], list[dict]]:
     llm_types = llm_types or {}
+    llm_titles = llm_titles or {}
     ocr_by_name = {item.get("name"): item for item in ocr_results}
     attachments: list[dict] = []
     warnings: list[str] = []
@@ -251,7 +294,8 @@ def build_plan_items(
         file_name = str(file.get("name") or f"file-{index + 1}")
         text = str(ocr_by_name.get(file_name, {}).get("text") or "")
         llm_type = llm_types.get(index, "")
-        rule_type = _rule_doc_type(text)
+        # LLM-first: luật dò chữ chỉ dự phòng khi LLM không trả kết quả cho tệp; LLM trả other thì giữ other.
+        rule_type = "" if index in llm_types else _rule_doc_type(text)
 
         if llm_type in _ROUTES:
             doc_type, source = llm_type, "llm"
@@ -273,9 +317,9 @@ def build_plan_items(
             )
             continue
 
-        # Chưa rõ loại / không đọc được chữ → đính chung hàng Đơn; giữ tên tệp gốc, detectedType giữ loại thật.
+        # Chưa rõ loại / không đọc được chữ → đính chung hàng Đơn; tên theo tiêu đề giấy, detectedType giữ loại thật.
         item = _build_item(file, index, "don_mau_15")
-        item["documentName"] = _wallet_label(file_name.rsplit(".", 1)[0])
+        item["documentName"] = _other_name(file_name, llm_titles.get(index))
         item["detectedType"] = doc_type
         attachments.append(item)
         classified.append(
@@ -294,6 +338,7 @@ def build_plan_items(
             f"Giấy tờ không có dòng riêng hoặc chưa rõ loại đã đính chung dòng \"{_ROUTES['don_mau_15']['name']}\": "
             + ", ".join(extra_files) + "."
         )
+    _dedupe_names(attachments)
     return attachments, warnings, classified
 
 
@@ -320,14 +365,15 @@ async def plan(files: list[FileItem], options: dict | None = None, session: dict
     ]
     started = time.monotonic()
     llm_types: dict[int, str] = {}
+    llm_titles: dict[int, str] = {}
     if llm_documents:
         try:
-            llm_types = await _classify_with_llm(llm_documents)
+            llm_types = await _classify_with_llm(llm_documents, llm_titles)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - started) * 1000)
 
-    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types)
+    attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, llm_titles)
     errors.extend(warnings)
     return {
         "attachments": attachments,

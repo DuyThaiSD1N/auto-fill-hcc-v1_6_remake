@@ -124,7 +124,7 @@ def test_trich_luc_and_identity_merge_into_to_khai_row():
     assert {item["componentIndex"] for item in attachments} == {0}
     assert {item["componentName"] for item in attachments} == {_ROW_MAU_01}
     assert [item["documentName"] for item in attachments] == [
-        "Trích lục khai tử/Giấy báo tử",
+        "Trích lục khai tử, giấy báo tử",
         "Căn cước công dân",
     ]
     assert [item["docType"] for item in classified] == ["trich_luc_khai_tu", "identity"]
@@ -165,7 +165,7 @@ def test_other_is_routed_to_to_khai_row_not_skipped():
     other_item = next(item for item in attachments if item["fileIndex"] == 1)
     assert other_item["componentIndex"] == 0
     assert other_item["detectedType"] == "other"
-    assert other_item["documentName"] == "bien-ban-la.pdf"  # giữ tên gốc
+    assert other_item["documentName"] == "bien-ban-la"  # LLM không đọc được tiêu đề → tên tệp bỏ đuôi
     assert len(warnings) == 1 and "bien-ban-la.pdf" in warnings[0]
     assert classified[1]["docType"] == "other"
     assert classified[1]["source"] == "llm"
@@ -468,3 +468,10 @@ def test_detect_does_not_collide_with_siblings():
     # Bản Bắc Ninh khóa host riêng nên không bao giờ được xét trên trang Quảng Ngãi.
     assert bac_ninh["detect"]["urlScope"] == ["dichvucong.bacninh.gov.vn"]
     assert "dichvucong.quangngai.gov.vn" not in bac_ninh["detect"]["urlScope"]
+
+
+def test_giay_la_mang_tieu_de_llm_da_lam_sach_va_khu_trung():
+    files = [{"name": "a.pdf"}, {"name": "b.pdf"}]
+    attachments, _, _ = planner.build_plan_items(files, [], {0: "other", 1: "other"},
+                                                 {0: "Biên bản xác minh (lần 1).pdf", 1: "Biên bản xác minh lần 1"})
+    assert [item["documentName"] for item in attachments] == ["Biên bản xác minh lần 1", "Biên bản xác minh lần 1 2"]

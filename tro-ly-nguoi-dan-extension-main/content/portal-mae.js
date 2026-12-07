@@ -211,8 +211,9 @@
       await sleep(250); // danh sách có thể nạp dần → đọc lại một nhịp cho đủ
       options = read();
     }
-    // Quảng Trị 1.013949 có ~44 trường hợp → chặn 40 là mất trường hợp cuối (BE _MAE_DIALOG_MAX_OPTIONS cùng mức).
-    const labels = Array.from(new Set(options.map(textOf))).slice(0, 80);
+    // Quảng Trị 1.013949 có ~44 trường hợp, ô đơn vị cấp xã Lâm Đồng 124 UBND → chặn thấp là mất lựa chọn cuối
+    // (BE _MAE_DIALOG_MAX_OPTIONS cùng mức).
+    const labels = Array.from(new Set(options.map(textOf))).slice(0, 200);
     await closeMatPanel(current);
     return { options: labels, current };
   }
@@ -230,7 +231,10 @@
       return process && isVisible(process);
     }, MAE_PROCESS_WAIT_MS);
     const out = { ok: true };
-    for (const [key, control] of [["agency", "agency"], ["process", "procedureProcess"]]) {
+    // receivingBranch "Chi nhánh tiếp nhận hồ sơ": chỉ một số Sở trên cổng Bộ Y tế có, bắt buộc, cổng để trống.
+    // agencyLevel "Cấp thực hiện" (cổng iGate tỉnh): ô đơn vị chỉ hiện SAU khi chọn cấp → lượt đầu thường chỉ đọc được ô này.
+    const controls = [["level", "agencyLevel"], ["agency", "agency"], ["branch", "receivingBranch"], ["process", "procedureProcess"]];
+    for (const [key, control] of controls) {
       const res = await readMatSelectOptions(control);
       if (res && res.options.length) out[key] = res;
     }
@@ -259,6 +263,26 @@
     return res;
   }
 
+  // Trang "chọn nơi và loại" (ngSelectAgencyForm1): ô Trường hợp giải quyết chỉ hiện SAU khi chọn Sở/xã. BE gửi nhãn đã
+  // chốt (processExact) → chọn đúng nhãn đó; BE xin hỏi (askProcess) mà ô có từ 2 trường hợp khác tên → KHÔNG bấm Đồng ý,
+  // trả danh sách về (needProcess) để BE hỏi công dân. stop = kết quả trả ngay; picked = đã chọn xong ô trường hợp.
+  async function provinceFormProcess(processExact, askProcess, waitMs) {
+    if (fold(processExact)) {
+      const res = await pickExactOption("procedureProcess", processExact, "Trường hợp giải quyết");
+      return res.error ? { stop: res } : { picked: res };
+    }
+    if (!askProcess) return {};
+    await waitFor(() => {
+      const el = matSelect("procedureProcess");
+      return el && isVisible(el) ? el : null;
+    }, waitMs);
+    const process = await readMatSelectOptions("procedureProcess");
+    if (new Set((process?.options || []).map(fold)).size > 1) {
+      return { stop: { ok: true, needProcess: true, options: { process } } };
+    }
+    return { checked: true }; // đã chờ + đọc ô: không có hoặc chỉ một trường hợp → giữ lựa chọn cổng, khỏi chờ lại
+  }
+
   function findAgreeButton() {
     const primary = Array.from(document.querySelectorAll("div.button-row button.btn-primary"))
       .find((b) => isVisible(b));
@@ -272,7 +296,8 @@
   }
 
   async function fillMaeAgency({
-    province, agency, ward, agencyLevel, variant, variantMatch, variantAvoid, agencyExact, processExact, noProcess,
+    province, agency, ward, agencyLevel, variant, variantMatch, variantAvoid, levelExact, agencyExact, branchExact,
+    processExact, noProcess, askProcess,
   }) {
     const form = await waitFor(maeForm, 6000);
     if (!form) return { error: "Không thấy form chọn cơ quan trên trang." };
@@ -281,6 +306,15 @@
     // Đơn vị thực hiện + Trường hợp giải quyết. Dò "có ô Tỉnh không" sẽ rủi ro vì Angular render
     // chậm — trang MAE thật mà ô chưa kịp hiện thì bị bỏ qua im lặng, hỏng đường đang chạy tốt.
     if (form.id === "ngSelectAgencyForm") {
+      // Ô "Cấp thực hiện" đứng trước: chọn cấp thì cổng mới dựng ô đơn vị → chờ ô đó hiện rồi mới làm tiếp.
+      if (fold(levelExact)) {
+        const levelRes = await pickExactOption("agencyLevel", levelExact, "Cấp thực hiện");
+        if (levelRes.error) return levelRes;
+        await waitFor(() => {
+          const el = matSelect("agency");
+          return el && isVisible(el) ? el : null;
+        }, 5000);
+      }
       // Đơn vị thực hiện đã được chọn từ bước "Chọn cơ quan thực hiện" trên DVCQG → giữ nguyên,
       // chỉ đụng vào khi backend gửi tên cơ quan cụ thể (nhãn đúng nguyên văn công dân đã chọn,
       // hoặc tên Sở để khớp chứa).
@@ -293,6 +327,21 @@
         if (unitSel && !matSelectValue(unitSel).includes(fold(agency))) {
           const res = await pickMatOption(unitSel, (text) => text.includes(fold(agency)), agency);
           if (res.error) return { error: `Đơn vị thực hiện: ${res.error}` };
+        }
+      }
+      if (fold(branchExact)) {
+        const branchRes = await pickExactOption("receivingBranch", branchExact, "Chi nhánh tiếp nhận hồ sơ");
+        if (branchRes.error) return branchRes;
+      }
+      if (askProcess && !fold(processExact)) {
+        // Ô Trường hợp giải quyết chỉ hiện SAU khi chọn đơn vị (cổng Bộ Xây dựng để trống ô đơn vị) → hiện ra từ 2 trường
+        // hợp thì KHÔNG bấm Đồng ý với trường hợp cổng để sẵn: gửi lại lựa chọn để BE hỏi công dân.
+        const fresh = await readMaeDialogOptions();
+        if ((fresh?.process?.options || []).length > 1) return { ok: true, dialog: true, needProcess: true, options: fresh };
+        // Vừa chọn cấp mà ô đơn vị hiện ra còn TRỐNG (BE chưa có danh sách đơn vị lúc gửi lệnh) → gửi lại để BE chọn/hỏi,
+        // bấm Đồng ý lúc này cổng báo "Vui lòng chọn cơ quan thực hiện".
+        if (fold(levelExact) && !fold(agencyExact) && fresh?.agency && !fold(fresh.agency.current)) {
+          return { ok: true, dialog: true, needProcess: true, options: fresh };
         }
       }
       const processRes = fold(processExact)
@@ -342,6 +391,9 @@
         );
         if (res.error) return { error: `Phường/Xã: ${res.error}` };
       }
+      // Phần lớn thủ tục cấp xã không có ô Trường hợp; có (ATTP Hà Nội: Chi cục / Cấp Xã) thì BE chốt hoặc hỏi.
+      const wardProcess = await provinceFormProcess(processExact, askProcess, MAE_PROCESS_WAIT_MS);
+      if (wardProcess.stop) return wardProcess.stop;
       const agreeWard = await waitFor(findAgreeButton, 4000);
       if (!agreeWard) return { error: 'Không thấy nút "Đồng ý và tiếp tục".' };
       clickLikeUser(agreeWard);
@@ -367,10 +419,12 @@
 
     // 4) Trường hợp giải quyết theo variant người dân đã chọn. BE báo trang không có ô này (noProcess) → khỏi
     //    chờ ô hiện (pickProcedureProcess chờ tới 9s mới bỏ qua).
-    const processRes = noProcess ? { ok: true, skipped: true } : await pickProcedureProcess(
+    const own = noProcess ? {} : await provinceFormProcess(processExact, askProcess, 9000);
+    if (own.stop) return own.stop;
+    const processRes = own.picked || (noProcess || own.checked ? { ok: true, skipped: true } : await pickProcedureProcess(
       fold(variantMatch), fold(variantAvoid),
       variant === "cap_lai" ? "Cấp lại" : "Cấp mới",
-    );
+    ));
     if (processRes.error) return processRes;
 
     // 5) "Đồng ý và tiếp tục" → SPA chuyển sang trang kê khai; watcher sidebar đọc tiếp.
@@ -396,9 +450,12 @@
       variant: msg.variant || "",
       variantMatch: msg.variantMatch || "",
       variantAvoid: msg.variantAvoid || "",
+      levelExact: msg.levelExact || "",
       agencyExact: msg.agencyExact || "",
+      branchExact: msg.branchExact || "",
       processExact: msg.processExact || "",
       noProcess: msg.noProcess === true,
+      askProcess: msg.askProcess === true,
     })
       .then(sendResponse)
       .catch((e) => sendResponse({ error: String(e?.message || e) }));

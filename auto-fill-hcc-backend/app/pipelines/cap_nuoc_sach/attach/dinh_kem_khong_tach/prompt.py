@@ -17,6 +17,9 @@ Nhiệm vụ là đọc OCR_TEXT của từng file và xếp vào đúng một l
 4. CCCD/CMND/hộ chiếu/thẻ căn cước là identity_document, không được gán vào các dòng giấy tờ cố định.
 5. Nếu tài liệu là file gộp có nhiều loại giấy tờ, chọn loại có nội dung chính/tiêu đề chính.
 6. Trả JSON object duy nhất, không markdown, không giải thích.
+7. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -56,14 +59,14 @@ Output đúng 1 JSON object, không bọc code fence.
 Sau JSON không output thêm ký tự nào.
 
 Schema:
-{"documents":[{"index":0,"docType":"household_application","title":"Đơn đề nghị cấp nước sạch hộ gia đình"}]}
+{"documents":[{"index":0,"docType":"household_application","tenGiay":""}]}
 
 Ví dụ đúng:
-{"documents":[{"index":0,"docType":"identity_document","title":"Căn cước công dân"},{"index":1,"docType":"household_application","title":"Đơn đề nghị cấp nước sạch hộ gia đình"},{"index":2,"docType":"legal_land_house_document","title":"Giấy chứng nhận quyền sử dụng đất"}]}
+{"documents":[{"index":0,"docType":"identity_document","tenGiay":""},{"index":1,"docType":"household_application","tenGiay":""},{"index":2,"docType":"legal_land_house_document","tenGiay":""}]}
 
 Ví dụ sai:
 ```json
-{"documents":[{"index":0,"docType":"application","title":"Đơn"}]}
+{"documents":[{"index":0,"docType":"application","tenGiay":""}]}
 ```
 Sai vì thừa code fence và docType không thuộc allowed_types.
 </output_contract>

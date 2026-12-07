@@ -15,6 +15,9 @@ nhà ở riêng lẻ, cổng Bộ Xây dựng). Đọc OCR_TEXT của từng fil
 2. Mỗi tài liệu trả đúng một docType trong allowed_types. File GỘP nhiều giấy → xếp theo giấy ở TRANG ĐẦU.
 3. OCR_TEXT rỗng hoặc không đủ bằng chứng → trả other.
 4. Trả JSON object duy nhất, không markdown, không giải thích.
+5. tenGiay: CHỈ khi docType = other — tên giấy theo TIÊU ĐỀ in trên giấy (dòng tên văn bản sau quốc hiệu / tên cơ
+   quan), viết hoa chữ đầu như câu thường (không chép nguyên chữ IN HOA), tối đa 45 ký tự, không ngoặc, không đuôi
+   tệp. Giấy không có tiêu đề đọc được → "". docType khác other → "".
 </critical_rules>
 
 <allowed_types>
@@ -39,7 +42,7 @@ nhà ở riêng lẻ, cổng Bộ Xây dựng). Đọc OCR_TEXT của từng fil
 </type_definitions>
 
 <output_contract>
-{"documents":[{"index":0,"docType":"don_gia_han"}]}
+{"documents":[{"index":0,"docType":"don_gia_han","tenGiay":""}]}
 </output_contract>
 
 <reminder>Phân biệt ĐƠN đề nghị (don_gia_han — có "Kính gửi", "Đơn đề nghị") với chính GIẤY PHÉP XÂY DỰNG đã cấp

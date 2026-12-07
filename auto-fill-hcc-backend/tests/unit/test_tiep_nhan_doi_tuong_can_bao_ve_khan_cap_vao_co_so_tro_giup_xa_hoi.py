@@ -218,7 +218,7 @@ def test_prompt_noi_ro_muc_ii_nguoi_giam_ho_va_nguoi_tiep_nhan():
     assert "đúng 9 hoặc 12 chữ số" in system_prompt
 
 
-# ── Đính kèm: dòng 1 Tờ khai Mẫu số 04, dòng 2 Biên bản tiếp nhận; CCCD không có dòng → không đính. ──
+# ── Đính kèm: dòng 1 Tờ khai Mẫu số 04, dòng 2 Biên bản tiếp nhận; CCCD / giấy khác không có dòng riêng → dòng Tờ khai. ──
 
 _TK04_TEXT = (
     "Mẫu số 04 TỜ KHAI ĐỀ NGHỊ CHĂM SÓC, NUÔI DƯỠNG TẠI CƠ SỞ TRỢ GIÚP XÃ HỘI I. Thông tin của người đề nghị "
@@ -242,7 +242,7 @@ def _files(*names):
     return [{"name": n, "type": "application/pdf", "dataUrl": ""} for n in names]
 
 
-def test_to_khai_dong_1_bien_ban_dong_2_cccd_khong_dinh():
+def test_to_khai_dong_1_bien_ban_dong_2_cccd_va_giay_khac_vao_dong_to_khai():
     files = _files("cccd_tre.pdf", "bien_ban.pdf", "to_khai.pdf", "cccd_di.pdf", "gxn.pdf")
     ocr = [
         {"name": "cccd_tre.pdf", "text": _CCCD_TEXT},
@@ -251,13 +251,17 @@ def test_to_khai_dong_1_bien_ban_dong_2_cccd_khong_dinh():
         {"name": "cccd_di.pdf", "text": _CCCD_TEXT},
         {"name": "gxn.pdf", "text": _GXN_TEXT},
     ]
+    # LLM lỗi → rule dự phòng xếp loại; mọi tệp vẫn được đính.
     items, warnings, classified = ap.build_plan_items(files, ocr, {})
 
     assert not warnings
+    tk = "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội"
     assert [(i["fileName"], i["componentName"], i["documentName"]) for i in items] == [
-        ("to_khai.pdf", "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội",
-         "Tờ khai đề nghị chăm sóc, nuôi dưỡng (Mẫu số 04)"),
+        ("to_khai.pdf", tk, "Tờ khai chăm sóc, nuôi dưỡng Mẫu số 04"),
         ("bien_ban.pdf", "Biên bản tiếp nhận có chữ ký", "Biên bản tiếp nhận"),
+        ("cccd_tre.pdf", tk, "Căn cước công dân"),
+        ("cccd_di.pdf", tk, "Căn cước công dân 2"),
+        ("gxn.pdf", tk, "gxn"),
     ]
     assert all(i["target"] == "attp-row" and i["loaiBan"] == "Scan tệp tin" for i in items)
     assert {c["fileName"]: c["docType"] for c in classified}["gxn.pdf"] == "giay_to_khac"
@@ -282,12 +286,12 @@ def test_tep_chung_to_khai_va_bien_ban_dinh_ca_hai_dong():
     assert len(warnings) == 1 and "cả hai dòng" in warnings[0]
 
 
-def test_llm_goi_mot_loai_nhung_ocr_co_ca_hai_tieu_de_thi_la_tep_chung():
+def test_llm_goi_mot_loai_thi_giu_loai_llm_khong_doan_bang_tu_khoa():
     files = _files("ho_so.pdf")
     items, _, classified = ap.build_plan_items(files, [{"name": "ho_so.pdf", "text": _TK04_TEXT + " " + _BB_TEXT}],
                                                {0: "to_khai_mau_04"})
-    assert len(items) == 2
-    assert classified[0]["docType"] == "to_khai_kem_bien_ban"
+    assert len(items) == 1
+    assert classified[0] == {"fileName": "ho_so.pdf", "docType": "to_khai_mau_04", "source": "llm"}
 
 
 def test_thieu_bien_ban_thi_canh_bao_scan_bo_sung():
@@ -295,34 +299,36 @@ def test_thieu_bien_ban_thi_canh_bao_scan_bo_sung():
     ocr = [{"name": "to_khai.pdf", "text": _TK04_TEXT}, {"name": "cccd.pdf", "text": _CCCD_TEXT}]
     items, warnings, _ = ap.build_plan_items(files, ocr, {})
 
-    assert [i["fileName"] for i in items] == ["to_khai.pdf"]
+    assert [i["fileName"] for i in items] == ["to_khai.pdf", "cccd.pdf"]
     assert len(warnings) == 1 and "chưa có Biên bản tiếp nhận" in warnings[0]
 
 
-def test_nhieu_trang_to_khai_cung_dong_va_tep_la_khong_dinh():
-    files = _files("tk_1.jpg", "tk_2.jpg", "mo.pdf", "bb.pdf")
+def test_nhieu_trang_to_khai_cung_dong_va_tep_la_vao_dong_to_khai_ten_theo_tieu_de():
+    files = _files("tk_1.jpg", "tk_2.jpg", "mo.pdf", "bb.pdf", "la.pdf")
     ocr = [{"name": "mo.pdf", "text": "khong ro"}]
     items, warnings, classified = ap.build_plan_items(
-        files, ocr, {0: "to_khai_mau_04", 1: "to_khai_mau_04", 2: "other", 3: "bien_ban_tiep_nhan"})
+        files, ocr, {0: "to_khai_mau_04", 1: "to_khai_mau_04", 2: "other", 3: "bien_ban_tiep_nhan", 4: "other"},
+        llm_titles={2: "Giấy xác nhận (bản sao).pdf"})
 
     assert [i["documentName"] for i in items] == [
-        "Tờ khai đề nghị chăm sóc, nuôi dưỡng (Mẫu số 04)", "Tờ khai đề nghị chăm sóc, nuôi dưỡng (Mẫu số 04) 2",
-        "Biên bản tiếp nhận",
+        "Tờ khai chăm sóc, nuôi dưỡng Mẫu số 04", "Tờ khai chăm sóc, nuôi dưỡng Mẫu số 04 2",
+        "Biên bản tiếp nhận", "Giấy xác nhận bản sao", "la",
     ]
-    assert "mo.pdf" not in [i["fileName"] for i in items]
-    assert len(warnings) == 1 and "mo.pdf" in warnings[0]
+    assert items[3]["fileName"] == "mo.pdf" and items[3]["componentName"] == items[0]["componentName"]
+    assert len(warnings) == 2 and "mo.pdf" in warnings[0] and "đã đính" in warnings[0]
     assert classified[0]["source"] == "llm"
 
 
 def test_khong_co_mau_04_thi_dinh_to_khai_mau_khac_vao_dong_to_khai():
     files = _files("cccd.pdf", "to_khai.pdf")
     ocr = [{"name": "cccd.pdf", "text": _CCCD_TEXT}, {"name": "to_khai.pdf", "text": _TK_TCXH_TEXT}]
-    # LLM trả other cho tờ khai mẫu khác → rule đọc tiêu đề đầu tệp.
-    items, warnings, classified = ap.build_plan_items(files, ocr, {0: "can_cuoc", 1: "other"})
+    # LLM lỗi → rule dự phòng đọc tiêu đề đầu tệp.
+    items, warnings, classified = ap.build_plan_items(files, ocr, {})
 
     assert ap._rule_doc_type(_TK_TCXH_TEXT) == "to_khai_khac"
     assert [(i["fileName"], i["componentName"]) for i in items] == [
         ("to_khai.pdf", "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội"),
+        ("cccd.pdf", "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội"),
     ]
     assert classified[1] == {"fileName": "to_khai.pdf", "docType": "to_khai_khac", "source": "rule"}
     assert any("to_khai.pdf" in w and "không phải Tờ khai Mẫu số 04" in w for w in warnings)
@@ -330,21 +336,25 @@ def test_khong_co_mau_04_thi_dinh_to_khai_mau_khac_vao_dong_to_khai():
     assert any("chưa có Biên bản tiếp nhận" in w for w in warnings)
 
 
-def test_llm_goi_giay_to_khac_nhung_tieu_de_la_to_khai_thi_van_dinh():
+def test_llm_goi_giay_to_khac_van_dinh_dong_to_khai_giu_loai_llm():
     files = _files("to_khai.pdf")
     items, _, classified = ap.build_plan_items(files, [{"name": "to_khai.pdf", "text": _TK_TCXH_TEXT}],
-                                               {0: "giay_to_khac"})
-    assert [i["fileName"] for i in items] == ["to_khai.pdf"]
-    assert classified[0]["docType"] == "to_khai_khac"
+                                               {0: "giay_to_khac"}, llm_titles={0: "Tờ khai đề nghị trợ cấp xã hội"})
+    assert [(i["fileName"], i["documentName"]) for i in items] == [("to_khai.pdf", "Tờ khai đề nghị trợ cấp xã hội")]
+    assert classified[0]["docType"] == "giay_to_khac"
 
 
-def test_da_co_mau_04_thi_to_khai_mau_khac_khong_dinh():
+def test_da_co_mau_04_thi_to_khai_mau_khac_dinh_kem_theo():
     files = _files("tk04.pdf", "tk_khac.pdf")
     ocr = [{"name": "tk04.pdf", "text": _TK04_TEXT}, {"name": "tk_khac.pdf", "text": _TK_TCXH_TEXT}]
-    items, warnings, _ = ap.build_plan_items(files, ocr, {0: "to_khai_mau_04", 1: "to_khai_khac"})
+    items, warnings, _ = ap.build_plan_items(files, ocr, {0: "to_khai_mau_04", 1: "to_khai_khac"},
+                                             llm_titles={1: "Tờ khai đề nghị trợ cấp xã hội"})
 
-    assert [i["fileName"] for i in items] == ["tk04.pdf"]
-    assert any("tk_khac.pdf" in w and "không đính" in w for w in warnings)
+    assert [(i["fileName"], i["documentName"]) for i in items] == [
+        ("tk04.pdf", "Tờ khai chăm sóc, nuôi dưỡng Mẫu số 04"),
+        ("tk_khac.pdf", "Tờ khai đề nghị trợ cấp xã hội"),
+    ]
+    assert any("tk_khac.pdf" in w and "đã đính kèm theo" in w for w in warnings)
 
 
 def test_tieu_de_to_khai_chi_xet_dau_tep():
@@ -370,7 +380,7 @@ async def test_plan_goi_ocr_va_llm(monkeypatch):
         return [{"name": "a.pdf", "text": _CCCD_TEXT}, {"name": "b.pdf", "text": _TK04_TEXT},
                 {"name": "c.pdf", "text": _BB_TEXT}]
 
-    async def fake_classify(_docs, _system_prompt=None):
+    async def fake_classify(_docs, _system_prompt=None, _titles=None):
         return {0: "can_cuoc", 1: "to_khai_mau_04", 2: "bien_ban_tiep_nhan"}
 
     monkeypatch.setattr(ocr_service, "ocr_per_file", fake_ocr)
@@ -380,20 +390,20 @@ async def test_plan_goi_ocr_va_llm(monkeypatch):
              for n in ("a.pdf", "b.pdf", "c.pdf")]
     result = await ap.plan(files, {}, None)
 
-    assert [a["fileName"] for a in result["attachments"]] == ["b.pdf", "c.pdf"]
-    assert result["extracted"]["notAttached"] == ["a.pdf"]
+    assert [a["fileName"] for a in result["attachments"]] == ["b.pdf", "c.pdf", "a.pdf"]
+    assert result["extracted"]["notAttached"] == []
     assert not result["errors"]
 
 
-async def test_plan_to_khai_mau_khac_vao_dong_to_khai_cccd_khong_dinh(monkeypatch):
+async def test_plan_to_khai_mau_khac_va_cccd_vao_dong_to_khai(monkeypatch):
     from app.process.schemas import FileItem
     from app.services import ocr as ocr_service
 
     async def fake_ocr(_files):
         return [{"name": "a.pdf", "text": _CCCD_TEXT}, {"name": "b.pdf", "text": _TK_TCXH_TEXT}]
 
-    async def fake_classify(_docs, _system_prompt=None):
-        return {0: "can_cuoc", 1: "other"}
+    async def fake_classify(_docs, _system_prompt=None, _titles=None):
+        return {0: "can_cuoc", 1: "to_khai_khac"}
 
     monkeypatch.setattr(ocr_service, "ocr_per_file", fake_ocr)
     monkeypatch.setattr(ap, "_classify_with_llm", fake_classify)
@@ -404,8 +414,19 @@ async def test_plan_to_khai_mau_khac_vao_dong_to_khai_cccd_khong_dinh(monkeypatc
 
     assert [(a["fileName"], a["componentName"]) for a in result["attachments"]] == [
         ("b.pdf", "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội"),
+        ("a.pdf", "Tờ khai đề nghị chăm sóc, nuôi dưỡng tại cơ sở trợ giúp xã hội"),
     ]
-    assert result["extracted"]["notAttached"] == ["a.pdf"]
+    assert result["extracted"]["notAttached"] == []
+
+
+async def test_classify_doc_ten_giay(monkeypatch):
+    async def fake_chat(messages, **kwargs):
+        return '{"documents":[{"index":2,"docType":"giay_to_khac","tenGiay":"Giấy xác nhận khuyết tật"}]}'
+
+    monkeypatch.setattr(ap.client, "chat", fake_chat)
+    titles: dict[int, str] = {}
+    assert await ap._classify_with_llm([{"index": 2, "text": "x"}], None, titles) == {2: "giay_to_khac"}
+    assert titles == {2: "Giấy xác nhận khuyết tật"}
 
 
 def test_prompt_co_loai_to_khai_mau_khac():
@@ -457,3 +478,11 @@ def test_tro_ly_dung_pipeline_loi_va_link_ke_khai():
     assert handfree.get_attach_pipeline(_KEY) is get_attach_pipeline(_KEY)
     assert field_review.get(_KEY)["noAsk"] == ("ghiChu",)
     assert PROCEDURE_HINTS[_KEY] and PROCEDURE_HMONG[_KEY]
+
+
+def test_to_khai_mau_khac_dung_thay_mau_04_mang_tieu_de_that():
+    files = _files("tk_a.pdf", "tk_b.pdf")
+    items, _, _ = ap.build_plan_items(files, [], {0: "to_khai_khac", 1: "to_khai_khac"},
+                                      llm_titles={0: "TỜ KHAI ĐỀ NGHỊ TRỢ GIÚP XÃ HỘI", 1: "TỜ KHAI ĐỀ NGHỊ TRỢ GIÚP XÃ HỘI"})
+    assert [i["documentName"] for i in items] == ["TỜ KHAI ĐỀ NGHỊ TRỢ GIÚP XÃ HỘI", "TỜ KHAI ĐỀ NGHỊ TRỢ GIÚP XÃ HỘI 2"]
+    assert all("Mẫu số 04" not in i["documentName"] for i in items)

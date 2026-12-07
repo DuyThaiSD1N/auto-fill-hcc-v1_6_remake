@@ -43,10 +43,12 @@ file có nhiều trang thì phân loại theo giấy tờ CHÍNH (giấy ở tra
 
 <output_contract>
 Output đúng 1 JSON object, không bọc code fence. Sau JSON không output thêm ký tự nào.
-documentName: tiêu đề ngắn (≤ 50 ký tự) đọc được trên giấy; để rỗng nếu không rõ.
+documentName: tên giấy theo TIÊU ĐỀ in trên giấy, ngắn gọn; KHÔNG ghi số hiệu, ngày tháng, họ tên; không ngoặc, không
+dấu "/", không đuôi tệp; để rỗng nếu không rõ.
+subjectName: identity → họ tên chủ thẻ khi toàn file chỉ thuộc một người, không chắc thì rỗng; type khác → rỗng.
 
 Schema:
-{"documents":[{"fileIndex":0,"type":"decision","documentName":"Quyết định công nhận hoàn thành tập sự"}]}
+{"documents":[{"fileIndex":0,"type":"decision","documentName":"Quyết định công nhận hoàn thành tập sự","subjectName":""}]}
 
 Ví dụ đúng:
 {"documents":[{"fileIndex":0,"type":"registration","documentName":"Giấy đăng ký tham dự kiểm tra"},{"fileIndex":1,"type":"fee_receipt","documentName":"Biên lai thu phí thẩm định"}]}

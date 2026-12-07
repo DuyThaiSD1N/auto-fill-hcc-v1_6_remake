@@ -2001,6 +2001,19 @@
           if (idx >= 0) wizardStep = idx + 1;
         }
       }
+      // Cổng iGate (Bộ Y tế…): tên thủ tục ở tiêu đề form kê khai `h2.title` — BE so với nhãn registry để nhận ra hồ sơ
+      // mở sẵn (chat/page_resume.py). Tiêu đề có chú thích Angular xen giữa → lấy chữ rồi gộp khoảng trắng.
+      const igateTitle = maeHost && wizardStep && !procedureTitle
+        ? String(document.querySelector("app-apply h2.title")?.textContent || "").replace(/\s+/g, " ").trim()
+        : "";
+      // Cổng Lai Châu (từ bước 2) và cổng DVC Bộ Công an (trang nhập thông tin) cùng nền eForm Nth: tiêu đề h4 ghi
+      // "<mức độ> <mã TTHC> - <tên thủ tục>" (trang chọn trường hợp chỉ có mã nội bộ trên URL) — BE nhận ra hồ sơ mở sẵn
+      // theo mã đó (chat/page_resume.py).
+      const lcTitle = ["dichvucong.laichau.gov.vn", "dichvucong.bocongan.gov.vn"].includes(location.hostname)
+        && !procedureTitle
+        ? (Array.from(document.querySelectorAll("h4")).map((h) => String(h.textContent || "").replace(/\s+/g, " ").trim())
+          .find((t) => /(?:^|\s)\d\.\d{6}\s*-/.test(t)) || "")
+        : "";
       const rawFormKind = (window.__TLND__ && typeof window.__TLND__.detectFormKind === "function")
         ? window.__TLND__.detectFormKind() : "";
       const attachmentTarget = !!(
@@ -2065,7 +2078,7 @@
         loginQrMissing,
         infoModal,
         wizardStep,
-        procedureTitle,
+        procedureTitle: procedureTitle || igateTitle || lcTitle,
         wizardButtonStep,
         // Cổng liên thông (6 bước): bước đang mở trên thanh bước — trường RIÊNG, không đụng wizardStep 4 bước của
         // cổng tư pháp (BE hiểu wizardStep 3 là bước đính kèm).

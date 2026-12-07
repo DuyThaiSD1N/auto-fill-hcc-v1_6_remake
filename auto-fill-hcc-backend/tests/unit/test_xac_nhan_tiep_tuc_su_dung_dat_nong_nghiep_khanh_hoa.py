@@ -86,7 +86,7 @@ def test_extra_documents_go_through_add_document_dialog():
     added = attachments[2:]
     assert [item["target"] for item in added] == ["add-document-dialog"] * 4
     assert [item["componentName"] for item in added] == [
-        "Văn bản ủy quyền", "Căn cước công dân", "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất", "la.pdf"]
+        "Văn bản ủy quyền", "Căn cước công dân", "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất", "la"]
     assert [item["loaiBan"] for item in added] == ["Bản chính", "Bản sao", "Bản chính", "Bản sao"]
     assert all(_fe_find_row(item["fallbackComponentName"], 1) == 1 for item in added)
     assert [item.get("addDocument") for item in classified[2:]] == [True] * 4

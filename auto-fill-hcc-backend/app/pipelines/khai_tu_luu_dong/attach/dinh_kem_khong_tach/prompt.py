@@ -25,21 +25,23 @@ là gì.
 1. Chỉ dùng OCR_TEXT; KHÔNG dùng tên file.
 2. docType:{DOC_TYPES}
 3. documentName: tên giấy tờ theo TIÊU ĐỀ in trên giấy (vd "Tờ khai đăng ký khai tử", "Giấy báo tử", "Căn cước công
-   dân"); giấy không có tiêu đề thì gọi đúng loại giấy; tệp gộp nhiều giấy tờ → tên giấy tờ ở trang đầu. Tối đa 50 ký
-   tự, không ngoặc, không dấu chấm, không đuôi tệp. KHÔNG dùng tên file, KHÔNG ghi chung chung "Tài liệu khác". Không
-   xác định được → "".
+   dân"); giấy không có tiêu đề thì gọi đúng loại giấy; tệp gộp nhiều giấy tờ → tên giấy tờ ở trang đầu. Ngắn gọn,
+   KHÔNG ghi số hiệu, ngày tháng, họ tên; không ngoặc, không dấu chấm, không đuôi tệp. KHÔNG dùng tên file, KHÔNG ghi
+   chung chung "Tài liệu khác". Không xác định được → "".
    Riêng thẻ CCCD / thẻ căn cước / CMND của Việt Nam (kể cả CMND cũ 9 số): BẮT BUỘC trả "matThe" khác rỗng = "truoc"
    (mặt có ảnh, họ tên), "sau" (mặt có đặc điểm nhận dạng, vân tay, 3 dòng MRZ) hoặc "ca_hai" (MỘT trang/ảnh chụp cả
    hai mặt) và "chuThe" = họ tên chủ thẻ — có dòng "Họ và tên" thì chép nguyên dấu, mặt sau lấy dòng MRZ cuối (vd
    "NGUYEN<<VAN<A" → "NGUYEN VAN A") — KHÔNG lấy tên người ký in trên mặt sau; không đọc được → "". Giấy khác:
    "matThe" = "".
+   Giấy khai sinh (bản chính, bản sao) / trích lục khai sinh: "nguoiKhaiSinh" = họ tên NGƯỜI ĐƯỢC KHAI SINH ghi
+   trên giấy, chép nguyên dấu (KHÔNG lấy tên cha, mẹ, người đi khai); giấy khác → "".
 4. Trả DUY NHẤT một JSON object, không markdown, không giải thích. "documents" có ĐÚNG MỘT phần tử cho
    MỖI tài liệu đầu vào (index như đầu vào) — tệp gộp nhiều giấy tờ vẫn chỉ một phần tử theo giấy ở trang đầu,
    KHÔNG liệt kê từng giấy/từng trang.
 </critical_rules>
 
 <output_contract>
-{{"documents":[{{"index":0,"docType":"to_khai","documentName":"Tờ khai đăng ký khai tử","matThe":"","chuThe":""}}]}}
+{{"documents":[{{"index":0,"docType":"to_khai","documentName":"Tờ khai đăng ký khai tử","matThe":"","chuThe":"","nguoiKhaiSinh":""}}]}}
 </output_contract>
 """.strip()
 

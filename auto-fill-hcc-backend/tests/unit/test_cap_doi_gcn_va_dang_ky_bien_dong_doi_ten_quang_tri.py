@@ -90,7 +90,7 @@ def test_authorization_goes_to_row_five():
         _files(["don.pdf", "gcn.pdf", "cccd.pdf", "uq.pdf"]), None,
         {0: ["don_bien_dong"], 1: ["gcn"], 2: ["identity"], 3: ["authorization"]})
     assert [(item["fileIndex"], item["componentIndex"], item["documentName"]) for item in attachments] == [
-        (0, 1, "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất Mẫu số 18"), (1, 2, "Giấy chứng nhận đã cấp"),
+        (0, 1, "Đơn đăng ký biến động đất đai"), (1, 2, "Giấy chứng nhận đã cấp"),
         (2, 4, "Căn cước công dân"), (3, 5, "Văn bản về việc đại diện")]
     assert warnings == []
 
@@ -105,7 +105,7 @@ def test_whole_bundle_goes_to_every_row_and_keeps_name():
 
 def test_unknown_goes_to_proof_row_and_missing_documents_warn():
     attachments, warnings, _ = planner.build_plan_items(_files(["la.pdf"]), None, {0: ["other"]})
-    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(4, "la.pdf")]
+    assert [(item["componentIndex"], item["documentName"]) for item in attachments] == [(4, "la")]
     assert "la.pdf" in warnings[0]
     assert any("dòng 1" in text and "Mẫu số 18" in text for text in warnings)
     assert any("dòng 2" in text and "Giấy chứng nhận" in text for text in warnings)
@@ -173,7 +173,7 @@ def test_split_sample_bundle_each_document_to_its_row_without_missing_pages(monk
     async def fake_classify_ocr(files):
         return [{"name": item["name"], "text": "ocr"} for item in files]
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         types = {0: ["don_bien_dong"], 1: ["gcn"], 2: ["manh_trich_do"], 3: ["identity"], 4: ["proof"]}
         return {item["index"]: types[item["index"]] for item in documents}
 
@@ -207,7 +207,7 @@ def test_split_failure_falls_back_to_whole_file(monkeypatch):
     async def broken_segment(pages_by_file):
         raise ValueError("JSON hỏng")
 
-    async def fake_classify(documents):
+    async def fake_classify(documents, titles=None):
         return {0: ["identity", "proof"]}
 
     monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)

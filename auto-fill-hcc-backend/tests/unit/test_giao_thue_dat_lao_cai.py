@@ -312,9 +312,10 @@ def test_hai_tai_lieu_trung_ten_thi_tach_ra():
     assert items[1]["documentName"].endswith(" 2")
 
 
-def test_llm_khong_dat_duoc_ten_thi_dung_ten_mac_dinh():
-    items, _, _ = planner.build_plan_items(_files(["a.pdf"]), {0: ("other", "")})
-    assert items[0]["documentName"] == "Tài liệu khác"
+def test_llm_khong_dat_duoc_ten_thi_dung_ten_tep_roi_ten_mac_dinh():
+    items, _, _ = planner.build_plan_items(_files(["xac_nhan_cu_tru.pdf", "scan_0001.pdf"]),
+                                           {0: ("other", ""), 1: ("other", "")})
+    assert [i["documentName"] for i in items] == ["xac nhan cu tru", "Giấy tờ kèm theo"]
 
 
 def test_tai_lieu_nhan_ra_loai_van_di_fixed_slot():
@@ -325,7 +326,7 @@ def test_tai_lieu_nhan_ra_loai_van_di_fixed_slot():
     assert items[0]["target"] == "fixed-slot"
     assert items[0]["slotIndex"] == 0
     # Dòng có sẵn không có ô tên → giữ tên hiển thị cố định của dòng.
-    assert items[0]["documentName"] == "Đơn đề nghị giao đất, cho thuê đất (Mẫu số 01)"
+    assert items[0]["documentName"] == "Đơn đề nghị giao đất, cho thuê đất Mẫu số 01"
 
 
 def test_canh_bao_tep_vuot_6mb():
