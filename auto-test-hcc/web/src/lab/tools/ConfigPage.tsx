@@ -1,12 +1,11 @@
 // Cấu hình ghi (chỉ đọc, đợt 1): mỗi lượt đang được ghi gì, ở đâu, giữ bao lâu; phần nào chưa ghi (đợt 2 — cần sửa
 // extension + backend). Kèm nguồn dữ liệu của dịch vụ agent và nhật ký truy cập.
-import { ErrorNotice, PageLoading } from "../components/Status";
-import { formatWhen } from "../format";
-import { useAsync } from "../hooks";
-import { onLinkClick } from "../router";
+import { ErrorNotice, PageLoading } from "../../components/Status";
+import { formatWhen } from "../../format";
+import { useAsync } from "../../hooks";
+import { onLinkClick } from "../../router";
 import { labApi, useLabAvailable } from "./api";
 import { CaTestTabs, LabCrumbs, LabNotice, Section, Unavailable } from "./parts";
-import "./autotest.css";
 
 type Item = { name: string; detail: string; on: boolean; must?: boolean };
 
@@ -69,12 +68,12 @@ const VAULT_MAP: [string, string][] = [
 export default function ConfigPage() {
   const lab = useLabAvailable();
   const { data, error, loading, reload } = useAsync(() => labApi.config(), "lab-config");
-  if (lab === false) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/autotest/suites" }, { label: "Cấu hình ghi" }]} /><Unavailable /></>;
+  if (lab === false) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/suites" }, { label: "Cấu hình ghi" }]} /><Unavailable /></>;
   if (loading && !data) return <><LabNotice /><PageLoading label="Đang tải cấu hình…" /></>;
   return (
     <>
       <LabNotice />
-      <LabCrumbs items={[{ label: "Ca test", href: "/autotest/suites" }, { label: "Cấu hình ghi" }]} />
+      <LabCrumbs items={[{ label: "Ca test", href: "/suites" }, { label: "Cấu hình ghi" }]} />
       <div className="page-head">
         <h1>Ca test</h1>
         <span className="page-head__meta">
@@ -89,8 +88,8 @@ export default function ConfigPage() {
         <div className="kpis">
           <div className="kpi"><span>Mongo nguồn</span><b className="lab-kpi-text">{data.source.mongo}</b><small>dịch vụ agent đọc lượt ở đây trước</small></div>
           <div className="kpi"><span>Kho lưu trữ</span><b className="lab-kpi-text">{data.source.archive ? "Đã nối" : "Chưa nối"}</b><small>{data.source.archive ? "lượt production đã dọn + ảnh chụp form" : "khai AUTOTEST_ARCHIVE_* trong server.env"}</small></div>
-          <div className="kpi"><span>Ca test từ lượt thật</span><b>{data.lab.cases}</b><small>{data.lab.suites} bộ · <a href="/autotest/suites" onClick={(e) => onLinkClick(e, "/autotest/suites")}>xem bộ ca</a></small></div>
-          <div className="kpi"><span>Lần chạy</span><b>{data.lab.runs}</b><small><a href="/autotest/runs" onClick={(e) => onLinkClick(e, "/autotest/runs")}>xem lần chạy</a></small></div>
+          <div className="kpi"><span>Ca test từ lượt thật</span><b>{data.lab.cases}</b><small>{data.lab.suites} bộ · <a href="/suites" onClick={(e) => onLinkClick(e, "/suites")}>xem bộ ca</a></small></div>
+          <div className="kpi"><span>Lần chạy</span><b>{data.lab.runs}</b><small><a href="/runs" onClick={(e) => onLinkClick(e, "/runs")}>xem lần chạy</a></small></div>
           <div className="kpi"><span>Cây backend để chạy ca</span><b className="lab-kpi-text">{data.targets.filter((t) => t.ok).length}</b>
             <small>{data.targets.map((t) => `${t.key === "dev" ? "đang phát triển" : "production"}${t.tag || t.commit ? ` ${t.tag ?? t.commit}` : ""}${t.dirty ? "+" : ""}`).join(" · ")}</small></div>
         </div>

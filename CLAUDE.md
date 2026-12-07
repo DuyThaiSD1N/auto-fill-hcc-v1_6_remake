@@ -106,9 +106,11 @@ Script build image, `docker save` rồi `scp` sang đích. Sau đó phải vào 
 
 ## Web Agent tự sửa (auto-test-hcc, cổng 12008)
 
-Tách riêng khỏi backend theo yêu cầu người dùng, mã dịch vụ nằm ở `auto-test-hcc/`. Ngày 23/11/2026 người dùng yêu cầu đưa Agent tự sửa
-vào nhóm menu Auto test của Monitor (`monitor-fe/src/autotest/agent/`, chép từ `auto-test-hcc/web/src/lab/auto/`), web 12008 vẫn giữ;
-sửa giao diện ở một bên thì chép sang bên kia. Compose riêng, nối vào
+Tách riêng khỏi backend theo yêu cầu người dùng, mã dịch vụ nằm ở `auto-test-hcc/`. Ngày 06/12/2026 người dùng đổi ý: Auto test là
+một **server riêng** (web 12008, repo `dev-f19/auto-test-for-hcc`), KHÔNG nằm trong Monitor nữa. Đã gỡ hẳn nhóm menu Auto test,
+`monitor-fe/src/autotest/`, proxy `/agent-api/`, `AGENT_URL` / `extra_hosts` của `monitor-fe`; đừng nối lại vào Monitor nếu người dùng
+không yêu cầu. Web 12008 có thanh bên 3 mục: Agent tự sửa (`web/src/lab/auto/`), Xem lượt và Ca test (`web/src/lab/tools/`), mỗi màn
+một đường dẫn (`/agent`, `/replay`, `/fill`, `/suites`, `/runs`, `/config`). Compose riêng, nối vào
 mạng `autofill_hcc_net`, nên `docker compose` của phần này dùng `-f auto-test-hcc/compose.yml` chứ không phải `compose.prod.yml`.
 Người sửa code đọc `auto-test-hcc/README.md`, đội tester đọc `auto-test-hcc/KE-HOACH.md`, team F19 cài máy mới theo `auto-test-hcc/HUONG-DAN-F19.md`.
 
@@ -123,26 +125,25 @@ Người sửa code đọc `auto-test-hcc/README.md`, đội tester đọc `auto
 - Tab "Thêm thủ tục mới" (`agents/devjob.py`) đã gỡ ngày 2026-11-09 theo yêu cầu người dùng; web chỉ còn job sửa lỗi một ca.
 - Hai vai tester / dev (người dùng yêu cầu 06/12/2026, tester thường không có GitHub để đẩy nhánh bản sửa): vẫn đăng nhập super_admin,
   dịch vụ phân vai theo tên (`AUTOTEST_DEVS` / `AUTOTEST_TESTERS` trong server.env; không đặt = ai cũng dev). Tester tạo ca, đọc kế
-  hoạch của trọng tài rồi gửi feedback cho dev (ca status `handoff`, nhả luồng); dev bấm Nhận feedback (nút ở cuối thanh bên Monitor +
+  hoạch của trọng tài rồi gửi feedback cho dev (ca status `handoff`, nhả luồng); dev bấm Nhận feedback (nút ở cuối thanh bên web 12008 +
   cuối khung vàng) thì ca chạy tiếp từ kế hoạch đó, rồi luồng như cũ (sửa → test → dev duyệt → build → chạy kiểm). Không bỏ bước duyệt:
   nhận feedback = dev duyệt kế hoạch. Chi tiết mục "Hai vai tester / dev" của `auto-test-hcc/README.md`.
 - Chạy nhiều ca cùng lúc (người dùng yêu cầu 06/12/2026): `AUTOTEST_SLOTS` luồng (mặc định 3), mỗi luồng một khu làm việc + một
   backend thử riêng (luồng 1: `workspace`, 12025; luồng k: `workspace-<k>`, 12024+k), mỗi ca một tiến trình con
   `agents/orchestrator.py`; dừng / duyệt gửi xuống `runs/<ca>/control/`. Chi tiết ở mục Khu làm việc của `auto-test-hcc/README.md`.
-  Form tạo ca có khung "Hướng dẫn chạy" (cả Monitor lẫn web 12008).
+  Form tạo ca có khung "Hướng dẫn chạy".
 - Thủ tục có thanh tra (người dùng yêu cầu 26/11/2026, xem mục "Thủ tục có thanh tra" trong `auto-test-hcc/README.md`): chạy lại chờ
   thanh tra rồi chấm trên giá trị cuối; hội đồng có vai "Soát thanh tra" và tự cân bằng sửa lượt điền đầu (mapper / prompt) với sửa
   thanh tra. Trang job mặc định cách xem "Dễ hiểu" cho tester không biết code (trọng tài / agent sửa viết thêm câu `plain`).
-- Bộ công cụ Auto test trong Monitor 12007 (người dùng chọn ngày 22/11/2026): nhóm menu "Auto test" gồm 5 màn ở
-  `monitor-fe/src/autotest/` (Tái hiện lượt, Nội dung đã điền, Bộ ca test, Lần chạy, Cấu hình ghi). Giao diện gọi `/agent-api/lab/*`
-  của dịch vụ 12009 qua nginx Monitor (`AGENT_URL`); logic nằm ở `auto-test-hcc/agents/lab.py`, không thêm gì vào `app/`. Dịch vụ
-  không chạy thì nhóm menu tự ẩn.
-- Đưa lên production (người dùng chốt 23/11/2026): cả lab lẫn Agent tự sửa, gồm Bộ ca test / Lần chạy; kho lưu trữ dùng tài khoản dịch
-  vụ riêng do đơn vị cấp. Code đẩy lên repo `dev-f19/auto-fill-hcc-backend` nhánh `auto-fix` (bố cục repo backend: `auto-test-hcc/`
-  nằm trong gốc repo backend, `config.BE_REPO_LAYOUT`, luôn bật khu làm việc). Cài server theo mục B của `auto-test-hcc/HUONG-DAN-SERVER.md`
-  (`setup.sh` mặc định clone nhánh này). Monitor production gọi dịch vụ qua web 12008: `AGENT_URL=http://host.docker.internal:12008`
-  trong `.env` production. Ngày 06/12/2026 người dùng chốt cài trên server và đẩy lại `auto-test-hcc/` vào `auto-fix`, rồi theo yêu cầu
-  gộp nhánh về đúng `main` + 1 commit (Monitor Auto test + chia vai, `auto-test-hcc/`, `.dockerignore`); `thai_dev` giữ nguyên; việc còn lại trên server ở `auto-test-hcc/CON-THIEU-DE-CHAY-PROD.md`.
+- Bộ công cụ Xem lượt + Ca test (5 màn người dùng chọn ngày 22/11/2026: Tái hiện lượt, Nội dung đã điền, Bộ ca test, Lần chạy, Cấu
+  hình ghi): từ 06/12/2026 nằm ở web 12008 (`auto-test-hcc/web/src/lab/tools/`, chép từ Monitor rồi gỡ khỏi Monitor). Giao diện gọi
+  `/agent-api/lab/*` của dịch vụ 12009 qua nginx của web 12008; logic nằm ở `auto-test-hcc/agents/lab.py`, không thêm gì vào `app/`.
+- Đưa lên production (người dùng chốt 23/11/2026, đổi lại tối 06/12/2026): cả Xem lượt / Ca test lẫn Agent tự sửa; kho lưu trữ dùng
+  tài khoản dịch vụ riêng do đơn vị cấp. Web 12008 là server riêng cài trên chính máy production (cách B, mục B của
+  `auto-test-hcc/HUONG-DAN-SERVER.md`), người dùng vào thẳng 12008; `setup.sh` mặc định clone `dev-f19/auto-test-for-hcc` nhánh `main`
+  (monorepo) và bật khu làm việc. Monitor production giữ nguyên, không cần `AGENT_URL`. Nhánh `auto-fix` (`main` + 1 commit) và
+  `thai_dev` của repo backend còn bản cũ có Auto test trong Monitor (23/11–06/12/2026): không dùng để cài; gỡ khỏi repo backend hay
+  không là việc người dùng quyết. Việc còn lại trên server ở `auto-test-hcc/CON-THIEU-DE-CHAY-PROD.md`.
   Ca test dựng từ lượt thật (ẩn danh) để ở `auto-test-hcc/runs/_lab` (gitignore),
   khác `regression/cases` (ca của Agent tự sửa, phải luôn đạt). Đợt 2 chưa làm: extension ghi nhật ký thao tác, HTML eform từng bản,
   bật / tắt cấu hình ghi theo đơn vị.

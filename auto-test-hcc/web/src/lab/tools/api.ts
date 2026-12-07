@@ -1,7 +1,7 @@
-// Auto test trong Monitor: gọi dịch vụ agent (auto-test-hcc/agents/server.py, /agent-api/lab/*) qua nginx của Monitor.
-// Dịch vụ chạy trên máy host của người phát triển; server production không có → nhóm menu Auto test tự ẩn.
+// Xem lượt + Ca test của web Auto test (12008): gọi dịch vụ agent (auto-test-hcc/agents/server.py, /agent-api/lab/*) qua
+// nginx của web này, bằng phiên đăng nhập super_admin của web (lab/api.ts).
 import { useEffect, useState } from "react";
-import { apiRequest } from "../api";
+import { request as apiRequest } from "../api";
 
 export type EventSource = "backend" | "form" | "chat" | "extension";
 

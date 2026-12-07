@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
-import Icon from "../components/Icon";
-import { navigate, onLinkClick } from "../router";
+import Icon from "../../components/Icon";
+import { navigate, onLinkClick } from "../../router";
 import type { CaseStatus } from "./api";
 
 // ---- che số giấy tờ ---------------------------------------------------------------------------------------------------
@@ -140,9 +140,9 @@ export function LabNotice() {
 
 // Tab chung của mục menu "Ca test": Bộ ca / Lần chạy / Cấu hình ghi (mỗi tab vẫn là một đường dẫn riêng).
 const CA_TEST_TABS = [
-  { key: "suites", label: "Bộ ca", href: "/autotest/suites" },
-  { key: "runs", label: "Lần chạy", href: "/autotest/runs" },
-  { key: "config", label: "Cấu hình ghi", href: "/autotest/config" },
+  { key: "suites", label: "Bộ ca", href: "/suites" },
+  { key: "runs", label: "Lần chạy", href: "/runs" },
+  { key: "config", label: "Cấu hình ghi", href: "/config" },
 ] as const;
 
 export function CaTestTabs({ active }: { active: (typeof CA_TEST_TABS)[number]["key"] }) {

@@ -3,8 +3,8 @@
 #
 # Gồm 3 service, KHÔNG đụng stack production (thư mục production, mạng autofill_hcc_net, volume autofill_hcc_mongo_data):
 #   test-fe       web 12008, mạng host: nginx gọi được dịch vụ agent (127.0.0.1:12009) chỉ nghe loopback. /auth/ đi tới
-#                 backend production để đăng nhập super_admin. Monitor production (nhóm menu Auto test) cũng gọi dịch vụ agent
-#                 qua cổng này: AGENT_URL=http://host.docker.internal:12008 trong .env production (HUONG-DAN-SERVER.md mục B).
+#                 backend production để đăng nhập super_admin. Web Auto test là server riêng: Monitor production không
+#                 gọi dịch vụ agent (gỡ 06/12/2026).
 #   autotest-app  backend THỬ, chạy code agent đang sửa (khu làm việc: clone 3 repo thật ở tag release), chỉ nghe
 #                 127.0.0.1:12015. Dịch vụ agent build lại service này sau khi người duyệt đồng ý. Image tag riêng (autotest)
 #                 để không đè image production. KHÔNG đặt tên `app`: trùng tên service của stack production.

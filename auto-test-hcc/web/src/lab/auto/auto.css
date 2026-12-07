@@ -674,19 +674,6 @@
   .at-start__grid--applicant {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .lab-top__title,
-  .lab-top .account {
-    display: none;
-  }
-
-  .lab-top {
-    padding: 0 16px;
-  }
-
-  .lab-main {
-    padding-inline: 16px;
-  }
 }
 
 /* ── Trang chính gọn (17/11/2026) ─────────────────────────────────────────── */

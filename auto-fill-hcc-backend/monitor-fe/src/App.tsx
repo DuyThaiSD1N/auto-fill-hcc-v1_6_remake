@@ -2,12 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { getFacets, getTrace, MONITOR_AUTH_EXPIRED_EVENT, monitorSession, validateMonitorSession } from "./api";
 import Layout from "./components/Layout";
 import { ErrorNotice, PageLoading } from "./components/Status";
-import AgentPage from "./autotest/agent/AgentPage";
-import ConfigPage from "./autotest/ConfigPage";
-import LabRunPage from "./autotest/LabRunPage";
-import { LabRunResultPage, LabRunsPage } from "./autotest/LabRunsPages";
-import PickerPage from "./autotest/PickerPage";
-import SuitesPage from "./autotest/SuitesPage";
 import { FacetsContext } from "./hooks";
 import DashboardPage from "./pages/DashboardPage";
 import DossierDetailPage from "./pages/DossierDetailPage";
@@ -70,22 +64,6 @@ function Routes() {
   if (path === "/dossiers") return <DossiersPage />;
   if ((params = match("/dossiers/:id", path))) return <DossierDetailPage key={params.id} id={params.id} />;
   if ((params = match("/traces/:id", path))) return <LegacyTrace id={params.id} />;
-  if (path === "/autotest" || path === "/autotest/replay") return <PickerPage target="replay" />;
-  if (path === "/autotest/fill") return <PickerPage target="fill" />;
-  if ((params = match("/autotest/replay/:id", path))) {
-    const tab = query.get("tab");
-    return <LabRunPage key={params.id} requestId={params.id} view={tab === "files" || tab === "raw" ? tab : "flow"} />;
-  }
-  if ((params = match("/autotest/fill/:id", path))) return <LabRunPage key={params.id} requestId={params.id} view="fill" />;
-  if (path === "/autotest/suites") return <SuitesPage />;
-  if (path === "/autotest/runs") return <LabRunsPage />;
-  if ((params = match("/autotest/runs/:no", path)) && /^\d+$/.test(params.no)) return <LabRunResultPage key={params.no} no={Number(params.no)} />;
-  if (path === "/autotest/config") return <ConfigPage />;
-  if (path === "/autotest/agent") {
-    return <AgentPage key={`${query.get("req") ?? ""}|${query.get("filter") ?? ""}`} initialRequest={query.get("req") ?? undefined}
-                      initialFilter={query.get("filter")} />;
-  }
-  if ((params = match("/autotest/agent/:job", path))) return <AgentPage key={params.job} jobId={params.job} />;
   return <ErrorNotice message="Không có trang này." />;
 }
 

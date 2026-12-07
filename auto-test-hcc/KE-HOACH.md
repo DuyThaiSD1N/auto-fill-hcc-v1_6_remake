@@ -42,11 +42,11 @@ vòng n**. Chọn một lần chạy để xem:
 
 | Thành phần | Địa chỉ | Ghi chú |
 | --- | --- | --- |
-| Web Agent tự sửa | http://localhost:12008 (máy khác: http://<ip Tailscale máy chạy>:12008) | Giao diện chính |
+| Web Auto test | http://localhost:12008 (máy khác: http://<ip Tailscale máy chạy>:12008) | Giao diện chính, server riêng: Agent tự sửa, Xem lượt, Ca test |
 | Dịch vụ agent | http://127.0.0.1:12009/agent-api/health | Chỉ mở trên máy chạy, trả `{"ok":true,...}` là sống |
 | Backend | http://localhost:12005/healthz | Phải trả `{"ok":true,...}`. Web đăng nhập super_admin qua backend này |
 | Backend thử | http://127.0.0.1:12025/healthz | Dịch vụ tự build từ khu làm việc (tag release đang chạy production), mọi lần chạy lại và bản sửa chạy ở đây |
-| Web Monitor | http://localhost:12007 | Xem trace của một req |
+| Web Monitor | http://localhost:12007 | Xem trace của một req (không có menu Auto test; xem lượt kiểu Auto test ở mục Xem lượt của web 12008) |
 
 ### Tài khoản
 
@@ -154,7 +154,7 @@ Quá 60 phút không ai duyệt thì ca tự dừng.
 
 ### Tài khoản tester và tài khoản dev (từ 06/12/2026)
 
-Máy chạy dịch vụ có chia vai (biến `AUTOTEST_DEVS` / `AUTOTEST_TESTERS`) thì góc trên Monitor hiện nhãn **Tester** hoặc **Dev**.
+Máy chạy dịch vụ có chia vai (biến `AUTOTEST_DEVS` / `AUTOTEST_TESTERS`) thì góc trên web 12008 hiện nhãn **Tester** hoặc **Dev**.
 
 - **Tester**: nhập mã req, ghi lỗi, chọn số lần chạy và số vòng sửa rồi bấm Bắt đầu như trên. Khi trọng tài lập xong kế hoạch, khung
   vàng không có nút Đồng ý: đọc kế hoạch, ghi **feedback cho dev** (kế hoạch đúng hay sai chỗ nào, cần lưu ý gì) rồi bấm **Gửi feedback

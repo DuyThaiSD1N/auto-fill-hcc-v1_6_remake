@@ -47,7 +47,7 @@ _auth_cache: dict[str, tuple[float, dict]] = {}
 
 
 def require_operator(authorization: str = Header("")) -> dict:
-    """Dịch vụ này đọc giấy tờ thật và sửa được code → chỉ super_admin, giống quyền xem dữ liệu ở Monitor."""
+    """Dịch vụ này đọc giấy tờ thật và sửa được code → chỉ super_admin của backend (AUTH_BACKEND_URL)."""
     if not authorization.lower().startswith("bearer "):
         raise HTTPException(401, "Thiếu access token")
     key = hashlib.sha256(authorization.encode()).hexdigest()
@@ -64,7 +64,7 @@ def require_operator(authorization: str = Header("")) -> dict:
         raise HTTPException(503, f"Backend trả HTTP {response.status_code} khi kiểm tra tài khoản")
     user = response.json()
     if user.get("role") != "super_admin":
-        raise HTTPException(403, "Chỉ tài khoản super_admin (tài khoản Monitor) mới dùng được phần Agent tự sửa.")
+        raise HTTPException(403, "Chỉ tài khoản super_admin mới dùng được web Auto test.")
     _auth_cache[key] = (time.monotonic(), user)
     return user
 
@@ -440,7 +440,7 @@ def health() -> dict:
         "server": SERVER_MODE, "git": bool(GIT_REMOTE) or (USE_WORKSPACE and WORKSPACE_PUSH),
         "workspace": USE_WORKSPACE, "workspaceOwner": workspace.owner() if USE_WORKSPACE else None,
         "publish": remote.publishing() if PUBLISH_WEB else None,
-        # Web Monitor chỉ hiện nhóm menu Auto test khi dịch vụ có API lab (bản cũ không có khoá này).
+        # Web 12008 kiểm khoá này trước khi mở Xem lượt / Ca test (bản dịch vụ cũ không có API lab).
         "lab": True,
     }
 
@@ -875,7 +875,7 @@ def revert_job(job_id: str, _: dict = Depends(require_dev)) -> dict:
     return service.view(job)
 
 
-# ---- Auto test trong web Monitor (12007): tái hiện lượt, nội dung đã điền, bộ ca test, lần chạy (agents/lab.py) ----
+# ---- Xem lượt + Ca test của web 12008: tái hiện lượt, nội dung đã điền, bộ ca test, lần chạy (agents/lab.py) ----
 
 def _lab_request_id(request_id: str) -> str:
     request_id = request_id.strip()

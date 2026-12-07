@@ -1,23 +1,22 @@
 // Tái hiện lượt + Nội dung trợ lý điền + Tệp + Gói ghi thô của MỘT lượt (dữ liệu từ dịch vụ agent, agents/lab.py).
 import { useEffect, useMemo, useState } from "react";
-import CopyButton from "../components/CopyButton";
-import Icon from "../components/Icon";
-import FormSimulation from "../components/run/FormSimulation";
-import Json from "../components/run/Json";
-import { EmptyState, ErrorNotice, PageLoading, Spinner } from "../components/Status";
-import { KindTag, SourceTag } from "../components/Tags";
-import { formatBytes, formatDateTime, formatMs, pct } from "../format";
-import { useAsync } from "../hooks";
-import { navigate, onLinkClick, useLocation } from "../router";
-import { findSim } from "../simulations/registry";
-import { stepLabel } from "../stages";
-import type { RunDetail, StepsDoc, TraceDoc } from "../types";
+import CopyButton from "../../components/CopyButton";
+import Icon from "../../components/Icon";
+import FormSimulation from "../../components/run/FormSimulation";
+import Json from "../../components/run/Json";
+import { EmptyState, ErrorNotice, PageLoading, Spinner } from "../../components/Status";
+import { KindTag, SourceTag } from "../../components/Tags";
+import { formatBytes, formatDateTime, formatMs, pct } from "../../format";
+import { useAsync } from "../../hooks";
+import { navigate, onLinkClick, useLocation } from "../../router";
+import { findSim } from "../../simulations/registry";
+import { stepLabel } from "../../stages";
+import type { RunDetail, StepsDoc, TraceDoc } from "../../types";
 import { labApi, rerunRequest, useLabAvailable, type LabEvent, type LabRow, type LabRunView } from "./api";
 import {
   clockAt, DATA_SOURCE, downloadJson, humanDuration, LabCrumbs, LabNotice, Masked, offset, RevealContext,
   Section, SOURCE_LABEL, SOURCE_TEXT, Unavailable, useMask, VERDICTS, VerdictBadge,
 } from "./parts";
-import "./autotest.css";
 
 export type LabView = "flow" | "fill" | "files" | "raw";
 
@@ -26,11 +25,11 @@ export default function LabRunPage({ requestId, view }: { requestId: string; vie
   const { data, error, loading, reload } = useAsync(() => labApi.run(requestId), requestId);
   const [reveal, setReveal] = useState(false);
   useEffect(() => {
-    document.title = `${view === "fill" ? "Nội dung trợ lý điền" : "Tái hiện lượt"} ${requestId} — Monitor`;
-    return () => { document.title = "Monitor — Trợ lý nhân dân"; };
+    document.title = `${view === "fill" ? "Nội dung trợ lý điền" : "Tái hiện lượt"} ${requestId} — Auto test`;
+    return () => { document.title = "Tự động kiểm thử — Trợ lý nhân dân"; };
   }, [requestId, view]);
 
-  const crumbs = [{ label: "Xem lượt", href: "/autotest/replay" }, { label: requestId, mono: true }];
+  const crumbs = [{ label: "Xem lượt", href: "/replay" }, { label: requestId, mono: true }];
   if (lab === false) return <><LabNotice /><LabCrumbs items={crumbs} /><Unavailable /></>;
   if (loading && !data) return <><LabNotice /><PageLoading label="Đang dựng lại lượt (đọc Mongo nguồn / kho lưu trữ)…" /></>;
   if (error && !data) return <><LabNotice /><LabCrumbs items={crumbs} /><ErrorNotice message={error} onRetry={reload} /></>;
@@ -63,10 +62,10 @@ function RunHeader({ run, view, reveal, onReveal, onChanged }: {
   const day = run.startAt ? new Date(run.startAt).toLocaleDateString("vi-VN") : "";
   const unit = run.unit.name || run.unit.username || "—";
   const tabs: { key: LabView; label: string; count?: string; href: string }[] = [
-    { key: "flow", label: "Luồng và hội thoại", count: `${run.events.length}`, href: `/autotest/replay/${encodeURIComponent(id)}` },
-    { key: "fill", label: "Nội dung trợ lý điền", count: `${run.rows.length} ô`, href: `/autotest/fill/${encodeURIComponent(id)}` },
-    { key: "files", label: "Tệp", count: `${run.files.length}`, href: `/autotest/replay/${encodeURIComponent(id)}?tab=files` },
-    { key: "raw", label: "Gói ghi thô", href: `/autotest/replay/${encodeURIComponent(id)}?tab=raw` },
+    { key: "flow", label: "Luồng và hội thoại", count: `${run.events.length}`, href: `/replay/${encodeURIComponent(id)}` },
+    { key: "fill", label: "Nội dung trợ lý điền", count: `${run.rows.length} ô`, href: `/fill/${encodeURIComponent(id)}` },
+    { key: "files", label: "Tệp", count: `${run.files.length}`, href: `/replay/${encodeURIComponent(id)}?tab=files` },
+    { key: "raw", label: "Gói ghi thô", href: `/replay/${encodeURIComponent(id)}?tab=raw` },
   ];
 
   async function act(name: string, work: () => Promise<void>) {
@@ -83,7 +82,7 @@ function RunHeader({ run, view, reveal, onReveal, onChanged }: {
 
   return (
     <>
-      <LabCrumbs items={[{ label: "Xem lượt", href: "/autotest/replay" }, { label: id, mono: true },
+      <LabCrumbs items={[{ label: "Xem lượt", href: "/replay" }, { label: id, mono: true },
                          { label: view === "fill" ? "Nội dung trợ lý điền" : view === "files" ? "Tệp" : view === "raw" ? "Gói ghi thô" : "Tái hiện" }]} />
       <section className="lab-head">
         <div className="lab-head__title">
@@ -102,8 +101,8 @@ function RunHeader({ run, view, reveal, onReveal, onChanged }: {
         </div>
         <div className="lab-head__actions">
           {run.caseId ? (
-            <a className="btn btn--sm" href={`/autotest/suites?suite=${encodeURIComponent(suiteKey(run.procedure))}&case=${run.caseId}`}
-               onClick={(e) => onLinkClick(e, `/autotest/suites?suite=${encodeURIComponent(suiteKey(run.procedure))}&case=${run.caseId}`)}>
+            <a className="btn btn--sm" href={`/suites?suite=${encodeURIComponent(suiteKey(run.procedure))}&case=${run.caseId}`}
+               onClick={(e) => onLinkClick(e, `/suites?suite=${encodeURIComponent(suiteKey(run.procedure))}&case=${run.caseId}`)}>
               <Icon name="flask" size={14} /> Ca {run.caseId}
             </a>
           ) : run.kind === "autofill" ? (
@@ -118,12 +117,12 @@ function RunHeader({ run, view, reveal, onReveal, onChanged }: {
           ) : null}
           {run.kind === "autofill" ? (
             <button className="btn btn--sm btn--primary" type="button" disabled={!!busy}
-                    onClick={() => act("rerun", async () => navigate(`/autotest/runs/${await rerunRequest(id, run.caseId, run.procedure)}`))}>
+                    onClick={() => act("rerun", async () => navigate(`/runs/${await rerunRequest(id, run.caseId, run.procedure)}`))}>
               {busy === "rerun" ? <Spinner label="Đang chạy…" /> : <><Icon name="play" size={14} /> Chạy lại với bản mới</>}
             </button>
           ) : null}
-          <a className="btn btn--sm" href={`/autotest/agent?req=${encodeURIComponent(id)}`}
-             onClick={(e) => onLinkClick(e, `/autotest/agent?req=${encodeURIComponent(id)}`)}
+          <a className="btn btn--sm" href={`/agent?req=${encodeURIComponent(id)}`}
+             onClick={(e) => onLinkClick(e, `/agent?req=${encodeURIComponent(id)}`)}
              title="Tạo ca Agent tự sửa với mã req này: hội đồng agent tìm nguyên nhân, sửa code, chờ duyệt rồi chạy lại để chấm">
             <Icon name="wrench" size={14} /> Gửi Agent tự sửa
           </a>
@@ -234,8 +233,8 @@ function FlowView({ run }: { run: LabRunView }) {
         <Card title="Ảnh chụp form" value={run.snapshots.length ? `${run.snapshots.length} bản` : "Không có"}
               sub={run.snapshots.length ? `S1–S${run.snapshots.length} · sau điền, mỗi lần sửa, rời bước` : "Kho chưa nhận ảnh chụp form của lượt"} />
         <Card title="Nội dung trợ lý điền" value={`${run.rows.length} ô`}
-              sub={<>{run.summary.edited} ô người dân sửa · <a href={`/autotest/fill/${encodeURIComponent(run.requestId)}`}
-                    onClick={(e) => onLinkClick(e, `/autotest/fill/${encodeURIComponent(run.requestId)}`)}>xem từng ô</a></>} />
+              sub={<>{run.summary.edited} ô người dân sửa · <a href={`/fill/${encodeURIComponent(run.requestId)}`}
+                    onClick={(e) => onLinkClick(e, `/fill/${encodeURIComponent(run.requestId)}`)}>xem từng ô</a></>} />
       </div>
 
       <section className="panel lab-player" aria-label="Trình tua lượt">
@@ -597,8 +596,8 @@ function FillView({ run, onChanged }: { run: LabRunView; onChanged: () => void }
                     <td className="num right">{x.fields ?? "—"}</td>
                     <td className="num">{x.extVersion ?? "—"}</td>
                     <td className="mono lab-note">{x.host ?? ""}</td>
-                    <td><a href={`/autotest/replay/${encodeURIComponent(run.requestId)}?snap=${x.id}`}
-                           onClick={(e) => onLinkClick(e, `/autotest/replay/${encodeURIComponent(run.requestId)}?snap=${x.id}`)}>Xem trong tái hiện</a></td>
+                    <td><a href={`/replay/${encodeURIComponent(run.requestId)}?snap=${x.id}`}
+                           onClick={(e) => onLinkClick(e, `/replay/${encodeURIComponent(run.requestId)}?snap=${x.id}`)}>Xem trong tái hiện</a></td>
                   </tr>
                 ))}
               </tbody>

@@ -3,6 +3,7 @@ import { ApiError } from "../../api";
 import Icon from "../../components/Icon";
 import { Spinner } from "../../components/Status";
 import { formatDateTime } from "../../format";
+import { navigate } from "../../router";
 import { agentApi, errorText, serviceDown, useAgentMe, type AgentRole, type FixTarget, type JobSummary, type RequestInfo } from "./api";
 import JobDetail, { OutcomeTag, StatusTag } from "./JobDetail";
 
@@ -207,10 +208,10 @@ function RunGuide({ slots, role }: { slots: number; role: AgentRole }) {
   );
 }
 
-function StartForm({ onCreated, onCancel, slots, role }: {
-  onCreated: (id: string) => void; onCancel?: () => void; slots: number; role: AgentRole;
+function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
+  onCreated: (id: string) => void; onCancel?: () => void; initialRequest?: string; slots: number; role: AgentRole;
 }) {
-  const [requestId, setRequestId] = useState("");
+  const [requestId, setRequestId] = useState(initialRequest ?? "");
   const [description, setDescription] = useState("");
   const [info, setInfo] = useState<RequestInfo | null>(null);
   const [lookupError, setLookupError] = useState("");
@@ -246,6 +247,11 @@ function StartForm({ onCreated, onCancel, slots, role }: {
       setLooking(false);
     }
   }, []);
+
+  // Mở từ Xem lượt › Gửi Agent tự sửa: mã req có sẵn trên URL → tra luôn.
+  useEffect(() => {
+    if (initialRequest) void lookup(initialRequest);
+  }, [initialRequest, lookup]);
 
   const pickTarget = (value: FixTarget) => {
     setTarget(value);
@@ -424,17 +430,20 @@ function JobList({ jobs, onOpen, role }: { jobs: JobSummary[]; onOpen: (id: stri
   );
 }
 
-/** Web 12008: một trang; ?filter=handoff mở thẳng mục Chờ dev. */
-export default function AutoTest() {
-  const [open, setOpen] = useState<string | null>(null);
+const AGENT_HOME = "/agent";
+const openJob = (id: string) => navigate(`${AGENT_HOME}/${encodeURIComponent(id)}`);
+
+/** Web Auto test (12008) › Agent tự sửa. Ca đang mở nằm trên URL (/agent/<mã ca>) để gửi link cho người duyệt;
+ * ?req=<mã req> mở sẵn form tạo ca với mã req đó; ?filter=handoff mở thẳng mục Chờ dev (nút Feedback từ tester ở thanh bên). */
+export default function AgentPage({ jobId = null, initialRequest, initialFilter }: {
+  jobId?: string | null; initialRequest?: string; initialFilter?: string | null;
+}) {
+  const open = jobId;
   const [jobs, setJobs] = useState<JobSummary[] | null>(null);
   const [listError, setListError] = useState("");
   const [blocked, setBlocked] = useState(false);
-  const [showForm, setShowForm] = useState<boolean | null>(null);
-  const [filter, setFilter] = useState<Filter>(() => {
-    const value = new URLSearchParams(window.location.search).get("filter");
-    return isFilter(value) ? value : "all";
-  });
+  const [showForm, setShowForm] = useState<boolean | null>(initialRequest ? true : initialFilter ? false : null);
+  const [filter, setFilter] = useState<Filter>(isFilter(initialFilter) ? initialFilter : "all");
   const me = useAgentMe();
   const role: AgentRole = me?.role ?? "dev";
   // Chạy song song: số luồng của dịch vụ (ca chạy cùng lúc tối đa) và số luồng đang có ca.
@@ -471,7 +480,7 @@ export default function AutoTest() {
   const shown = useMemo(() => (jobs ?? []).filter(FILTERS.find((f) => f.key === filter)!.match), [jobs, filter]);
 
   if (open) {
-    return <section className="at" aria-label="Agent tự sửa"><JobDetail id={open} onBack={() => setOpen(null)} /></section>;
+    return <section className="at" aria-label="Agent tự sửa"><JobDetail id={open} onBack={() => navigate(AGENT_HOME)} /></section>;
   }
 
   return (
@@ -516,7 +525,8 @@ export default function AutoTest() {
       </header>
       {listError ? <ServiceNotice message={listError} /> : null}
       {!blocked && showForm ? (
-        <StartForm onCreated={setOpen} slots={slots} role={role} onCancel={jobs?.length ? () => setShowForm(false) : undefined} />
+        <StartForm onCreated={openJob} initialRequest={initialRequest} slots={slots} role={role}
+                   onCancel={jobs?.length ? () => { setShowForm(false); if (initialRequest) navigate(AGENT_HOME, { replace: true }); } : undefined} />
       ) : null}
       {jobs ? (
         <div className="at-list">
@@ -527,7 +537,7 @@ export default function AutoTest() {
               </button>
             ))}
           </div>
-          <JobList jobs={shown} onOpen={setOpen} role={role} />
+          <JobList jobs={shown} onOpen={openJob} role={role} />
         </div>
       ) : null}
     </section>

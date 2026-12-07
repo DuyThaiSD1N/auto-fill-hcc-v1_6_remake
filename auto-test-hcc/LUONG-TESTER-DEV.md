@@ -1,7 +1,7 @@
 # Agent tự sửa: luồng chạy và hướng dẫn cho tester / dev
 
-Áp dụng từ 06/12/2026. Màn hình: **Monitor › Auto test › Agent tự sửa** (cổng 12007), hoặc web riêng cổng 12008 (cùng giao diện,
-không có thanh bên trái).
+Áp dụng từ 06/12/2026. Màn hình: web Auto test cổng 12008 (server riêng, không nằm trong Monitor) › **Agent tự sửa**. Thanh bên
+trái của web còn **Xem lượt** (tái hiện một lượt, nội dung trợ lý điền) và **Ca test**.
 
 ## 1. Tóm tắt
 
@@ -53,7 +53,7 @@ ca chờ → **dev** bấm Nhận feedback → AI sửa → **dev** duyệt bả
 | Hoàn tác bản sửa | Không | Có |
 | Dừng ca | Chỉ ca mình tạo, khi dev chưa nhận | Mọi ca |
 
-**Biết mình là vai nào**: góc trên bên phải Monitor có nhãn **Tester** hoặc **Dev** cạnh tên đăng nhập. Không thấy nhãn nghĩa là
+**Biết mình là vai nào**: góc trên bên phải web 12008 có nhãn **Tester** hoặc **Dev** cạnh tên đăng nhập. Không thấy nhãn nghĩa là
 máy chạy dịch vụ chưa chia vai: khi đó ai cũng là dev, giống trước đây.
 
 Vai do người quản trị đặt trên máy chạy dịch vụ (biến `AUTOTEST_DEVS`, mục 8). Tester cần đổi vai thì báo người quản trị.
@@ -67,7 +67,7 @@ dân sửa ô nào, sửa thành gì: đó là chỗ trợ lý điền sai.
 
 ### Bước 2. Tạo ca
 
-1. Vào **Monitor › Auto test › Agent tự sửa**, bấm **Tạo ca mới**. Khung **Hướng dẫn chạy** trong form tóm tắt lại các bước.
+1. Vào web 12008 › **Agent tự sửa**, bấm **Tạo ca mới**. Khung **Hướng dẫn chạy** trong form tóm tắt lại các bước.
 2. Dán **mã req**, bấm Enter. Thẻ bên cạnh hiện thủ tục, tài khoản, số tệp, loại lượt (điền / đính kèm).
    - Thẻ báo **thiếu tệp gốc** thì không chạy được, chọn req khác.
    - Lỗi nằm ở bước **đính kèm** thì bấm mã đính kèm cùng hồ sơ hiện dưới thẻ.
@@ -118,8 +118,8 @@ Dev nhận thì ca chạy tiếp; kết quả cuối hiện ngay trong ca này. 
 
 ### Thấy feedback mới
 
-- Cuối thanh bên trái Monitor có nút **Feedback từ tester**, kèm số ca đang chờ (cập nhật mỗi 30 giây). Bấm vào để mở mục **Chờ dev**.
-- Trang Agent tự sửa cũng có nút **Feedback từ tester** ở đầu trang (web 12008 chỉ có nút này) và nút **Nhận** trên từng dòng.
+- Cuối thanh bên trái web 12008 có nút **Feedback từ tester**, kèm số ca đang chờ (cập nhật mỗi 30 giây). Bấm vào để mở mục **Chờ dev**.
+- Trang Agent tự sửa cũng có nút **Feedback từ tester** ở đầu trang và nút **Nhận** trên từng dòng.
 
 ### Nhận feedback
 
@@ -194,10 +194,10 @@ AUTOTEST_DEVS=dev.a,dev.b        # ai không có tên ở đây là tester
 # hoặc AUTOTEST_TESTERS=tester.a  # chỉ người có tên là tester, còn lại dev
 ```
 
-Tên là tên đăng nhập Monitor (tài khoản super_admin, tạo bằng `python -m scripts.manage_super_admin --username <tên> --apply` của
+Tên là tên đăng nhập của tài khoản super_admin (tạo bằng `python -m scripts.manage_super_admin --username <tên> --apply` của
 backend). Không đặt biến nào thì ai cũng là dev.
 
-**API** (dịch vụ `auto-test-hcc/agents/server.py`, đi qua `/agent-api/` của Monitor / web 12008):
+**API** (dịch vụ `auto-test-hcc/agents/server.py`, đi qua `/agent-api/` của web 12008):
 
 | API | Ai | Việc |
 | --- | --- | --- |

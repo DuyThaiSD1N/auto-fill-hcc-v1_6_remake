@@ -121,24 +121,6 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
   return response.json() as Promise<T>;
 }
 
-/** Gọi API cùng origin bằng phiên Monitor (dịch vụ agent /agent-api/ dùng chung token super_admin). */
-export function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  return request<T>(path, init);
-}
-
-/** Tải tệp (PDF / ảnh) bằng phiên Monitor: cần Bearer token nên không gắn thẳng vào <iframe src> / <img src>. */
-export async function apiBlob(path: string, retry = true): Promise<Blob> {
-  const headers = new Headers();
-  if (monitorSession.access) headers.set("Authorization", `Bearer ${monitorSession.access}`);
-  const response = await fetch(`${BASE}${path}`, { headers });
-  if (response.status === 401) {
-    if (retry && (await refreshTokens())) return apiBlob(path, false);
-    expireSession();
-  }
-  if (!response.ok) throw await parseError(response);
-  return response.blob();
-}
-
 export async function loginMonitor(username: string, password: string): Promise<MonitorUser> {
   const response = await fetch(`${BASE}/auth/login`, {
     method: "POST",

@@ -25,12 +25,14 @@ function avg(values: number[]): number | null {
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 }
 
-function monitorHref(requestId: string, kind: "autofill" | "attach"): string {
-  return `${window.location.protocol}//${window.location.hostname}:12007/runs/${encodeURIComponent(requestId)}${kind === "attach" ? "?kind=attach" : ""}`;
+// Mở lượt chạy lại ở màn Xem lượt của chính web này (tab mới để không mất bảng kết quả đang xem). Lượt chạy trên backend thử
+// nằm ở Mongo của backend thử, dịch vụ agent tự tìm ở đó (lab.load, nguồn "local").
+function replayHref(requestId: string): string {
+  return `/replay/${encodeURIComponent(requestId)}`;
 }
 
 function Dot({ status }: { status: StepResult["status"] }) {
-  return <i className={`lab-dot lab-dot--${status}`} aria-label={STATUS_TEXT[status]} />;
+  return <i className={`fix-dot fix-dot--${status}`} aria-label={STATUS_TEXT[status]} />;
 }
 
 function RunCell({ run, score, selected, onSelect }: { run: LabRun; score?: RunScore; selected: boolean; onSelect: () => void }) {
@@ -141,22 +143,22 @@ function CompareTable({ cons, focus }: { cons: Consistency; focus: number }) {
   );
 }
 
-function StepHead({ title, step, kind }: { title: string; step?: StepResult; kind: "autofill" | "attach" }) {
+function StepHead({ title, step }: { title: string; step?: StepResult }) {
   if (!step) return null;
   const errors = Array.isArray(step.response?.errors) ? (step.response!.errors as string[]) : [];
   return (
-    <div className="lab-step">
+    <div className="fix-step">
       <span className={`outcome outcome--${step.status === "partial" ? "partial" : step.status}`}><Dot status={step.status} /> {title}: {STATUS_TEXT[step.status]}</span>
       <span className="num muted">{formatMs(step.ms)}</span>
       {step.requestId ? (
         <>
           <span className="mono">{step.requestId}</span>
           <CopyButton text={step.requestId} label="Chép mã" />
-          <a className="btn btn--sm" href={monitorHref(step.requestId, kind)} target="_blank" rel="noreferrer">Monitor <Icon name="external" size={13} /></a>
+          <a className="btn btn--sm" href={replayHref(step.requestId)} target="_blank" rel="noreferrer">Xem lượt <Icon name="external" size={13} /></a>
         </>
       ) : null}
       {step.error ? <span className="ef-red">{step.error}</span> : null}
-      {errors.map((e) => <span key={e} className="ef-red lab-step__err">{e}</span>)}
+      {errors.map((e) => <span key={e} className="ef-red fix-step__err">{e}</span>)}
     </div>
   );
 }
@@ -282,7 +284,7 @@ function DocsView({ docs, phase, n, pick, setPick }: { docs: DocSource; phase: s
       <div className="lab-docs__side">
         <div className="lab-docs__head">
           <span className="lab-docs__label">Tệp</span>
-          {url ? <a className="btn btn--sm" href={url} download={file.name}><Icon name="external" size={13} /> Tải tệp</a> : null}
+          {url ? <a className="btn btn--sm" href={url} download={file.name}><Icon name="download" size={13} /> Tải tệp</a> : null}
         </div>
         <dl className="lab-docs__meta">
           <dt>Tên</dt><dd>{file.name}</dd>
@@ -335,8 +337,8 @@ function RunDetailView({ batch, run, cons, tab, setTab, docs, pick, setPick }: {
           {run.finishedAt ? <> · kết thúc {formatDateTime(run.finishedAt)} ({formatMs(new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime())})</> : null}
         </p>
       ) : null}
-      <StepHead title="Điền" step={run.fill} kind="autofill" />
-      <StepHead title="Đính kèm" step={run.attach} kind="attach" />
+      <StepHead title="Điền" step={run.fill} />
+      <StepHead title="Đính kèm" step={run.attach} />
       <div className="tabs" role="tablist" aria-label="Chi tiết lượt">
         {tabs.filter((t) => t.show).map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>{t.label}</button>

@@ -1,6 +1,6 @@
 # auto-test-hcc
 
-Web Agent tự sửa (cổng 12008) và dịch vụ agent (cổng 12009). Tách riêng khỏi `auto-fill-hcc-backend`, nên bản BE dán đè không xoá
+Web Auto test (cổng 12008: Agent tự sửa, Xem lượt, Ca test) và dịch vụ agent (cổng 12009). Tách riêng khỏi `auto-fill-hcc-backend`, nên bản BE dán đè không xoá
 mất phần này.
 
 **Từ 18/11/2026 không còn chạy trên cổng thật.** Bỏ hẳn Chromium (bot trên cổng, trình chạy bot, màn hình ảo / noVNC). Mọi lần chạy lại
@@ -10,12 +10,21 @@ backend: lỗi ở extension (backend trả đúng mà form không nhận) thì 
 
 Đội tester đọc [KE-HOACH.md](KE-HOACH.md): cách bật hệ thống, cách chạy một ca, kịch bản kiểm thử. Team F19 cài máy mới theo [HUONG-DAN-F19.md](HUONG-DAN-F19.md). Cài lên server production theo [HUONG-DAN-SERVER.md](HUONG-DAN-SERVER.md) mục B. File này dành cho người sửa code.
 
-## Trong Monitor (từ 23/11/2026)
+## Web 12008 là server riêng (từ 06/12/2026)
 
-Nhóm menu **Auto test** của Monitor 12007 gồm Agent tự sửa (`monitor-fe/src/autotest/agent/`, chép từ `web/src/lab/auto/` + `Results`
-+ `engine`; đổi lớp `lab-dot`/`lab-step` thành `fix-dot`/`fix-step` vì trùng `autotest.css`) và 5 màn lab (`agents/lab.py`, API
-`/agent-api/lab/*`). Monitor gọi dịch vụ qua nginx (`AGENT_URL`), dùng chung phiên super_admin của Monitor. Web 12008 vẫn giữ: dùng
-riêng được, và trên server là cầu nối Monitor → `127.0.0.1:12009`. Sửa giao diện Agent tự sửa ở một bên thì chép sang bên kia.
+Người dùng đổi ý ngày 06/12/2026: Auto test KHÔNG nằm trong Monitor nữa (bỏ nhóm menu Auto test, proxy `/agent-api/`, `AGENT_URL` của
+`monitor-fe`), mà là một server riêng: web 12008, mã ở repo `dev-f19/auto-test-for-hcc`. Đừng nối lại vào Monitor nếu người dùng không yêu
+cầu. Web có thanh bên với 3 mục, mỗi màn một đường dẫn (`web/src/router.ts`, `web/src/lab/LabApp.tsx`):
+
+| Mục | Đường dẫn | Mã |
+| --- | --- | --- |
+| Agent tự sửa | `/agent`, `/agent/<mã ca>`, `?req=<mã req>` mở sẵn form, `?filter=handoff` mở mục Chờ dev | `web/src/lab/auto/` |
+| Xem lượt (Tái hiện lượt + Nội dung trợ lý điền) | `/replay`, `/replay/<req>` (thêm `?tab=files` hoặc `?tab=raw`), `/fill/<req>` | `web/src/lab/tools/` |
+| Ca test (Bộ ca + Lần chạy + Cấu hình ghi) | `/suites`, `/runs`, `/runs/<số>`, `/config` | `web/src/lab/tools/` |
+
+Xem lượt / Ca test gọi `/agent-api/lab/*` (`agents/lab.py`). Ô tìm nhanh trên thanh trên nhận mã `req_…` và mở Xem lượt. Nút "Xem lượt"
+ở bảng kết quả chạy lại mở lượt trên backend thử trong chính web này (trước đây nhảy sang Monitor 12007). Hai lớp CSS trùng tên giữa
+`lab.css` và `tools/tools.css` đã đổi: `lab-dot` / `lab-step` của bảng kết quả thành `fix-dot` / `fix-step`.
 
 Tab "Tệp & OCR" (01/12/2026) trong màn kết quả, cạnh "Mô phỏng form": bấm một ô Lần N → danh sách tệp gốc · xem PDF / ảnh ·
 thông tin tệp + văn bản OCR của ĐÚNG lần chạy đó (mỗi lần OCR mới nên mỗi lần một bản). API: `/agent-api/jobs/{id}/files`,
@@ -23,9 +32,10 @@ thông tin tệp + văn bản OCR của ĐÚNG lần chạy đó (mỗi lần OC
 Tệp gốc + `ocr.txt` lượt gốc được giữ thêm ở `runs/<job>/case/` (`orchestrator.keep_case_files`) vì khu làm việc xoá chứng cứ
 ca cũ khi ca sau bắt đầu; job tạo trước bản này mà khu làm việc đã xoá thì tab báo không còn tệp gốc.
 
-Hai bố cục: monorepo (thư mục này cạnh `auto-fill-hcc-backend/`) và repo backend `dev-f19/auto-fill-hcc-backend` nhánh `auto-fix`
-(thư mục này nằm trong gốc repo backend, cách cài lên server). `config.BE_REPO_LAYOUT` tự nhận ra; bố cục repo backend luôn dùng khu
-làm việc vì không có code extension.
+Hai bố cục: monorepo (thư mục này cạnh `auto-fill-hcc-backend/`; máy local và server cài từ `dev-f19/auto-test-for-hcc`) và repo
+backend `dev-f19/auto-fill-hcc-backend` nhánh `auto-fix` (cách cài cũ 23/11–06/12/2026, thư mục này nằm trong gốc repo backend).
+`config.BE_REPO_LAYOUT` tự nhận ra; bố cục repo backend luôn dùng khu làm việc vì không có code extension. Server cài bằng
+`deploy/setup.sh` cũng bật khu làm việc với monorepo (trừ khi server.env ghi `AUTOTEST_WORKSPACE=0`).
 
 ## Khu làm việc, ca hồi quy, nhánh PR (mặc định trên máy local, từ 17/11/2026)
 
@@ -193,7 +203,7 @@ file, patch, từng bộ test vào mục mở được (`Tech`).
 ## Hai vai tester / dev (từ 06/12/2026)
 
 Người dùng yêu cầu chia đôi luồng vì tester thường không có GitHub để đẩy nhánh bản sửa. Đăng nhập vẫn là tài khoản super_admin
-của Monitor; dịch vụ phân vai theo tên đăng nhập (`config.account_role`, biến `AUTOTEST_DEVS` / `AUTOTEST_TESTERS` trong server.env).
+của backend; dịch vụ phân vai theo tên đăng nhập (`config.account_role`, biến `AUTOTEST_DEVS` / `AUTOTEST_TESTERS` trong server.env).
 `GET /agent-api/me` trả `{username, role: dev | tester, split, inbox}` (inbox = số ca chờ dev nhận); dịch vụ bản cũ không có API này
 thì web coi là dev.
 
@@ -209,9 +219,9 @@ thì web coi là dev.
   (không chạy lại, không họp lại), ghi quyết định vào `planReviews` (`claim: true`) rồi đi tiếp vòng đó: sửa → test → dev duyệt
   bản sửa → build → chạy kiểm. Dịch vụ khởi động lại khi ca dev vừa nhận còn chờ luồng thì ca trở về `handoff` (mật khẩu chỉ ở RAM).
 - Chỉ dev: `approve` kế hoạch, `/approval`, `/revert`, `/claim` (`server.require_dev`). Web ẩn nút theo vai, dịch vụ vẫn tự chặn.
-- Monitor: cuối thanh bên trái có nút **Feedback từ tester** (dev, kèm số ca chờ nhận) mở `/autotest/agent?filter=handoff`; tester thấy
-  vai của mình. Danh sách ca có mục **Chờ dev**, khung vàng của ca đã gửi có nút **Nhận feedback** ở cuối. Web 12008 có nút cùng tên ở
-  đầu trang Agent tự sửa.
+- Web 12008: cuối thanh bên trái có nút **Feedback từ tester** (dev, kèm số ca chờ nhận, hỏi lại mỗi 30 giây) mở
+  `/agent?filter=handoff`; tester thấy vai của mình; nhãn Dev / Tester cạnh tên đăng nhập. Danh sách ca có mục **Chờ dev**, khung vàng
+  của ca đã gửi có nút **Nhận feedback** ở cuối; đầu trang Agent tự sửa cũng có nút Feedback từ tester.
 
 ## Duyệt bản sửa
 
@@ -248,8 +258,9 @@ python -m pytest tests -q -p no:cacheprovider
 
 ## Đồng bộ mô phỏng form
 
-`web/src/simulations/` và các component trong `web/src/components/` là bản chép từ `auto-fill-hcc-backend/monitor-fe/src/`. Thêm mẫu mô
-phỏng cho thủ tục mới ở Monitor rồi muốn tab Kết quả điền thấy thì chép lại thư mục `simulations/`.
+`web/src/simulations/`, các component trong `web/src/components/`, `styles.css` và `router.ts` là bản chép từ
+`auto-fill-hcc-backend/monitor-fe/src/` (chỉ chép mã, web không gọi gì của Monitor). Thêm mẫu mô phỏng cho thủ tục mới ở Monitor rồi
+muốn tab Kết quả điền / Xem lượt thấy thì chép lại thư mục `simulations/`.
 
 ## Đổi model
 

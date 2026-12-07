@@ -1,5 +1,5 @@
-"""Bộ công cụ Auto test trong web Monitor (12007): tái hiện một lượt, nội dung trợ lý điền, bộ ca test từ lượt thật,
-lần chạy bộ ca.
+"""Xem lượt + Ca test của web Auto test (12008, server riêng, không gắn vào Monitor từ 06/12/2026): tái hiện một lượt,
+nội dung trợ lý điền, bộ ca test từ lượt thật, lần chạy bộ ca.
 
 Đọc lượt giống Agent tự sửa: Mongo nguồn (local hoặc trolysoao qua SSH) → kho lưu trữ (lượt production đã dọn sau
 ~30 phút) → Mongo của backend local. Chỉ đọc, không ghi gì vào nguồn hay kho.
@@ -712,7 +712,7 @@ def build_case(data: dict, case_id: str) -> dict:
         "procedure": request.get("procedure") or trace.get("procedure"),
         "label": trace.get("procedure_label") or request.get("procedure"),
         "createdAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "note": "Ca test dựng từ một lượt thật (Monitor › Auto test). Đáp án = giá trị người dân để lại trên form khi nộp. "
+        "note": "Ca test dựng từ một lượt thật (Auto test › Xem lượt). Đáp án = giá trị người dân để lại trên form khi nộp. "
                 "Dữ liệu cá nhân đã thay bằng dữ liệu giả.",
         "answer": "form" if data["review"] and (data["review"] or {}).get("rows") else "backend",
         "experience": request.get("experience") or trace.get("experience"),
@@ -834,8 +834,8 @@ def suites() -> dict:
 
 
 def targets() -> list[dict]:
-    # Server cài từ repo backend: "dev" là bản clone nhánh đang cài (vd auto-fix), không phải máy người phát triển.
-    label = "Bản nhánh đang cài trên máy chủ" if BE_REPO_LAYOUT else "Bản đang phát triển (máy này)"
+    # Server: "dev" là bản clone repo đang cài (auto-test-for-hcc, hoặc repo backend kiểu cũ), không phải máy người phát triển.
+    label = "Bản repo đang cài trên máy chủ" if BE_REPO_LAYOUT or SERVER_MODE else "Bản đang phát triển (máy này)"
     out = [{"key": "dev", "label": label, "ok": (MAIN_BE / "app").is_dir(), **_tree_info(MAIN_BE)}]
     if USE_WORKSPACE:
         out.append({"key": "release", "label": "Bản production (tag release)", "ok": (BE / "app").is_dir(), **_tree_info(BE)})

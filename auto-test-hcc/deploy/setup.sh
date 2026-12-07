@@ -6,21 +6,22 @@
 #   bash setup.sh update    # kéo nhánh mới nhất (khi agent rảnh), build lại web + backend thử, restart dịch vụ
 #   bash setup.sh check     # kiểm tra mọi thứ đã sống
 #
-# Mặc định clone repo backend dev-f19/auto-fill-hcc-backend nhánh auto-fix (auto-test-hcc/ nằm trong gốc repo backend). Agent
-# sửa trong khu làm việc riêng (~/.autotest-hcc/workspace: clone 3 repo thật ở tag release đang chạy production), không sửa
-# bản clone này. Vẫn cài được từ bản clone monorepo cũ: REPO_URL=...test-auto-test-and-fix.git APP_DIR=... BRANCH=main.
+# Web Auto test (12008) là server riêng, không gắn vào Monitor production (người dùng chốt 06/12/2026): người dùng vào thẳng
+# http://<server>:12008. Mặc định clone repo dev-f19/auto-test-for-hcc nhánh main (monorepo: auto-test-hcc/ cạnh
+# auto-fill-hcc-backend/ và 2 extension). Agent sửa trong khu làm việc riêng (~/.autotest-hcc/workspace: clone 3 repo thật ở
+# tag release đang chạy production), không sửa bản clone này. Vẫn cài được từ nhánh auto-fix cũ của repo backend:
+# REPO_URL=git@github.com:dev-f19/auto-fill-hcc-backend.git BRANCH=auto-fix.
 #
 # Chạy bằng user thường có sudo và thuộc nhóm docker (KHÔNG chạy bằng root).
 # Script KHÔNG sửa gì trong thư mục production (PROD_DIR): chỉ đọc .env để lấy cổng / Mongo / uploads, và tạo một
-# tài khoản Mongo role "read" trong Mongo production. Phần Monitor production gọi dịch vụ agent (AGENT_URL) thì người
-# quản trị tự thêm vào .env production, script chỉ in hướng dẫn (HUONG-DAN-SERVER.md mục B).
+# tài khoản Mongo role "read" trong Mongo production.
 # =============================================================================
 set -euo pipefail
 
 PROD_DIR="${PROD_DIR:-/opt/autofill-hcc}"
-REPO_URL="${REPO_URL:-git@github.com:dev-f19/auto-fill-hcc-backend.git}"
+REPO_URL="${REPO_URL:-git@github.com:dev-f19/auto-test-for-hcc.git}"
 APP_DIR="${APP_DIR:-$HOME/autotest-hcc}"
-BRANCH="${BRANCH:-auto-fix}"
+BRANCH="${BRANCH:-main}"
 AT="$APP_DIR/auto-test-hcc"
 DEPLOY="$AT/deploy"
 COMPOSE=(docker compose -f "$DEPLOY/compose.server.yml")
@@ -31,6 +32,13 @@ be_dir() {  # thư mục backend trong bản clone: gốc repo (repo backend) ho
 }
 
 monorepo() { [ -d "$APP_DIR/auto-fill-hcc-extension" ]; }
+
+# Khu làm việc (agent sửa trong clone riêng 3 repo thật, không sửa bản clone này): repo backend luôn bật; monorepo bật trừ khi
+# server.env ghi AUTOTEST_WORKSPACE=0 (kiểu cũ: sửa thẳng bản clone, đẩy nhánh agent/<mã ca> lên origin).
+use_workspace() {
+  monorepo || return 0
+  [ "$(env_get "$AT/server.env" AUTOTEST_WORKSPACE)" != "0" ]
+}
 
 say() { printf '\n==> %s\n' "$*"; }
 die() { printf '\n[LỖI] %s\n' "$*" >&2; exit 1; }
@@ -83,10 +91,10 @@ clone_repo() {
   if [ -d "$APP_DIR/.git" ]; then
     say "Repo đã có ở $APP_DIR"
   else
-    say "Clone $REPO_URL → $APP_DIR (cần deploy key có quyền ghi, xem HUONG-DAN-SERVER.md)"
+    say "Clone $REPO_URL → $APP_DIR (repo private: cần deploy key / token đọc được, xem HUONG-DAN-SERVER.md mục B)"
     git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
   fi
-  if monorepo; then
+  if ! use_workspace; then
     git -C "$APP_DIR" push --dry-run origin "HEAD:refs/heads/agent/_kiem-tra-quyen" >/dev/null 2>&1 \
       || echo "  [CẢNH BÁO] Chưa push được lên origin: bản sửa đạt sẽ không lên GitHub cho tới khi có deploy key quyền ghi."
     return
@@ -120,8 +128,8 @@ backend_env() {
 }
 
 extension_port() {
-  # Bản clone repo backend không có extension; khu làm việc tự trỏ extension sang backend thử (workspace.point_extension).
-  monorepo || return 0
+  # Khu làm việc tự trỏ extension của nó sang backend thử (workspace.point_extension); chỉ kiểu cũ mới dùng extension của bản clone.
+  use_workspace && return 0
   say "Extension của bot trỏ backend thử localhost:$TEST_PORT (chỉ trên server, không commit)"
   local cfg="$APP_DIR/auto-fill-hcc-extension/api/config.js" man="$APP_DIR/auto-fill-hcc-extension/manifest.json"
   git -C "$APP_DIR" update-index --no-skip-worktree auto-fill-hcc-extension/api/config.js auto-fill-hcc-extension/manifest.json
@@ -167,7 +175,7 @@ server_env() {
   set_kv "$server_env" AUTOTEST_DENY_READ_DIRS "$PROD_DIR"
   set_kv "$server_env" AUTOTEST_AUTH_BACKEND "http://127.0.0.1:$prod_port"
   set_kv "$server_env" AUTOTEST_COMPOSE_FILE "$DEPLOY/compose.server.yml"
-  monorepo || set_kv "$server_env" AUTOTEST_WORKSPACE 1
+  use_workspace && set_kv "$server_env" AUTOTEST_WORKSPACE 1
   set_kv "$server_env" AUTOTEST_TEST_DB "$(env_get "$PROD_DIR/.env" MONGO_DB || true)"
   [ -n "$(env_get "$server_env" AUTOTEST_TEST_DB)" ] || set_kv "$server_env" AUTOTEST_TEST_DB autofill_hcc
   mongo_readonly
@@ -221,8 +229,6 @@ check() {
     || echo "  [CẦN LÀM] Chưa có tài khoản dịch vụ kho lưu trữ (AUTOTEST_ARCHIVE_URL/USER/PASSWORD) trong $AT/server.env: req đã archive (sau ~30 phút) sẽ không đọc được."
   [ -n "$(env_get "$AT/server.env" AUTOTEST_DEVS)$(env_get "$AT/server.env" AUTOTEST_TESTERS)" ] \
     || echo "  [CẦN LÀM] Chưa chia vai tester / dev: thêm 'AUTOTEST_DEVS=<tên đăng nhập dev, cách nhau dấu phẩy>' vào $AT/server.env rồi 'sudo systemctl restart autotest-agent' (chưa đặt thì ai cũng là dev)."
-  grep -qE '^AGENT_URL=' "$PROD_DIR/.env" 2>/dev/null \
-    || echo "  [CẦN LÀM] Monitor production chưa gọi được dịch vụ agent: thêm 'AGENT_URL=http://host.docker.internal:12008' vào $PROD_DIR/.env rồi tạo lại monitor-fe (HUONG-DAN-SERVER.md mục B)."
   [ "$ok" = 1 ] && echo "  Tất cả đã sống." || return 1
 }
 

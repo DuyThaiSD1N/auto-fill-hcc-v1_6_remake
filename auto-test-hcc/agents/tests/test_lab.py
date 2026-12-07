@@ -1,4 +1,4 @@
-"""Auto test trong Monitor: đáp án ca test, dòng thời gian, ẩn danh ca dựng từ lượt thật, chạy bộ ca."""
+"""Xem lượt + Ca test của web 12008: đáp án ca test, dòng thời gian, ẩn danh ca dựng từ lượt thật, chạy bộ ca."""
 import json
 from datetime import datetime, timezone
 

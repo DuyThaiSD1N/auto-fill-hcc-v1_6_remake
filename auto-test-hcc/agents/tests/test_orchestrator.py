@@ -1546,6 +1546,10 @@ def test_dau_cuoi_tester_gui_dev_nhan_qua_api(world, monkeypatch, tmp_path):
 
         job = _cho(client, url, lambda j: j["status"] == "handoff")
         assert job["handoff"]["by"] == "tester1" and job["handoff"]["note"] == "Kế hoạch đúng"
+        # Tiến trình ca ghi status handoff rồi mới thoát, luồng nhả ngay sau đó: chờ một chút thay vì kiểm tức thì (từng đỏ chập chờn).
+        deadline = time_module.monotonic() + 5
+        while server.service.running() and time_module.monotonic() < deadline:
+            time_module.sleep(0.05)
         assert server.service.running() == []  # đã nhả luồng
         assert "fixer" not in world.calls and world.code() == "x = 1\n"
         listing = client.get("/agent-api/jobs").json()["items"]

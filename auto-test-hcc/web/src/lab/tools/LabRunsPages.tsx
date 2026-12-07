@@ -1,13 +1,12 @@
 // Lần chạy bộ ca test: danh sách, và kết quả một lần chạy so với lần trước của cùng bộ.
 import { useEffect, useMemo, useState } from "react";
-import Icon from "../components/Icon";
-import { EmptyState, ErrorNotice, PageLoading, Spinner } from "../components/Status";
-import { formatDateTime, formatMs, formatWhen, pct } from "../format";
-import { useAsync, useFacets } from "../hooks";
-import { navigate, onLinkClick } from "../router";
+import Icon from "../../components/Icon";
+import { EmptyState, ErrorNotice, PageLoading, Spinner } from "../../components/Status";
+import { formatDateTime, formatMs, formatWhen, pct } from "../../format";
+import { useAsync, useFacets } from "../../hooks";
+import { navigate, onLinkClick } from "../../router";
 import { labApi, useLabAvailable, type CaseResult, type CaseStatus, type RunBrief, type RunDetailLab } from "./api";
 import { CaTestTabs, downloadJson, humanDuration, LabCrumbs, LabNotice, Masked, Section, STATUS, StatusBadge, Unavailable, VerdictBadge } from "./parts";
-import "./autotest.css";
 
 function treeText(run: RunBrief) {
   const ref = run.tag ?? run.commit;
@@ -24,13 +23,13 @@ export function LabRunsPage() {
     return () => window.clearTimeout(handle);
   }, [data, reload]);
 
-  if (lab === false) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/autotest/suites" }, { label: "Lần chạy" }]} /><Unavailable /></>;
+  if (lab === false) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/suites" }, { label: "Lần chạy" }]} /><Unavailable /></>;
   if (loading && !data) return <><LabNotice /><PageLoading label="Đang tải lần chạy…" /></>;
   const runs = data?.runs ?? [];
   return (
     <>
       <LabNotice />
-      <LabCrumbs items={[{ label: "Ca test", href: "/autotest/suites" }, { label: "Lần chạy" }]} />
+      <LabCrumbs items={[{ label: "Ca test", href: "/suites" }, { label: "Lần chạy" }]} />
       <div className="page-head">
         <h1>Ca test</h1>
         <span className="page-head__meta">Mỗi lần chạy phát lại một bộ ca trên một bản backend. Bấm một dòng để xem từng ca, từng ô.</span>
@@ -44,7 +43,7 @@ export function LabRunsPage() {
             {runs.map((run) => {
               const when = formatWhen(run.finishedAt ?? run.startedAt);
               return (
-                <tr key={run.no} onClick={() => navigate(`/autotest/runs/${run.no}`)}>
+                <tr key={run.no} onClick={() => navigate(`/runs/${run.no}`)}>
                   <td className="num">#{run.no}</td>
                   <td>{run.suite === "agent" ? run.suiteLabel : procLabel(run.suite.replace(/^lab:/, ""), run.suiteLabel)}</td>
                   <td className="lab-note">{treeText(run)}</td>
@@ -102,9 +101,9 @@ export function LabRunResultPage({ no }: { no: number }) {
   const shown = results.filter((r) => filter === "all" || (filter === "bad" ? r.status !== "pass" : changed(r)));
   const selected = useMemo(() => results.find((r) => r.id === picked) ?? results.find((r) => r.status !== "pass") ?? results[0] ?? null, [results, picked]);
 
-  if (lab === false) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/autotest/suites" }, { label: "Lần chạy", href: "/autotest/runs" }, { label: `#${no}` }]} /><Unavailable /></>;
+  if (lab === false) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/suites" }, { label: "Lần chạy", href: "/runs" }, { label: `#${no}` }]} /><Unavailable /></>;
   if (loading && !data) return <><LabNotice /><PageLoading label="Đang tải lần chạy…" /></>;
-  if (error && !data) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/autotest/suites" }, { label: "Lần chạy", href: "/autotest/runs" }, { label: `#${no}` }]} /><ErrorNotice message={error} onRetry={reload} /></>;
+  if (error && !data) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/suites" }, { label: "Lần chạy", href: "/runs" }, { label: `#${no}` }]} /><ErrorNotice message={error} onRetry={reload} /></>;
   if (!data) return null;
 
   const suiteName = data.suite === "agent" ? data.suiteLabel : procLabel(data.suite.replace(/^lab:/, ""), data.suiteLabel);
@@ -122,7 +121,7 @@ export function LabRunResultPage({ no }: { no: number }) {
     setMessage("");
     try {
       const run = await labApi.startRun(data!.suite, data!.target, notPass);
-      navigate(`/autotest/runs/${run.no}`);
+      navigate(`/runs/${run.no}`);
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -133,14 +132,14 @@ export function LabRunResultPage({ no }: { no: number }) {
   return (
     <>
       <LabNotice />
-      <LabCrumbs items={[{ label: "Bộ ca test", href: `/autotest/suites?suite=${encodeURIComponent(data.suite)}` }, { label: suiteName ?? data.suite },
+      <LabCrumbs items={[{ label: "Bộ ca test", href: `/suites?suite=${encodeURIComponent(data.suite)}` }, { label: suiteName ?? data.suite },
                          { label: `Lần chạy #${data.no}` }]} />
       <section className="lab-head">
         <div className="lab-head__title">
           <h1>Lần chạy #{data.no} · {suiteName}</h1>
           <div className="lab-head__meta">
             <span>{treeText(data)}</span>
-            {data.previous ? <><span>so với</span><a href={`/autotest/runs/${data.previous}`} onClick={(e) => onLinkClick(e, `/autotest/runs/${data.previous}`)}>lần chạy #{data.previous}</a>{previous.data ? <span>({treeText(previous.data)})</span> : null}</> : <span>lần chạy đầu của bộ này</span>}
+            {data.previous ? <><span>so với</span><a href={`/runs/${data.previous}`} onClick={(e) => onLinkClick(e, `/runs/${data.previous}`)}>lần chạy #{data.previous}</a>{previous.data ? <span>({treeText(previous.data)})</span> : null}</> : <span>lần chạy đầu của bộ này</span>}
             <span>·</span>
             {data.status === "running" ? <Spinner label={`Đang chạy ${data.total} ca…`} /> : <span>Xong {formatDateTime(data.finishedAt)} · {humanDuration(data.durationMs)}</span>}
             <span>·</span><span>Phát lại OCR + câu trả lời mô hình đã ghi, không gọi mạng, không nộp lên cổng</span>
@@ -222,8 +221,8 @@ function CaseDetail({ run, result, before }: { run: RunDetailLab; result: CaseRe
   const rows = all ? result.rows : wrong;
   return (
     <Section title={`${result.id} · ${STATUS[result.status].label}`} sub={`${result.okFields}/${result.totalFields} ô khớp đáp án`}
-             actions={<a className="btn btn--sm" href={`/autotest/suites?suite=${encodeURIComponent(run.suite)}&case=${result.id}`}
-                         onClick={(e) => onLinkClick(e, `/autotest/suites?suite=${encodeURIComponent(run.suite)}&case=${result.id}`)}>Mở trong bộ ca</a>}>
+             actions={<a className="btn btn--sm" href={`/suites?suite=${encodeURIComponent(run.suite)}&case=${result.id}`}
+                         onClick={(e) => onLinkClick(e, `/suites?suite=${encodeURIComponent(run.suite)}&case=${result.id}`)}>Mở trong bộ ca</a>}>
       {result.error && (result.status === "error" || !result.rows.length) ? <div className="lab-msg lab-msg--bad">{result.error}</div> : null}
       {result.extraFields.length ? <p className="lab-hint">Ô bản này điền mà ca không có đáp án (cần người kiểm tra quyết định): <span className="mono">{result.extraFields.join(", ")}</span></p> : null}
       {result.rows.length ? (

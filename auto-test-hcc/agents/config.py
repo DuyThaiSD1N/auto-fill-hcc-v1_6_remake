@@ -64,7 +64,7 @@ WORKSPACE = slot_workspace(SLOT)
 REPO = WORKSPACE if USE_WORKSPACE else MAIN
 BE = REPO / "auto-fill-hcc-backend"
 # Backend local của người phát triển: chỉ đọc .env (Mongo, OCR, LLM) để backend thử dùng chung cấu hình. Bố cục repo backend:
-# chính gốc repo (trên server là bản clone nhánh auto-fix, .env chép từ production).
+# chính gốc repo (cách cài cũ từ nhánh auto-fix của repo backend, .env chép từ production).
 MAIN_BE = MAIN if BE_REPO_LAYOUT else MAIN / "auto-fill-hcc-backend"
 RUNS = ROOT / "runs"
 # Chứng cứ của ca phải nằm trong cây agent đọc được (cwd = REPO). Máy cũ: trùng RUNS.
@@ -185,7 +185,7 @@ def _names(value: str) -> frozenset[str]:
 # Hai loại tài khoản của Agent tự sửa (người dùng yêu cầu 06/12/2026). Tester: tạo ca (mã req + lỗi + số lần chạy / vòng sửa),
 # đọc kế hoạch của trọng tài rồi gửi feedback cho dev; không cho agent sửa code, không duyệt bản sửa (tester thường không có
 # GitHub để đẩy nhánh). Dev: mọi quyền của tester, nhận feedback rồi cho agent sửa code, duyệt, build, hoàn tác. Đăng nhập vẫn là
-# tài khoản super_admin của Monitor; dịch vụ phân vai theo tên đăng nhập trong hai biến dưới (cách nhau dấu phẩy, đặt trong
+# tài khoản super_admin của backend; dịch vụ phân vai theo tên đăng nhập trong hai biến dưới (cách nhau dấu phẩy, đặt trong
 # server.env). Đặt AUTOTEST_DEVS thì ai không có tên là tester; chỉ đặt AUTOTEST_TESTERS thì ai không có tên là dev; không đặt
 # biến nào thì ai cũng là dev, như trước khi chia vai.
 DEV_USERS = _names(os.environ.get("AUTOTEST_DEVS", ""))
@@ -193,7 +193,7 @@ TESTER_USERS = _names(os.environ.get("AUTOTEST_TESTERS", ""))
 
 
 def account_role(username: str | None) -> str:
-    """'dev' hoặc 'tester' của một tài khoản Monitor."""
+    """'dev' hoặc 'tester' của một tài khoản đăng nhập web."""
     name = (username or "").strip().lower()
     if name in DEV_USERS:
         return "dev"

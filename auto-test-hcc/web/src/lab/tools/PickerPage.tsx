@@ -1,14 +1,13 @@
 // Chọn lượt để tái hiện / xem nội dung đã điền: nhập mã req, hoặc chọn trong các lượt người dân sửa gần đây (kho lưu trữ).
 import { useState, type FormEvent } from "react";
-import Icon from "../components/Icon";
-import { EmptyState, ErrorNotice } from "../components/Status";
-import { SourceTag } from "../components/Tags";
-import { formatWhen } from "../format";
-import { useAsync, useFacets } from "../hooks";
-import { navigate } from "../router";
+import Icon from "../../components/Icon";
+import { EmptyState, ErrorNotice } from "../../components/Status";
+import { SourceTag } from "../../components/Tags";
+import { formatWhen } from "../../format";
+import { useAsync, useFacets } from "../../hooks";
+import { navigate } from "../../router";
 import { labApi, useLabAvailable } from "./api";
 import { LabCrumbs, LabNotice, Unavailable } from "./parts";
-import "./autotest.css";
 
 export default function PickerPage({ target }: { target: "replay" | "fill" }) {
   const lab = useLabAvailable();
@@ -17,7 +16,7 @@ export default function PickerPage({ target }: { target: "replay" | "fill" }) {
   const { procLabel } = useFacets();
   const { data, error, loading, reload } = useAsync(() => labApi.recent(edited), `recent:${edited}`);
   const title = "Xem lượt";
-  const open = (id: string) => navigate(`/autotest/${target}/${encodeURIComponent(id.trim())}`);
+  const open = (id: string) => navigate(`/${target}/${encodeURIComponent(id.trim())}`);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -66,7 +65,7 @@ export default function PickerPage({ target }: { target: "replay" | "fill" }) {
                   <td className="nowrap"><span className="cell-main num">{when.main}</span><span className="cell-sub">{when.sub}</span></td>
                   <td><SourceTag source={row.experience} /></td>
                   <td><span className="cell-main">{row.unit ?? "—"}</span></td>
-                  <td><span className="cell-main" title={row.label ?? ""}>{procLabel(row.procedure, null)}</span>
+                  <td><span className="cell-main" title={row.label ?? ""}>{procLabel(row.procedure, row.label)}</span>
                     {row.kinds?.length ? <span className="cell-sub">{row.kinds.join(", ")}</span> : null}</td>
                   <td className="num right">{row.edited ? <span className="lab-badge lab-badge--bad">{row.edited}</span> : row.edited === 0 ? "0" : "—"}</td>
                   <td className="mono">{row.requestId}</td>

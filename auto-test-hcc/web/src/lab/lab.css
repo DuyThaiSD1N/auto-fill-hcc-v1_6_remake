@@ -1,56 +1,5 @@
-/* Dùng chung token + component của Monitor (styles.css), chỉ thêm phần riêng ở đây. */
-
-.lab-shell {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-}
-
-.lab-top {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  height: var(--top-h);
-  padding: 0 20px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(6px);
-  border-bottom: 1px solid var(--line);
-}
-
-.lab-top__title {
-  color: var(--ink-3);
-  font-size: 12.5px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lab-top .account small {
-  color: var(--ink-3);
-}
-
-.lab-main {
-  width: 100%;
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 18px 20px 64px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.lab-main:focus {
-  outline: none;
-}
-
-/* .lab-setup / .lab-results đặt display: flex → phải ép lại để thuộc tính hidden có tác dụng. */
-.lab-main > [hidden] {
-  display: none;
-}
+/* Dùng chung token + component chép từ Monitor (styles.css), chỉ thêm phần riêng ở đây. Khung trang (thanh bên, thanh trên)
+   là .shell / .sidebar / .topbar / .main của styles.css. */
 
 .lab-login-hint {
   font-size: 12.5px;
@@ -226,7 +175,7 @@ button.lab-cell:hover {
   font-size: 11.5px;
 }
 
-.lab-dot {
+.fix-dot {
   flex: none;
   width: 8px;
   height: 8px;
@@ -234,15 +183,15 @@ button.lab-cell:hover {
   background: var(--ink-3);
 }
 
-.lab-dot--ok {
+.fix-dot--ok {
   background: var(--ok);
 }
 
-.lab-dot--partial {
+.fix-dot--partial {
   background: var(--warn);
 }
 
-.lab-dot--error {
+.fix-dot--error {
   background: var(--bad);
 }
 
@@ -278,7 +227,7 @@ button.lab-cell:hover {
   font-size: 12px;
 }
 
-.lab-step {
+.fix-step {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -290,11 +239,11 @@ button.lab-cell:hover {
   font-size: 12.5px;
 }
 
-.lab-step .outcome {
+.fix-step .outcome {
   gap: 6px;
 }
 
-.lab-step__err {
+.fix-step__err {
   flex-basis: 100%;
   font-weight: 500;
 }
@@ -337,19 +286,9 @@ button.lab-cell:hover {
   .lab-proc {
     grid-column: 1 / -1;
   }
-
-  .lab-top__title {
-    display: none;
-  }
 }
 
 @media (max-width: 640px) {
-  .lab-top,
-  .lab-main {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
   .lab-setup__grid {
     grid-template-columns: minmax(0, 1fr);
   }

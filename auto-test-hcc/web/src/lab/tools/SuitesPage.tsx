@@ -1,15 +1,14 @@
 // Bộ ca test: mỗi ca là một lượt thật đã ghi (ẩn danh), phát lại OCR + câu trả lời mô hình đã ghi trên bản backend cần thử
 // rồi so với tờ khai người dân đã nộp. Thêm ca bằng nút "Tạo ca test" ở màn tái hiện, hoặc nhập mã req ở đây.
 import { useState, type FormEvent } from "react";
-import Icon from "../components/Icon";
-import { EmptyState, ErrorNotice, PageLoading, Spinner } from "../components/Status";
-import { SourceTag } from "../components/Tags";
-import { formatWhen } from "../format";
-import { useAsync, useFacets } from "../hooks";
-import { navigate, onLinkClick, useLocation } from "../router";
+import Icon from "../../components/Icon";
+import { EmptyState, ErrorNotice, PageLoading, Spinner } from "../../components/Status";
+import { SourceTag } from "../../components/Tags";
+import { formatWhen } from "../../format";
+import { useAsync, useFacets } from "../../hooks";
+import { navigate, onLinkClick, useLocation } from "../../router";
 import { labApi, useLabAvailable, type Suite, type Target } from "./api";
 import { CaTestTabs, LabCrumbs, LabNotice, Section, StatusBadge, Unavailable } from "./parts";
-import "./autotest.css";
 
 export default function SuitesPage() {
   const lab = useLabAvailable();
@@ -19,14 +18,14 @@ export default function SuitesPage() {
   const suites = data?.suites ?? [];
   const asked = loc.query.get("suite");
   const selected = suites.find((s) => s.key === asked) ?? suites[0] ?? null;
-  const select = (key: string) => navigate(`/autotest/suites?suite=${encodeURIComponent(key)}`, { replace: true });
+  const select = (key: string) => navigate(`/suites?suite=${encodeURIComponent(key)}`, { replace: true });
 
-  if (lab === false) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/autotest/suites" }, { label: "Bộ ca test" }]} /><Unavailable /></>;
+  if (lab === false) return <><LabNotice /><LabCrumbs items={[{ label: "Ca test", href: "/suites" }, { label: "Bộ ca test" }]} /><Unavailable /></>;
   if (loading && !data) return <><LabNotice /><PageLoading label="Đang tải bộ ca…" /></>;
   return (
     <>
       <LabNotice />
-      <LabCrumbs items={[{ label: "Ca test", href: "/autotest/suites" }, { label: "Bộ ca test" }]} />
+      <LabCrumbs items={[{ label: "Ca test", href: "/suites" }, { label: "Bộ ca test" }]} />
       <div className="page-head">
         <h1>Ca test</h1>
         <span className="page-head__meta">
@@ -97,7 +96,7 @@ function AddCase({ onDone }: { onDone: (suiteKey?: string) => void }) {
         <button className="btn" type="submit" disabled={busy || !/^req_[a-z0-9]+$/i.test(text.trim())}>
           {busy ? <Spinner label="Đang dựng ca…" /> : <><Icon name="flask" size={14} /> Tạo ca test</>}
         </button>
-        <a className="btn btn--ghost" href="/autotest/replay" onClick={(e) => onLinkClick(e, "/autotest/replay")}>Chọn trong lượt người dân sửa</a>
+        <a className="btn btn--ghost" href="/replay" onClick={(e) => onLinkClick(e, "/replay")}>Chọn trong lượt người dân sửa</a>
       </form>
       {message ? <div className={`lab-msg lab-msg--${message.tone}`}>{message.text}</div> : null}
     </>
@@ -116,7 +115,7 @@ function SuiteDetail({ suite, targets, onChanged, highlight }: { suite: Suite; t
     setMessage("");
     try {
       const run = await labApi.startRun(suite.key, target);
-      navigate(`/autotest/runs/${run.no}`);
+      navigate(`/runs/${run.no}`);
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : String(reason));
       setBusy("");
@@ -154,7 +153,7 @@ function SuiteDetail({ suite, targets, onChanged, highlight }: { suite: Suite; t
             <thead>
               <tr>
                 <th>Mã ca</th><th>Lượt gốc</th><th>Đơn vị · kênh</th><th>Đầu vào phát lại</th><th>Đáp án</th>
-                {runNos.map((no) => <th key={no}><a href={`/autotest/runs/${no}`} onClick={(e) => onLinkClick(e, `/autotest/runs/${no}`)}>#{no}</a></th>)}
+                {runNos.map((no) => <th key={no}><a href={`/runs/${no}`} onClick={(e) => onLinkClick(e, `/runs/${no}`)}>#{no}</a></th>)}
                 {suite.kind === "lab" ? <th /> : null}
               </tr>
             </thead>
@@ -163,7 +162,7 @@ function SuiteDetail({ suite, targets, onChanged, highlight }: { suite: Suite; t
                 <tr key={c.id} className={highlight === c.id ? "is-current" : undefined}>
                   <td className="mono nowrap">{c.id}{c.createdAt && Date.now() - new Date(c.createdAt).getTime() < 86_400_000 ? <span className="lab-badge lab-badge--new">Mới thêm</span> : null}</td>
                   <td>{c.requestId ? (
-                    <a className="mono" href={`/autotest/replay/${encodeURIComponent(c.requestId)}`} onClick={(e) => onLinkClick(e, `/autotest/replay/${encodeURIComponent(c.requestId!)}`)}>{c.requestId}</a>
+                    <a className="mono" href={`/replay/${encodeURIComponent(c.requestId)}`} onClick={(e) => onLinkClick(e, `/replay/${encodeURIComponent(c.requestId!)}`)}>{c.requestId}</a>
                   ) : <span className="faint">ẩn danh</span>}</td>
                   <td><span className="cell-main">{c.xa || c.unit || "—"}</span><span className="cell-sub"><SourceTag source={c.experience} /></span></td>
                   <td>{c.files} tệp · {c.llm} lần gọi mô hình</td>
