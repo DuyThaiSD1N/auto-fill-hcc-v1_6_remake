@@ -518,8 +518,13 @@ def _resolve_quanhe_by_identity(values: dict, options: dict | None) -> tuple[str
     declared = _quanhe_option(raw_declared)
     # "Bản thân" mà số giấy tờ hai mục khác nhau là tự mâu thuẫn (vd giấy ủy quyền không có dòng quan
     # hệ, agent tự điền) → không tin, để các bước đối chiếu bên dưới quyết định.
-    if declared == "Bản thân" and _same_person_by_id(values, options) is False:
+    same_by_id = _same_person_by_id(values, options)
+    if declared == "Bản thân" and same_by_id is False:
         declared = ""
+    # Mục I và mục II cùng số giấy tờ là MỘT người → "Bản thân", kể cả khi tờ khai ghi vai của họ
+    # trong sự kiện hộ tịch (người vợ xin trích lục kết hôn của mình ghi "Vợ", req_f88d18f33588).
+    if same_by_id is True:
+        return "Bản thân", False
     if declared:
         return declared, False
 
@@ -529,6 +534,10 @@ def _resolve_quanhe_by_identity(values: dict, options: dict | None) -> tuple[str
     same_by_id = _same_person_by_id(values, options)
     if same_by_id is True:
         return "Bản thân", False
+
+    from_parents = _quanhe_from_parents(values, options)
+    if from_parents:
+        return from_parents, True
 
     if str(raw_declared or "").strip():
         # Tờ khai CÓ ghi quan hệ nhưng chữ đó không khớp option nào (vd chữ viết tắt/nhập nhằng).
@@ -920,6 +929,10 @@ def _drop_duplicated_requester_card(values: dict, options: dict | None) -> dict:
     )
     if not same_card or _card_matches_login(values, options):
         return values
+    # Tờ khai ghi người yêu cầu mang ĐÚNG thẻ này (tự xin bản sao của mình qua tài khoản người khác,
+    # req_f88d18f33588) → thẻ là của người yêu cầu, giữ để điền mục I (ngày sinh, ngày cấp in trên thẻ).
+    if id_match(values.get("TkNyc_SoGiayToTuyThan"), req_id) is True:
+        return values
     return {key: value for key, value in values.items() if not key.startswith("Nyc_")}
 
 
@@ -1053,9 +1066,14 @@ def _prefer_requester_as_marriage_subject(values: dict, options: dict | None) ->
             "quanHe": _SPOUSE_ROLES[role],
             "hoTen": old_subject,
             "soGiayTo": values.get("HoTich_SoGiayToTuyThan") or values.get("HoTich_SoDinhDanh") or "",
+            "ngaySinh": values.get("HoTich_NgaySinh") or "",
         }]
     else:
         swapped["HoTich_NguoiThan"] = []
+    # VoChong_* agent trả theo người nó đã chọn — nay chính là người yêu cầu. Vợ/chồng mới là người vừa lùi
+    # về HoTich_NguoiThan ở trên.
+    swapped.pop("VoChong_HoTen", None)
+    swapped.pop("VoChong_NgaySinh", None)
 
     for target, source in _SUBJECT_FROM_REQUESTER.items():
         value = values.get(source)
@@ -1072,6 +1090,71 @@ def _prefer_requester_as_marriage_subject(values: dict, options: dict | None) ->
     # Người yêu cầu CHÍNH LÀ người được đăng ký → ô "(5) Quan hệ" phải là "Bản thân".
     swapped["CopyRequest_QuanHe"] = "Bản thân"
     return swapped
+
+
+def _full_date(value) -> str:
+    match = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", str(value or "").strip())
+    return f"{int(match[1]):02d}/{int(match[2]):02d}/{match[3]}" if match else ""
+
+
+def _spouse_facts(values: dict) -> tuple[str, str]:
+    """Vợ/chồng của người được cấp bản sao trích lục kết hôn: (họ tên, ngày sinh đủ dd/mm/yyyy hoặc "").
+
+    VoChong_* của agent trước; thiếu thì lấy dòng vợ/chồng trong HoTich_NguoiThan (agent vẫn hay chỉ ghi người
+    còn lại vào đó). Ô ngày của cổng là ô lịch: chỉ có năm sinh thì bỏ trống, không tự thêm ngày tháng.
+    """
+    name = str(values.get("VoChong_HoTen") or "").strip()
+    birth = values.get("VoChong_NgaySinh")
+    if not name:
+        for row in values.get("HoTich_NguoiThan") or []:
+            if not isinstance(row, dict):
+                continue
+            role = re.sub(r"^nguoi\s+", "", _fold(row.get("quanHe")).strip(".:;,- "))
+            if role in _SPOUSE_ROLES and str(row.get("hoTen") or "").strip():
+                name = str(row["hoTen"]).strip()
+                birth = row.get("ngaySinh")
+                break
+    return name, _full_date(birth)
+
+
+_CHA_ROLES = {"cha", "bo", "cha de", "bo de", "cha ruot", "bo ruot"}
+_ME_ROLES = {"me", "me de", "me ruot"}
+
+
+def _parent_names(values: dict) -> tuple[str, str]:
+    """(cha, mẹ) của người được cấp bản sao giấy khai sinh: Cha_/Me_HoTen của agent trước, dòng cha/mẹ của
+    HoTich_NguoiThan (giấy khai sinh đính kèm) bù."""
+    cha = str(values.get("Cha_HoTen") or "").strip()
+    me = str(values.get("Me_HoTen") or "").strip()
+    for row in values.get("HoTich_NguoiThan") or []:
+        if not isinstance(row, dict):
+            continue
+        role = re.sub(r"^nguoi\s+", "", _fold(row.get("quanHe")).strip(".:;,- "))
+        name = str(row.get("hoTen") or "").strip()
+        if role in _CHA_ROLES and not cha:
+            cha = name
+        elif role in _ME_ROLES and not me:
+            me = name
+    return cha, me
+
+
+def _quanhe_from_parents(values: dict, options: dict | None) -> str:
+    """Bản sao giấy khai sinh: người yêu cầu trùng tên cha / mẹ đọc được → "Bố Đẻ" / "Mẹ đẻ".
+
+    Tờ khai miền Nam hay ghi quan hệ "Ba" (bố hay bà?) nên chữ đó không tự chọn được option
+    (req_8ccc50f1e6e5); tên cha ghi ở "Thông tin khác" trùng tên in trên thẻ người yêu cầu là đủ biết.
+    So cả tên trên thẻ lẫn tên trên tờ khai (tên viết tay hay bị OCR đọc lệch).
+    """
+    if _event_type(values) != "birth":
+        return ""
+    card = values if _card_is_requester(values, options) else {}
+    names = {name for name in (_fold(values.get("TkNyc_HoTen")), _fold(card.get("Nyc_HoTen"))) if name}
+    cha, me = (_fold(name) for name in _parent_names(values))
+    if cha and cha in names:
+        return "Bố Đẻ"
+    if me and me in names:
+        return "Mẹ đẻ"
+    return ""
 
 
 def _strip_role_label(text: str) -> str:
@@ -1233,6 +1316,8 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
         so_giay_to = so_giay_to or ctx.get("applicantIdentityNumber")
         requester_issuer = normalize_issuer(noi_cap) or default_issuer(ngay_cap)
         add("HoVaTenC", upper_person_name(ho_ten))
+        # Ngày sinh: THẺ → tờ khai → VNeID, cùng thứ tự với họ tên (cổng điền sẵn theo tài khoản đăng nhập).
+        add("NgaySinhC", card.get("Nyc_NgaySinh") or values.get("TkNyc_NgaySinh") or ctx.get("applicantBirthday"))
         add("SoDinhDanhC", so_giay_to)
         # Loại giấy tờ: kết hợp số chữ số — 9 số → CMND; 12 số → CCCD/Căn cước theo nơi cấp.
         add("LoaiGiayToDinhDanhC",
@@ -1361,9 +1446,10 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
             add(
                 "NDK_HoVaTen",
                 upper_person_name(
+                    # _ct_same: thẻ của người yêu cầu cũng là thẻ người được đăng ký (tự xin cho mình).
                     card_name_when_id_matches(
-                        _ct("ChuThe_HoTen"),
-                        _ct("ChuThe_SoDinhDanh"),
+                        _ct_same("ChuThe_HoTen"),
+                        _ct_same("ChuThe_SoDinhDanh"),
                         values.get("HoTich_SoDinhDanh") or values.get("HoTich_SoGiayToTuyThan"),
                     )
                     or _registered_person_name(values, event_type)
@@ -1427,9 +1513,11 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
             # Mở rộng cho ca NGƯỜI TỰ XIN BẢN SAO CỦA MÌNH: tờ khai ghi CMND 9 số cũ (người dân
             # chép theo thói quen) trong khi hồ sơ có thẻ căn cước 12 số của đúng người đó ở Nyc_*.
             # Không xét thẻ ở đây thì cả mục II bị điền bằng CMND đã hết hiệu lực.
+            # Tờ khai ghi ĐÚNG số của thẻ đó (req_f88d18f33588) → thẻ bù ngày / nơi cấp tờ khai bỏ trống.
             if not ct_so and (
                 not ht_so
                 or (_id_doc_rank(values.get("Nyc_SoDinhDanh")) == 2 and _id_doc_rank(ht_so) == 1)
+                or id_match(values.get("Nyc_SoDinhDanh"), ht_so) is True
             ):
                 nyc_id = values.get("Nyc_SoDinhDanh")
                 nyc_name = _fold(values.get("Nyc_HoTen"))
@@ -1567,6 +1655,25 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
                 add("NDK_NoiCuTru_TrongNuoc", ndk_area)
 
         add("HoSo_LoaiYeuCau", _EVENT_TO_OPTION.get(event_type))
+        if event_type == "marriage":
+            # Khối "Họ, chữ đệm, tên / Ngày sinh vợ hoặc chồng" chỉ hiện sau khi chọn trích lục kết hôn.
+            # Tên trùng người được cấp là lấy nhầm cột của chính người đó → bỏ.
+            spouse, spouse_birth = _spouse_facts(values)
+            subject = next((f["value"] for f in out if f["name"] == "NDK_HoVaTen"), "")
+            if spouse and _fold(spouse) != _fold(subject):
+                add("HoTenVoChong", upper_person_name(spouse))
+                # Khối dựng sau khi chọn loại việc → extension chờ ô hiện ra thay vì bỏ qua ngay.
+                if out and out[-1]["name"] == "HoTenVoChong":
+                    out[-1]["waitMs"] = 3000
+                add("NgaySinhVoChong", spouse_birth)
+        if event_type == "birth":
+            # Khối "Họ, chữ đệm, tên cha / mẹ" chỉ hiện sau khi chọn bản sao Giấy khai sinh.
+            subject = _fold(next((f["value"] for f in out if f["name"] == "NDK_HoVaTen"), ""))
+            for ui_name, parent in zip(("HoTenCha", "HoTenMe"), _parent_names(values)):
+                if parent and _fold(parent) != subject:
+                    add(ui_name, upper_person_name(parent))
+                    if out and out[-1]["name"] == ui_name:
+                        out[-1]["waitMs"] = 3000
         add("HoSo_CoQuanDangKy", values.get("HoTich_CoQuanDangKy"))
         add("HoSo_TenGiayTo", _civil_status_document_name(values, event_type))
         add("HoSo_So", values.get("HoTich_So"))

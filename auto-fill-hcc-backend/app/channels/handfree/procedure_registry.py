@@ -11027,6 +11027,164 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "dieu-chinh-du-an-dau-tu-bql-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.009759 (07/12/2026), nộp tại Ban quản lý khu kinh tế → DVCQG chọn Tỉnh, gạt "Sở" nhưng KHÔNG chọn gì ở ô
+        # "Chọn Sở" (người dùng chốt 07/12: Ban quản lý không nằm trong danh sách Sở), Đồng ý rồi bấm thẻ "Nộp trực tuyến"
+        # của Ban quản lý (agencyCardIncludes = submitCardIncludes của Auto Fill). Cổng iGate Quảng Trị cùng template Form.io Phần I/II với
+        # 1.009645; bảng đính kèm đổi theo 9 trường hợp, planner đọc bảng thật. Không phải thủ tục đất đai.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["điều chỉnh dự án đầu tư thuộc thẩm quyền chấp thuận chủ trương đầu tư của Ban Quản lý"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Thủ tục điều chỉnh dự án đầu tư thuộc thẩm quyền chấp thuận chủ trương đầu tư của Ban Quản lý",
+        "shortLabel": "Điều chỉnh dự án đầu tư (Ban quản lý KKT)",
+        "subtitle": "Mã 1.009759 · Nhà đầu tư xin điều chỉnh dự án đã được chấp thuận chủ trương (vốn, quy mô, tiến độ, chuyển "
+        "nhượng, góp vốn …) — nộp tại Ban quản lý khu kinh tế Quảng Trị",
+        "icon": "🏭",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-9b56-7242-84c0-ad39936561d8",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Quảng Trị",
+        "agencyDeptLabel": "Ban quản lý khu kinh tế",
+        "agencyCardIncludes": "Ban quản lý khu kinh tế",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "de_nghi", "name": "Văn bản đề nghị điều chỉnh dự án đầu tư (Mẫu I.1.8 hoặc mẫu theo trường hợp) đã ký",
+             "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "giai_trinh", "name": "Văn bản giải trình, báo cáo tình hình thực hiện dự án (nếu có)", "icon": "📑",
+             "sides": 1, "optional": True, "repeatable": True},
+            {"key": "chu_truong", "name": "Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư",
+             "icon": "📜", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp)", "icon": "🪪",
+             "sides": 2, "repeatable": True},
+            {"key": "khac", "name": "Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng, bản án, quyết định cho "
+             "thuê đất, báo cáo tài chính …", "icon": "📎", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản đề nghị điều chỉnh dự án đầu tư đã ký (Mẫu I.1.8 hoặc mẫu theo trường hợp: chuyển nhượng, góp vốn, "
+            "hợp tác kinh doanh, theo bản án, tiến độ …) — nguồn chính điền nhà đầu tư, số định danh, địa chỉ, điện thoại, "
+            "email, tên dự án, mã số dự án, nội dung điều chỉnh.\n"
+            "2. Văn bản giải trình, báo cáo tình hình thực hiện dự án (nếu có).\n"
+            "3. Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư.\n"
+            "4. Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp).\n"
+            "5. Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng, bản án, quyết định cho thuê đất …\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: mỗi giấy vào dòng cùng tên trên bảng của cổng; giấy không có dòng riêng đính chung dòng Văn bản "
+            "đề nghị (kể cả bìa – danh mục hồ sơ nếu tải lên); dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
+        "key": "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.009646 (07/12/2026), cùng cách chọn cơ quan với 1.009759: DVCQG chọn Tỉnh, gạt "Sở" nhưng KHÔNG chọn gì ở
+        # ô "Chọn Sở", Đồng ý rồi bấm thẻ "Nộp trực tuyến" của Ban quản lý khu kinh tế (agencyCardIncludes =
+        # submitCardIncludes của Auto Fill). Pipeline lõi riêng (cùng mapping, cùng bộ hồ sơ mẫu với 1.009759).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["chấp thuận điều chỉnh chủ trương đầu tư thuộc thẩm quyền", "nhân dân cấp tỉnh"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Thủ tục chấp thuận điều chỉnh chủ trương đầu tư thuộc thẩm quyền của Chủ tịch Uỷ ban nhân dân cấp tỉnh",
+        "shortLabel": "Chấp thuận điều chỉnh chủ trương đầu tư (UBND tỉnh)",
+        "subtitle": "Mã 1.009646 · Nhà đầu tư xin điều chỉnh dự án đã được Chủ tịch UBND tỉnh chấp thuận chủ trương (vốn, quy "
+        "mô, tiến độ, chuyển nhượng, góp vốn …)",
+        "icon": "🏭",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-9380-700d-b295-7c6705fc9313",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Quảng Trị",
+        "agencyDeptLabel": "Ban quản lý khu kinh tế",
+        "agencyCardIncludes": "Ban quản lý khu kinh tế",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "de_nghi", "name": "Văn bản đề nghị điều chỉnh dự án đầu tư (Mẫu I.1.8 hoặc mẫu theo trường hợp) đã ký",
+             "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "giai_trinh", "name": "Văn bản giải trình, báo cáo tình hình thực hiện dự án (nếu có)", "icon": "📑",
+             "sides": 1, "optional": True, "repeatable": True},
+            {"key": "chu_truong", "name": "Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư",
+             "icon": "📜", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp)", "icon": "🪪",
+             "sides": 2, "repeatable": True},
+            {"key": "khac", "name": "Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng, bản án, quyết định cho "
+             "thuê đất, báo cáo tài chính …", "icon": "📎", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản đề nghị điều chỉnh dự án đầu tư đã ký (Mẫu I.1.8 hoặc mẫu theo trường hợp: chuyển nhượng, góp vốn, "
+            "hợp tác kinh doanh, theo bản án, tiến độ …) — nguồn chính điền nhà đầu tư, số định danh, địa chỉ, điện thoại, "
+            "email, tên dự án, mã số dự án, nội dung điều chỉnh.\n"
+            "2. Văn bản giải trình, báo cáo tình hình thực hiện dự án (nếu có).\n"
+            "3. Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư.\n"
+            "4. Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp).\n"
+            "5. Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng, bản án, quyết định cho thuê đất …\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: mỗi giấy vào dòng cùng tên trên bảng của cổng; giấy không có dòng riêng đính chung dòng Văn bản "
+            "đề nghị (kể cả bìa – danh mục hồ sơ nếu tải lên); dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
+        "key": "chap-thuan-chu-truong-dau-tu-bql-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.009748 (07/12/2026), nộp tại Ban quản lý khu kinh tế → DVCQG chọn Tỉnh, gạt "Sở" nhưng KHÔNG chọn gì ở ô
+        # "Chọn Sở", Đồng ý rồi bấm thẻ "Nộp trực tuyến" của Ban quản lý (agencyCardIncludes = submitCardIncludes của Auto
+        # Fill). Cổng iGate Quảng Trị cùng template Form.io Phần I/II với 1.009645; bảng đính kèm 10 dòng quy trình 11/KKT.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["chấp thuận chủ trương đầu tư của Ban Quản lý"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Thủ tục chấp thuận chủ trương đầu tư thuộc thẩm quyền của Ban quản lý khu công nghiệp, khu chế xuất, khu "
+        "công nghệ cao, khu kinh tế",
+        "shortLabel": "Chấp thuận chủ trương đầu tư (Ban quản lý KKT)",
+        "subtitle": "Mã 1.009748 · Nhà đầu tư đề xuất dự án, xin Ban quản lý khu kinh tế chấp thuận chủ trương đầu tư (và chấp "
+        "thuận nhà đầu tư)",
+        "icon": "🏭",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-9b44-73f5-b7e6-d0073dd6fe1e",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Quảng Trị",
+        "agencyDeptLabel": "Ban quản lý khu kinh tế",
+        "agencyCardIncludes": "Ban quản lý khu kinh tế",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "de_nghi", "name": "Văn bản đề nghị thực hiện dự án đầu tư (Mẫu I.1.1) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "de_xuat", "name": "Đề xuất dự án đầu tư (Mẫu I.1.3), giải trình công nghệ nếu có", "icon": "📑",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp)", "icon": "🪪",
+             "sides": 2, "repeatable": True},
+            {"key": "tai_chinh", "name": "Tài liệu năng lực tài chính (xác nhận số dư, cam kết tín dụng, báo cáo tài chính)",
+             "icon": "🏦", "sides": 1, "repeatable": True},
+            {"key": "dat", "name": "Giấy chứng nhận quyền sử dụng đất, văn bản của cơ quan nhà nước về dự án / khu đất",
+             "icon": "📜", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản đề nghị thực hiện dự án đầu tư (Mẫu I.1.1) đã ký — nguồn chính điền nhà đầu tư, số định danh, địa "
+            "chỉ, điện thoại, email, tên, địa điểm và tổng vốn của dự án.\n"
+            "2. Đề xuất dự án đầu tư (Mẫu I.1.3) và nội dung giải trình về công nghệ (nếu có).\n"
+            "3. Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp / quyết định thành lập).\n"
+            "4. Tài liệu năng lực tài chính: xác nhận số dư tài khoản, cam kết cấp tín dụng, báo cáo tài chính.\n"
+            "5. Giấy chứng nhận quyền sử dụng đất, văn bản của cơ quan nhà nước về dự án / khu đất (nếu có).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: giải trình công nghệ → dòng 1, Văn bản đề nghị + bìa – danh mục → dòng 5, Giấy chứng nhận → dòng "
+            "6, năng lực tài chính → dòng 7, văn bản của UBND → dòng 8, căn cước → dòng 9, Đề xuất dự án → dòng 10; dòng "
+            "không có giấy được bỏ tick."
+        ),
+    },
+    {
         "key": "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri",
         "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.012781 (05/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly), có lựa
@@ -15104,6 +15262,9 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012818 (29/11/2026)
     "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012791 (03/12/2026)
     "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": frozenset({"quangtri"}),  # 1.009645 (05/12/2026)
+    "dieu-chinh-du-an-dau-tu-bql-quang-tri": frozenset({"quangtri"}),  # 1.009759 (07/12/2026)
+    "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri": frozenset({"quangtri"}),  # 1.009646 (07/12/2026)
+    "chap-thuan-chu-truong-dau-tu-bql-quang-tri": frozenset({"quangtri"}),  # 1.009748 (07/12/2026)
     "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": frozenset({"quangtri"}),  # 1.012781 (05/12/2026)
     "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri": frozenset({"quangtri"}),  # 1.013980 (05/12/2026)
     "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri": frozenset({"quangtri"}),  # 1.014367 (05/12/2026)

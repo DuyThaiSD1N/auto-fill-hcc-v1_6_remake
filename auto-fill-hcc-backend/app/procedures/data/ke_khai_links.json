@@ -4926,6 +4926,39 @@
         "quangtri": "Sở Tài chính"
       },
       "autoConfirm": true
+    },
+    {
+      "key": "dieu-chinh-du-an-dau-tu-bql-quang-tri",
+      "code": "1.009759",
+      "label": "Quảng Trị - Thủ tục điều chỉnh dự án đầu tư thuộc thẩm quyền chấp thuận chủ trương đầu tư của Ban Quản lý",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-9b56-7242-84c0-ad39936561d8",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "selectSo": true,
+      "submitCardIncludes": "Ban quản lý khu kinh tế",
+      "autoConfirm": true
+    },
+    {
+      "key": "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri",
+      "code": "1.009646",
+      "label": "Quảng Trị - Thủ tục chấp thuận điều chỉnh chủ trương đầu tư thuộc thẩm quyền của Chủ tịch Uỷ ban nhân dân cấp tỉnh",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-9380-700d-b295-7c6705fc9313",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "selectSo": true,
+      "submitCardIncludes": "Ban quản lý khu kinh tế",
+      "autoConfirm": true
+    },
+    {
+      "key": "chap-thuan-chu-truong-dau-tu-bql-quang-tri",
+      "code": "1.009748",
+      "label": "Quảng Trị - Thủ tục chấp thuận chủ trương đầu tư thuộc thẩm quyền của Ban quản lý khu công nghiệp, khu chế xuất, khu công nghệ cao, khu kinh tế",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-9b44-73f5-b7e6-d0073dd6fe1e",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "selectSo": true,
+      "submitCardIncludes": "Ban quản lý khu kinh tế",
+      "autoConfirm": true
     }
   ]
 }

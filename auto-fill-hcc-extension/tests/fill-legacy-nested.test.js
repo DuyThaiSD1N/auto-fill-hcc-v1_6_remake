@@ -18,3 +18,10 @@ test("ô ngày / ô tích / dropdown không tên trong khối lồng", () => {
   assert.match(legacy, /!f\.label \|\| !Array\.isArray\(f\.containers\)/);
   assert.match(legacy, /foldLegacyChoice\(nestedControlLabel\(widget\)\)\.includes\(wanted\)/);
 });
+
+test("ô trần (raw) có waitMs thì chờ khối dựng trễ và được lượt sửa lỗi thử lại", () => {
+  // "Họ, chữ đệm, tên vợ hoặc chồng" (trích lục kết hôn): <input name="HoTenVoChong"> trong khối chỉ hiện sau khi chọn loại việc.
+  assert.match(legacy, /if \(!el && \(hasLegacyOtherTextDriver\(f\) \|\| f\.waitMs > 0\)\)/);
+  assert.match(legacy, /\}, f\.waitMs > 0 \? f\.waitMs : 3000, 100\);/);
+  assert.match(legacy, /\|\| !!field\.otherOf\s*\|\| field\.waitMs > 0\)/);
+});

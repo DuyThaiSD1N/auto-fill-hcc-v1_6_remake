@@ -395,7 +395,8 @@ async function repairLostLegacyFields(fields, eligibleNames = null) {
     // race condition của field đã từng điền thành công rồi bị web-component xóa.
     // Ô "Khác" render động: cho phép retry cả khi pass đầu chưa tìm thấy ô nhập.
     // Ô ghi tay "Khác" của dropdown (otherOf) cũng vậy: ô chỉ hiện sau khi dropdown đổi nên lượt đầu hay hụt.
-    .filter((field) => !eligibleNames || eligibleNames.has(field.name) || hasLegacyOtherTextDriver(field) || !!field.otherOf)
+    .filter((field) => !eligibleNames || eligibleNames.has(field.name) || hasLegacyOtherTextDriver(field) || !!field.otherOf
+      || field.waitMs > 0)
     .filter((field) => !legacyFieldState(field).filled)
     // Dropdown/radio có thể render lại cả khối; sửa chúng trước rồi mới chốt input/date.
     .sort((left, right) => Number(LEGACY_DRIVER_COMPS.has(right.comp)) - Number(LEGACY_DRIVER_COMPS.has(left.comp)));
@@ -759,11 +760,13 @@ async function fillForm(fields) {
       let el = findLegacyRawInput(f);
       // Ô nhập của option "Khác" chỉ được cổng dựng SAU khi ô tích vừa đổi sang "Khác" → chờ thêm
       // thay vì bỏ cuộc ngay, vì pass sửa lỗi chỉ retry field đã từng điền được.
-      if (!el && hasLegacyOtherTextDriver(f)) {
+      // BE gửi `waitMs` cho ô trần nằm trong khối chỉ hiện sau khi dropdown đi trước đổi giá trị
+      // (vd "Họ, chữ đệm, tên vợ hoặc chồng" của trích lục kết hôn).
+      if (!el && (hasLegacyOtherTextDriver(f) || f.waitMs > 0)) {
         await waitFor(() => {
           el = findLegacyRawInput(f);
           return !!el;
-        }, 3000, 100);
+        }, f.waitMs > 0 ? f.waitMs : 3000, 100);
       }
       if (el) {
         setNativeValue(el, f.value, { typing: true, commit: true });

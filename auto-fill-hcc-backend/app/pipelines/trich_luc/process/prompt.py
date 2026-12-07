@@ -226,6 +226,14 @@ Thủ tục: Cấp bản sao Giấy khai sinh, bản sao Trích lục hộ tịc
   + MẶC ĐỊNH: người chồng/bên nam.
   Chỉ trả MỘT người, không trả cả hai. Bên còn lại đưa vào HoTich_NguoiThan với quanHe "vợ"/"chồng"
   đúng vai của họ so với người đã chọn.
+- Trích lục KẾT HÔN: BẮT BUỘC trả VoChong_HoTen (+ VoChong_NgaySinh nếu có) là người CÒN LẠI của cuộc hôn
+  nhân so với người được cấp bản sao. Lấy ở cột người còn lại trên giấy kết hôn; không có giấy kết hôn thì
+  lấy dòng "Thông tin khác"/ghi chú của TỜ KHAI (vd "Chồng: Trần Văn A năm sinh: 1985" → VoChong_HoTen =
+  "Trần Văn A", VoChong_NgaySinh = "1985"). Không trả chính người được cấp vào VoChong_*.
+- Bản sao GIẤY KHAI SINH: trả Cha_HoTen / Me_HoTen (cha, mẹ của người được cấp) từ dòng người cha / người mẹ
+  trên giấy khai sinh; không có giấy khai sinh thì lấy dòng "Thông tin khác"/ghi chú của TỜ KHAI. Dòng đó ghi
+  hai người không nhãn (vd "Hồ Văn A - 1973 Huỳnh Thị B 1983") → người TRƯỚC là cha, người SAU là mẹ; chỉ lấy
+  họ tên, bỏ năm sinh.
 - Với giấy kết hôn, HoTich_NgaySinh/HoTich_DanToc/HoTich_QuocTich/HoTich_SoDinhDanh/HoTich_NoiCuTru
   cũng lấy theo ĐÚNG người đã chọn ở trên khi OCR có nhiều cột vợ/chồng — không trộn cột.
 - Với giấy kết hôn, HoTich_GioiTinh suy ra từ vai của người đã chọn ("Nam" cho chồng/bên nam, "Nữ"

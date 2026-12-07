@@ -172,7 +172,10 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 05/12: +1 Quảng Trị cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri (1.014367, {"quangtri"}).
         # 05/12: +1 Quảng Trị cap-doi-gcn-va-dang-ky-bien-dong-doi-ten-quang-tri (1.014366, {"quangtri"}).
         # 05/12: +1 Quảng Trị tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri (1.014365, {"quangtri"}).
-        "quangngai": 152, "laocai": 150, "quangtri": 178, "khanhhoa": 164, "tuyenquang": 152,
+        # 07/12: +1 Quảng Trị dieu-chinh-du-an-dau-tu-bql-quang-tri (1.009759, {"quangtri"}).
+        # 07/12: +1 Quảng Trị chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri (1.009646, {"quangtri"}).
+        # 07/12: +1 Quảng Trị chap-thuan-chu-truong-dau-tu-bql-quang-tri (1.009748, {"quangtri"}).
+        "quangngai": 152, "laocai": 150, "quangtri": 181, "khanhhoa": 164, "tuyenquang": 152,
     }
 
 
