@@ -43,6 +43,10 @@ NHIỆM VỤ: trả về object fields thật NGẮN. Chỉ dùng key trong danh
      tên xã vào chiTietDuoiXa. Chỉ ghi tỉnh/thành phố (vd "TP Y", "Tỉnh Y") → chỉ trả tinh, xa và chiTietDuoiXa
      để trống; KHÔNG chép lại tên tỉnh/thành phố vào chiTietDuoiXa.
    - Nếu nhiều giấy tờ ghi phường/xã KHÁC nhau do sáp nhập địa giới → ưu tiên tên MỚI/hiện hành.
+   - Mỗi địa chỉ chỉ có MỘT cấp xã. Hai cụm cùng mang chữ "phường" liền nhau, cụm đứng TRƯỚC đi sát sau số nhà và là tên
+     chữ không phải tên phường cũ/mới nào của tỉnh đó → đó là TÊN ĐƯỜNG viết tay "Phương …" bị OCR đọc thành "Phường …":
+     chiTietDuoiXa = số nhà + "Phương <tên>", xa là cụm đứng sau. Cụm là phường cũ trước sáp nhập (kể cả phường đánh số)
+     thì vẫn là cấp xã, không áp quy tắc này.
 
 <QUY TẮC ĐỊA CHỈ Căn cước công dân>
 ĐỊA CHỈ CCCD/CMND KHÔNG CÓ TIỀN TỐ: CCCD/CMND thường ghi Nơi thường trú/Quê quán là một

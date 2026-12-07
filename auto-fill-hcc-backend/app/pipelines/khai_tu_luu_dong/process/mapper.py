@@ -2,8 +2,7 @@
 
 Form lưu động cùng uuid ô với mẫu khai tử 2053 → dùng chung mapper của khai tử có yếu tố nước ngoài (nộp thay ghi đè mục
 I theo hồ sơ, nơi cư trú / nơi chết trong nước - nước ngoài, giấy tờ tùy thân, giờ chết, giấy báo tử), chỉ khác:
-- Không có ô ngày sinh người yêu cầu (NgaySinhC) và radio Có/Không "Đề nghị cấp bản sao" (CapBanSao) → không phát, kể
-  cả lệnh xoá ô đổ theo tài khoản; còn ô số lượng SoLuong.
+- Không có radio Có/Không "Đề nghị cấp bản sao" (CapBanSao) → không phát; còn ô số lượng SoLuong.
 - Quốc tịch người chết: giấy không ghi thì "Việt Nam" (viền vàng) — khai tử lưu động gần như luôn cho công dân Việt Nam.
 - Loại đăng ký: giấy ghi rõ thì theo giấy; không thì quá 15 ngày kể từ ngày chết mà hồ sơ KHÔNG có giấy báo tử / giấy tờ
   thay thế → "Đăng ký khai tử cho người chết đã lâu" (viền vàng, cán bộ xác nhận); có giấy báo tử → "Đăng ký quá hạn".

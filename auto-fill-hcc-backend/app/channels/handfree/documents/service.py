@@ -78,5 +78,7 @@ async def progress_of(sid: str) -> dict | None:
 async def complete_session(sid: str) -> None:
     """Chốt phiên từ flow (nhánh scan "đã đưa đủ") — KHÔNG broadcast để tránh FE bắn
     docs_complete lần hai (flow đã tự chuyển state ngay trong lượt này)."""
-    # $set nguyên tử — không ghi đè cả doc nên không nuốt file mà /files đang thêm cùng lúc.
+    # Lệnh chốt hay đến khi tệp vừa chọn còn đang tải / phân loại → chờ lượt đó ghi xong, không thì tệp bị 409 và
+    # pipeline chạy thiếu nó. $set nguyên tử — không ghi đè cả doc nên không nuốt file mà /files đang thêm cùng lúc.
+    await store.wait_uploads_settled(sid)
     await store.set_complete(sid, True)

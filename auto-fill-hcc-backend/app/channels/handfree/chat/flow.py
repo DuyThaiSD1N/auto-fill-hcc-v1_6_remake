@@ -2153,6 +2153,10 @@ def _switch_procedure_mid_flow(conv: dict, key: str) -> Reply:
     """
     started = bool(conv.get("dossier_started_at"))
     _reset_for_new_procedure(conv)
+    if started:
+        # Sổ hồ sơ dùng mã phiên làm mã hồ sơ: phiên này mang mã thủ tục B thì lượt ghi sổ cuối lượt (router._sync_dossier)
+        # đè tên thủ tục của hồ sơ A đã làm / đã nộp thành B. B được làm ở phiên mới → bỏ mốc để sổ của A giữ nguyên.
+        conv["dossier_started_at"] = None
     r = _to_confirm_procedure(conv, key)
     if started:
         action = {"type": "new_conversation", "reason": "new_procedure"}

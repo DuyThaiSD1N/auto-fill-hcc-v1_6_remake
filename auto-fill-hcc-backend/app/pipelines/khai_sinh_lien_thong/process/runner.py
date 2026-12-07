@@ -30,6 +30,9 @@ async def run(files_by_role: dict[str, list[dict]], options: dict) -> dict:
         aliases=ALIASES,
         extra_rules=EXTRA_RULES,
         context_builder=keep_documents if second_pass else None,
+        # Hồ sơ đủ bộ (giấy chứng sinh, tờ khai, kết hôn, CCCD cha mẹ, CT01…) vượt trần chung 1800 token: khối Ct01_*
+        # đứng cuối bị cắt mất. Trần chỉ là giới hạn trên, lượt ít giấy không sinh thêm token.
+        max_tokens=2600,
     )
     raw_fields = copy.deepcopy(res["fields"]) if second_pass else []
     res["fields"] = mapper.enrich(res["fields"], options, ocr_text=res.get("ocr_text") or "")

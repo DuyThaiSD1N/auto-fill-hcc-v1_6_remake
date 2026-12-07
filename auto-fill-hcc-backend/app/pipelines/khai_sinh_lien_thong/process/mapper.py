@@ -332,6 +332,36 @@ def _facility_head(text) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", _fold(str(text or "").split(",")[0])))
 
 
+_FACILITY_GENERIC = {"benh", "vien", "da", "khoa", "trung", "tam", "y", "te", "tinh", "thanh", "pho", "huyen", "quan",
+                     "thi", "xa", "phong", "kham", "tram"}
+
+
+def _letters_apart(first: str, second: str) -> int:
+    previous = list(range(len(second) + 1))
+    for i, a in enumerate(first, start=1):
+        current = [i]
+        for j, b in enumerate(second, start=1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a != b)))
+        previous = current
+    return previous[-1]
+
+
+def _same_facility(tk_dia: str, gcs_dia: str) -> bool:
+    """Tên cơ sở trên tờ khai (viết tay) và giấy chứng sinh (in) là một cơ sở: trùng hẳn, hoặc hai chữ riêng đầu của tên
+    trùng và phần lớn chữ riêng còn lại chỉ lệch ≤2 ký tự (OCR đọc lệch đuôi tên chi nhánh). Tờ khai hay ngăn tên cơ sở với
+    số nhà bằng " - " thay dấu phẩy nên không so nguyên cụm trước dấu phẩy được."""
+    gcs_head = _facility_head(gcs_dia)
+    tk_head = _facility_head(tk_dia)
+    if tk_head == gcs_head:
+        return True
+    own = [word for word in gcs_head.split() if word not in _FACILITY_GENERIC]
+    theirs = [word for word in tk_head.split() if word not in _FACILITY_GENERIC][:len(own) + 1]
+    if len(own) < 2 or theirs[:2] != own[:2]:
+        return False
+    close = sum(1 for word in own if any(_letters_apart(word, other) <= 2 for other in theirs))
+    return close * 5 >= len(own) * 3
+
+
 def _tk_birth_place_printed(tk, gcs):
     """Dòng "Nơi sinh" của tờ khai (viết tay) và dòng "Tại:" của giấy chứng sinh (chữ in) cùng một cơ sở y tế → theo giấy
     chứng sinh:
@@ -359,7 +389,7 @@ def _tk_birth_place_printed(tk, gcs):
         if plain.get("xa") and is_current_area(plain.get("tinh"), plain.get("xa")):
             return tk
         return printed if lookup_hospital(gcs_dia, gcs_tinh or tk_tinh) else tk
-    if _facility_head(tk_dia) != _facility_head(gcs_dia) or not _street_tail(gcs_dia) or _fold(tk_dia) == _fold(gcs_dia):
+    if not _same_facility(tk_dia, gcs_dia) or not _street_tail(gcs_dia) or _fold(tk_dia) == _fold(gcs_dia):
         return tk
     return printed if printed.get("xa") or printed.get("xã") else {**tk, "diaChi": gcs_dia}
 

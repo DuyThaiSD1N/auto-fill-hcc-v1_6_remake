@@ -57,3 +57,10 @@ def test_noi_de_nghi_dktt_khac_so_nha_hoac_chi_rut_gon_thi_giu():
     assert _dktt("20 Lê Lợi, Tổ 3", "12 B Lê Lợi, Tổ 3") is None
     assert _dktt("Lê Lợi Tổ 3", "12 B Lê Lợi, Tổ 3") is None
     assert _dktt("Nguyễn Trãi Tổ 3", "12 B Lê Lợi, Tổ 3") is None
+
+
+def test_noi_de_nghi_dktt_doc_lech_dung_chu_dem_bi_loc_van_theo_ban_in():
+    # "An" đọc thành "Đan" — "dan" trùng chữ đệm "tổ dân phố" bị lọc khi so, vẫn phải nhận ra lệch OCR.
+    fix = _dktt("43 Đan Dương Vương", "43 An Dương Vương")
+    assert fix["diaChi"] == "43 An Dương Vương"
+    assert _dktt("43 Đan Dương Vương", "43 Nguyễn Văn Cừ") is None

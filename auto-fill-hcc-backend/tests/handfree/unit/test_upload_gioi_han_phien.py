@@ -11,6 +11,11 @@ from app.channels.handfree.documents import router as documents_router
 def _sach(monkeypatch):
     monkeypatch.setattr(documents_router, "_session_slots", {})
 
+    async def no_mark(*_a, **_k):
+        return None
+
+    monkeypatch.setattr(documents_router.store, "mark_upload", no_mark)
+
 
 async def test_toi_da_3_luot_chay_cung_luc_hang_cho_day_thi_429_khong_phan_loai(monkeypatch):
     monkeypatch.setattr(documents_router, "_SESSION_MAX_PENDING", 5)

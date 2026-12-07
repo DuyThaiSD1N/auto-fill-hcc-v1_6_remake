@@ -531,7 +531,8 @@ async def test_bam_nut_nop_thi_bam_nop_ho_so_ngay_noi_thi_hoi_xac_nhan():
 async def test_chua_cam_doan_chua_nhap_ma_hoac_cong_bao_loi_thi_bao():
     conv = _conv("done", bxd={"at": 3})
     missing = await _turn(conv, "action", "bxd_submit_report", {"clicked": False, "missing": ["camDoan", "captcha"]})
-    assert "**tích ô Tôi chắc chắn… và nhập mã xác nhận**" in missing.display_md
+    assert ("**tích ô Tôi chắc chắn… ở cuối trang và gõ mã xác nhận theo chữ trong ảnh cạnh ô mã**"
+            in missing.display_md)
     failed = await _turn(conv, "action", "bxd_submit_report", {"clicked": True, "message": "Mã xác nhận không đúng"})
     assert "**chưa nộp được**: *Mã xác nhận không đúng*" in failed.display_md
     assert _sends(failed) == [bxd.SUBMIT_SEND]
@@ -752,15 +753,39 @@ async def test_quang_tri_nop_khi_chua_chon_cach_nhan_hoac_thieu_o_buu_chinh_thi_
     conv = _conv("done", caps=QT_CAPS, procedure_key=QT_KEY, bxd={"at": 3})
     missing = await _turn(conv, "action", "bxd_submit_report",
                           {"clicked": False, "missing": ["nhanKetQua", "camDoan", "captcha"]})
-    assert ("**chọn hình thức nhận kết quả, tích ô Tôi chắc chắn… và nhập mã xác nhận**"
-            in missing.display_md)
+    assert ("**chọn hình thức nhận kết quả (bấm một cách nhận ở thẻ bên dưới), tích ô Tôi chắc chắn… ở cuối trang "
+            "và gõ mã xác nhận theo chữ trong ảnh cạnh ô mã**" in missing.display_md)
     assert _sends(missing) == [bxd.SUBMIT_SEND]
     post = await _turn(conv, "action", "bxd_submit_report",
                        {"clicked": False, "missing": ["oTrong", "captcha"], "fields": ["Tỉnh/TP"]})
-    assert "**điền Tỉnh/TP ở mục Hình thức nhận kết quả và nhập mã xác nhận**" in post.display_md
+    assert "**điền / chọn ô Tỉnh/TP trên trang và gõ mã xác nhận theo chữ trong ảnh cạnh ô mã**" in post.display_md
 
 
 async def test_o_chon_mat_select_van_nhac_nut_nop_hoso_tren_trang():
     conv = _conv("done", bxd={"at": 3})
     report = await _turn(conv, "action", "bxd_result_report", {"groups": RECEIVING})
     assert _trails(report) == [vi.BXD_SUBMIT_GUIDE["md"]]
+
+
+async def test_quang_tri_nop_khi_chua_chon_cach_nhan_thi_dua_lai_the_cach_nhan():
+    conv = _conv("done", caps=QT_CAPS, procedure_key=QT_KEY, bxd={"at": 3})
+    await _turn(conv, "action", "bxd_result_report", {"groups": _qt_groups()})
+    missing = await _turn(conv, "action", "bxd_submit_report", {"clicked": False, "missing": ["nhanKetQua"]})
+    assert missing.cards and missing.cards[0]["rows"][0]["name"] == "receivingKind"
+    camdoan = await _turn(conv, "action", "bxd_submit_report", {"clicked": False, "missing": ["camDoan"]})
+    assert not camdoan.cards
+
+
+async def test_bam_duoc_ma_trang_khong_sang_buoc_thi_bao_cong_chua_nhan_kem_o_to_do():
+    conv = _conv("done", bxd={"at": 3})
+    stuck = await _turn(conv, "action", "bxd_submit_report",
+                        {"clicked": True, "message": "", "moved": False, "invalid": ["Chọn hình thức thanh toán"]})
+    assert "Cổng **chưa nhận hồ sơ**" in stuck.display_md
+    assert "ô cần xem lại: **Chọn hình thức thanh toán**" in stuck.display_md
+    assert _sends(stuck) == [bxd.SUBMIT_SEND]
+    no_fields = await _turn(conv, "action", "bxd_submit_report", {"clicked": True, "message": "", "moved": False})
+    assert "chưa nhận hồ sơ" in no_fields.display_md and "ô cần xem lại" not in no_fields.display_md
+    # Đã sang bước thành công, hoặc extension bản cũ không gửi moved → im lặng chờ watcher như trước.
+    moved = await _turn(conv, "action", "bxd_submit_report", {"clicked": True, "message": "", "moved": True})
+    old = await _turn(conv, "action", "bxd_submit_report", {"clicked": True, "message": ""})
+    assert moved.display_md == "" and old.display_md == "" and not old.chips

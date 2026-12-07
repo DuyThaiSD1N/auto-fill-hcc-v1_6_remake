@@ -119,8 +119,8 @@ def test_ten_o_va_comp_dung_mau_eform_khai_tu():
     template = {name: f["type"] for name, f in json.loads(EFORM_2053.read_text(encoding="utf-8"))["fields"].items()}
     out, _ = _enrich({**BASE, **NOTICE, "Deceased_IdType": "Căn cước công dân", "Deceased_IdNumber": "001905000001"})
     # SoGiayToDinhDanh: mẫu dùng chung uuid với SoDinhDanh nên bảng "fields" chụp được chỉ giữ một ô (HTML có đủ cả hai);
-    # SoLuong là input trần.
-    exceptions = {"SoGiayToDinhDanh": "x-input", "SoLuong": "raw"}
+    # SoLuong là input trần; NgaySinhC có trên DOM thật nhưng mẫu chụp chưa có (như khai tử có yếu tố nước ngoài).
+    exceptions = {"NgaySinhC": "x-date", "SoGiayToDinhDanh": "x-input", "SoLuong": "raw"}
     for field in out:
         assert field["comp"] == UI_COMP_BY_NAME[field["name"]]
         assert exceptions.get(field["name"], template.get(field["name"])) == field["comp"], field["name"]
@@ -129,11 +129,11 @@ def test_ten_o_va_comp_dung_mau_eform_khai_tu():
     assert {"Deceased_Residence", "Registration_Type"} <= ALLOWED
 
 
-def test_form_luu_dong_khong_co_ngay_sinh_nguoi_yeu_cau_va_radio_ban_sao():
-    """BA chụp DOM form lưu động: không có NgaySinhC, không có radio Có/Không → không phát (kể cả lệnh xoá)."""
+def test_form_luu_dong_khong_co_radio_ban_sao():
+    """BA chụp DOM form lưu động: không có radio Có/Không → không phát, chỉ còn ô số lượng."""
     out, by = _enrich({**BASE, "CopyRequest_Quantity": ""})
-    assert "NgaySinhC" not in UI_COMP_BY_NAME and "CapBanSao" not in UI_COMP_BY_NAME
-    assert not {"NgaySinhC", "CapBanSao"} & {f["name"] for f in out}
+    assert "CapBanSao" not in UI_COMP_BY_NAME
+    assert "CapBanSao" not in {f["name"] for f in out}
     assert by["SoLuong"]["value"] == "1" and by["SoLuong"]["default"] is True
     _, by = _enrich({**BASE, "CopyRequest_WantsCopy": "Không", "CopyRequest_Quantity": ""})
     assert "SoLuong" not in by
@@ -189,10 +189,17 @@ def test_nop_thay_muc_i_theo_nguoi_yeu_cau_tren_ho_so():
     assert by["NoiCapDDC"]["value"] == "Cục Cảnh sát quản lý hành chính về trật tự xã hội"
     assert by["QuanHe"]["value"] == "Con"
     assert by["nycNoiCuTru"]["value"] == mapper.TRONG_NUOC
-    # Hồ sơ không có cơ quan cấp → xoá ô cổng đổ theo tài khoản; NgaySinhC không có trên form nên không xoá.
+    # Hồ sơ không có cơ quan cấp / ngày sinh → xoá ô cổng đổ theo tài khoản (kể cả ngày sinh chủ tài khoản).
     _, by = _enrich({**BASE, "Requester_IdIssuePlace": "", "Requester_IdIssueDate": ""})
     assert by["NoiCapDDC"] == {"name": "NoiCapDDC", "comp": "x-input", "value": "", "clear": True}
-    assert "NgaySinhC" not in by
+    assert by["NgaySinhC"]["clear"] is True
+
+
+def test_nop_thay_ngay_sinh_nguoi_yeu_cau_theo_ho_so():
+    # Ô ngày sinh người yêu cầu cổng đổ theo tài khoản; nộp thay phải ghi đè bằng ngày sinh trên giấy.
+    _, by = _enrich({**BASE, "Requester_BirthDate": "05/06/1970"})
+    assert by["NgaySinhC"]["value"] == "05/06/1970"
+    assert "Requester_BirthDate" in ALLOWED
 
 
 def test_chinh_chu_tai_khoan_khong_xoa_o_cong_do_san():

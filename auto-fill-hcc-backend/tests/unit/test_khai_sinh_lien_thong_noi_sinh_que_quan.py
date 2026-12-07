@@ -88,3 +88,15 @@ def test_thanh_tra_que_quan_cha_doc_dong_que_quan_ngay_sau_so_cua_cha():
     pages = trang.pages([{"name": "cccd.pdf", "text": _TWO_CARDS}])
     assert dia_chi.hometown_fix({**values, "ThongTinBo_QueQuan": {"tinh": "Bắc Ninh", "xa": "Tam Đa"}}, pages) is None
     assert dia_chi.hometown_fix({**values, "Tk_QueQuanCon": {"tinh": "Bắc Ninh", "xa": "Tam Đa"}}, pages) is None
+
+
+def test_ten_chi_nhanh_viet_tay_doc_lech_van_la_mot_co_so_theo_ban_in():
+    # Tờ khai ngăn tên cơ sở với số nhà bằng " - " và đọc lệch đuôi tên chi nhánh / tên đường.
+    gcs = {"tinh": "Lâm Đồng", "xa": "Phường Phan Thiết", "diaChi": "Bệnh viện đa khoa Bình An - Phúc Trường Minh, số 8 đường Một"}
+    out = _by_name({"Tk_HoTenCon": "VŨ AN", "Gcs_NoiSinh": gcs, "Tk_NoiSinh": {
+        "tinh": "Lâm Đồng", "xa": "Phan Thiết", "diaChi": "Bệnh viện Đa khoa Bình An - Phúc Trinh - Số 8 Đường Mội"}})
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa Bình An - Phúc Trường Minh, số 8 đường Một"
+    # Khác loại cơ sở (Sản Nhi vs Đa khoa) cùng tên địa danh → vẫn giữ tờ khai.
+    out = _by_name({"Tk_HoTenCon": "VŨ AN", "Gcs_NoiSinh": gcs, "Tk_NoiSinh": {
+        "tinh": "Lâm Đồng", "xa": "Phan Thiết", "diaChi": "Bệnh viện Sản Nhi Bình An, số 8 đường Hai"}})
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Sản Nhi Bình An, số 8 đường Hai"

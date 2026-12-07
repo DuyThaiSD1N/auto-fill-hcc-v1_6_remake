@@ -7,6 +7,7 @@ theo checklist thủ tục chỉ chạy trong router Handfree này.
 import asyncio
 import base64
 import io
+import secrets
 import socket
 import time
 
@@ -151,6 +152,9 @@ async def get_file(
 _SESSION_PARALLEL = 3
 _SESSION_MAX_PENDING = 30
 _session_slots: dict[str, dict] = {}
+# Hiện nguyên văn ở sidebar ("Chưa tải được tệp: …") lẫn trang điện thoại → nói cách gửi thêm, không chỉ báo lỗi.
+_SESSION_LOCKED = ("Hồ sơ đã chốt giấy tờ nên chưa nhận thêm tệp. Muốn gửi thêm, cán bộ bấm "
+                   "🗂️ Điều chỉnh giấy tờ trên trợ lý rồi gửi lại ạ.")
 
 
 def _upload_source(request: Request | None) -> str | None:
@@ -207,6 +211,8 @@ async def _upload_files_limited(sid: str, files: list[UploadFile], doc_key: str,
     if slot["pending"] >= _SESSION_MAX_PENDING:
         raise HTTPException(status_code=429, detail="Đang xử lý quá nhiều tệp của phiên này, thử lại sau ít phút.")
     slot["pending"] += 1
+    token = secrets.token_hex(8)
+    await store.mark_upload(sid, token, started=True)
     try:
         waited = slot["sem"].locked()
         async with slot["sem"]:
@@ -216,6 +222,7 @@ async def _upload_files_limited(sid: str, files: list[UploadFile], doc_key: str,
                 sess = await store.get(sid) or sess
             return await _upload_files(sid, files, doc_key, sess)
     finally:
+        await store.mark_upload(sid, token, started=False)
         slot["pending"] -= 1
         if slot["pending"] <= 0:
             _session_slots.pop(sid, None)
@@ -224,7 +231,7 @@ async def _upload_files_limited(sid: str, files: list[UploadFile], doc_key: str,
 async def _upload_files(sid: str, files: list[UploadFile], doc_key: str, sess: dict) -> dict:
     ensure_upload_session_experience(sess, "handfree")
     if sess.get("complete"):
-        raise HTTPException(status_code=409, detail="Phiên đã hoàn tất.")
+        raise HTTPException(status_code=409, detail=_SESSION_LOCKED)
 
     max_bytes = settings.max_file_size_mb * 1024 * 1024
     max_total_bytes = settings.max_total_payload_mb * 1024 * 1024
@@ -316,7 +323,7 @@ async def _upload_files(sid: str, files: list[UploadFile], doc_key: str, sess: d
         if not updated:
             current = await store.get(sid)
             if current and current.get("complete"):
-                raise HTTPException(status_code=409, detail="Phiên đã hoàn tất.")
+                raise HTTPException(status_code=409, detail=_SESSION_LOCKED)
             raise HTTPException(
                 status_code=413,
                 detail=f"Tổng dung lượng giấy tờ trong phiên vượt {settings.max_total_payload_mb}MB.",
@@ -376,6 +383,8 @@ async def force_complete(
 ):
     """Nút 'Dừng & gửi tất cả' — người dân chốt dù checklist chưa đủ (thiếu thì bot hỏi tiếp)."""
     ensure_upload_session_experience(sess, "handfree")
+    await store.wait_uploads_settled(sid)
+    sess = await store.get(sid) or sess
     # GUARD chống race: nút này hay chạy ĐUA với /files còn đang upload (mạng/máy chậm). Nếu
     # chốt lúc phiên CHƯA có file nào → broadcast complete → BE xử lý phiên rỗng → "0 file, thử
     # lại lần 2 mới được". Chưa có ảnh thì KHÔNG chốt, KHÔNG broadcast — báo mobile chờ upload xong.

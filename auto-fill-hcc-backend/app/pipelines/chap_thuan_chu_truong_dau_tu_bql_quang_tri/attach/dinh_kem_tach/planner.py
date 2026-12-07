@@ -17,7 +17,7 @@ from app.process.schemas import FileItem
 from ..dinh_kem_khong_tach.planner import plan as plan_without_split
 
 
-def _pages(item: dict) -> tuple[int, list[int]] | None:
+def _item_pages(item: dict) -> tuple[int, list[int]] | None:
     segments = item.get("sourceSegments") or []
     if len(segments) != 1 or not segments[0].get("pageIndexes"):
         return None
@@ -29,7 +29,7 @@ def merge_adjacent(attachments: list[dict]) -> list[dict]:
     out: list[dict] = []
     for item in attachments:
         prev = out[-1] if out else None
-        cur, last = _pages(item), _pages(prev) if prev else None
+        cur, last = _item_pages(item), _item_pages(prev) if prev else None
         if (prev and cur and last and item.get("target") == prev.get("target") == "attp-row"
                 and item.get("componentIndex") == prev.get("componentIndex")
                 and item.get("detectedType") == prev.get("detectedType")
