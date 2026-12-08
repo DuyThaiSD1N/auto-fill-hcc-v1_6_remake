@@ -49,7 +49,7 @@ def test_chi_bat_o_che_do_mong_cho_thu_tuc_co_nhan_mong():
 
 
 def test_cau_hoi_o_lua_chon_doc_tieng_mong_nut_co_nhan_mong(hmong_turn):
-    st = {"intro": True, "current": _field("citizenField13", "Giới tính", kind="radio", options=["Nam", "Nữ"])}
+    st = {"intro": True, "current": _field("citizenNDK_GioiTinh", "Giới tính", kind="radio", options=["Nam", "Nữ"])}
     r = fr._ask_reply(st)
     assert "**Giới tính**" in r.display_md, "khối Việt giữ nhãn nguyên văn trên tờ khai"
     assert "txiv neej los poj niam" in _hmong_line(r.display_md)
@@ -72,7 +72,7 @@ def test_lua_chon_chua_co_ten_mong_thi_khong_doc_ten_viet(hmong_turn):
 
 
 def test_tieng_viet_khong_doi():
-    st = {"intro": True, "current": _field("citizenField13", "Giới tính", kind="radio", options=["Nam", "Nữ"])}
+    st = {"intro": True, "current": _field("citizenNDK_GioiTinh", "Giới tính", kind="radio", options=["Nam", "Nữ"])}
     r = fr._ask_reply(st)
     assert "*" not in r.display_md.replace("**", ""), "không thêm khối Mông"
     assert r.tts_text.endswith("Công dân chọn Nam hoặc Nữ ạ. Công dân bấm chọn bên dưới hoặc nói hoặc gõ giúp tôi.")

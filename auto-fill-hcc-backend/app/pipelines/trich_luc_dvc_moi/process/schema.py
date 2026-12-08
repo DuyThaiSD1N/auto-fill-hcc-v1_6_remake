@@ -88,7 +88,8 @@ UI_COMP_BY_NAME = {
     "citizenNDK_SoGiayToTuyThan": "sjs-text",
     "citizenNDK_NoiCap": "sjs-text",
     "citizenNDK_NgayCap": "sjs-date",
-    "citizenField13": "sjs-dropdown",          # Giới tính
+    # Giới tính: cổng gỡ ô cũ "citizenField13" rồi thêm lại ô bắt buộc "citizenNDK_GioiTinh" (12/2026).
+    "citizenNDK_GioiTinh": "sjs-dropdown",     # Nam / Nữ, khớp theo chữ
     "citizenNDK_LoaiCuTru": "sjs-dropdown",
     "citizenField32": "sjs-dropdown",          # Dân tộc
     "citizenNDK_Noicutru": "sjs-radio",        # 1 = Trong nước; 4 ô dưới chỉ hiện sau khi chọn
@@ -113,6 +114,6 @@ UI_COMP_BY_NAME = {
 # Ô cổng đã gỡ khỏi biểu mẫu hiện hành: mapper vẫn tính đủ (cổng thêm lại thì chỉ cần bỏ tên khỏi đây) nhưng không trả
 # về — ô không còn trên trang thì extension báo "ô chưa khớp" bằng tên kỹ thuật.
 UI_REMOVED_BY_PORTAL = frozenset({
-    "citizenField13", "citizenField32",                                     # Giới tính, Dân tộc
+    "citizenField32",                                                       # Dân tộc
     "citizenNDK_Noicutru", "citizenField21", "citizenNDK_TinhThanh", "citizenNDK_PhuongXa", "citizenField38",  # nơi cư trú
 })

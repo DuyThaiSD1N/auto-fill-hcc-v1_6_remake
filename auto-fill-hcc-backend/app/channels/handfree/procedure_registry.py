@@ -1023,6 +1023,46 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        # Thay đổi, cải chính hộ tịch có yếu tố nước ngoài (2.000748) — DVCQG chọn cơ quan xong sang cổng Bộ Tư pháp
+        # (wizard 4 bước như khai tử có yếu tố nước ngoài, eForm hộ tịch cùng bộ ô với form cũ 1.004859). Detect giống
+        # hệt lõi (test_flow_profiles so bằng ==).
+        "key": "thay-doi-cai-chinh-ho-tich-nuoc-ngoai",
+        "detect": {"urlIncludes": ["maThuTuc=2.000748"]},
+        "label": "Thủ tục thay đổi, cải chính, bổ sung thông tin hộ tịch, xác định lại dân tộc có yếu tố nước ngoài",
+        "shortLabel": "Thay đổi, cải chính hộ tịch có yếu tố nước ngoài",
+        "subtitle": "Sửa, bổ sung thông tin hộ tịch đã đăng ký có yếu tố nước ngoài",
+        "icon": "✏️",
+        "flowProfile": "tu-phap",
+        "supportsSplitDocuments": True,
+        # URL kê khai trong ke_khai_links.json (mã TTHC 2.000748).
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-8e02-7590-b74b-fb572a57eda2",
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "to_khai", "name": "Tờ khai thay đổi, cải chính, bổ sung thông tin hộ tịch", "icon": "📄",
+             "sides": 1, "repeatable": True},
+            {"key": "can_cu", "name": "Giấy tờ làm căn cứ (trích lục, giấy khai sinh, quyết định, giấy tờ nước ngoài)",
+             "icon": "📃", "sides": 1, "repeatable": True},
+            # Khóa "cccd": bộ phân loại ảnh chỉ dồn thẻ CCCD vào ô có khóa bắt đầu bằng "cccd" (như 1.001193).
+            {"key": "cccd", "name": "CCCD / hộ chiếu người yêu cầu và người liên quan", "icon": "🪪",
+             "sides": 1, "repeatable": True},
+            {"key": "khac", "name": "Văn bản ủy quyền, giấy tờ liên quan khác", "icon": "📎",
+             "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Tờ khai đăng ký việc thay đổi, cải chính, bổ sung thông tin hộ tịch, xác định lại dân tộc.\n"
+            "2. Giấy tờ làm căn cứ: trích lục đăng ký nhận cha, mẹ, con, giấy khai sinh, quyết định, giấy tờ nước "
+            "ngoài và bản dịch...\n"
+            "3. CCCD / hộ chiếu của người yêu cầu và người liên quan; văn bản ủy quyền nếu nộp thay.\n"
+            "Không cần chọn trước loại giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Bước 3: dòng 1 giữ tờ khai cổng tự sinh, văn bản ủy quyền dòng 3, mọi giấy tờ khác dòng 2."
+        ),
+    },
+    {
         "key": "dang-ky-nhan-cha-me-con",
         "detect": {"textIncludes": ["Thủ tục đăng ký nhận cha, mẹ, con"], "headingDisabled": True},
         "label": "Thủ tục đăng ký nhận cha, mẹ, con",
@@ -15088,6 +15128,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "khai-tu-dang-ky-lai": _TAT_CA,
     "khai-tu-nuoc-ngoai": _TAT_CA,  # 24/11/2026: chưa có trong bảng, mặc định toàn quốc
     "khai-tu-luu-dong": _TAT_CA,  # 24/11/2026: chưa có trong bảng, mặc định toàn quốc
+    "thay-doi-cai-chinh-ho-tich-nuoc-ngoai": _TAT_CA,  # 08/12/2026: chưa có trong bảng, mặc định toàn quốc
     "dang-ky-nhan-cha-me-con": _TAT_CA,
     "khai-sinh-ket-hop-nhan-cha-me-con": _TAT_CA,
     "dang-ky-nuoi-con-nuoi-trong-nuoc": _TAT_CA,

@@ -40,7 +40,8 @@ async def run(files_by_role: dict[str, list[dict]], options: dict) -> dict:
     res["fields"] = reason.sanitize_extracted_fields(
         res["fields"], reasoning_context + reason.render_other_registration(read.get("documents") or []))
     # Truyen reasoning_context de mapper biet cha/me nao da duoc xac dinh la da chet
-    enrich_options = {**(options or {}), "_reasoning_context": reasoning_context}
+    enrich_options = {**(options or {}), "_reasoning_context": reasoning_context,
+                      mapper.OCR_TEXT_OPTION: res.get("ocr_text") or ""}
     raw_fields = copy.deepcopy(res["fields"]) if second_pass else []
     res["fields"] = mapper.enrich(res["fields"], enrich_options)
     if raw_fields and read.get("documents"):

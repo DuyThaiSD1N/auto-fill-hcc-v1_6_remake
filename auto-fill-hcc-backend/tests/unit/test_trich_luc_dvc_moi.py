@@ -88,12 +88,13 @@ def test_detect_phrases_and_ui_keys_exist_in_snapshot():
     # Hai ô vợ / chồng chỉ render khi chọn loại trích lục kết hôn.
     conditional = {"citizenField8", "citizenField21", "citizenNDK_TinhThanh", "citizenNDK_PhuongXa", "citizenField38",
                    "citizenPhone", "citizenHotenCha", "citizenHotenMe",
+                   "citizenNDK_GioiTinh",  # cổng thêm lại ô giới tính sau ngày chụp snapshot này
                    "citizenHotenVohoacChong", "citizenNgaysinhVohoacChong"}
     for name in set(UI_COMP_BY_NAME) - conditional:
         assert name in data_names, name
 
 
-_SUBJECT_BLOCK = ("citizenField13", "citizenField32", "citizenField21", "citizenField38")
+_SUBJECT_BLOCK = ("citizenField32", "citizenField21", "citizenField38")
 
 
 def _subject_block(out):
@@ -321,7 +322,7 @@ def test_chi_co_the_nguoi_nop_la_ban_than_to_vang_va_giu_thong_tin_the():
     assert by["citizenQuanhe"]["value"] == "Khác"
     # Loại cư trú "Thường trú" là mặc định (viền vàng), không phải dữ liệu đọc từ thẻ người khác.
     assert not [n for n in by if (n.startswith("citizenNDK_") and n != "citizenNDK_LoaiCuTru")
-                or n in ("citizenField13", "citizenField32")]
+                or n == "citizenField32"]
     assert by["citizenNDK_LoaiCuTru"].get("default") is True
 
 
@@ -403,7 +404,7 @@ def test_ban_than_ma_luot_trich_doc_nguoi_khac_khong_ghep_hai_nguoi():
     # ghép ngày sinh / giới tính / nơi cư trú của người kia vào.
     assert by["citizenNDK_HoVaTen"] == "NGUYEN VAN A"
     assert by["citizenNDK_SoDinhDanh"] == ACCOUNT["applicantIdentityNumber"]
-    assert not {"citizenNDK_NgaySinh", "citizenField13", "citizenNDK_NgayCap", "citizenNDK_PhuongXa"} & set(by)
+    assert not {"citizenNDK_NgaySinh", "citizenNDK_GioiTinh", "citizenNDK_NgayCap", "citizenNDK_PhuongXa"} & set(by)
     # Không có ngày cấp thì loại thẻ / nơi cấp chỉ là suy đoán → chỉ trả số.
     assert by["citizenNDK_SoGiayToTuyThan"] == ACCOUNT["applicantIdentityNumber"]
     assert "citizenNDK_LoaiGiayToTuyThan" not in by and "citizenNDK_NoiCap" not in by
@@ -1050,3 +1051,15 @@ def test_phan_vai_da_co_nguoi_duoc_cap_thi_giu_nguyen():
 def test_so_ho_chieu_giu_chu_cai():
     assert mapper._card_number({"NguoiDuocCap_LoaiGiayTo": "Hộ chiếu", "NguoiDuocCap_SoGiayTo": "c 1234567"}) == "C1234567"
     assert mapper._card_number({"NguoiDuocCap_LoaiGiayTo": "CCCD", "NguoiDuocCap_SoGiayTo": "001 190 000001"}) == "001190000001"
+
+
+def test_gioi_tinh_dien_vao_o_bat_buoc_moi_cua_cong():
+    # req_c2666b692d1e: cổng gỡ ô "citizenField13" rồi thêm ô bắt buộc "citizenNDK_GioiTinh"; lượt trích đọc "Nữ" mà
+    # mapper vẫn trả ô cũ (bị lọc) → ô giới tính trên cổng trống, đỏ.
+    out, _ = _enrich(SUBJECT, _context("Mẹ đẻ"))
+    by = {f["name"]: f for f in out}
+    assert by["citizenNDK_GioiTinh"] == {"name": "citizenNDK_GioiTinh", "comp": "sjs-dropdown", "value": "Nữ"}
+    assert "citizenField13" not in by
+    for raw, want in (("nam", "Nam"), ("NỮ", "Nữ"), ("2", "Nữ"), ("không rõ", None)):
+        out, _ = _enrich({**SUBJECT, "NguoiDuocCap_GioiTinh": raw}, _context("Mẹ đẻ"))
+        assert {f["name"]: f["value"] for f in out}.get("citizenNDK_GioiTinh") == want, raw

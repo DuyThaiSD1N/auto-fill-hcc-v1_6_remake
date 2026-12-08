@@ -1043,6 +1043,12 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "khai-tu-nuoc-ngoai": ["khai tử có yếu tố nước ngoài", "khai tử cho người nước ngoài mất ở Việt Nam",
                            "làm giấy khai tử cho chồng người Trung Quốc", "người nước ngoài chết cần đăng ký khai tử",
                            "khai tử cho người thân mất ở nước ngoài"],
+    # Sửa / bổ sung giấy hộ tịch có YẾU TỐ NƯỚC NGOÀI (người nước ngoài, giấy đăng ký ở cơ quan đại diện, đã nhận cha
+    # mẹ con có yếu tố nước ngoài). Hộ tịch trong nước thuần → "thay-doi-cai-chinh-ho-tich".
+    "thay-doi-cai-chinh-ho-tich-nuoc-ngoai": ["cải chính hộ tịch có yếu tố nước ngoài",
+                                              "thay đổi, bổ sung thông tin hộ tịch có yếu tố nước ngoài",
+                                              "bổ sung tên cha người nước ngoài vào giấy khai sinh của con",
+                                              "sửa giấy khai sinh cho con lai, cha mẹ là người nước ngoài"],
     # Cán bộ hộ tịch đến tận nhà / thôn để khai tử (người già yếu, vùng xa). Tự đi lên UBND khai tử → "khai-tu" thường.
     "khai-tu-luu-dong": ["khai tử lưu động", "đăng ký khai tử lưu động", "cán bộ xuống tận nhà làm khai tử",
                          "nhà ở xa, già yếu không lên xã khai tử được", "khai tử tại nhà cho bố mất từ lâu"],

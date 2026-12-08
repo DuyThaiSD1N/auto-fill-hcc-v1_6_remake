@@ -132,7 +132,8 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 02/12: -1 mọi tỉnh dang-ky-thanh-lap-ho-kinh-doanh (1.001612) TẠM ẨN (core_registry.TAM_AN_KEYS).
         # 02/12: +1 mọi tỉnh Bộ Y tế tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc (1.014203) (_TAT_CA, mặc định).
         # 02/12: +1 mọi tỉnh Bộ Xây dựng cap-moi-chung-chi-hanh-nghe-xay-dung (1.013237) (_TAT_CA, mở toàn quốc).
-        "laichau": 165, "bacninh": 169, "lamdong": 155, "danang": 158, "quangninh": 162, "ninhbinh": 158,
+        # 08/12: +1 mọi tỉnh tư pháp thay-doi-cai-chinh-ho-tich-nuoc-ngoai (2.000748) (_TAT_CA, mặc định toàn quốc).
+        "laichau": 166, "bacninh": 170, "lamdong": 156, "danang": 159, "quangninh": 163, "ninhbinh": 159,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
@@ -175,7 +176,7 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 07/12: +1 Quảng Trị dieu-chinh-du-an-dau-tu-bql-quang-tri (1.009759, {"quangtri"}).
         # 07/12: +1 Quảng Trị chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri (1.009646, {"quangtri"}).
         # 07/12: +1 Quảng Trị chap-thuan-chu-truong-dau-tu-bql-quang-tri (1.009748, {"quangtri"}).
-        "quangngai": 152, "laocai": 150, "quangtri": 181, "khanhhoa": 164, "tuyenquang": 152,
+        "quangngai": 153, "laocai": 151, "quangtri": 182, "khanhhoa": 165, "tuyenquang": 153,
     }
 
 

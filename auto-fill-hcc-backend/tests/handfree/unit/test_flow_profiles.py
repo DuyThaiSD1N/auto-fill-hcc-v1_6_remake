@@ -1290,7 +1290,9 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     #    "Sở" (thẻ Ban quản lý khu kinh tế).
     # +1 cổng iGate Quảng Trị (07/12) "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri" (1.009646), như 1.009759.
     # +1 cổng iGate Quảng Trị (07/12) "chap-thuan-chu-truong-dau-tu-bql-quang-tri" (1.009748), như 1.009759.
-    assert len(procedures) == 252
+    # +1 hộ tịch (08/12) "thay-doi-cai-chinh-ho-tich-nuoc-ngoai" (2.000748), luồng "tu-phap" (cổng Bộ Tư pháp, eForm hộ
+    #    tịch cùng bộ ô form cũ 1.004859).
+    assert len(procedures) == 253
 
     for procedure in procedures:
         key = procedure["key"]

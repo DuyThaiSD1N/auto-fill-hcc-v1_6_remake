@@ -643,6 +643,8 @@ from app.pipelines.khai_tu_nuoc_ngoai.attach import plan as khai_tu_nuoc_ngoai_a
 from app.pipelines.khai_tu_nuoc_ngoai.process import run as khai_tu_nuoc_ngoai_process
 from app.pipelines.khai_tu_luu_dong.attach import plan as khai_tu_luu_dong_attach
 from app.pipelines.khai_tu_luu_dong.process import run as khai_tu_luu_dong_process
+from app.pipelines.thay_doi_cai_chinh_ho_tich_nuoc_ngoai.attach import plan as cai_chinh_nuoc_ngoai_attach
+from app.pipelines.thay_doi_cai_chinh_ho_tich_nuoc_ngoai.process import run as cai_chinh_nuoc_ngoai_process
 from app.pipelines.doi_cap_lai_giay_xac_nhan_khuyet_tat.attach import plan as doi_cap_lai_giay_xac_nhan_khuyet_tat_attach
 from app.pipelines.doi_cap_lai_giay_xac_nhan_khuyet_tat.process import run as doi_cap_lai_giay_xac_nhan_khuyet_tat_process
 from app.pipelines.khuyet_tat.attach import plan as khuyet_tat_attach
@@ -1898,6 +1900,34 @@ PROCEDURES: list[dict] = [
             "phương thức nhận kết quả (viền vàng). Không tự chọn cấp/số lượng bản sao.\n"
             "Bước 3: giấy tờ làm căn cứ vào ô 'Giấy tờ liên quan', văn bản ủy quyền vào ô ủy quyền; "
             "mọi giấy tờ tùy thân được gộp thành một thành phần mới, tờ khai bản giấy thêm thành phần mới."
+        ),
+    },
+    {
+        "key": "thay-doi-cai-chinh-ho-tich-nuoc-ngoai",
+        "collectFormContext": True,
+        # Mã 2.000748. Trang chi tiết DVCQG chọn cơ quan xong chuyển sang cổng Bộ Tư pháp
+        # dichvucongnganhtuphap.moj.gov.vn/nop-ho-so/<id>?maThuTuc=2.000748 (wizard 4 bước như khai tử có yếu tố nước
+        # ngoài 1.001766). Bước kê khai là eForm hộ tịch cùng bộ ô với form cũ 1.004859 (Mapping_BoSungHoTich của BA).
+        "detect": {"urlIncludes": ["maThuTuc=2.000748"]},
+        "label": "Thủ tục thay đổi, cải chính, bổ sung thông tin hộ tịch, xác định lại dân tộc có yếu tố nước ngoài",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        # Cài đặt "Tách giấy tờ" của extension → chia tệp theo trang, đặt từng giấy vào đúng dòng có sẵn.
+        "supportsSplitDocuments": True,
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Tờ khai đăng ký việc thay đổi, cải chính, bổ sung thông tin hộ tịch, xác định lại dân tộc.\n"
+            "2. Giấy tờ làm căn cứ: trích lục đăng ký nhận cha, mẹ, con, giấy khai sinh, quyết định, giấy tờ nước "
+            "ngoài và bản dịch...\n"
+            "3. CCCD / hộ chiếu của người yêu cầu và người liên quan; văn bản ủy quyền nếu nộp thay.\n"
+            "Mục I giữ theo tài khoản (sửa ngày cấp / cơ quan cấp theo giấy tờ); quan hệ khác 'Bản thân' thì tích "
+            "'Khác' và ghi quan hệ (vd Cha đẻ). Nội dung, lý do chép nguyên văn tờ khai.\n"
+            "Đính kèm: dòng 1 giữ Tờ khai.pdf cổng tự sinh (không đính tờ khai bản giấy); văn bản ủy quyền dòng 3, "
+            "mọi giấy tờ khác dòng 2. Tệp gộp cả bộ hồ sơ trùng các tệp tải riêng thì bỏ qua. Câu trích yếu cho ô "
+            "Ghi chú hiện ở phần thông báo."
         ),
     },
     {
@@ -7789,7 +7819,8 @@ PROCEDURES: list[dict] = [
             "Bước thành phần hồ sơ: bảng của cổng (Nghị định 217/2026) chia 29 dòng thành 5 KHỐI theo "
             "LOẠI CÔNG TRÌNH, mỗi khối lặp lại gần như y hệt bộ giấy tờ — phải đính đúng khối.\n"
             "• Nhà ở riêng lẻ: Đơn + CCCD vào STT 1; Sổ đỏ/GCN QSDĐ vào STT 2; "
-            "Bản vẽ + kê khai + chứng chỉ thiết kế + Bản cam kết vào STT 4.\n"
+            "Bản vẽ + kê khai + chứng chỉ thiết kế + Bản cam kết vào STT 4 "
+            "(tài khoản phường Cam Đường, Lào Cai: lần lượt STT 12, 13, 16).\n"
             "• Công trình tín ngưỡng, tôn giáo (chùa, nhà thờ, đình, đền…): lần lượt STT 6, 7, 10.\n"
             "Hệ thống tự nhận loại công trình từ đơn/bản vẽ, mặc định là nhà ở riêng lẻ."
         ),
@@ -14371,6 +14402,7 @@ _PIPELINE = {
     "khai-tu-luu-dong": khai_tu_luu_dong_process,
     "thay-doi-cai-chinh-ho-tich": cai_chinh_dvc_moi_process,
     "thay-doi-cai-chinh-ho-tich-eform": thay_doi_ho_tich_process,
+    "thay-doi-cai-chinh-ho-tich-nuoc-ngoai": cai_chinh_nuoc_ngoai_process,
     "xac-nhan-tinh-trang-hon-nhan": xac_nhan_tthn_dvc_moi_process,
     "xac-nhan-tinh-trang-hon-nhan-eform": xac_nhan_tthn_process,
     "xac-nhan-thong-tin-ho-tich": xac_nhan_thong_tin_ho_tich_process,
@@ -15005,6 +15037,7 @@ _ATTACH_PIPELINE = {
     "khai-tu-luu-dong": khai_tu_luu_dong_attach,
     "thay-doi-cai-chinh-ho-tich": cai_chinh_dvc_moi_attach,
     "thay-doi-cai-chinh-ho-tich-eform": thay_doi_ho_tich_attach,
+    "thay-doi-cai-chinh-ho-tich-nuoc-ngoai": cai_chinh_nuoc_ngoai_attach,
     "xac-dinh-muc-do-khuyet-tat": khuyet_tat_attach,
     "doi-cap-lai-giay-xac-nhan-khuyet-tat": doi_cap_lai_giay_xac_nhan_khuyet_tat_attach,
     "xac-nhan-tinh-trang-hon-nhan": xac_nhan_tthn_dvc_moi_attach,
