@@ -279,6 +279,8 @@ from app.pipelines.tach_thua_hop_thua_dat_quang_tri.process import run as tach_t
 from app.pipelines.tach_thua_hop_thua_dat_quang_tri.attach import plan as tach_thua_hop_thua_dat_quang_tri_attach
 from app.pipelines.cap_doi_gcn_quyen_su_dung_dat_quang_tri.process import run as cap_doi_gcn_quyen_su_dung_dat_quang_tri_process
 from app.pipelines.cap_doi_gcn_quyen_su_dung_dat_quang_tri.attach import plan as cap_doi_gcn_quyen_su_dung_dat_quang_tri_attach
+from app.pipelines.cap_doi_gcn_do_dac_lai_quang_tri.process import run as cap_doi_gcn_do_dac_lai_quang_tri_process
+from app.pipelines.cap_doi_gcn_do_dac_lai_quang_tri.attach import plan as cap_doi_gcn_do_dac_lai_quang_tri_attach
 from app.pipelines.dinh_chinh_gcn_da_cap_quang_tri.process import run as dinh_chinh_gcn_da_cap_quang_tri_process
 from app.pipelines.dinh_chinh_gcn_da_cap_quang_tri.attach import plan as dinh_chinh_gcn_da_cap_quang_tri_attach
 from app.pipelines.dang_ky_bien_dong_chuyen_muc_dich_sdd_khong_xin_phep_quang_tri.process import run as dang_ky_bien_dong_chuyen_muc_dich_sdd_khong_xin_phep_quang_tri_process
@@ -709,6 +711,8 @@ from app.pipelines.cap_giay_xac_nhan_than_nhan_nguoi_co_cong.attach import plan 
 from app.pipelines.cap_giay_xac_nhan_than_nhan_nguoi_co_cong.process import run as xac_nhan_than_nhan_ncc_process
 from app.pipelines.giai_quyet_che_do_tro_cap_uu_dai_than_nhan_liet_si.attach import plan as than_nhan_liet_si_1010801_attach
 from app.pipelines.giai_quyet_che_do_tro_cap_uu_dai_than_nhan_liet_si.process import run as than_nhan_liet_si_1010801_process
+from app.pipelines.giai_quyet_che_do_ho_tro_theo_hoc_dai_hoc.attach import plan as ho_tro_theo_hoc_1010821_attach
+from app.pipelines.giai_quyet_che_do_ho_tro_theo_hoc_dai_hoc.process import run as ho_tro_theo_hoc_1010821_process
 from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.attach import plan as sua_doi_ttncc_attach
 from app.pipelines.sua_doi_thong_tin_ho_so_nguoi_co_cong.process import run as sua_doi_ttncc_process
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach import plan as di_chuyen_ho_so_attach
@@ -4374,6 +4378,45 @@ PROCEDURES: list[dict] = [
             "mảnh trích đo → dòng 3 (không có thì bỏ tích). File riêng CCCD ('Bản phô tô căn cước công dân'), giấy chứng "
             "minh thay đổi thông tin, ủy quyền → nút '+ Thêm giấy tờ'. Không tách (mặc định): file gộp đính nguyên vào mỗi "
             "dòng của giấy nó chứa. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp riêng vào chỗ của nó.\n"
+        ),
+    },
+    {
+        "key": "cap-doi-gcn-do-dac-lai-quang-tri",
+        # Mã TTHC 1.117058 (08/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + agencySoToggle: Chi nhánh VPĐK
+        # đất đai khu vực, thủ tục cấp tỉnh). Cổng iGate Quảng Trị, quy trình 05-ĐĐ-TC.CN-VPĐKĐĐ (QĐ 4231/QĐ-UBND): cấp đổi
+        # GCN do thay đổi kích thước cạnh, diện tích, số hiệu thửa đất do đo đạc mà ranh giới không đổi. File
+        # Mapping_CapDoiGCN_DoDacLai_Mau16_NhamDacDat_DVC_QuangTri_KV6: bước 1 chỉ người nộp / chủ hồ sơ / nội dung (không có
+        # khối thửa đất); bảng đính kèm 2 dòng (Đơn Mẫu 16 → 1, mảnh trích đo → 2) + "Thêm giấy tờ" Giấy chứng nhận. Tên thủ
+        # tục TRÙNG bản 1.012783 cùng cổng → thêm cụm quy trình in đầu trang ("thay đổi kích thước cạnh, diện tích, số hiệu
+        # của thửa đất"): trang này khớp hai cụm (điểm cao hơn) nên thắng, trang 1.012783 không có cụm đó nên không tráo.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất",
+                             "thay đổi kích thước cạnh, diện tích, số hiệu của thửa đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Quảng Trị - Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất (đo đạc lại, "
+            "ranh giới không đổi)"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên (mỗi giấy một file hoặc PDF gộp):\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 16, QĐ 59/2026/QĐ-UBND) đã ký, kèm Bảng 16a — người sử dụng đất, số "
+            "điện thoại, email, nội dung biến động (mục II).\n"
+            "2. Mảnh trích đo bản đồ địa chính thửa đất.\n"
+            "3. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang).\n"
+            "4. Căn cước công dân (để điền ngày sinh, ngày cấp, nơi cấp); nộp thay: giấy ủy quyền.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 2 dòng (đều Bản chính), cổng tick sẵn hết; chỉ giữ dòng có tệp. Đơn Mẫu 16 (đơn + hướng dẫn + "
+            "Bảng 16a một tệp) → dòng 1, mảnh trích đo → dòng 2. Giấy chứng nhận ('Bản gốc Giấy chứng nhận đã cấp'), căn "
+            "cước, ủy quyền để riêng → nút '+ Thêm giấy tờ'. Không tách (mặc định): file gộp đính nguyên vào mỗi dòng của "
+            "giấy nó chứa. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp riêng vào chỗ của nó.\n"
         ),
     },
     {
@@ -10528,6 +10571,43 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc",
+        "collectFormContext": True,
+        # attach/planner.py: bật "Tách giấy tờ" → dinh_kem_tach (khung chia trang chung), tắt → dinh_kem_khong_tach.
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.010821 (08/12/2026) — key TRÙNG ke_khai_links. Cổng Bộ Nội vụ (vào từ DVCQG, liên thông UBND xã →
+        # Sở Nội vụ), Form.io #1 cùng họ field với 1.010828 (Phần I khoá họ tên/ngày sinh/CCCD theo tài khoản, Phần II
+        # chủ hồ sơ = người làm đơn, "Ghi chú", bảng "Hồ sơ kèm theo gồm") + eForm Đơn Mẫu 20 (người có công trùng tên ô
+        # Phần I → occurrence 1, người đề nghị, hình thức nhận, bảng người được đề nghị) theo
+        # Mapping_Kit_Phi_Hai_Ho_tro_hoc_DH_Bo_Noi_vu.xlsx. Đính kèm attp-row 2 dòng. URL SPA không mang mã → nhận theo
+        # cụm tên; không khai urlScope để URL kê khai DVCQG vẫn khớp. Hỗ trợ "Lấy người nộp theo tờ khai".
+        "detect": {
+            "textIncludes": ["chế độ hỗ trợ để theo học đến trình độ đại học"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Giải quyết chế độ hỗ trợ để theo học đến trình độ đại học tại các cơ sở giáo dục thuộc hệ thống giáo dục "
+            "quốc dân"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp chung một PDF scan):\n"
+            "1. Đơn đề nghị (Mẫu số 20 Nghị định 131/2021, hoặc Đơn đề nghị chi trả tiền miễn, giảm học phí Phụ lục IV "
+            "Nghị định 238/2025) đã ký; Phiếu cung cấp thông tin nhận chế độ nếu có (số tài khoản).\n"
+            "2. Giấy xác nhận của cơ sở giáo dục (Mẫu số 41 / Phụ lục V).\n"
+            "3. Giấy tờ kèm theo: quyết định và danh sách của trường, dự toán, hóa đơn học phí, bằng tốt nghiệp, Xác nhận "
+            "thông tin về cư trú (CT07 — nguồn địa chỉ thường trú), thẻ căn cước, giấy khai sinh.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân loại (và tách trang nếu bật 'Tách giấy tờ').\n"
+            "Ô họ tên, ngày sinh, số CCCD người nộp cổng lấy theo tài khoản; bật 'Lấy người nộp theo tờ khai' thì ghi "
+            "theo người làm đơn.\n"
+            "Bước đính kèm: Đơn + Phiếu cung cấp thông tin → dòng 1; Giấy xác nhận và các giấy còn lại → dòng 2."
+        ),
+    },
+    {
         "key": "sua-doi-thong-tin-ho-so-nguoi-co-cong",
         "supportsSplitDocuments": True,
         "collectFormContext": True,
@@ -14490,6 +14570,7 @@ _PIPELINE = {
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri": dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_quang_tri_process,
     "tach-thua-hop-thua-dat-quang-tri": tach_thua_hop_thua_dat_quang_tri_process,
     "cap-doi-gcn-quyen-su-dung-dat-quang-tri": cap_doi_gcn_quyen_su_dung_dat_quang_tri_process,
+    "cap-doi-gcn-do-dac-lai-quang-tri": cap_doi_gcn_do_dac_lai_quang_tri_process,
     "dinh-chinh-gcn-da-cap-quang-tri": dinh_chinh_gcn_da_cap_quang_tri_process,
     "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri": (
         dang_ky_bien_dong_chuyen_muc_dich_sdd_khong_xin_phep_quang_tri_process
@@ -14666,6 +14747,7 @@ _PIPELINE = {
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": mai_tang_ccb_process,
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": xac_nhan_than_nhan_ncc_process,
     "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": than_nhan_liet_si_1010801_process,
+    "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc": ho_tro_theo_hoc_1010821_process,
     "sua-doi-thong-tin-ho-so-nguoi-co-cong": sua_doi_ttncc_process,
     "di-chuyen-ho-so-nguoi-huong-tro-cap": di_chuyen_ho_so_process,
     "tro-cap-xa-hoi-hang-thang": tro_cap_xa_hoi_hang_thang_process,
@@ -14850,6 +14932,7 @@ _ATTACH_PIPELINE = {
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri": dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_quang_tri_attach,
     "tach-thua-hop-thua-dat-quang-tri": tach_thua_hop_thua_dat_quang_tri_attach,
     "cap-doi-gcn-quyen-su-dung-dat-quang-tri": cap_doi_gcn_quyen_su_dung_dat_quang_tri_attach,
+    "cap-doi-gcn-do-dac-lai-quang-tri": cap_doi_gcn_do_dac_lai_quang_tri_attach,
     "dinh-chinh-gcn-da-cap-quang-tri": dinh_chinh_gcn_da_cap_quang_tri_attach,
     "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri": (
         dang_ky_bien_dong_chuyen_muc_dich_sdd_khong_xin_phep_quang_tri_attach
@@ -15059,6 +15142,7 @@ _ATTACH_PIPELINE = {
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": mai_tang_ccb_attach,
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": xac_nhan_than_nhan_ncc_attach,
     "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": than_nhan_liet_si_1010801_attach,
+    "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc": ho_tro_theo_hoc_1010821_attach,
     "sua-doi-thong-tin-ho-so-nguoi-co-cong": sua_doi_ttncc_attach,
     "di-chuyen-ho-so-nguoi-huong-tro-cap": di_chuyen_ho_so_attach,
     "tro-cap-xa-hoi-hang-thang": tro_cap_xa_hoi_hang_thang_attach,

@@ -175,6 +175,13 @@ cài đặt "Tách giấy tờ", không cần người dùng nhắc. Cụ thể:
 4. Test của pipeline có ca tách đúng dòng + không sót trang, ca tắt tách đính nguyên tệp, ca tách lỗi quay về
    không tách. Mẫu: `tests/unit/test_khai_sinh_nuoc_ngoai.py` (2.000528).
 
+### Loại thủ tục trên thống kê = Sở quản lý lĩnh vực
+
+Theo yêu cầu người dùng (08/12/2026): cột "Loại" của web thống kê, ô lọc lĩnh vực ở bảng ghim Auto Fill / trợ lý lấy từ
+`app/dashboard/categories.py`, xếp theo cơ quan chuyên môn cấp tỉnh hiện hành (NĐ 45/2025, sau sắp xếp bộ ngành 2025),
+KHÔNG còn 6 nhóm quầy. Thủ tục mới thêm mã vào đúng nhóm Sở (bảng lĩnh vực → Sở ghi ở docstring file đó), ví dụ dược /
+khám chữa bệnh / bảo trợ xã hội → `y-te`, đăng ký xe / cư trú / lý lịch tư pháp → `cong-an`, đất đai → `nong-nghiep-moi-truong`.
+
 ### Làm thủ tục mới thì đưa lên cả trợ lý người dân (tro-ly-nguoi-dan)
 
 Không cần người dùng nhắc: làm xong pipeline lõi (Auto Fill) thì đưa luôn thủ tục đó lên trợ lý, cùng key. Chép theo

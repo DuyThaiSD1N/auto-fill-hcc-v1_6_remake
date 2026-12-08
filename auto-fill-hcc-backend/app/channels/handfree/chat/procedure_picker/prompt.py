@@ -408,6 +408,14 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "vợ liệt sĩ xin chế độ ưu đãi", "bản khai tình hình thân nhân liệt sĩ mẫu 05",
         "người có công nuôi liệt sĩ xin trợ cấp",
     ],
+    # Người có công / con người có công đang ĐI HỌC xin chế độ ưu đãi giáo dục, hỗ trợ theo học đến đại học (Đơn Mẫu 20
+    # + Giấy xác nhận Mẫu 41, cổng Bộ Nội vụ) — KHÁC "mien-giam-hoc-phi-gdnn-dai-hoc-tu-thuc" (miễn, giảm học phí NĐ
+    # 238 nộp ở cổng Bộ GD&ĐT, không cần là người có công). Câu chỉ nói "miễn giảm học phí" trơn thuộc thủ tục kia.
+    "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc": [
+        "con thương binh xin hỗ trợ đi học đại học", "chế độ ưu đãi giáo dục cho con người có công",
+        "hỗ trợ theo học đến trình độ đại học", "đơn mẫu 20 ưu đãi giáo dục đào tạo",
+        "con liệt sĩ đang học đại học xin hỗ trợ học phí",
+    ],
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": [
         "mai táng phí cựu chiến binh", "ông tôi là cựu chiến binh vừa mất xin tiền mai táng",
         "bố tôi là bộ đội phục viên đã qua đời xin chế độ mai táng", "trợ cấp mai táng cho cựu chiến binh",
@@ -904,6 +912,15 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                                 "sổ đỏ bị rách, nhòe, hư hỏng", "sổ đỏ ghi chứng minh thư cũ muốn cấp "
                                                 "sổ mới ghi căn cước", "cấp đổi giấy chứng nhận quyền sử dụng đất",
                                                 "cấp đổi sổ đỏ ở quảng trị"],
+    # Bản Quảng Trị (provinceOnly) 1.117058, nộp ở VĂN PHÒNG ĐĂNG KÝ ĐẤT ĐAI: đã ĐO ĐẠC LẠI thửa đất (có mảnh trích đo), kích
+    # thước cạnh / diện tích khác sổ nhưng RANH GIỚI KHÔNG ĐỔI, xin cấp đổi sổ mới theo số đo mới (Đơn Mẫu 16). KHÁC cấp đổi
+    # sổ cũ / rách / ghi CMND cũ (cap-doi-gcn-quyen-su-dung-dat-quang-tri), KHÁC diện tích tăng thêm do thay đổi ranh giới
+    # (dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri), KHÁC tách / hợp thửa.
+    "cap-doi-gcn-do-dac-lai-quang-tri": ["đo đạc lại đất muốn cấp đổi sổ đỏ theo diện tích mới",
+                                         "diện tích đo thực tế khác sổ đỏ, ranh giới không thay đổi",
+                                         "cấp đổi giấy chứng nhận theo mảnh trích đo mới",
+                                         "đo lại kích thước các cạnh thửa đất và đổi sổ mới",
+                                         "sổ đỏ ghi sai diện tích so với đo đạc, xin cấp sổ mới"],
     # Bản Quảng Trị (provinceOnly) 1.012790: GIỮ sổ cũ, chỉ sửa thông tin trên sổ đã THAY ĐỔI / ghi sai (CMND sang CCCD,
     # địa chỉ sau sắp xếp, sai nguồn gốc sử dụng đất trên mã QR) — KHÁC 1.012796 (sổ ghi sai ngay từ lúc cấp lần đầu), KHÁC
     # cấp đổi (đổi sang sổ mới), KHÁC đăng ký biến động sang tên người khác.

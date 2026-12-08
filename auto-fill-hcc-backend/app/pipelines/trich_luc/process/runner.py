@@ -343,8 +343,76 @@ def _rescue_death_requester_card(raw_fields, documents: list[dict]):
     return values
 
 
+_DECLARATION_SUBJECT_START = "cho nguoi co ten duoi day"
+_DECLARATION_SUBJECT_END = ("da dang ky tai", "thong tin khac", "so luong ban sao")
+_ID_LINE_RE = re.compile(r"^\s*giay to tuy than\b")
+_BIRTH_CERT_NUMBER_RE = re.compile(r"\bso\s*[:.]?\s*([0-9][0-9A-Za-z/.\-]*)")
+_BIRTH_CERT_ISSUER_RE = re.compile(r"(?:^|[\s,])(?:do|tại)\s+(.+)", re.IGNORECASE)
+_BIRTH_CERT_ISSUER_END_RE = re.compile(r"\s*,?\s*(?:cấp\b|ngày\b|ngay\b).*$", re.IGNORECASE)
+_BIRTH_CERT_DATE_RE = re.compile(r"(\d{1,2})\s*[/.\-]\s*(\d{1,2})\s*[/.\-]\s*(\d{4})")
+_DECLARATION_ID_FIELDS = (
+    "ToKhai_LoaiGiayToTuyThan",
+    "ToKhai_SoGiayToTuyThan",
+    "ToKhai_NgayCapGiayToTuyThan",
+    "ToKhai_NoiCapGiayToTuyThan",
+)
+
+
+def _declaration_subject_id_line(documents: list[dict]) -> str:
+    """Dòng "Giấy tờ tùy thân" trong block NGƯỜI ĐƯỢC CẤP của tờ khai (sau "cho người có tên dưới đây")."""
+    for document in documents:
+        lines = str(document.get("text") or "").splitlines()
+        start = next(
+            (i for i, line in enumerate(lines) if _DECLARATION_SUBJECT_START in _fold(line)), None)
+        if start is None:
+            continue
+        for index in range(start + 1, min(start + 15, len(lines))):
+            folded = _fold(lines[index])
+            if any(marker in folded for marker in _DECLARATION_SUBJECT_END):
+                break
+            if _ID_LINE_RE.match(folded):
+                value = _label_value(lines, index)
+                return re.sub(r"^\s*\(\s*\d+\s*\)\s*", "", value).strip()
+    return ""
+
+
+def _rescue_declaration_birth_certificate_id(raw_fields, documents: list[dict]):
+    """Tờ khai ghi giấy tờ tùy thân của người được cấp là GIẤY KHAI SINH → cụm ToKhai_* theo đúng dòng đó.
+
+    Trẻ chưa có thẻ căn cước nên cha mẹ ghi "Giấy tờ tùy thân: Giấy Khai Sinh Số 316 Do Ủy ban phường 3
+    …" (req_afd3c5fc0d63). Agent quen bốn loại thẻ nên dựng thành "Căn cước" + số định danh 12 chữ số —
+    một tấm thẻ không tồn tại, rồi mapper bỏ cả cụm theo luật dưới 14 tuổi. Đọc thẳng dòng đó từ OCR.
+    """
+    if not isinstance(raw_fields, (dict, list)):
+        return raw_fields
+    line = _declaration_subject_id_line(documents)
+    folded = _fold(line)
+    if "khai sinh" not in folded:
+        return raw_fields
+    values = dict(raw_fields) if isinstance(raw_fields, dict) else {
+        field.get("name"): field.get("value") for field in raw_fields if isinstance(field, dict)
+    }
+    for name in _DECLARATION_ID_FIELDS:
+        values.pop(name, None)
+    values["ToKhai_LoaiGiayToTuyThan"] = "Giấy khai sinh"
+    number = _BIRTH_CERT_NUMBER_RE.search(folded)
+    if number:
+        values["ToKhai_SoGiayToTuyThan"] = number.group(1).strip(".-/")
+    date = _BIRTH_CERT_DATE_RE.search(line)
+    if date:
+        values["ToKhai_NgayCapGiayToTuyThan"] = (
+            f"{int(date.group(1)):02d}/{int(date.group(2)):02d}/{date.group(3)}")
+    issuer = _BIRTH_CERT_ISSUER_RE.search(line)
+    if issuer:
+        name = _BIRTH_CERT_ISSUER_END_RE.sub("", issuer.group(1)).strip(" ,.;")
+        if name:
+            values["ToKhai_NoiCapGiayToTuyThan"] = name
+    return values
+
+
 def _compact_field_fallback(raw_fields, documents: list[dict]):
     raw_fields = _drop_certification_registration(raw_fields, documents)
+    raw_fields = _rescue_declaration_birth_certificate_id(raw_fields, documents)
     raw_fields = _apply_power_of_attorney(raw_fields, documents)
     raw_fields = _rescue_death_requester_card(raw_fields, documents)
     return _drop_unbacked_cards(raw_fields, documents)

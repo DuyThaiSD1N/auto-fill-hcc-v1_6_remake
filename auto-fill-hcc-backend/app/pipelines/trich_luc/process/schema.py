@@ -71,10 +71,13 @@ FIELDS: list[dict] = [
              "chữ số; CMND 9 chữ số không phải số định danh và phải bỏ trường này. Nếu dòng 'Giấy tờ tùy thân' "
              "ghi đúng 12 chữ số thì vẫn trả, kể cả khi không có chữ CCCD/Căn cước hoặc trùng người yêu cầu."},
     {"name": "ToKhai_LoaiGiayToTuyThan",
-     "desc": "Loại giấy tờ tùy thân trong block người được cấp trên TỜ KHAI: Căn cước, CCCD, CMND hoặc "
-             "Hộ chiếu. Nếu chỉ có số thì 12 chữ số suy ra Căn cước, 9 chữ số suy ra CMND."},
+     "desc": "Loại giấy tờ tùy thân trong block người được cấp trên TỜ KHAI: Căn cước, CCCD, CMND, "
+             "Hộ chiếu hoặc Giấy khai sinh (trẻ em hay ghi 'Giấy khai sinh số ... do UBND ... cấp' → trả "
+             "'Giấy khai sinh', KHÔNG đổi thành Căn cước). Nếu chỉ có số thì 12 chữ số suy ra Căn cước, "
+             "9 chữ số suy ra CMND."},
     {"name": "ToKhai_SoGiayToTuyThan",
-     "desc": "Số giấy tờ tùy thân trong block người được cấp trên TỜ KHAI."},
+     "desc": "Số giấy tờ tùy thân trong block người được cấp trên TỜ KHAI, đúng số ghi trên dòng đó "
+             "(giấy khai sinh thì là số giấy khai sinh, không thay bằng số định danh)."},
     {"name": "ToKhai_NgayCapGiayToTuyThan",
      "desc": "Ngày cấp giấy tờ tùy thân trong block người được cấp trên TỜ KHAI, dd/mm/yyyy."},
     {"name": "ToKhai_NoiCapGiayToTuyThan",

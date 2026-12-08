@@ -31,7 +31,9 @@ async def patch(documents: list[dict], context: str, raw_fields: list[dict], bas
     verdict = await review(documents, context, values, options)
     out = {"fields": [], "rulings": verdict.rulings, "timing": verdict.timing}
     # Cùng chốt với lượt đầu: thanh tra không sửa thì không ghi lại số / ngày của giấy khai sinh cha / mẹ.
-    final = reason.drop_other_holder_registration(verdict.values, documents, context)
+    # Cụm giấy tờ tùy thân mượn của người khác (người yêu cầu / người đi khai) cũng không ghi lại.
+    final = reason.drop_borrowed_card(
+        reason.drop_other_holder_registration(verdict.values, documents, context), documents)
     after, _ = mapper.enrich([{"name": name, "value": value} for name, value in final.items()], options)
     normalize_ui_dates(after)
     first = {f.get("name"): f.get("value") for f in base_fields or [] if isinstance(f, dict)}

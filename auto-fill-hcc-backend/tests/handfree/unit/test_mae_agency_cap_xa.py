@@ -25,7 +25,7 @@ WARD_KEYS = ["uu-dai-ncc-tu-tran", "tro-cap-tho-cung-liet-si", "cap-gcn-attp-non
              "mai-tang-dan-cong-hoa-tuyen", "ho-tro-co-so-san-xuat-thiet-hai-dich-benh-dong-vat",
              "hoa-giai-tranh-chap-dat-dai", "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc",
              "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307", "cap-giay-xac-nhan-than-nhan-nguoi-co-cong",
-             "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si"]
+             "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si", "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc"]
 # Host cổng bộ + mã nhận diện trên cổng bộ + uuid DVCQG của từng thủ tục: uuid CHỈ có trên
 # dichvucong.gov.vn, mã/id SPA chỉ có trên cổng bộ → urlScope thiếu một host là nửa số urlIncludes
 # thành vô dụng (urlScope gate theo OR). ATTP nông lâm thủy sản (Bộ NN&MT) không có mã trên URL
@@ -62,6 +62,8 @@ WARD_URL_IDS = {
                                                   "019d2bfb-03d5-700b-9bb5-d92070224137"),
     "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": ("dichvucongbnv.moha.gov.vn", "MaTTHC=1.010801",
                                                            "019d2bfa-fc0a-75c8-bd91-60aeab6fb018"),
+    "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc": ("dichvucongbnv.moha.gov.vn", "MaTTHC=1.010821",
+                                                  "019d2bfa-fc33-761f-9cd2-7bd8df9cf897"),
 }
 
 

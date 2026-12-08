@@ -172,9 +172,10 @@ def test_tu_nop_tick_chu_ho_so_va_dien_nguoi_nop_bang_nguoi_de_nghi():
     assert values["data[identityDate]"] == "10/08/2024"
     assert values["data[identityAgency]"] == "Bộ Công an"
     assert values["data[nation]"] == "Việt Nam"
+    # Địa chỉ khối người nộp = chỗ ở hợp pháp mục II.1 (req_acaa4c304899), không phải nơi cư trú mục I.4.
     assert values["data[province]"] == "Tỉnh Khánh Hòa"
-    assert values["data[district]"] == "Phường Cam Ranh"
-    assert values["data[address]"] == "Tổ dân phố Thử"
+    assert values["data[district]"] == "Phường Nha Trang"
+    assert values["data[address]"] == "Số 25 đường Thử Nghiệm"
     assert values["data[chonDoiTuong]"] == "Cá nhân"
     assert values["data[noidungyeucaugiaiquyet]"] == _REQUEST
     # Tờ khai Mẫu 02 không có điện thoại / email → trả về trống; SĐT người nộp bắt buộc → tô đỏ.
@@ -211,8 +212,29 @@ def test_khong_muon_dia_chi_cho_o_lam_noi_cu_tru_chu_ho_so():
     fields = [item for item in _to_khai_facts() if item["name"] != "ChuHoSo_ThuongTru"]
     out, _warnings = mapper.enrich(fields)
     values = _values(out)
-    assert values["data[ownerAddress]"] == "" and values["data[address]"] == ""
-    assert "data[province]" not in values and "data[district]" not in values
+    assert values["data[ownerAddress]"] == ""
+    # Khối người nộp vẫn có địa chỉ: lấy chỗ ở hợp pháp.
+    assert values["data[district]"] == "Phường Nha Trang" and values["data[address]"] == "Số 25 đường Thử Nghiệm"
+
+
+def test_dia_chi_nguoi_nop_lay_cho_o_hop_phap_khong_lay_noi_cu_tru():
+    """req_acaa4c304899: người đề nghị cư trú ở Quảng Ngãi, chỗ ở hợp pháp ở Khánh Hòa → khối người nộp theo chỗ ở hợp
+    pháp; ô ownerAddress của chủ hồ sơ vẫn là nơi cư trú."""
+    fields = [item for item in _to_khai_facts() if item["name"] not in ("ChuHoSo_ThuongTru", "ChoO_DiaChi")] + [
+        {"name": "ChuHoSo_ThuongTru", "value": {"tinh": "Quảng Ngãi", "xa": "Xã Ba Gia", "diaChi": "Xóm Thử, Thôn Thử"}},
+        {"name": "ChoO_DiaChi", "value": {"tinh": "Khánh Hòa", "xa": "Phường Nam Nha Trang", "diaChi": "Lô 30A, Khu Thử"}},
+    ]
+    values = _values(mapper.enrich(fields)[0])
+    assert values["data[ownerAddress]"] == "Xóm Thử, Thôn Thử, Xã Ba Gia, Tỉnh Quảng Ngãi"
+    assert values["data[province]"] == "Tỉnh Khánh Hòa"
+    assert values["data[district]"] == "Phường Nam Nha Trang"
+    assert values["data[address]"] == "Lô 30A, Khu Thử"
+
+
+def test_khong_doc_duoc_cho_o_thi_dia_chi_nguoi_nop_lui_ve_noi_cu_tru():
+    fields = [item for item in _to_khai_facts() if item["name"] != "ChoO_DiaChi"]
+    values = _values(mapper.enrich(fields)[0])
+    assert values["data[district]"] == "Phường Cam Ranh" and values["data[address]"] == "Tổ dân phố Thử"
 
 
 def _ocr_to_khai(noi_cu_tru: str) -> str:
@@ -242,8 +264,9 @@ def test_noi_cu_tru_uu_tien_to_khai_muc_i4_hon_giay_chung_nhan():
     out, warnings = mapper.enrich(_facts_dia_chi_giay_chung_nhan(), options)
     values = _values(out)
     assert values["data[ownerAddress]"] == "Số 8 Hẻm Thử, Phường Nam Nha Trang, Tỉnh Khánh Hòa"
-    assert values["data[province]"] == "Tỉnh Khánh Hòa" and values["data[district]"] == "Phường Nam Nha Trang"
-    assert values["data[address]"] == "Số 8 Hẻm Thử"
+    # Khối người nộp theo chỗ ở hợp pháp, không theo nơi cư trú.
+    assert values["data[province]"] == "Tỉnh Khánh Hòa" and values["data[district]"] == "Phường Nha Trang"
+    assert values["data[address]"] == "Số 25 đường Thử Nghiệm"
     assert not any("Phường/xã" in w for w in warnings)
 
     # Không có OCR (gọi mapper trực tiếp / trợ lý cũ) → giữ nguyên bản LLM như trước.
@@ -320,7 +343,8 @@ def test_cccd_nguoi_khac_la_nguoi_nop_thay_bo_tick_dien_ca_hai_khoi():
     assert values["data[fullname]"] == "LÊ THỊ AN" and values["data[identityNumber]"] == "056301000456"
     assert values["data[gender]"] == "Nữ"  # chữ số thứ 4 là 3 → nữ sinh thế kỷ 21
     assert values["data[phoneNumber]"] == "0900000456"
-    assert values["data[district]"] == "Phường Nha Trang" and values["data[address]"] == "Tổ dân phố Hai"
+    # Nộp thay cũng lấy địa chỉ chỗ ở hợp pháp cho khối người nộp.
+    assert values["data[district]"] == "Phường Nha Trang" and values["data[address]"] == "Số 25 đường Thử Nghiệm"
     assert values["data[ownerFullname]"] == "Trần Văn Thử"
     assert values["data[ownerAddress]"] == "Tổ dân phố Thử, Phường Cam Ranh, Tỉnh Khánh Hòa"
     assert values["data[noidungyeucaugiaiquyet]"] == _REQUEST

@@ -9,11 +9,12 @@ _HANOI = {"auth_user": {"province_slug": "hanoi"},
           "location": {"province": "Thành phố Hà Nội", "ward": "Phường A"}}
 
 
-def test_the_danh_sach_kem_6_loai_quay():
+def test_the_danh_sach_kem_loai_theo_so():
     card = flow._service_list_card(_HANOI)
     assert card["categories"] == CATEGORIES
     assert [c["id"] for c in card["categories"]] == [
-        "tu-phap", "ho-tich", "van-hoa-xa-hoi", "kinh-te", "xay-dung", "dat-dai"]
+        "tu-phap", "cong-an", "nong-nghiep-moi-truong", "xay-dung", "y-te", "noi-vu", "giao-duc-dao-tao",
+        "van-hoa-the-thao-du-lich", "tai-chinh", "cong-thuong"]
 
 
 def test_moi_thu_tuc_tren_the_deu_co_loai_hop_le():
@@ -22,4 +23,4 @@ def test_moi_thu_tuc_tren_the_deu_co_loai_hop_le():
     assert items and all(it.get("category") in ids for it in items)
     by_key = {it["key"]: it["category"] for it in items}
     assert by_key["chung-thuc-ban-sao"] == "tu-phap"
-    assert by_key["ket-hon"] == "ho-tich"
+    assert by_key["ket-hon"] == "tu-phap"

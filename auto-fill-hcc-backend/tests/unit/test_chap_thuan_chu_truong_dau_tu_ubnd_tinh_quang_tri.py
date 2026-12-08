@@ -433,7 +433,7 @@ def test_registry_and_ke_khai_link_province_only_select_so():
 def test_dashboard_category_kinh_te():
     from app.dashboard.categories import BY_CODE
 
-    assert BY_CODE["1.009645"] == "kinh-te"
+    assert BY_CODE["1.009645"] == "tai-chinh"
 
 
 def test_tro_ly_chi_tai_khoan_quang_tri_chon_so_tai_chinh_dung_pipeline_loi():

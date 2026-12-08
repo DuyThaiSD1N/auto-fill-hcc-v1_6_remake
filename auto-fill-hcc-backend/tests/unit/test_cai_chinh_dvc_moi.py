@@ -431,3 +431,72 @@ def test_xuan_huong_thanh_tra_noi_dung_dot_hai_cung_chep_nguyen_van(monkeypatch)
     assert "<noi_dung_nguyen_van>" not in plain[0].inspector.rules
     assert "<noi_dung_nguyen_van>" in verbatim[0].inspector.rules
     assert verbatim[0].inspector.key == thanh_tra_noi_dung.INSPECTOR.key
+
+
+# req_3cd6434bf843: bố (người yêu cầu, đi khai sinh) xác định lại dân tộc cho con mới sinh; con chỉ có số định danh.
+_TO_KHAI_BO_CON = (
+    "TỜ KHAI ĐĂNG KÝ VIỆC THAY ĐỔI, CẢI CHÍNH, BỔ SUNG THÔNG TIN HỘ TỊCH, XÁC ĐỊNH LẠI DÂN TỘC\n"
+    "Họ, chữ đệm, tên người yêu cầu: Trần Văn Tuấn\nNgày, tháng, năm sinh: 14/06/2002\n"
+    "Giấy tờ tùy thân: (3) 015202000111 cấp ngày 11/05/2023 tại\ncục CS QLHC về trật tự xã hội\n"
+    "Quan hệ với người được thay đổi, cải chính, xác định lại dân tộc, bổ sung thông tin hộ tịch: bố đẻ\n"
+    "cho người có tên dưới đây:\nHọ, chữ đệm, tên: Trần Văn Khánh\nNgày, tháng, năm sinh: 02/10/2026\n"
+    "Giấy tờ tùy thân: (3) 015226000222\nĐã đăng ký (5) khai sinh\n"
+    "tại Ủy ban nhân dân xã Yên Bình, tỉnh Lào Cai\nngày 09 tháng 10 năm 2026 số: 417 Quyền số:\n")
+_KHAI_SINH_CON = (
+    "Số: 417/2026\nGIẤY KHAI SINH\nHọ, chữ đệm, tên: TRẦN VĂN KHÁNH\nNgày, tháng, năm sinh: 02/10/2026\n"
+    "Số định danh cá nhân: 015226000222\nHọ, chữ đệm, tên người cha: TRẦN VĂN TUẤN\n"
+    "Họ, chữ đệm, tên người đi khai sinh: TRẦN VĂN TUẤN\n"
+    "Giấy tờ tùy thân: Thẻ căn cước công dân số 015202000111, Cục CS QLHC về trật tự xã hội cấp ngày 11/05/2023\n"
+    "Ngày, tháng, năm đăng ký: 09/10/2026.\n")
+_CUM_MUON_CUA_BO = {
+    "NguoiThayDoi_HoTen": "Trần Văn Khánh", "NguoiThayDoi_SoDinhDanh": "015226000222",
+    "NguoiThayDoi_NgaySinh": "02/10/2026", "NguoiThayDoi_LoaiGiayTo": "Căn cước công dân",
+    "NguoiThayDoi_SoGiayTo": "015226000222", "NguoiThayDoi_NgayCap": "11/05/2023",
+    "NguoiThayDoi_NoiCap": "Cục CS QLHC về trật tự xã hội",
+}
+_CONTEXT_BO_CON = (
+    "<nguoi_thay_doi>\nHọ tên: Trần Văn Khánh\nSố định danh: 015226000222\nNgày sinh: 02/10/2026\n</nguoi_thay_doi>\n"
+    "<quan_he>\nKết luận: Khác\nQuan hệ trên tờ khai: bố đẻ\nNgười yêu cầu tờ khai: Trần Văn Tuấn\n"
+    "Số định danh người yêu cầu tờ khai: 015202000111\n</quan_he>")
+_CARD_UI = ("citizenNDKLoaiGiaytotuythan", "citizenNDKSogiaytotuythan", "citizenNDKNgaycapgiaytotuythan",
+            "citizenNDKCoquancap")
+
+
+def test_ngay_cap_noi_cap_cua_bo_khong_vao_khoi_cua_con(monkeypatch):
+    docs = [{"name": "Tk.pdf", "text": _TO_KHAI_BO_CON}, {"name": "KS.pdf", "text": _KHAI_SINH_CON}]
+
+    async def fake_context(documents, opts):
+        return _CONTEXT_BO_CON
+
+    async def fake_run(files_by_role, **kwargs):
+        context = await kwargs["context_builder"](docs, kwargs["options"])
+        return {"fields": [{"name": k, "value": v} for k, v in _CUM_MUON_CUA_BO.items()],
+                "reasoning_context": context}
+
+    monkeypatch.setattr(runner_moi.reason, "build_context", fake_context)
+    monkeypatch.setattr(runner_moi.runner, "run", fake_run)
+    out = asyncio.run(runner_moi.run({}, {"formContext": ACCOUNT}))
+    by = {f["name"]: f["value"] for f in out["fields"]}
+    assert by["citizenNDKHoTen"] == "TRẦN VĂN KHÁNH"
+    assert by["citizenNDKSodinhdanh"] == "015226000222"
+    assert not set(_CARD_UI) & set(by), {k: by[k] for k in _CARD_UI if k in by}
+
+
+def test_ngay_cap_cua_chinh_nguoi_do_van_giu():
+    # Ngày cấp đứng sau số của chính người đó trên tờ khai → giữ cả cụm.
+    own = _TO_KHAI_BO_CON.replace("(3) 015226000222\n", "(3) 015226000222 cấp ngày 11/05/2023\n")
+    values = dict(_CUM_MUON_CUA_BO)
+    assert reason.drop_borrowed_card(values, [{"text": own}, {"text": _KHAI_SINH_CON}]) == values
+    # Ngày cấp có trên mặt sau thẻ (không kèm số giấy tờ nào) → giữ, kể cả khi trùng ngày cấp thẻ của bố.
+    back = "Ngày, tháng, năm: 11/05/2023\nCỤC TRƯỞNG CỤC CẢNH SÁT\nQUẢN LÝ HÀNH CHÍNH VỀ TRẬT TỰ XÃ HỘI\n"
+    assert reason.drop_borrowed_card(values, [{"text": _TO_KHAI_BO_CON}, {"text": back}]) == values
+    # Không có ngày cấp thì không đụng.
+    no_date = {k: v for k, v in values.items() if k != "NguoiThayDoi_NgayCap"}
+    assert reason.drop_borrowed_card(no_date, [{"text": _TO_KHAI_BO_CON}]) == no_date
+
+
+def test_cmnd_rieng_cua_nguoi_do_giu_so_chi_bo_ngay_noi_cap_muon():
+    values = {**_CUM_MUON_CUA_BO, "NguoiThayDoi_SoGiayTo": "151234567", "NguoiThayDoi_LoaiGiayTo": "CMND"}
+    kept = reason.drop_borrowed_card(values, [{"text": _TO_KHAI_BO_CON}])
+    assert kept["NguoiThayDoi_SoGiayTo"] == "151234567"
+    assert not {"NguoiThayDoi_NgayCap", "NguoiThayDoi_NoiCap", "NguoiThayDoi_LoaiGiayTo"} & set(kept)

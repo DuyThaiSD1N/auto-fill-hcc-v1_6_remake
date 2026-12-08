@@ -14,6 +14,10 @@ theo TÀI KHOẢN đăng nhập; tài khoản chính là người nộp thì gi�
 trên" thay bằng địa chỉ chỗ ở hợp pháp mục II.1) + "Tổng số người thuê, mượn, ở nhờ" + "Tổng số diện tích chỗ ở hợp pháp
 thuê, mượn, ở nhờ". Không có mục III thì "Đề nghị xác nhận chỗ ở hợp pháp tại địa chỉ <II.1>"; không có gì → tên thủ tục.
 
+Địa chỉ khối người nộp (nation / province / district / address) = CHỖ Ở HỢP PHÁP mục II.1 (người dùng chốt 08/12/2026,
+req_acaa4c304899), cả khi tự nộp lẫn nộp thay; không đọc được chỗ ở thì lùi về nơi cư trú của người nộp. Ô ownerAddress
+của chủ hồ sơ vẫn là nơi cư trú.
+
 Nơi cư trú chủ hồ sơ ƯU TIÊN Tờ khai mục I.4 (người dùng chốt 04/12/2026, req_c313a60fa390: LLM lấy "Địa chỉ thường trú"
 cũ in trên Giấy chứng nhận của chính người đề nghị). Runner gửi OCR qua options["_ocr_text"]; dòng "Nơi cư trú" mục I
 của Tờ khai có chữ mà LLM trả địa chỉ khác thì lấy theo dòng đó.
@@ -338,9 +342,12 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     add("data[identityAgency]", sub["id_agency"])
     add("data[noidungyeucaugiaiquyet]", request_text(values, home))
     add("data[chonDoiTuong]", "Cá nhân", default=True)
-    residence = sub["residence"]
+    # Địa chỉ khối người nộp = CHỖ Ở HỢP PHÁP mục II.1 (người dùng chốt 08/12/2026, req_acaa4c304899), KHÔNG phải nơi cư
+    # trú mục I.4 của người đề nghị; Tờ khai không đọc được chỗ ở thì mới lùi về nơi cư trú của người nộp.
+    usable = lambda area: bool(area and (_text(area.get("xa")) or _text(area.get("diaChi"))))  # noqa: E731
+    residence = home if usable(home) else sub["residence"]
     # Chỉ có tỉnh mà thiếu cả phường/xã lẫn chi tiết thì nhiều khả năng là tỉnh đoán → bỏ cả cụm.
-    if residence and (_text(residence.get("xa")) or _text(residence.get("diaChi"))):
+    if usable(residence):
         add("data[nation]", residence.get("quocGia") or "Việt Nam", default=True)
         add("data[province]", _province(residence))
         ward = _ward(residence)

@@ -376,7 +376,7 @@ def test_registry_and_ke_khai_link_province_only():
 def test_dashboard_category_dat_dai():
     from app.dashboard.categories import BY_CODE
 
-    assert BY_CODE["1.014366"] == "dat-dai"
+    assert BY_CODE["1.014366"] == "nong-nghiep-moi-truong"
 
 
 def test_tro_ly_chi_tai_khoan_quang_tri_chon_tinh_dung_pipeline_loi():

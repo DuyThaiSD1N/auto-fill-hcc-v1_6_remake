@@ -482,6 +482,66 @@ def test_rule_accepts_notice_title_merged_into_one_line():
     assert planner._rule_type(merged) == planner._DOC_DEATH_NOTICE
 
 
+_FUNERAL_OCR = (
+    "Mẫu số 04\nCỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM\nTỜ KHAI ĐỀ NGHỊ HỖ TRỢ CHI PHÍ MAI TÁNG\n"
+    "I. THÔNG TIN NGƯỜI CHẾT ĐƯỢC MAI TÁNG (Nếu có)\n1. Họ và tên (Viết chữ in hoa): NGUYỄN THỊ DỤNG\n"
+    "3. 15 giờ 00 phút, ngày 01 tháng 12 năm 2026 chết\n4. Nguyên nhân chết: Các ung thư khác thuộc hệ tiêu hóa"
+)
+
+
+async def test_attach_to_khai_mai_tang_vao_dong_3(monkeypatch):
+    """req_9c3c97c50eb9: chỉ có tờ khai mai táng Mẫu 04 → dòng 3 (khớp dòng theo chữ), không vào dòng 1."""
+    monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_FUNERAL_OCR]))
+    monkeypatch.setattr(planner.client, "chat", _fake_chat([
+        {"index": 0, "docType": "funeral_declaration", "documentName": "Tờ khai đề nghị hỗ trợ chi phí mai táng"},
+    ]))
+
+    result = await planner.plan([_file("TỜ KHAI MAI TÁNG PHÍ.pdf")], {}, {})
+
+    [item] = result["attachments"]
+    assert item["slotIndex"] == 2 and item["slotKeywords"] == ["chi phi mai tang"]
+    assert item["componentName"] == "Tờ khai đề nghị hỗ trợ chi phí mai táng (Mẫu số 04)"
+    assert item["documentName"] == "Tờ khai đề nghị hỗ trợ chi phí mai táng"
+    assert item["target"] == "fixed-slot" and item["repeatUpload"]
+    assert not any("đính chung dòng" in error for error in result["errors"])
+
+
+async def test_attach_du_bo_gbt_to_khai_khai_tu_dong_1_to_khai_mai_tang_dong_3(monkeypatch):
+    monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_FUNERAL_OCR, _DECLARATION_OCR, _NOTICE_OCR]))
+    monkeypatch.setattr(planner.client, "chat", _fake_chat([
+        {"index": 0, "docType": "funeral_declaration"},
+        {"index": 1, "docType": "paper_declaration"},
+        {"index": 2, "docType": "death_notice"},
+    ]))
+
+    result = await planner.plan([_file("a.pdf"), _file("b.pdf"), _file("c.pdf")], {}, {})
+
+    assert [(item["fileIndex"], item["slotIndex"]) for item in result["attachments"]] == [(2, 0), (1, 0), (0, 2)]
+    assert result["errors"] == []
+
+
+async def test_attach_llm_loi_tieu_de_mau_04_van_vao_dong_3(monkeypatch):
+    """Tờ khai mai táng có "nguyên nhân chết" nhưng không phải giấy báo tử; LLM lỗi thì lưới tiêu đề vẫn xếp dòng 3."""
+    async def fail_chat(*_args, **_kwargs):
+        raise RuntimeError("llm down")
+
+    monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_FUNERAL_OCR + "\nSố Giấy báo tử: 01"]))
+    monkeypatch.setattr(planner.client, "chat", fail_chat)
+
+    result = await planner.plan([_file("to_khai.pdf")], {}, {})
+
+    assert result["extracted"]["classified"][0]["docType"] == "funeral_declaration"
+    assert result["attachments"][0]["slotIndex"] == 2
+
+
+def test_prompt_khai_bao_loai_to_khai_mai_tang():
+    from app.pipelines.khai_tu_lien_thong.attach.dinh_kem_khong_tach import prompt
+    from app.pipelines.khai_tu_lien_thong.attach.dinh_kem_tach import planner as tach
+
+    assert "funeral_declaration" in prompt.SYSTEM_PROMPT
+    assert "TỜ KHAI ĐỀ NGHỊ HỖ TRỢ CHI PHÍ MAI TÁNG" in tach.SYSTEM_PROMPT
+
+
 async def test_attach_reports_missing_notice_and_still_attaches_identity_on_row_1(monkeypatch):
     monkeypatch.setattr(planner.ocr, "ocr_per_file", _fake_ocr([_IDENTITY_OCR]))
     monkeypatch.setattr(planner.client, "chat", _fake_chat([{"index": 0, "docType": "identity"}]))

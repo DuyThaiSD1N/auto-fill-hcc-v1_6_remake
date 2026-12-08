@@ -12,6 +12,9 @@ Với mỗi file, gán docType là một trong:
 - death_event_proof: giấy tờ, tài liệu, chứng cứ do cơ quan có thẩm quyền cấp hoặc xác nhận,
   chứng minh sự kiện chết của người chết đã lâu khi không có Giấy báo tử (ảnh bia mộ, công văn xác minh...).
 - paper_declaration: TỜ KHAI ĐĂNG KÝ KHAI TỬ.
+- funeral_declaration: TỜ KHAI ĐỀ NGHỊ HỖ TRỢ CHI PHÍ MAI TÁNG (Mẫu số 04), tờ khai mai táng phí / trợ cấp mai
+  táng (có mục thông tin người chết được mai táng, người đứng ra mai táng). Có nhắc ngày chết, nguyên nhân chết vẫn
+  là funeral_declaration, KHÔNG phải death_notice.
 - identity: CCCD, CMND, Thẻ căn cước, Hộ chiếu.
 - other: mọi tài liệu còn lại, kể cả TRÍCH LỤC KHAI TỬ.
 Không ép hồ sơ phải có loại nào; tài liệu không có bằng chứng rõ ràng thì trả other.

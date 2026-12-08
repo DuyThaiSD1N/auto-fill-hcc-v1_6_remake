@@ -1484,9 +1484,25 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
             ht_ngay = values.get("HoTich_NgayCapGiayToTuyThan")
             ht_noi = values.get("HoTich_NoiCapGiayToTuyThan")
 
+            # Tờ khai ghi giấy tờ tùy thân của người được cấp là CHÍNH GIẤY KHAI SINH ("Giấy khai sinh
+            # số 316 do Ủy ban phường 3 … cấp", req_afd3c5fc0d63): trẻ chưa có thẻ căn cước nên cha mẹ
+            # khai bằng giấy khai sinh. Dropdown cổng có option "Giấy khai sinh" → điền đúng cụm đó
+            # (số, ngày cấp, nơi cấp), không coi là "không có giấy tờ" theo luật dưới 14 tuổi, và
+            # không đem số định danh 12 chữ số làm số giấy tờ.
+            birth_cert_id = "khai sinh" in _fold(ht_loai)
+            if birth_cert_id:
+                bc_so = ht_so if id_match(ht_so, values.get("HoTich_SoDinhDanh")) is not True else None
+                registered_so = values.get("HoTich_So") if is_birth else None
+                bc_so = bc_so or registered_so
+                same_certificate = bool(registered_so) and _digits(bc_so) == _digits(registered_so)
+                bc_ngay = ht_ngay or (values.get("HoTich_NgayDangKy") if same_certificate else None)
+                # Cùng tờ giấy khai sinh đã đăng ký → tên cơ quan đăng ký đầy đủ thay chữ viết tắt
+                # người dân ghi tay ("Ủy ban phường 3 …").
+                bc_noi = (values.get("HoTich_CoQuanDangKy") if same_certificate else None) or ht_noi
+
             # Guard hẹp cho giấy khai sinh cũ: nếu giấy tờ tùy thân không trùng số định
             # danh của trẻ thì đó có thể là giấy tờ người đi khai sinh, không được dùng.
-            if is_birth and ht_so and values.get("HoTich_SoDinhDanh"):
+            if is_birth and not birth_cert_id and ht_so and values.get("HoTich_SoDinhDanh"):
                 if id_match(ht_so, values.get("HoTich_SoDinhDanh")) is False:
                     ht_loai = ht_so = ht_ngay = ht_noi = None
 
@@ -1593,7 +1609,12 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
             no_id_document = not any((ht_loai, ht_so, ht_ngay, ht_noi, ct_loai, ct_so, ct_ngay, ct_noi))
             has_no_id_card = (_is_under_14(ndk_ngay_sinh) and not ct_so) or no_id_document
 
-            if not has_no_id_card:
+            if birth_cert_id:
+                add("NDK_SoGiayToTuyThan", bc_so)
+                add("NDK_NgayCap", bc_ngay)
+                add("NDK_NoiCap", bc_noi)
+                add("NDK_LoaiGiayToTuyThan", "Giấy khai sinh")
+            elif not has_no_id_card:
                 # Số giấy tờ tùy thân: giống logic trên nhưng loại trừ số định danh khai sinh
                 # Chot cuoi "or ht_so": khi ca ba nguon tren deu rong ma to khai VAN ghi so giay
                 # to tuy than thi dien no. Ho so nay la vi du: so 11 chu so (OCR roi mat 1 so) bi

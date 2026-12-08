@@ -598,7 +598,7 @@ def test_detect_not_swapped_with_other_investment_procedures():
 def test_dashboard_category_kinh_te():
     from app.dashboard.categories import BY_CODE
 
-    assert BY_CODE["1.009646"] == "kinh-te"
+    assert BY_CODE["1.009646"] == "tai-chinh"
 
 
 def test_tro_ly_chi_tai_khoan_quang_tri_tich_so_chon_the_ban_quan_ly():

@@ -600,7 +600,7 @@ def test_registry_and_ke_khai_link_tick_so_then_ban_quan_ly_card():
 def test_dashboard_category_kinh_te():
     from app.dashboard.categories import BY_CODE
 
-    assert BY_CODE["1.009759"] == BY_CODE["1.009646"] == BY_CODE["1.009748"] == "kinh-te"
+    assert BY_CODE["1.009759"] == BY_CODE["1.009646"] == BY_CODE["1.009748"] == "tai-chinh"
 
 
 def test_tro_ly_chi_tai_khoan_quang_tri_chon_ban_quan_ly_dung_pipeline_loi():

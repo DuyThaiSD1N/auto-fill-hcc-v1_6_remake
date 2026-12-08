@@ -3,7 +3,9 @@
 Bảng thành phần hồ sơ trên cổng (ảnh BA "Anh_xa_giay_to_dinh_kem_Buoc4"):
   Dòng 1 (bắt buộc): Bản chụp Giấy báo tử hoặc giấy tờ thay thế Giấy báo tử.
   Dòng 2: Chứng cứ thay thế — chỉ dùng khi đăng ký cho người chết đã lâu, KHÔNG có dòng 1.
-Tờ khai không có dòng riêng; BA chỉ định đính CÙNG dòng với giấy chứng minh sự kiện chết. CCCD và
+  Dòng 3: Tờ khai đề nghị hỗ trợ chi phí mai táng (Mẫu số 04) — cổng thêm sau ảnh BA (req_9c3c97c50eb9). Gửi kèm
+  ``slotKeywords`` để extension khớp dòng theo chữ; cổng chưa có dòng này thì extension lùi về ô trống đầu.
+Tờ khai đăng ký khai tử không có dòng riêng; BA chỉ định đính CÙNG dòng với giấy chứng minh sự kiện chết. CCCD và
 giấy chưa rõ loại không có dòng riêng nên cũng đính chung dòng đó (không bỏ tệp nào).
 
 Cổng cho đính nhiều tệp rời vào một dòng (xem khai_sinh_lien_thong.attach.planner), nên mỗi tệp là
@@ -30,14 +32,18 @@ _OCR_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 _DOC_DEATH_NOTICE = "death_notice"
 _DOC_DEATH_EVENT_PROOF = "death_event_proof"
 _DOC_DECLARATION = "paper_declaration"
+_DOC_FUNERAL_DECLARATION = "funeral_declaration"
 _DOC_IDENTITY = "identity"
 _DOC_OTHER = "other"
-_LLM_TYPES = {_DOC_DEATH_NOTICE, _DOC_DEATH_EVENT_PROOF, _DOC_DECLARATION, _DOC_IDENTITY, _DOC_OTHER}
+_LLM_TYPES = {
+    _DOC_DEATH_NOTICE, _DOC_DEATH_EVENT_PROOF, _DOC_DECLARATION, _DOC_FUNERAL_DECLARATION, _DOC_IDENTITY, _DOC_OTHER,
+}
 
 _DOCUMENT_LABELS = {
     _DOC_DEATH_NOTICE: "Giấy báo tử",
     _DOC_DEATH_EVENT_PROOF: "Giấy tờ chứng minh sự kiện chết",
     _DOC_DECLARATION: "Tờ khai đăng ký khai tử",
+    _DOC_FUNERAL_DECLARATION: "Tờ khai đề nghị hỗ trợ chi phí mai táng",
     _DOC_IDENTITY: "Căn cước công dân",
 }
 
@@ -51,11 +57,19 @@ _DEATH_EVENT_PROOF_SLOT = {
     "slotKey": "lien_thong_khai_tu_chung_cu_thay_the",
     "slotName": "Chứng cứ thay thế Giấy báo tử (người chết đã lâu)",
 }
+_FUNERAL_DECLARATION_SLOT = {
+    "slotIndex": 2,
+    "slotKey": "lien_thong_khai_tu_to_khai_mai_tang",
+    "slotName": "Tờ khai đề nghị hỗ trợ chi phí mai táng (Mẫu số 04)",
+    "slotKeywords": ["chi phi mai tang"],
+}
 
 # Một dòng chỉ gồm tiêu đề "GIẤY BÁO TỬ"/"GIẤY CHỨNG TỬ" (text đã fold, giữ xuống dòng).
 _DEATH_NOTICE_TITLE_RE = re.compile(r"(?m)^[^a-z0-9\n]*giay (?:bao|chung) tu[^a-z0-9\n]*$")
 # Nhãn chỉ có trong nội dung giấy báo tử thật, dùng để xác nhận khi OCR dính tiêu đề vào dòng sau.
 _DEATH_NOTICE_BODY_MARKERS = ("nguoi bao tu", "ho ten nguoi chet", "da chet vao luc", "nguyen nhan chet")
+# Tiêu đề Mẫu số 04 "TỜ KHAI ĐỀ NGHỊ HỖ TRỢ CHI PHÍ MAI TÁNG" (bản cũ ghi "trợ cấp mai táng").
+_FUNERAL_TITLE_RE = re.compile(r"to khai de nghi (?:ho tro chi phi|tro cap|ho tro) mai tang")
 
 
 def _fold(value: str) -> str:
@@ -88,6 +102,9 @@ def _rule_type(text: str) -> str | None:
         # Tờ khai có sẵn nhãn "Số Giấy báo tử/Giấy tờ thay thế..." nên chỉ tính là giấy báo tử khi cùng
         # file có trang mang đúng tiêu đề GIẤY BÁO TỬ (quét chung một PDF, vẫn vào dòng 1).
         return _DOC_DEATH_NOTICE if has_notice_title else _DOC_DECLARATION
+    # Tờ khai mai táng Mẫu 04 có "ngày chết", "nguyên nhân chết" nên phải nhận trước nhánh nhãn nội dung giấy báo tử.
+    if _FUNERAL_TITLE_RE.search(head):
+        return _DOC_DEATH_NOTICE if has_notice_title else _DOC_FUNERAL_DECLARATION
     # Nhắc tên "giấy báo tử" thôi thì CHƯA đủ: ảnh chụp màn hình cổng, danh sách tệp hay tài liệu
     # dẫn chiếu cũng có cụm đó. Cần tiêu đề đứng riêng một dòng, hoặc kèm nhãn nội dung thật.
     nhac_ten = bool(re.search(r"giay (?:bao|chung) tu", head)) and "trich luc" not in head
@@ -186,6 +203,7 @@ async def plan_khai_tu_lien_thong_attachments(
     notices = indices_of(_DOC_DEATH_NOTICE)
     proofs = indices_of(_DOC_DEATH_EVENT_PROOF)
     declarations = indices_of(_DOC_DECLARATION)
+    funeral_declarations = indices_of(_DOC_FUNERAL_DECLARATION)
 
     # Dòng 2 chỉ dùng khi không có giấy báo tử. Không có cả hai thì vẫn dùng dòng 1 (bắt buộc) để không
     # bỏ tệp nào.
@@ -201,7 +219,9 @@ async def plan_khai_tu_lien_thong_attachments(
         )
     # Giấy không có dòng riêng (CCCD, giấy chưa rõ loại, chứng cứ thay thế khi đã có giấy báo tử) đính
     # chung dòng chính, đứng sau giấy chính và tờ khai.
-    extras = [i for i in range(len(raw_files)) if i not in main and i not in declarations]
+    extras = [
+        i for i in range(len(raw_files)) if i not in main and i not in declarations and i not in funeral_declarations
+    ]
     if extras:
         errors.append(
             "Giấy tờ không có dòng riêng hoặc chưa rõ loại đã đính chung dòng \"" + slot["slotName"] + "\": "
@@ -210,7 +230,9 @@ async def plan_khai_tu_lien_thong_attachments(
 
     attachments: list[dict] = []
     used_names: set[str] = set()
-    for idx in (*main, *declarations, *extras):
+    placements = [(idx, slot) for idx in (*main, *declarations, *extras)]
+    placements += [(idx, _FUNERAL_DECLARATION_SLOT) for idx in funeral_declarations]
+    for idx, row in placements:
         label = _document_name(raw_files[idx]["name"], final_types[idx], answers.get(idx) or {})
         # Nhiều tệp cùng một dòng: cổng chặn trùng TÊN trong danh sách tệp của dòng → khử trùng.
         label = ten_moi(label, used_names, TEN_DU_PHONG)
@@ -218,9 +240,9 @@ async def plan_khai_tu_lien_thong_attachments(
             "fileIndex": idx,
             "fileName": raw_files[idx]["name"],
             "documentName": label,
-            "componentName": slot["slotName"],
+            "componentName": row["slotName"],
             "target": "fixed-slot",
-            **slot,
+            **row,
             "needsAddComponent": False,
             "repeatUpload": True,
             "detectedType": label,

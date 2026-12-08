@@ -177,6 +177,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — chép thẻ cấp đổi GCN Khánh Hòa / Ninh Bình cùng mã ("pauv daim ntawv av tshiab"), đổi tỉnh,
     # 1.012783 (01/12/2026).
     "cap-doi-gcn-quyen-su-dung-dat-quang-tri": "Pauv daim ntawv av tshiab (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "pauv daim ntawv av tshiab" (đổi sổ đỏ mới, như thẻ 1.012783) + "ntsuas av dua" (đo lại
+    # đất), 1.117058 (08/12/2026).
+    "cap-doi-gcn-do-dac-lai-quang-tri": "Ntsuas av dua thiab pauv daim ntawv av tshiab (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ đính chính GCN đã cấp Khánh Hòa cùng mã ("kho daim ntawv av"), đổi tỉnh,
     # 1.012790 (01/12/2026).
     "dinh-chinh-gcn-da-cap-quang-tri": "Kho daim ntawv av (Quảng Trị)",
@@ -427,6 +430,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — "Nyiaj pab" (trợ cấp) + "tsev neeg" (thân nhân) + "neeg tuag rau lub teb chaws" (liệt sĩ,
     # chữ của thẻ thờ cúng liệt sĩ), 1.010801 (30/11/2026).
     "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": "Nyiaj pab tsev neeg ntawm neeg tuag rau lub teb chaws",
+    # BẢN NHÁP chờ anh Dư soát — "Nyiaj pab" (trợ cấp / hỗ trợ) + "kawm ntawv" (đi học) + "mus txog qib siab" (lên tới
+    # bậc cao — đại học), 1.010821 (08/12/2026).
+    "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc": "Nyiaj pab kawm ntawv mus txog qib siab",
     "uu-dai-ncc-tu-tran": "Pab tsev neeg ntawm neeg muaj nuj nqi rau teb chaws uas tuag lawm",
     "di-chuyen-ho-so-nguoi-huong-tro-cap": "Tsiv ntaub ntawv tus neeg tau nyiaj pab",
     "cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham": "Ntawv lees paub chaw ua zaub mov huv si",

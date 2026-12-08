@@ -375,6 +375,42 @@ def drop_other_holder_registration(values: dict, documents: list[dict], context:
     return values
 
 
+_ID_NUMBER_RE = re.compile(r"(?<!\d)(?:\d{12}|\d{9})(?!\d)")
+_WORD_DATE_RE = re.compile(r"ngày\s*(\d{1,2})\s*tháng\s*(\d{1,2})\s*năm\s*(\d{4})", re.IGNORECASE)
+# Cụm "<số giấy tờ>, <cơ quan> cấp ngày <ngày>" trên tờ khai / giấy khai sinh dài cỡ vài chục ký tự.
+_CARD_DATE_SPAN = 160
+
+
+def drop_borrowed_card(values: dict, documents: list[dict]) -> dict:
+    """Ngày cấp lượt trích trả cho người có nội dung thay đổi mà MỌI chỗ ngày đó có trong hồ sơ đều đứng ngay sau số
+    giấy tờ của NGƯỜI KHÁC (dòng "Giấy tờ tùy thân" của người yêu cầu tờ khai / người đi khai sinh) → cụm giấy tờ
+    mượn của người đó: bỏ ngày cấp, nơi cấp, loại giấy tờ, và số giấy tờ khi số đó chỉ là số định danh (trẻ chỉ có số
+    định danh trên giấy khai sinh — req_3cd6434bf843: bố đi khai, ngày cấp / nơi cấp CCCD của bố vào khối của con).
+    Ngày đó có ở chỗ khác (sau số của chính người đó, mặt sau thẻ không kèm số) thì giữ. Trả bản sao ``values``."""
+    issued = _as_date(values.get("NguoiThayDoi_NgayCap"))
+    if not issued or not documents:
+        return values
+    own = {_digits(values.get(name)) for name in ("NguoiThayDoi_SoGiayTo", "NguoiThayDoi_SoDinhDanh")} - {""}
+    borrowed = False
+    for document in documents:
+        text = str(document.get("text") or "")
+        numbers = [(found.end(), found.group()) for found in _ID_NUMBER_RE.finditer(text)]
+        for found in [*_BIRTH_DATE_RE.finditer(text), *_WORD_DATE_RE.finditer(text)]:
+            if _as_date("/".join(found.groups())) != issued:
+                continue
+            near = [number for end, number in numbers if found.start() - _CARD_DATE_SPAN <= end <= found.start()]
+            if not near or near[-1] in own:
+                return values
+            borrowed = True
+    if not borrowed:
+        return values
+    dropped = {"NguoiThayDoi_NgayCap", "NguoiThayDoi_NoiCap", "NguoiThayDoi_LoaiGiayTo"}
+    card = _digits(values.get("NguoiThayDoi_SoGiayTo"))
+    if not card or card == _digits(values.get("NguoiThayDoi_SoDinhDanh")):
+        dropped.add("NguoiThayDoi_SoGiayTo")
+    return {name: value for name, value in values.items() if name not in dropped}
+
+
 async def build_context(documents: list[dict], options: dict | None = None) -> str:
     if not documents:
         return ""

@@ -23,6 +23,7 @@ FULL_PAGE_PACKAGES = frozenset({
     "cap_ban_sao_chung_thuc_tu_ban_chinh_hop_dong_giao_dich",
     "cap_ban_sao_so_goc",
     "cap_doi_gcn_bac_ninh",
+    "cap_doi_gcn_do_dac_lai_quang_tri",
     "cap_doi_gcn_khanh_hoa",
     "cap_doi_gcn_quyen_su_dung_dat_quang_tri",
     "cap_doi_gcn_va_dang_ky_bien_dong_doi_ten_quang_tri",

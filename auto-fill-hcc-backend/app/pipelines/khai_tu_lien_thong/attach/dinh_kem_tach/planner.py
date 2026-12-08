@@ -3,8 +3,8 @@ theo cài đặt "Có tách hồ sơ khi đính kèm".
 
 Dùng lại hàm chia trang chung của các thủ tục cổng Bộ (``an_toan_thuc_pham…plan_tach_theo_trang``): OCR tệp gốc, LLM
 chia giấy theo trang trong một lượt (không sót trang, hai mặt CCCD là một giấy), cắt từng giấy thành PDF con rồi chạy
-planner không tách của thủ tục trên các giấy đã cắt → giấy báo tử và tờ khai vào dòng 1, giấy thay thế giấy báo tử vào
-dòng 2; CCCD chỉ để đọc, không đính. Kế hoạch đổi về tệp gốc bằng ``sourceSegments``. OCR / LLM chia giấy lỗi → chạy chế
+planner không tách của thủ tục trên các giấy đã cắt → giấy báo tử và tờ khai đăng ký khai tử vào dòng 1, giấy thay thế
+giấy báo tử vào dòng 2, tờ khai đề nghị hỗ trợ chi phí mai táng (Mẫu số 04) vào dòng 3; CCCD chỉ để đọc, không đính. Kế hoạch đổi về tệp gốc bằng ``sourceSegments``. OCR / LLM chia giấy lỗi → chạy chế
 độ không tách trên tệp gốc.
 """
 
@@ -20,7 +20,10 @@ SYSTEM_PROMPT = build_system_prompt(
         'TỜ KHAI ĐĂNG KÝ KHAI TỬ',
         'GIẤY BÁO TỬ',
         'GIẤY TỜ THAY THẾ GIẤY BÁO TỬ',
+        'TỜ KHAI ĐỀ NGHỊ HỖ TRỢ CHI PHÍ MAI TÁNG',
     ),
+    'Tờ khai đề nghị hỗ trợ chi phí mai táng (Mẫu số 04): trang ký "Người khai" và phần XÁC NHẬN CỦA ỦY BAN NHÂN DÂN '
+    'CẤP XÃ cuối tờ khai thuộc tờ khai đó, không phải giấy mới.',
 )
 
 

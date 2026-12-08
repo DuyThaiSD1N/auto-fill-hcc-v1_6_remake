@@ -104,6 +104,7 @@ def test_cau_hinh_bo_sung_o_doc_dau_bat_buoc_cua_form_io():
     ("giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307", ("ghiChu",)),
     ("cap-giay-xac-nhan-than-nhan-nguoi-co-cong", ("ghiChu",)),
     ("giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si", ("ghiChu",)),
+    ("giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc", ("ghiChu",)),
     ("mai-tang-dan-cong-hoa-tuyen", ("ghiChu",)), ("dang-ky-noi-quy-lao-dong", ("ghiChu",)),
     # Cổng Bộ Y tế nộp tại Sở, có hộp thoại "Chọn trường hợp giải quyết" như GPXD.
     ("cap-lai-dieu-chinh-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te", ("ghiChu",)), ("dang-ky-hanh-nghe", ("ghiChu",)),
@@ -613,6 +614,7 @@ def test_dong_dinh_kem_so_0_noi_ten_dong_khong_noi_stt_0():
                                  "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-quang-tri",
                                  "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri",
                                  "tach-thua-hop-thua-dat-quang-tri", "cap-doi-gcn-quyen-su-dung-dat-quang-tri",
+                                 "cap-doi-gcn-do-dac-lai-quang-tri",
                                  "dinh-chinh-gcn-da-cap-quang-tri",
                                  "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri",
                                  "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri",

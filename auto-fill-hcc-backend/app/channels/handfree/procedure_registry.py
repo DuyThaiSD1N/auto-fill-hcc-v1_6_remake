@@ -4774,6 +4774,60 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc",
+        # Mã TTHC 1.010821 (08/12/2026), cổng Bộ Nội vụ, liên thông UBND xã → Sở Nội vụ — CÙNG cách chọn cơ quan với
+        # trợ cấp ưu đãi thân nhân liệt sĩ ngay trên: DVCQG chọn đủ Tỉnh + Phường/Xã, cổng bộ gạt radio "Phường/Xã"
+        # (maeAgencyLevel "ward"). Key TRÙNG lõi → process/attach (attp-row 2 dòng, có tách giấy) tự nối. Toàn quốc
+        # (người dùng không giới hạn tỉnh).
+        "detect": {
+            "urlScope": ["dichvucongbnv.moha.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": ["MaTTHC=1.010821", "019d2bfa-fc33-761f-9cd2-7bd8df9cf897"],
+            "textIncludes": ["chế độ hỗ trợ để theo học đến trình độ đại học"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Giải quyết chế độ hỗ trợ để theo học đến trình độ đại học tại các cơ sở giáo dục thuộc hệ thống giáo dục "
+            "quốc dân"
+        ),
+        "shortLabel": "Hỗ trợ theo học đến trình độ đại học (người có công)",
+        "subtitle": "Người có công, con người có công xin hỗ trợ học phí, chi phí học tập khi đang đi học",
+        "icon": "🎓",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-fc33-761f-9cd2-7bd8df9cf897",
+        "needsAgencySelect": True,
+        "maePortal": True,
+        "maeAgencyLevel": "ward",
+        "supportsSplitDocuments": True,
+        "wizard": {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4},
+        # Cổng Bộ Nội vụ cùng nền iGate với cổng Bộ Xây dựng (bước 3 "Thông tin bổ sung") → luồng chung chat/bxd.
+        "bxdFlow": {
+            "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
+        },
+        "hasAttachmentStep": True,
+        "requiredDocs": [
+            {"key": "don_de_nghi", "name": "Đơn đề nghị (Mẫu số 20, hoặc đơn đề nghị chi trả tiền miễn, giảm học phí) đã "
+             "ký, kèm Phiếu cung cấp thông tin nhận chế độ nếu có", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "giay_xac_nhan", "name": "Giấy xác nhận của trường / cơ sở giáo dục (Mẫu số 41)", "icon": "🏫",
+             "sides": 1, "repeatable": True},
+            {"key": "khac", "name": "Giấy tờ kèm theo: quyết định, danh sách của trường, xác nhận cư trú, căn cước, "
+             "giấy khai sinh… (nếu có)", "icon": "📎", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đề nghị (Mẫu số 20, hoặc đơn đề nghị chi trả tiền miễn, giảm học phí) đã ký — nguồn chính để điền "
+            "form; Phiếu cung cấp thông tin nhận chế độ nếu có (số tài khoản).\n"
+            "2. Giấy xác nhận của trường / cơ sở giáo dục (Mẫu số 41).\n"
+            "3. Giấy tờ kèm theo: quyết định và danh sách của trường, xác nhận thông tin cư trú (CT07), căn cước, giấy "
+            "khai sinh, bằng tốt nghiệp.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước Thành phần hồ sơ: Đơn + Phiếu vào dòng 1, Giấy xác nhận và các giấy còn lại vào dòng 2."
+        ),
+    },
+    {
         "key": "xac-dinh-muc-do-khuyet-tat",
         # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng ô (attach/dinh_kem_tach).
         "supportsSplitDocuments": True,
@@ -11849,6 +11903,57 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "cap-doi-gcn-do-dac-lai-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.117058 (08/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly), có lựa
+        # chọn "Phường/ Xã | Văn phòng đất đai" (_DAT_DAI_QUANG_TRI). Cấp đổi sổ do đo đạc lại kích thước cạnh, diện tích,
+        # ranh giới không đổi; bảng đính kèm 2 dòng (Đơn Mẫu 16 → 1, mảnh trích đo → 2) + "Thêm giấy tờ" Giấy chứng nhận.
+        # Tên trùng 1.012783 cùng cổng → detect thêm cụm quy trình (xem registry lõi).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất",
+                             "thay đổi kích thước cạnh, diện tích, số hiệu của thửa đất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất (đo đạc lại, ranh giới không "
+            "đổi)"
+        ),
+        "shortLabel": "Cấp đổi sổ đỏ do đo đạc lại diện tích, kích thước cạnh",
+        "subtitle": "Mã 1.117058 · Đo đạc lại thửa đất (ranh giới không đổi), cấp đổi sổ mới — tại Văn phòng đăng ký đất "
+        "đai Quảng Trị",
+        "icon": "📐",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a0cd34-ec40-778f-951e-1e7ff181dac5",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencyProvince": "Quảng Trị",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đăng ký biến động đất đai (Mẫu số 16) đã ký, kèm Bảng 16a", "icon": "📄",
+             "sides": 1, "repeatable": True},
+            {"key": "trich_do", "name": "Mảnh trích đo bản đồ địa chính thửa đất", "icon": "📐", "sides": 1,
+             "repeatable": True},
+            {"key": "gcn", "name": "Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang)", "icon": "📜", "sides": 1,
+             "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân", "icon": "🪪", "sides": 2, "optional": True},
+            {"key": "khac", "name": "Giấy ủy quyền (nếu nộp thay)", "icon": "📎", "sides": 1, "optional": True,
+             "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đăng ký biến động đất đai (Mẫu số 16) đã ký, kèm Bảng 16a — nguồn chính điền người sử dụng đất, số "
+            "điện thoại, nội dung biến động.\n"
+            "2. Mảnh trích đo bản đồ địa chính thửa đất.\n"
+            "3. Bản gốc Giấy chứng nhận đã cấp (chụp đủ các trang).\n"
+            "4. Căn cước công dân (nếu có); giấy ủy quyền khi nộp thay.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: Đơn Mẫu 16 → dòng 1, mảnh trích đo → dòng 2; Giấy chứng nhận, căn cước, ủy quyền để riêng → nút "
+            "'+ Thêm giấy tờ'."
+        ),
+    },
+    {
         "key": "dinh-chinh-gcn-da-cap-quang-tri",
         "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.012790 (01/12/2026), Chi nhánh VPĐK đất đai khu vực → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly). Cùng
@@ -15194,6 +15299,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": _TAT_CA,
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": _TAT_CA,  # 1.010833 (29/11/2026), mặc định toàn quốc
     "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": _TAT_CA,  # 1.010801 (30/11/2026), mặc định toàn quốc
+    "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc": _TAT_CA,  # 1.010821 (08/12/2026), mặc định toàn quốc
     "xac-dinh-muc-do-khuyet-tat": _TAT_CA,
     "doi-cap-lai-giay-xac-nhan-khuyet-tat": _TAT_CA,
     "ho-tro-mai-tang-1116910": _TAT_CA,  # STT 36 (bảng ghi mã cũ 1.001731)
@@ -15354,6 +15460,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri": frozenset({"quangtri"}),  # 1.013833 (30/11/2026)
     "tach-thua-hop-thua-dat-quang-tri": frozenset({"quangtri"}),  # 1.012784 (30/11/2026)
     "cap-doi-gcn-quyen-su-dung-dat-quang-tri": frozenset({"quangtri"}),  # 1.012783 (01/12/2026)
+    "cap-doi-gcn-do-dac-lai-quang-tri": frozenset({"quangtri"}),  # 1.117058 (08/12/2026)
     "dinh-chinh-gcn-da-cap-quang-tri": frozenset({"quangtri"}),  # 1.012790 (01/12/2026)
     "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri": frozenset({"quangtri"}),  # 1.013992 (01/12/2026)
     "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri": frozenset({"quangtri"}),  # 1.011442 (01/12/2026)
@@ -15433,6 +15540,7 @@ _DAT_DAI_QUANG_TRI = frozenset({
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-quang-tri",  # 1.013833
     "tach-thua-hop-thua-dat-quang-tri",  # 1.012784
     "cap-doi-gcn-quyen-su-dung-dat-quang-tri",  # 1.012783
+    "cap-doi-gcn-do-dac-lai-quang-tri",  # 1.117058
     "dinh-chinh-gcn-da-cap-quang-tri",  # 1.012790
     "dang-ky-bien-dong-chuyen-muc-dich-sdd-khong-xin-phep-quang-tri",  # 1.013992
     "dang-ky-thay-doi-bien-phap-bao-dam-quang-tri",  # 1.011442

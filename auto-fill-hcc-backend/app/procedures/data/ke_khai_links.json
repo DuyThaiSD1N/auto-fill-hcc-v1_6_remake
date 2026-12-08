@@ -4173,6 +4173,16 @@
       "autoConfirm": true
     },
     {
+      "key": "cap-doi-gcn-do-dac-lai-quang-tri",
+      "code": "1.117058",
+      "label": "Quảng Trị - Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất (đo đạc lại, ranh giới không đổi)",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a0cd34-ec40-778f-951e-1e7ff181dac5",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "agencySoToggle": "quangtri",
+      "autoConfirm": true
+    },
+    {
       "key": "dinh-chinh-gcn-da-cap-quang-tri",
       "code": "1.012790",
       "label": "Quảng Trị - Đính chính Giấy chứng nhận đã cấp",
@@ -4454,6 +4464,14 @@
       "provinceOnlyAgency": true,
       "selectSo": true,
       "submitCardIncludes": "Ban quản lý khu kinh tế",
+      "autoConfirm": true
+    },
+    {
+      "key": "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc",
+      "code": "1.010821",
+      "label": "Giải quyết chế độ hỗ trợ để theo học đến trình độ đại học tại các cơ sở giáo dục thuộc hệ thống giáo dục quốc dân",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-fc33-761f-9cd2-7bd8df9cf897",
+      "needsAgencySelect": true,
       "autoConfirm": true
     }
   ]
