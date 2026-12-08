@@ -5,7 +5,7 @@ import unicodedata
 from dataclasses import dataclass, replace
 from datetime import date
 
-from app.pipelines._shared.area_remap import remap_area
+from app.pipelines._shared.area_remap import is_current_area, remap_area
 from app.pipelines._shared.compact_agent.issuer import default_issuer
 from app.pipelines.dieu_chinh_huu_tri_xa_hoi.process.schema import UI_COMP_BY_NAME
 
@@ -114,7 +114,30 @@ def _strip_admin_prefix(value) -> str:
     ).strip()
 
 
-def _area(value) -> dict | None:
+def _ward_after_detail(area: dict, ocr_text: str | None) -> dict | None:
+    """Ô xã lượt trích là tên KHÔNG có trong danh mục hiện hành của tỉnh, còn trên một dòng địa chỉ OCR tên đó đứng
+    ngay trước một xã có trong danh mục → tên kia là chi tiết dưới xã (thôn / tổ), đổi chỗ. req_4fe6dd868898: "Nơi cư
+    trú: Thượng an phường, Triệu Cơ, Quảng Trị" — thôn Thượng An Phương bị OCR đọc thành "phường", model tưởng là
+    phường nên đưa vào ô xã, bỏ trống chi tiết → ô xã và ô địa chỉ đều trống trên cổng."""
+    tinh, xa = str(area.get("tinh") or ""), str(area.get("xa") or "")
+    if not ocr_text or not tinh or not xa or is_current_area(tinh, xa):
+        return None
+    key = _norm_text(_strip_admin_prefix(xa))
+    for line in str(ocr_text).splitlines():
+        body = line.split(":", 1)[1] if ":" in line else line
+        parts = [part.strip(" .") for part in re.split(r"[,;]", body) if part.strip(" .")]
+        for at, part in enumerate(parts[:-1]):
+            if _norm_text(_strip_admin_prefix(part)) != key:
+                continue
+            ward = _strip_admin_prefix(parts[at + 1])
+            moved = {**area, "xa": ward, "diaChi": ", ".join(parts[:at + 1])}
+            moved = remap_area(moved) or moved
+            if moved.get("xa") and is_current_area(str(moved.get("tinh") or ""), str(moved["xa"])):
+                return moved
+    return None
+
+
+def _area(value, ocr_text: str | None = None) -> dict | None:
     if not isinstance(value, dict):
         return None
     out = {
@@ -136,7 +159,8 @@ def _area(value) -> dict | None:
     if not out["tinh"] and not out["xa"] and not out["diaChi"]:
         return None
     # Dùng bảng sáp nhập chuẩn trong _shared/data/remap_*.json cho cả hai vai trò.
-    return remap_area(out) or out
+    out = remap_area(out) or out
+    return _ward_after_detail(out, ocr_text) or out
 
 
 def _area_label(value: str | None) -> str | None:
@@ -465,7 +489,8 @@ def _person(values: dict, prefix: str, ocr_text: str | None) -> Person | None:
             evidence_scope,
             has_ocr,
         ),
-        residence=_area(values.get(f"{prefix}_NoiCuTru")),
+        # Dòng địa chỉ trong phạm vi của chính người này được xét trước, rồi mới tới toàn văn.
+        residence=_area(values.get(f"{prefix}_NoiCuTru"), f"{evidence_scope}\n{ocr_text or ''}"),
     )
 
 

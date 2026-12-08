@@ -688,6 +688,56 @@ def _drop_blank_segments(
     return kept, dropped
 
 
+# Trang KHÔNG tiêu đề mà nội dung chỉ có trên một mẫu giấy nhiều mặt → loại giấy (đã fold) của mẫu đó.
+# Giấy chứng nhận phẫu thuật (MS 04/BV-01) là tờ gấp: mặt ngoài "Những lần vào viện sau" + bìa có tiêu đề,
+# mặt trong "Cách thức phẫu thuật" + "Khám lại". Quét mặt trong TRƯỚC bìa thì LLM hay ghép mặt trong vào
+# Giấy ra viện ở trang trước (cùng bác sĩ ký) — req_c5e7b325c6e5.
+_TRANG_THEO_MAU: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("phau thuat", ("cach thuc phau thuat", "nhung lan vao vien sau")),
+)
+
+
+def _doi_trang_ve_giay_cua_mau(
+    segments: list[dict], page_text_by_file: dict[int, dict[int, str]]
+) -> list[dict]:
+    """Chuyển trang mép của một giấy sang giấy liền kề khi trang đó là mặt trong của mẫu giấy liền kề.
+
+    Chỉ xét trang ĐẦU / CUỐI của đoạn có từ 2 trang, trang không mang tên loại giấy của đoạn đang chứa nó, và
+    đoạn liền kề cùng tệp (sau với trang cuối, trước với trang đầu) đúng là loại giấy của mẫu.
+    """
+    result = [dict(segment) for segment in segments]
+    by_file: dict[int, list[dict]] = {}
+    for segment in result:
+        by_file.setdefault(segment["fileIndex"], []).append(segment)
+    for file_index, items in by_file.items():
+        pages = page_text_by_file.get(file_index) or {}
+        if not pages:
+            continue
+        items.sort(key=lambda segment: segment["pageFrom"])
+
+        def thuoc_mau(page: int, owner: dict, neighbor: dict) -> bool:
+            text = _fold(pages.get(page, ""))
+            owner_type = _fold(owner.get("detectedType") or "")
+            neighbor_type = _fold(neighbor.get("detectedType") or "")
+            if not text or (owner_type and owner_type in text):
+                return False
+            return any(
+                loai in neighbor_type and loai not in owner_type and any(dau in text for dau in dau_hieu)
+                for loai, dau_hieu in _TRANG_THEO_MAU
+            )
+
+        for current, following in zip(items, items[1:]):
+            # Trang cuối của đoạn trước → đầu đoạn sau.
+            while current["pageTo"] > current["pageFrom"] and thuoc_mau(current["pageTo"], current, following):
+                current["pageTo"] -= 1
+                following["pageFrom"] -= 1
+            # Trang đầu của đoạn sau → cuối đoạn trước.
+            while following["pageTo"] > following["pageFrom"] and thuoc_mau(following["pageFrom"], following, current):
+                following["pageFrom"] += 1
+                current["pageTo"] += 1
+    return sorted(result, key=lambda segment: (segment["fileIndex"], segment["pageFrom"]))
+
+
 def _select_primary_index(detected_by_index: dict[int, str], count: int) -> int:
     if count <= 1:
         return 0
@@ -994,6 +1044,80 @@ def _drop_identity_documents(attachments: list[dict],
     return kept
 
 
+def _duplicate_files_error(raw_files: list[dict], duplicate_of: dict[int, int]) -> str:
+    return (
+        f"Đã bỏ {len(duplicate_of)} tệp trùng (giống hệt tệp đã chọn trước, chỉ đính 1 lần): "
+        + ", ".join(
+            name if name == source else f"{name} (trùng {source})"
+            for name, source in (
+                (str(raw_files[dup].get("name") or ""), str(raw_files[src].get("name") or ""))
+                for dup, src in sorted(duplicate_of.items())
+            )
+        )
+        + "."
+    )
+
+
+def _plan_by_file_names(raw_files: list[dict], options: dict) -> dict:
+    """Kế hoạch không OCR/LLM: mỗi tệp một tài liệu, tên = tên tệp gốc làm sạch theo ô "Tên tài liệu" (chữ, số, dấu
+    cách, "_", "-"; ≤50 ký tự). Mục đầu vào STT1, mục sau thêm thành phần — cùng dạng kế hoạch giữ nguyên tệp; chế độ
+    đa tab thì extension đưa từng mục về STT1 của tab mình."""
+    errors: list[str] = []
+    duplicate_of = _duplicate_files(raw_files)
+    if duplicate_of:
+        errors.append(_duplicate_files_error(raw_files, duplicate_of))
+    excluded = {str(name) for name in options.get("excludeFileNames") or []}
+    used_names: set[str] = set()
+    attachments: list[dict] = []
+    classified: list[dict] = []
+    for file_index, file in enumerate(raw_files):
+        file_name = str(file.get("name") or "")
+        page_count = _pdf_page_count(file)
+        skipped = file_index in duplicate_of or file_name in excluded
+        document_name = "Tệp trùng" if file_index in duplicate_of else ""
+        if not skipped:
+            stem = file_name.rsplit(".", 1)[0] if "." in file_name else file_name
+            document_name = _unique_document_name(stem, used_names, _GENERIC_DOCUMENT_TYPE)
+            first = not attachments
+            attachments.append({
+                "fileIndex": file_index,
+                "fileName": file_name,
+                "documentName": document_name,
+                "componentName": DEFAULT_COPY_CERTIFICATION_COMPONENT if first else document_name,
+                "target": "existing" if first else "new",
+                "componentIndex": 1 if first else None,
+                "needsAddComponent": not first,
+                "detectedType": "",
+            })
+        classified.append({
+            "fileIndex": file_index,
+            "fileName": file_name,
+            "pageFrom": 1,
+            "pageTo": page_count,
+            "detectedType": "",
+            "documentName": document_name,
+            "logicalGroup": None,
+            "target": "skipped" if skipped else attachments[-1]["target"],
+            "componentIndex": None if skipped else attachments[-1]["componentIndex"],
+        })
+    return {
+        "attachments": attachments,
+        "extracted": {
+            "documents": [f["name"] for f in raw_files],
+            "ocrDocuments": [],
+            "llmDocuments": [],
+            "skippedOcr": [],
+            "documentSplitEnabled": False,
+            "documentPromptMode": "file_name",
+            "classified": classified,
+        },
+        "stats": {"ocr_latency_ms": 0, "llm_latency_ms": 0, "total_latency_ms": 0},
+        "ocr_text": "",
+        "llm_output": {"documents": []},
+        "errors": errors,
+    }
+
+
 async def plan(
     files: list[FileItem],
     options: dict | None = None,
@@ -1005,6 +1129,13 @@ async def plan(
     split_documents = options.get("splitDocuments") is True
     errors: list[str] = []
     raw_files = [{"name": f.name, "type": f.type, "dataUrl": f.dataUrl} for f in files]
+    # Không tách giấy, mỗi tệp tự là một hồ sơ (1 tệp, hoặc đa tab) và tài khoản tắt đổi tên tệp → tệp nào cũng vào STT1
+    # của hồ sơ mình, OCR + LLM chỉ còn tác dụng đặt tên theo loại giấy. Bật đổi tên (hoặc router chưa đặt khoá) thì tên
+    # vẫn theo loại giấy; bỏ căn cước theo loại giấy (excludeIdentityDocuments) cũng cần đọc nội dung.
+    if (not split_documents and options.get("renameAttachmentFiles") is False
+            and options.get("excludeIdentityDocuments") is not True
+            and (len(raw_files) == 1 or options.get("splitMode") is True)):
+        return _plan_by_file_names(raw_files, options)
     ocr_pairs = [
         (file_index, file)
         for file_index, file in enumerate(raw_files)
@@ -1085,17 +1216,7 @@ async def plan(
             + " — nếu đó là ảnh cần chứng thực, cán bộ đính tay."
         )
     if duplicate_of:
-        errors.append(
-            f"Đã bỏ {len(duplicate_of)} tệp trùng (giống hệt tệp đã chọn trước, chỉ đính 1 lần): "
-            + ", ".join(
-                name if name == source else f"{name} (trùng {source})"
-                for name, source in (
-                    (str(raw_files[dup].get("name") or ""), str(raw_files[src].get("name") or ""))
-                    for dup, src in sorted(duplicate_of.items())
-                )
-            )
-            + "."
-        )
+        errors.append(_duplicate_files_error(raw_files, duplicate_of))
     duplicate_segments = [segment for segment in segments if segment["fileIndex"] in duplicate_of]
     segments = [segment for segment in segments if segment["fileIndex"] not in duplicate_of]
     blank_segments: list[dict] = [segment for segment in segments if segment["fileIndex"] in blank_files]
@@ -1105,6 +1226,7 @@ async def plan(
             segments, raw_files, file_meta, page_text_by_file, full_text_by_file
         )
         blank_segments += dropped
+        segments = _doi_trang_ve_giay_cua_mau(segments, page_text_by_file)
     else:
         segments = _preserve_source_file_segments(
             segments,

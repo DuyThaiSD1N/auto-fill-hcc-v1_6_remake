@@ -173,10 +173,11 @@ def test_cap_giay_phep_xay_dung_registry_has_process_and_attach():
     assert proc is not None
     assert proc["mode"] == "agent"
     assert proc["hasAttachmentStep"] is True
-    # uploadHint phải nêu ĐÚNG dòng của từng khối loại công trình (nhà ở riêng lẻ 1/2/4 từ 17/11/2026).
+    # uploadHint phải nêu ĐÚNG dòng của từng khối loại công trình (nhà ở riêng lẻ 1/2/4 từ 17/11/2026; riêng phường
+    # Cam Đường, Lào Cai 12/13/16 từ 08/12/2026).
     hint = proc["uploadHint"]
-    assert "vào STT 1;" in hint and "vào STT 2;" in hint and "vào STT 4." in hint
-    assert "STT 12" not in hint and "STT 13" not in hint and "STT 16" not in hint
+    assert "vào STT 1;" in hint and "vào STT 2;" in hint and "vào STT 4 " in hint
+    assert "Cam Đường, Lào Cai: lần lượt STT 12, 13, 16" in hint
     assert "STT 6, 7, 10" in hint
     assert get_pipeline(key) is not None
     assert get_attach_pipeline(key) is not None

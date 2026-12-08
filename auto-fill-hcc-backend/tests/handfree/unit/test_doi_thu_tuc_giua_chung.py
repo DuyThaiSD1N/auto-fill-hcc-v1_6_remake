@@ -52,3 +52,22 @@ async def test_noi_lam_thu_tuc_khac_bang_loi_van_chay_nhu_cu():
     r = await flow.handle_turn(conv, Intent("action", "new_procedure"))
     assert conv["state"] == "greet" and conv["procedure_key"] is None and conv["consent"] is None
     assert r.actions == [{"type": "new_conversation", "reason": "new_procedure"}]
+
+
+async def test_doi_thu_tuc_sau_khi_da_lam_ho_so_khong_de_ten_thu_tuc_cua_ho_so_cu_tren_so(monkeypatch):
+    """Làm xong A (đã điền/đính/nộp) rồi gõ tên B trên cùng phiên: sổ hồ sơ của A không được ghi thành B."""
+    from app.channels.handfree.chat import router
+    calls = []
+
+    async def fake_upsert(**kw):
+        calls.append(kw)
+    monkeypatch.setattr(router.dossiers_repo, "upsert_started", fake_upsert)
+    conv = _conv_dang_lam_do()
+    conv.update(state="done", trace_request_id="req_a", attach_trace_request_id="req_a2", dossier_has_activity=True)
+    await router._sync_dossier(conv, persist=False)
+    assert calls and calls[-1]["procedure"] == A
+    calls.clear()
+    r = await flow.handle_turn(conv, Intent("pick_procedure", B))
+    assert {"type": "new_conversation", "reason": "new_procedure", "procedure_key": B} in r.actions
+    await router._sync_dossier(conv, persist=False)
+    assert calls == []

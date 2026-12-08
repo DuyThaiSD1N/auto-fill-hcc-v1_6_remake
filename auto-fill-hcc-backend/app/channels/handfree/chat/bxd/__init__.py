@@ -331,9 +331,9 @@ def _submit_reply(conv: dict, *, voice: bool = False, confirmed: bool = False):
     return r
 
 
-def _submit_report(payload: dict):
-    # Cổng Quảng Trị: nhanKetQua = chưa chọn nút radio cách nhận nào; oTrong = chọn bưu chính mà còn trống ô bắt buộc
-    # (fields: tên ô, vd Tỉnh/TP).
+def _submit_report(conv: dict, payload: dict):
+    # Cổng Quảng Trị: nhanKetQua = chưa chọn nút radio cách nhận nào; oTrong = còn trống ô bắt buộc ở bước nộp (fields:
+    # tên ô, vd Tỉnh/TP khi chọn bưu chính, Chọn hình thức thanh toán).
     fields = ", ".join(_clean(x, 60) for x in payload.get("fields") or [] if _clean(x, 60))[:200]
     names = {"nhanKetQua": vi.BXD_MISSING_RECEIVING,
              "oTrong": vi.BXD_MISSING_FIELDS.format(fields=fields or vi.BXD_MISSING_FIELDS_ANY),
@@ -342,9 +342,21 @@ def _submit_report(payload: dict):
     if missing:
         text = missing[0] if len(missing) == 1 else ", ".join(missing[:-1]) + " và " + missing[-1]
         r = _reply(_say(vi.BXD_SUBMIT_MISSING, missing=text))
+        # Chưa chọn cách nhận: đưa lại thẻ các cách nhận ngay dưới lời nhắc, không bắt công dân cuộn lên tìm.
+        rows = _st(conv).get("result_rows") or []
+        if "nhanKetQua" in (payload.get("missing") or []) and rows:
+            r.cards = [_result_card(rows)]
         r.chips = [_submit_chip()]
         return r
     message = _clean(payload.get("message"))
+    # Extension mới báo moved: bấm được mà trang không sang bước, cổng không nói gì → nói "cổng chưa nhận" kèm các ô đang
+    # tô đỏ. Bản cũ không gửi moved → giữ im lặng chờ watcher như trước.
+    if payload.get("clicked") and not message and payload.get("moved") is False:
+        bad = ", ".join(_clean(x, 60) for x in payload.get("invalid") or [] if _clean(x, 60))[:200]
+        r = _reply(_say(vi.BXD_SUBMIT_NOT_MOVED,
+                        fields=vi.BXD_SUBMIT_NOT_MOVED_FIELDS.format(fields=bad) if bad else ""))
+        r.chips = [_submit_chip()]
+        return r
     if payload.get("clicked") and not message:
         return _reply()  # cổng sang màn nộp thành công → watcher báo submitted như mọi lần nộp
     r = _reply(_say(vi.BXD_SUBMIT_FAILED, message=f": *{message}*" if message else ""))
@@ -374,7 +386,7 @@ def handle(conv: dict, proc: dict | None, intent):
         return _result_pick(conv, proc, payload)
     if intent.value == "bxd_submit":
         return _submit_reply(conv)
-    return _submit_report(payload)
+    return _submit_report(conv, payload)
 
 
 def voice_intent(conv: dict, message: str, page_context: dict | None) -> Intent | None:

@@ -63,6 +63,7 @@ def _ocr_khong_nho_may_loi_giua_cac_test():
     for pool in (ocr_tiengnoi.POOL, client.POOL):
         pool.reset()
         pool.balance = False
+    ocr_tiengnoi._busy_until = 0.0  # test trước quá trần không được tắt gửi kèm của test sau
     yield
     for pool in (ocr_tiengnoi.POOL, client.POOL):
         pool.reset()

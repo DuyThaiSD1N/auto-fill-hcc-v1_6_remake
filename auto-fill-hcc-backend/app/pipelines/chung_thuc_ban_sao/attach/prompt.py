@@ -71,6 +71,11 @@ Một file có thể chứa nhiều giấy tờ; một giấy tờ cũng có th�
     quốc hiệu và tên giấy tờ (vd trang chỉ có "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM" + "BẰNG CỬ NHÂN").
     Trang đó thuộc giấy tờ CÙNG TÊN liền kề (thường là trang ngay trước), nằm chung pageFrom-pageTo với
     giấy tờ đó; không tách thành tài liệu riêng.
+    Trang KHÔNG tiêu đề thuộc giấy mà NỘI DUNG của nó tiếp nối — có thể là giấy ở trang SAU (mặt trong
+    quét trước bìa), không mặc định ghép vào giấy ngay trước chỉ vì cùng bệnh viện / cùng người ký.
+    Vd Giấy chứng nhận phẫu thuật (MS 04/BV-01) là tờ gấp: bìa có tiêu đề + "Đã phẫu thuật", mặt ngoài
+    "NHỮNG LẦN VÀO VIỆN SAU", mặt trong "CÁCH THỨC PHẪU THUẬT" + "KHÁM LẠI" (mất máu, phân loại vết mổ…).
+    Mọi trang đó thuộc Giấy chứng nhận phẫu thuật, KHÔNG thuộc Giấy ra viện (giấy ra viện chỉ một mặt).
 13. Cùng một giấy tờ bị chụp/quét LẶP LẠI thành một bản đầy đủ khác (ở chỗ khác trong file hoặc ở file
     khác; trùng tiêu đề, chủ thể, số hiệu) là MỘT BẢN KHÁC cần chứng thực riêng → logicalKey PHẢI khác
     bản trước (thêm hậu tố "-ban-2", "-ban-3"…), documentName giữ nguyên. Chỉ dùng chung logicalKey cho

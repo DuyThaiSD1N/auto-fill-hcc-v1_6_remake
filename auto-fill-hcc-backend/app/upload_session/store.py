@@ -3,7 +3,9 @@
 File nằm `{storage_dir}/upload_sessions/{sid}/{fid}` — pipeline Bước 6 đọc thẳng từ đây,
 người dân KHÔNG phải gửi lại.
 """
+import asyncio
 import base64
+import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -12,6 +14,8 @@ from pymongo import ReturnDocument
 
 from app.config import settings
 from app.db.mongo import get_db
+
+logger = logging.getLogger(__name__)
 
 
 def _now() -> datetime:
@@ -222,6 +226,45 @@ async def set_complete(sid: str, value: bool) -> dict | None:
         {"$set": {"complete": value, "updated_at": _now()}},
         return_document=ReturnDocument.AFTER,
     )
+
+
+# Dấu "đang tải" nằm trên chính document phiên (không phải bộ nhớ worker): lệnh chốt và lượt tải thường rơi vào hai
+# worker khác nhau. Dấu cũ quá _UPLOAD_STALE_S (worker chết giữa lượt, không kịp $pull) thì bỏ qua.
+_UPLOAD_STALE_S = 300
+_UPLOAD_SETTLE_POLL_S = 0.5
+
+
+async def mark_upload(sid: str, token: str, started: bool) -> None:
+    """Ghi / gỡ dấu một lượt tải đang chạy. Chỉ là tín hiệu cho lệnh chốt chờ → lỗi Mongo không được làm hỏng lượt tải."""
+    update = ({"$push": {"uploading": {"id": token, "at": _now()}}} if started
+              else {"$pull": {"uploading": {"id": token}}})
+    try:
+        await get_db().upload_sessions.update_one({"_id": sid}, update)
+    except Exception:  # noqa: BLE001
+        logger.warning("Không ghi được dấu đang tải của phiên", exc_info=True)
+
+
+def uploads_in_flight(sess: dict) -> int:
+    cutoff = _now() - timedelta(seconds=_UPLOAD_STALE_S)
+    return sum(1 for u in sess.get("uploading") or []
+               if isinstance(u.get("at"), datetime) and u["at"].replace(tzinfo=timezone.utc) > cutoff)
+
+
+async def wait_uploads_settled(sid: str, timeout_s: float = 60) -> None:
+    """Chờ các lượt tải đang chạy của phiên ghi xong rồi mới chốt — chốt giữa chừng thì tệp đang tải bị 409 và
+    pipeline chạy thiếu tệp đó. Quá timeout_s thì chốt như cũ (không giữ cán bộ chờ mãi một tệp treo)."""
+    deadline = asyncio.get_running_loop().time() + timeout_s
+    while True:
+        try:
+            sess = await get(sid)
+        except Exception:  # noqa: BLE001
+            return
+        if not sess or not uploads_in_flight(sess):
+            return
+        if asyncio.get_running_loop().time() >= deadline:
+            logger.warning("Chốt phiên khi còn %d lượt tải chưa xong sau %ss", uploads_in_flight(sess), timeout_s)
+            return
+        await asyncio.sleep(_UPLOAD_SETTLE_POLL_S)
 
 
 def decorate_docs(required_docs: list[dict] | None) -> list[dict]:

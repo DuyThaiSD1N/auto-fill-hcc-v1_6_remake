@@ -146,7 +146,8 @@ def _route_at(base_url: str, broken: set[bytes] | None = None):
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_nhom_treo_chi_gui_rieng_nhom_do_sang_may_du_phong(monkeypatch):
+async def test_nhom_qua_tran_khong_chuyen_may_khong_gui_lai(monkeypatch):
+    """Quá trần = cụm đang xếp hàng: gửi sang máy khác / gửi lại chỉ cộng thêm tải (gateway vẫn làm bản bị bỏ)."""
     monkeypatch.setattr(settings, "fallback_ocr_tiengnoi_base_url", "https://ocr-du-phong.test")
     primary = _route_at(settings.ocr_tiengnoi_base_url, broken={b"t0.pdf"})
     backup = _route_at("https://ocr-du-phong.test")
@@ -154,11 +155,34 @@ async def test_nhom_treo_chi_gui_rieng_nhom_do_sang_may_du_phong(monkeypatch):
 
     result = await ocr_tiengnoi.ocr_per_file(files)
 
+    assert result[0]["text"] == "" and result[0]["error"]
+    assert [r["text"] for r in result[3:]] == [f"chu t{i}.pdf" for i in range(3, 10)]
+    assert primary.call_count == 4 and backup.call_count == 0
+    assert ocr_tiengnoi._cluster_busy()
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_nhom_may_chinh_khong_voi_toi_chuyen_may_du_phong(monkeypatch):
+    monkeypatch.setattr(settings, "fallback_ocr_tiengnoi_base_url", "https://ocr-du-phong.test")
+
+    def reply(request):
+        names = _names(request)
+        if b"t0.pdf" in names:
+            raise httpx.ConnectError("không với tới", request=request)
+        return httpx.Response(200, json={"results": [{"ok": True, "text": f"chu {n.decode()}"} for n in names]})
+
+    primary = respx.post(settings.ocr_tiengnoi_base_url.rstrip("/") + "/v1/ocr").mock(side_effect=reply)
+    backup = _route_at("https://ocr-du-phong.test")
+    files = [_pdf(f"t{i}.pdf", 3) for i in range(10)]
+
+    result = await ocr_tiengnoi.ocr_per_file(files)
+
     assert [r["text"] for r in result] == [f"chu t{i}.pdf" for i in range(10)]
-    assert primary.call_count == 4
-    assert backup.call_count == 1
-    assert b"t0.pdf" in _names(backup.calls[0].request)
-    assert b"t9.pdf" not in _names(backup.calls[0].request)
+    # Máy chính vừa lỗi xếp cuối nên các nhóm sau đi thẳng máy dự phòng; nhóm t0 được gửi lại đúng một lần.
+    assert primary.call_count + backup.call_count == 5
+    assert any(b"t0.pdf" in _names(call.request) for call in backup.calls)
+    assert not ocr_tiengnoi._cluster_busy()
 
 
 @pytest.mark.asyncio
@@ -173,8 +197,8 @@ async def test_nhom_hong_o_ca_hai_may_van_giu_cac_nhom_xong(monkeypatch):
 
     assert result[0]["text"] == "" and result[0]["error"]
     assert result[9]["text"] == "chu t9.pdf"
-    # Lượt đầu 4 nhóm + gửi lại riêng nhóm hỏng một lần (mỗi lần qua cả hai máy).
-    assert primary.call_count == 5 and backup.call_count == 2
+    # Nhóm quá trần không sang máy dự phòng, không gửi lại.
+    assert primary.call_count == 4 and backup.call_count == 0
 
 
 @pytest.mark.asyncio
@@ -184,13 +208,6 @@ async def test_moi_nhom_hong_thi_bao_loi_nhu_mot_request(monkeypatch):
     _route_at(settings.ocr_tiengnoi_base_url, broken={f"t{i}.pdf".encode() for i in range(10)})
     with pytest.raises(httpx.ReadTimeout):
         await ocr_tiengnoi.ocr_per_file([_pdf(f"t{i}.pdf", 3) for i in range(10)])
-
-
-def test_tran_cho_theo_so_trang_khong_vuot_cau_hinh(monkeypatch):
-    monkeypatch.setattr(settings, "ocr_tiengnoi_timeout_ms", 120000)
-    assert ocr_tiengnoi._timeout_for(1) == 33
-    assert ocr_tiengnoi._timeout_for(12) == 66
-    assert ocr_tiengnoi._timeout_for(60) == 120
 
 
 def _gateway_doc_pages_treo_lan_dau(hang_first: set[str]):
@@ -216,17 +233,16 @@ def _gateway_doc_pages_treo_lan_dau(hang_first: set[str]):
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_phan_pdf_qua_tran_o_ca_hai_may_duoc_gui_lai_khong_mat_trang(monkeypatch):
+async def test_phan_pdf_qua_tran_khong_gui_lai_ghi_loi_thieu_trang(monkeypatch):
     monkeypatch.setattr(settings, "fallback_ocr_tiengnoi_base_url", "https://ocr-du-phong.test")
-    _route_at("https://ocr-du-phong.test", broken={b"lon.pdf"})
-    route = _gateway_doc_pages_treo_lan_dau({"P1", "P9", "P13"})
+    backup = _gateway_pdf_at("https://ocr-du-phong.test", "ok")
+    route = _gateway_doc_pages_treo_lan_dau({"P1"})
 
     result = await ocr_tiengnoi.ocr_per_file([_pdf_text("lon.pdf", 15)])
 
-    assert route.call_count == 5   # 4 phần song song + 1 lần gửi lại 3 phần hỏng
-    for i in range(1, 16):
-        assert f"───── Trang {i}/15 ─────\nP{i}" in result[0]["text"]
-    assert "error" not in result[0]
+    assert route.call_count + backup.call_count == 4   # 4 phần song song, phần quá trần không gửi lại
+    assert f"───── Trang 5/15 ─────\nP5" in result[0]["text"]
+    assert result[0]["error"].startswith("OCR thiếu trang 1–4")
 
 
 @pytest.mark.asyncio
@@ -251,7 +267,7 @@ async def test_van_mat_phan_thi_ghi_loi_thieu_trang_de_khong_vao_cache(monkeypat
 
 
 @pytest.mark.asyncio
-async def test_cac_phan_song_song_cung_tran_cho_theo_tong_trang_ca_luot(monkeypatch):
+async def test_moi_phan_dung_chung_tran_cau_hinh(monkeypatch):
     monkeypatch.setattr(settings, "ocr_tiengnoi_timeout_ms", 120000)
     seen: list[float] = []
 
@@ -262,7 +278,7 @@ async def test_cac_phan_song_song_cung_tran_cho_theo_tong_trang_ca_luot(monkeypa
     monkeypatch.setattr(ocr_tiengnoi, "_post", fake_post)
     await ocr_tiengnoi.ocr_per_file([_pdf_text("lon.pdf", 15)])
 
-    assert seen == [75, 75, 75, 75]   # 30 s + 3 s × 15 trang cho mọi phần, không phải 42 s/phần 4 trang
+    assert seen == [120, 120, 120, 120]   # trần cấu hình, không rút theo số trang
 
 
 def _gateway_pdf_at(base_url: str, mode: str):
@@ -297,7 +313,7 @@ def _du_15_trang(result: list[dict]) -> None:
 
 @pytest.mark.asyncio
 @respx.mock
-@pytest.mark.parametrize("main_mode", ["chet", "treo", "benh"])
+@pytest.mark.parametrize("main_mode", ["chet", "benh"])
 async def test_may_chinh_hong_may_du_phong_song_van_du_trang(monkeypatch, main_mode):
     monkeypatch.setattr(settings, "fallback_ocr_tiengnoi_base_url", "https://ocr-du-phong.test")
     _gateway_pdf_at(settings.ocr_tiengnoi_base_url, main_mode)
@@ -354,6 +370,23 @@ async def test_nhom_cham_bat_thuong_gui_kem_may_khac_lay_ban_ve_truoc(monkeypatc
     assert [r["text"] for r in result] == [f"chu t{i}.pdf" for i in range(10)]
     assert primary.called  # bản treo bị huỷ giữa chừng nên respx có thể không đếm
     assert backup.call_count == 1 and b"t0.pdf" in _names(backup.calls[0].request)
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_cum_vua_qua_tran_thi_khong_gui_kem(monkeypatch):
+    monkeypatch.setattr(settings, "fallback_ocr_tiengnoi_base_url", "https://ocr-du-phong.test")
+    monkeypatch.setattr(ocr_tiengnoi, "_HEDGE_MIN_S", 0.0)
+    monkeypatch.setattr(ocr_tiengnoi, "_HEDGE_TICK_S", 0.01)
+    monkeypatch.setattr(ocr_tiengnoi, "_busy_until", ocr_tiengnoi.time.monotonic() + 60)
+    primary = _route_slow_at(settings.ocr_tiengnoi_base_url, {b"t0.pdf"}, delay=0.3)
+    backup = _route_at("https://ocr-du-phong.test")
+    files = [_pdf(f"t{i}.pdf", 3) for i in range(10)]
+
+    result = await ocr_tiengnoi.ocr_per_file(files)
+
+    assert [r["text"] for r in result] == [f"chu t{i}.pdf" for i in range(10)]
+    assert primary.call_count == 4 and backup.call_count == 0
 
 
 @pytest.mark.asyncio

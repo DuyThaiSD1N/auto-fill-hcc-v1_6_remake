@@ -844,16 +844,19 @@ def test_registered_procedures_use_their_declared_flow_family():
         assert kh["maeDialogChoice"] == {"enabled": True, **level}, key
         assert kh["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}, key
         assert kh["needsAgencySelect"] is True and kh["agencyProvince"] == "Khánh Hòa", key
-        if key == "tach-thua-hop-thua-dat-khanh-hoa":
-            assert kh["agencySoFirst"] is True, key
-        else:
-            assert "agencySoFirst" not in kh, key
         if key in kh_ward_level:
+            assert "agencySoFirst" not in kh, key
             assert "agencyProvinceOnly" not in kh and "agencyCardIncludesByWard" not in kh, key
-        else:
-            assert kh["agencyProvinceOnly"] is True, key
+        elif key == "tach-thua-hop-thua-dat-khanh-hoa":
+            assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
             assert kh["agencyCardIncludesByWard"]["Phường Nam Nha Trang"] == (
                 "Chi nhánh Văn phòng Đăng ký đất đai Nha Trang"), key
+        else:
+            # 07/12/2026: cổng chuyển 8 thủ tục về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT (không còn chi nhánh).
+            assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
+            assert kh["agencySoByProvince"] == {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"}, key
+            assert kh["agencyCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa", key
+            assert "agencyCardIncludesByWard" not in kh, key
         assert kh["detect"]["urlScope"] == ["khanhhoa.gov.vn"], key
         assert kh["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa", key
         assert not any(rule["options"].get("quyTrinh") for rule in kh.get("caseOptions") or []), key
@@ -950,6 +953,26 @@ def test_registered_procedures_use_their_declared_flow_family():
     assert qt_so["bxdFlow"]["capability"] == "supportsBxdFlowQuangTri"
     assert qt_so["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}
     assert is_allowed_in_province(qt_so, "quangtri") and not is_allowed_in_province(qt_so, "ninhbinh")
+    # 1.009759 Quảng Trị (07/12): nộp Ban quản lý khu kinh tế → gạt "Sở", để trống ô "Chọn Sở", bấm thẻ của Ban.
+    qt_bql = procedures.pop("dieu-chinh-du-an-dau-tu-bql-quang-tri")
+    # 1.009646, 1.009748 Quảng Trị (07/12): cùng cách chọn cơ quan với 1.009759.
+    assert {k: v for k, v in procedures.pop("chap-thuan-chu-truong-dau-tu-bql-quang-tri").items()
+            if k in ("provinceOnly", "flowProfile", "agencyProvinceOnly", "agencySoFirst", "agencyCardIncludes", "bxdFlow",
+                     "wizard")} == {k: v for k, v in qt_bql.items()
+                                    if k in ("provinceOnly", "flowProfile", "agencyProvinceOnly", "agencySoFirst",
+                                             "agencyCardIncludes", "bxdFlow", "wizard")}
+    assert {k: v for k, v in procedures.pop("chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri").items()
+            if k in ("provinceOnly", "flowProfile", "agencyProvinceOnly", "agencySoFirst", "agencyCardIncludes", "bxdFlow",
+                     "wizard")} == {k: v for k, v in qt_bql.items()
+                                    if k in ("provinceOnly", "flowProfile", "agencyProvinceOnly", "agencySoFirst",
+                                             "agencyCardIncludes", "bxdFlow", "wizard")}
+    assert qt_bql["provinceOnly"] == ["quangtri"] and qt_bql["flowProfile"] == "xay-dung"
+    assert qt_bql["needsAgencySelect"] is True and qt_bql["agencyProvinceOnly"] is True and qt_bql["agencySoFirst"] is True
+    assert "agencySoByProvince" not in qt_bql
+    assert qt_bql["agencyDeptLabel"] == qt_bql["agencyCardIncludes"] == "Ban quản lý khu kinh tế"
+    assert qt_bql["bxdFlow"]["capability"] == "supportsBxdFlowQuangTri"
+    assert qt_bql["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}
+    assert is_allowed_in_province(qt_bql, "quangtri") and not is_allowed_in_province(qt_bql, "ninhbinh")
 
     # DVCQG chỉ chọn Tỉnh + gạt "Sở" rồi chọn đúng Sở; không trang chọn nơi/loại của cổng bộ. Cổng Bộ Công Thương
     # cùng stepper iGate với cổng NN&MT → khai wizard như mae_fishing; các cổng còn lại không wizard.
@@ -1263,7 +1286,13 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     #    Tỉnh.
     # +1 cổng iGate Quảng Trị (05/12) "tach-thua-hop-thua-dong-thoi-chuyen-quyen-su-dung-dat-quang-tri" (1.014365), luồng "xay-dung", chỉ
     #    chọn Tỉnh.
-    assert len(procedures) == 249
+    # +1 cổng iGate Quảng Trị (07/12) "dieu-chinh-du-an-dau-tu-bql-quang-tri" (1.009759), luồng "xay-dung", chọn Tỉnh + gạt
+    #    "Sở" (thẻ Ban quản lý khu kinh tế).
+    # +1 cổng iGate Quảng Trị (07/12) "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri" (1.009646), như 1.009759.
+    # +1 cổng iGate Quảng Trị (07/12) "chap-thuan-chu-truong-dau-tu-bql-quang-tri" (1.009748), như 1.009759.
+    # +1 hộ tịch (08/12) "thay-doi-cai-chinh-ho-tich-nuoc-ngoai" (2.000748), luồng "tu-phap" (cổng Bộ Tư pháp, eForm hộ
+    #    tịch cùng bộ ô form cũ 1.004859).
+    assert len(procedures) == 253
 
     for procedure in procedures:
         key = procedure["key"]

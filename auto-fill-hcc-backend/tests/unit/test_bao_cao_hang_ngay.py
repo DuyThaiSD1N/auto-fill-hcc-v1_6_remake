@@ -196,3 +196,15 @@ def test_chi_nhac_don_vi_co_ho_so_hom_nay(as_user):
     assert body["missingToday"] == [] and body["todayUnitCount"] == 1
     assert [u["unitId"] for u in body["activeUnits"]] == ["ua"] and body["unitCount"] == 1
 
+
+
+def test_loc_mot_ngay_da_qua_thi_chua_bao_cao_theo_ngay_do(as_user):
+    """Lọc "Hôm qua": thẻ chưa báo cáo xét báo cáo của hôm qua, không phải hôm nay; khoảng nhiều ngày vẫn xét hôm nay."""
+    yesterday = "2026-11-12"
+    _seed(as_user.db, WARD_A, yesterday, 3, 4)
+    client = as_user(PROVINCE)
+    body = client.get("/api/v1/daily-reports", params={"dateFrom": yesterday, "dateTo": yesterday}).json()
+    assert body["missingDay"] == yesterday
+    assert body["todayUnitCount"] == 2 and [u["unitId"] for u in body["missingToday"]] == ["ub"]
+    wide = client.get("/api/v1/daily-reports", params={"dateFrom": "2026-11-07", "dateTo": TODAY}).json()
+    assert wide["missingDay"] == TODAY and {u["unitId"] for u in wide["missingToday"]} == {"ua", "ub"}

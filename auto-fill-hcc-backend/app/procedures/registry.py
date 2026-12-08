@@ -249,6 +249,12 @@ from app.pipelines.thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri.process impo
 from app.pipelines.thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri.attach import plan as thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_attach
 from app.pipelines.chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri.process import run as chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri_process
 from app.pipelines.chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri.attach import plan as chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri_attach
+from app.pipelines.dieu_chinh_du_an_dau_tu_bql_quang_tri.process import run as dieu_chinh_du_an_dau_tu_bql_quang_tri_process
+from app.pipelines.dieu_chinh_du_an_dau_tu_bql_quang_tri.attach import plan as dieu_chinh_du_an_dau_tu_bql_quang_tri_attach
+from app.pipelines.chap_thuan_dieu_chinh_chu_truong_dau_tu_ubnd_tinh_quang_tri.process import run as chap_thuan_dieu_chinh_chu_truong_dau_tu_ubnd_tinh_quang_tri_process
+from app.pipelines.chap_thuan_dieu_chinh_chu_truong_dau_tu_ubnd_tinh_quang_tri.attach import plan as chap_thuan_dieu_chinh_chu_truong_dau_tu_ubnd_tinh_quang_tri_attach
+from app.pipelines.chap_thuan_chu_truong_dau_tu_bql_quang_tri.process import run as chap_thuan_chu_truong_dau_tu_bql_quang_tri_process
+from app.pipelines.chap_thuan_chu_truong_dau_tu_bql_quang_tri.attach import plan as chap_thuan_chu_truong_dau_tu_bql_quang_tri_attach
 from app.pipelines.dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri.process import run as dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri_process
 from app.pipelines.dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri.attach import plan as dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri_attach
 from app.pipelines.dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri.process import run as dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri_process
@@ -637,6 +643,8 @@ from app.pipelines.khai_tu_nuoc_ngoai.attach import plan as khai_tu_nuoc_ngoai_a
 from app.pipelines.khai_tu_nuoc_ngoai.process import run as khai_tu_nuoc_ngoai_process
 from app.pipelines.khai_tu_luu_dong.attach import plan as khai_tu_luu_dong_attach
 from app.pipelines.khai_tu_luu_dong.process import run as khai_tu_luu_dong_process
+from app.pipelines.thay_doi_cai_chinh_ho_tich_nuoc_ngoai.attach import plan as cai_chinh_nuoc_ngoai_attach
+from app.pipelines.thay_doi_cai_chinh_ho_tich_nuoc_ngoai.process import run as cai_chinh_nuoc_ngoai_process
 from app.pipelines.doi_cap_lai_giay_xac_nhan_khuyet_tat.attach import plan as doi_cap_lai_giay_xac_nhan_khuyet_tat_attach
 from app.pipelines.doi_cap_lai_giay_xac_nhan_khuyet_tat.process import run as doi_cap_lai_giay_xac_nhan_khuyet_tat_process
 from app.pipelines.khuyet_tat.attach import plan as khuyet_tat_attach
@@ -1892,6 +1900,34 @@ PROCEDURES: list[dict] = [
             "phương thức nhận kết quả (viền vàng). Không tự chọn cấp/số lượng bản sao.\n"
             "Bước 3: giấy tờ làm căn cứ vào ô 'Giấy tờ liên quan', văn bản ủy quyền vào ô ủy quyền; "
             "mọi giấy tờ tùy thân được gộp thành một thành phần mới, tờ khai bản giấy thêm thành phần mới."
+        ),
+    },
+    {
+        "key": "thay-doi-cai-chinh-ho-tich-nuoc-ngoai",
+        "collectFormContext": True,
+        # Mã 2.000748. Trang chi tiết DVCQG chọn cơ quan xong chuyển sang cổng Bộ Tư pháp
+        # dichvucongnganhtuphap.moj.gov.vn/nop-ho-so/<id>?maThuTuc=2.000748 (wizard 4 bước như khai tử có yếu tố nước
+        # ngoài 1.001766). Bước kê khai là eForm hộ tịch cùng bộ ô với form cũ 1.004859 (Mapping_BoSungHoTich của BA).
+        "detect": {"urlIncludes": ["maThuTuc=2.000748"]},
+        "label": "Thủ tục thay đổi, cải chính, bổ sung thông tin hộ tịch, xác định lại dân tộc có yếu tố nước ngoài",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        # Cài đặt "Tách giấy tờ" của extension → chia tệp theo trang, đặt từng giấy vào đúng dòng có sẵn.
+        "supportsSplitDocuments": True,
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Tờ khai đăng ký việc thay đổi, cải chính, bổ sung thông tin hộ tịch, xác định lại dân tộc.\n"
+            "2. Giấy tờ làm căn cứ: trích lục đăng ký nhận cha, mẹ, con, giấy khai sinh, quyết định, giấy tờ nước "
+            "ngoài và bản dịch...\n"
+            "3. CCCD / hộ chiếu của người yêu cầu và người liên quan; văn bản ủy quyền nếu nộp thay.\n"
+            "Mục I giữ theo tài khoản (sửa ngày cấp / cơ quan cấp theo giấy tờ); quan hệ khác 'Bản thân' thì tích "
+            "'Khác' và ghi quan hệ (vd Cha đẻ). Nội dung, lý do chép nguyên văn tờ khai.\n"
+            "Đính kèm: dòng 1 giữ Tờ khai.pdf cổng tự sinh (không đính tờ khai bản giấy); văn bản ủy quyền dòng 3, "
+            "mọi giấy tờ khác dòng 2. Tệp gộp cả bộ hồ sơ trùng các tệp tải riêng thì bỏ qua. Câu trích yếu cho ô "
+            "Ghi chú hiện ở phần thông báo."
         ),
     },
     {
@@ -3770,6 +3806,122 @@ PROCEDURES: list[dict] = [
             "Giấy chứng nhận + văn bản về dự án → dòng 3 (Bản sao), Tờ trình → dòng 7, Văn bản đề nghị + CCCD → dòng 8; "
             "dòng không có giấy bỏ tick, bìa – danh mục hồ sơ không đính. Không tách (mặc định): mỗi file đính nguyên vào "
             "dòng của các giấy trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt thành tệp riêng.\n"
+        ),
+    },
+    {
+        "key": "dieu-chinh-du-an-dau-tu-bql-quang-tri",
+        # Mã TTHC 1.009759 (07/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + selectSo: chỉ tích "Sở", để trống
+        # ô "Chọn Sở", bấm thẻ "Nộp trực tuyến" của Ban quản lý khu kinh tế — submitCardIncludes). Cổng iGate Quảng Trị, bước 1 cùng template Form.io với 1.009645
+        # (file Mapping_DieuChinhDuAnDauTu_TH1_DieuChinhChung_NhamDacDat_DVC_QuangTri_BQLKKT); bảng đính kèm đổi theo 9 trường
+        # hợp → planner đọc bảng thật (attachmentContext). Tên trùng bản Lào Cai (1.009646 trên cổng Lào Cai mang tên này)
+        # nên urlScope theo tên miền tỉnh chặn tráo; "Ban Quản lý" tách khỏi 1.009646 Quảng Trị (Chủ tịch UBND cấp tỉnh).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["điều chỉnh dự án đầu tư thuộc thẩm quyền chấp thuận chủ trương đầu tư của Ban Quản lý"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Quảng Trị - Thủ tục điều chỉnh dự án đầu tư thuộc thẩm quyền chấp thuận chủ trương đầu tư của Ban Quản lý",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Văn bản đề nghị điều chỉnh dự án đầu tư đã ký (Mẫu I.1.8; chuyển nhượng I.1.8.a, nhận chuyển nhượng tài sản "
+            "bảo đảm I.1.8.b, chia / tách / sáp nhập I.1.8.c, tổ chức lại I.1.8.d, góp vốn I.1.8.e, hợp tác kinh doanh I.1.8.g, "
+            "theo bản án I.1.8.h; tiến độ I.1.6, cập nhật địa điểm I.1.7) — nhà đầu tư, số định danh / mã số doanh nghiệp, "
+            "địa chỉ, điện thoại, email, tên dự án, mã số dự án, nội dung điều chỉnh.\n"
+            "2. Văn bản giải trình, báo cáo tình hình thực hiện dự án (Mẫu I.1.9) nếu có.\n"
+            "3. Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư; bản sao căn cước của nhà đầu "
+            "tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp).\n"
+            "4. Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng chuyển nhượng / thế chấp / hợp tác kinh doanh, "
+            "thỏa thuận góp vốn, bản án, quyết định cho thuê đất, báo cáo tài chính …\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng thành phần hồ sơ đổi theo trường hợp chọn trên cổng — mỗi giấy vào dòng cùng tên (điều chỉnh "
+            "chung: giải trình → dòng 1, Văn bản đề nghị → dòng 3, báo cáo tình hình → dòng 4); giấy không có dòng riêng "
+            "(xác nhận giao dịch bảo đảm, bản sao Quyết định chủ trương, căn cước …) đính chung dòng Văn bản đề nghị; dòng "
+            "không có giấy bỏ tick; bìa – danh mục hồ sơ (nếu tải lên) đính chung dòng Văn bản đề nghị. Không tách (mặc "
+            "định): mỗi file đính nguyên vào dòng của các giấy trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt "
+            "thành tệp riêng.\n"
+        ),
+    },
+    {
+        "key": "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri",
+        # Mã TTHC 1.009646 (07/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + selectSo: chỉ tích "Sở", để trống
+        # ô "Chọn Sở", bấm thẻ "Nộp trực tuyến" của Ban quản lý khu kinh tế — submitCardIncludes). Người dùng gửi CÙNG file
+        # mapping, ảnh ánh xạ và bộ hồ sơ mẫu 9 trường hợp với 1.009759 nhưng là pipeline RIÊNG (người dùng chốt 07/12/2026,
+        # không dùng chung code với 1.009759); bảng đính kèm đổi theo trường hợp, planner đọc bảng thật. Nhận diện theo tên
+        # danh mục; "ĐIỀU CHỈNH chủ trương" tách khỏi 1.009645 (chấp thuận chủ trương lần đầu).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["chấp thuận điều chỉnh chủ trương đầu tư thuộc thẩm quyền", "nhân dân cấp tỉnh"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Quảng Trị - Thủ tục chấp thuận điều chỉnh chủ trương đầu tư thuộc thẩm quyền của Chủ tịch Uỷ ban nhân dân cấp "
+        "tỉnh",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Văn bản đề nghị điều chỉnh dự án đầu tư đã ký (Mẫu I.1.8; chuyển nhượng I.1.8.a, nhận chuyển nhượng tài sản "
+            "bảo đảm I.1.8.b, chia / tách / sáp nhập I.1.8.c, tổ chức lại I.1.8.d, góp vốn I.1.8.e, hợp tác kinh doanh I.1.8.g, "
+            "theo bản án I.1.8.h; tiến độ I.1.6, cập nhật địa điểm I.1.7) — nhà đầu tư, số định danh / mã số doanh nghiệp, "
+            "địa chỉ, điện thoại, email, tên dự án, mã số dự án, nội dung điều chỉnh.\n"
+            "2. Văn bản giải trình, báo cáo tình hình thực hiện dự án (Mẫu I.1.9) nếu có.\n"
+            "3. Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư; bản sao căn cước của nhà đầu "
+            "tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp).\n"
+            "4. Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng chuyển nhượng / thế chấp / hợp tác kinh doanh, "
+            "thỏa thuận góp vốn, bản án, quyết định cho thuê đất, báo cáo tài chính …\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng thành phần hồ sơ đổi theo trường hợp chọn trên cổng — mỗi giấy vào dòng cùng tên (điều chỉnh "
+            "chung: giải trình → dòng 1, Văn bản đề nghị → dòng 3, báo cáo tình hình → dòng 4); giấy không có dòng riêng "
+            "(xác nhận giao dịch bảo đảm, bản sao Quyết định chủ trương, căn cước …) đính chung dòng Văn bản đề nghị; dòng "
+            "không có giấy bỏ tick; bìa – danh mục hồ sơ (nếu tải lên) đính chung dòng Văn bản đề nghị. Không tách (mặc "
+            "định): mỗi file đính nguyên vào dòng của các giấy trong file. Bật 'Có tách hồ sơ khi đính kèm': mỗi giấy cắt "
+            "thành tệp riêng.\n"
+        ),
+    },
+    {
+        "key": "chap-thuan-chu-truong-dau-tu-bql-quang-tri",
+        # Mã TTHC 1.009748 (07/12/2026), key trùng ke_khai_links.json (provinceOnlyAgency + selectSo: chỉ tích "Sở", để trống
+        # ô "Chọn Sở", bấm thẻ "Nộp trực tuyến" của Ban quản lý khu kinh tế — submitCardIncludes). Cổng iGate Quảng Trị, bước 1
+        # cùng template Form.io với 1.009645 (file Mapping_ChapThuanChuTruongDauTu_BQLKKT_NhamDacDat_DVC_QuangTri); bảng đính
+        # kèm 10 dòng quy trình 11/KKT. Nhận diện theo tên trên trang điền "Thủ tục chấp thuận chủ trương đầu tư của Ban Quản
+        # lý quy định tại khoản 7 Điều 33 …" (trang 1.009759 cũng chứa cụm này nhưng cụm của 1.009759 dài hơn nên thắng).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["chấp thuận chủ trương đầu tư của Ban Quản lý"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Quảng Trị - Thủ tục chấp thuận chủ trương đầu tư thuộc thẩm quyền của Ban quản lý khu công nghiệp, khu chế "
+        "xuất, khu công nghệ cao, khu kinh tế",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ nên tải lên:\n"
+            "1. Văn bản đề nghị thực hiện dự án đầu tư (Mẫu I.1.1) đã ký — nhà đầu tư, số định danh / mã số doanh nghiệp, "
+            "địa chỉ, điện thoại, email, tên, địa điểm và tổng vốn của dự án.\n"
+            "2. Đề xuất dự án đầu tư (Mẫu I.1.3; hồ sơ do cơ quan nhà nước lập: Tờ trình + Đề xuất Mẫu I.1.2); nội dung giải "
+            "trình về công nghệ (nếu có).\n"
+            "3. Bản sao căn cước của nhà đầu tư cá nhân (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp / quyết định thành lập).\n"
+            "4. Tài liệu năng lực tài chính (xác nhận số dư, cam kết cấp tín dụng, báo cáo tài chính).\n"
+            "5. Bản sao Giấy chứng nhận quyền sử dụng đất (kèm bản kê), văn bản của cơ quan nhà nước về dự án / khu đất.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Đính kèm: bảng 10 dòng — giải trình công nghệ → dòng 1, Văn bản đề nghị + bìa – danh mục → dòng 5, Giấy chứng "
+            "nhận → dòng 6, năng lực tài chính → dòng 7, văn bản của UBND → dòng 8, căn cước → dòng 9, Đề xuất dự án → dòng "
+            "10; hồ sơ cơ quan nhà nước lập: Đề xuất Mẫu I.1.2 → dòng 2, Tờ trình + giải trình công nghệ → dòng 3; dòng không "
+            "có giấy bỏ tick. Không tách (mặc định): mỗi file đính nguyên vào dòng của các giấy trong file. Bật 'Có tách hồ "
+            "sơ khi đính kèm': mỗi giấy cắt thành tệp riêng.\n"
         ),
     },
     {
@@ -7667,7 +7819,8 @@ PROCEDURES: list[dict] = [
             "Bước thành phần hồ sơ: bảng của cổng (Nghị định 217/2026) chia 29 dòng thành 5 KHỐI theo "
             "LOẠI CÔNG TRÌNH, mỗi khối lặp lại gần như y hệt bộ giấy tờ — phải đính đúng khối.\n"
             "• Nhà ở riêng lẻ: Đơn + CCCD vào STT 1; Sổ đỏ/GCN QSDĐ vào STT 2; "
-            "Bản vẽ + kê khai + chứng chỉ thiết kế + Bản cam kết vào STT 4.\n"
+            "Bản vẽ + kê khai + chứng chỉ thiết kế + Bản cam kết vào STT 4 "
+            "(tài khoản phường Cam Đường, Lào Cai: lần lượt STT 12, 13, 16).\n"
             "• Công trình tín ngưỡng, tôn giáo (chùa, nhà thờ, đình, đền…): lần lượt STT 6, 7, 10.\n"
             "Hệ thống tự nhận loại công trình từ đơn/bản vẽ, mặc định là nhà ở riêng lẻ."
         ),
@@ -14249,6 +14402,7 @@ _PIPELINE = {
     "khai-tu-luu-dong": khai_tu_luu_dong_process,
     "thay-doi-cai-chinh-ho-tich": cai_chinh_dvc_moi_process,
     "thay-doi-cai-chinh-ho-tich-eform": thay_doi_ho_tich_process,
+    "thay-doi-cai-chinh-ho-tich-nuoc-ngoai": cai_chinh_nuoc_ngoai_process,
     "xac-nhan-tinh-trang-hon-nhan": xac_nhan_tthn_dvc_moi_process,
     "xac-nhan-tinh-trang-hon-nhan-eform": xac_nhan_tthn_process,
     "xac-nhan-thong-tin-ho-tich": xac_nhan_thong_tin_ho_tich_process,
@@ -14321,6 +14475,9 @@ _PIPELINE = {
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_process,
     "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_process,
     "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri_process,
+    "dieu-chinh-du-an-dau-tu-bql-quang-tri": dieu_chinh_du_an_dau_tu_bql_quang_tri_process,
+    "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri": chap_thuan_dieu_chinh_chu_truong_dau_tu_ubnd_tinh_quang_tri_process,
+    "chap-thuan-chu-truong-dau-tu-bql-quang-tri": chap_thuan_chu_truong_dau_tu_bql_quang_tri_process,
     "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri_process,
     "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri": dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri_process,
     "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri": cap_doi_gcn_va_dang_ky_tai_san_gan_lien_thua_dat_quang_tri_process,
@@ -14678,6 +14835,9 @@ _ATTACH_PIPELINE = {
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_quang_tri_attach,
     "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": thu_hoi_gcn_da_cap_khong_dung_quy_dinh_quang_tri_attach,
     "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": chap_thuan_chu_truong_dau_tu_ubnd_tinh_quang_tri_attach,
+    "dieu-chinh-du-an-dau-tu-bql-quang-tri": dieu_chinh_du_an_dau_tu_bql_quang_tri_attach,
+    "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri": chap_thuan_dieu_chinh_chu_truong_dau_tu_ubnd_tinh_quang_tri_attach,
+    "chap-thuan-chu-truong-dau-tu-bql-quang-tri": chap_thuan_chu_truong_dau_tu_bql_quang_tri_attach,
     "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": dang_ky_cap_gcn_dien_tich_tang_them_thay_doi_ranh_gioi_quang_tri_attach,
     "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri": dang_ky_bien_dong_thoa_thuan_thanh_vien_ho_gia_dinh_quang_tri_attach,
     "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri": cap_doi_gcn_va_dang_ky_tai_san_gan_lien_thua_dat_quang_tri_attach,
@@ -14877,6 +15037,7 @@ _ATTACH_PIPELINE = {
     "khai-tu-luu-dong": khai_tu_luu_dong_attach,
     "thay-doi-cai-chinh-ho-tich": cai_chinh_dvc_moi_attach,
     "thay-doi-cai-chinh-ho-tich-eform": thay_doi_ho_tich_attach,
+    "thay-doi-cai-chinh-ho-tich-nuoc-ngoai": cai_chinh_nuoc_ngoai_attach,
     "xac-dinh-muc-do-khuyet-tat": khuyet_tat_attach,
     "doi-cap-lai-giay-xac-nhan-khuyet-tat": doi_cap_lai_giay_xac_nhan_khuyet_tat_attach,
     "xac-nhan-tinh-trang-hon-nhan": xac_nhan_tthn_dvc_moi_attach,

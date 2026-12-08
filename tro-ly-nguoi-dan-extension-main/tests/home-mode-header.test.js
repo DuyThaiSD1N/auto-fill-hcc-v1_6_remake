@@ -154,11 +154,12 @@ test("khung chat: hộp xác nhận Cập nhật nằm trên nền trắng của
   assert.match(css, new RegExp(`${esc} \\.tlnd-app:has\\(> \\.cap-nhat-xac-nhan:not\\(\\[hidden\\]\\)\\) \\{ background: #fff; \\}`));
 });
 
-test("Figma 1920: màn bắt đầu neo cụm nút đáy, trang chủ neo hai thẻ đáy; dãn dòng 16px chỉ khi khung cao ≥ 800px", () => {
-  assert.match(css, /\.start-btn \{\s*margin-top: auto;/);
+test("màn bắt đầu: cụm nút nối liền các bước, cả khối căn giữa; trang chủ neo hai thẻ đáy; dãn dòng 16px chỉ khi khung cao ≥ 940px", () => {
+  assert.match(css, /\.start-btn \{\s*margin-top: 6px;/);
+  assert.match(css, /\.start-screen \{[\s\S]*?justify-content: safe center;/);
   assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.svc-block \{ flex: 1 0 auto; \}/);
   assert.match(css, /body\.home-mode:not\(\.start-mode, \.settings-mode\) \.svc-cards \{ margin-top: auto; \}/);
-  assert.match(css, /@media \(min-height: 800px\) \{\s*body\.home-mode:not\(\.start-mode, \.settings-mode\) \.svc-block \{ gap: 16px; \}/);
+  assert.match(css, /@media \(min-height: 940px\) \{\s*body\.home-mode:not\(\.start-mode, \.settings-mode\) \.svc-block \{ gap: 16px; \}/);
   assert.doesNotMatch(html, /class="start-mic" type="button">🎤/);
   assert.match(html, /class="start-mic" type="button"><svg class="vx start-mic-ic"/);
 });

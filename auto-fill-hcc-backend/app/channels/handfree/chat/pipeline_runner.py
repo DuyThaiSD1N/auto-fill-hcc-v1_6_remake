@@ -34,7 +34,7 @@ from app.channels.handfree.procedure_registry import (
     get_pipeline,
     get_procedure,
 )
-from app.pipelines.chung_thuc_ban_sao.attach.stt1_virtual import apply_stt1_virtual_copy
+from app.pipelines.chung_thuc_ban_sao.attach.stt1_virtual import apply_stt1_virtual_copy, with_rename_files_option
 from app.pipelines.cai_chinh_dvc_moi.attach.dinh_kem_khong_tach.planner import MAX_FILE_BYTES, shrink_file
 from app.pipelines.cai_chinh_dvc_moi.process.mapper import (
     with_account_process_options as with_cai_chinh_account_process_options,
@@ -973,6 +973,7 @@ async def run_attach(conv_id: str, sid: str, procedure_key: str,
             attach_options = with_khai_sinh_attach_options(attach_options, owner_user, procedure_key)
             attach_options = with_gpxd_attach_options(attach_options, owner_user, procedure_key)
             attach_options = with_cam_duong_attach_options(attach_options, owner_user, procedure_key)
+            attach_options = with_rename_files_option(attach_options, owner_user, procedure_key)
             # Cam Đường luôn tách giấy tờ — chỉ khi extension có engine cắt trang (sourceSegments).
             if always_split(attach_options) and attach_options.get("supportsSourceSegments") is True:
                 attach_fn = functools.partial(plan_with_split, attach_fn)

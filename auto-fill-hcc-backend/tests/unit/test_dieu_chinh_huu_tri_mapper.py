@@ -874,3 +874,38 @@ def test_tieu_de_muc_doc_lech_van_giu_gioi_tinh():
 def test_ngay_viet_tren_dong_cham_van_la_bang_chung():
     assert mapper._date_with_ocr_evidence("13/08/1951", "Ngày sinh: ..13../8../1951 Giới tính") == "13/08/1951"
     assert mapper._date_with_ocr_evidence("13/08/1951", "Ngày sinh: 13/06/1951") is None
+
+
+_OCR_THON_DOC_THANH_PHUONG = """TỜ KHAI ĐỀ NGHỊ TRỢ CẤP XÃ HỘI, TRỢ CẤP HƯU TRÍ XÃ HỘI
+Kính gửi: Chủ tịch UBND xã -Triệu Cơ
+I. Thông tin chung
+1. Đối tượng hưởng trợ cấp xã hội, trợ cấp hưu trí xã hội
+1.1. Họ và tên: NGUYỄN THỊ HOA
+Số căn cước/Số định danh cá nhân: 045151000123, ngày cấp 01/01/2023
+1.2. Nơi cư trú: Thượng an phường, Triệu Cơ, Quảng Trị
+1.3. Nơi ở hiện nay (Ghi cụ thể): Thượng An Phường, Triệu Lô, Quảng Trị
+1.4. Số điện thoại: 0900000123
+"""
+
+
+def test_ten_thon_co_chu_phuong_bi_dua_vao_o_xa_thi_doi_ve_chi_tiet():
+    """req_4fe6dd868898: thôn Thượng An Phương bị OCR đọc thành "Thượng an phường", model đưa vào ô xã (không có trong
+    danh mục) và bỏ trống chi tiết → mapper lấy xã đứng sau trên dòng nơi cư trú, tên thôn xuống ô địa chỉ."""
+    data, _ = _run({
+        "ChuHoSo_HoTen": "NGUYỄN THỊ HOA",
+        "ChuHoSo_SoDinhDanh": "045151000123",
+        "ChuHoSo_NoiCuTru": {"quocGia": "Việt Nam", "tinh": "Quảng Trị", "xa": "Thượng An Phường", "diaChi": ""},
+    }, {"_ocr_text": _OCR_THON_DOC_THANH_PHUONG})
+    assert data["data[ownerProvince]"] == "Quảng Trị"
+    assert data["data[ownerDistrict]"] == "Triệu Cơ"
+    assert data["data[ownerAddress]"] == "Thượng an phường"
+
+
+def test_xa_hop_le_thi_khong_doi_cho_theo_dong_ocr():
+    data, _ = _run({
+        "ChuHoSo_HoTen": "NGUYỄN THỊ HOA",
+        "ChuHoSo_SoDinhDanh": "045151000123",
+        "ChuHoSo_NoiCuTru": {"tinh": "Quảng Trị", "xa": "Triệu Cơ", "diaChi": "Thôn Thượng An Phương"},
+    }, {"_ocr_text": _OCR_THON_DOC_THANH_PHUONG})
+    assert data["data[ownerDistrict]"] == "Triệu Cơ"
+    assert data["data[ownerAddress]"] == "Thôn Thượng An Phương"

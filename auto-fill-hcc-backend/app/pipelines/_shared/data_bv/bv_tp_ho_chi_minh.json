@@ -1,0 +1,1547 @@
+[
+    {
+        "ten": "Bệnh viện Từ Dũ",
+        "xa": "Phường Bến Thành",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Hùng Vương",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản Hùng Vương",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Từ Dũ cơ sở 2",
+        "xa": "Xã Cần Giờ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Từ Dũ cơ sở Cần Giờ",
+        "xa": "Xã Cần Giờ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản Từ Dũ cơ sở 2",
+        "xa": "Xã Cần Giờ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Chợ Rẫy",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược Thành phố Hồ Chí Minh cơ sở 1",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược TP.HCM cơ sở 1",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược cơ sở 1",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược Thành phố Hồ Chí Minh cơ sở 2",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược TP.HCM cơ sở 2",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược cơ sở 2",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược Thành phố Hồ Chí Minh cơ sở 3",
+        "xa": "Phường Phú Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược TP.HCM cơ sở 3",
+        "xa": "Phường Phú Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược cơ sở 3",
+        "xa": "Phường Phú Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhân dân Gia Định",
+        "xa": "Phường Gia Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhân dân Gia Định cơ sở 1",
+        "xa": "Phường Gia Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Gia Định",
+        "xa": "Phường Gia Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhân dân Gia Định cơ sở 2",
+        "xa": "Phường Bến Thành",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Sài Gòn",
+        "xa": "Phường Bến Thành",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhân dân 115",
+        "xa": "Phường Hòa Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện 115",
+        "xa": "Phường Hòa Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Thống Nhất",
+        "xa": "Phường Tân Sơn Nhất",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện An Bình",
+        "xa": "Phường An Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nguyễn Tri Phương",
+        "xa": "Phường An Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nguyễn Trãi",
+        "xa": "Phường An Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quân y 7A",
+        "xa": "Phường An Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Viện Quân y 7A",
+        "xa": "Phường An Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện 7A",
+        "xa": "Phường An Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện 30-4",
+        "xa": "Phường An Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện 30 tháng 4",
+        "xa": "Phường An Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Trưng Vương",
+        "xa": "Phường Diên Hồng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Cấp cứu Trưng Vương",
+        "xa": "Phường Diên Hồng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhi Đồng 1",
+        "xa": "Phường Vườn Lài",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhi Đồng 2",
+        "xa": "Phường Sài Gòn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhi đồng Thành phố",
+        "xa": "Xã Tân Nhựt",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhi đồng Thành phố Hồ Chí Minh",
+        "xa": "Xã Tân Nhựt",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhi đồng 3",
+        "xa": "Xã Tân Nhựt",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quân y 175",
+        "xa": "Phường Hạnh Thông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện 175",
+        "xa": "Phường Hạnh Thông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Viện Quân y 175",
+        "xa": "Phường Hạnh Thông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bưu Điện cơ sở Thành phố Hồ Chí Minh",
+        "xa": "Phường Hòa Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Bưu điện II",
+        "xa": "Phường Hòa Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Bưu Điện 2",
+        "xa": "Phường Hòa Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản Mê Kông",
+        "xa": "Phường Tân Sơn Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản MêKông",
+        "xa": "Phường Tân Sơn Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện đa khoa Thủ Đức",
+        "xa": "Phường Tam Bình",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Thành phố Thủ Đức",
+        "xa": "Phường Tam Bình",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận Thủ Đức",
+        "xa": "Phường Tam Bình",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Lê Văn Thịnh",
+        "xa": "Phường Bình Trưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 2",
+        "xa": "Phường Bình Trưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện đa khoa khu vực Thủ Đức",
+        "xa": "Phường Linh Xuân",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Khu vực Thủ Đức",
+        "xa": "Phường Linh Xuân",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Lê Văn Việt",
+        "xa": "Phường Tăng Nhơn Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 9",
+        "xa": "Phường Tăng Nhơn Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quân dân y miền Đông",
+        "xa": "Phường Tăng Nhơn Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quân dân miền Đông",
+        "xa": "Phường Tăng Nhơn Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Ung Bướu Thành phố Hồ Chí Minh cơ sở 2",
+        "xa": "Phường Tăng Nhơn Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Ung Bướu cơ sở 2",
+        "xa": "Phường Tăng Nhơn Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Ung Bướu Thành phố Hồ Chí Minh cơ sở 1",
+        "xa": "Phường Bình Thạnh",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Ung Bướu cơ sở 1",
+        "xa": "Phường Bình Thạnh",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Hóc Môn",
+        "xa": "Xã Hóc Môn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Khu vực Hóc Môn",
+        "xa": "Xã Hóc Môn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Củ Chi",
+        "xa": "Xã Tân An Hội",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Khu vực Củ Chi",
+        "xa": "Xã Tân An Hội",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Bình Dân",
+        "xa": "Phường Bàn Cờ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phạm Ngọc Thạch",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Lao và Bệnh phổi Phạm Ngọc Thạch",
+        "xa": "Phường Chợ Lớn",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Viện Tim Thành phố Hồ Chí Minh",
+        "xa": "Phường Hòa Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Viện Tim TP.HCM",
+        "xa": "Phường Hòa Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Bệnh Nhiệt đới",
+        "xa": "Phường Chợ Quán",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Chấn thương Chỉnh hình Thành phố Hồ Chí Minh",
+        "xa": "Phường Chợ Quán",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Mắt Thành phố Hồ Chí Minh",
+        "xa": "Phường Xuân Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Da Liễu Thành phố Hồ Chí Minh",
+        "xa": "Phường Xuân Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Răng Hàm Mặt Thành phố Hồ Chí Minh",
+        "xa": "Phường Cầu Ông Lãnh",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tân Định",
+        "xa": "Phường Tân Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 1",
+        "xa": "Phường Tân Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 1 - Cơ sở 1",
+        "xa": "Phường Tân Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Tân Định",
+        "xa": "Phường Tân Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tân Định - Cơ sở 2",
+        "xa": "Phường Cầu Ông Lãnh",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 1 - Cơ sở 2",
+        "xa": "Phường Cầu Ông Lãnh",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Khánh Hội",
+        "xa": "Phường Xóm Chiếu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 4",
+        "xa": "Phường Xóm Chiếu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Khánh Hội",
+        "xa": "Phường Xóm Chiếu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bình Phú",
+        "xa": "Phường Bình Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 6",
+        "xa": "Phường Bình Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Bình Phú",
+        "xa": "Phường Bình Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nguyễn Thị Thập",
+        "xa": "Phường Tân Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 7",
+        "xa": "Phường Tân Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nguyễn Thị Thập",
+        "xa": "Phường Tân Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Chánh Hưng",
+        "xa": "Phường Chánh Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 8",
+        "xa": "Phường Chánh Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Chánh Hưng",
+        "xa": "Phường Chánh Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Chánh Hưng - Cơ sở 2",
+        "xa": "Phường Phú Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 8 - Cơ sở 2",
+        "xa": "Phường Phú Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Phòng khám đa khoa Xóm Củi",
+        "xa": "Phường Phú Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Lãnh Binh Thăng",
+        "xa": "Phường Bình Thới",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 11",
+        "xa": "Phường Bình Thới",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Lãnh Binh Thăng",
+        "xa": "Phường Bình Thới",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Trung Mỹ Tây",
+        "xa": "Phường Trung Mỹ Tây",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận 12",
+        "xa": "Phường Trung Mỹ Tây",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Trung Mỹ Tây",
+        "xa": "Phường Trung Mỹ Tây",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bình Thạnh",
+        "xa": "Phường Gia Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận Bình Thạnh",
+        "xa": "Phường Gia Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Bình Thạnh",
+        "xa": "Phường Gia Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Gò Vấp",
+        "xa": "Phường Thông Tây Hội",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận Gò Vấp",
+        "xa": "Phường Thông Tây Hội",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Gò Vấp",
+        "xa": "Phường Thông Tây Hội",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Gò Vấp - Cơ sở 1",
+        "xa": "Phường An Hội Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận Gò Vấp - Cơ sở 1",
+        "xa": "Phường An Hội Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phú Nhuận",
+        "xa": "Phường Phú Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận Phú Nhuận",
+        "xa": "Phường Phú Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phú Nhuận",
+        "xa": "Phường Phú Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tân Bình",
+        "xa": "Phường Tân Sơn Nhất",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận Tân Bình",
+        "xa": "Phường Tân Sơn Nhất",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Tân Bình",
+        "xa": "Phường Tân Sơn Nhất",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tân Phú",
+        "xa": "Phường Tân Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận Tân Phú",
+        "xa": "Phường Tân Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Tân Phú",
+        "xa": "Phường Tân Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bình Tân",
+        "xa": "Phường Bình Trị Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quận Bình Tân",
+        "xa": "Phường Bình Trị Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Bình Tân",
+        "xa": "Phường Bình Trị Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thủ Đức - Cơ sở Linh Xuân",
+        "xa": "Phường Linh Xuân",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Thành phố Thủ Đức - Cơ sở Linh Xuân",
+        "xa": "Phường Linh Xuân",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thủ Đức - Cơ sở Linh Tây",
+        "xa": "Phường Linh Xuân",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Thành phố Thủ Đức - Cơ sở Linh Tây",
+        "xa": "Phường Linh Xuân",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bình Chánh",
+        "xa": "Xã Tân Nhựt",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện huyện Bình Chánh",
+        "xa": "Xã Tân Nhựt",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Bình Chánh",
+        "xa": "Xã Tân Nhựt",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Củ Chi",
+        "xa": "Xã An Nhơn Tây",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện huyện Củ Chi",
+        "xa": "Xã An Nhơn Tây",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nhà Bè",
+        "xa": "Xã Nhà Bè",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện huyện Nhà Bè",
+        "xa": "Xã Nhà Bè",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nhà Bè",
+        "xa": "Xã Nhà Bè",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện huyện Cần Giờ",
+        "xa": "Xã Cần Giờ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Cần Giờ",
+        "xa": "Xã Cần Giờ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện FV",
+        "xa": "Phường Tân Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Pháp Việt",
+        "xa": "Phường Tân Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Việt Pháp TP. Hồ Chí Minh",
+        "xa": "Phường Tân Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "FV Hospital",
+        "xa": "Phường Tân Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phương Nam",
+        "xa": "Phường Tân Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phương Nam - Phương Châu",
+        "xa": "Phường Tân Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tân Hưng",
+        "xa": "Phường Tân Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Tân Hưng",
+        "xa": "Phường Tân Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Hoàn Mỹ Sài Gòn",
+        "xa": "Phường Cầu Kiệu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hoàn Mỹ Sài Gòn",
+        "xa": "Phường Cầu Kiệu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Hoàn Mỹ Thủ Đức",
+        "xa": "Phường Linh Xuân",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Hoàn Mỹ Thủ Đức",
+        "xa": "Phường Linh Xuân",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Vinmec Central Park",
+        "xa": "Phường Thạnh Mỹ Tây",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Vinmec Central Park",
+        "xa": "Phường Thạnh Mỹ Tây",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Vinmec Central Park",
+        "xa": "Phường Thạnh Mỹ Tây",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tâm Anh TP. Hồ Chí Minh",
+        "xa": "Phường Tân Sơn Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Tâm Anh TP. Hồ Chí Minh",
+        "xa": "Phường Tân Sơn Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tâm Anh Tân Bình",
+        "xa": "Phường Tân Sơn Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tâm Anh Quận 8",
+        "xa": "Phường Chánh Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Tâm Anh Quận 8",
+        "xa": "Phường Chánh Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Mỹ Đức",
+        "xa": "Phường Tân Bình",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Mỹ Đức Tân Bình",
+        "xa": "Phường Tân Bình",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Mỹ Đức Phú Nhuận",
+        "xa": "Phường Đức Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản Quốc tế Sài Gòn",
+        "xa": "Phường Bến Thành",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản Quốc tế Sài Gòn (SIH)",
+        "xa": "Phường Bến Thành",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Mỹ",
+        "xa": "Phường Bình Trưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Mỹ AIH",
+        "xa": "Phường Bình Trưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "American International Hospital",
+        "xa": "Phường Bình Trưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Gia An 115",
+        "xa": "Phường An Lạc",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Gia An 115",
+        "xa": "Phường An Lạc",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế City",
+        "xa": "Phường An Lạc",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế City",
+        "xa": "Phường An Lạc",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "City International Hospital",
+        "xa": "Phường An Lạc",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Triều An",
+        "xa": "Phường An Lạc",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Triều An",
+        "xa": "Phường An Lạc",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tư nhân Triều An",
+        "xa": "Phường An Lạc",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc Ánh",
+        "xa": "Phường Tân Tạo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc Ánh",
+        "xa": "Phường Tân Tạo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Nam Sài Gòn",
+        "xa": "Xã Bình Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Nam Sài Gòn",
+        "xa": "Xã Bình Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Nam Sài Gòn",
+        "xa": "Xã Bình Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Xuyên Á TP. Hồ Chí Minh",
+        "xa": "Xã Củ Chi",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Xuyên Á Củ Chi",
+        "xa": "Xã Củ Chi",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Xuyên Á Củ Chi",
+        "xa": "Xã Củ Chi",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tâm Trí Sài Gòn",
+        "xa": "Phường Đông Hưng Thuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Tâm Trí Sài Gòn",
+        "xa": "Phường Đông Hưng Thuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Vạn Hạnh",
+        "xa": "Phường Hòa Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Vạn Hạnh",
+        "xa": "Phường Hòa Hưng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa An Sinh",
+        "xa": "Phường Phú Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện An Sinh",
+        "xa": "Phường Phú Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tư nhân An Sinh",
+        "xa": "Phường Phú Nhuận",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hồng Đức III",
+        "xa": "Phường Gò Vấp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Hồng Đức III",
+        "xa": "Phường Gò Vấp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hồng Đức II",
+        "xa": "Phường An Phú Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Hồng Đức II",
+        "xa": "Phường An Phú Đông",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Vạn Phúc City",
+        "xa": "Phường Hiệp Bình",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Vạn Phúc City",
+        "xa": "Phường Hiệp Bình",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Columbia Asia Gia Định",
+        "xa": "Phường Gia Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Columbia Asia Gia Định",
+        "xa": "Phường Gia Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Columbia Asia Gia Định",
+        "xa": "Phường Gia Định",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bình Dương cơ sở 1",
+        "xa": "Phường Phú Lợi",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Bình Dương",
+        "xa": "Phường Phú Lợi",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện tỉnh Bình Dương",
+        "xa": "Phường Phú Lợi",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện 512 giường Bình Dương",
+        "xa": "Phường Phú Lợi",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bình Dương",
+        "xa": "Phường Phú Lợi",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bình Dương cơ sở 2",
+        "xa": "Xã Bắc Tân Uyên",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bắc Tân Uyên",
+        "xa": "Xã Bắc Tân Uyên",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bắc Tân Uyên",
+        "xa": "Xã Bắc Tân Uyên",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Hạnh Phúc",
+        "xa": "Phường Bình Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Hạnh Phúc",
+        "xa": "Phường Bình Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Hạnh Phúc Bình Dương",
+        "xa": "Phường Bình Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Hanh Phuc International Hospital",
+        "xa": "Phường Bình Hòa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Becamex",
+        "xa": "Phường Lái Thiêu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Becamex",
+        "xa": "Phường Lái Thiêu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Becamex International Hospital",
+        "xa": "Phường Lái Thiêu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Columbia Asia Bình Dương",
+        "xa": "Phường Thuận Giao",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Columbia Asia Bình Dương",
+        "xa": "Phường Thuận Giao",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Columbia Asia Bình Dương",
+        "xa": "Phường Thuận Giao",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Mỹ Phước",
+        "xa": "Phường Bến Cát",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Mỹ Phước",
+        "xa": "Phường Bến Cát",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Hoàn Mỹ Bình Dương",
+        "xa": "Phường Chánh Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Vạn Phúc 1",
+        "xa": "Phường Chánh Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Vạn Phúc 1",
+        "xa": "Phường Chánh Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hoàn Mỹ Bình Dương",
+        "xa": "Phường Chánh Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Vạn Phúc 2",
+        "xa": "Phường An Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Vạn Phúc 2",
+        "xa": "Phường An Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Sài Gòn Bình Dương",
+        "xa": "Phường Chánh Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Sài Gòn Bình Dương",
+        "xa": "Phường Chánh Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Medic Bình Dương",
+        "xa": "Phường Thủ Dầu Một",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Medic Bình Dương",
+        "xa": "Phường Thủ Dầu Một",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Thuận Mỹ Thủ Dầu Một",
+        "xa": "Phường Thủ Dầu Một",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Thuận Mỹ TDM",
+        "xa": "Phường Thủ Dầu Một",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phụ Sản Nhi Bình Dương",
+        "xa": "Phường Thủ Dầu Một",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phụ Sản Bán Công Bình Dương",
+        "xa": "Phường Thủ Dầu Một",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phương Chi",
+        "xa": "Phường Chánh Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Phương Chi",
+        "xa": "Phường Chánh Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa An Phú",
+        "xa": "Phường An Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa An Phú Bình Dương",
+        "xa": "Phường An Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hoàn Hảo Dĩ An",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hoàn Hảo",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Hoàn Hảo Dĩ An",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Châu Thành Nam Tân Uyên",
+        "xa": "Phường Tân Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Châu Thành Nam Tân Uyên",
+        "xa": "Phường Tân Hiệp",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Cao su Dầu Tiếng",
+        "xa": "Xã Dầu Tiếng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Cao su Dầu Tiếng",
+        "xa": "Xã Dầu Tiếng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Ngọc Hồng",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Ngọc Hồng",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Phòng khám đa khoa Ngọc Hồng",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Medic Dĩ An",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Phòng khám đa khoa Medic Dĩ An",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Medic Miền Đông",
+        "xa": "Phường An Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Phòng khám đa khoa Medic Miền Đông",
+        "xa": "Phường An Phú",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Phòng khám đa khoa Nam Anh",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nam Anh",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quân y 4 Quân đoàn 34",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Dĩ An",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Dĩ An",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Dĩ An",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Dĩ An",
+        "xa": "Phường Dĩ An",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Thuận An",
+        "xa": "Phường Lái Thiêu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Thuận An",
+        "xa": "Phường Lái Thiêu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Thuận An",
+        "xa": "Phường Lái Thiêu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thuận An",
+        "xa": "Phường Lái Thiêu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Thủ Dầu Một",
+        "xa": "Phường Thủ Dầu Một",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Thủ Dầu Một",
+        "xa": "Phường Thủ Dầu Một",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Thủ Dầu Một",
+        "xa": "Phường Thủ Dầu Một",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tân Uyên",
+        "xa": "Phường Tân Uyên",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Tân Uyên",
+        "xa": "Phường Tân Uyên",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Tân Uyên",
+        "xa": "Phường Tân Uyên",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tân Uyên",
+        "xa": "Phường Tân Uyên",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bến Cát",
+        "xa": "Phường Bến Cát",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Bến Cát",
+        "xa": "Phường Bến Cát",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Bến Cát",
+        "xa": "Phường Bến Cát",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bến Cát",
+        "xa": "Phường Bến Cát",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Phú Giáo",
+        "xa": "Xã Phú Giáo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Phú Giáo",
+        "xa": "Xã Phú Giáo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phú Giáo",
+        "xa": "Xã Phú Giáo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Dầu Tiếng",
+        "xa": "Xã Dầu Tiếng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Dầu Tiếng",
+        "xa": "Xã Dầu Tiếng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Dầu Tiếng",
+        "xa": "Xã Dầu Tiếng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bàu Bàng",
+        "xa": "Xã Bàu Bàng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bàu Bàng",
+        "xa": "Xã Bàu Bàng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bàu Bàng",
+        "xa": "Xã Bàu Bàng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bà Rịa",
+        "xa": "Phường Tam Long",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Bà Rịa",
+        "xa": "Phường Tam Long",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Vũng Tàu",
+        "xa": "Phường Phước Thắng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Vũng Tàu",
+        "xa": "Phường Phước Thắng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Lê Lợi",
+        "xa": "Phường Vũng Tàu",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Vũng Tàu",
+        "xa": "Phường Tam Thắng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Vũng Tàu",
+        "xa": "Phường Tam Thắng",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bà Rịa",
+        "xa": "Phường Bà Rịa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Bà Rịa",
+        "xa": "Phường Bà Rịa",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Long Đất",
+        "xa": "Xã Long Điền",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Long Đất",
+        "xa": "Xã Long Điền",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Long Đất",
+        "xa": "Xã Long Điền",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hồ Tràm",
+        "xa": "Xã Hồ Tràm",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Xuyên Mộc",
+        "xa": "Xã Hồ Tràm",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Xuyên Mộc",
+        "xa": "Xã Hồ Tràm",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hồ Tràm",
+        "xa": "Xã Hồ Tràm",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Châu Đức",
+        "xa": "Xã Ngãi Giao",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Châu Đức",
+        "xa": "Xã Ngãi Giao",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Châu Đức",
+        "xa": "Xã Ngãi Giao",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Phú Mỹ",
+        "xa": "Phường Phú Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Phú Mỹ",
+        "xa": "Phường Phú Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Phú Mỹ",
+        "xa": "Phường Phú Mỹ",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế Quân dân y đặc khu Côn Đảo",
+        "xa": "Đặc khu Côn Đảo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế Quân dân y Côn Đảo",
+        "xa": "Đặc khu Côn Đảo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Quân dân y Côn Đảo",
+        "xa": "Đặc khu Côn Đảo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế Quân dân y huyện Côn Đảo",
+        "xa": "Đặc khu Côn Đảo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Côn Đảo",
+        "xa": "Đặc khu Côn Đảo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Trung tâm Y tế đặc khu Côn Đảo",
+        "xa": "Đặc khu Côn Đảo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa đặc khu Côn Đảo",
+        "xa": "Đặc khu Côn Đảo",
+        "tinh": "Thành phố Hồ Chí Minh"
+    }
+]

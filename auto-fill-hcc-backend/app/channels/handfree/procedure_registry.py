@@ -38,6 +38,9 @@ _TQ_BXD_FLOW = {
 # Cổng iGate Khánh Hòa (dichvucong.khanhhoa.gov.vn): trang nps/apply "Chọn trường hợp giải quyết" + stepper 4 bước như
 # Tuyên Quang; cờ riêng vì bản extension cũ chưa đọc trang đó / chưa chạy content/bxd/*.js trên host này. 1.013995 ra 4
 # quy trình cùng một form: nhóm 2.x "đăng ký thay đổi về tài sản" chỉ đổi câu nội dung mặc định khi Đơn không ghi.
+# Thẻ "Nộp trực tuyến" của 8 thủ tục đất đai Khánh Hòa đã chuyển về Sở trên DVCQG (07/12/2026) — cùng chuỗi
+# submitCardIncludes / soAgencyByProvince ở ke_khai_links.
+_KH_SO_NNMT = "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
 _KH_BXD_FLOW = {
     "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
     "capability": "supportsBxdFlowKhanhHoa",
@@ -1017,6 +1020,46 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước loại giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
             "Bước 3: tờ khai vào dòng 1, giấy báo tử vào dòng 2 (không có thì để trống); CCCD và giấy tờ khác thêm "
             "thành phần hồ sơ mới."
+        ),
+    },
+    {
+        # Thay đổi, cải chính hộ tịch có yếu tố nước ngoài (2.000748) — DVCQG chọn cơ quan xong sang cổng Bộ Tư pháp
+        # (wizard 4 bước như khai tử có yếu tố nước ngoài, eForm hộ tịch cùng bộ ô với form cũ 1.004859). Detect giống
+        # hệt lõi (test_flow_profiles so bằng ==).
+        "key": "thay-doi-cai-chinh-ho-tich-nuoc-ngoai",
+        "detect": {"urlIncludes": ["maThuTuc=2.000748"]},
+        "label": "Thủ tục thay đổi, cải chính, bổ sung thông tin hộ tịch, xác định lại dân tộc có yếu tố nước ngoài",
+        "shortLabel": "Thay đổi, cải chính hộ tịch có yếu tố nước ngoài",
+        "subtitle": "Sửa, bổ sung thông tin hộ tịch đã đăng ký có yếu tố nước ngoài",
+        "icon": "✏️",
+        "flowProfile": "tu-phap",
+        "supportsSplitDocuments": True,
+        # URL kê khai trong ke_khai_links.json (mã TTHC 2.000748).
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-8e02-7590-b74b-fb572a57eda2",
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "to_khai", "name": "Tờ khai thay đổi, cải chính, bổ sung thông tin hộ tịch", "icon": "📄",
+             "sides": 1, "repeatable": True},
+            {"key": "can_cu", "name": "Giấy tờ làm căn cứ (trích lục, giấy khai sinh, quyết định, giấy tờ nước ngoài)",
+             "icon": "📃", "sides": 1, "repeatable": True},
+            # Khóa "cccd": bộ phân loại ảnh chỉ dồn thẻ CCCD vào ô có khóa bắt đầu bằng "cccd" (như 1.001193).
+            {"key": "cccd", "name": "CCCD / hộ chiếu người yêu cầu và người liên quan", "icon": "🪪",
+             "sides": 1, "repeatable": True},
+            {"key": "khac", "name": "Văn bản ủy quyền, giấy tờ liên quan khác", "icon": "📎",
+             "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Tờ khai đăng ký việc thay đổi, cải chính, bổ sung thông tin hộ tịch, xác định lại dân tộc.\n"
+            "2. Giấy tờ làm căn cứ: trích lục đăng ký nhận cha, mẹ, con, giấy khai sinh, quyết định, giấy tờ nước "
+            "ngoài và bản dịch...\n"
+            "3. CCCD / hộ chiếu của người yêu cầu và người liên quan; văn bản ủy quyền nếu nộp thay.\n"
+            "Không cần chọn trước loại giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Bước 3: dòng 1 giữ tờ khai cổng tự sinh, văn bản ủy quyền dòng 3, mọi giấy tờ khác dòng 2."
         ),
     },
     {
@@ -9718,9 +9761,8 @@ PROCEDURES: list[dict] = [
         "provinceOnly": ["khanhhoa"],  # đặc thù Khánh Hòa: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.012783 (05/11/2026), cùng template ba khối với hai thủ tục ngay trên; một form cho cả hai quy trình
         # 1.012783-1.1 / -1.2 nên không cần caseOptions. Bảng đính kèm 4 dòng; văn bản ủy quyền thêm qua "Thêm giấy tờ".
-        # Khác hai thủ tục trên: ke_khai_links khai provinceOnlyAgency (KHÔNG selectSo) → DVCQG chỉ chọn Tỉnh Khánh Hòa,
-        # bỏ ô Phường/Xã, không agencySoFirst. Trang kết quả ra thẻ VPĐK tỉnh rồi từng Chi nhánh VPĐK đất đai theo huyện
-        # cũ → bấm thẻ chi nhánh của xã tài khoản (agencyCardIncludesByWard, lấy từ submitCardIncludesByWard ở cuối file).
+        # Khác hai thủ tục trên: ke_khai_links khai provinceOnlyAgency + selectSo → DVCQG chọn Tỉnh Khánh Hòa, gạt "Sở",
+        # chọn Sở NN&MT, bấm thẻ Sở NN&MT (trước 07/12/2026 là thẻ Chi nhánh VPĐK đất đai theo xã, cổng đã chuyển về Sở).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
             "textIncludes": ["Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất"],
@@ -9734,6 +9776,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f3b-7238-9e41-307101b01795",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -9794,6 +9840,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-7ece-728d-9b60-6563e0a7a94e",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -9855,6 +9905,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-868b-77ba-8cfe-b3af7e63b81a",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "caseOptions": _KH_TAI_SAN_CASE_OPTIONS,
@@ -9907,6 +9961,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-7e5d-7318-a451-84198f210213",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "supportsSplitDocuments": True,
@@ -9951,6 +10009,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-7e53-77ba-aa3f-086a9b9717ba",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "supportsSplitDocuments": True,
@@ -9995,6 +10057,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-7e5b-760d-9c8b-955bb35491f2",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "supportsSplitDocuments": True,
@@ -10091,6 +10157,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-8677-74ff-8111-ee0c889b713f",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -10141,6 +10211,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-76cb-741b-996e-2fec707cd623",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -11024,6 +11098,164 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
             "Bước đính kèm: Đề xuất dự án + giải trình công nghệ → dòng 1, năng lực tài chính → dòng 2, Giấy chứng nhận + "
             "văn bản về dự án → dòng 3, Văn bản đề nghị + căn cước → dòng 8; dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
+        "key": "dieu-chinh-du-an-dau-tu-bql-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.009759 (07/12/2026), nộp tại Ban quản lý khu kinh tế → DVCQG chọn Tỉnh, gạt "Sở" nhưng KHÔNG chọn gì ở ô
+        # "Chọn Sở" (người dùng chốt 07/12: Ban quản lý không nằm trong danh sách Sở), Đồng ý rồi bấm thẻ "Nộp trực tuyến"
+        # của Ban quản lý (agencyCardIncludes = submitCardIncludes của Auto Fill). Cổng iGate Quảng Trị cùng template Form.io Phần I/II với
+        # 1.009645; bảng đính kèm đổi theo 9 trường hợp, planner đọc bảng thật. Không phải thủ tục đất đai.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["điều chỉnh dự án đầu tư thuộc thẩm quyền chấp thuận chủ trương đầu tư của Ban Quản lý"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Thủ tục điều chỉnh dự án đầu tư thuộc thẩm quyền chấp thuận chủ trương đầu tư của Ban Quản lý",
+        "shortLabel": "Điều chỉnh dự án đầu tư (Ban quản lý KKT)",
+        "subtitle": "Mã 1.009759 · Nhà đầu tư xin điều chỉnh dự án đã được chấp thuận chủ trương (vốn, quy mô, tiến độ, chuyển "
+        "nhượng, góp vốn …) — nộp tại Ban quản lý khu kinh tế Quảng Trị",
+        "icon": "🏭",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-9b56-7242-84c0-ad39936561d8",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Quảng Trị",
+        "agencyDeptLabel": "Ban quản lý khu kinh tế",
+        "agencyCardIncludes": "Ban quản lý khu kinh tế",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "de_nghi", "name": "Văn bản đề nghị điều chỉnh dự án đầu tư (Mẫu I.1.8 hoặc mẫu theo trường hợp) đã ký",
+             "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "giai_trinh", "name": "Văn bản giải trình, báo cáo tình hình thực hiện dự án (nếu có)", "icon": "📑",
+             "sides": 1, "optional": True, "repeatable": True},
+            {"key": "chu_truong", "name": "Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư",
+             "icon": "📜", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp)", "icon": "🪪",
+             "sides": 2, "repeatable": True},
+            {"key": "khac", "name": "Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng, bản án, quyết định cho "
+             "thuê đất, báo cáo tài chính …", "icon": "📎", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản đề nghị điều chỉnh dự án đầu tư đã ký (Mẫu I.1.8 hoặc mẫu theo trường hợp: chuyển nhượng, góp vốn, "
+            "hợp tác kinh doanh, theo bản án, tiến độ …) — nguồn chính điền nhà đầu tư, số định danh, địa chỉ, điện thoại, "
+            "email, tên dự án, mã số dự án, nội dung điều chỉnh.\n"
+            "2. Văn bản giải trình, báo cáo tình hình thực hiện dự án (nếu có).\n"
+            "3. Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư.\n"
+            "4. Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp).\n"
+            "5. Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng, bản án, quyết định cho thuê đất …\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: mỗi giấy vào dòng cùng tên trên bảng của cổng; giấy không có dòng riêng đính chung dòng Văn bản "
+            "đề nghị (kể cả bìa – danh mục hồ sơ nếu tải lên); dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
+        "key": "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.009646 (07/12/2026), cùng cách chọn cơ quan với 1.009759: DVCQG chọn Tỉnh, gạt "Sở" nhưng KHÔNG chọn gì ở
+        # ô "Chọn Sở", Đồng ý rồi bấm thẻ "Nộp trực tuyến" của Ban quản lý khu kinh tế (agencyCardIncludes =
+        # submitCardIncludes của Auto Fill). Pipeline lõi riêng (cùng mapping, cùng bộ hồ sơ mẫu với 1.009759).
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["chấp thuận điều chỉnh chủ trương đầu tư thuộc thẩm quyền", "nhân dân cấp tỉnh"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Thủ tục chấp thuận điều chỉnh chủ trương đầu tư thuộc thẩm quyền của Chủ tịch Uỷ ban nhân dân cấp tỉnh",
+        "shortLabel": "Chấp thuận điều chỉnh chủ trương đầu tư (UBND tỉnh)",
+        "subtitle": "Mã 1.009646 · Nhà đầu tư xin điều chỉnh dự án đã được Chủ tịch UBND tỉnh chấp thuận chủ trương (vốn, quy "
+        "mô, tiến độ, chuyển nhượng, góp vốn …)",
+        "icon": "🏭",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-9380-700d-b295-7c6705fc9313",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Quảng Trị",
+        "agencyDeptLabel": "Ban quản lý khu kinh tế",
+        "agencyCardIncludes": "Ban quản lý khu kinh tế",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "de_nghi", "name": "Văn bản đề nghị điều chỉnh dự án đầu tư (Mẫu I.1.8 hoặc mẫu theo trường hợp) đã ký",
+             "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "giai_trinh", "name": "Văn bản giải trình, báo cáo tình hình thực hiện dự án (nếu có)", "icon": "📑",
+             "sides": 1, "optional": True, "repeatable": True},
+            {"key": "chu_truong", "name": "Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư",
+             "icon": "📜", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp)", "icon": "🪪",
+             "sides": 2, "repeatable": True},
+            {"key": "khac", "name": "Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng, bản án, quyết định cho "
+             "thuê đất, báo cáo tài chính …", "icon": "📎", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản đề nghị điều chỉnh dự án đầu tư đã ký (Mẫu I.1.8 hoặc mẫu theo trường hợp: chuyển nhượng, góp vốn, "
+            "hợp tác kinh doanh, theo bản án, tiến độ …) — nguồn chính điền nhà đầu tư, số định danh, địa chỉ, điện thoại, "
+            "email, tên dự án, mã số dự án, nội dung điều chỉnh.\n"
+            "2. Văn bản giải trình, báo cáo tình hình thực hiện dự án (nếu có).\n"
+            "3. Bản sao Quyết định chấp thuận chủ trương đầu tư / Giấy chứng nhận đăng ký đầu tư.\n"
+            "4. Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp).\n"
+            "5. Giấy tờ theo trường hợp: xác nhận giao dịch bảo đảm, hợp đồng, bản án, quyết định cho thuê đất …\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: mỗi giấy vào dòng cùng tên trên bảng của cổng; giấy không có dòng riêng đính chung dòng Văn bản "
+            "đề nghị (kể cả bìa – danh mục hồ sơ nếu tải lên); dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
+        "key": "chap-thuan-chu-truong-dau-tu-bql-quang-tri",
+        "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.009748 (07/12/2026), nộp tại Ban quản lý khu kinh tế → DVCQG chọn Tỉnh, gạt "Sở" nhưng KHÔNG chọn gì ở ô
+        # "Chọn Sở", Đồng ý rồi bấm thẻ "Nộp trực tuyến" của Ban quản lý (agencyCardIncludes = submitCardIncludes của Auto
+        # Fill). Cổng iGate Quảng Trị cùng template Form.io Phần I/II với 1.009645; bảng đính kèm 10 dòng quy trình 11/KKT.
+        "detect": {
+            "urlScope": ["quangtri.gov.vn"],
+            "textIncludes": ["chấp thuận chủ trương đầu tư của Ban Quản lý"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Thủ tục chấp thuận chủ trương đầu tư thuộc thẩm quyền của Ban quản lý khu công nghiệp, khu chế xuất, khu "
+        "công nghệ cao, khu kinh tế",
+        "shortLabel": "Chấp thuận chủ trương đầu tư (Ban quản lý KKT)",
+        "subtitle": "Mã 1.009748 · Nhà đầu tư đề xuất dự án, xin Ban quản lý khu kinh tế chấp thuận chủ trương đầu tư (và chấp "
+        "thuận nhà đầu tư)",
+        "icon": "🏭",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfc-9b44-73f5-b7e6-d0073dd6fe1e",
+        "flowProfile": "xay-dung",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Quảng Trị",
+        "agencyDeptLabel": "Ban quản lý khu kinh tế",
+        "agencyCardIncludes": "Ban quản lý khu kinh tế",
+        "bxdFlow": _QT_BXD_FLOW,
+        "supportsSplitDocuments": True,
+        "requiredDocs": [
+            {"key": "de_nghi", "name": "Văn bản đề nghị thực hiện dự án đầu tư (Mẫu I.1.1) đã ký", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "de_xuat", "name": "Đề xuất dự án đầu tư (Mẫu I.1.3), giải trình công nghệ nếu có", "icon": "📑",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp)", "icon": "🪪",
+             "sides": 2, "repeatable": True},
+            {"key": "tai_chinh", "name": "Tài liệu năng lực tài chính (xác nhận số dư, cam kết tín dụng, báo cáo tài chính)",
+             "icon": "🏦", "sides": 1, "repeatable": True},
+            {"key": "dat", "name": "Giấy chứng nhận quyền sử dụng đất, văn bản của cơ quan nhà nước về dự án / khu đất",
+             "icon": "📜", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản đề nghị thực hiện dự án đầu tư (Mẫu I.1.1) đã ký — nguồn chính điền nhà đầu tư, số định danh, địa "
+            "chỉ, điện thoại, email, tên, địa điểm và tổng vốn của dự án.\n"
+            "2. Đề xuất dự án đầu tư (Mẫu I.1.3) và nội dung giải trình về công nghệ (nếu có).\n"
+            "3. Căn cước của nhà đầu tư (tổ chức: Giấy chứng nhận đăng ký doanh nghiệp / quyết định thành lập).\n"
+            "4. Tài liệu năng lực tài chính: xác nhận số dư tài khoản, cam kết cấp tín dụng, báo cáo tài chính.\n"
+            "5. Giấy chứng nhận quyền sử dụng đất, văn bản của cơ quan nhà nước về dự án / khu đất (nếu có).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: giải trình công nghệ → dòng 1, Văn bản đề nghị + bìa – danh mục → dòng 5, Giấy chứng nhận → dòng "
+            "6, năng lực tài chính → dòng 7, văn bản của UBND → dòng 8, căn cước → dòng 9, Đề xuất dự án → dòng 10; dòng "
+            "không có giấy được bỏ tick."
         ),
     },
     {
@@ -14896,6 +15128,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "khai-tu-dang-ky-lai": _TAT_CA,
     "khai-tu-nuoc-ngoai": _TAT_CA,  # 24/11/2026: chưa có trong bảng, mặc định toàn quốc
     "khai-tu-luu-dong": _TAT_CA,  # 24/11/2026: chưa có trong bảng, mặc định toàn quốc
+    "thay-doi-cai-chinh-ho-tich-nuoc-ngoai": _TAT_CA,  # 08/12/2026: chưa có trong bảng, mặc định toàn quốc
     "dang-ky-nhan-cha-me-con": _TAT_CA,
     "khai-sinh-ket-hop-nhan-cha-me-con": _TAT_CA,
     "dang-ky-nuoi-con-nuoi-trong-nuoc": _TAT_CA,
@@ -15104,6 +15337,9 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012818 (29/11/2026)
     "thu-hoi-gcn-da-cap-khong-dung-quy-dinh-quang-tri": frozenset({"quangtri"}),  # 1.012791 (03/12/2026)
     "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": frozenset({"quangtri"}),  # 1.009645 (05/12/2026)
+    "dieu-chinh-du-an-dau-tu-bql-quang-tri": frozenset({"quangtri"}),  # 1.009759 (07/12/2026)
+    "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri": frozenset({"quangtri"}),  # 1.009646 (07/12/2026)
+    "chap-thuan-chu-truong-dau-tu-bql-quang-tri": frozenset({"quangtri"}),  # 1.009748 (07/12/2026)
     "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": frozenset({"quangtri"}),  # 1.012781 (05/12/2026)
     "dang-ky-bien-dong-thoa-thuan-thanh-vien-ho-gia-dinh-quang-tri": frozenset({"quangtri"}),  # 1.013980 (05/12/2026)
     "cap-doi-gcn-va-dang-ky-tai-san-gan-lien-thua-dat-quang-tri": frozenset({"quangtri"}),  # 1.014367 (05/12/2026)

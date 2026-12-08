@@ -1,5 +1,7 @@
 """Định tuyến dữ liệu nguồn vào hai thao tác riêng trên eForm Bắc Ninh."""
 
+import re
+import unicodedata
 from typing import Any
 
 
@@ -31,7 +33,64 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     return _registration_fields(values)
 
 
+# Có Biên bản ủy quyền thì mục II của tờ khai (người đứng ra hỏa táng) điền BÊN ỦY QUYỀN đứng đầu danh sách, không phải
+# người đứng tên hợp đồng / hóa đơn (người dùng chốt 07/12/2026, req_d2dc3f07c0a6). Số tài khoản / ngân hàng vẫn theo
+# nguồn cũ; ô bên ủy quyền không có (vd số điện thoại) thì để trống, không mượn của người khác.
+_MUC_II_THEO_UY_QUYEN = (
+    ("NguoiDungRa_HoTen", "NguoiUyQuyen_HoTen"),
+    ("NguoiDungRa_NgaySinh", "NguoiUyQuyen_NgaySinh"),
+    ("NguoiDungRa_SoDinhDanh", "NguoiUyQuyen_SoDinhDanh"),
+    ("NguoiDungRa_NgayCap", "NguoiUyQuyen_NgayCap"),
+    ("NguoiDungRa_NoiCap", "NguoiUyQuyen_NoiCap"),
+    ("NguoiDungRa_DiaChiThuongTru", "NguoiUyQuyen_DiaChiThuongTru"),
+    ("NguoiDungRa_SoDienThoai", "NguoiUyQuyen_SoDienThoai"),
+    ("NguoiDungRa_QuanHeVoiNguoiChet", "NguoiUyQuyen_QuanHeVoiNguoiChet"),
+)
+
+
+def _address_text(address: Any) -> str | None:
+    if not isinstance(address, dict):
+        return _text(address)
+    parts = [_text(address.get(key)) for key in ("diaChi", "chiTietDuoiXa", "xa", "tinh")]
+    return ", ".join(part for part in parts if part) or None
+
+
+def _fold(value: Any) -> str:
+    text = unicodedata.normalize("NFD", str(value or ""))
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn").replace("Đ", "D").replace("đ", "d")
+    return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def _dia_chi_theo_bien_ban(values: dict[str, Any]) -> str | None:
+    """Địa chỉ mục II theo ô "Nơi cư trú" của Biên bản. LLM hay thay bằng nơi thường trú in trên CCCD (thẻ có thể cũ,
+    req_d2dc3f07c0a6: biên bản "TDP Phúc Sơn", CCCD 2021 "Khu Công Bình") → chuỗi không chứa ô biên bản thì ghép lại:
+    ô biên bản + xã / tỉnh (của chuỗi cũ thì bỏ phần trước tên xã)."""
+    full = _text(values.get("NguoiUyQuyen_DiaChiThuongTru"))
+    cell = _text(values.get("NguoiUyQuyen_NoiCuTruBienBan"))
+    if not cell or (full and _fold(cell) in _fold(full)):
+        return full or _address_text(values.get("NguoiUyQuyen_ThuongTru"))
+    address = values.get("NguoiUyQuyen_ThuongTru") if isinstance(values.get("NguoiUyQuyen_ThuongTru"), dict) else {}
+    tail = [part for part in (_text(address.get("xa")), _text(address.get("tinh"))) if part]
+    if not tail and full and "," in full:
+        tail = [full.split(",", 1)[1].strip()]
+    rest = [part for part in tail if _fold(part) not in _fold(cell)]
+    return ", ".join([cell, *rest])
+
+
+def _muc_ii_theo_uy_quyen(values: dict[str, Any]) -> dict[str, Any]:
+    if not _truthy(values.get("UyQuyen_CoBienBan")):
+        return values
+    if not _text(values.get("NguoiUyQuyen_HoTen")) or not _text(values.get("NguoiUyQuyen_SoDinhDanh")):
+        return values
+    out = dict(values)
+    out["NguoiUyQuyen_DiaChiThuongTru"] = _dia_chi_theo_bien_ban(values)
+    for target, source in _MUC_II_THEO_UY_QUYEN:
+        out[target] = out.get(source)
+    return out
+
+
 def _registration_fields(values: dict[str, Any]) -> tuple[list[dict], list[str]]:
+    values = _muc_ii_theo_uy_quyen(values)
     # Các key semantic NgaySinh/SoCCCD/CapNgay/NoiCap/Địa chỉ bị lặp giữa mục I và II.
     # Dùng đúng name element của eForm 1.014582 để không bao giờ điền nhầm người.
     mapping = [
@@ -95,7 +154,7 @@ def _authorized_fields(values: dict[str, Any]) -> tuple[list[dict], list[str]]:
     if isinstance(address, dict):
         add("doiTuongKhactinhThanhId", address.get("tinh"), "bn-select")
         add("doiTuongKhacphuongXaId", address.get("xa"), "bn-select")
-        add("doiTuongKhacdiaChiChiTiet", address.get("diaChi"))
+        add("doiTuongKhacdiaChiChiTiet", values.get("NguoiUyQuyen_NoiCuTruBienBan") or address.get("diaChi"))
 
     identity = _text(values.get("NguoiUyQuyen_SoDinhDanh"))
     name = _text(values.get("NguoiUyQuyen_HoTen"))

@@ -795,6 +795,30 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                                          "xin chủ trương đầu tư xây xưởng sản xuất",
                                                          "chấp thuận chủ trương đầu tư đồng thời chấp thuận nhà đầu tư",
                                                          "nộp hồ sơ dự án đầu tư ở sở tài chính quảng trị"],
+    # Bản Quảng Trị 1.009759: dự án ĐÃ được chấp thuận chủ trương, nay xin ĐIỀU CHỈNH (vốn, quy mô, tiến độ, chuyển nhượng,
+    # góp vốn, hợp tác kinh doanh, theo bản án) — nộp Ban quản lý khu kinh tế. KHÁC thẻ chấp thuận chủ trương đầu tư lần
+    # đầu (chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri: dự án mới, chưa có quyết định chủ trương).
+    "dieu-chinh-du-an-dau-tu-bql-quang-tri": ["xin điều chỉnh dự án đầu tư đã được chấp thuận chủ trương",
+                                              "tăng vốn đầu tư nâng công suất dự án",
+                                              "chuyển nhượng một phần dự án đầu tư cho công ty khác",
+                                              "giãn tiến độ dự án do chậm bàn giao đất",
+                                              "điều chỉnh dự án ở ban quản lý khu kinh tế quảng trị"],
+    # Bản Quảng Trị 1.009646: dự án do CHỦ TỊCH UBND TỈNH chấp thuận chủ trương, nay xin chấp thuận ĐIỀU CHỈNH chủ trương
+    # (cùng hồ sơ, cùng cách nộp với 1.009759). KHÁC 1.009759 (dự án thuộc thẩm quyền Ban quản lý khu kinh tế) và 1.009645
+    # (chấp thuận chủ trương lần đầu, dự án mới).
+    "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri": ["xin chấp thuận điều chỉnh chủ trương đầu tư",
+                                                                    "dự án ủy ban tỉnh đã chấp thuận chủ trương nay xin "
+                                                                    "điều chỉnh",
+                                                                    "điều chỉnh quyết định chấp thuận chủ trương đầu tư của "
+                                                                    "chủ tịch ủy ban tỉnh",
+                                                                    "tăng vốn dự án đã có quyết định chủ trương của tỉnh"],
+    # Bản Quảng Trị 1.009748: dự án MỚI xin Ban quản lý khu kinh tế chấp thuận chủ trương đầu tư (lần đầu). KHÁC 1.009645 (Chủ
+    # tịch UBND tỉnh chấp thuận, nộp Sở Tài chính) và hai thẻ điều chỉnh 1.009759 / 1.009646 (dự án đã có chủ trương).
+    "chap-thuan-chu-truong-dau-tu-bql-quang-tri": ["xin ban quản lý khu kinh tế chấp thuận chủ trương đầu tư",
+                                                   "dự án mới trong khu kinh tế xin chủ trương đầu tư",
+                                                   "chấp thuận chủ trương đầu tư đồng thời chấp thuận nhà đầu tư ở ban quản "
+                                                   "lý",
+                                                   "nộp hồ sơ đề xuất dự án đầu tư ở ban quản lý khu kinh tế quảng trị"],
     # Bản Quảng Trị: CÁ NHÂN xin được Nhà nước GIAO ĐẤT Ở có thu tiền, không qua đấu giá — giao lô tái định cư khi bị thu
     # hồi đất, cán bộ / giáo viên / nhân viên y tế chưa có đất ở, người thường trú chưa có đất ở. KHÁC thẻ giao / thuê /
     # chuyển mục đích (giao-thue-chuyen-muc-dich-dat-quang-tri: đổi loại đất đang dùng, thuê đất, gia hạn).
@@ -1019,6 +1043,12 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "khai-tu-nuoc-ngoai": ["khai tử có yếu tố nước ngoài", "khai tử cho người nước ngoài mất ở Việt Nam",
                            "làm giấy khai tử cho chồng người Trung Quốc", "người nước ngoài chết cần đăng ký khai tử",
                            "khai tử cho người thân mất ở nước ngoài"],
+    # Sửa / bổ sung giấy hộ tịch có YẾU TỐ NƯỚC NGOÀI (người nước ngoài, giấy đăng ký ở cơ quan đại diện, đã nhận cha
+    # mẹ con có yếu tố nước ngoài). Hộ tịch trong nước thuần → "thay-doi-cai-chinh-ho-tich".
+    "thay-doi-cai-chinh-ho-tich-nuoc-ngoai": ["cải chính hộ tịch có yếu tố nước ngoài",
+                                              "thay đổi, bổ sung thông tin hộ tịch có yếu tố nước ngoài",
+                                              "bổ sung tên cha người nước ngoài vào giấy khai sinh của con",
+                                              "sửa giấy khai sinh cho con lai, cha mẹ là người nước ngoài"],
     # Cán bộ hộ tịch đến tận nhà / thôn để khai tử (người già yếu, vùng xa). Tự đi lên UBND khai tử → "khai-tu" thường.
     "khai-tu-luu-dong": ["khai tử lưu động", "đăng ký khai tử lưu động", "cán bộ xuống tận nhà làm khai tử",
                          "nhà ở xa, già yếu không lên xã khai tử được", "khai tử tại nhà cho bố mất từ lâu"],

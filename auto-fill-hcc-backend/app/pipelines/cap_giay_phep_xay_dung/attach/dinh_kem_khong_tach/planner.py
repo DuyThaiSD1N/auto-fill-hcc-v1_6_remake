@@ -13,8 +13,9 @@ bộ giấy tờ (Đơn · Giấy tờ đất đai · [giấy đặc thù] · B�
   dòng 29     Hiệp định/thỏa thuận với Chính phủ VN
 
 Chốt nghiệp vụ: từ 17/11/2026 (người dùng yêu cầu) hồ sơ NHÀ Ở RIÊNG LẺ cấp III/IV đính vào khối đầu bảng
-**1, 2, 4** cho MỌI tài khoản (trước đó BA 2026-09-14 chốt 12, 13, 16; riêng Lào Cai đã đi 1/2/4 theo cờ tài
-khoản). Công trình tín ngưỡng/tôn giáo (nhà chùa…) vẫn vào **6, 7, 10**. Bản crawl cổng thật 17/11/2026
+**1, 2, 4** (trước đó BA 2026-09-14 chốt 12, 13, 16). Từ 08/12/2026 riêng tài khoản phường Cam Đường, Lào Cai
+quay về **12, 13, 16** (cờ ``_gpxdKhoiNhaORiengLe12`` do server đặt, ``with_account_attach_options``); mọi tài
+khoản khác, kể cả xã/phường khác của Lào Cai, vẫn 1/2/4. Công trình tín ngưỡng/tôn giáo (nhà chùa…) vẫn vào **6, 7, 10**. Bản crawl cổng thật 17/11/2026
 (dvc.moc.gov.vn, tài khoản Hiệp Hòa) vẫn đúng 29 dòng = 29 input[type=file].
 
 ⚑ VÌ SAO PHẢI ĐỔI slotKey (đọc kỹ trước khi sửa):
@@ -50,6 +51,7 @@ from typing import Any
 from app.config import settings
 from app.pipelines._shared import fold, normalize_document_name
 from app.pipelines._shared.documents import join_ocr_documents, representative_excerpt
+from app.pipelines._shared.lao_cai_tach_giay_to import is_lao_cai_cam_duong
 from . import prompt
 from app.process.schemas import FileItem
 from app.services import ocr
@@ -99,6 +101,10 @@ _C_DAT = (
 _C_BANVE_DUAN = (
     "Bộ bản vẽ thiết kế xây dựng trong hồ sơ thiết kế xây dựng triển khai sau khi dự án được phê duyệt"
 )
+_C_BANVE_NRL = (
+    "Bộ bản vẽ thiết kế xây dựng kèm theo; kết quả thực hiện thủ tục hành chính theo quy định của "
+    "pháp luật về phòng cháy, chữa cháy và cứu nạn, cứu hộ (nếu có yêu cầu)"
+)
 
 _LABEL_DON = "Đơn đề nghị cấp GPXD và giấy tờ kèm theo"
 _LABEL_DAT = "Giấy tờ hợp pháp về đất đai"
@@ -108,9 +114,11 @@ _LABEL_BANVE = "Hồ sơ thiết kế xây dựng"
 # slotIndex = STT − 1 (0-based, vị trí input[type=file] trong DOM) — thứ FE thực sự dùng.
 _NHANH_NHA_O_RIENG_LE = "nha_o_rieng_le"
 _NHANH_TIN_NGUONG_TON_GIAO = "tin_nguong_ton_giao"
-# Khối 1–5 (công trình không theo tuyến): LLM không chọn khối này; cờ tài khoản Lào Cai (with_account_attach_options)
-# đổi nhà ở riêng lẻ sang đây. Từ 17/11/2026 nhà ở riêng lẻ mặc định đã vào cùng dòng 1/2/4 nên cờ chỉ còn đổi slotKey.
+# Khối 1–5 (công trình không theo tuyến): cùng dòng 1/2/4 với nhà ở riêng lẻ mặc định (từ 17/11/2026).
 _NHANH_KHONG_THEO_TUYEN = "khong_theo_tuyen"
+# Khối 12–16 cho nhà ở riêng lẻ: LLM không chọn; chỉ cờ tài khoản phường Cam Đường, Lào Cai
+# (with_account_attach_options, người dùng chốt 08/12/2026) đổi nhà ở riêng lẻ sang đây.
+_NHANH_NHA_O_RIENG_LE_KHOI_12 = "nha_o_rieng_le_khoi_12"
 
 def _slot(key: str, stt: int, component: str, label: str) -> dict[str, Any]:
     return {
@@ -129,6 +137,12 @@ _SLOTS_BY_NHANH: dict[str, dict[str, dict[str, Any]]] = {
         "don": _slot("gpxd_nrl_don", 1, _C_DON, _LABEL_DON),
         "dat": _slot("gpxd_nrl_dat", 2, _C_DAT, _LABEL_DAT),
         "banve": _slot("gpxd_nrl_banve", 4, _C_BANVE_DUAN, _LABEL_BANVE),
+    },
+    # 08/12/2026: riêng tài khoản phường Cam Đường, Lào Cai giữ khối nhà ở riêng lẻ cũ 12/13/16.
+    _NHANH_NHA_O_RIENG_LE_KHOI_12: {
+        "don": _slot("gpxd_nrl12_don", 12, _C_DON, _LABEL_DON),
+        "dat": _slot("gpxd_nrl12_dat", 13, _C_DAT, _LABEL_DAT),
+        "banve": _slot("gpxd_nrl12_banve", 16, _C_BANVE_NRL, _LABEL_BANVE),
     },
     _NHANH_KHONG_THEO_TUYEN: {
         "don": _slot("gpxd_ktt_don", 1, _C_DON, _LABEL_DON),
@@ -162,6 +176,7 @@ _TYPES_BY_GROUP = {
 # kết → cam kết đi cùng bản vẽ (STT 4). Khối tín ngưỡng, tôn giáo không nhắc cam kết → giữ ở nhóm Đơn.
 _GROUP_OVERRIDE_BY_NHANH: dict[str, dict[str, str]] = {
     _NHANH_NHA_O_RIENG_LE: {_DOC_SAFETY_COMMITMENT: _GROUP_BANVE},
+    _NHANH_NHA_O_RIENG_LE_KHOI_12: {_DOC_SAFETY_COMMITMENT: _GROUP_BANVE},
     _NHANH_KHONG_THEO_TUYEN: {_DOC_SAFETY_COMMITMENT: _GROUP_BANVE},
 }
 
@@ -498,8 +513,8 @@ async def plan(
             errors.append(f"attachment_agent: {exc}")
     llm_ms = int((time.monotonic() - t1) * 1000)
 
-    if (options or {}).get(KHONG_THEO_TUYEN_OPTION) is True and nhanh == _NHANH_NHA_O_RIENG_LE:
-        nhanh = _NHANH_KHONG_THEO_TUYEN
+    if (options or {}).get(KHOI_12_OPTION) is True and nhanh == _NHANH_NHA_O_RIENG_LE:
+        nhanh = _NHANH_NHA_O_RIENG_LE_KHOI_12
     attachments, warnings, classified = build_plan_items(raw_files, ocr_results, llm_types, nhanh)
     errors.extend(warnings)
     skipped_ocr = [file["name"] for file in raw_files if file.get("type") not in _OCR_TYPES]
@@ -528,14 +543,15 @@ async def plan(
 
 
 PROCEDURE_KEY = "cap-giay-phep-xay-dung-moi-nha-o-rieng-le"
-KHONG_THEO_TUYEN_OPTION = "_gpxdKhoiKhongTheoTuyen"
+KHOI_12_OPTION = "_gpxdKhoiNhaORiengLe12"
 
 
 def with_account_attach_options(options: dict | None, user: dict | None, procedure: str) -> dict:
-    """Tài khoản tỉnh Lào Cai đính hồ sơ nhà ở riêng lẻ vào khối 1–5 (STT 1/2/4). Cờ do server đặt theo
-    tài khoản, client không tự bật được. Từ 17/11/2026 mọi tài khoản đã vào 1/2/4 nên cờ không đổi dòng nữa."""
+    """Tài khoản phường Cam Đường, Lào Cai đính hồ sơ nhà ở riêng lẻ vào khối cũ STT 12/13/16; mọi tài khoản
+    khác (kể cả xã/phường khác của Lào Cai) giữ 1/2/4. Cờ do server đặt theo tài khoản, client không tự bật được."""
     result = dict(options or {})
-    result.pop(KHONG_THEO_TUYEN_OPTION, None)
-    if procedure == PROCEDURE_KEY and user and "lao cai" in fold(user.get("tinh") or ""):
-        result[KHONG_THEO_TUYEN_OPTION] = True
+    result.pop(KHOI_12_OPTION, None)
+    result.pop("_gpxdKhoiKhongTheoTuyen", None)  # cờ Lào Cai cũ — client gửi lên thì bỏ
+    if procedure == PROCEDURE_KEY and is_lao_cai_cam_duong(user):
+        result[KHOI_12_OPTION] = True
     return result

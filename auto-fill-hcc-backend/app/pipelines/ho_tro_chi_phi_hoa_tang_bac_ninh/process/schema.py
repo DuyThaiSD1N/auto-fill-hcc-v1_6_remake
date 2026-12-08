@@ -41,11 +41,19 @@ FIELDS: list[dict] = [
     {"name": "NguoiUyQuyen_GioiTinh", "desc": "Giới tính bên ủy quyền, chỉ Nam hoặc Nữ khi giấy tờ ghi rõ giới tính của chính người này; không suy từ họ tên, không có thì bỏ trống."},
     {"name": "NguoiUyQuyen_SoDinhDanh", "desc": "Số CCCD/định danh của bên ủy quyền, chỉ giữ chữ số."},
     {"name": "NguoiUyQuyen_NgayCap", "desc": "Ngày cấp CCCD của bên ủy quyền, dd/mm/yyyy."},
-    {"name": "NguoiUyQuyen_NoiCap", "desc": "Nơi cấp CCCD của bên ủy quyền."},
+    {"name": "NguoiUyQuyen_NoiCap", "desc": "Nơi cấp CCCD của bên ủy quyền theo cột/dòng nơi cấp của Biên bản ủy quyền (ghi tắt 'QLHC về TTXH' là Cục Cảnh sát QLHC về TTXH); không có thì theo CCCD đúng người. Cơ quan CHỨNG THỰC bản sao (Trung tâm Phục vụ hành chính công, UBND xã/phường ký 'chứng thực bản sao') không phải nơi cấp."},
     {
         "name": "NguoiUyQuyen_ThuongTru",
         "desc": "Địa chỉ của bên ủy quyền, object {quocGia,tinh,xa,chiTietDuoiXa}; ưu tiên Biên bản ủy quyền rồi CCCD đúng người.",
     },
+    {"name": "NguoiUyQuyen_DiaChiThuongTru", "desc": "Chuỗi địa chỉ đầy đủ của bên ủy quyền để điền một ô textarea: nơi cư trú ghi "
+                                                     "trong Biên bản ủy quyền (KHÔNG thay bằng nơi thường trú in trên CCCD — thẻ có thể cũ); biên bản chỉ ghi thôn/tổ dân phố thì nối thêm "
+                                                     "xã/phường, tỉnh theo CCCD cùng số (không có thì theo nơi lập biên bản)."},
+    {"name": "NguoiUyQuyen_NoiCuTruBienBan", "desc": "Chép NGUYÊN VĂN ô 'Nơi cư trú' của dòng bên ủy quyền (người đứng đầu) "
+                                                     "trong Biên bản ủy quyền, vd 'TDP Phúc Sơn'; không thêm bớt, không lấy từ "
+                                                     "CCCD; biên bản không ghi thì bỏ trống."},
+    {"name": "NguoiUyQuyen_QuanHeVoiNguoiChet", "desc": "Mối quan hệ của bên ủy quyền với người chết ghi trong Biên bản ủy quyền "
+                                                        "(vd Con gái, Con trai, Vợ); không có thì bỏ trống."},
     {"name": "NguoiUyQuyen_Email", "desc": "Email của bên ủy quyền nếu hồ sơ ghi rõ; không tự tạo."},
     {"name": "NguoiUyQuyen_SoDienThoai", "desc": "Số điện thoại của bên ủy quyền nếu hồ sơ ghi rõ cạnh chính người này; số của bên được ủy quyền hay cơ sở dịch vụ không phải của bên ủy quyền, không có thì bỏ trống."},
 ]

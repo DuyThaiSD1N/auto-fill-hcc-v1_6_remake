@@ -3,6 +3,15 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.31.1",
+    date: "7/12/2026",
+    items: [
+      "Cấp bản sao trích lục hộ tịch (eForm Bộ Tư pháp - form cũ): theo mẫu mới của cổng, điền họ tên vợ / chồng (trích lục kết hôn) và họ tên cha / mẹ (bản sao giấy khai sinh); ngày sinh và ngày cấp giấy tờ của người yêu cầu lấy theo CCCD / tờ khai thay cho tài khoản VNeID đang đăng nhập.",
+      "Cấp bản sao trích lục hộ tịch: người yêu cầu cũng là người được cấp (cùng số CCCD) thì tick “Bản thân”; tờ khai ghi “Ba” mà người yêu cầu trùng tên người cha thì tick “Bố đẻ”.",
+      "Quảng Trị: thêm 3 thủ tục đầu tư — chấp thuận chủ trương đầu tư của Ban quản lý khu kinh tế, chấp thuận điều chỉnh chủ trương đầu tư của Chủ tịch UBND tỉnh, điều chỉnh dự án đầu tư thuộc thẩm quyền Ban quản lý.",
+    ],
+  },
+  {
     version: "1.31",
     date: "7/12/2026",
     items: [

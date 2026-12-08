@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "id": "at_26120813322510b3",
+  "procedure": "khai-sinh-dang-ky-lai",
+  "label": "Thủ tục đăng ký lại khai sinh",
+  "createdAt": "2026-12-08T07:32:01+00:00",
+  "note": "Ca hồi quy sinh tự động từ một ca Agent tự sửa đã đạt. Dữ liệu đã ẩn danh: soát lại trước khi commit.",
+  "account": {
+    "username": "hccphuongnghialo",
+    "xa": "Phường Nghĩa Lộ",
+    "tinh": "Tỉnh Quảng Ngãi"
+  },
+  "options": {
+    "formContext": {
+      "applicantBirthday": "",
+      "applicantEthnicity": "",
+      "applicantFullname": "",
+      "applicantGender": "",
+      "applicantIdDate": "",
+      "applicantIdIssuer": "",
+      "applicantIdentityNumber": ""
+    },
+    "labRun": "regression"
+  },
+  "files": [
+    {
+      "name": "hồ sơ Thu hằng.pdf",
+      "role": "doc",
+      "ocr": "───── Trang 1/4 ─────\nĐặc điểm nhận dạng / Personal identification:\nNốt ruồi đuôi mắt phải\nNgày, tháng, năm / Date, month, year: 12/08/2021\nCỤC TRƯỞNG CỤC CẢNH SÁT\nQUẢN LÝ HÀNH CHÍNH VỀ TRẬT TỰ XÃ HỘI\nDIRECTOR GENERAL OF THE POLICE DEPARTMENT\nFOR ADMINISTRATIVE MANAGEMENT OF SOCIAL ORDER\nTô Văn Huệ\nNgón trỏ trái\nLeft index finger\nNgón trỏ phải\nRight index finger\nIDVNM1799496123692517007803<<9\n7905182F3905184VNM<<<<<<<<<<<<0\nTRAN<<THI<THU<HANG<<<<<<<<<<<<\n\n───── Trang 2/4 ─────\nBỘ GIÁO DỤC VÀ ĐÀO TẠO CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nSố hiệu 503645 Độc lập - Tự do - Hạnh phúc\nBẰNG TÚ TÀI\nPhổ thông trung học\nHọ và tên: Nguyễn Văn An\nNgày sinh: 18 tháng 05 năm 1979\nNơi sinh: xã Ba Động, huyện Ba Tơ, tỉnh Quảng Ngãi\nHọc sinh trường: phổ thông trung học\nBa Tơ\nKhóa thi ngày 05 tháng 06 năm 1997\nTốt nghiệp loại Trung bình\nQuảng Ngãi Ngày 10 tháng 12 năm 1997.\nGIÁM ĐỐC SỞ GIÁO DỤC - ĐÀO TẠO\nLương Ngọc Thắng\nVào sổ cấp bằng số:\nNgày ... tháng ... năm 199...\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nSOCIALIST REPUBLIC OF VIET NAM\nIndependence - Freedom - Happiness\nCĂN CƯỚC CÔNG DÂN\nCitizen Identity Card\nSố / No.: 051034153539\nHọ và tên / Full name:\nNGUYỄN VĂN AN\nNgày sinh / Date of birth: 18/05/1979\nGiới tính / Sex: Nữ Quốc tịch / Nationality: Việt Nam\nQuê quán / Place of origin:\nBa Động, Ba Tơ, Quảng Ngãi\nNơi thường trú / Place of residence: Tổ 7\nTrần Phú, TP. Quảng Ngãi, Quảng Ngãi\nCó giá trị đến: 18/05/2039\nDate of expiry\n\n───── Trang 3/4 ─────\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nSOCIALIST REPUBLIC OF VIET NAM\nIndependence - Freedom - Happiness\nCĂN CƯỚC CÔNG DÂN\nCitizen Identity Card\nSố / No.: 051134734441\nHọ và tên / Full name: LÊ VĂN CƯỜNG\nNgày sinh / Date of birth: 15/04/1951\nGiới tính / Sex: Nam Quốc tịch / Nationality: Việt Nam\nQuê quán / Place of origin: Phổ Phong, Thị xã Đức Phổ, Quảng Ngãi\nNơi thường trú / Place of residence: Số 1 đường Mẫu\nThị trấn Ba Tơ, Ba Tơ, Quảng Ngãi\nCó giá trị đến:\nDate of expiry: Không thời hạn\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nSOCIALIST REPUBLIC OF VIET NAM\nIndependence - Freedom - Happiness\nCĂN CƯỚC CÔNG DÂN\nCitizen Identity Card\nSố / No.: 051408831210\nHọ và tên / Full name: TRẦN THỊ BÌNH\nNgày sinh / Date of birth: 07/03/1953\nGiới tính / Sex: Nữ Quốc tịch / Nationality: Việt Nam\nQuê quán / Place of origin: Ba Động, Ba Tơ, Quảng Ngãi\nNơi thường trú / Place of residence: Số 1 đường Mẫu\nThị trấn Ba Tơ, Ba Tơ, Quảng Ngãi\nCó giá trị đến:\nDate of expiry: Không thời hạn\n\n───── Trang 4/4 ─────\nĐặc điểm nhân dạng / Personal identification:\nSẹo chấm ngay đuôi mắt phải\nNgày, tháng, năm / Date, month, year: 20/08/2021\nCỤC TRƯỞNG CỤC CẢNH SÁT\nQUẢN LÝ HÀNH CHÍNH VỀ TRẬT TỰ XÃ HỘI\nDIRECTOR GENERAL OF THE POLICE DEPARTMENT\nFOR ADMINISTRATIVE MANAGEMENT OF SOCIAL ORDER\nTô Văn Huệ\nNgón trỏ trái\nLeft index finger\nNgón trỏ phải\nRight index finger\nIDVNM0513313631151915005067<<2\n5104154M9912315VNM<<<<<<<<<<<<8\nTRAN<<TRUNG<CHINH<<<<<<<<<<<<<<<\n\nĐặc điểm nhân dạng / Personal identification:\nNốt ruồi C:2cm ngay sau đuôi\nmắt phải\nNgày, tháng, năm / Date, month, year: 28/06/2021\nCỤC TRƯỞNG CỤC CẢNH SÁT\nQUẢN LÝ HÀNH CHÍNH VỀ TRẬT TỰ XÃ HỘI\nDIRECTOR GENERAL OF THE POLICE DEPARTMENT\nFOR ADMINISTRATIVE MANAGEMENT OF SOCIAL ORDER\nPhạm Công Nguyên\nNgón trỏ trái\nLeft index finger\nNgón trỏ phải\nRight index finger\nIDVNM1534555360059310006587<<3\n5303072F9912315VNM<<<<<<<<<<<<0\nPHAM<<PHI<MINH<TIN<<<<<<<<<<<<"
+    },
+    {
+      "name": "CĐ Thu Hằng.pdf",
+      "role": "doc",
+      "ocr": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n\nBẢN CAM ĐOAN\n\nKính gửi (1): UBND phường Nghĩa Lộ\n\nHọ, chữ đệm, tên: NGUYỄN VĂN AN\nNgày, tháng, năm sinh: 18-05-1979\nNơi cư trú: Tổ 14 - P. Nghĩa Lộ - Tỉnh Quảng Ngãi\n\nGiấy tờ tùy thân: CCCD số: 051034153539 cấp ngày 12/8/2021 do CTCCSQLHCVTTXH\nTôi xin cam đoan nội dung sau đây: Hồ sơ gốc làm giấy khai sinh không còn lưu giữ và tôi nộp đầy đủ các loại giấy tờ: - CCCD của Nguyễn Văn An - CCCD của ba, mẹ: Lê Văn Cường Trần Thị Bình Văn bản số 2473 của UBND xã Ba Đông, Bàng Tú Tài PTTH\n\nĐể thực hiện thủ tục: Đăng ký lại khai sinh\n\nTại (1): UBND phường Nghĩa Lộ\n\nTôi xin chịu trách nhiệm trước pháp luật về nội dung đã cam đoan nêu trên.\n\nLàm tại P. Nghĩa Lộ, ngày 8 tháng 12 năm 2026\n\nNgười cam đoan\n(ký và ghi rõ họ, chữ đệm, tên)\nThư\nNguyễn Văn An"
+    }
+  ],
+  "llm": [
+    {
+      "purpose": "reason",
+      "raw": "<can_cu_dich_danh>\nCó giấy chỉ đích danh người được đăng ký lại: Có\nNgười được đăng ký lại theo giấy đó: Nguyễn Văn An\n</can_cu_dich_danh>\n<con>\nHọ tên: Nguyễn Văn An\nSố CCCD/CMND: 051034153539\nNgày sinh: 18/05/1979\nGiới tính: Nữ\nDân tộc: Không xác định\nQuốc tịch: Việt Nam\nTrạng thái: còn sống\nNguồn: CCCD, Bản cam đoan\nCăn cứ phân vai: Bản cam đoan đăng ký lại khai sinh cho chính người cam đoan\n</con>\n<me>\nHọ tên: Trần Thị Bình\nSố CCCD/CMND: 051408831210\nNgày sinh: 07/03/1953\nGiới tính: Nữ\nDân tộc: Không xác định\nQuốc tịch: Việt Nam\nTrạng thái: còn sống\nNguồn: CCCD, Bản cam đoan\nCăn cứ phân vai: Bản cam đoan ghi là mẹ của người được đăng ký lại\n</me>\n<cha>\nHọ tên: Lê Văn Cường\nSố CCCD/CMND: 051134734441\nNgày sinh: 15/04/1951\nGiới tính: Nam\nDân tộc: Không xác định\nQuốc tịch: Việt Nam\nTrạng thái: còn sống\nNguồn: CCCD, Bản cam đoan\nCăn cứ phân vai: Bản cam đoan ghi là ba của người được đăng ký lại\n</me>\n<nguoi_yeu_cau>\nHọ tên: Nguyễn Văn An\nSố CCCD/CMND: 051034153539\nNgày sinh: 18/05/1979\nGiới tính: Nữ\nDân tộc: Không xác định\nQuốc tịch: Việt Nam\nNguồn: Bản cam đoan\nCăn cứ phân vai: Người ký bản cam đoan đăng ký lại khai sinh cho chính mình\nVai trò đồng thời: con\n</nguoi_yeu_cau>\n<quan_he_nguoi_yeu_cau>\nNgười yêu cầu: Nguyễn Văn An\nNgười được đăng ký lại khai sinh: Nguyễn Văn An\nKết luận: bản thân\nCăn cứ: Bản cam đoan do chính người được đăng ký lại ký\n</quan_he_nguoi_yeu_cau>\n<dang_ky_khai_sinh_truoc_day>\nCó tài liệu khai sinh hợp lệ: Không\nNguồn: Không có\nCăn cứ: Không có giấy tờ ghi nhận đăng ký khai sinh trước đây\n</dang_ky_khai_sinh_truoc_day>"
+    },
+    {
+      "purpose": "extract",
+      "raw": "```json\n{\"fields\": {\"Requester_FullName\": \"NGUYỄN VĂN AN\", \"Requester_IdNumber\": \"051034153539\", \"Requester_IdIssueDate\": \"12/08/2021\", \"Requester_IdIssuePlace\": \"Cục Cảnh sát quản lý hành chính về trật tự xã hội\", \"Requester_RelationToSubject\": \"Bản thân\", \"Requester_ResidenceDomestic\": {\"quocGia\": \"Việt Nam\", \"tinh\": \"Quảng Ngãi\", \"xa\": \"Phường Nghĩa Lộ\", \"chiTietDuoiXa\": \"Tổ 14\"}, \"Subject_FullName\": \"NGUYỄN VĂN AN\", \"Subject_BirthDate\": \"18/05/1979\", \"Subject_Gender\": \"Nữ\", \"Subject_Nationality\": \"Việt Nam\", \"Subject_BirthPlaceDomestic\": {\"quocGia\": \"Việt Nam\", \"tinh\": \"Quảng Ngãi\", \"xa\": \"Xã Ba Động\", \"chiTietDuoiXa\": \"\"}, \"Subject_HometownDomestic\": {\"quocGia\": \"Việt Nam\", \"tinh\": \"Quảng Ngãi\", \"xa\": \"Xã Ba Động\", \"chiTietDuoiXa\": \"\"}, \"Subject_IdNumber\": \"051034153539\", \"Subject_BirthDateFromId\": \"18/05/1979\", \"Subject_IdIssueDate\": \"12/08/2021\", \"Subject_IdIssuePlace\": \"Cục Cảnh sát quản lý hành chính về trật tự xã hội\", \"Subject_ResidenceDomestic\": {\"quocGia\": \"Việt Nam\", \"tinh\": \"Quảng Ngãi\", \"xa\": \"Thành phố Quảng Ngãi\", \"chiTietDuoiXa\": \"Tổ 7 Trần Phú\"}, \"Father_FullName\": \"LÊ VĂN CƯỜNG\", \"Father_IdNumber\": \"051134734441\", \"Father_Gender\": \"Nam\", \"Father_IdIssueDate\": \"20/08/2021\", \"Father_IdIssuePlace\": \"Cục Cảnh sát quản lý hành chính về trật tự xã hội\", \"Father_BirthDateOrYear\": \"15/04/1951\", \"Father_Nationality\": \"Việt Nam\", \"Father_ResidenceDomestic\": {\"quocGia\": \"Việt Nam\", \"tinh\": \"Quảng Ngãi\", \"xa\": \"Thị trấn Ba Tơ\", \"chiTietDuoiXa\": \"Số 1 đường Mẫu\"}, \"Mother_FullName\": \"TRẦN THỊ BÌNH\", \"Mother_IdNumber\": \"051408831210\", \"Mother_Gender\": \"Nữ\", \"Mother_IdIssueDate\": \"28/06/2021\", \"Mother_IdIssuePlace\": \"Cục Cảnh sát quản lý hành chính về trật tự xã hội\", \"Mother_BirthDateOrYear\": \"07/03/1953\", \"Mother_Nationality\": \"Việt Nam\", \"Mother_ResidenceDomestic\": {\"quocGia\": \"Việt Nam\", \"tinh\": \"Quảng Ngãi\", \"xa\": \"Thị trấn Ba Tơ\", \"chiTietDuoiXa\": \"Số 1 đường Mẫu\"}}}\n```"
+    }
+  ],
+  "checks": [
+    {
+      "field": "ngayDKTruocDay",
+      "op": "empty",
+      "expected": "",
+      "why": "Giấy tờ không ghi ngày đăng ký khai sinh. 05/06/1997 là ngày khoá thi Tú tài, các lần chạy lại còn ra ngày ký cam đoan hoặc ngày sinh."
+    },
+    {
+      "field": "soDKTruocDay",
+      "op": "empty",
+      "expected": "",
+      "why": "Bản cam đoan ghi hồ sơ gốc không còn lưu giữ. \"2473\" là số văn bản của UBND xã, không phải số đăng ký khai sinh; các lần chạy lại còn ra \"NN/2026\"."
+    },
+    {
+      "field": "quyenSoDKTruocDay",
+      "op": "empty",
+      "expected": "",
+      "why": "Không giấy nào có nhãn \"Quyển số\". Một lần chạy lại lấy nhầm số hiệu bằng Tú tài 503645."
+    },
+    {
+      "field": "coQuanDKTruocDay",
+      "op": "empty",
+      "expected": "",
+      "why": "Cả khối đăng ký trước đây bị bỏ vì không có tài liệu khai sinh hợp lệ. Giấy tờ không ghi nơi đã đăng ký khai sinh."
+    },
+    {
+      "field": "coQuanDKTruocDay_filter",
+      "op": "empty",
+      "expected": "",
+      "why": "Ô tỉnh của cơ quan đăng ký trước đây đi cùng khối PreviousRegistration_* bị bỏ."
+    }
+  ],
+  "catchesOldBug": false
+}

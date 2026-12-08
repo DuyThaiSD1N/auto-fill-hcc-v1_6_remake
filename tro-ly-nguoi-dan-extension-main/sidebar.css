@@ -292,10 +292,10 @@ body.hmong-region .start-btn-hm { display: block; }
   font-variant-numeric: tabular-nums;
 }
 .start-steps li:nth-child(2) b { background: #2da6d5; }
-/* Figma 1920: phần giới thiệu nằm trên, cụm nút Bắt đầu + nút nói + ghi chú neo đáy khung. margin-top:auto nuốt
-   khoảng trống (thắng căn giữa); khung thấp thì auto = 0, cụm nút nối ngay sau các bước và cuộn bình thường. */
+/* Cụm nút Bắt đầu + nút nói + ghi chú nối liền ngay sau các bước, cả khối căn giữa dọc (safe center của .start-screen):
+   neo nút xuống đáy để lại một khoảng trống lớn giữa các bước và nút trên mọi khung cao hơn nội dung. */
 .start-btn {
-  margin-top: auto;
+  margin-top: 6px;
   width: 100%; max-width: 336px; min-height: 48px;
   border: 0; border-radius: 80px; cursor: pointer;
   background: var(--brand-grad); color: #fff;
@@ -2328,9 +2328,9 @@ body.home-mode:not(.start-mode, .settings-mode) .bot-b > :first-child { margin-t
    trên ô nhập. Khung thấp / nhiều dòng ghim thì auto = 0, xếp liền và cuộn như cũ. */
 body.home-mode:not(.start-mode, .settings-mode) .svc-block { flex: 1 0 auto; }
 body.home-mode:not(.start-mode, .settings-mode) .svc-cards { margin-top: auto; }
-/* Dòng cách 16px + thẻ cao 116px chỉ khi khung đủ cao (màn 1920×1080): máy 1366×768 khung chỉ ~650px, dãn ra thì
-   danh sách tràn, khung tự cuộn xuống đáy che mất lời chào. */
-@media (min-height: 800px) {
+/* Dòng cách 16px + thẻ cao 116px chỉ khi khung đủ cao (màn 1920×1080, cửa sổ ~950px): laptop 13–14" cửa sổ 800–930px
+   dãn ra thì nội dung (~760px) tràn vùng cuộn (630–760px). */
+@media (min-height: 940px) {
   body.home-mode:not(.start-mode, .settings-mode) .svc-block { gap: 16px; }
   body.home-mode:not(.start-mode, .settings-mode) .svc-list > .svc-grid { gap: 16px; }
   body.home-mode:not(.start-mode, .settings-mode) .svc-card { min-height: 116px; }

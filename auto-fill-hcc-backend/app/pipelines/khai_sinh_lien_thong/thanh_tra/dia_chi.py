@@ -333,7 +333,16 @@ def dktt_fix(values: dict, page_list: list[dict]) -> dict | None:
             if not set(re.findall(r"\d+", detail)) <= set(re.findall(r"\d+", printed)):
                 continue
             off = [word for word in mine if word not in theirs]
-            if not off or len(off) * 2 > len(mine):
+            if not off:
+                # Chữ OCR đọc lệch trùng một chữ đệm bị lọc ("An Dương Vương" đọc thành "Đan Dương Vương": "dan" là chữ
+                # đệm của "tổ dân phố") → so lại trên toàn bộ chữ, chỉ với các chữ hai bên không có chung.
+                every_mine = [_bare(token) for token in _tokens(detail)]
+                every_theirs = [_bare(token) for token in _tokens(printed)]
+                off = [word for word in every_mine if word not in every_theirs]
+                theirs = [word for word in every_theirs if word not in every_mine]
+                if not off or not theirs or len(off) * 2 > len(every_mine):
+                    continue
+            elif len(off) * 2 > len(mine):
                 continue
             if all(min(_edit_distance(word, other) for other in theirs) <= 2 for word in off):
                 return {"diaChi": printed, "quote": line, "doc": doc,

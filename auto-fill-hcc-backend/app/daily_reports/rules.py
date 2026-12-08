@@ -14,6 +14,8 @@ MAX_COUNT = 999_999
 MAX_TEXT = 2000
 _VN_TZ = timezone(timedelta(hours=7))
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# Ô ngày trên web lưu cả lúc đang gõ dở năm (vd "0022", "5222"); năm ngoài khoảng này làm thống kê theo kỳ lỗi 500.
+_MIN_YEAR, _MAX_YEAR = 2020, 2100
 
 
 def access_of(user: dict, scope: dict) -> str:
@@ -37,9 +39,11 @@ def parse_day(value: str | None, field: str) -> str | None:
     try:
         if not _DAY.match(raw):
             raise ValueError
-        date.fromisoformat(raw)
+        day = date.fromisoformat(raw)
     except ValueError:
         raise AppError("BAD_DATE", f"{field} phải có dạng YYYY-MM-DD.", 400)
+    if not _MIN_YEAR <= day.year <= _MAX_YEAR:
+        raise AppError("BAD_DATE", f"{field} không hợp lệ: năm phải từ {_MIN_YEAR} đến {_MAX_YEAR}.", 400)
     return raw
 
 

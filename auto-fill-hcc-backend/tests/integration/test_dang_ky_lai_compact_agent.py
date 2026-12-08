@@ -105,6 +105,44 @@ def test_dang_ky_lai_address_normalization_preserves_full_names_and_deceased_mar
     assert "MeNoiCuTru_TrongNuoc" not in result
 
 
+# req_884a7d9f5942: nơi sinh "Bảo sanh Phước Hải Nha Trang" (tên nhà bảo sanh) → lượt trích ghi Phường Phước Hải, bảng
+# sáp nhập đổi sang Nam Nha Trang; bản cam đoan ghi rõ nơi sinh nay là phường Nha Trang.
+_NOI_SINH_PHUOC_HAI = {"quocGia": "Việt Nam", "tinh": "Khánh Hòa", "xa": "Phường Phước Hải", "diaChi": "Bảo sanh"}
+_CAM_DOAN_NAY_LA = (
+    "BẢN CAM ĐOAN\n1. Tôi sinh ra và đã được đăng ký khai sinh tại phường Phước Tân, thị xã Nha Trang, tỉnh Phú "
+    "Khánh (nay là phường Nha Trang, tỉnh Khánh Hòa). Nhưng hiện nay bản chính giấy khai sinh đã bị mất.\n"
+    "- Từ 01/12/1973 đến ngày 31/12/2000, tôi có hộ khẩu thường trú tại 30A Vườn Dương, phường Phước Tân "
+    "(nay là phường Tây Nha Trang, tỉnh Khánh Hòa).\n"
+)
+
+
+def _noi_sinh(value, ocr_text):
+    fields = [{"name": "Subject_BirthPlaceDomestic", "value": value}]
+    out = {f["name"]: f["value"] for f in mapper.enrich(fields, {mapper.OCR_TEXT_OPTION: ocr_text})}
+    return out["nksNoiSinh_TrongNuoc"]
+
+
+def test_dang_ky_lai_noi_sinh_xa_cu_lay_xa_nay_la_cua_ban_cam_doan():
+    assert _noi_sinh(dict(_NOI_SINH_PHUOC_HAI), _CAM_DOAN_NAY_LA) == {
+        "quocGia": "Việt Nam", "tinh": "Khánh Hòa", "xa": "Phường Nha Trang", "diaChi": "Bảo sanh"}
+
+
+def test_dang_ky_lai_noi_sinh_khong_co_cau_nay_la_van_theo_bang_sap_nhap():
+    assert _noi_sinh(dict(_NOI_SINH_PHUOC_HAI), "Nơi sinh: Bảo sanh Phước Hải Nha Trang.")["xa"] == "Phường Nam Nha Trang"
+
+
+def test_dang_ky_lai_noi_sinh_da_la_xa_hien_hanh_thi_khong_doi_theo_cau_nay_la():
+    value = {**_NOI_SINH_PHUOC_HAI, "xa": "Phường Nam Nha Trang"}
+    assert _noi_sinh(value, _CAM_DOAN_NAY_LA)["xa"] == "Phường Nam Nha Trang"
+
+
+def test_dang_ky_lai_noi_sinh_cau_nay_la_khac_tinh_hoac_hai_xa_khac_nhau_thi_bo_qua():
+    khac_tinh = "Tôi sinh ra tại xã Phước Hải (nay là phường Bà Rịa, Thành phố Hồ Chí Minh)."
+    assert _noi_sinh(dict(_NOI_SINH_PHUOC_HAI), khac_tinh)["xa"] == "Phường Nam Nha Trang"
+    hai_xa = _CAM_DOAN_NAY_LA + "Con tôi sinh ra tại phường Phước Hải (nay là phường Nam Nha Trang, tỉnh Khánh Hòa)."
+    assert _noi_sinh(dict(_NOI_SINH_PHUOC_HAI), hai_xa)["xa"] == "Phường Nam Nha Trang"
+
+
 def test_dang_ky_lai_does_not_default_book_number_or_copies():
     source_fields = [
         {"name": "PreviousRegistration_Number", "value": "245/1995"},

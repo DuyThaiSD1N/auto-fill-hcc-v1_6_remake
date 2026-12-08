@@ -79,6 +79,8 @@ PROCEDURE_KEY = "khai-sinh-dang-ky-lai"
 # Quốc gia nơi cư trú "Việt Nam" (nhánh "Khác"), ô Địa chỉ vẫn ghi "Đã chết", và bỏ trống cụm giấy tờ
 # tùy thân của người đã chết (12/11/2026). Nơi khác giữ như cũ.
 DECEASED_PARENT_NO_INFO_OPTION = "deceasedParentNoInfo"
+# OCR mọi giấy của hồ sơ (runner đặt vào options của enrich) — chỉ để đọc câu "sinh ra ... (nay là ...)".
+OCR_TEXT_OPTION = "_ocr_text"
 _WARD_PREFIXES = ("xa ", "phuong ", "thi tran ")
 
 
@@ -208,6 +210,50 @@ def _normalize_domestic_area(value):
 
     # remap_area mặc định TẮT fallback (chỉ đổi xã khi khớp trực tiếp; xã sai → giữ nguyên, không bịa).
     return city_province_area(remap_area(normalized) or normalized)
+
+
+# Bản cam đoan ĐKL hay ghi "Tôi sinh ra ... tại phường Phước Tân, thị xã Nha Trang, tỉnh Phú Khánh (nay là phường Nha
+# Trang, tỉnh Khánh Hòa)": chính người dân đã quy nơi sinh cũ về xã hiện hành.
+_BORN_NOW_RE = re.compile(r"(?i)\bsinh\s+ra\b[^()\n]{0,250}?\(\s*nay\s+là\s+([^()\n]{3,120})\)")
+_NOW_COMMUNE_RE = re.compile(r"(?i)(?<![^\W\d_])(phường|xã|thị trấn)\s+([^,;()]+)")
+_NOW_PROVINCE_RE = re.compile(r"(?i)(?<![^\W\d_])(?:tỉnh|thành phố|tp\.?)\s*([^,;()]+)")
+
+
+def _born_now_area(text: str, province: str) -> dict | None:
+    """Xã hiện hành của nơi sinh theo câu "sinh ra ... (nay là <xã>, <tỉnh>)" trong hồ sơ, đúng tỉnh ``province``.
+    Hai câu chỉ ra hai xã khác nhau → không dùng."""
+    found: dict[str, dict] = {}
+    for match in _BORN_NOW_RE.finditer(text or ""):
+        now = match.group(1)
+        commune = _NOW_COMMUNE_RE.search(now)
+        if not commune:
+            continue
+        prov = _NOW_PROVINCE_RE.search(now)
+        area = _normalize_domestic_area({
+            "quocGia": "Việt Nam",
+            "tinh": prov.group(1).strip() if prov else province,
+            "xa": f"{commune.group(1)} {commune.group(2).strip()}",
+        })
+        if _fold(area.get("tinh")) != _fold(province) or not is_current_area(area["tinh"], area["xa"]):
+            continue
+        found[_fold(area["xa"])] = area
+    return next(iter(found.values())) if len(found) == 1 else None
+
+
+def _birth_place(value, text: str = ""):
+    """Nơi sinh của người được đăng ký lại. Sinh ở bệnh viện có trong bảng → phường/xã theo địa chỉ bệnh viện, không
+    theo xã người dân ghi kèm ("Bệnh viện Hoàn Mỹ phường Xuân Trường" — Hoàn Mỹ Đà Lạt ở Xuân Hương). Nơi sinh còn ghi
+    xã CŨ mà hồ sơ có câu "sinh ra ... (nay là <xã>)" cùng tỉnh → lấy xã đó, không đoán qua bảng sáp nhập: "Bảo sanh
+    Phước Hải Nha Trang" là tên nhà bảo sanh, bảng đổi Phường Phước Hải sang Nam Nha Trang, còn bản cam đoan ghi nơi sinh
+    nay là phường Nha Trang (req_884a7d9f5942)."""
+    area = hospital_area(value)
+    if isinstance(area, dict) and area.get("xa") and text:
+        province = _normalize_domestic_area({**area, "xa": ""}).get("tinh") or ""
+        if province and not is_current_area(province, area["xa"]):
+            now = _born_now_area(text, province)
+            if now:
+                return {**_normalize_domestic_area(area), "tinh": now["tinh"], "xa": now["xa"]}
+    return _normalize_domestic_area(area)
 
 
 _DECEASED_AREA = {"quocGia": "Việt Nam", "tinh": "", "xa": "", "diaChi": "Đã chết"}
@@ -1256,9 +1302,8 @@ def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
         add("QuocTichKS", _nationality(values.get("Subject_Nationality")))
         if values.get("Subject_BirthPlaceDomestic"):
             add("nksNoiSinh", "1")
-            # Sinh ở bệnh viện có trong bảng → phường/xã theo địa chỉ bệnh viện, không theo xã người dân
-            # ghi kèm ("Bệnh viện Hoàn Mỹ phường Xuân Trường" — Hoàn Mỹ Đà Lạt ở Xuân Hương).
-            add("nksNoiSinh_TrongNuoc", _normalize_domestic_area(hospital_area(values.get("Subject_BirthPlaceDomestic"))))
+            add("nksNoiSinh_TrongNuoc", _birth_place(values.get("Subject_BirthPlaceDomestic"),
+                                                     (options or {}).get(OCR_TEXT_OPTION) or ""))
         if values.get("Subject_HometownDomestic"):
             add("nksQueQuan", "1")
             add("nksQueQuan_TrongNuoc", _normalize_domestic_area(values.get("Subject_HometownDomestic")))

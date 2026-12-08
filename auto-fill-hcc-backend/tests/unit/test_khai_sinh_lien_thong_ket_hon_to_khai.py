@@ -421,22 +421,22 @@ def test_to_khai_ocr_sai_ten_benh_vien_lay_noi_sinh_theo_giay_chung_sinh():
 
 
 def test_to_khai_ocr_chen_chu_nhi_giu_so_nha_cua_to_khai():
-    # 27/11: OCR tờ khai chèn "Nhi" vào tên BV Đa khoa tỉnh → lấy tên theo giấy chứng sinh nhưng vẫn giữ
-    # "số 01 Phạm Ngọc Thạch" của tờ khai (giấy chứng sinh chỉ ghi tên), không nhận nhầm sang BV Sản Nhi.
+    # 27/11: OCR tờ khai chèn "Nhi" vào tên BV Đa khoa tỉnh → lấy tên theo giấy chứng sinh, không nhận nhầm sang
+    # BV Sản Nhi. Từ 07/12/2026 ô Chi tiết chỉ ghi tên cơ sở (bỏ "số 01 Phạm Ngọc Thạch").
     tk = {"tinh": "Lâm Đồng", "xa": "Cam Ly",
           "diaChi": "Bệnh Viện Nhi Tỉnh Đa Khoa Lâm Đồng, số 01 Phạm Ngọc Thạch"}
     out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": tk,
                     "Gcs_NoiSinh": {"tinh": "Lâm Đồng", "diaChi": "Bệnh viện đa khoa tỉnh Lâm Đồng"}})
-    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa tỉnh Lâm Đồng, số 01 Phạm Ngọc Thạch"
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa tỉnh Lâm Đồng"
     assert out["NsDiaChi"]["xa"] == "Phường Cam Ly - Đà Lạt"
-    # Giấy chứng sinh in hoa → tên viết lại, số nhà giữ nguyên.
+    # Giấy chứng sinh in hoa → tên viết lại.
     out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": tk,
                     "Gcs_NoiSinh": {"tinh": "Lâm Đồng", "diaChi": "BỆNH VIỆN ĐA KHOA TỈNH LÂM ĐỒNG"}})
-    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa tỉnh Lâm Đồng, số 01 Phạm Ngọc Thạch"
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa tỉnh Lâm Đồng"
     # Không có giấy chứng sinh → giữ tờ khai, không đổi thành "Bệnh viện Sản Nhi … số 57 Thánh Mẫu".
     out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": tk})
     assert "Sản Nhi" not in out["NsDiaChi"]["diaChi"]
-    assert "Phạm Ngọc Thạch" in out["NsDiaChi"]["diaChi"]
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh Viện Nhi Tỉnh Đa Khoa Lâm Đồng"
     # Tờ khai chỉ có tên (không số nhà) → giữ nguyên tên theo giấy chứng sinh.
     out = _by_name({"Tk_HoTenCon": "VŨ AN",
                     "Tk_NoiSinh": {"tinh": "Lâm Đồng", "xa": "", "diaChi": "Bệnh Viện Tỉnh Đa Khoa Lâm Đồng"},
@@ -455,14 +455,14 @@ def test_san_nhi_lam_dong_co_dia_chi_ghi_co_dinh_57_thanh_mau():
         out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": {"tinh": "Tỉnh Lâm Đồng", "xa": "", "diaChi": dia}})
         assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Sản Nhi tỉnh Lâm Đồng số 57 Thánh Mẫu", dia
         assert out["NsDiaChi"]["xa"] == "Phường Lang Biang - Đà Lạt", dia
-    # Chỉ có tên, không địa chỉ → giữ tên.
+    # Chỉ có tên, không địa chỉ → chỉ tên (tên tắt theo tên đầy đủ của bảng), không tự thêm địa chỉ.
     out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": {
         "tinh": "Tỉnh Lâm Đồng", "xa": "", "diaChi": "Bệnh viện Sản Nhi Lâm Đồng"}})
-    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Sản Nhi Lâm Đồng"
-    # Bệnh viện khác của Lâm Đồng có số nhà → không đụng.
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Sản - Nhi tỉnh Lâm Đồng"
+    # Bệnh viện khác của Lâm Đồng có số nhà → không thành Sản Nhi; chi tiết chỉ ghi tên cơ sở.
     out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": {
         "tinh": "Lâm Đồng", "xa": "", "diaChi": "Bệnh viện đa khoa tỉnh Lâm Đồng Số 01 Phạm Ngọc Thạch"}})
-    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa tỉnh Lâm Đồng Số 01 Phạm Ngọc Thạch"
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa tỉnh Lâm Đồng"
 
 
 def test_to_khai_noi_sinh_khong_phai_co_so_y_te_hoac_khac_tinh_giu_to_khai():
@@ -489,21 +489,21 @@ def test_cung_co_so_y_te_lay_dia_chi_in_tren_giay_chung_sinh():
                                    "diaChi": "Bệnh viện Đa khoa An Phước, số 26 số 25 Phú"},
                     "Gcs_NoiSinh": {"tinh": "Lâm Đồng", "xa": "Phan Thiết",
                                     "diaChi": "Bệnh viện đa khoa An Phước, 235 Trần Phú"}})
-    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa An Phước, 235 Trần Phú"
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa An Phước"
     assert "Phan Thiết" in out["NsDiaChi"]["xa"]
-    # Giấy chứng sinh không có số nhà / đường → giữ đuôi của tờ khai.
+    # Giấy chứng sinh không có số nhà / đường; chi tiết vẫn chỉ ghi tên cơ sở.
     out = _by_name({"Tk_HoTenCon": "VŨ AN",
                     "Tk_NoiSinh": {"tinh": "Lâm Đồng", "xa": "Phan Thiết",
                                    "diaChi": "Bệnh viện Đa khoa An Phước, 235 Trần Phú"},
                     "Gcs_NoiSinh": {"tinh": "Lâm Đồng", "diaChi": "Bệnh viện đa khoa An Phước"}})
-    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Đa khoa An Phước, 235 Trần Phú"
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Đa khoa An Phước"
     # Tờ khai ghi cơ sở khác (có trong bảng) → giữ tờ khai.
     out = _by_name({"Tk_HoTenCon": "VŨ AN",
                     "Tk_NoiSinh": {"tinh": "Lâm Đồng", "xa": "",
                                    "diaChi": "Bệnh viện đa khoa tỉnh Lâm Đồng, số 01 Phạm Ngọc Thạch"},
                     "Gcs_NoiSinh": {"tinh": "Lâm Đồng", "xa": "Phan Thiết",
                                     "diaChi": "Bệnh viện đa khoa An Phước, 235 Trần Phú"}})
-    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa tỉnh Lâm Đồng, số 01 Phạm Ngọc Thạch"
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện đa khoa tỉnh Lâm Đồng"
 
 
 def test_benh_vien_ten_cu_the_hon_thang_ten_goc():
@@ -545,7 +545,8 @@ def test_benh_vien_khanh_hoa_ten_cu_ten_moi_va_viet_tat():
 
 def test_bang_benh_vien_khanh_hoa_khong_keo_benh_vien_tinh_khac():
     from app.pipelines._shared.hospital_lookup import lookup_hospital
-    assert lookup_hospital("Bệnh viện Đa khoa Sài Gòn", "Thành phố Hồ Chí Minh") is None
+    # Từ 07/12/2026 có bảng TP.HCM: ra bệnh viện TP.HCM, không phải dòng của Khánh Hòa.
+    assert lookup_hospital("Bệnh viện Đa khoa Sài Gòn", "Thành phố Hồ Chí Minh")["xa"] == "Phường Bến Thành"
     assert lookup_hospital("Bệnh viện Đa khoa Tâm Trí", "Tỉnh Đồng Tháp") is None
     # Hàm Thuận Bắc (Bình Thuận cũ) lấy theo bv_lam_dong.json, không phải một dòng Khánh Hòa.
     assert lookup_hospital("Trung tâm Y tế huyện Hàm Thuận Bắc", "Tỉnh Lâm Đồng")["tinh"] == "Tỉnh Lâm Đồng"
@@ -619,8 +620,9 @@ def test_benh_vien_dong_nai_ca_hai_tinh_cu_va_ten_de_nham():
     assert lookup_hospital("TTYT KV Long Khánh")["xa"] == "Phường Long Khánh"
     assert lookup_hospital("Bệnh viện đa khoa tỉnh Bình Phước")["xa"] == "Phường Đồng Xoài"
     assert lookup_hospital("TTYT huyện Bù Gia Mập")["xa"] == "Xã Phú Nghĩa"
-    assert lookup_hospital("Bệnh viện Thống Nhất", "Thành phố Hồ Chí Minh") is None
-    assert lookup_hospital("Bệnh viện Nhi đồng 1", "Thành phố Hồ Chí Minh") is None
+    # Từ 07/12/2026 có bảng TP.HCM: ra bệnh viện TP.HCM, không kéo Thống Nhất Đồng Nai về.
+    assert lookup_hospital("Bệnh viện Thống Nhất", "Thành phố Hồ Chí Minh")["xa"] == "Phường Tân Sơn Nhất"
+    assert lookup_hospital("Bệnh viện Nhi đồng 1", "Thành phố Hồ Chí Minh")["xa"] == "Phường Vườn Lài"
     assert lookup_hospital("Trung tâm Y tế quận Tân Phú", "Thành phố Hồ Chí Minh") is None
 
 
@@ -710,5 +712,6 @@ def test_ten_benh_vien_trung_tinh_khac_lay_theo_tinh_cua_giay():
     assert lookup_hospital("Bệnh viện Hữu nghị Việt Nam Cu Ba", "Quảng Bình")["xa"] == "Phường Đồng Hới"
     # Biết tỉnh mà tỉnh đó không có bệnh viện tên ấy → không kéo bệnh viện Hà Nội về.
     assert lookup_hospital("Bệnh viện Xây dựng Việt Trì", "Tỉnh Phú Thọ") is None
-    assert lookup_hospital("Bệnh viện Bưu điện", "Thành phố Hồ Chí Minh") is None
+    # Từ 07/12/2026 có bảng TP.HCM: Bưu điện cơ sở TP.HCM, không kéo Bưu điện Hà Nội về.
+    assert lookup_hospital("Bệnh viện Bưu điện", "Thành phố Hồ Chí Minh")["xa"] == "Phường Hòa Hưng"
     assert lookup_hospital("Bệnh viện Phụ sản", "Thành phố Hải Phòng") is None

@@ -38,7 +38,7 @@ HMONG_LABELS = {
     "citizenNDK_HoVaTen": ("npe thiab xeem", _PERSON),
     "citizenNDK_SoDinhDanh": ("tus lej cim tus kheej", _PERSON),
     "citizenNDK_NgaySinh": ("hnub yug", _PERSON),
-    "citizenField13": ("txiv neej los poj niam", _PERSON),
+    "citizenNDK_GioiTinh": ("txiv neej los poj niam", _PERSON),
     "citizenField32": ("haiv neeg", _PERSON),
     "citizenNDK_LoaiGiayToTuyThan": ("hom daim npav", _PERSON),
     "citizenNDK_SoGiayToTuyThan": ("tus lej daim npav", _PERSON),

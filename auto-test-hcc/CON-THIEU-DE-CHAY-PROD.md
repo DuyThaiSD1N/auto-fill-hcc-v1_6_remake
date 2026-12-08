@@ -16,7 +16,7 @@ super_admin dùng chung một luồng (không đặt `AUTOTEST_DEVS` / `AUTOTEST
 | 5 | Tạo tài khoản super_admin production cho người dùng web | Chưa |
 | 6 | Chỉ mở 12008 trong mạng nội bộ / VPN | Chưa |
 | 7 | Chạy thử một ca thật đủ luồng, xem giao diện | Chưa |
-| 8 | Đơn vị đồng ý gửi giấy tờ thật lên Claude | Chưa rõ |
+| 8 | Đơn vị đồng ý gửi giấy tờ thật lên Claude | **Xong** (người dùng báo 08/12/2026); dùng token Claude cá nhân |
 | 9 | (Repo backend: `thai_dev` và `auto-fix` còn nhóm menu Auto test cũ trong Monitor) | Chờ người dùng quyết có gỡ không |
 
 Việc 2–7 phải làm trên server hoặc trên GitHub với quyền của đội: máy phát triển không có shell trên trolysoao (khoá SSH của

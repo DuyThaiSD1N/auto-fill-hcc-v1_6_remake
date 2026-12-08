@@ -2862,11 +2862,12 @@ BXD_MULTI_FAILED = {
     "md": "⚠️ Tôi chưa tích được **{value}**, công dân tích tay ở mục **{label}** trên trang giúp tôi ạ.",
     "tts": "Dạ tôi chưa tích được ô đó, công dân tích tay trên trang giúp tôi ạ.",
 }
-BXD_MISSING_RECEIVING = "chọn hình thức nhận kết quả"
-BXD_MISSING_FIELDS = "điền {fields} ở mục Hình thức nhận kết quả"
+# Nói rõ CHỖ cần làm trên trang: công dân bấm "Nộp hồ sơ" nhiều lần liền mà không biết ô thiếu nằm đâu.
+BXD_MISSING_RECEIVING = "chọn hình thức nhận kết quả (bấm một cách nhận ở thẻ bên dưới)"
+BXD_MISSING_FIELDS = "điền / chọn ô {fields} trên trang"
 BXD_MISSING_FIELDS_ANY = "các ô bắt buộc còn trống"
-BXD_MISSING_CAM_DOAN = "tích ô Tôi chắc chắn…"
-BXD_MISSING_CAPTCHA = "nhập mã xác nhận"
+BXD_MISSING_CAM_DOAN = "tích ô Tôi chắc chắn… ở cuối trang"
+BXD_MISSING_CAPTCHA = "gõ mã xác nhận theo chữ trong ảnh cạnh ô mã"
 BXD_SUBMIT_MISSING = {
     "md": "Công dân còn thiếu: **{missing}**. Làm xong rồi bấm **Nộp hồ sơ** lại ạ.",
     "tts": "Công dân còn thiếu {missing}. Làm xong rồi bấm Nộp hồ sơ lại ạ.",
@@ -2875,6 +2876,14 @@ BXD_SUBMITTING = {
     "md": "Dạ tôi bấm **Nộp hồ sơ** trên trang ạ.",
     "tts": "Dạ tôi bấm Nộp hồ sơ trên trang ạ.",
 }
+# Bấm được nút nộp mà trang vẫn đứng ở bước nộp, cổng không hiện lời nào (ô sai chỉ bị tô đỏ).
+BXD_SUBMIT_NOT_MOVED = {
+    "md": ("⚠️ Cổng **chưa nhận hồ sơ**, trang vẫn ở bước này{fields}.\n\nCông dân xem các ô đang **viền đỏ** trên trang, "
+           "kiểm tra **mã xác nhận** (khó đọc thì bấm nút làm mới cạnh ảnh để lấy mã khác) rồi bấm **Nộp hồ sơ** lại ạ."),
+    "tts": ("Dạ cổng chưa nhận hồ sơ. Công dân xem các ô đang viền đỏ trên trang, kiểm tra mã xác nhận, rồi bấm Nộp hồ "
+            "sơ lại ạ."),
+}
+BXD_SUBMIT_NOT_MOVED_FIELDS = " — ô cần xem lại: **{fields}**"
 BXD_SUBMIT_FAILED = {
     "md": ("⚠️ Hồ sơ **chưa nộp được**{message}.\n\nCông dân kiểm tra lại (mã xác nhận hay bị sai, bấm nút làm mới "
            "cạnh ảnh để lấy mã khác) rồi bấm **Nộp hồ sơ** lại ạ."),

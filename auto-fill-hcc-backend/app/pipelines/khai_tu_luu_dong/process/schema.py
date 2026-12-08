@@ -3,8 +3,8 @@
 Cổng thật: DVCQG chọn cơ quan xong chuyển sang cổng Bộ Tư pháp (dichvucongnganhtuphap.moj.gov.vn/nop-ho-so?
 maThuTuc=1.000419), bước "Kê khai thông tin" là eForm hộ tịch khai tử — cùng uuid ô với mẫu khai tử 2053/2054
 (monitor-fe/src/simulations/mau-eform/2053.json), tên ô theo file Mapping_DangKyKhaiTu_LuuDong của BA. Khác mẫu 2053 của
-khai tử có yếu tố nước ngoài ở hai chỗ BA chụp DOM thấy: không có ô ngày sinh người yêu cầu (NgaySinhC) và không có radio
-Có/Không "Đề nghị cấp bản sao" (chỉ còn ô số lượng SoLuong).
+khai tử có yếu tố nước ngoài ở chỗ BA chụp DOM thấy không có radio Có/Không "Đề nghị cấp bản sao" (chỉ còn ô số lượng
+SoLuong). Ô ngày sinh người yêu cầu (NgaySinhC) có trên form thật, cổng đổ sẵn theo tài khoản.
 
 Tên field compact giữ đúng tên của khai tử có yếu tố nước ngoài để dùng chung mapper; LLM chỉ trả dữ kiện theo vai
 (người yêu cầu / người chết / giấy báo tử), ô UI, mã radio, nhánh trong nước / nước ngoài do mapper tính.
@@ -13,6 +13,7 @@ Tên field compact giữ đúng tên của khai tử có yếu tố nước ngo�
 FIELDS: list[dict] = [
     # Người yêu cầu (mục I) — theo tờ khai + CCCD của chính người đó.
     {"name": "Requester_FullName", "desc": "Họ tên người yêu cầu đăng ký khai tử."},
+    {"name": "Requester_BirthDate", "desc": "Ngày sinh người yêu cầu, dd/mm/yyyy (theo CCCD nếu tờ khai bỏ trống)."},
     {"name": "Requester_IdType", "desc": 'Loại giấy tờ tùy thân người yêu cầu ghi trên giấy: "Căn cước công dân", '
                                         '"Thẻ căn cước", "Chứng minh nhân dân", "Hộ chiếu"...'},
     {"name": "Requester_IdNumber", "desc": "Số CCCD / số định danh / số CMND / số hộ chiếu của người yêu cầu."},
@@ -67,7 +68,8 @@ ALLOWED = {f["name"] for f in FIELDS}
 ALIASES: dict[str, list[str]] = {}
 
 COMPACT_COMP_BY_NAME = {name: "x-input" for name in ALLOWED}
-for _name in ("Requester_IdIssueDate", "Deceased_IdIssueDate", "Deceased_DeathDate", "DeathNotice_IssueDate"):
+for _name in ("Requester_BirthDate", "Requester_IdIssueDate", "Deceased_IdIssueDate", "Deceased_DeathDate",
+              "DeathNotice_IssueDate"):
     COMPACT_COMP_BY_NAME[_name] = "x-date"
 for _name in ("Requester_Residence", "Deceased_Residence", "Deceased_DeathPlace"):
     COMPACT_COMP_BY_NAME[_name] = "x-select-area"
@@ -76,6 +78,7 @@ for _name in ("Requester_Residence", "Deceased_Residence", "Deceased_DeathPlace"
 UI_COMP_BY_NAME = {
     # I. Người yêu cầu — cổng đổ sẵn theo tài khoản; nộp thay thì ghi đè theo người yêu cầu trên hồ sơ.
     "HoVaTenC": "x-input",
+    "NgaySinhC": "x-date",
     "SoDinhDanhC": "x-input",
     "LoaiGiayToDinhDanhC": "x-select",
     "nycTenGiayTo": "x-select-area",

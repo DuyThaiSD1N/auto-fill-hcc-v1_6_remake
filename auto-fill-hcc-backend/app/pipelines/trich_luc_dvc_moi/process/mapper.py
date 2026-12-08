@@ -98,6 +98,15 @@ _CAN_CUOC_MIN_AGE = 14
 _HCM_PROVINCE_KEYS = {"hochiminh", "tphochiminh", "thanhphohochiminh", "tphcm", "hcm"}
 
 
+def _gender(value) -> str:
+    folded = _fold(value)
+    if folded in ("nam", "male", "1"):
+        return "Nam"
+    if folded in ("nu", "female", "2"):
+        return "Nữ"
+    return ""
+
+
 def _fold(value) -> str:
     text = unicodedata.normalize("NFD", str(value or ""))
     text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
@@ -706,7 +715,8 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
             add("citizenNDK_NoiCap", short_issuer(issuer))
         add("citizenNDK_NgayCap", issue_date)
 
-    add("citizenField13", values.get("NguoiDuocCap_GioiTinh"))
+    # Ô bắt buộc trên cổng: chỉ nhận đúng "Nam" / "Nữ" (lượt trích có thể trả mã hay chữ thường).
+    add("citizenNDK_GioiTinh", _gender(values.get("NguoiDuocCap_GioiTinh")))
     # Danh mục dân tộc của cổng không có "Khác": nhóm địa phương Cill/K'Ho/Lạch quy về Cơ Ho.
     add("citizenField32", normalize_ethnic(co_ho_local_group(values.get("NguoiDuocCap_DanToc"))) or None)
     raw_area = values.get("NguoiDuocCap_NoiCuTru")

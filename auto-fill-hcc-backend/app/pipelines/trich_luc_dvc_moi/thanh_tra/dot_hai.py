@@ -13,7 +13,7 @@ _RELATION = "citizenQuanhe"
 _CLUSTERS = (
     (None, sdt_nguoi_nop.INSPECTOR.key, ("citizenPhone",)),
     (None, nhan_than.INSPECTOR.key, ("citizenNDK_HoVaTen", "citizenNDK_NgaySinh", "citizenNDK_SoDinhDanh",
-                                     "citizenField13", "citizenField32", "citizenNDK_LoaiGiayToTuyThan",
+                                     "citizenNDK_GioiTinh", "citizenField32", "citizenNDK_LoaiGiayToTuyThan",
                                      "citizenNDK_SoGiayToTuyThan", "citizenNDK_NgayCap", "citizenNDK_NoiCap")),
     ("citizenNDK_Noicutru", dia_chi_ghep.INSPECTOR.key, ("citizenNDK_TinhThanh", "citizenNDK_PhuongXa", "citizenField38")),
     ("citizenLoaiViecYeuCau", ho_tich.INSPECTOR.key, ("citizenHoSo_CoQuanDangKy", "citizencauhoi3", "citizencauhoi4",

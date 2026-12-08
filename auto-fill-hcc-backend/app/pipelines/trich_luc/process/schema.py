@@ -27,6 +27,9 @@ FIELDS: list[dict] = [
     {"name": "TkNyc_HoTen",
      "desc": "Họ tên người yêu cầu ghi trên TỜ KHAI cấp bản sao (dòng 'Họ, chữ đệm, tên người yêu cầu' "
              "ở phần đầu). KHÔNG lấy tên người được cấp bản sao ở block 'cho người có tên dưới đây'."},
+    {"name": "TkNyc_NgaySinh",
+     "desc": "Ngày sinh của NGƯỜI YÊU CẦU ghi trên TỜ KHAI (dòng 'Ngày, tháng, năm sinh' ở phần đầu, TRƯỚC "
+             "'cho người có tên dưới đây'), dd/mm/yyyy."},
     {"name": "TkNyc_NoiCuTru",
      "desc": "Nơi cư trú của NGƯỜI YÊU CẦU ghi trên TỜ KHAI (dòng 'Nơi cư trú' ở phần đầu, TRƯỚC "
              "'cho người có tên dưới đây'), object {quocGia,tinh,xa,chiTietDuoiXa}; bỏ cấp huyện."},
@@ -155,6 +158,23 @@ FIELDS: list[dict] = [
              "đầy đủ của người đó; soGiayTo = số định danh/số giấy tờ tùy thân của người đó CHỈ khi "
              "giấy ghi rõ, không có thì bỏ. Lấy MỌI dòng người thân giấy có ghi. TUYỆT ĐỐI không suy "
              "quan hệ từ họ, tuổi hay địa chỉ; giấy không ghi vai thì bỏ dòng đó."},
+    {"name": "VoChong_HoTen",
+     "desc": "CHỈ khi cần cấp bản sao trích lục KẾT HÔN: họ, chữ đệm, tên VỢ hoặc CHỒNG của người được cấp bản "
+             "sao — người CÒN LẠI của cuộc hôn nhân, không phải chính người được cấp. Nguồn: cột của người còn lại "
+             "trên giấy chứng nhận kết hôn / trích lục kết hôn, hoặc dòng 'Thông tin khác' / ghi chú trên TỜ KHAI "
+             "(vd 'Chồng: Trần Văn A năm sinh 1985' → 'Trần Văn A'). Loại trích lục khác → bỏ field."},
+    {"name": "VoChong_NgaySinh",
+     "desc": "CHỈ khi cần cấp bản sao trích lục KẾT HÔN: ngày sinh của người ở VoChong_HoTen, dd/mm/yyyy, lấy đúng "
+             "cột / dòng của người đó. Chỉ ghi năm sinh → trả đúng năm 4 chữ số, không tự thêm ngày tháng."},
+    {"name": "Cha_HoTen",
+     "desc": "CHỈ khi cần cấp bản sao GIẤY KHAI SINH / trích lục khai sinh: họ, chữ đệm, tên CHA của người được cấp. "
+             "Nguồn: dòng 'Họ, chữ đệm, tên người cha' trên giấy khai sinh, hoặc dòng 'Thông tin khác' / ghi chú của "
+             "TỜ KHAI. 'Thông tin khác' của tờ khai cấp bản sao khai sinh ghi hai người không kèm nhãn (vd 'Hồ Văn A - "
+             "1973 Huỳnh Thị B 1983') thì người ghi TRƯỚC là cha, người ghi SAU là mẹ; chỉ lấy họ tên, bỏ năm sinh. "
+             "Không có → bỏ field. Loại trích lục khác → bỏ field."},
+    {"name": "Me_HoTen",
+     "desc": "CHỈ khi cần cấp bản sao GIẤY KHAI SINH / trích lục khai sinh: họ, chữ đệm, tên MẸ của người được cấp, "
+             "cùng nguồn và quy tắc như Cha_HoTen (người ghi SAU trong 'Thông tin khác' không nhãn). Không có → bỏ."},
     {"name": "HoTich_CoQuanDangKy",
      "desc": "Cơ quan đăng ký ghi trên CHÍNH giấy hộ tịch đính kèm; không lấy từ TỜ KHAI."},
     {"name": "HoTich_So",
@@ -187,7 +207,8 @@ for _name in ("Nyc_NgaySinh", "Nyc_NgayCap", "ChuThe_NgaySinh", "ChuThe_NgayCap"
               "NguoiDuocCap_NgaySinh",
               "ToKhai_NgaySinh", "ToKhai_NgayCapGiayToTuyThan", "ToKhai_NgayDangKy",
               "HoTich_NgaySinh", "HoTich_NgayDangKy",
-              "HoTich_NgayCapGiayToTuyThan", "TkNyc_NgayCapGiayToTuyThan"):
+              "HoTich_NgayCapGiayToTuyThan", "TkNyc_NgayCapGiayToTuyThan", "TkNyc_NgaySinh",
+              "VoChong_NgaySinh"):
     COMPACT_COMP_BY_NAME[_name] = "x-date"
 for _name in ("Nyc_NoiCuTru", "ChuThe_NoiCuTru", "HoTich_NoiCuTru", "TkNyc_NoiCuTru"):
     COMPACT_COMP_BY_NAME[_name] = "x-select-area"
@@ -199,6 +220,7 @@ UI_COMP_BY_NAME = {
     "LoaiGiayToDinhDanhC": "x-select",
     # raw works for both a bare input and an input wrapped by x-input.
     "NYC_SoGiayToTuyThan": "raw",
+    "NgaySinhC": "x-date",
     "NgayCapDDC": "x-date",
     "NoiCapDDC": "x-input",
     "NYC_LoaiCuTru": "x-select",
@@ -226,6 +248,13 @@ UI_COMP_BY_NAME = {
     "HoSo_So": "x-input",
     "HoSo_QuyenSo": "x-input",
     "HoSo_NgayCapSo": "x-date",
+    # Khối ThongTinVoChong (mẫu TrichLucV4): chỉ hiện khi loại việc là trích lục kết hôn. Ô họ tên là
+    # <input name="HoTenVoChong"> trần trong x-select-area, không có thẻ x-input bọc → "raw".
+    "HoTenVoChong": "raw",
+    "NgaySinhVoChong": "x-date",
+    # Khối ThongTinChaMe: chỉ hiện khi loại việc là bản sao Giấy khai sinh; hai ô trần như HoTenVoChong.
+    "HoTenCha": "raw",
+    "HoTenMe": "raw",
     "PhuongThucNhanKQ": "x-radio",
     "NYC_QuanHe": "x-radio",
     # Số lượng bản sao đọc từ tờ khai; form không có radio Có/Không.
@@ -237,6 +266,7 @@ UI_ALIASES = {
     "SoDinhDanhC": ["NYC_SoDinhDanh"],
     "LoaiGiayToDinhDanhC": ["NYC_LoaiGiayToTuyThan"],
     "NYC_SoGiayToTuyThan": ["SoGiayToDinhDanhC"],
+    "NgaySinhC": ["NYC_NgaySinh"],
     "NgayCapDDC": ["NYC_NgayCap"],
     "NoiCapDDC": ["NYC_NoiCap"],
 }

@@ -2153,6 +2153,10 @@ def _switch_procedure_mid_flow(conv: dict, key: str) -> Reply:
     """
     started = bool(conv.get("dossier_started_at"))
     _reset_for_new_procedure(conv)
+    if started:
+        # Sổ hồ sơ dùng mã phiên làm mã hồ sơ: phiên này mang mã thủ tục B thì lượt ghi sổ cuối lượt (router._sync_dossier)
+        # đè tên thủ tục của hồ sơ A đã làm / đã nộp thành B. B được làm ở phiên mới → bỏ mốc để sổ của A giữ nguyên.
+        conv["dossier_started_at"] = None
     r = _to_confirm_procedure(conv, key)
     if started:
         action = {"type": "new_conversation", "reason": "new_procedure"}
@@ -3098,7 +3102,10 @@ def _narrow_mae_agency(options: dict, proc: dict, loc: dict) -> dict:
     ô "Đơn vị thực hiện" của trang chọn trường hợp mà liệt kê nhiều chi nhánh thì chỉ giữ chi nhánh của xã tài khoản — đã
     chọn ở DVCQG, khỏi hỏi lại. Không lựa chọn nào khớp (cổng ghi tên khác) → giữ nguyên, hỏi công dân như cũ."""
     group = options.get("agency") or {}
-    card = fold(_agency_card(proc, loc)) if proc.get("agencyCardIncludesByWard") else ""
+    # Thủ tục gạt "Sở" chọn cơ quan theo tỉnh (agencySoByProvince, vd 8 thủ tục đất đai Khánh Hòa chuyển về Sở NN&MT
+    # 07/12/2026) cũng chốt theo thẻ đã bấm: giữ đơn vị mang tên Sở đó nếu ô có, không có thì hỏi công dân.
+    by_card = proc.get("agencyCardIncludesByWard") or proc.get("agencySoByProvince")
+    card = fold(_agency_card(proc, loc)) if by_card else ""
     if not group:
         return options
     ward = fold(loc.get("ward") or "")

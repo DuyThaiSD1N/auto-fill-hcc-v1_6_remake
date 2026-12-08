@@ -232,10 +232,13 @@ async def list_reports(
             for u in all_units if u["unitId"] in involved
         ]
         out["unitCount"] = sum(1 for u in units if u["unitId"] in involved)
-        # Đơn vị CÓ HỒ SƠ HÔM NAY mà chưa gửi báo cáo hôm nay, trong phạm vi đang lọc (không theo khoảng ngày).
+        # Đơn vị CÓ HỒ SƠ trong ngày mà chưa gửi báo cáo ngày đó, trong phạm vi đang lọc. Lọc đúng một ngày
+        # đã qua (vd "Hôm qua") thì xét ngày đó; khoảng nhiều ngày thì xét hôm nay.
+        day = dateFrom if dateFrom and dateFrom == dateTo and dateFrom <= today else today
         scope_query = {k: v for k, v in query.items() if k != "date"}
-        active_today = await _active_ids(units, today, today)
-        today_count, missing = _today_status(units, await repo.reported_on(scope_query, today), active_today)
+        active_day = await _active_ids(units, day, day)
+        today_count, missing = _today_status(units, await repo.reported_on(scope_query, day), active_day)
+        out["missingDay"] = day
         out["todayUnitCount"] = today_count
         out["missingToday"] = sorted(
             (

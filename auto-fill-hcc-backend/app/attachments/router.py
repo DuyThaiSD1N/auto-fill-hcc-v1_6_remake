@@ -23,6 +23,7 @@ from app.process import requests_repo
 from app.pipelines.chung_thuc_ban_sao.attach.stt1_virtual import (
     apply_account_certification_type,
     apply_stt1_virtual_copy,
+    with_rename_files_option,
 )
 from app.pipelines.khai_sinh_lien_thong.attach.planner import with_khai_sinh_attach_options
 from app.pipelines.cap_giay_phep_xay_dung.attach.dinh_kem_khong_tach.planner import (
@@ -263,6 +264,7 @@ async def _prepare_attach(body: AttachmentPlanReq, user: dict):
     options = with_khai_sinh_attach_options(options, user, body.procedure)
     options = with_gpxd_attach_options(options, user, body.procedure)
     options = with_cam_duong_attach_options(options, user, body.procedure)
+    options = with_rename_files_option(options, user, body.procedure)
 
     session = None
     session_id = str(options.get("sessionId") or options.get("requestId") or "").strip()

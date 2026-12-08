@@ -40,6 +40,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — ghép "Cuv npe tuag" (khai tử) + "nrog neeg txawv teb chaws" (với người nước ngoài, như
     # "ket-hon-nuoc-ngoai").
     "khai-tu-nuoc-ngoai": "Cuv npe tuag nrog neeg txawv teb chaws",
+    # BẢN NHÁP chờ anh Dư soát — ghép tên Mông của "thay-doi-cai-chinh-ho-tich" + "nrog neeg txawv teb chaws" (với người
+    # nước ngoài, như "ket-hon-nuoc-ngoai").
+    "thay-doi-cai-chinh-ho-tich-nuoc-ngoai": "Hloov / kho ntaub ntawv hộ tịch nrog neeg txawv teb chaws",
     # BẢN NHÁP chờ anh Dư soát — ghép "Cuv npe tuag" (khai tử) + "txawv chaw" (lưu động, đi tới nơi).
     "khai-tu-luu-dong": "Cuv npe tuag txawv chaw",
     # BẢN NHÁP chờ anh Dư soát — "daim ntawv keeb kwm" (giấy lý lịch) + "kev cai lij choj" (tư pháp) là TỪ MỚI.
@@ -133,6 +136,15 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — "pom zoo" (chấp thuận), "nqis peev" (bỏ vốn, đầu tư), "qhov project"; ghép như thẻ giấy phép
     # "ua lag luam", 1.009645 (05/12/2026).
     "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": "Pom zoo txoj kev nqis peev ua qhov project (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "hloov kho" (sửa đổi, điều chỉnh) + "qhov project nqis peev" (dự án đầu tư), ghép như thẻ
+    # 1.009645 trên, 1.009759 (07/12/2026).
+    "dieu-chinh-du-an-dau-tu-bql-quang-tri": "Hloov kho qhov project nqis peev (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — "pom zoo" (chấp thuận) + "hloov kho" (điều chỉnh) + "txoj kev nqis peev" (chủ trương đầu
+    # tư), ghép từ hai thẻ 1.009645 / 1.009759 trên, 1.009646 (07/12/2026).
+    "chap-thuan-dieu-chinh-chu-truong-dau-tu-ubnd-tinh-quang-tri": "Pom zoo hloov kho txoj kev nqis peev (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — như thẻ 1.009645, thêm "pawg tswj" (ban quản lý) + "cheeb tsam lag luam" (khu kinh tế),
+    # 1.009748 (07/12/2026).
+    "chap-thuan-chu-truong-dau-tu-bql-quang-tri": "Pawg tswj cheeb tsam lag luam pom zoo txoj kev nqis peev (Quảng Trị)",
     # BẢN NHÁP chờ anh Dư soát — "cuv npe" (đăng ký) + "daim av" (thửa đất) + "loj ntxiv" (to thêm, tăng thêm), 1.012781
     # (05/12/2026).
     "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-quang-tri": "Cuv npe daim av loj ntxiv (Quảng Trị)",
