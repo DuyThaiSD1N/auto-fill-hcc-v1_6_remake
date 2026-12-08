@@ -467,6 +467,8 @@ PROCEDURE_HMONG = {
     "cap-lai-giay-phep-hanh-nghe-truoc-2024": "Muab ntawv tso cai ua haujlwm kho mob dua tshiab",
     "dieu-chinh-giay-phep-hoat-dong-kcb": "Kho ntawv tso cai rau chaw kho mob",
     "cap-chung-chi-hanh-nghe-duoc": "Muab ntawv tso cai ua haujlwm tshuaj",
+    # BẢN NHÁP chờ anh Dư soát — "muab dua" (cấp lại) + giấy phép hành nghề dược như dòng trên.
+    "cap-lai-chung-chi-hanh-nghe-duoc": "Muab dua ntawv tso cai ua haujlwm tshuaj",
     "cong-bo-co-so-du-dieu-kien-tiem-chung": "Tshaj tawm chaw txhaj tshuaj",
     # BẢN NHÁP chờ anh Dư soát (Bộ Xây dựng — luồng chung "xay-dung"). Có TỪ MỚI (npaj = quy
     # hoạch, ntug kev = vỉa hè, ib ntus = tạm thời, Nyab Laj = Việt Nam, Nplog = Lào): soát kỹ hơn.
@@ -504,6 +506,18 @@ PROCEDURE_HMONG = {
     # "tsav" (lái), "qhov loj" (diện tích), "mus ib txhis" (lâu dài = thường trú).
     "thong-bao-san-pham-quang-cao-bang-ron": "Tshaj tawm kev tshaj tawm khoom muag",
     "cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh": "Ntawv tso cai luam ntawv tsis yog lag luam",
+    # BẢN NHÁP chờ anh Dư soát — ghép "ntawv tso cai luam ntawv" (giấy phép xuất bản) của thẻ xuất bản tài liệu ngay
+    # trên + TỪ MỚI "xov xwm" (tin tức) làm "bản tin".
+    "cap-giay-phep-ban-tin": "Ntawv tso cai luam ntawv xov xwm",
+    # BẢN NHÁP chờ anh Dư soát — "lees paub qib" (công nhận hạng) + "tsev so qhua" (nhà nghỉ cho khách = cơ sở lưu
+    # trú) + "mus ncig" (du lịch, như thẻ hướng dẫn viên).
+    "cong-nhan-hang-co-so-luu-tru-du-lich": "Lees paub qib tsev so qhua mus ncig",
+    # BẢN NHÁP chờ anh Dư soát — "lees paub" (công nhận) + "qhov chaw mus ncig" (nơi đi chơi = điểm du lịch).
+    "cong-nhan-diem-du-lich": "Lees paub qhov chaw mus ncig",
+    # BẢN NHÁP chờ anh Dư soát — "daim ntawv tso cai" (giấy phép) + "teeb tsa nplooj xov xwm hauv online" (lập trang tin).
+    "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": "Daim ntawv tso cai teeb tsa nplooj xov xwm hauv online",
+    # BẢN NHÁP chờ anh Dư soát — "kho thiab ntxiv" (sửa đổi, bổ sung) + giấy phép lập trang tin như dòng trên.
+    "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": "Kho thiab ntxiv daim ntawv tso cai teeb tsa nplooj xov xwm hauv online",
     "cap-the-huong-dan-vien-du-lich-noi-dia": "Daim npav neeg coj kev mus ncig (hauv teb chaws)",
     # BẢN NHÁP chờ anh Dư soát (Bộ VHTTDL 1.004628) — ghép từ bản nội địa ngay trên; TỪ MỚI "thoob ntiaj teb" (quốc tế).
     "cap-the-huong-dan-vien-du-lich-quoc-te": "Daim npav neeg coj kev mus ncig (thoob ntiaj teb)",
@@ -564,6 +578,9 @@ PROCEDURE_HMONG = {
     # (công ty), "yuav" (mua/nhận), "qhov project" (dự án).
     "to-chuc-kinh-te-nhan-chuyen-nhuong-qsdd-du-an-lai-chau":
         "Lub tuam txhab yuav, xauj daim av los ua qhov project (Lai Châu)",
+    # BẢN NHÁP chờ anh Dư soát — chép y câu thẻ thu hồi sổ đỏ cấp sai Quảng Trị 1.012818, chỉ đổi tên tỉnh, không thêm
+    # từ mới.
+    "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau": "Rho daim ntawv av muab tsis raug, muab dua (Lai Châu)",
     # BẢN NHÁP chờ anh Dư soát — chép y câu thẻ cấp lại GCN bị mất Quảng Ninh ("dua tshiab vim ploj"), không thêm từ mới.
     "cap-lai-giay-chung-nhan-do-bi-mat-lai-chau": "Muab daim ntawv av dua tshiab vim ploj (Lai Châu)",
     # BẢN NHÁP chờ anh Dư soát — chép y câu thẻ đính chính sai sót Khánh Hòa/Tuyên Quang, chỉ đổi tên tỉnh, không thêm

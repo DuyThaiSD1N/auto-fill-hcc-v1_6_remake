@@ -76,7 +76,7 @@ test("bấm Tiếp tục của bước đang mở; nộp chỉ sau khi tích cam
   assert.match(portal, /if \(agree && !ticked\) missing\.push\("camDoan"\);/);
   assert.match(portal, /if \(captcha && !String\(captcha\.value \|\| ""\)\.trim\(\)\) missing\.push\("captcha"\);/);
   assert.match(portal, /button\[form="captchaForm"\]/);
-  assert.match(portal, /message: selectedStep\(\) > step \? "" : message/);
+  assert.match(portal, /const moved = selectedStep\(\) > step;[\s\S]*?message: moved \? "" : message/);
 });
 
 test("bộ đọc ô Form.io: chỉ trang cổng iGate Bộ Xây dựng / Bộ Y tế, ô đang hiện, ô trùng tên phân biệt bằng occurrence, điền bằng engine Form.io", () => {
@@ -171,4 +171,21 @@ test("ô chọn lazyLoad (Phường/Xã cổng Bộ GD&ĐT): mở dropdown một
   assert.match(review, /trigger\.dispatchEvent\(new MouseEvent\("mousedown", \{ bubbles: true \}\)\);/);
   assert.match(review, /\.filter\(\(label\) => label && !hints\.has\(label\)\)/);
   assert.match(review, /\.replace\(\/<\[\^>\]\*>\/g, ""\)/);
+});
+
+test("nộp iGate: chờ cổng tới 15 giây; trang không sang bước thì báo moved=false + ô đang tô đỏ", () => {
+  assert.match(portal, /const SUBMIT_WATCH_MS = 15000;/);
+  assert.match(portal, /const message = await watchMessage\(before, SUBMIT_WATCH_MS, \(\) => selectedStep\(\) > step\);/);
+  assert.match(portal, /return \{ clicked: true, missing: \[\], message: moved \? "" : message, moved, invalid: moved \? \[\] : invalidFields\(\) \};/);
+  assert.match(portal, /\.mat-form-field-invalid, \.mat-mdc-form-field-invalid, \.ng-invalid\.ng-touched/);
+  // Toast "không thành công" là lời chặn, không bị bỏ qua như toast nộp thành công.
+  assert.match(portal, /!\(fold\(textOf\(el\)\)\.includes\("thanh cong"\) && !fold\(textOf\(el\)\)\.includes\("khong thanh cong"\)\)/);
+  assert.match(sidebar, /\.\.\.\(typeof res\?\.moved === "boolean" \? \{ moved: res\.moved, invalid: res\?\.invalid \|\| \[\] \} : \{\}\),/);
+});
+
+test("ô bắt buộc có dấu * ở dòng chữ phía trên ô (Quảng Trị: Chọn hình thức thanh toán(*)) và <select> thường", () => {
+  assert.match(portal, /function fieldLabel\(box\)[\s\S]*?const prev = el\.previousElementSibling;/);
+  assert.match(portal, /const required = !!box\.querySelector\(REQUIRED_MARK\) \|\| box\.matches\("\[required\]"\) \|\| rawLabel\.includes\("\*"\);/);
+  assert.match(portal, /const native = host\.matches\?\.\("select"\) \? host : host\.querySelector\?\.\("select"\);/);
+  assert.match(portal, /mat-select:not\(mat-form-field mat-select\)/);
 });

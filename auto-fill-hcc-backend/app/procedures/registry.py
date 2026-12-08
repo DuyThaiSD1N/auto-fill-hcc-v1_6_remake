@@ -193,6 +193,16 @@ from app.pipelines.cap_gcn_diem_tro_choi_dien_tu.process import run as cap_gcn_d
 from app.pipelines.cap_gcn_diem_tro_choi_dien_tu.attach import plan as cap_gcn_diem_tro_choi_dien_tu_attach
 from app.pipelines.cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh.process import run as cap_giay_phep_xuat_ban_process
 from app.pipelines.cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh.attach import plan as cap_giay_phep_xuat_ban_attach
+from app.pipelines.cap_giay_phep_ban_tin.process import run as cap_giay_phep_ban_tin_process
+from app.pipelines.cap_giay_phep_ban_tin.attach import plan as cap_giay_phep_ban_tin_attach
+from app.pipelines.cong_nhan_hang_co_so_luu_tru_du_lich.process import run as cong_nhan_hang_luu_tru_process
+from app.pipelines.cong_nhan_hang_co_so_luu_tru_du_lich.attach import plan as cong_nhan_hang_luu_tru_attach
+from app.pipelines.cong_nhan_diem_du_lich.process import run as cong_nhan_diem_du_lich_process
+from app.pipelines.cong_nhan_diem_du_lich.attach import plan as cong_nhan_diem_du_lich_attach
+from app.pipelines.cap_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop.process import run as gp_trang_ttdt_process
+from app.pipelines.cap_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop.attach import plan as gp_trang_ttdt_attach
+from app.pipelines.sua_doi_bo_sung_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop.process import run as sua_doi_gp_trang_ttdt_process
+from app.pipelines.sua_doi_bo_sung_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop.attach import plan as sua_doi_gp_trang_ttdt_attach
 from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.process import run as thong_bao_spqc_bang_ron_process
 from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.attach import plan as thong_bao_spqc_bang_ron_attach
 from app.pipelines.giao_thue_chuyen_muc_dich_dat_bac_ninh.process import run as giao_thue_chuyen_muc_dich_dat_bac_ninh_process
@@ -611,6 +621,12 @@ from app.pipelines.to_chuc_kinh_te_nhan_chuyen_nhuong_qsdd_du_an_lai_chau.attach
 from app.pipelines.to_chuc_kinh_te_nhan_chuyen_nhuong_qsdd_du_an_lai_chau.process import (
     run as to_chuc_kinh_te_nhan_chuyen_nhuong_qsdd_du_an_lai_chau_process,
 )
+from app.pipelines.thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_cap_lai_lai_chau.attach import (
+    plan as thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_cap_lai_lai_chau_attach,
+)
+from app.pipelines.thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_cap_lai_lai_chau.process import (
+    run as thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_cap_lai_lai_chau_process,
+)
 from app.pipelines.dieu_chinh_huu_tri_xa_hoi.attach import plan as dieu_chinh_huu_tri_xa_hoi_attach
 from app.pipelines.dieu_chinh_huu_tri_xa_hoi.process import run as dieu_chinh_huu_tri_xa_hoi_process
 from app.pipelines.khai_sinh_lien_thong.attach import plan as khai_sinh_lien_thong_attach
@@ -741,6 +757,8 @@ from app.pipelines.dieu_chinh_giay_phep_hoat_dong_kcb.attach import plan as dieu
 from app.pipelines.dieu_chinh_giay_phep_hoat_dong_kcb.process import run as dieu_chinh_gphd_kcb_process
 from app.pipelines.cap_chung_chi_hanh_nghe_duoc.attach import plan as cap_cchn_duoc_attach
 from app.pipelines.cap_chung_chi_hanh_nghe_duoc.process import run as cap_cchn_duoc_process
+from app.pipelines.cap_lai_chung_chi_hanh_nghe_duoc.attach import plan as cap_lai_cchn_duoc_attach
+from app.pipelines.cap_lai_chung_chi_hanh_nghe_duoc.process import run as cap_lai_cchn_duoc_process
 from app.pipelines.cap_lai_dieu_chinh_gcn_du_dieu_kien_kinh_doanh_duoc_so_y_te.attach import (
     plan as cap_lai_dieu_chinh_gcn_dkkd_duoc_attach,
 )
@@ -2740,6 +2758,131 @@ PROCEDURES: list[dict] = [
             "mục được đưa vào dòng (4) kèm cảnh báo để cán bộ đối chiếu.\n"
             "⚠ Sau khi điền xong phải tự tích ô cam kết 'Tôi cam kết trách nhiệm trước pháp luật…', "
             "chưa tích thì nút 'Lưu và nộp hồ sơ' bị khoá."
+        ),
+    },
+    {
+        "key": "cap-giay-phep-ban-tin",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.009374 (QT-89, Sở VHTTDL), cùng cổng Bộ VHTTDL với thủ tục xuất bản tài liệu ở trên (liz-*, engine
+        # content/fill-liz.js khớp theo (.group-header, <mat-label>)). Form VÀ bảng thành phần hồ sơ nằm CHUNG trang.
+        # Khối "Thông tin doanh nghiệp" + "người được giải quyết" = tổ chức đề nghị; người đại diện = người chịu trách
+        # nhiệm xuất bản (giả định của file mapping). Chưa có DOM khối đề nghị — xem docstring process/schema.py.
+        "detect": {"urlIncludes": ["matthc=1.009374"]},
+        "label": "Cấp giấy phép xuất bản bản tin",
+        "mode": "agent",
+        # Bảng 3 dòng (<app-upload-flie-multi>, nhiều tệp mỗi dòng) → fixed-slot slotIndex 0..2, không có "Giấy tờ khác".
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Tờ khai đề nghị cấp giấy phép xuất bản bản tin (Mẫu số 01) — nguồn chính; Đơn xin cấp giấy phép, công văn "
+            "kèm theo (nếu có).\n"
+            "2. Quyết định thành lập cơ quan, tổ chức; Sơ yếu lý lịch người chịu trách nhiệm xuất bản.\n"
+            "3. Măng-sét (mẫu trình bày tên gọi) bản tin — bản màu.\n"
+            "4. CCCD của người đi nộp (nếu có) — để điền khối người nộp.\n"
+            "Bước đính kèm: tờ khai + đơn + công văn → dòng 1; quyết định thành lập + sơ yếu lý lịch → dòng 2; măng-sét → "
+            "dòng 3. Bảng không có dòng 'Giấy tờ khác'.\n"
+            "⚠ Ô 'Số điện thoại' người nộp chỉ nhận số di động — tự nhập. Sau khi điền phải tự tích ô cam kết, chưa tích "
+            "thì nút 'Lưu và nộp hồ sơ' bị khoá."
+        ),
+    },
+    {
+        "key": "cong-nhan-hang-co-so-luu-tru-du-lich",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.004594 (QT-124, Sở Du lịch / Sở VHTTDL; hạng 4–5 sao thuộc Cục Du lịch Quốc gia, thủ tục khác). Cùng
+        # cổng Bộ VHTTDL (liz-*, engine content/fill-liz.js). DOM mẫu của file mapping bị Google Dịch → nhãn suy từ Đơn
+        # Mẫu số 07, xem docstring process/schema.py. Bảng loại buồng (Thêm dòng) và dòng phí theo hạng: nhập tay.
+        "detect": {"urlIncludes": ["matthc=1.004594"]},
+        "label": "Công nhận hạng cơ sở lưu trú du lịch hạng 1, 2, 3 sao",
+        "mode": "agent",
+        # Bảng 4 dòng (<app-upload-flie-multi>) → fixed-slot slotIndex 0..3, thứ tự trang (3)(4)(1)(2), không có
+        # "Giấy tờ khác". Bộ hồ sơ gộp một tệp (có trang bìa) không tách thì đính chung 4 dòng như file mapping.
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Đơn đề nghị công nhận hạng cơ sở lưu trú du lịch (Mẫu số 07) — nguồn chính.\n"
+            "2. Bản tự đánh giá chất lượng; Danh sách người quản lý và nhân viên.\n"
+            "3. Bản sao chứng thực văn bằng, chứng chỉ, giấy xác nhận thời gian làm việc của người quản lý, trưởng bộ "
+            "phận.\n"
+            "4. CCCD của người đi nộp (nếu có) — để điền khối người nộp.\n"
+            "Cả bộ hồ sơ gộp một tệp PDF cũng được; bật cài đặt \"Tách giấy tờ\" để mỗi dòng đính kèm chỉ nhận đúng "
+            "trang của giấy đó.\n"
+            "⚠ Tự nhập: bảng loại buồng (nút \"+ Thêm dòng\"), số lượng dòng phí theo hạng đề nghị, số di động người "
+            "nộp. Sau khi điền phải tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "cong-nhan-diem-du-lich",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.004528 (QT-128, Sở Du lịch / Sở VHTTDL). Cùng cổng Bộ VHTTDL (liz-*, engine content/fill-liz.js),
+        # theo file mapping "Mapping cong nhan diem du lich": khối người nộp, khối người ủy quyền (= tổ chức sở hữu điểm
+        # du lịch), khối đơn (Fax / Website / Tên điểm du lịch). Không thu phí → biên lai để trống.
+        "detect": {"urlIncludes": ["matthc=1.004528"]},
+        "label": "Công nhận điểm du lịch",
+        "mode": "agent",
+        # Bảng 2 dòng (<app-upload-flie-multi>) → fixed-slot 0 Đơn / 1 Bản thuyết minh, không có "Giấy tờ khác". Tệp gộp
+        # Đơn + Bản thuyết minh không tách thì đính chung 2 dòng như file mapping.
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Đơn đề nghị công nhận điểm du lịch (Mẫu số 01) — nguồn chính.\n"
+            "2. Bản thuyết minh về điều kiện công nhận điểm du lịch.\n"
+            "3. CCCD của người đi nộp (nếu có) — để điền khối người nộp.\n"
+            "Đơn và Bản thuyết minh gộp một tệp PDF cũng được; bật cài đặt \"Tách giấy tờ\" để mỗi dòng đính kèm chỉ "
+            "nhận đúng trang của giấy đó.\n"
+            "⚠ Sau khi điền phải tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 2.001098 (QT-78, Sở VHTTDL). Cổng Bộ VHTTDL (liz-*, engine content/fill-liz.js), theo file mapping
+        # "Mapping_QT78_Cap_GP_trang_TTDT_tong_hop": khối người nộp, khối người ủy quyền (= doanh nghiệp xin phép), Phần I
+        # thông tin chung, Phần II mô tả trang (chép nguyên văn Đơn Mẫu 16), nhân sự 10a / 10b, đầu mối liên hệ.
+        "detect": {"urlIncludes": ["matthc=2.001098"]},
+        "label": "Cấp giấy phép thiết lập trang thông tin điện tử tổng hợp",
+        "mode": "agent",
+        # Bảng 5 dòng (<app-upload-flie-multi>) → fixed-slot 0 Đơn / 1 Đề án / 2 giao diện / 3 thỏa thuận / 4 GCN ĐKDN,
+        # không có "Giấy tờ khác". Bộ hồ sơ gộp một tệp không tách thì đính chung mọi dòng như file mapping.
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Đơn đề nghị cấp giấy phép thiết lập trang thông tin điện tử tổng hợp (Mẫu số 16) — nguồn chính.\n"
+            "2. Bản sao Giấy chứng nhận đăng ký doanh nghiệp / quyết định thành lập.\n"
+            "3. Đề án hoạt động, bản in màu giao diện trang chủ, văn bản thỏa thuận hợp tác nguồn tin.\n"
+            "4. CCCD của người đi nộp (nếu có) — để điền khối người nộp.\n"
+            "Cả bộ hồ sơ gộp một tệp PDF cũng được; bật cài đặt \"Tách giấy tờ\" để mỗi dòng đính kèm chỉ nhận đúng trang "
+            "của giấy đó.\n"
+            "⚠ Sau khi điền phải tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.005452 (QT-79, Sở VHTTDL). Cổng Bộ VHTTDL (liz-*, engine content/fill-liz.js), theo file mapping
+        # "Mapping - Sua doi bo sung GP trang TTDT tong hop - Lai Chau": Ghi chú (tóm tắt Phần II.1 Đơn Mẫu 22), khối người
+        # nộp, khối người ủy quyền (= doanh nghiệp), biên lai. Mẫu 22 không có ô online riêng cho nội dung đề nghị.
+        "detect": {"urlIncludes": ["matthc=1.005452"]},
+        "label": "Sửa đổi, bổ sung giấy phép thiết lập trang thông tin điện tử tổng hợp",
+        "mode": "agent",
+        # Bảng 2 dòng (<app-upload-flie-multi>) → fixed-slot 0 tài liệu chứng minh (bản sao) / 1 Đơn Mẫu 22 (bản chính).
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Đơn đề nghị sửa đổi, bổ sung giấy phép (Mẫu số 22) — nguồn chính.\n"
+            "2. Các tài liệu chứng minh: bản sao Giấy chứng nhận đăng ký doanh nghiệp, bản sao giấy phép đã cấp, tài liệu "
+            "mô tả ứng dụng… (gộp một tệp cũng được).\n"
+            "3. CCCD của người đi nộp (nếu có) — để điền khối người nộp.\n"
+            "⚠ Sau khi điền phải tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
         ),
     },
     {
@@ -10008,6 +10151,40 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau",
+        # 1.115586 cấp xã, key TRÙNG ke_khai_links. Trang nộp là SPA dichvucong.laichau.gov.vn, URL không mang mã; khối
+        # "thu-tuc-da-chon" in "1.115586 - <tên thủ tục>" (file mapping "Mapping_TTHC_1.115586_ThuHoiCapLaiGCN_DVC_
+        # LaiChau") → khớp MÃ + cụm tên như 1.115591 (tên trùng bản Lào Cai 1.115687 — urlScope + mã tách hai bản).
+        # textPriority thắng rule chung. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.laichau.gov.vn"],
+            "textIncludes": [
+                "1.115586",
+                "thu hồi giấy chứng nhận đã cấp lần đầu không đúng quy định",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "[Lai Châu] Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định của pháp luật đất đai do người "
+        "sử dụng đất, chủ sở hữu tài sản gắn liền với đất phát hiện và cấp lại Giấy chứng nhận sau khi thu hồi",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        # Bật "Tách giấy tờ": LLM chia trang tệp kiến nghị scan chung — attach/planner.py.
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (chủ hồ sơ = người viết Đơn đề nghị):\n"
+            "1. Giấy chứng nhận đã cấp (bản gốc) — quét đủ hai mặt (bìa + thửa đất, sơ đồ) → dòng Giấy chứng nhận.\n"
+            "2. Văn bản kiến nghị: Đơn đề nghị thu hồi Giấy chứng nhận để cấp lại, kèm giấy chứng minh (vd bảng tổng hợp "
+            "áp giá đền bù), Giấy ủy quyền + lời chứng thực khi người khác đi nộp — có thể scan CHUNG một tệp.\n"
+            "3. Nếu có: căn cước của chủ hồ sơ (ngày cấp, dân tộc chỉ có trên thẻ).\n"
+            "Bước đính kèm: tệp kiến nghị đính NGUYÊN vào dòng Văn bản kiến nghị, ô Ghi chú liệt kê các giấy trong tệp "
+            "chung; bật \"Tách giấy tờ\" trong Cài đặt thì Đơn vào dòng Văn bản kiến nghị, Giấy ủy quyền / bảng áp giá / "
+            "căn cước vào \"Giấy tờ khác\". Mỗi tệp KHÔNG QUÁ 6 MB (tệp lớn hơn hệ thống tự nén)."
+        ),
+    },
+    {
         "key": "dieu-chinh-huu-tri-xa-hoi",
         "collectFormContext": True,
         # Trang nộp đã chuyển sang Cổng Bộ Y tế dichvucongbyt.moh.gov.vn (/padsvc/apply-online/<ObjectId>):
@@ -10976,6 +11153,38 @@ PROCEDURES: list[dict] = [
             "Bước đính kèm: mỗi giấy tờ được tick vào đúng dòng thành phần hồ sơ (Đơn Mẫu 02 + ảnh, văn "
             "bằng, LLTP, sức khỏe, thời gian thực hành Mẫu 03...) và chọn 'Scan tệp tin' (CCCD chỉ dùng ở "
             "bước thông tin)."
+        ),
+    },
+    {
+        "key": "cap-lai-chung-chi-hanh-nghe-duoc",
+        # Bật "Tách giấy tờ" → PDF gộp chia theo trang, mỗi giấy vào đúng dòng (attach/dinh_kem_tach).
+        "supportsSplitDocuments": True,
+        "collectFormContext": True,
+        # Mã TTHC 1.014100, cổng Bộ Y tế dichvucongbyt.moh.gov.vn, nộp tại Sở Y tế — Form.io, field-key trùng khít cấp
+        # CCHN dược 1.014092 (+ data[ghiChu] = lý do cấp lại), attach BẢNG attp-row 2 dòng. Theo file mapping "Mapping
+        # Cap lai CCHN duoc - Bo Y te". URL SPA là ObjectId không MaTTHC → detect theo cụm tên đặc trưng (AND).
+        "detect": {
+            "textIncludes": [
+                "cấp lại chứng chỉ hành nghề dược",
+                "hư hỏng hoặc bị mất",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Cấp lại Chứng chỉ hành nghề dược theo hình thức xét hồ sơ (trường hợp bị hư hỏng hoặc bị mất)",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền (đều là của NGƯỜI ĐỀ NGHỊ cấp lại):\n"
+            "1. Đơn đề nghị cấp lại Chứng chỉ hành nghề dược (Mẫu số 04) — đã ký, có ảnh chân dung 4x6 (≤ 6 tháng).\n"
+            "2. Bản Chứng chỉ hành nghề dược đã được cấp (trừ trường hợp bị mất).\n"
+            "3. Thẻ Căn cước (2 mặt) của người đề nghị — để điền giới tính, ngày / nơi cấp thẻ.\n"
+            "4. Nếu người KHÁC nộp thay: tải kèm CCCD của người nộp.\n"
+            "Đơn và chứng chỉ gộp một tệp PDF cũng được; bật cài đặt \"Tách giấy tờ\" để mỗi dòng chỉ nhận đúng trang.\n"
+            "Tự nộp: giữ tích 'Người nộp là chủ hồ sơ'; nộp thay: extension bỏ tích và điền riêng hai phần. Ô 'Ghi chú' "
+            "ghi lý do cấp lại theo Đơn mục 11."
         ),
     },
     {
@@ -14530,6 +14739,11 @@ _PIPELINE = {
     "cung-cap-thong-tin-quy-hoach": cung_cap_thong_tin_quy_hoach_process,
     "cap-gcn-diem-tro-choi-dien-tu-cong-cong": cap_gcn_diem_tro_choi_dien_tu_process,
     "cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh": cap_giay_phep_xuat_ban_process,
+    "cap-giay-phep-ban-tin": cap_giay_phep_ban_tin_process,
+    "cong-nhan-hang-co-so-luu-tru-du-lich": cong_nhan_hang_luu_tru_process,
+    "cong-nhan-diem-du-lich": cong_nhan_diem_du_lich_process,
+    "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": gp_trang_ttdt_process,
+    "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": sua_doi_gp_trang_ttdt_process,
     "thong-bao-san-pham-quang-cao-bang-ron": thong_bao_spqc_bang_ron_process,
     "giao-thue-chuyen-muc-dich-dat-bac-ninh": giao_thue_chuyen_muc_dich_dat_bac_ninh_process,
     "giao-thue-chuyen-muc-dich-dat-ninh-binh": giao_thue_chuyen_muc_dich_dat_ninh_binh_process,
@@ -14724,6 +14938,8 @@ _PIPELINE = {
     "cap-lai-giay-chung-nhan-do-bi-mat-lai-chau": cap_lai_giay_chung_nhan_do_bi_mat_lai_chau_process,
     "to-chuc-kinh-te-nhan-chuyen-nhuong-qsdd-du-an-lai-chau":
         to_chuc_kinh_te_nhan_chuyen_nhuong_qsdd_du_an_lai_chau_process,
+    "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau":
+        thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_cap_lai_lai_chau_process,
     "cap-lai-giay-chung-nhan-do-bi-mat-bac-ninh": cap_lai_gcn_do_bi_mat_bac_ninh_process,
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh": dkbd_doi_ten_bac_ninh_process,
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh": xn_tiep_tuc_dat_nn_bac_ninh_process,
@@ -14757,6 +14973,7 @@ _PIPELINE = {
     "cap-lai-giay-phep-hanh-nghe-truoc-2024": cap_lai_gphn_truoc_2024_process,
     "dieu-chinh-giay-phep-hoat-dong-kcb": dieu_chinh_gphd_kcb_process,
     "cap-chung-chi-hanh-nghe-duoc": cap_cchn_duoc_process,
+    "cap-lai-chung-chi-hanh-nghe-duoc": cap_lai_cchn_duoc_process,
     "cap-lai-dieu-chinh-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": cap_lai_dieu_chinh_gcn_dkkd_duoc_process,
     "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": cap_gcn_dkkd_duoc_process,
     "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc": tham_dinh_gdp_process,
@@ -14892,6 +15109,11 @@ _ATTACH_PIPELINE = {
     "cung-cap-thong-tin-quy-hoach": cung_cap_thong_tin_quy_hoach_attach,
     "cap-gcn-diem-tro-choi-dien-tu-cong-cong": cap_gcn_diem_tro_choi_dien_tu_attach,
     "cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh": cap_giay_phep_xuat_ban_attach,
+    "cap-giay-phep-ban-tin": cap_giay_phep_ban_tin_attach,
+    "cong-nhan-hang-co-so-luu-tru-du-lich": cong_nhan_hang_luu_tru_attach,
+    "cong-nhan-diem-du-lich": cong_nhan_diem_du_lich_attach,
+    "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": gp_trang_ttdt_attach,
+    "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": sua_doi_gp_trang_ttdt_attach,
     "thong-bao-san-pham-quang-cao-bang-ron": thong_bao_spqc_bang_ron_attach,
     "giao-thue-chuyen-muc-dich-dat-bac-ninh": giao_thue_chuyen_muc_dich_dat_bac_ninh_attach,
     "giao-thue-chuyen-muc-dich-dat-ninh-binh": giao_thue_chuyen_muc_dich_dat_ninh_binh_attach,
@@ -15090,6 +15312,8 @@ _ATTACH_PIPELINE = {
     "cap-lai-giay-chung-nhan-do-bi-mat-lai-chau": cap_lai_giay_chung_nhan_do_bi_mat_lai_chau_attach,
     "to-chuc-kinh-te-nhan-chuyen-nhuong-qsdd-du-an-lai-chau":
         to_chuc_kinh_te_nhan_chuyen_nhuong_qsdd_du_an_lai_chau_attach,
+    "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau":
+        thu_hoi_gcn_cap_lan_dau_khong_dung_quy_dinh_cap_lai_lai_chau_attach,
     "cap-lai-giay-chung-nhan-do-bi-mat-bac-ninh": cap_lai_gcn_do_bi_mat_bac_ninh_attach,
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh": dkbd_doi_ten_bac_ninh_attach,
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh": xn_tiep_tuc_dat_nn_bac_ninh_attach,
@@ -15152,6 +15376,7 @@ _ATTACH_PIPELINE = {
     "cap-lai-giay-phep-hanh-nghe-truoc-2024": cap_lai_gphn_truoc_2024_attach,
     "dieu-chinh-giay-phep-hoat-dong-kcb": dieu_chinh_gphd_kcb_attach,
     "cap-chung-chi-hanh-nghe-duoc": cap_cchn_duoc_attach,
+    "cap-lai-chung-chi-hanh-nghe-duoc": cap_lai_cchn_duoc_attach,
     "cap-lai-dieu-chinh-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": cap_lai_dieu_chinh_gcn_dkkd_duoc_attach,
     "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te": cap_gcn_dkkd_duoc_attach,
     "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc": tham_dinh_gdp_attach,

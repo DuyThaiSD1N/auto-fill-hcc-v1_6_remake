@@ -120,6 +120,22 @@ def test_dia_chi_to_chuc_de_nghi_ghi_day_du_vi_o_hanh_chinh_bi_khoa():
     assert "Tổ 5" in dia_chi and "Phường Lào Cai" in dia_chi and "Tỉnh Lào Cai" in dia_chi
 
 
+def test_dia_chi_dang_chi_tiet_duoi_xa_cua_compact_agent_khong_bi_mat():
+    """Compact agent trả x-select-area là {tinh, xa, chiTietDuoiXa} — trước đây phần chi tiết bị bỏ, ô trống."""
+    fields, _ = mapper.enrich([
+        {"name": "ToChucDeNghi_Ten", "value": "Trường THPT số 1"},
+        {"name": "ToChucDeNghi_DiaChi",
+         "value": {"tinh": "Lào Cai", "xa": "Phường Lào Cai", "chiTietDuoiXa": "Tổ 5"}},
+        {"name": "CoSoIn_TenTiengViet", "value": "CÔNG TY TNHH IN A"},
+        {"name": "CoSoIn_TruSo",
+         "value": {"tinh": "Lào Cai", "xa": "Phường Lào Cai", "chiTietDuoiXa": "Số 074 Phan Chu Trinh"}},
+    ])
+    ui = _ui(fields)
+
+    assert ui[(S_GQ, "Địa chỉ")].startswith("Tổ 5")
+    assert ui[(S_DN, "Địa chỉ chi tiết trụ sở")] == "Số 074 Phan Chu Trinh"
+
+
 def test_khong_bia_ngay_khi_chi_co_nam_va_canh_bao_khi_thieu_ten_to_chuc():
     fields, warnings = mapper.enrich([
         {"name": "CoSoIn_NgayDangKyLanDau", "value": "2015"},

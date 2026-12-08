@@ -134,7 +134,14 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 02/12: +1 mọi tỉnh Bộ Xây dựng cap-moi-chung-chi-hanh-nghe-xay-dung (1.013237) (_TAT_CA, mở toàn quốc).
         # 08/12: +1 mọi tỉnh tư pháp thay-doi-cai-chinh-ho-tich-nuoc-ngoai (2.000748) (_TAT_CA, mặc định toàn quốc).
         # 08/12: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc (1.010821) (_TAT_CA, mặc định toàn quốc).
-        "laichau": 167, "bacninh": 171, "lamdong": 157, "danang": 160, "quangninh": 164, "ninhbinh": 160,
+        # 08/12: +1 Lai Châu thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau (1.115586, provinceOnly laichau).
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL cap-giay-phep-ban-tin (1.009374) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL cong-nhan-hang-co-so-luu-tru-du-lich (1.004594) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL cong-nhan-diem-du-lich (1.004528) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop (2.001098) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop (1.005452) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ Y tế cap-lai-chung-chi-hanh-nghe-duoc (1.014100) (_TAT_CA, mặc định toàn quốc).
+        "laichau": 174, "bacninh": 177, "lamdong": 163, "danang": 166, "quangninh": 170, "ninhbinh": 166,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
@@ -179,7 +186,13 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 07/12: +1 Quảng Trị chap-thuan-chu-truong-dau-tu-bql-quang-tri (1.009748, {"quangtri"}).
         # 08/12: +1 Quảng Trị cap-doi-gcn-do-dac-lai-quang-tri (1.117058, {"quangtri"}).
         # 08/12: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc (1.010821) (_TAT_CA).
-        "quangngai": 154, "laocai": 152, "quangtri": 184, "khanhhoa": 166, "tuyenquang": 154,
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL cap-giay-phep-ban-tin (1.009374) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL cong-nhan-hang-co-so-luu-tru-du-lich (1.004594) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL cong-nhan-diem-du-lich (1.004528) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop (2.001098) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ VHTTDL sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop (1.005452) (_TAT_CA, mặc định toàn quốc).
+        # 08/12: +1 mọi tỉnh Bộ Y tế cap-lai-chung-chi-hanh-nghe-duoc (1.014100) (_TAT_CA, mặc định toàn quốc).
+        "quangngai": 160, "laocai": 158, "quangtri": 190, "khanhhoa": 172, "tuyenquang": 160,
     }
 
 

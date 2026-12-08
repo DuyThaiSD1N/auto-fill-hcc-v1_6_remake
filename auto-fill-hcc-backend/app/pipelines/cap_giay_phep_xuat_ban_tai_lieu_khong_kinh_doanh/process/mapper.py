@@ -79,7 +79,10 @@ def _area(value: Any) -> dict | None:
     out = {
         "tinh": value.get("tinh") or value.get("tinhThanh") or "",
         "xa": value.get("xa") or value.get("phuong") or "",
-        "diaChi": value.get("diaChi") or value.get("diachi") or value.get("chiTiet") or "",
+        # Compact agent trả địa chỉ dạng {tinh, xa, chiTietDuoiXa}: thiếu khoá này thì ô chi tiết trụ sở / địa chỉ
+        # người nộp luôn trống.
+        "diaChi": (value.get("diaChi") or value.get("diachi") or value.get("chiTietDuoiXa")
+                   or value.get("chiTiet") or ""),
     }
     if not any(out.values()):
         return None

@@ -520,9 +520,12 @@
     $messages.scrollTop = $messages.scrollHeight;
   }
   function showProcedurePicker() {
-    // Màn chọn thủ tục: cuộn XUỐNG ĐÁY để người dân thấy đủ lưới ô + nút "NÓI" + thanh
-    // "Xem tất cả" (các nút hành động nằm dưới cùng khối, cuộn lên đầu sẽ bị khuất).
-    requestAnimationFrame(() => { $messages.scrollTop = $messages.scrollHeight; });
+    // Màn chọn thủ tục giữa khung chat: cuộn XUỐNG ĐÁY để người dân thấy đủ lưới ô + nút "NÓI" + thanh "Xem tất cả".
+    // Trang chủ (màn chọn thủ tục là nội dung duy nhất): giữ ĐẦU khung — khung thấp hơn nội dung (laptop 13–14") mà cuộn
+    // xuống đáy thì lời chào của robot bị đẩy khuất sau nền và thanh nút; phần cuối (thẻ lối vào) cuộn xuống vẫn thấy.
+    requestAnimationFrame(() => {
+      $messages.scrollTop = document.body.classList.contains("home-mode") ? 0 : $messages.scrollHeight;
+    });
   }
   function setStatus(msg, isErr) {
     if (!msg) { $status.hidden = true; return; }
@@ -1619,6 +1622,16 @@
   }
 
   async function submitDocsComplete(command, source = "system", displayText = "") {
+    // Chốt khi đợt tệp vừa chọn còn đang tải / phân loại → BE khoá phiên giữa chừng, đợt đó bị từ chối và bị bỏ
+    // sót khi điền / đính. Chờ hết đợt đang tải (tối đa bằng thời gian chờ một lượt tải) rồi mới gửi lệnh chốt.
+    if (uploadsInFlight > 0) {
+      setStatus(`⏳ Chờ tải xong ${uploadsInFlight} đợt tệp rồi tôi xử lý ạ…`);
+      const deadline = Date.now() + UPLOAD_TIMEOUT_MS;
+      while (uploadsInFlight > 0 && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      setStatus("");
+    }
     const ctx = await readPageContext();
     const payload = docsCompletePagePayload(ctx);
     return ask(`${command}:${JSON.stringify(payload)}`, source, displayText);
@@ -2765,6 +2778,8 @@
       clicked: !!res?.clicked, missing: res?.missing || [], message: res?.message || res?.error || "",
       // Ô bắt buộc còn trống ở bước nhận kết quả (Quảng Trị chọn bưu chính: Tỉnh/TP) — BE nêu tên ô.
       fields: res?.fields || [],
+      // Bấm được mà trang không sang bước: moved=false + các ô cổng tô đỏ (BE bản cũ bỏ qua hai khoá này).
+      ...(typeof res?.moved === "boolean" ? { moved: res.moved, invalid: res?.invalid || [] } : {}),
     })}`, "system");
   }
 

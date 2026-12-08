@@ -1,5 +1,6 @@
 """Cài đặt "Tách giấy tờ" cho 11 thủ tục Bộ VHTTDL (quảng cáo băng rôn, biểu diễn nghệ thuật, thẻ hướng dẫn viên du lịch
-×5, chứng chỉ hành nghề tu bổ di tích ×2, điểm trò chơi điện tử, xuất bản tài liệu không kinh doanh) — dùng chung
+×5, chứng chỉ hành nghề tu bổ di tích ×2, điểm trò chơi điện tử, xuất bản tài liệu không kinh doanh, giấy phép bản tin 1.009374, công nhận hạng
+cơ sở lưu trú du lịch 1.004594, công nhận điểm du lịch 1.004528) — dùng chung
 ``plan_tach_theo_trang``.
 
 Hợp đồng như test_bo_y_te_tach_giay_to.py (dùng lại các hàm ``kiem_*`` ở đó): BẬT tách thì PDF gộp chia theo trang, mỗi
@@ -83,6 +84,37 @@ CASES = {
          "(Mẫu số 51a)", _CCCD, "GIẤY CHỨNG NHẬN ĐĂNG KÝ HỘ KINH DOANH"],
         (0, 1),
     ),
+    "cap_giay_phep_ban_tin": (
+        ("cap-giay-phep-ban-tin",),
+        ["TỜ KHAI ĐỀ NGHỊ CẤP GIẤY PHÉP XUẤT BẢN BẢN TIN (Mẫu số 01)", "SƠ YẾU LÝ LỊCH NGƯỜI CHỊU TRÁCH NHIỆM XUẤT BẢN",
+         "QUYẾT ĐỊNH V/v thành lập Trường A"],
+        (0, 1),
+    ),
+    "cong_nhan_hang_co_so_luu_tru_du_lich": (
+        ("cong-nhan-hang-co-so-luu-tru-du-lich",),
+        ["ĐƠN ĐỀ NGHỊ CÔNG NHẬN HẠNG CƠ SỞ LƯU TRÚ DU LỊCH (Mẫu số 07)",
+         "DANH SÁCH NGƯỜI QUẢN LÝ VÀ NHÂN VIÊN TRONG CƠ SỞ LƯU TRÚ DU LỊCH",
+         "BẢN TỰ ĐÁNH GIÁ CHẤT LƯỢNG CỦA CƠ SỞ LƯU TRÚ DU LỊCH"],
+        (0, 1),
+    ),
+    "cong_nhan_diem_du_lich": (
+        ("cong-nhan-diem-du-lich",),
+        ["ĐƠN ĐỀ NGHỊ CÔNG NHẬN ĐIỂM DU LỊCH (Mẫu số 01)",
+         "BẢN THUYẾT MINH VỀ ĐIỀU KIỆN CÔNG NHẬN ĐIỂM DU LỊCH", _CCCD],
+        (0, 1),
+    ),
+    "cap_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop": (
+        ("cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop",),
+        ["ĐƠN ĐỀ NGHỊ CẤP GIẤY PHÉP THIẾT LẬP TRANG THÔNG TIN ĐIỆN TỬ TỔNG HỢP (Mẫu số 16)",
+         "ĐỀ ÁN HOẠT ĐỘNG TRANG THÔNG TIN ĐIỆN TỬ TỔNG HỢP", "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP"],
+        (0, 1),
+    ),
+    "sua_doi_bo_sung_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop": (
+        ("sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop",),
+        ["ĐƠN ĐỀ NGHỊ SỬA ĐỔI, BỔ SUNG GIẤY PHÉP THIẾT LẬP TRANG THÔNG TIN ĐIỆN TỬ TỔNG HỢP (Mẫu số 22)",
+         "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP", "GIẤY PHÉP THIẾT LẬP TRANG THÔNG TIN ĐIỆN TỬ TỔNG HỢP số 01/GP"],
+        (0, 1),
+    ),
     "cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh": (
         ("cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh",),
         ["ĐƠN ĐỀ NGHỊ CẤP GIẤY PHÉP XUẤT BẢN TÀI LIỆU KHÔNG KINH DOANH (Mẫu số 04)", "BẢN THẢO TÀI LIỆU",
@@ -117,6 +149,20 @@ LLM_GIA: dict[str, tuple[str, dict[str, object]]] = {
         "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "GIẤY CHỨNG NHẬN NGHIỆP VỤ": ("chung_chi_nghiep_vu", [])}),
     "cap_lai_chung_chi_hanh_nghe_bao_quan_tu_bo_phuc_hoi_di_tich": ("_classify_with_llm", {
         "ĐƠN ĐỀ NGHỊ": "don_de_nghi", "CHỨNG CHỈ HÀNH NGHỀ BẢO QUẢN": "chung_chi_da_cap", "BẰNG TỐT NGHIỆP": "van_bang"}),
+    "cap_giay_phep_ban_tin": ("_classify_with_llm", {
+        "TỜ KHAI": ("to_khai", []), "SƠ YẾU LÝ LỊCH": ("so_yeu_ly_lich", []),
+        "QUYẾT ĐỊNH V/v thành lập": ("quyet_dinh_thanh_lap", [])}),
+    "cong_nhan_hang_co_so_luu_tru_du_lich": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "DANH SÁCH NGƯỜI QUẢN LÝ": ("danh_sach_nhan_su", []),
+        "BẢN TỰ ĐÁNH GIÁ": ("tu_danh_gia", [])}),
+    "cong_nhan_diem_du_lich": ("_classify_with_llm", {
+        "BẢN THUYẾT MINH": ("thuyet_minh", []), "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "CĂN CƯỚC": ("cccd", [])}),
+    "cap_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop": ("_classify_with_llm", {
+        "ĐỀ ÁN HOẠT ĐỘNG": ("de_an", []), "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []),
+        "GIẤY CHỨNG NHẬN ĐĂNG KÝ": ("gcn_dkdn", [])}),
+    "sua_doi_bo_sung_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "GIẤY CHỨNG NHẬN ĐĂNG KÝ": ("gcn_dkdn", []),
+        "GIẤY PHÉP THIẾT LẬP": ("giay_phep", [])}),
     "cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh": ("_classify_with_llm", {
         "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "BẢN THẢO": ("ban_thao", [])}),
 }

@@ -255,7 +255,7 @@ def test_registered_procedures_use_their_declared_flow_family():
                 "dieu-chinh-giay-phep-hanh-nghe-chuyen-tiep", "cap-moi-giay-phep-hanh-nghe-chuyen-tiep",
                 "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh", "cap-lai-giay-phep-hanh-nghe-truoc-2024",
                 "dieu-chinh-giay-phep-hoat-dong-kcb", "cap-chung-chi-hanh-nghe-duoc",
-                "cong-bo-co-so-du-dieu-kien-tiem-chung", "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te",
+                "cap-lai-chung-chi-hanh-nghe-duoc", "cong-bo-co-so-du-dieu-kien-tiem-chung", "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te",
                 "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc"):
         byt_so = procedures.pop(key)
         assert byt_so["flowProfile"] == "xay-dung", key
@@ -773,6 +773,7 @@ def test_registered_procedures_use_their_declared_flow_family():
         ("chuyen-muc-dich-su-dung-dat-mien-nui-lai-chau", "laichau", "dichvucong.laichau.gov.vn"),
         ("giao-dat-cho-thue-dat-lai-chau", "laichau", "dichvucong.laichau.gov.vn"),
         ("to-chuc-kinh-te-nhan-chuyen-nhuong-qsdd-du-an-lai-chau", "laichau", "dichvucong.laichau.gov.vn"),
+        ("thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau", "laichau", "dichvucong.laichau.gov.vn"),
         # 27/11: key lõi không mang đuôi tỉnh ("dinh-chinh-sai-sot") hoặc urlScope "laichau.gov.vn" như lõi.
         ("dinh-chinh-sai-sot", "laichau", "dichvucong.laichau.gov.vn"),
         ("dang-ky-dat-dai-tai-san-lan-dau-nguoi-o-nuoc-ngoai", "laichau", "laichau.gov.vn"),
@@ -988,6 +989,11 @@ def test_registered_procedures_use_their_declared_flow_family():
     for key, dept in (
         ("thong-bao-san-pham-quang-cao-bang-ron", "Sở Văn hóa, Thể thao và Du lịch"),
         ("cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh", "Sở Văn hóa, Thể thao và Du lịch"),
+        ("cap-giay-phep-ban-tin", "Sở Văn hóa, Thể thao và Du lịch"),
+        ("sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop", "Sở Văn hóa, Thể thao và Du lịch"),
+        ("cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop", "Sở Văn hóa, Thể thao và Du lịch"),
+        ("cong-nhan-diem-du-lich", "Sở Văn hóa, Thể thao và Du lịch"),
+        ("cong-nhan-hang-co-so-luu-tru-du-lich", "Sở Văn hóa, Thể thao và Du lịch"),
         ("cap-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich", "Sở Văn hóa, Thể thao và Du lịch"),
         ("cap-lai-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich", "Sở Văn hóa, Thể thao và Du lịch"),
         ("to-chuc-bieu-dien-nghe-thuat", "Sở Văn hóa, Thể thao và Du lịch"),
@@ -1296,7 +1302,14 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     #    tịch cùng bộ ô form cũ 1.004859).
     # +1 cổng iGate Quảng Trị (08/12) "cap-doi-gcn-do-dac-lai-quang-tri" (1.117058), luồng "xay-dung", chỉ chọn Tỉnh.
     # +1 cổng Bộ Nội vụ (08/12) "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc" (1.010821), cấp xã.
-    assert len(procedures) == 255
+    # +1 cổng Lai Châu (08/12) "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau" (1.115586), chọn Tỉnh + Xã.
+    # +1 cổng Bộ VHTTDL (08/12) "cap-giay-phep-ban-tin" (1.009374), DVCQG chọn Tỉnh + gạt Sở.
+    # +1 cổng Bộ VHTTDL (08/12) "cong-nhan-hang-co-so-luu-tru-du-lich" (1.004594), DVCQG chọn Tỉnh + gạt Sở.
+    # +1 cổng Bộ VHTTDL (08/12) "cong-nhan-diem-du-lich" (1.004528), DVCQG chọn Tỉnh + gạt Sở.
+    # +1 cổng Bộ VHTTDL (08/12) "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop" (2.001098), DVCQG chọn Tỉnh + gạt Sở.
+    # +1 cổng Bộ VHTTDL (08/12) "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop" (1.005452), DVCQG chọn Tỉnh + gạt Sở.
+    # +1 cổng Bộ Y tế cấp Sở (08/12) "cap-lai-chung-chi-hanh-nghe-duoc" (1.014100), luồng "xay-dung".
+    assert len(procedures) == 262
 
     for procedure in procedures:
         key = procedure["key"]

@@ -767,6 +767,7 @@ def test_cau_hinh_bo_sung_o_moi_thu_tuc_mot_file_rieng_va_key_co_trong_registry(
                                      "cap-lai-giay-phep-hanh-nghe-truoc-2024",
                                      "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh", "dieu-chinh-giay-phep-hoat-dong-kcb",
                                      "cap-chung-chi-hanh-nghe-duoc", "cong-bo-co-so-du-dieu-kien-tiem-chung",
+                                     "cap-lai-chung-chi-hanh-nghe-duoc",
                                      "cap-lai-to-quoc-ghi-cong", "cap-bo-sung-cap-lai-giay-chung-nhan-nguoi-co-cong",
                                      "bo-sung-than-nhan-liet-si", "tham-vieng-mo-liet-si", "giai-quyet-che-do-khang-chien",
                                      "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc",

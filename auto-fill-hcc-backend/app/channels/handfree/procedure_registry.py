@@ -3802,6 +3802,55 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "cap-lai-chung-chi-hanh-nghe-duoc",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.014100, cổng Bộ Y tế (Form.io), nộp tại SỞ Y tế. Chép theo thẻ cấp CCHN dược 1.014092 ngay trên
+        # (cùng cổng, cùng cấp Sở, luồng chung "xay-dung"). Bảng đính kèm 2 dòng. Chưa chạy thử trên cổng thật.
+        "flowProfile": "xay-dung",
+        "bxdFlow": {
+            "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
+        },
+        "detect": {
+            "urlScope": ["dichvucongbyt.moh.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "maThuTuc=1.014100",
+                "MaTTHC=1.014100",
+                "019d2bff-3cdc-755a-a2a6-6e07fab78617",
+            ],
+            # Hai cụm đi cùng nhau (AND) như lõi: trang cấp CCHN dược 1.014092 không có "hư hỏng hoặc bị mất".
+            "textIncludes": ["cấp lại chứng chỉ hành nghề dược", "hư hỏng hoặc bị mất"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Cấp lại Chứng chỉ hành nghề dược theo hình thức xét hồ sơ (trường hợp bị hư hỏng hoặc bị mất)",
+        "shortLabel": "Cấp lại chứng chỉ hành nghề dược",
+        "subtitle": "Dược sĩ xin cấp lại chứng chỉ bị hư hỏng hoặc bị mất (Sở Y tế)",
+        "icon": "💊",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bff-3cdc-755a-a2a6-6e07fab78617",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Y tế",
+        # Bảng thành phần hồ sơ 2 dòng cố định (attp-row) → tắt hideRepeatableHint mà profile "xay-dung" bật sẵn.
+        "hideRepeatableHint": False,
+        "requiredDocs": [
+            {"key": "don_de_nghi", "name": "Đơn đề nghị cấp lại chứng chỉ hành nghề dược (Mẫu số 04) có ảnh chân dung "
+             "4x6 — đã ký", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "cchn_da_cap", "name": "Chứng chỉ hành nghề dược đã được cấp (trừ khi bị mất)", "icon": "📜",
+             "sides": 1, "optional": True, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của người đề nghị, thêm CCCD người nộp nếu nộp thay",
+             "icon": "🪪", "sides": 2, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên (đều là của NGƯỜI ĐỀ NGHỊ cấp lại chứng chỉ hành nghề dược):\n"
+            "1. Đơn đề nghị cấp lại chứng chỉ hành nghề dược (Mẫu số 04), đã ký, có ảnh chân dung 4x6 — nguồn chính.\n"
+            "2. Chứng chỉ hành nghề dược đã được cấp (chứng chỉ bị mất thì bỏ qua).\n"
+            "3. Căn cước công dân (2 mặt) của người đề nghị.\n"
+            "4. Nếu người khác nộp thay: thêm căn cước của người nộp.\n"
+            "Đơn và chứng chỉ gộp một tệp cũng được; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước Thành phần hồ sơ: Đơn (kèm ảnh, căn cước) vào dòng 1, chứng chỉ đã cấp vào dòng 2."
+        ),
+    },
+    {
         "key": "cong-bo-co-so-du-dieu-kien-tiem-chung",
         "supportsSplitDocuments": True,
         # Mã TTHC 2.000655, hệ thống TTHC Bộ Y tế (Form.io dom-* + attach attp-row 1 dòng Văn bản thông báo): nộp
@@ -9462,6 +9511,59 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau",
+        "provinceOnly": ["laichau"],  # đặc thù Lai Châu: chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.115586 (cấp xã), cùng cổng dichvucong.laichau.gov.vn và cùng luồng với thẻ 1.115591 ngay trên (trang
+        # chọn trường hợp → nút cam "Đồng ý và tiếp tục" → bước Lệ phí). Detect y hệt lõi; label = label lõi bỏ "[Lai
+        # Châu] ". Đính kèm fixed-slot 2 dòng: Giấy chứng nhận → dòng 1, tệp kiến nghị (Đơn + giấy kèm) → dòng 2.
+        # Key TRÙNG lõi. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.laichau.gov.vn"],
+            "textIncludes": [
+                "1.115586",
+                "thu hồi giấy chứng nhận đã cấp lần đầu không đúng quy định",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": (
+            "Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định của pháp luật đất đai do người sử dụng đất, chủ "
+            "sở hữu tài sản gắn liền với đất phát hiện và cấp lại Giấy chứng nhận sau khi thu hồi"
+        ),
+        "shortLabel": "Thu hồi sổ đỏ cấp sai để cấp lại",
+        "subtitle": "Sổ đỏ cấp lần đầu ghi sai (diện tích, loại đất…), người dân phát hiện và xin thu hồi để cấp lại",
+        "icon": "📕",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019f3a63-b50b-760d-9bba-ab74a5f62482",
+        "needsAgencySelect": True,
+        "agencyProvince": "Lai Châu",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,
+        "laiChauFeeStep": _LC_FEE_STEP,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "gcn", "name": "Giấy chứng nhận đã cấp (bản gốc) — đủ hai mặt", "icon": "📕",
+             "sides": 1, "repeatable": True},
+            {"key": "kien_nghi", "name": "Đơn đề nghị thu hồi Giấy chứng nhận (kèm giấy chứng minh, giấy ủy quyền nếu "
+             "có)", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của chủ hồ sơ", "icon": "🪪", "sides": 2, "optional": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Giấy chứng nhận đã cấp (bản gốc) — quét đủ hai mặt.\n"
+            "2. Đơn đề nghị thu hồi Giấy chứng nhận để cấp lại — nguồn chính điền họ tên, số căn cước, nơi cư trú; kèm "
+            "giấy chứng minh (vd bảng tổng hợp áp giá đền bù), Giấy ủy quyền + lời chứng thực nếu người khác đi nộp — có "
+            "thể scan chung một tệp.\n"
+            "3. Căn cước của chủ hồ sơ (nếu có).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung. Mỗi tệp không quá 6 MB.\n"
+            "Bước đính kèm: Giấy chứng nhận → dòng Giấy chứng nhận đã cấp, tệp Đơn → dòng Văn bản kiến nghị; căn cước "
+            "vào \"Giấy tờ khác\"."
+        ),
+    },
+    {
         "key": "cap-lai-giay-chung-nhan-do-bi-mat-lai-chau",
         "supportsSplitDocuments": True,
         "provinceOnly": ["laichau"],  # đặc thù Lai Châu: chỉ account tỉnh này thấy + gọi được
@@ -12764,6 +12866,234 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "cap-giay-phep-ban-tin",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.009374, cổng Bộ VHTTDL (liz-*), nộp về Sở VHTTDL tỉnh. Chép theo thẻ xuất bản tài liệu ngay trên (cùng
+        # cổng, cùng cấp Sở). Bảng đính kèm 3 dòng, không có dòng 'Giấy tờ khác'. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bvhttdl.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "matthc=1.009374",
+                "019d2bfd-e429-77dc-839b-6cd1c196064f",
+            ],
+        },
+        "label": "Cấp giấy phép xuất bản bản tin",
+        "shortLabel": "Giấy phép xuất bản bản tin",
+        "subtitle": "Cơ quan, tổ chức xin phép xuất bản bản tin (tập san nội bộ, thông tin chuyên ngành)",
+        "icon": "📰",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-e429-77dc-839b-6cd1c196064f",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Văn hóa, Thể thao và Du lịch",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "to_khai", "name": "Tờ khai đề nghị cấp giấy phép xuất bản bản tin (Mẫu số 01), đơn xin cấp giấy phép",
+             "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "dieu_kien", "name": "Quyết định thành lập tổ chức, sơ yếu lý lịch người chịu trách nhiệm xuất bản",
+             "icon": "📑", "sides": 1, "repeatable": True},
+            {"key": "mang_set", "name": "Măng-sét (mẫu trình bày tên gọi) bản tin — bản màu", "icon": "📰", "sides": 1,
+             "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của người đi nộp (nếu có)", "icon": "🪪", "sides": 2, "optional": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Tờ khai đề nghị cấp giấy phép xuất bản bản tin (Mẫu số 01) — nguồn chính để điền; đơn xin cấp giấy phép, "
+            "công văn kèm theo (nếu có).\n"
+            "2. Quyết định thành lập cơ quan, tổ chức và sơ yếu lý lịch người chịu trách nhiệm xuất bản.\n"
+            "3. Măng-sét (mẫu trình bày tên gọi) bản tin.\n"
+            "4. Căn cước của người đi nộp (nếu có).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bảng đính kèm chỉ có 3 dòng. Số điện thoại di động của người nộp tự nhập; tự tích ô cam kết thì nút 'Lưu và "
+            "nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "cong-nhan-hang-co-so-luu-tru-du-lich",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.004594, cổng Bộ VHTTDL (liz-*), nộp về Sở Du lịch / Sở VHTTDL tỉnh. Chép theo thẻ giấy phép bản tin
+        # ngay trên (cùng cổng, cùng cấp Sở). Bảng đính kèm 4 dòng, không có 'Giấy tờ khác'. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bvhttdl.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "matthc=1.004594",
+                "019d2bfd-d4ac-706a-b2e7-7f96b3d0c088",
+            ],
+        },
+        "label": "Thủ tục công nhận hạng cơ sở lưu trú du lịch: hạng 1 sao, 2 sao, 3 sao đối với khách sạn, biệt thự du "
+                 "lịch, căn hộ du lịch, tàu thủy lưu trú du lịch",
+        "shortLabel": "Công nhận hạng khách sạn 1–3 sao",
+        "subtitle": "Khách sạn, biệt thự, căn hộ du lịch xin xếp hạng 1, 2, 3 sao",
+        "icon": "🏨",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-d4ac-706a-b2e7-7f96b3d0c088",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Văn hóa, Thể thao và Du lịch",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đề nghị công nhận hạng cơ sở lưu trú du lịch (Mẫu số 07)", "icon": "📄",
+             "sides": 1, "repeatable": True},
+            {"key": "tu_danh_gia", "name": "Bản tự đánh giá chất lượng, danh sách người quản lý và nhân viên",
+             "icon": "📑", "sides": 1, "repeatable": True},
+            {"key": "van_bang", "name": "Bản sao văn bằng, chứng chỉ, giấy xác nhận thời gian làm việc của người quản "
+                                       "lý, trưởng bộ phận", "icon": "🎓", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của người đi nộp (nếu có)", "icon": "🪪", "sides": 2, "optional": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đề nghị công nhận hạng cơ sở lưu trú du lịch (Mẫu số 07) — nguồn chính để điền.\n"
+            "2. Bản tự đánh giá chất lượng và danh sách người quản lý, nhân viên.\n"
+            "3. Bản sao văn bằng, chứng chỉ, giấy xác nhận thời gian làm việc của người quản lý, trưởng bộ phận.\n"
+            "4. Căn cước của người đi nộp (nếu có).\n"
+            "Cả bộ hồ sơ gộp một tệp cũng được; hệ thống tự phân biệt theo nội dung.\n"
+            "Bảng loại buồng, số lượng dòng phí theo hạng và số điện thoại di động người nộp cần tự nhập; tự tích ô cam "
+            "kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "cong-nhan-diem-du-lich",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.004528, cổng Bộ VHTTDL (liz-*), nộp về Sở Du lịch / Sở VHTTDL tỉnh. Chép theo thẻ công nhận hạng cơ sở
+        # lưu trú ngay trên (cùng cổng, cùng cấp Sở). Bảng đính kèm 2 dòng. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bvhttdl.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "matthc=1.004528",
+                "019d2bfd-d47b-7430-b8f5-cff30e30ff43",
+            ],
+        },
+        "label": "Thủ tục công nhận điểm du lịch",
+        "shortLabel": "Công nhận điểm du lịch",
+        "subtitle": "Tổ chức, cá nhân quản lý điểm du lịch xin công nhận",
+        "icon": "🏞️",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-d47b-7430-b8f5-cff30e30ff43",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Văn hóa, Thể thao và Du lịch",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đề nghị công nhận điểm du lịch (Mẫu số 01)", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "thuyet_minh", "name": "Bản thuyết minh về điều kiện công nhận điểm du lịch", "icon": "📑",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của người đi nộp (nếu có)", "icon": "🪪", "sides": 2, "optional": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đề nghị công nhận điểm du lịch (Mẫu số 01) — nguồn chính để điền.\n"
+            "2. Bản thuyết minh về điều kiện công nhận điểm du lịch.\n"
+            "3. Căn cước của người đi nộp (nếu có).\n"
+            "Đơn và Bản thuyết minh gộp một tệp cũng được; hệ thống tự phân biệt theo nội dung.\n"
+            "Tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 2.001098, cổng Bộ VHTTDL (liz-*), nộp về Sở VHTTDL tỉnh. Chép theo thẻ công nhận điểm du lịch (cùng cổng,
+        # cùng cấp Sở). Bảng đính kèm 5 dòng. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bvhttdl.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "matthc=2.001098",
+                "019d2bfd-fb9d-708e-a78e-9870b593cc4c",
+            ],
+        },
+        "label": "Thủ tục cấp Giấy phép thiết lập trang thông tin điện tử tổng hợp",
+        "shortLabel": "Cấp phép trang tin điện tử tổng hợp",
+        "subtitle": "Doanh nghiệp, tổ chức xin phép lập trang tin tổng hợp",
+        "icon": "🌐",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-fb9d-708e-a78e-9870b593cc4c",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Văn hóa, Thể thao và Du lịch",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đề nghị cấp giấy phép (Mẫu số 16)", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "gcn", "name": "Giấy chứng nhận đăng ký doanh nghiệp", "icon": "🏢", "sides": 1,
+             "repeatable": True},
+            {"key": "de_an", "name": "Đề án hoạt động, bản in giao diện, văn bản thỏa thuận hợp tác", "icon": "📑",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của người đi nộp (nếu có)", "icon": "🪪", "sides": 2, "optional": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đề nghị cấp giấy phép thiết lập trang thông tin điện tử tổng hợp (Mẫu số 16) — nguồn chính để điền.\n"
+            "2. Giấy chứng nhận đăng ký doanh nghiệp.\n"
+            "3. Đề án hoạt động, bản in màu giao diện, văn bản thỏa thuận hợp tác nguồn tin.\n"
+            "4. Căn cước của người đi nộp (nếu có).\n"
+            "Cả bộ hồ sơ gộp một tệp cũng được; hệ thống tự phân biệt theo nội dung.\n"
+            "Tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.005452, cổng Bộ VHTTDL (liz-*), nộp về Sở VHTTDL tỉnh. Chép theo thẻ cấp giấy phép trang TTĐT tổng hợp
+        # (2.001098, cùng cổng, cùng cấp Sở). Bảng đính kèm 2 dòng. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bvhttdl.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "matthc=1.005452",
+                "019d2bfd-dc6e-72cf-ba1c-14ab515f439b",
+            ],
+        },
+        "label": "Thủ tục sửa đổi, bổ sung Giấy phép thiết lập trang thông tin điện tử tổng hợp",
+        "shortLabel": "Sửa đổi giấy phép trang tin tổng hợp",
+        "subtitle": "Doanh nghiệp đổi địa chỉ, nội dung, tên miền… trên giấy phép",
+        "icon": "📝",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-dc6e-72cf-ba1c-14ab515f439b",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Văn hóa, Thể thao và Du lịch",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đề nghị sửa đổi, bổ sung giấy phép (Mẫu số 22)", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "chung_minh", "name": "Tài liệu chứng minh (GCN đăng ký doanh nghiệp, giấy phép đã cấp…)",
+             "icon": "📑", "sides": 1, "repeatable": True, "optional": True},
+            {"key": "cccd", "name": "Căn cước của người đi nộp (nếu có)", "icon": "🪪", "sides": 2, "optional": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn đề nghị sửa đổi, bổ sung giấy phép (Mẫu số 22) — nguồn chính để điền.\n"
+            "2. Tài liệu chứng minh: bản sao Giấy chứng nhận đăng ký doanh nghiệp, bản sao giấy phép đã cấp, tài liệu mô tả "
+            "ứng dụng… (gộp một tệp cũng được).\n"
+            "3. Căn cước của người đi nộp (nếu có).\n"
+            "Tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
         "key": "cap-the-huong-dan-vien-du-lich-noi-dia",
         "supportsSplitDocuments": True,
         # Mã TTHC 1.004623, cổng Bộ VHTTDL (liz-*). Auto Fill chạy điền + đính kèm một lượt (fillWithAttach); trợ lý
@@ -15284,6 +15614,8 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "cap-lai-giay-phep-hanh-nghe-truoc-2024": frozenset({"danang"}),  # STT 66: chỉ Đà Nẵng hoàn thiện
     "dieu-chinh-giay-phep-hoat-dong-kcb": _TAT_CA,
     "cap-chung-chi-hanh-nghe-duoc": frozenset({"danang"}),  # STT 67: chỉ Đà Nẵng hoàn thiện
+    # 1.014100 (08/12/2026): cấp Sở Y tế, người dùng không giới hạn tỉnh (mapping mẫu Lào Cai) → toàn quốc.
+    "cap-lai-chung-chi-hanh-nghe-duoc": _TAT_CA,
     "cong-bo-co-so-du-dieu-kien-tiem-chung": _TAT_CA,
     "di-chuyen-ho-so-nguoi-huong-tro-cap": frozenset({"danang"}),  # STT 124: chỉ Đà Nẵng hoàn thiện
     "tro-cap-tho-cung-liet-si": _TAT_CA,
@@ -15391,6 +15723,8 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "giao-dat-cho-thue-dat-lai-chau": _TAT_CA,  # STT 178
     # 1.115591 (25/11/2026): thủ tục riêng Lai Châu (provinceOnly ["laichau"]), ngoài bảng → _TAT_CA như các thẻ Lai Châu.
     "to-chuc-kinh-te-nhan-chuyen-nhuong-qsdd-du-an-lai-chau": _TAT_CA,
+    # 1.115586 (08/12/2026): thủ tục riêng Lai Châu (provinceOnly ["laichau"]), ngoài bảng → _TAT_CA như các thẻ Lai Châu.
+    "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau": _TAT_CA,
     "cap-lai-giay-chung-nhan-do-bi-mat-lai-chau": _TAT_CA,  # STT 50
     # 27/11/2026: đưa nốt 3 thủ tục riêng Lai Châu lên trợ lý (provinceOnly ["laichau"]) → _TAT_CA như các thẻ Lai Châu:
     # 1.115585 đính chính GCN, 1.115583 đăng ký đất đai lần đầu hộ gia đình / cá nhân, 2.002862 mai táng người DTTS.
@@ -15474,6 +15808,16 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa": frozenset({"khanhhoa"}),
     "thong-bao-san-pham-quang-cao-bang-ron": _TAT_CA,
     "cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh": _TAT_CA,
+    # 1.009374 (08/12/2026): cấp Sở VHTTDL, người dùng không giới hạn tỉnh → toàn quốc.
+    "cap-giay-phep-ban-tin": _TAT_CA,
+    # 1.004594 (08/12/2026): cấp Sở, người dùng không giới hạn tỉnh → toàn quốc.
+    "cong-nhan-hang-co-so-luu-tru-du-lich": _TAT_CA,
+    # 1.004528 (08/12/2026): cấp Sở, người dùng không giới hạn tỉnh → toàn quốc.
+    "cong-nhan-diem-du-lich": _TAT_CA,
+    # 2.001098 (08/12/2026): cấp Sở, người dùng không giới hạn tỉnh → toàn quốc.
+    "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": _TAT_CA,
+    # 1.005452 (08/12/2026): cấp Sở, người dùng không giới hạn tỉnh (mapping mẫu Lai Châu) → toàn quốc.
+    "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": _TAT_CA,
     "cap-the-huong-dan-vien-du-lich-noi-dia": _TAT_CA,
     "cap-the-huong-dan-vien-du-lich-quoc-te": _TAT_CA,  # 1.004628 vắng bảng 11/11; 12/11/2026 người dùng mở lại toàn quốc
     "cap-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich": _TAT_CA,

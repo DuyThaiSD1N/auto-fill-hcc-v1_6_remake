@@ -638,7 +638,7 @@ def _own_procs(host: str) -> list[dict]:
 def test_bvhttdl_moi_thu_tuc_nhan_ra_theo_ma_tren_url_khi_form_da_dung():
     conv = _conv(caps=CAPS_IGATE)
     procs = _own_procs(page_resume.BVHTTDL_HOST)
-    assert len(procs) == 12 and all(p.get("pageResume") for p in procs)
+    assert len(procs) == 17 and all(p.get("pageResume") for p in procs)
     for proc in procs:
         (code,) = page_resume._tthc_codes(proc)
         url = BVH_URL.format(code=code)
@@ -651,7 +651,7 @@ def test_bvhttdl_moi_thu_tuc_nhan_ra_theo_ma_tren_url_khi_form_da_dung():
 def test_lai_chau_moi_thu_tuc_nhan_ra_theo_ma_o_tieu_de_buoc_2_3():
     conv = _conv(caps=CAPS_IGATE)
     procs = _own_procs(page_resume.LAI_CHAU_HOST)
-    assert len(procs) == 10 and all(p.get("pageResume") for p in procs)
+    assert len(procs) == 11 and all(p.get("pageResume") for p in procs)
     for proc in procs:
         (code,) = page_resume._tthc_codes(proc)
         title = f"Một phần {code} - {proc['label']}"

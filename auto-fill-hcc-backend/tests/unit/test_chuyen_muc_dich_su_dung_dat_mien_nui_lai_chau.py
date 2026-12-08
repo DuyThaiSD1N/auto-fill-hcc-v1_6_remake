@@ -333,7 +333,9 @@ LC_KEYS = [KEY, "dang-ky-cap-giay-chung-nhan-doi-voi-toan-bo-dien-tich-dat-lai-c
            "cap-lai-giay-chung-nhan-do-bi-mat-lai-chau", "to-chuc-kinh-te-nhan-chuyen-nhuong-qsdd-du-an-lai-chau",
            # 27/11: ba thủ tục Lai Châu đưa lên trợ lý sau cùng, cùng cổng và cùng bước Lệ phí.
            "dinh-chinh-sai-sot", "dang-ky-dat-dai-tai-san-lan-dau-nguoi-o-nuoc-ngoai",
-           "ho-tro-mai-tang-dan-toc-thieu-so-lai-chau"]
+           "ho-tro-mai-tang-dan-toc-thieu-so-lai-chau",
+           # 08/12: 1.115586 thu hồi GCN cấp sai và cấp lại, cùng cổng và cùng bước Lệ phí.
+           "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau"]
 LC_CAPS = {"supportsFlowV2": True, "supportsLaiChauFeeStep": True}
 LC_GROUPS = [
     {"name": "maHinhThucNhanKetQua", "present": True, "value": "Nhận kết quả điện tử và Gửi bản giấy về địa chỉ của tôi",

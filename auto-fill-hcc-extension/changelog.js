@@ -3,6 +3,16 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.31.2",
+    date: "8/12/2026",
+    items: [
+      "Thêm 6 thủ tục toàn quốc: cấp giấy phép xuất bản bản tin (1.009374); công nhận điểm du lịch (1.004528); công nhận hạng cơ sở lưu trú du lịch hạng 1, 2, 3 sao (1.004594); cấp giấy phép (2.001098) và sửa đổi, bổ sung giấy phép (1.005452) thiết lập trang thông tin điện tử tổng hợp; cấp lại Chứng chỉ hành nghề dược do bị hư hỏng hoặc bị mất (1.014100, cổng Bộ Y tế).",
+      "Lai Châu: thêm thủ tục thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định do người sử dụng đất phát hiện và cấp lại Giấy chứng nhận (1.115586).",
+      "Các thủ tục mới đều đính kèm được khi bật “Tách giấy tờ”: mỗi giấy vào đúng dòng, không sót trang.",
+      "Cổng Bộ Văn hóa, Thể thao và Du lịch: điền đúng ô khi tiêu đề khối trên trang khác với dự kiến (tìm ô theo nhãn duy nhất trên trang); giấy phép xuất bản tài liệu không kinh doanh điền đúng địa chỉ.",
+    ],
+  },
+  {
     version: "1.31.1",
     date: "7/12/2026",
     items: [

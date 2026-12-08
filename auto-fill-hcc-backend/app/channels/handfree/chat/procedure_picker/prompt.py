@@ -23,6 +23,30 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                              "khai sinh cho con có mẹ là người nước ngoài", "con lai cần làm giấy khai sinh",
                              "khai sinh cho con sinh ở nước ngoài về Việt Nam",
                              "làm khai sinh và chọn quốc tịch nước ngoài cho con"],
+    # 1.009374: cơ quan, tổ chức xin giấy phép xuất bản BẢN TIN (tập san, thông tin nội bộ / chuyên ngành định kỳ). KHÁC
+    # xuất bản tài liệu không kinh doanh (tờ gấp, sách in một lần).
+    "cap-giay-phep-ban-tin": ["xin giấy phép xuất bản bản tin", "cấp phép bản tin", "làm bản tin của cơ quan",
+                              "giấy phép ra bản tin nội bộ", "xin phép xuất bản tập san định kỳ"],
+    # 1.004594: doanh nghiệp xin xếp hạng 1–3 SAO cho khách sạn / biệt thự / căn hộ du lịch. KHÁC thông báo lưu trú
+    # (công an, khách đến ở) và công nhận điểm du lịch.
+    "cong-nhan-hang-co-so-luu-tru-du-lich": ["xin công nhận khách sạn 3 sao", "xếp hạng sao cho khách sạn",
+                                            "công nhận hạng cơ sở lưu trú du lịch", "đề nghị xếp hạng khách sạn 2 sao",
+                                            "thẩm định hạng sao biệt thự du lịch"],
+    # 1.004528: tổ chức / cá nhân quản lý một ĐIỂM du lịch (khu sinh thái, làng nghề…) xin công nhận. KHÁC công nhận hạng
+    # sao khách sạn (cơ sở lưu trú) và thẻ hướng dẫn viên.
+    "cong-nhan-diem-du-lich": ["xin công nhận điểm du lịch", "công nhận khu sinh thái là điểm du lịch",
+                               "đề nghị công nhận điểm du lịch cộng đồng", "hồ sơ công nhận điểm du lịch"],
+    # 2.001098: doanh nghiệp xin giấy phép LẦN ĐẦU cho trang tin điện tử tổng hợp (báo điện tử tổng hợp tin). KHÁC sửa
+    # đổi, bổ sung giấy phép đã có và giấy phép xuất bản bản tin.
+    "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": ["xin giấy phép trang thông tin điện tử tổng hợp",
+                                                                 "cấp phép website tin tức tổng hợp",
+                                                                 "xin phép mở trang tin tổng hợp",
+                                                                 "giấy phép trang TTĐT tổng hợp"],
+    # 1.005452: doanh nghiệp ĐÃ CÓ giấy phép trang tin tổng hợp xin sửa đổi / bổ sung (đổi trụ sở, thêm ứng dụng, đổi tên
+    # miền…). KHÁC xin cấp giấy phép lần đầu (2.001098).
+    "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": [
+        "sửa đổi giấy phép trang thông tin điện tử tổng hợp", "bổ sung giấy phép trang tin tổng hợp",
+        "đổi địa chỉ trên giấy phép trang tin điện tử", "bổ sung ứng dụng vào giấy phép trang tin tổng hợp"],
     "ket-hon": ["đăng ký kết hôn trong nước", "làm giấy đăng ký kết hôn", "lấy giấy kết hôn", "cưới"],
     "khai-tu": ["làm giấy khai tử", "làm giấy chứng tử", "báo tử cho người nhà mới mất",
                 "người nhà mất cần đăng ký khai tử"],
@@ -334,6 +358,11 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "cap-chung-chi-hanh-nghe-duoc": ["cấp chứng chỉ hành nghề dược", "dược sĩ xin chứng chỉ hành nghề",
                                      "xin chứng chỉ hành nghề dược để mở nhà thuốc",
                                      "làm chứng chỉ hành nghề dược", "bị thu hồi chứng chỉ dược xin cấp lại"],
+    # DƯỢC SĨ đã có chứng chỉ, chứng chỉ bị HƯ HỎNG / MẤT xin cấp lại (1.014100). Bị THU HỒI rồi xin cấp lại vẫn là
+    # "cap-chung-chi-hanh-nghe-duoc".
+    "cap-lai-chung-chi-hanh-nghe-duoc": ["cấp lại chứng chỉ hành nghề dược bị mất", "làm mất chứng chỉ hành nghề dược",
+                                         "chứng chỉ hành nghề dược bị hỏng, rách, nhòe",
+                                         "xin cấp lại chứng chỉ dược do hư hỏng"],
     # CƠ SỞ y tế công bố đủ điều kiện TIÊM CHỦNG. Cụm "tiêm chủng" là dấu hiệu riêng.
     "cong-bo-co-so-du-dieu-kien-tiem-chung": ["công bố cơ sở đủ điều kiện tiêm chủng",
                                               "phòng khám muốn được tiêm chủng vắc xin",
@@ -1208,6 +1237,14 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "công ty muốn mua đất của dân để làm dự án", "doanh nghiệp nhận chuyển nhượng quyền sử dụng đất làm dự án",
         "xin chấp thuận cho công ty thuê đất của hộ dân", "nhận góp vốn bằng quyền sử dụng đất",
         "văn bản đề nghị chấp thuận mẫu số 30", "tổ chức kinh tế nhận chuyển nhượng đất ở lai châu",
+    ],
+    # Lai Châu 1.115586: sổ đỏ CẤP LẦN ĐẦU SAI QUY ĐỊNH (cấp cả phần đất đã bị thu hồi, sai loại đất / diện tích so với
+    # thực tế), chính người dân phát hiện → xin THU HỒI sổ cũ để cấp lại sổ mới. KHÁC đính chính (chỉ sửa chữ ghi sai, sổ
+    # vẫn dùng) và cấp lại do mất (sổ không còn).
+    "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau": [
+        "thu hồi sổ đỏ cấp sai để cấp lại", "sổ đỏ cấp không đúng quy định", "đất đã bị thu hồi mà sổ đỏ vẫn ghi",
+        "sổ đỏ ghi sai diện tích so với thực tế xin cấp lại", "đề nghị thu hồi giấy chứng nhận đã cấp",
+        "thu hồi giấy chứng nhận cấp sai ở lai châu",
     ],
     # Lai Châu: sổ đỏ (giấy chứng nhận) đã cấp nay BỊ MẤT → xin cấp lại. KHÁC đính chính sổ (sổ còn nhưng ghi sai) và
     # cấp sổ cho phần diện tích tăng thêm (sổ còn, đo lại thấy rộng hơn).

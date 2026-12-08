@@ -14,8 +14,8 @@ test("màn bắt đầu đứng trước conversation", () => {
   assert.match(html, /id="start-btn"[^>]*>Bắt đầu làm thủ tục</);
   assert.match(sidebar, /\$startBtn\?\.addEventListener\("click"/);
   assert.match(sidebar, /await ask\("", "system"\);[\s\S]*showProcedurePicker\(\)/);
-  // Màn chọn thủ tục cuộn XUỐNG đáy để lộ nút "NÓI" + thanh "Xem tất cả" ở cuối khối.
-  assert.match(sidebar, /function showProcedurePicker\(\)[\s\S]*\$messages\.scrollTop = \$messages\.scrollHeight/);
+  // Màn chọn thủ tục giữa khung chat cuộn XUỐNG đáy; trang chủ giữ đầu khung để không che lời chào của robot.
+  assert.match(sidebar, /function showProcedurePicker\(\)[\s\S]*?\$messages\.scrollTop = document\.body\.classList\.contains\("home-mode"\) \? 0 : \$messages\.scrollHeight;/);
   assert.match(sidebar, /conv\.state === "greet"[\s\S]*showProcedurePicker\(\)/);
   assert.match(sidebar, /async function bootChat\(\)[\s\S]*?showStartScreen\(\);[\s\S]*?finally \{[\s\S]*?chatBootFinished = true/);
 });

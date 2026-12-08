@@ -4473,6 +4473,68 @@
       "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-fc33-761f-9cd2-7bd8df9cf897",
       "needsAgencySelect": true,
       "autoConfirm": true
+    },
+    {
+      "key": "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-cap-lai-lai-chau",
+      "code": "1.115586",
+      "label": "Lai Châu - Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định của pháp luật đất đai do người sử dụng đất, chủ sở hữu tài sản gắn liền với đất phát hiện và cấp lại Giấy chứng nhận sau khi thu hồi",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019f3a63-b50b-760d-9bba-ab74a5f62482",
+      "needsAgencySelect": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "cap-giay-phep-ban-tin",
+      "code": "1.009374",
+      "label": "Thủ tục cấp giấy phép bản tin",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-e429-77dc-839b-6cd1c196064f",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "cong-nhan-hang-co-so-luu-tru-du-lich",
+      "code": "1.004594",
+      "label": "Thủ tục công nhận hạng cơ sở lưu trú du lịch: hạng 1 sao, 2 sao, 3 sao đối với khách sạn, biệt thự du lịch, căn hộ du lịch, tàu thủy lưu trú du lịch",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-d4ac-706a-b2e7-7f96b3d0c088",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "cong-nhan-diem-du-lich",
+      "code": "1.004528",
+      "label": "Thủ tục công nhận điểm du lịch",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-d47b-7430-b8f5-cff30e30ff43",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop",
+      "code": "2.001098",
+      "label": "Thủ tục cấp Giấy phép thiết lập trang thông tin điện tử tổng hợp",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-fb9d-708e-a78e-9870b593cc4c",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop",
+      "code": "1.005452",
+      "label": "Thủ tục sửa đổi, bổ sung Giấy phép thiết lập trang thông tin điện tử tổng hợp",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-dc6e-72cf-ba1c-14ab515f439b",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "cap-lai-chung-chi-hanh-nghe-duoc",
+      "code": "1.014100",
+      "label": "Cấp lại Chứng chỉ hành nghề dược theo hình thức xét hồ sơ (trường hợp bị hư hỏng hoặc bị mất)",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bff-3cdc-755a-a2a6-6e07fab78617",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
     }
   ]
 }

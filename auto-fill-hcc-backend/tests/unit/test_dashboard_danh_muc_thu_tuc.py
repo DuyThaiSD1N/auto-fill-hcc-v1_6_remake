@@ -149,8 +149,8 @@ def test_xuat_excel_dung_dong_dang_loc_va_trong_pham_vi():
     rows = [r for r in ws.iter_rows(min_row=4, values_only=True)]
     assert rows[0] == ("STT", "Tên thủ tục", "Mã TTHC", "Loại", "Trợ lý hỗ trợ", "Kênh", "Áp dụng")
     assert rows[1:] == [
-        (1, "Liên thông", "2.000987", "Hộ tịch", "Điền + đính kèm", "Auto Fill + Trợ lý người dân", "Dùng chung"),
-        (2, "Thủ tục chung", "1.004772", "Hộ tịch", "Điền + đính kèm", "Auto Fill + Trợ lý người dân", "Dùng chung"),
+        (1, "Liên thông", "2.000987", "Sở Tư pháp", "Điền + đính kèm", "Auto Fill + Trợ lý người dân", "Dùng chung"),
+        (2, "Thủ tục chung", "1.004772", "Sở Tư pháp", "Điền + đính kèm", "Auto Fill + Trợ lý người dân", "Dùng chung"),
         (3, "Riêng Lai Châu", None, None, "Chỉ đính kèm", "Auto Fill + Trợ lý người dân", "Riêng · Lai Châu"),
     ]
     # Xuất cho Lai Châu: liên thông chưa chạy trên Trợ lý người dân ở tỉnh này.

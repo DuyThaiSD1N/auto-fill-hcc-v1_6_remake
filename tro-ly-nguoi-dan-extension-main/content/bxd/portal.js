@@ -39,7 +39,8 @@
   async function watchMessage(before, ms, done) {
     for (let waited = 0; waited < ms; waited += 150) {
       if (done?.()) return "";
-      const fresh = messageNodes().find((el) => !before.has(el) && !fold(textOf(el)).includes("thanh cong"));
+      const fresh = messageNodes().find((el) => !before.has(el)
+        && !(fold(textOf(el)).includes("thanh cong") && !fold(textOf(el)).includes("khong thanh cong")));
       if (fresh) return textOf(fresh).slice(0, 200);
       await sleep(150);
     }
@@ -66,6 +67,9 @@
     if (!host) return "";
     const picked = host.querySelector?.(".mat-select-value-text, .ng-value-label");
     if (picked) return textOf(picked);
+    // <select> thường (matNativeControl): giá trị là lựa chọn đang chọn, không phải chữ trong khung.
+    const native = host.matches?.("select") ? host : host.querySelector?.("select");
+    if (native) return native.value ? textOf(native.selectedOptions?.[0]) || String(native.value) : "";
     const input = host.matches?.("input") ? host : host.querySelector?.("input");
     return String(input?.value || "").trim();
   }
@@ -225,6 +229,21 @@
   }
 
   const REQUIRED_MARK = ".mat-form-field-required-marker, .mat-placeholder-required, [required]";
+  // Nhãn của ô: mat-label / label trong khung; không có thì dòng chữ đứng ngay trên khung (cổng Quảng Trị: dòng
+  // "Chọn hình thức thanh toán(*)" là phần tử riêng phía trên ô chọn, dấu * nằm ở đó chứ không trong khung ô).
+  function fieldLabel(box) {
+    const own = textOf(box.querySelector("mat-label, label"));
+    if (own) return own;
+    for (let el = box, i = 0; el && i < 3; el = el.parentElement, i++) {
+      const prev = el.previousElementSibling;
+      const text = prev && shown(prev) ? textOf(prev) : "";
+      if (text && text.length <= 120) return text;
+    }
+    return "";
+  }
+  const cleanLabel = (label) => label.replace(/\(\s*\*\s*\)|\*/g, "").trim();
+  // Khung ô cần soát: mat-form-field, cộng ô chọn đứng ngoài mat-form-field.
+  const fieldBoxes = () => openPanel().querySelectorAll("mat-form-field, mat-select:not(mat-form-field mat-select)");
   // Ô bắt buộc còn trống ở bước đang mở (vd địa chỉ nhận khi chọn bưu chính) — trừ mã xác nhận (nhắc lúc nộp) và
   // chính các ô chọn cách nhận. Khoá "nhãn" để so trước / sau một lần đổi.
   // all: lấy MỌI ô trống, cả ô không bắt buộc / đang khoá (cổng Quảng Trị chọn bưu chính hiện Tên, Số điện thoại, Email,
@@ -232,15 +251,18 @@
   function missingFields(groups, all = false) {
     const skip = new Set((groups || []).map((g) => g.name));
     const out = new Map();
-    for (const box of openPanel().querySelectorAll("mat-form-field")) {
-      const required = !!box.querySelector(REQUIRED_MARK);
+    for (const box of fieldBoxes()) {
+      const rawLabel = fieldLabel(box);
+      const required = !!box.querySelector(REQUIRED_MARK) || box.matches("[required]") || rawLabel.includes("*");
       if (!shown(box) || (!required && !all) || valueOf(box)) continue;
       const control = box.querySelector("[formcontrolname]");
       const name = control?.getAttribute("formcontrolname") || "";
       if (name === "captcha" || skip.has(name)) continue;
       const input = box.querySelector("input");
       if (!all && input && (input.disabled || input.readOnly)) continue;
-      const label = textOf(box.querySelector("mat-label, label")).replace(/\*/g, "").trim();
+      // Ô chọn đang khoá (cổng tự đặt, công dân không đổi được) không tính là thiếu.
+      if (!all && (box.matches(".mat-select-disabled") || box.querySelector(".mat-select-disabled, select:disabled"))) continue;
+      const label = cleanLabel(rawLabel);
       if (label) out.set(`${name}|${label}`, all && required ? `${label} (bắt buộc)` : label);
     }
     return out;
@@ -266,6 +288,20 @@
   }
 
   // ── Nộp hồ sơ ──
+
+  // Cổng gọi máy chủ lưu hồ sơ rồi mới sang bước "Nộp hồ sơ thành công" — lúc chậm mất hơn chục giây.
+  const SUBMIT_WATCH_MS = 15000;
+  // Bấm nộp mà form còn ô sai: Angular tô đỏ các ô đó (không có popup / thông báo) → đọc nhãn để báo công dân.
+  function invalidFields() {
+    const out = new Set();
+    for (const box of fieldBoxes()) {
+      if (!shown(box) || !box.matches(".mat-form-field-invalid, .mat-mdc-form-field-invalid, .ng-invalid.ng-touched")
+          || box.querySelector('[formcontrolname="captcha"]')) continue;
+      const label = cleanLabel(fieldLabel(box));
+      if (label) out.add(label.slice(0, 60));
+    }
+    return [...out].slice(0, 6);
+  }
 
   async function submit() {
     const panel = openPanel();
@@ -293,8 +329,11 @@
     const before = new Set(messageNodes());
     button.click();
     // Panel "Nộp hồ sơ thành công" có sẵn trong DOM từ đầu → chỉ tin khi stepper thật sự sang bước sau.
-    const message = await watchMessage(before, 4000, () => selectedStep() > step);
-    return { clicked: true, missing: [], message: selectedStep() > step ? "" : message };
+    const message = await watchMessage(before, SUBMIT_WATCH_MS, () => selectedStep() > step);
+    const moved = selectedStep() > step;
+    // Trang vẫn đứng ở bước nộp: báo moved=false + các ô cổng đang tô đỏ để BE nói "cổng chưa nhận", không im lặng
+    // như khi đã nộp xong.
+    return { clicked: true, missing: [], message: moved ? "" : message, moved, invalid: moved ? [] : invalidFields() };
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

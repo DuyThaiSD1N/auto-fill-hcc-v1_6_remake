@@ -85,6 +85,12 @@
       anchor = findField(index, f.section || "", label);
       if (anchor) break;
     }
+    // Tiêu đề khối BE đoán chưa đúng (vd trang lưu bị Google Dịch, không biết group-header thật) → tìm ô mốc theo
+    // nhãn DUY NHẤT trên trang. An toàn: ô cần điền vẫn phải cùng section với ô mốc, trong 3 ô ngay sau nó.
+    for (const label of f.section && !anchor ? [].concat(f.after) : []) {
+      anchor = findField(index, "", label);
+      if (anchor) break;
+    }
     if (!anchor) return null;
     const sec = sectionOf(anchor);
     const all = Array.from(document.querySelectorAll("mat-form-field")).filter(isVisible);
