@@ -13,6 +13,7 @@ from contextlib import ExitStack
 import logging
 from pathlib import Path
 import re
+import time
 from typing import BinaryIO
 
 import fitz
@@ -80,6 +81,21 @@ def _ocr_targets() -> list[Target]:
 
 # Máy OCR không với tới (tailnet rớt) phải bỏ qua nhanh để kịp sang máy còn lại.
 _CONNECT_TIMEOUT_S = 10
+
+# Quá trần chờ (ReadTimeout / WriteTimeout) nghĩa là gateway đã nhận request nhưng đang xếp hàng; gateway không dừng
+# request client đã bỏ, nên gửi lại sang máy khác chỉ cộng thêm tải vào cùng cụm GPU (LB chia cho chính các máy đó)
+# → lượt báo lỗi luôn, không chuyển máy, không gửi lại; và trong _BUSY_S sau đó không gửi kèm nhóm chậm.
+# Chỉ không với tới / HTTP lỗi (trả về nhanh) mới chuyển máy.
+_BUSY_S = 120.0
+_busy_until = 0.0
+
+
+def _is_busy_timeout(exc: BaseException) -> bool:
+    return isinstance(exc, (httpx.ReadTimeout, httpx.WriteTimeout))
+
+
+def _cluster_busy() -> bool:
+    return time.monotonic() < _busy_until
 
 
 def _rewind(decoded: list[tuple[str, bytes | BinaryIO, str]]) -> None:
@@ -161,6 +177,11 @@ async def _post(
         except Exception as e:  # noqa: BLE001
             last_exc = e
             logger.warning("OCR %s lỗi [%s]: %r", target.kind, type(e).__name__, e)
+            if _is_busy_timeout(e):
+                global _busy_until
+                _busy_until = time.monotonic() + _BUSY_S
+                mon.flag("ocr_busy")
+                raise
     raise last_exc if last_exc else RuntimeError("Không có endpoint OCR nào khả dụng")
 
 
@@ -203,16 +224,6 @@ _GROUP_MIN_PAGES = 9
 _SPLIT_MIN_PAGES = 6
 _MAX_PARTS = 8
 _PAGE_HEADER = "───── Trang {page}/{total} ─────"
-# Trần chờ theo số trang: bình thường ~1,0–1,3 s/trang nên dư 3–4 lần; request treo sang máy dự phòng
-# sớm thay vì giữ cả hồ sơ tới trần cấu hình. Các phần gửi song song chia nhau cùng một gateway nên
-# phần nào cũng về gần lúc cả lượt xong → trần tính theo TỔNG trang của lượt, không theo từng phần
-# (tính theo phần thì bản quét nặng ~3 s/trang làm mọi phần cùng quá trần, mất trang).
-_TIMEOUT_BASE_S = 30
-_TIMEOUT_PER_PAGE_S = 3
-
-
-def _timeout_for(pages: int) -> float:
-    return min(settings.ocr_tiengnoi_timeout_ms / 1000, _TIMEOUT_BASE_S + _TIMEOUT_PER_PAGE_S * pages)
 
 
 def _page_count(f: dict, data: bytes | BinaryIO) -> int:
@@ -312,7 +323,8 @@ def _merge_parts(parts: list[tuple[int, dict | None]]) -> dict | None:
 # Một nhóm rơi vào máy đang tắc (LB chia lần lượt không né máy bận) phải chờ hết trần (72–108 s với hồ
 # sơ 14–26 trang) mới sang máy khác, trong khi các nhóm cùng lượt xong sau 2–20 s → cả hồ sơ chờ theo nó.
 # Nhóm chờ quá _HEDGE_FACTOR lần nhóm chậm nhất đã xong (và quá _HEDGE_MIN_S) thì gửi thêm một bản sang máy
-# khác, lấy bản về trước, huỷ bản kia. Chỉ áp khi có nhóm đã xong để so — lượt một nhóm giữ nguyên.
+# khác, lấy bản về trước, huỷ bản kia. Chỉ áp khi có nhóm đã xong để so — lượt một nhóm giữ nguyên. Cụm đang
+# quá trần (_cluster_busy) thì không gửi kèm: nhóm chậm là do cả cụm xếp hàng, bản kèm chỉ nối thêm vào hàng.
 _HEDGE_FACTOR = 2.5
 _HEDGE_MIN_S = 15.0
 _HEDGE_TICK_S = 1.0
@@ -369,6 +381,8 @@ async def _gather_hedged(
                     t.cancel()
             if not done_s or len(groups) < 2 or elapsed < max(_HEDGE_MIN_S, _HEDGE_FACTOR * max(done_s)):
                 continue
+            if _cluster_busy():
+                continue
             for k in pending:
                 if len(tasks[k]) == 1:
                     items = await asyncio.to_thread(_own_bytes, [decoded[i] for i in groups[k]])
@@ -394,13 +408,14 @@ async def _post_groups(
     include_tokens: bool,
     pages: list[int],
 ) -> list[dict | None]:
-    """Kết quả theo đúng thứ tự tệp; tệp OCR báo lỗi hoặc nhóm hỏng ở mọi máy gửi lại chung một lần.
-
-    Lần gửi lại ít trang hơn cả lượt nên thường kịp dù lượt đầu quá trần vì gateway bận, và thử máy
-    dự phòng TRƯỚC: máy chính trả HTTP 200 mà trang lỗi (vLLM hỏng) thì không sang dự phòng ở lượt đầu.
+    """Kết quả theo đúng thứ tự tệp; tệp OCR trả ``ok: false`` gửi lại chung một lần, thử máy dự phòng TRƯỚC: máy
+    chính trả HTTP 200 mà trang lỗi (vLLM hỏng) thì không sang dự phòng ở lượt đầu. Nhóm hỏng (quá trần, mọi máy
+    không với tới) KHÔNG gửi lại — quá trần là cụm đang xếp hàng, gửi lại chỉ nối thêm vào hàng.
     Chỉ khi mọi nhóm hỏng mới ném lỗi như gửi một request.
     """
-    timeout_s = _timeout_for(sum(pages))
+    # Một trần cho mọi lượt: lúc cụm xếp hàng, request vài trang vẫn về được nếu chờ đủ; bỏ sớm thì mất trắng
+    # thời gian đã chờ mà gateway vẫn làm tiếp phần bị bỏ.
+    timeout_s = settings.ocr_tiengnoi_timeout_ms / 1000
     datas = await _gather_hedged(decoded, groups, max_tokens, include_tokens=include_tokens,
                                  timeout_s=timeout_s, pages=pages)
     if all(isinstance(data, BaseException) for data in datas):
@@ -413,14 +428,13 @@ async def _post_groups(
             continue
         for index, res in zip(group, data.get("results") or []):
             results[index] = res
-    failed = [i for i, res in enumerate(results) if res is None or res.get("ok") is False]
+    failed = [i for i, res in enumerate(results) if res is not None and res.get("ok") is False]
     if failed:
         mon.flag("ocr_retry")
         _rewind([decoded[i] for i in failed])
         try:
             data = await _post([decoded[i] for i in failed], max_tokens, include_tokens=include_tokens,
-                               timeout_s=timeout_s,  # gateway có thể còn bận phần bị bỏ dở ở lượt đầu
-                               avoid=served)  # máy vừa trả trang lỗi thử sau cùng
+                               timeout_s=timeout_s, avoid=served)  # máy vừa trả trang lỗi thử sau cùng
         except Exception as e:  # noqa: BLE001 - giữ kết quả lần đầu
             logger.warning("OCR gửi lại %d tệp lỗi: %r", len(failed), e)
             return results

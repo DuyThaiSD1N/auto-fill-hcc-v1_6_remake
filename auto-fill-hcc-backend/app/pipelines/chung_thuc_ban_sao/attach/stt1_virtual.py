@@ -19,6 +19,7 @@ Cùng file: cấu hình "Loại chứng thực" theo tài khoản (`apply_accoun
 import re
 from typing import Any
 
+from app.account_settings import service as account_settings
 from app.pipelines._shared import fold
 from app.pipelines.chung_thuc_ban_sao.attach.planner import (
     DEFAULT_COPY_CERTIFICATION_COMPONENT,
@@ -129,3 +130,16 @@ def apply_account_certification_type(result: dict, user: dict | None, procedure:
         if label:
             item["certificationType"] = label
     return result
+
+
+def with_rename_files_option(options: dict | None, user: dict | None, procedure: str) -> dict:
+    """Đặt `renameAttachmentFiles` theo cài đặt tài khoản ("đổi tên tệp theo loại giấy tờ") cho planner.
+
+    Planner chỉ bỏ OCR/LLM khi tài khoản TẮT đổi tên: bật thì tên tài liệu vẫn phải theo loại giấy đọc từ nội dung.
+    Luôn ghi đè theo tài khoản, client không tự đặt được; thiếu tài khoản → coi như bật (giữ đường OCR/LLM).
+    """
+    if procedure != PROCEDURE_KEY:
+        return options or {}
+    stored = (user or {}).get(account_settings.FIELD)
+    value = stored.get("renameAttachmentFiles") if isinstance(stored, dict) else None
+    return {**(options or {}), "renameAttachmentFiles": value is not False}

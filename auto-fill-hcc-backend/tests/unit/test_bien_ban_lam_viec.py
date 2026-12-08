@@ -124,6 +124,14 @@ def test_kiem_du_lieu(as_user):
     assert client.post("/api/v1/work-minutes", json=_body(state, rows=rows)).status_code == 422
 
 
+def test_ngay_go_do_nam_khong_luu_nhap_khong_tinh_so(as_user):
+    client = as_user(WARD_A)
+    state = client.get("/api/v1/work-minutes").json()
+    bad = client.put("/api/v1/work-minutes/draft", json={**_body(state), "from": "0022-02-12", "to": "5222-01-12"})
+    assert bad.status_code == 400
+    assert client.get("/api/v1/work-minutes/system", params={"dateFrom": "0022-02-12", "dateTo": TODAY}).status_code == 400
+
+
 def test_goi_y_kho_khan_tu_bao_cao_hang_ngay(as_user):
     as_user.db.raw.daily_reports.insert_many([
         {"unit_id": "ua", "date": "2026-11-05", "difficulties": "Mạng chậm"},
