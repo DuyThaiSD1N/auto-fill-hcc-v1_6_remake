@@ -38,6 +38,9 @@ _TQ_BXD_FLOW = {
 # Cổng iGate Khánh Hòa (dichvucong.khanhhoa.gov.vn): trang nps/apply "Chọn trường hợp giải quyết" + stepper 4 bước như
 # Tuyên Quang; cờ riêng vì bản extension cũ chưa đọc trang đó / chưa chạy content/bxd/*.js trên host này. 1.013995 ra 4
 # quy trình cùng một form: nhóm 2.x "đăng ký thay đổi về tài sản" chỉ đổi câu nội dung mặc định khi Đơn không ghi.
+# Thẻ "Nộp trực tuyến" của 8 thủ tục đất đai Khánh Hòa đã chuyển về Sở trên DVCQG (07/12/2026) — cùng chuỗi
+# submitCardIncludes / soAgencyByProvince ở ke_khai_links.
+_KH_SO_NNMT = "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
 _KH_BXD_FLOW = {
     "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
     "capability": "supportsBxdFlowKhanhHoa",
@@ -9718,9 +9721,8 @@ PROCEDURES: list[dict] = [
         "provinceOnly": ["khanhhoa"],  # đặc thù Khánh Hòa: chỉ account tỉnh này thấy + gọi được
         # Mã TTHC 1.012783 (05/11/2026), cùng template ba khối với hai thủ tục ngay trên; một form cho cả hai quy trình
         # 1.012783-1.1 / -1.2 nên không cần caseOptions. Bảng đính kèm 4 dòng; văn bản ủy quyền thêm qua "Thêm giấy tờ".
-        # Khác hai thủ tục trên: ke_khai_links khai provinceOnlyAgency (KHÔNG selectSo) → DVCQG chỉ chọn Tỉnh Khánh Hòa,
-        # bỏ ô Phường/Xã, không agencySoFirst. Trang kết quả ra thẻ VPĐK tỉnh rồi từng Chi nhánh VPĐK đất đai theo huyện
-        # cũ → bấm thẻ chi nhánh của xã tài khoản (agencyCardIncludesByWard, lấy từ submitCardIncludesByWard ở cuối file).
+        # Khác hai thủ tục trên: ke_khai_links khai provinceOnlyAgency + selectSo → DVCQG chọn Tỉnh Khánh Hòa, gạt "Sở",
+        # chọn Sở NN&MT, bấm thẻ Sở NN&MT (trước 07/12/2026 là thẻ Chi nhánh VPĐK đất đai theo xã, cổng đã chuyển về Sở).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
             "textIncludes": ["Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất"],
@@ -9734,6 +9736,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f3b-7238-9e41-307101b01795",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -9794,6 +9800,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-7ece-728d-9b60-6563e0a7a94e",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -9855,6 +9865,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-868b-77ba-8cfe-b3af7e63b81a",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "caseOptions": _KH_TAI_SAN_CASE_OPTIONS,
@@ -9907,6 +9921,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-7e5d-7318-a451-84198f210213",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "supportsSplitDocuments": True,
@@ -9951,6 +9969,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-7e53-77ba-aa3f-086a9b9717ba",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "supportsSplitDocuments": True,
@@ -9995,6 +10017,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-7e5b-760d-9c8b-955bb35491f2",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "supportsSplitDocuments": True,
@@ -10091,6 +10117,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-8677-74ff-8111-ee0c889b713f",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -10141,6 +10171,10 @@ PROCEDURES: list[dict] = [
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-76cb-741b-996e-2fec707cd623",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
+        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
+        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        "agencySoFirst": True,
+        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [

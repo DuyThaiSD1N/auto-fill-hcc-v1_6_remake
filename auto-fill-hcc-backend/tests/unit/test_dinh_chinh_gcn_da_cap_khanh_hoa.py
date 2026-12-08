@@ -316,10 +316,10 @@ def test_ke_khai_link_shares_registry_key_and_picks_branch_by_ward():
     (link,) = [link for link in KE_KHAI_LINKS if link["key"] == _KEY]
     assert link["code"] == "1.012790"
     assert link["label"] == get_procedure(_KEY)["label"]
-    assert link["provinceOnlyAgency"] is True and not link.get("selectSo")
-    cap_doi = next(item for item in KE_KHAI_LINKS if item["key"] == "cap-doi-gcn-khanh-hoa")
-    assert link["submitCardIncludesByWard"] == cap_doi["submitCardIncludesByWard"]
-    assert link["submitCardIncludesByWard"]["Xã Suối Dầu"] == "Chi nhánh Văn phòng Đăng ký đất đai Cam Lâm"
+    # 07/12/2026: cổng chuyển về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT (không còn chi nhánh theo xã).
+    assert link["provinceOnlyAgency"] is True and link["selectSo"] is True
+    assert link["soAgencyByProvince"] == {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"}
+    assert link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa" and "submitCardIncludesByWard" not in link
 
 
 def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
@@ -339,8 +339,10 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert procedure["flowProfile"] == "xay-dung" and procedure["maePortal"] is True
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"
     assert field_review_registry.get(_KEY)["required"] == ()
-    assert procedure["agencyProvinceOnly"] is True and "agencySoFirst" not in procedure
-    assert procedure["agencyCardIncludesByWard"] == link["submitCardIncludesByWard"]
+    assert procedure["agencyProvinceOnly"] is True and procedure["agencySoFirst"] is True
+    assert procedure["agencySoByProvince"] == link["soAgencyByProvince"]
+    assert procedure["agencyCardIncludes"] == link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
+    assert "agencyCardIncludesByWard" not in procedure
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")
     assert not handfree.is_allowed_in_province(procedure, "laocai")
     assert handfree.get_pipeline(_KEY) is get_pipeline(_KEY)

@@ -45,6 +45,9 @@ EXTRA_RULES = """
     quản; tên in thành nhiều dòng thì ghép đủ các dòng, không lấy dòng Sở Y tế / cơ quan chủ quản), và BẮT BUỘC đặt tên đó
     TRƯỚC số nhà/đường: chiTietDuoiXa chỉ có số nhà/đường là SAI khi giấy in tên cơ sở cấp giấy. Ngoại lệ duy nhất: dòng
     "Tại:" ghi rõ sinh NGOÀI cơ sở y tế (tại nhà, trên đường đi...) → chỉ chép địa chỉ đó, KHÔNG thêm tên cơ sở cấp giấy.
+  + Nơi sinh là CƠ SỞ, không phải khoa/phòng: dòng "Tại:" ghi kèm khoa/phòng/đơn vị bên trong cơ sở (khoa sản, khoa
+    nhi, phòng sinh...) → BỎ phần khoa/phòng, chỉ giữ tên cơ sở. Dòng "Tại:" ghi tên cơ sở rút gọn (thiếu chữ "tỉnh",
+    "thành phố"...) mà góc trên bên trái in đủ tên CHÍNH cơ sở đó → chép theo tên in đủ ở góc trên.
   + tinh = tỉnh của cơ sở: suy từ tên bệnh viện tuyến tỉnh, HOẶC lấy theo tỉnh ở "Nơi cư trú" của mẹ ghi TRÊN CHÍNH giấy chứng sinh.
   + xa = phường/xã nơi cơ sở đặt trụ sở nếu xác định được.
   + Dù chỉ đọc được TÊN cơ sở (thiếu tỉnh/xã), VẪN phải trả Gcs_NoiSinh với ít nhất chiTietDuoiXa + tinh — không được để trống cả object.
@@ -94,6 +97,7 @@ Trích cả hai nguồn (Gcs_* và Tk_*) khi có; hệ thống tự chọn ưu t
 - ThongTinMe_DanToc: BẮT BUỘC lấy theo đúng thứ tự: giấy chứng sinh (dòng "Dân tộc" trong khối mẹ) > giấy chứng nhận kết hôn (khối vợ/bên nữ) > tờ khai đăng ký khai sinh (khối người mẹ). Có nguồn ưu tiên cao hơn thì không thay bằng nguồn thấp hơn.
 - ThongTinMe_QueQuan: BẮT BUỘC trích độc lập từ dòng "Quê quán / Place of origin:" trên CCCD mẹ, dù giống quê quán bố. Nếu chỉ có huyện và tỉnh thì không được gán tên huyện vào `xa`, nhưng vẫn phải trả field với tối thiểu `tinh`; không được bỏ field. Không giấy nào có dòng "Quê quán" của mẹ (vd hồ sơ không có CCCD cũ của mẹ) → bỏ riêng field này (không chép dòng nơi cư trú vào đây; Tk_NoiCuTruMe/ThongTinMe_NoiCuTru vẫn trích bình thường).
 - NƠI CƯ TRÚ CHA/MẸ (ngoại lệ của thứ tự nguồn trên): TỜ KHAI ĐĂNG KÝ KHAI SINH trước, rồi mới tới CCCD. Dòng 'Nơi cư trú' trong khối cha của tờ khai → Tk_NoiCuTruCha; khối mẹ → Tk_NoiCuTruMe. ThongTinBo_NoiCuTru/ThongTinMe_NoiCuTru lấy từ nguồn KHÁC tờ khai theo thứ tự: CCCD/CMND đúng người > giấy chứng sinh (dòng 'Nơi đăng ký thường trú' khối mẹ — giấy mới nhất) > giấy kết hôn > giấy khai sinh. Dòng thường trú mẹ trên giấy chứng sinh LUÔN trả thêm vào Gcs_NoiThuongTruMe. Hồ sơ có cả tờ khai và CCCD thì trích CẢ HAI field, hệ thống tự ưu tiên tờ khai.
+- RIÊNG VĂN BẢN ĐỒNG Ý đi đăng ký khai sinh: dòng "Thường trú tại:" của khối chồng là nơi cư trú cha; dòng kế của khối vợ là nơi cư trú mẹ. Giữ nguyên số nhà/tổ/đường và xã/tỉnh in trên văn bản; không lấy địa chỉ của ông ngoại/người yêu cầu thay.
 
 # ═══ E. DÂN TỘC CHA/MẸ (ThongTinBo_DanToc = CHA, ThongTinMe_DanToc = MẸ) ═══
 - Thẻ CCCD/Căn cước gắn chip (mẫu mới) thường KHÔNG in dân tộc → PHẢI lấy dân tộc từ giấy tờ khác CÓ ghi, đối chiếu ĐÚNG NGƯỜI theo họ tên/số định danh. BẮT BUỘC điền dân tộc cho CẢ cha VÀ mẹ nếu bất kỳ giấy nào ghi — KỂ CẢ khi người đó ĐÃ CÓ CCCD (ĐỪNG vì cha/mẹ đã có CCCD mà bỏ qua dân tộc của họ).

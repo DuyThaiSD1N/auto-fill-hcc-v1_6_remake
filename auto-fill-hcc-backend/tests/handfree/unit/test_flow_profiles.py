@@ -844,16 +844,19 @@ def test_registered_procedures_use_their_declared_flow_family():
         assert kh["maeDialogChoice"] == {"enabled": True, **level}, key
         assert kh["wizard"] == {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4}, key
         assert kh["needsAgencySelect"] is True and kh["agencyProvince"] == "Khánh Hòa", key
-        if key == "tach-thua-hop-thua-dat-khanh-hoa":
-            assert kh["agencySoFirst"] is True, key
-        else:
-            assert "agencySoFirst" not in kh, key
         if key in kh_ward_level:
+            assert "agencySoFirst" not in kh, key
             assert "agencyProvinceOnly" not in kh and "agencyCardIncludesByWard" not in kh, key
-        else:
-            assert kh["agencyProvinceOnly"] is True, key
+        elif key == "tach-thua-hop-thua-dat-khanh-hoa":
+            assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
             assert kh["agencyCardIncludesByWard"]["Phường Nam Nha Trang"] == (
                 "Chi nhánh Văn phòng Đăng ký đất đai Nha Trang"), key
+        else:
+            # 07/12/2026: cổng chuyển 8 thủ tục về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT (không còn chi nhánh).
+            assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
+            assert kh["agencySoByProvince"] == {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"}, key
+            assert kh["agencyCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa", key
+            assert "agencyCardIncludesByWard" not in kh, key
         assert kh["detect"]["urlScope"] == ["khanhhoa.gov.vn"], key
         assert kh["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa", key
         assert not any(rule["options"].get("quyTrinh") for rule in kh.get("caseOptions") or []), key

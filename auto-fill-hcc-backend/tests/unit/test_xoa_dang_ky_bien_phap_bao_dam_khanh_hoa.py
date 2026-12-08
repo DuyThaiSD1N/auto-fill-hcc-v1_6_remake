@@ -297,8 +297,10 @@ def test_registry_and_ke_khai_link_province_only():
     assert get_attach_pipeline(_KEY).__module__.startswith("app.pipelines.xoa_dang_ky_bien_phap_bao_dam_khanh_hoa.attach")
     link = next(link for link in KE_KHAI_LINKS if link["key"] == _KEY)
     assert link["code"] == "1.011443" and link["label"] == procedure["label"]
-    assert link["provinceOnlyAgency"] is True and "selectSo" not in link
-    assert link["submitCardIncludesByWard"]["Xã Cam Lâm"] == "Chi nhánh Văn phòng Đăng ký đất đai Cam Lâm"
+    # 07/12/2026: cổng chuyển về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT (không còn chi nhánh theo xã).
+    assert link["provinceOnlyAgency"] is True and link["selectSo"] is True
+    assert link["soAgencyByProvince"] == {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"}
+    assert link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa" and "submitCardIncludesByWard" not in link
 
 
 def test_tro_ly_chi_tai_khoan_khanh_hoa_chon_tinh():
@@ -313,7 +315,9 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_chon_tinh():
     assert "Khánh Hòa - " + procedure["label"] == core["label"] and procedure["detect"] == core["detect"]
     assert procedure["keKhaiUrl"] == link["url"] and handfree.procedure_code(procedure) == "1.011443"
     assert procedure["agencyProvinceOnly"] is True and procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"
-    assert procedure["agencyCardIncludesByWard"] == link["submitCardIncludesByWard"]
+    assert procedure["agencySoFirst"] is True and procedure["agencySoByProvince"] == link["soAgencyByProvince"]
+    assert procedure["agencyCardIncludes"] == link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
+    assert "agencyCardIncludesByWard" not in procedure
     assert procedure["supportsSplitDocuments"] is True
     assert field_review_registry.get(_KEY)["required"] == ()
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")

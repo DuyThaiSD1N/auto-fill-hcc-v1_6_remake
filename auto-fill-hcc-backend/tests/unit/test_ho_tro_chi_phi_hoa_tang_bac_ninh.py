@@ -179,3 +179,195 @@ def test_registry_exposes_complete_three_step_procedure_contract():
     assert "maThuTucHanhChinh=1.014582" in procedure["detect"]["urlIncludes"]
     assert get_pipeline(key) is not None
     assert get_attach_pipeline(key) is not None
+
+
+_UY_QUYEN = {
+    "UyQuyen_CoBienBan": True,
+    "NguoiUyQuyen_HoTen": "NGUYỄN THỊ LAN",
+    "NguoiUyQuyen_NgaySinh": "05/06/1990",
+    "NguoiUyQuyen_SoDinhDanh": "027190000011",
+    "NguoiUyQuyen_NgayCap": "20/04/2021",
+    "NguoiUyQuyen_NoiCap": "Cục Cảnh sát QLHC về TTXH",
+    "NguoiUyQuyen_DiaChiThuongTru": "TDP Phúc Sơn, Vũ Ninh, Bắc Ninh",
+    "NguoiUyQuyen_QuanHeVoiNguoiChet": "Con gái",
+}
+_HOP_DONG = {
+    "NguoiChet_HoTen": "NGUYỄN VĂN BÌNH",
+    "NguoiDungRa_HoTen": "Trần Văn Hải",
+    "NguoiDungRa_SoDinhDanh": "027058000022",
+    "NguoiDungRa_NgayCap": "10/04/2021",
+    "NguoiDungRa_NoiCap": "Cục Cảnh sát QLHC về TTXH",
+    "NguoiDungRa_DiaChiThuongTru": "phường Vũ Ninh, thành phố Bắc Ninh",
+    "NguoiDungRa_SoDienThoai": "0912000333",
+    "NguoiDungRa_QuanHeVoiNguoiChet": "Thân nhân",
+    "NguoiDungRa_SoTaiKhoan": "109000000123",
+    "NguoiDungRa_NganHang": "VietinBank",
+}
+
+
+def test_co_bien_ban_uy_quyen_thi_muc_ii_la_ben_uy_quyen():
+    # req_d2dc3f07c0a6: hợp đồng / hóa đơn đứng tên Trần Văn Hải, Biên bản ủy quyền ghi bên ủy quyền là con gái.
+    fields, warnings = _mapped({**_HOP_DONG, **_UY_QUYEN})
+
+    assert fields["element_75752"]["value"] == "NGUYỄN VĂN BÌNH"
+    assert fields["element_75767"]["value"] == "NGUYỄN THỊ LAN"
+    assert fields["element_75768"]["value"] == "05/06/1990"
+    assert fields["element_75769"]["value"] == "027190000011"
+    assert fields["element_75770"]["value"] == "20/04/2021"
+    assert fields["element_75772"]["value"] == "TDP Phúc Sơn, Vũ Ninh, Bắc Ninh"
+    assert fields["element_75776"]["value"] == "Con gái"
+    # Số điện thoại của người đứng tên hợp đồng không mượn cho bên ủy quyền; tài khoản vẫn theo nguồn cũ.
+    assert "element_75773" not in fields
+    assert fields["element_75774"]["value"] == "109000000123"
+    assert not warnings
+
+
+def test_bien_ban_chi_co_dia_chi_dang_object_thi_ghep_chuoi():
+    values = {**_HOP_DONG, **_UY_QUYEN, "NguoiUyQuyen_DiaChiThuongTru": ""}
+    values["NguoiUyQuyen_ThuongTru"] = {"quocGia": "Việt Nam", "tinh": "Bắc Ninh", "xa": "Phường Vũ Ninh",
+                                        "diaChi": "TDP Phúc Sơn"}
+    fields, _ = _mapped(values)
+
+    assert fields["element_75772"]["value"] == "TDP Phúc Sơn, Phường Vũ Ninh, Bắc Ninh"
+
+
+def test_khong_co_bien_ban_hoac_thieu_cccd_ben_uy_quyen_thi_giu_nguoi_dung_ra():
+    fields, _ = _mapped({**_HOP_DONG, **_UY_QUYEN, "UyQuyen_CoBienBan": False})
+    assert fields["element_75767"]["value"] == "Trần Văn Hải"
+    assert fields["element_75773"]["value"] == "0912000333"
+
+    fields, _ = _mapped({**_HOP_DONG, **_UY_QUYEN, "NguoiUyQuyen_SoDinhDanh": ""})
+    assert fields["element_75767"]["value"] == "Trần Văn Hải"
+
+
+def test_nut_nguoi_uy_quyen_van_dien_khoi_rieng():
+    fields, warnings = _mapped({**_HOP_DONG, **_UY_QUYEN}, "authorized_person")
+
+    assert fields["doiTuongKhachoTen"]["value"] == "NGUYỄN THỊ LAN"
+    assert "element_75767" not in fields
+    assert not warnings
+
+
+_BANG_KET = (
+    "BIÊN BẢN ỦY QUYỀN\n1. Bên ủy quyền:\n| TT | Họ và tên | Nơi cư trú |\n|---|---|---|\n"
+    + "| | | |\n" * 20
+)
+
+
+def test_ocr_ket_lap_dong_bang_trong_thi_doc_lai_theo_dai(monkeypatch):
+    import asyncio
+
+    from app.services import ocr
+
+    calls = {}
+
+    async def fake_ocr_per_file(files, **_kw):
+        return [{"name": f["name"], "text": _BANG_KET if "uy" in f["name"] else "TRÍCH LỤC KHAI TỬ",
+                 "provider": "tiengnoi"} for f in files]
+
+    def fake_render(raw, mime, pages):
+        calls["render"] = (raw, mime, pages)
+        return {0: [b"a", b"b", b"c"]}
+
+    async def fake_uncached(files, *, classify):
+        calls["strips"] = [f["name"] for f in files]
+        return [
+            {"text": "BIÊN BẢN ỦY QUYỀN\n| 1 | Nguyễn Thị Lan | TDP Phúc Sơn | 027190000011 |"},
+            {"text": "2. Bên được ủy quyền: Trần Thị Mai"},
+            {"text": "Bên ủy quyền (Ký, ghi rõ họ tên)"},
+        ]
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(ocr, "_render_strips", fake_render)
+    monkeypatch.setattr(ocr, "_run_uncached", fake_uncached)
+    files = [
+        {"name": "uy quyen.pdf", "type": "application/pdf", "dataUrl": "data:application/pdf;base64,JVBERg=="},
+        {"name": "tlkt.pdf", "type": "application/pdf", "dataUrl": "data:application/pdf;base64,JVBERg=="},
+    ]
+    results = asyncio.run(ocr.ocr_per_file_doc_lai_bang_lap(files))
+
+    assert calls["render"] == (b"%PDF", "application/pdf", [0])
+    assert len(calls["strips"]) == 3
+    assert "Nguyễn Thị Lan" in results[0]["text"]
+    assert "Trần Thị Mai" in results[0]["text"]
+    assert not ocr.stuck_on_empty_rows(results[0]["text"])
+    assert results[1]["text"] == "TRÍCH LỤC KHAI TỬ"
+
+
+def test_ocr_nhieu_trang_chi_doc_lai_trang_ket(monkeypatch):
+    import asyncio
+
+    from app.services import ocr
+
+    text = "───── Trang 1/2 ─────\nCĂN CƯỚC\n\n───── Trang 2/2 ─────\n" + _BANG_KET
+    seen = {}
+
+    async def fake_ocr_per_file(files, **_kw):
+        return [{"name": "x.pdf", "text": text, "provider": "tiengnoi"}]
+
+    def fake_render(raw, mime, pages):
+        seen["pages"] = pages
+        return {1: [b"a", b"b", b"c"]}
+
+    async def fake_uncached(files, *, classify):
+        return [{"text": "| 1 | Nguyễn Thị Lan |"}, {"text": "Bên được ủy quyền"}, {"text": ""}]
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr_per_file)
+    monkeypatch.setattr(ocr, "_render_strips", fake_render)
+    monkeypatch.setattr(ocr, "_run_uncached", fake_uncached)
+    out = asyncio.run(ocr.ocr_per_file_doc_lai_bang_lap(
+        [{"name": "x.pdf", "type": "application/pdf", "dataUrl": "data:application/pdf;base64,JVBERg=="}]))[0]["text"]
+
+    assert seen["pages"] == [1]
+    assert out.startswith("───── Trang 1/2 ─────\nCĂN CƯỚC")
+    assert "───── Trang 2/2 ─────\n| 1 | Nguyễn Thị Lan |" in out
+
+
+def test_bang_trong_it_dong_khong_coi_la_ket():
+    from app.services import ocr
+
+    assert not ocr.stuck_on_empty_rows("| TT | Họ tên |\n" + "| | |\n" * 5)
+    assert ocr.stuck_on_empty_rows("| TT | Họ tên |\n" + "| | |\n\n" * 12)
+
+
+def test_duong_cat_dai_roi_vao_khe_trang_khong_cat_doi_dong_chu():
+    from types import SimpleNamespace
+
+    from app.services import ocr
+
+    width, height = 50, 300
+    rows = []
+    for y in range(height):
+        # Dòng chữ tối kín 85..115 và 180..215 (đè lên mốc 1/3 = 100 và 2/3 = 200); còn lại chỉ có một vạch dọc.
+        dark = 85 <= y <= 115 or 180 <= y <= 215
+        rows.append(bytes([0] * width) if dark else bytes([0] + [255] * (width - 1)))
+    gray = SimpleNamespace(width=width, height=height, stride=width, samples=b"".join(rows))
+
+    cuts = [round(c * height) for c in ocr._cut_rows(gray, window=0.08)]
+
+    assert not (85 <= cuts[0] <= 115) and abs(cuts[0] - 100) <= 24
+    assert not (180 <= cuts[1] <= 215) and abs(cuts[1] - 200) <= 24
+
+
+def test_dia_chi_muc_ii_theo_o_noi_cu_tru_bien_ban_khong_theo_cccd_cu():
+    # LLM thay nơi cư trú trên biên bản bằng nơi thường trú in trên CCCD 2021.
+    values = {
+        **_HOP_DONG, **_UY_QUYEN,
+        "NguoiUyQuyen_NoiCuTruBienBan": "TDP Phúc Sơn",
+        "NguoiUyQuyen_DiaChiThuongTru": "Khu Công Bình, Vũ Ninh, Thành phố Bắc Ninh, Bắc Ninh",
+        "NguoiUyQuyen_ThuongTru": {"quocGia": "Việt Nam", "tinh": "Bắc Ninh", "xa": "Phường Vũ Ninh",
+                                   "diaChi": "Khu Công Bình"},
+    }
+    fields, _ = _mapped(values)
+    assert fields["element_75772"]["value"] == "TDP Phúc Sơn, Phường Vũ Ninh, Bắc Ninh"
+
+    fields, _ = _mapped(values, "authorized_person")
+    assert fields["doiTuongKhacdiaChiChiTiet"]["value"] == "TDP Phúc Sơn"
+
+    # Không có object xã / tỉnh: lấy phần sau dấu phẩy đầu của chuỗi cũ.
+    fields, _ = _mapped({**values, "NguoiUyQuyen_ThuongTru": None})
+    assert fields["element_75772"]["value"] == "TDP Phúc Sơn, Vũ Ninh, Thành phố Bắc Ninh, Bắc Ninh"
+
+    # Chuỗi đã chứa ô biên bản thì giữ nguyên.
+    fields, _ = _mapped({**values, "NguoiUyQuyen_DiaChiThuongTru": "TDP Phúc Sơn, phường Vũ Ninh, tỉnh Bắc Ninh"})
+    assert fields["element_75772"]["value"] == "TDP Phúc Sơn, phường Vũ Ninh, tỉnh Bắc Ninh"

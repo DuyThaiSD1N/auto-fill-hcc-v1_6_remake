@@ -768,5 +768,25 @@
         "ten": "Bệnh viện Đa khoa Bảo Sơn 2",
         "xa": "Phường Láng",
         "tinh": "Thành phố Hà Nội"
+    },
+    {
+        "ten": "Nhà hộ sinh A",
+        "xa": "Phường Cửa Nam",
+        "tinh": "Thành phố Hà Nội"
+    },
+    {
+        "ten": "Nhà hộ sinh Ba Đình",
+        "xa": "Phường Ba Đình",
+        "tinh": "Thành phố Hà Nội"
+    },
+    {
+        "ten": "Nhà hộ sinh quận Đống Đa",
+        "xa": "Phường Văn Miếu - Quốc Tử Giám",
+        "tinh": "Thành phố Hà Nội"
+    },
+    {
+        "ten": "Phòng khám Đa khoa khu vực Tri Thủy",
+        "xa": "Xã Đại Xuyên",
+        "tinh": "Thành phố Hà Nội"
     }
 ]

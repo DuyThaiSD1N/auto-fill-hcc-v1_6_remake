@@ -154,6 +154,69 @@ async def test_file_toan_trang_trang_van_duoc_dinh_nguyen_file(monkeypatch):
     assert result["attachments"][0]["target"] == "existing"
 
 
+# req_c5e7b325c6e5: Giấy ra viện (1 mặt) + Giấy chứng nhận phẫu thuật tờ gấp, mặt trong quét TRƯỚC bìa.
+_PHAU_THUAT_PAGES = (
+    "BV ĐA KHOA TTH QUẢNG BÌNH GIẤY RA VIỆN Họ tên người bệnh: HOÀNG THỊ MAI "
+    "Phương pháp điều trị: Phẫu thuật lấy thai lần hai trở lên BSCKI Lê Văn Nam",
+    "CÁCH THỨC PHẪU THUẬT KHÁM LẠI Vào bụng đường vết mổ cũ Mất máu khoảng 400ml "
+    "Phân loại vết mổ GIÁM ĐỐC TRƯỞNG KHOA BSCKI. Lê Văn Nam",
+    "NHỮNG LẦN VÀO VIỆN SAU MS: 04/ BV -01 Giấy chứng nhận phẫu thuật BV ĐA KHOA TTH QUẢNG BÌNH "
+    "Chứng nhận Ông/Bà: HOÀNG THỊ MAI Đã phẫu thuật",
+)
+
+
+def _phau_thuat_segments(ra_vien: tuple[int, int], phau_thuat: tuple[int, int]) -> list[dict]:
+    return [
+        {"fileIndex": 0, "pageFrom": ra_vien[0], "pageTo": ra_vien[1], "detectedType": "Giấy ra viện",
+         "documentName": "Giấy ra viện Hoàng Thị Mai", "subjectName": "HOÀNG THỊ MAI",
+         "logicalKey": "giay-ra-vien-hoang-thi-mai"},
+        {"fileIndex": 0, "pageFrom": phau_thuat[0], "pageTo": phau_thuat[1],
+         "detectedType": "Giấy chứng nhận phẫu thuật", "documentName": "GCN phẫu thuật Hoàng Thị Mai",
+         "subjectName": "HOÀNG THỊ MAI", "logicalKey": "gcn-phau-thuat-hoang-thi-mai"},
+    ]
+
+
+async def test_mat_trong_gcn_phau_thuat_bi_ghep_vao_giay_ra_vien_thi_chuyen_ve_gcn(monkeypatch):
+    # LLM trả Giấy ra viện 1–2, GCN phẫu thuật 3 (đúng như trace) → planner sửa thành 1 và 2–3.
+    _patch(monkeypatch, _PHAU_THUAT_PAGES, _phau_thuat_segments((1, 2), (3, 3)))
+
+    result = await planner.plan(_files("scan.pdf"), options={"splitDocuments": True})
+    items = result["attachments"]
+
+    assert [_pages_of(item, 3) for item in items] == [[0], [1, 2]]
+    assert items[0]["documentName"].startswith("Giấy ra viện")
+    assert items[1]["documentName"].startswith("GCN phẫu thuật")
+
+
+async def test_llm_tach_dung_gcn_phau_thuat_thi_giu_nguyen(monkeypatch):
+    _patch(monkeypatch, _PHAU_THUAT_PAGES, _phau_thuat_segments((1, 1), (2, 3)))
+
+    result = await planner.plan(_files("scan.pdf"), options={"splitDocuments": True})
+
+    assert [_pages_of(item, 3) for item in result["attachments"]] == [[0], [1, 2]]
+
+
+async def test_trang_co_chu_phau_thuat_cua_chinh_giay_ra_vien_khong_bi_chuyen(monkeypatch):
+    # Trang 2 là trang tiếp của giấy ra viện (ghi phương pháp phẫu thuật) — không phải mặt trong của mẫu
+    # GCN phẫu thuật nên giữ nguyên cách LLM chia.
+    pages = (
+        _PHAU_THUAT_PAGES[0],
+        "Phương pháp điều trị: Phẫu thuật lấy thai. Ghi chú: Tái khám theo hẹn",
+        _PHAU_THUAT_PAGES[2],
+    )
+    _patch(monkeypatch, pages, _phau_thuat_segments((1, 2), (3, 3)))
+
+    result = await planner.plan(_files("scan.pdf"), options={"splitDocuments": True})
+
+    assert [_pages_of(item, 3) for item in result["attachments"]] == [[0, 1], [2]]
+
+
+def test_prompt_tach_noi_trang_khong_tieu_de_theo_noi_dung_ke_ca_giay_trang_sau():
+    text = prompt.SYSTEM_PROMPT
+    assert "CÁCH THỨC PHẪU THUẬT" in text and "NHỮNG LẦN VÀO VIỆN SAU" in text
+    assert "giấy ở trang SAU" in text
+
+
 def test_prompt_tach_co_quy_tac_bia_ban_quet_lap_va_trang_trang():
     text = prompt.SYSTEM_PROMPT
     assert "BẰNG CỬ NHÂN" in text and "liền kề" in text

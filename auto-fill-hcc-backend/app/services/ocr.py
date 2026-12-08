@@ -451,6 +451,137 @@ def _record_files(rec, files: list[dict], results: list[dict], keys: list,
         rec.flag("ocr_error")
 
 
+# Bảng kẻ ô điền tay hay làm mô hình OCR kẹt: in dòng đầu bảng rồi lặp dòng trống "| | | |" tới hết trần token, mất cả
+# chữ trong bảng lẫn phần còn lại của trang (Biên bản ủy quyền hỏa táng Bắc Ninh, req_d2dc3f07c0a6). Cắt trang thành
+# ba dải ngang tại khe trắng giữa hai dòng chữ rồi OCR từng dải thì đọc được (dải chồng mép thì dòng bảng nằm ở mép bị
+# đọc hai lần, một lần cụt — LLM lấy nhầm bản cụt). Pipeline nào gặp mẫu giấy như vậy truyền
+# ``ocr_per_file_doc_lai_bang_lap`` làm ``ocr_fn`` của runner.
+_EMPTY_TABLE_ROW_RE = re.compile(r"^\s*\|(?:\s*\|)+\s*$")
+_STUCK_EMPTY_ROWS = 10
+_STRIP_CUTS = (1 / 3, 2 / 3)
+_STRIP_CUT_WINDOW = 0.08
+_STRIP_DPI = 200
+_STRIP_MAX_PAGES = 4
+
+
+def stuck_on_empty_rows(text: str | None) -> bool:
+    """OCR kẹt: từ ``_STUCK_EMPTY_ROWS`` dòng bảng rỗng liền nhau trở lên (dòng trắng xen giữa không tính)."""
+    run = 0
+    for line in str(text or "").splitlines():
+        if _EMPTY_TABLE_ROW_RE.match(line):
+            run += 1
+            if run >= _STUCK_EMPTY_ROWS:
+                return True
+        elif line.strip():
+            run = 0
+    return False
+
+
+def _split_ocr_pages(text: str) -> list[tuple[str, str]]:
+    """[(dòng đầu trang hoặc "", chữ trang)] theo khuôn "Trang i/N"; không có đầu trang thì cả tệp là một trang."""
+    marks = list(_PAGE_SEPARATOR_RE.finditer(text))
+    if not marks:
+        return [("", text)]
+    pages = []
+    for k, mark in enumerate(marks):
+        end = marks[k + 1].start() if k + 1 < len(marks) else len(text)
+        # Ghép lại đầu + chữ là ra đúng chuỗi cũ (chữ trước đầu trang 1, nếu có, đi theo đầu trang 1).
+        pages.append((text[0 if k == 0 else mark.start():mark.end()], text[mark.end():end]))
+    return pages
+
+
+_DARK = bytes(1 if value < 128 else 0 for value in range(256))
+
+
+def _cut_rows(gray, targets=_STRIP_CUTS, window: float = _STRIP_CUT_WINDOW) -> list[float]:
+    """Đường cắt (tỉ lệ chiều cao) gần mỗi mốc ``targets``: hàng điểm ảnh ít điểm tối nhất trong ±``window`` — khe
+    trắng giữa hai dòng chữ (trong bảng chỉ còn vạch dọc), nên không dòng nào bị cắt đôi giữa hai dải."""
+    width, height, stride = gray.width, gray.height, gray.stride
+    samples = gray.samples
+    cuts = []
+    for target in targets:
+        lo, hi = max(1, int(height * (target - window))), min(height - 1, int(height * (target + window)))
+        best = min(range(lo, hi), key=lambda y: (
+            samples[y * stride:y * stride + width].translate(_DARK).count(1), abs(y - height * target)))
+        cuts.append(best / height)
+    return cuts
+
+
+def _render_strips(raw: bytes, mime: str, page_indexes: list[int]) -> dict[int, list[bytes]]:
+    import pymupdf
+
+    kind = "pdf" if "pdf" in (mime or "") else (mime or "").rsplit("/", 1)[-1] or None
+    out: dict[int, list[bytes]] = {}
+    with pymupdf.open(stream=raw, filetype=kind) as doc:
+        for index in page_indexes:
+            if index >= doc.page_count:
+                continue
+            page = doc[index]
+            rect = page.rect
+            edges = [0.0, *_cut_rows(page.get_pixmap(dpi=_STRIP_DPI, colorspace=pymupdf.csGRAY)), 1.0]
+            out[index] = [
+                page.get_pixmap(dpi=_STRIP_DPI, clip=pymupdf.Rect(
+                    rect.x0, rect.y0 + rect.height * top, rect.x1, rect.y0 + rect.height * bottom,
+                )).tobytes("png")
+                for top, bottom in zip(edges, edges[1:])
+            ]
+    return out
+
+
+async def _reread_in_strips(item: dict, text: str) -> str | None:
+    """OCR lại theo dải ngang các trang bị kẹt (tối đa ``_STRIP_MAX_PAGES`` trang) → chữ cả tệp; không làm được → None."""
+    import base64
+    from contextlib import ExitStack
+
+    pages = _split_ocr_pages(text)
+    stuck = [i for i, (_head, body) in enumerate(pages) if stuck_on_empty_rows(body)][:_STRIP_MAX_PAGES]
+    if not stuck:
+        return None
+    with ExitStack() as stack:
+        _name, data, mime = ocr_tiengnoi._open_input(item, stack)
+        raw = data if isinstance(data, (bytes, bytearray)) else await asyncio.to_thread(data.read)
+    strips = await asyncio.to_thread(_render_strips, bytes(raw), mime, stuck)
+    files = [
+        {"name": f"{item.get('name') or 'file'} — trang {index + 1} dải {n + 1}", "type": "image/png",
+         "dataUrl": "data:image/png;base64," + base64.b64encode(png).decode()}
+        for index in stuck for n, png in enumerate(strips.get(index) or [])
+    ]
+    if not files:
+        return None
+    async with mon.span("ocr.strips", files=len(files)):
+        results = iter(await _run_uncached(files, classify=False))
+    changed = False
+    for index in stuck:
+        parts = [next(results) for _ in strips.get(index) or []]
+        body = "\n".join(str(p.get("text") or "").strip() for p in parts if not p.get("error") and p.get("text"))
+        if body.strip() and not stuck_on_empty_rows(body):
+            pages[index] = (pages[index][0], "\n" + body + "\n\n")
+            changed = True
+    if not changed:
+        return None
+    return "".join(head + body for head, body in pages).strip()
+
+
+async def ocr_per_file_doc_lai_bang_lap(files: list[dict]) -> list[dict]:
+    """Như ``ocr_per_file``; tệp nào OCR kẹt lặp dòng bảng trống thì đọc lại trang đó theo dải ngang (xem trên).
+    Cache vẫn giữ chữ gốc; lỗi khi đọc lại thì giữ kết quả cũ."""
+    results = await ocr_per_file(files)
+    out = []
+    for item, result in zip(files, results):
+        text = (result or {}).get("text")
+        if result and not result.get("error") and stuck_on_empty_rows(text):
+            try:
+                fixed = await _reread_in_strips(item, str(text))
+            except Exception as e:  # noqa: BLE001 — đọc lại là phần thêm, hỏng thì giữ chữ cũ
+                logger.warning("OCR đọc lại theo dải lỗi (%s): %r", item.get("name"), e)
+                fixed = None
+            if fixed:
+                mon.flag("ocr_strips")
+                result = {**result, "text": fixed}
+        out.append(result)
+    return out
+
+
 async def ocr_tokens_per_file(files: list[dict]) -> list[dict]:
     """OCR token/bbox cho màn rà soát, vẫn chỉ gọi dịch vụ Tiếng Nói."""
     try:

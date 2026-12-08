@@ -688,6 +688,56 @@ def _drop_blank_segments(
     return kept, dropped
 
 
+# Trang KHÔNG tiêu đề mà nội dung chỉ có trên một mẫu giấy nhiều mặt → loại giấy (đã fold) của mẫu đó.
+# Giấy chứng nhận phẫu thuật (MS 04/BV-01) là tờ gấp: mặt ngoài "Những lần vào viện sau" + bìa có tiêu đề,
+# mặt trong "Cách thức phẫu thuật" + "Khám lại". Quét mặt trong TRƯỚC bìa thì LLM hay ghép mặt trong vào
+# Giấy ra viện ở trang trước (cùng bác sĩ ký) — req_c5e7b325c6e5.
+_TRANG_THEO_MAU: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("phau thuat", ("cach thuc phau thuat", "nhung lan vao vien sau")),
+)
+
+
+def _doi_trang_ve_giay_cua_mau(
+    segments: list[dict], page_text_by_file: dict[int, dict[int, str]]
+) -> list[dict]:
+    """Chuyển trang mép của một giấy sang giấy liền kề khi trang đó là mặt trong của mẫu giấy liền kề.
+
+    Chỉ xét trang ĐẦU / CUỐI của đoạn có từ 2 trang, trang không mang tên loại giấy của đoạn đang chứa nó, và
+    đoạn liền kề cùng tệp (sau với trang cuối, trước với trang đầu) đúng là loại giấy của mẫu.
+    """
+    result = [dict(segment) for segment in segments]
+    by_file: dict[int, list[dict]] = {}
+    for segment in result:
+        by_file.setdefault(segment["fileIndex"], []).append(segment)
+    for file_index, items in by_file.items():
+        pages = page_text_by_file.get(file_index) or {}
+        if not pages:
+            continue
+        items.sort(key=lambda segment: segment["pageFrom"])
+
+        def thuoc_mau(page: int, owner: dict, neighbor: dict) -> bool:
+            text = _fold(pages.get(page, ""))
+            owner_type = _fold(owner.get("detectedType") or "")
+            neighbor_type = _fold(neighbor.get("detectedType") or "")
+            if not text or (owner_type and owner_type in text):
+                return False
+            return any(
+                loai in neighbor_type and loai not in owner_type and any(dau in text for dau in dau_hieu)
+                for loai, dau_hieu in _TRANG_THEO_MAU
+            )
+
+        for current, following in zip(items, items[1:]):
+            # Trang cuối của đoạn trước → đầu đoạn sau.
+            while current["pageTo"] > current["pageFrom"] and thuoc_mau(current["pageTo"], current, following):
+                current["pageTo"] -= 1
+                following["pageFrom"] -= 1
+            # Trang đầu của đoạn sau → cuối đoạn trước.
+            while following["pageTo"] > following["pageFrom"] and thuoc_mau(following["pageFrom"], following, current):
+                following["pageFrom"] += 1
+                current["pageTo"] += 1
+    return sorted(result, key=lambda segment: (segment["fileIndex"], segment["pageFrom"]))
+
+
 def _select_primary_index(detected_by_index: dict[int, str], count: int) -> int:
     if count <= 1:
         return 0
@@ -1105,6 +1155,7 @@ async def plan(
             segments, raw_files, file_meta, page_text_by_file, full_text_by_file
         )
         blank_segments += dropped
+        segments = _doi_trang_ve_giay_cua_mau(segments, page_text_by_file)
     else:
         segments = _preserve_source_file_segments(
             segments,

@@ -19,9 +19,12 @@ UyQuyen_CoBienBan chỉ được trả true khi OCR thực sự có Biên bản/
   (kể cả khi Đơn ghi khác). NguoiDungRa_NgaySinh: lấy theo CCCD đó; ngày sinh mặt trước lệch với dòng mã máy
   đọc mặt sau (dòng thứ hai bắt đầu bằng 6 số năm-tháng-ngày sinh YYMMDD) thì theo dòng mã máy đọc. Không có
   CCCD cùng số → lấy theo mục II của Đơn. Địa chỉ, số điện thoại, tài khoản vẫn lấy theo Đơn.
-- Người ủy quyền: Biên bản/Văn bản ủy quyền; CCCD đúng họ tên và số định danh chỉ dùng bổ sung.
-Nếu người đứng ra hỏa táng và bên ủy quyền có cùng họ tên + CCCD thì vẫn trả ở hai nhóm tương ứng;
-mapper sẽ định tuyến theo nút người dùng bấm. Không bịa email, ngày sinh, giới tính, ngày cấp, nơi cấp hay số
+- Người ủy quyền: Biên bản/Văn bản ủy quyền xác định NGƯỜI (theo số CCCD ghi trong bảng bên ủy quyền). Biên bản
+  thường viết tay nên OCR hay đọc sai tên: hồ sơ có CCCD in sẵn mang CÙNG số định danh thì NguoiUyQuyen_HoTen,
+  NguoiUyQuyen_NgaySinh, NguoiUyQuyen_GioiTinh, NguoiUyQuyen_NgayCap lấy theo CCCD đó; nơi cấp, nơi cư trú và mối
+  quan hệ với người chết vẫn lấy theo Biên bản (nơi thường trú in trên CCCD có thể cũ, không thay). Không có CCCD cùng số → lấy theo Biên bản.
+Luôn trả cả hai nhóm NguoiDungRa_* và NguoiUyQuyen_* theo đúng nguồn của từng nhóm (kể cả khi trùng người);
+mapper tự quyết người nào vào mục II của tờ khai (có Biên bản ủy quyền thì là bên ủy quyền). Không bịa email, ngày sinh, giới tính, ngày cấp, nơi cấp hay số
 điện thoại: giấy không ghi thông tin đó cho ĐÚNG người thì bỏ trống, không mượn ngày/số của người khác hay dòng khác.
 
 NguoiChet_DiaChiThuongTru và NguoiDungRa_DiaChiThuongTru là CHUỖI địa chỉ đầy đủ để điền textarea.

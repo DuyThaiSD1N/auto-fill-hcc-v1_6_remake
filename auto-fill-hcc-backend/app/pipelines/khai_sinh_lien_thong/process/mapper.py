@@ -5,10 +5,11 @@ import unicodedata
 from datetime import date, timedelta
 
 from app.pipelines._shared.area_remap import city_province_area, is_current_area, remap_area
+from app.pipelines._shared import area_remap
 from app.pipelines._shared.compact_agent.issuer import default_issuer, normalize_issuer
 from app.pipelines._shared.ethnic_normalize import OTHER_ETHNICITY_NAMES, lien_thong_ethnic
 from app.pipelines._shared.foreign_id import is_foreign
-from app.pipelines._shared.hospital_lookup import hospital_area, lookup_hospital
+from app.pipelines._shared.hospital_lookup import full_hospital_name, hospital_area, hospital_name, lookup_hospital
 from app.pipelines.khai_sinh_lien_thong.process.schema import QUOC_TICH_QUOC_GIA, STATIC_DEFAULTS, UI_COMP_BY_NAME
 
 
@@ -178,6 +179,22 @@ def _blank_dots(value) -> str:
 
 
 _FACILITY_KEYS = ("benh vien", "trung tam y te", "tram y te", "phong kham", "nha ho sinh")
+# Khoa / phòng BÊN TRONG cơ sở y tế ("Khoa Sản", "Phòng sinh"); "Phòng khám …" là tên cơ sở, không phải khoa.
+_WARD_UNIT = re.compile(r"(?i)^\s*(?:khoa|phòng(?!\s+khám))\s")
+
+
+def _birth_facility(text: str, tinh) -> str:
+    """Chi tiết nơi sinh là CƠ SỞ: bỏ đoạn khoa/phòng giấy chứng sinh ghi kèm ("Tại: Khoa Sản- Bệnh viện …") khi còn tên
+    cơ sở; tên cơ sở ghi tắt chỉ thiếu chữ "tỉnh"/"thành phố" mà bảng bệnh viện có tên đầy đủ → theo bảng."""
+    parts = re.split(r"(\s*,\s*|\s*[-–]\s+)", text)
+    segments, separators = parts[0::2], parts[1::2]
+    kept = [at for at, segment in enumerate(segments) if not _WARD_UNIT.match(segment)]
+    if kept and len(kept) < len(segments) and any(
+            any(key in _fold(segments[at]) for key in _FACILITY_KEYS) for at in kept):
+        text = segments[kept[0]] + "".join(separators[at - 1] + segments[at] for at in kept[1:])
+    head, comma, rest = text.partition(",")
+    full = full_hospital_name(head.strip(), tinh)
+    return (full + comma + rest) if full else text
 
 
 def _norm_birth_place(area, tk_area=None):
@@ -257,6 +274,40 @@ def _facility_name_case(value) -> str:
     if match and _fold(match.group(3)) in _fold(match.group(1)):
         text = match.group(1).strip()
     return text
+
+
+_ADDRESS_START = re.compile(
+    r"\s*(?:-\s*)?\b(?:số|so)\s*\d+\S*\s+(?!(?:tỉnh|thành phố|tp\b|cơ sở)\b)\S|\s+-\s*\d",
+    flags=re.IGNORECASE,
+)
+_ADMIN_TAIL = re.compile(
+    r"\s+-\s+(?:phường|p\.|xã|thị trấn|quận|huyện|thị xã|tp\b|thành phố|tỉnh|thôn|tổ|khu phố|ấp|xóm)",
+    flags=re.IGNORECASE,
+)
+_FACILITY_ABBR = re.compile(r"^(?:bv|bvdk|bvdkkv|ttyt|ttytkv|tyt|pkdk)\b")
+
+
+def _facility_name_only(area):
+    """Chi tiết nơi sinh chỉ giữ tên cơ sở y tế, không kèm số nhà/đường/xã/tỉnh."""
+    if not isinstance(area, dict):
+        return area
+    dia = " ".join(str(area.get("diaChi") or "").split())
+    # Hai chuỗi ghi cố định theo yêu cầu xã (Hoàn Mỹ Đà Lạt, Sản Nhi Lâm Đồng 57 Thánh Mẫu) giữ nguyên.
+    if not dia or dia in (_HOAN_MY_DA_LAT, _SAN_NHI_LAM_DONG):
+        return area
+    head = dia.split(",")[0]
+    if not (any(k in _fold(head) for k in _FACILITY_KEYS) or _FACILITY_ABBR.match(_fold(head))):
+        return area
+    cut = _ADDRESS_START.search(head)
+    if cut:
+        head = head[:cut.start()]
+    cut = _ADMIN_TAIL.search(head)
+    if cut:
+        head = head[:cut.start()]
+    head = head.strip(" -,")
+    if not head:
+        return area
+    return {**area, "diaChi": hospital_name(head, area.get("tinh") or area.get("tỉnh")) or head}
 
 
 def _province_key(value) -> str:
@@ -517,6 +568,116 @@ def _area(value):
     huyen = str(value.get("huyen") or value.get("quanHuyen") or "").strip()
     # Áp dụng remap địa chỉ để chuẩn hóa xã/phường theo sáp nhập đơn vị hành chính
     return city_province_area(remap_area(out, huyen_hint=huyen or None)) if out else None
+
+
+# "P.Bến Thành" là phường, "P.302" / "P.1B02" là số phòng.
+_ADMIN_PART = re.compile(r"(?i)^(?:(?:xã|phường|thị trấn|thị xã|huyện|quận|thành phố|tỉnh)\b|tp\b|p\.\s*(?![\d\s]))")
+
+
+def _residence_detail(dia, xa) -> str:
+    """Chi tiết nơi cư trú chỉ giữ phần dưới xã: "Số 12 đường A, phường X, thành phố Y" → "Số 12 đường A";
+    "Thôn Hòa Bình xã X tỉnh Y" (không dấu phẩy) → "Thôn Hòa Bình" — trường hợp này chỉ cắt khi chữ sau "xã/phường"
+    đúng là tên xã của địa chỉ, tránh cắt nhầm tên đường kiểu "đường Tỉnh lộ 10"."""
+    text = " ".join(str(dia or "").split())
+    if not text:
+        return text
+    parts = [part.strip(" ;-") for part in text.split(",")]
+    cut = next((i for i, part in enumerate(parts) if i and _ADMIN_PART.match(part)), None)
+    if cut is not None:
+        return ", ".join(part for part in parts[:cut] if part).strip(" ,;-")
+    name = _ward_key(xa)
+    if name:
+        match = re.search(r"(?:\s+-)?\s+(?:xa|phuong|thi tran)\s+" + re.escape(name) + r"\b", _fold(text))
+        # _fold giữ nguyên độ dài chuỗi (chỉ bỏ dấu, hạ chữ) nên vị trí dùng lại được trên chuỗi gốc.
+        if match and match.start() > 0 and len(_fold(text)) == len(text):
+            return text[:match.start()].strip(" ,;-")
+    return text
+
+
+def _residence_area(value):
+    """`_area` cho nơi cư trú cha / mẹ: chi tiết bỏ đuôi xã / huyện / tỉnh LLM chép lẫn vào."""
+    if not isinstance(value, dict):
+        return None
+    dia = value.get("diaChi") or value.get("dia_chi") or value.get("diachi")
+    if dia:
+        rest = {k: v for k, v in value.items() if k not in ("dia_chi", "diachi")}
+        value = {**rest, "diaChi": _residence_detail(dia, value.get("xa") or value.get("xã"))}
+    return _area(value)
+
+
+_CONSENT_ROLE = re.compile(r"(?i)^\s*họ\s*(?:,?\s*chữ\s*đệm\s*)?(?:và\s*)?tên\s*(chồng|vợ|cha|bố|mẹ)?\s*:\s*(.*)$")
+_CONSENT_ADDRESS = re.compile(r"(?i)^\s*(?:thường\s*trú\s*tại|nơi\s*thường\s*trú|nơi\s*cư\s*trú)\s*:\s*(.+)$")
+
+
+def _consent_residence(ocr_text: str, person: str, name=None) -> dict | None:
+    """Nơi cư trú cha / mẹ trên VĂN BẢN ĐỒNG Ý cho người thân đi đăng ký khai sinh (do chính cha mẹ ghi): dòng
+    "Thường trú tại:" ngay dưới "Họ tên chồng/cha" (cha) hoặc "Họ tên vợ/mẹ" (mẹ). Người được ủy quyền ("Họ tên:"
+    trơn, "Địa chỉ tại:") không tính. Có `name` mà họ tên trên văn bản khác → None (văn bản của hồ sơ khác)."""
+    text = str(ocr_text or "")
+    start = _fold(text).find("van ban dong y")
+    if start < 0:
+        return None
+    want = ("chong", "cha", "bo") if person == "cha" else ("vo", "me")
+    role = None
+    role_name = ""
+    raw = ""
+    for line in text[start:].splitlines():
+        head = _CONSENT_ROLE.match(line)
+        if head:
+            role = _fold(head.group(1) or "")
+            role_name = re.split(r"\s+(?:ngày|năm)\s+sinh", head.group(2), flags=re.IGNORECASE)[0].strip(" .:")
+            continue
+        address = _CONSENT_ADDRESS.match(line)
+        if address and role in want:
+            raw = address.group(1)
+            break
+    if not raw:
+        return None
+    if name and role_name and _fold(" ".join(str(name).split())) != _fold(" ".join(role_name.split())):
+        return None
+    parts = [part.strip(" .") for part in " ".join(raw.split()).split(",") if part.strip(" .")]
+    province = next((p for p in (area_remap.canonical_province(part) for part in parts[1:]) if p), "")
+    ward_at = next((i for i, part in enumerate(parts) if i and re.match(r"(?i)^(?:xã|phường|thị trấn)\s", part)), None)
+    if not province or ward_at is None:
+        return None
+    ward = re.sub(r"(?i)^(?:xã|phường|thị trấn)\s+", "", parts[ward_at])
+    return _area({"tinh": province, "xa": ward, "diaChi": ", ".join(parts[:ward_at])})
+
+
+def _ward_key(value) -> str:
+    """"Phường Xuân Hương - Đà Lạt" / "Xuân Hương" → "xuan huong" (bỏ loại đơn vị và đuôi " - <đô thị cũ>")."""
+    return _fold(_strip_admin_prefix(value) or "").split(" - ")[0].strip()
+
+
+def _same_ward(first, second) -> bool:
+    """Hai địa chỉ cùng tỉnh, cùng xã dù khác cách ghi ("Tỉnh Lâm Đồng" / "Lâm Đồng", có / không đuôi " - Đà Lạt")."""
+    if not (isinstance(first, dict) and isinstance(second, dict)):
+        return False
+    tinh = _province_key(first.get("tinh"))
+    xa = _ward_key(first.get("xa"))
+    return bool(tinh and xa) and tinh == _province_key(second.get("tinh")) and xa == _ward_key(second.get("xa"))
+
+
+def _printed_house_number(handwritten, printed):
+    """Tờ khai (viết tay) và giấy in cùng xã, cùng tên đường mà số nhà lệch (OCR mất / đọc sai chữ số, vd "8 Yersin"
+    cho "38 Yersin") → lấy chi tiết của giấy in. Khác tên đường (chuyển nhà trong xã) thì giữ tờ khai."""
+    if not _same_ward(handwritten, printed):
+        return handwritten
+    hand_dia, print_dia = _fold(handwritten.get("diaChi")), _fold(printed.get("diaChi"))
+    hand_words = set(re.findall(r"[a-z]{2,}", hand_dia)) - {"so", "duong", "pho"}
+    print_words = set(re.findall(r"[a-z]{2,}", print_dia)) - {"so", "duong", "pho"}
+    if (not hand_words or hand_words != print_words or hand_dia == print_dia
+            or not re.search(r"\d", hand_dia) or not re.search(r"\d", print_dia)):
+        return handwritten
+    return {**handwritten, "diaChi": printed["diaChi"]}
+
+
+def _parent_residence(declared, consent, others):
+    """Nơi cư trú cha / mẹ: tờ khai trước (thứ tự cũ); văn bản đồng ý của cha mẹ cùng xã với tờ khai thì lấy chi tiết
+    của văn bản đó (tờ khai do người thân viết, OCR hay đọc sai số nhà); không có tờ khai → nguồn khác, rồi văn bản."""
+    if declared:
+        return consent if _same_ward(consent, declared) else declared
+    return next((area for area in others if area), None) or consent
 
 
 _ADMIN_SEGMENT = re.compile(r"^(xã|phường|thị trấn|thị xã|quận|huyện|thành phố|tp\.?|tỉnh)\s", re.IGNORECASE)
@@ -1245,12 +1406,20 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
     has_mother = bool(values.get("ThongTinMe_SoDinhDanh") or values.get("ThongTinMe_HoTen"))
     # LLM hay bỏ ThongTinMe_NoiCuTru khi mẹ không có CCCD mà giấy kết hôn (cũ) ghi địa chỉ khác giấy chứng
     # sinh → lấy dòng thường trú mẹ trên giấy chứng sinh làm nguồn dự phòng.
-    me_noi_cu_tru = (
-        _area(values.get("Tk_NoiCuTruMe"))
-        or _area(values.get("ThongTinMe_NoiCuTru"))
-        or _area(values.get("Gcs_NoiThuongTruMe"))
+    # Tờ khai viết tay hay bị OCR đọc sai số nhà ("38 Yersin" → "8 Yersin"): dòng thường trú mẹ IN trên giấy chứng
+    # sinh cùng xã, cùng tên đường thì sửa số nhà theo bản in; văn bản đồng ý của cha mẹ (cùng xã) thắng cả hai.
+    me_gcs = _residence_area(values.get("Gcs_NoiThuongTruMe"))
+    me_tk = _residence_area(values.get("Tk_NoiCuTruMe"))
+    me_noi_cu_tru = _parent_residence(
+        _printed_house_number(me_tk, me_gcs) if me_tk else None,
+        _consent_residence(ocr_text, "me", values.get("ThongTinMe_HoTen")),
+        (_residence_area(values.get("ThongTinMe_NoiCuTru")), me_gcs),
     )
-    cha_noi_cu_tru = _area(values.get("Tk_NoiCuTruCha")) or _area(values.get("ThongTinBo_NoiCuTru"))
+    cha_noi_cu_tru = _parent_residence(
+        _residence_area(values.get("Tk_NoiCuTruCha")),
+        _consent_residence(ocr_text, "cha", values.get("ThongTinBo_HoTen")),
+        (_residence_area(values.get("ThongTinBo_NoiCuTru")),),
+    )
     # Cư trú ở nước ngoài: địa chỉ không tách được tỉnh/xã Việt Nam, đi riêng qua add_residence.
     me_dia_chi_nn = _abroad_address(values.get("ThongTinMe_NoiCuTruNuocNgoai")) if me_quoc_tich else ""
     cha_dia_chi_nn = _abroad_address(values.get("ThongTinBo_NoiCuTruNuocNgoai")) if cha_quoc_tich else ""
@@ -1331,7 +1500,8 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
         # Nơi sinh là bệnh viện có trong bảng → xã theo bảng (đè cả xã OCR đọc sai), tỉnh bù khi trống.
         ns_area = hospital_area(ns_area)
         if ns_area and ns_area.get("diaChi"):
-            ns_area = {**ns_area, "diaChi": _facility_name_case(ns_area["diaChi"])}
+            ns_area = _facility_name_only({**ns_area, "diaChi": _facility_name_case(
+                _birth_facility(ns_area["diaChi"], ns_area.get("tinh")))})
         add("NsDiaChi", ns_area)
 
     if has_mother:
