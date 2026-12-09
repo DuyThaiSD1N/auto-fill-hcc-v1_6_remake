@@ -5896,6 +5896,9 @@ ocrBtn.addEventListener("click", async () => {
       // [Lào Cai] 1.011443.H38 (xóa đăng ký biện pháp bảo đảm): khối người nộp chỉ được điền theo giấy tờ
       // của CHÍNH người đăng nhập (cổng xác thực với CSDLQG) → thiếu mốc là BE bỏ trống cả khối.
       cfg.key === "xoa-dang-ky-bien-phap-bao-dam-lao-cai" ||
+      // [Lào Cai - cổng iGate mới] 1.011443: Họ tên/CCCD người nộp khoá theo tài khoản → cùng contract mốc tài khoản.
+      cfg.key === "xoa-dang-ky-bien-phap-bao-dam-igate-lao-cai" ||
+      cfg.key === "xoa-dang-ky-bien-phap-bao-dam-igate-lao-cai-test" ||
       // [Lào Cai] 1.115690 (hiến đất làm đường): bộ hồ sơ mẫu luôn có Giấy ủy quyền, người đi nộp là
       // người được ủy quyền chứ không phải người tặng cho → mốc tài khoản là thứ DUY NHẤT chốt được
       // mode; thiếu nó BE phải đoán từ giấy tờ và cảnh báo.
@@ -5991,6 +5994,11 @@ ocrBtn.addEventListener("click", async () => {
       // cán bộ ngân hàng/quỹ tín dụng theo Giấy giới thiệu, khác người yêu cầu đăng ký → chế độ theo tài
       // khoản cần mốc để chỉ lấy nhân thân của chính người đăng nhập.
       cfg.key === "dang-ky-bien-phap-bao-dam-lao-cai" ||
+      // [Lào Cai - cổng iGate mới] 1.011441 / 1.011442: Họ tên/CCCD người nộp khoá theo tài khoản → cùng contract mốc tài khoản.
+      cfg.key === "dang-ky-bien-phap-bao-dam-igate-lao-cai" ||
+      cfg.key === "dang-ky-bien-phap-bao-dam-igate-lao-cai-test" ||
+      cfg.key === "dang-ky-thay-doi-bien-phap-bao-dam-igate-lao-cai" ||
+      cfg.key === "dang-ky-thay-doi-bien-phap-bao-dam-igate-lao-cai-test" ||
       cfg.key === "dang-ky-thay-doi-bien-phap-bao-dam-lao-cai" ||
       // [Lào Cai] 1.009759 / 1.009646 / 1.009645 (chủ trương đầu tư): cổng xác thực khối người nộp với CSDLQG
       // dân cư, hồ sơ ghi nhân thân người đại diện theo pháp luật của nhà đầu tư → chế độ theo tài khoản cần

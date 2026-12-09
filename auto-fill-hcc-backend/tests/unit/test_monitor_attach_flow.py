@@ -164,3 +164,37 @@ def test_client_trace_co_timing_va_co_client_attach(env):
     assert rec.flags.get("client_attach") is True
     trace = env["traces"][0]
     assert trace["timing"]["f"]["client_attach"] is True and trace["outcome"] == "ok"
+
+
+@pytest.mark.parametrize("sent, expected", [(True, True), (False, False), (None, None)])
+def test_trace_ghi_cai_dat_tach_giay_to_luc_dinh(env, sent, expected):
+    """Cài đặt "Tách giấy tờ" extension gửi (options.splitDocuments) đi vào trace đính kèm → web Quản lý nội bộ hiện
+    "Tách đính kèm file: đã bật / đã tắt"; extension không gửi (thủ tục chưa hỗ trợ tách) → để trống."""
+    body = _body()
+    if sent is not None:
+        body["options"]["splitDocuments"] = sent
+    r = env["client"].post("/api/v1/attachments/plan", json=body)
+    assert r.status_code == 200
+    assert env["traces"][0]["split_documents"] is expected
+
+
+@pytest.mark.asyncio
+async def test_create_trace_chi_ghi_split_documents_khi_la_bool(monkeypatch):
+    from app.traces import repo
+
+    docs = []
+
+    class FakeTraces:
+        async def insert_one(self, doc):
+            docs.append(doc)
+            return type("Res", (), {"inserted_id": "t1"})()
+
+    monkeypatch.setattr(repo, "get_db", lambda: type("Db", (), {"traces": FakeTraces()})())
+    base = dict(request_id="req_000000000001", user_id="u1", username=None, name=None, procedure="p",
+                procedure_label=None, ocr_provider=None, ocr_text="", llm_output=None, fields_count=0,
+                status="done", kind="attach")
+    for value in (True, False, None, "true"):
+        await repo.create_trace(**base, split_documents=value)
+    await repo.create_trace(**base)
+    # Chuỗi "true" (client lạ) không tính là bật; nơi gọi không truyền thì document giữ nguyên như cũ.
+    assert [d.get("split_documents", "vắng") for d in docs] == [True, False, "vắng", "vắng", "vắng"]

@@ -3,6 +3,21 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.31.4",
+    date: "9/12/2026",
+    items: [
+      "Chấm dứt hoạt động hộ kinh doanh: chọn “Loại hình chấm dứt hoạt động” xong, chờ cổng xử lý rồi mới điền “Lý do giải thể”, đọc lại cả hai ô trước khi Lưu — máy chậm không còn bị trống ô lý do và bỏ sang trang kế.",
+    ],
+  },
+  {
+    version: "1.31.3",
+    date: "9/12/2026",
+    items: [
+      "Lào Cai (cổng iGate mới): thêm 3 thủ tục biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất — đăng ký (1.011441), đăng ký thay đổi nội dung (1.011442), xóa đăng ký (1.011443); hỗ trợ “Lấy người nộp theo tờ khai”, đính kèm được khi bật “Tách giấy tờ”.",
+      "Khánh Hòa: xác nhận điều kiện diện tích nhà ở để đăng ký thường trú (1.013314) — nội dung yêu cầu luôn lấy địa chỉ chỗ ở hợp pháp ghi ở mục II của tờ khai.",
+    ],
+  },
+  {
     version: "1.31.2",
     date: "8/12/2026",
     items: [

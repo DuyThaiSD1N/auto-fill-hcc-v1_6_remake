@@ -82,11 +82,8 @@ def _cccd_facts() -> list[dict]:
     ]
 
 
-_REQUEST = (
-    "Đề nghị xác nhận chỗ ở hợp pháp tại địa chỉ Số 25 đường Thử Nghiệm, phường Nha Trang, tỉnh Khánh Hòa đang sử dụng "
-    "ổn định, không có tranh chấp, không thuộc địa điểm không được đăng ký thường trú mới, để làm thủ tục đăng ký thường "
-    "trú. Tổng số người thuê, mượn, ở nhờ: 01 người. Tổng số diện tích chỗ ở hợp pháp thuê, mượn, ở nhờ: 20 m²."
-)
+# Nội dung yêu cầu LUÔN lấy mục II (chỗ ở hợp pháp), không lấy mục III (người dùng chốt 09/12/2026).
+_REQUEST = "Địa chỉ chỗ ở hợp pháp: Số 25 đường Thử Nghiệm, phường Nha Trang, tỉnh Khánh Hòa"
 
 
 # --------------------------------------------------------------------------------------
@@ -187,17 +184,25 @@ def test_tu_nop_tick_chu_ho_so_va_dien_nguoi_nop_bang_nguoi_de_nghi():
     assert warnings == ["Ô bắt buộc chưa có trong giấy tờ: Số điện thoại người nộp — đã để trống, cán bộ nhập tay."]
 
 
-def test_noi_dung_yeu_cau_khi_thieu_muc_iii():
-    home = {"name": "ChoO_DiaChi", "value": {"tinh": "Khánh Hòa", "xa": "Phường Nha Trang", "diaChi": "Số 25 đường Thử"}}
-    values = _values(mapper.enrich([home])[0])
-    assert values["data[noidungyeucaugiaiquyet]"] == (
-        "Đề nghị xác nhận chỗ ở hợp pháp tại địa chỉ Số 25 đường Thử, phường Nha Trang, tỉnh Khánh Hòa.")
+def test_noi_dung_yeu_cau_luon_lay_muc_ii_cho_o_hop_phap():
+    """Ca báo lỗi 09/12/2026: mục III.1 ghi "Nhà ở hợp pháp để đăng ký thường trú, tạm trú" → nội dung yêu cầu vẫn chỉ lấy
+    mục II.1, có hay không có mục III đều như nhau."""
+    home = {"name": "ChoO_DiaChi", "value": {
+        "quocGia": "Việt Nam", "tinh": "Khánh Hòa", "xa": "Phường Nam Nha Trang", "diaChi": "TDP Thử Nghiệm"}}
+    expected = "Địa chỉ chỗ ở hợp pháp: TDP Thử Nghiệm, phường Nam Nha Trang, tỉnh Khánh Hòa"
+    assert _values(mapper.enrich([home])[0])["data[noidungyeucaugiaiquyet]"] == expected
 
-    # Mục III.1 không nhắc "địa chỉ nêu trên" → thêm câu địa chỉ chỗ ở đứng trước.
-    status = {"name": "ToKhai_TinhTrangChoO", "value": "chỗ ở ổn định, không tranh chấp"}
-    values = _values(mapper.enrich([home, status])[0])
-    assert values["data[noidungyeucaugiaiquyet]"] == (
-        "Địa chỉ chỗ ở hợp pháp: Số 25 đường Thử, phường Nha Trang, tỉnh Khánh Hòa. Chỗ ở ổn định, không tranh chấp.")
+    muc_iii = [
+        {"name": "ToKhai_TinhTrangChoO", "value": "Nhà ở hợp pháp để đăng ký thường trú, tạm trú"},
+        {"name": "ToKhai_SoNguoiThueMuon", "value": "02 người"},
+        {"name": "ToKhai_DienTichThueMuon", "value": "30 m2"},
+    ]
+    assert _values(mapper.enrich([home] + muc_iii)[0])["data[noidungyeucaugiaiquyet]"] == expected
+
+    # Thiếu mục II.1 → không lùi về mục III, để tên thủ tục + cảnh báo cán bộ.
+    out, warnings = mapper.enrich(muc_iii)
+    assert _values(out)["data[noidungyeucaugiaiquyet]"] == TEN_THU_TUC
+    assert any("chỗ ở hợp pháp" in w for w in warnings)
 
 
 def test_thieu_nguoi_va_cho_o_thi_canh_bao_va_noi_dung_mac_dinh():

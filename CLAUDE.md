@@ -490,7 +490,23 @@ thuộc repo): `24 failed, 8614 passed, 42 skipped, 13 errors` (cây làm việc
 cùng ngày nạp thêm Lâm Đồng (`thon_lam_dong.json`, 40/124 xã; QĐ 4362/QĐ-UBND chỉ có tên mới, dùng để xác nhận đề án / tờ
 trình khi có tên chữ khớp; Bình Thuận cũ gần như trống vì cổng xã không cho tải tệp đính kèm); tờ trình / đề án / dự thảo có
 chữ "nghị quyết" không còn được tính là nguồn đã thông qua (Bắc Ninh bớt Tân Chi); bộ nạp thôn coi thôn mới "01" trùng thôn cũ
-"1" (Đức Trọng đánh số 01–17): `24 failed, 8617 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ).
+"1" (Đức Trọng đánh số 01–17): `24 failed, 8617 passed, 42 skipped, 13 errors` (đúng 24 đỏ cũ); ngày 2026-12-09 nội
+dung yêu cầu 1.013314 Khánh Hòa (`xac_nhan_dieu_kien_dien_tich_nha_o_dang_ky_thuong_tru_khanh_hoa`, req_c419860c2022) luôn
+lấy mục II.1 "Địa chỉ chỗ ở hợp pháp: …", bỏ mục III: `24 failed, 9482 passed, 42 skipped, 14 errors` (cây làm việc đã có
+code các phiên khác; lỗi collect thứ 14 là `tests/unit/test_ten_co_dinh_dinh_kem_byt.py` từ commit 3ed2aa6a8 — `split
+("app/pipelines/")` hỏng vì đường dẫn `\` trên Windows, không liên quan code mới); cùng ngày thêm link ke_khai 1.011441
+Lào Cai (`dang-ky-bien-phap-bao-dam-lao-cai`, cấp Sở, chi nhánh VPĐKĐĐ theo xã như 1.011443) và pipeline cổng iGate mới
+(`dang_ky_bien_phap_bao_dam_igate_lao_cai`, key `dang-ky-bien-phap-bao-dam-igate-lao-cai` + `-test`; bọc mapper cổng cũ đổi
+sang ô `data[...]`, bảng đính kèm 20 dòng dùng lại bản Khánh Hòa + `untickUnplannedRows` vì cổng tick sẵn; tách giấy tờ qua
+`lao_cai_tach_giay_to`; chỉ Auto Fill, Lào Cai chưa lên trợ lý): `24 failed, 9497 passed, 42 skipped, 14 errors`; cùng ngày thêm link ke_khai 1.011442 Lào Cai
+(`dang-ky-thay-doi-bien-phap-bao-dam-lao-cai`) và pipeline cổng iGate mới 1.011442 / 1.011443
+(`dang_ky_thay_doi_bien_phap_bao_dam_igate_lao_cai`: bảng 12 dòng riêng thứ tự Lào Cai, phân loại dùng lại bản Quảng Trị;
+`xoa_dang_ky_bien_phap_bao_dam_igate_lao_cai`: bọc mapper cổng mới 1.115650, bảng 13 dòng giống iGate Khánh Hòa); cả ba
+thủ tục biện pháp bảo đảm cổng mới hỗ trợ "Lấy người nộp theo tờ khai" (`options.submitterMode`): `24 failed, 9534
+passed, 42 skipped, 14 errors`; cùng ngày ghi cài đặt "Tách giấy tờ" lúc đính vào trace attach (`traces.split_documents`
+= options.splitDocuments planner nhận, cả Auto Fill lẫn trợ lý; không phải bool thì không ghi) cho dòng "Tách đính kèm
+file" ở tab Mô phỏng đính kèm của web Quản lý nội bộ (`hcc-vault/viewer`, clone repo `dev-f19/hcc-vault` vào đây cùng
+ngày): `24 failed, 9538 passed, 42 skipped, 14 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

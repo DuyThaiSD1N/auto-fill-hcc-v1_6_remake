@@ -585,6 +585,182 @@
     return false;
   }
 
+  // ===================== TRANG "CHẤM DỨT HOẠT ĐỘNG" (Dissolution.aspx): ĐIỀN TUẦN TỰ =====================
+  // Máy yếu (xã Đơn Dương, Lâm Đồng — 09/12/2026, cùng bản sửa bên trợ lý): điền "Loại hình chấm dứt hoạt động" và
+  // "Lý do giải thể" cùng một nhịp thì cổng còn đang xử lý lựa chọn (postback / bật ô lý do) đã nhận chữ vào ô sắp bị
+  // dựng lại → ô lý do trắng, Lưu bị chặn, máy điền bỏ sang trang kế. Nên đi từng bước: chọn Loại hình → chờ cổng xong
+  // + ĐỌC LẠI xác nhận đã chọn → mới điền lý do → chờ + đọc lại xác nhận lý do còn nguyên VÀ loại hình vẫn đúng → mới
+  // Lưu. Chạy lại bao nhiêu lần cũng được (ô đã đúng thì không đụng), trang tải lại giữa chừng chỉ cần gọi lại từ đầu.
+  const DISSOLUTION_PAGE_KEY = "cham-dut-hoat-dong";
+  const DISSOLUTION_TYPE_RE = /DISSOLUTION_TYPE_IDFld$/;
+  const DISSOLUTION_REASON_RE = /REASON_DESCFld$/;
+  const DISSOLUTION_ROUNDS = 4;
+  const DISSOLUTION_TYPE_MAX_PICKS = 4;
+  // Sau khi đổi Loại hình: nhịp chờ cổng BẮT ĐẦU xử lý (setTimeout(__doPostBack) / UpdatePanel) trước khi đo "form yên".
+  const DISSOLUTION_POSTBACK_GRACE_MS = 1500;
+  const DISSOLUTION_SETTLE_MS = 500;
+
+  function isDissolutionTypeField(f) { return DISSOLUTION_TYPE_RE.test(f?.name || ""); }
+  function isDissolutionReasonField(f) { return DISSOLUTION_REASON_RE.test(f?.name || ""); }
+
+  /** Mục cần chọn ở "Loại hình chấm dứt hoạt động": khớp giá trị/chữ BE gửi, không khớp thì mục chung "Lý do khác". */
+  function dissolutionTypeOption(sel, wanted) {
+    const options = Array.from(sel?.options || []).filter((o) => {
+      const text = foldBusinessPageText(o.textContent).replace(/^[-\s]+/, "");
+      return String(o.value || "").trim() && !text.startsWith("chon") && !text.includes("vui long chon");
+    });
+    const raw = String(wanted ?? "").trim();
+    const want = foldBusinessPageText(raw);
+    const textOf = (o) => foldBusinessPageText(o.textContent);
+    return options.find((o) => String(o.value) === raw)
+      || (want && options.find((o) => textOf(o) === want))
+      || (want.length >= 6 && options.find((o) => textOf(o).length >= 6
+        && (textOf(o).includes(want) || want.includes(textOf(o)))))
+      || options.find((o) => String(o.value).toUpperCase() === "OTHER")
+      || options.find((o) => textOf(o) === "ly do khac")
+      || null;
+  }
+
+  function dissolutionTypeConfirmed(field) {
+    const sel = findStandardSelect(fieldCandidates(field));
+    if (!sel || businessSelectEmpty(sel)) return false;
+    const option = dissolutionTypeOption(sel, field.value);
+    return !!option && String(sel.value) === String(option.value);
+  }
+
+  function dissolutionReasonConfirmed(field) {
+    const el = findStandardInput(fieldCandidates(field));
+    return !!el && !!norm(el.value) && norm(el.value) === norm(field.value);
+  }
+
+  /**
+   * Chọn một mục Loại hình như người dùng rồi chờ cổng xử lý xong. Trả TRUE khi trang đang tải lại (cổng
+   * __doPostBack cả trang) — người gọi dừng, lượt tải kế (auto-resume) chạy lại từ đầu và thấy loại hình đã chọn.
+   */
+  async function pickDissolutionType(sel, option) {
+    let left = false;
+    const onLeave = () => { left = true; };
+    window.addEventListener("beforeunload", onLeave, { once: true });
+    window.addEventListener("pagehide", onLeave, { once: true });
+    try {
+      sel.selectedIndex = Array.from(sel.options).indexOf(option);
+      for (const type of ["input", "change", "blur"]) sel.dispatchEvent(new Event(type, { bubbles: true }));
+      H.markFilled?.(sel);
+      await sleep(DISSOLUTION_POSTBACK_GRACE_MS);
+      if (!left) await waitBusinessFormQuiet();
+    } finally {
+      window.removeEventListener("beforeunload", onLeave);
+      window.removeEventListener("pagehide", onLeave);
+    }
+    return left;
+  }
+
+  /**
+   * Bước 1: Loại hình đã đúng thì thôi (`force`: chọn lại dù đúng — ô lý do vẫn khoá, cổng chưa nhận lựa chọn).
+   * Trả "ok" | "retry" | "reloading" | "missing" | "failed" (quá số lần chọn — đếm qua các lượt tải lại).
+   */
+  async function ensureDissolutionType(st, field, force = false) {
+    await waitBusinessFormQuiet();
+    const sel = await waitFor(() => {
+      const node = findStandardSelect(fieldCandidates(field));
+      return node && !node.disabled && dissolutionTypeOption(node, field.value) ? node : null;
+    }, FORM_QUIET_TIMEOUT, 200);
+    if (!sel) return "missing";
+    const option = dissolutionTypeOption(sel, field.value);
+    if (!force && String(sel.value) === String(option.value) && !businessSelectEmpty(sel)) {
+      H.markFilled?.(sel);
+      return "ok";
+    }
+    if ((st.dissolutionTypeTries || 0) >= DISSOLUTION_TYPE_MAX_PICKS) return "failed";
+    // Ghi số lần TRƯỚC khi đổi: change có thể tải lại cả trang, lượt sau phải biết đã chọn mấy lần.
+    st.dissolutionTypeTries = (st.dissolutionTypeTries || 0) + 1;
+    await setFillAllState(st);
+    console.log(`[FillAll] Chấm dứt hoạt động: chọn Loại hình "${norm(option.textContent)}" (lần ${st.dissolutionTypeTries})`);
+    if (await pickDissolutionType(sel, option)) return "reloading";
+    return dissolutionTypeConfirmed(field) ? "ok" : "retry";
+  }
+
+  /** Bước 2: chờ ô lý do mở (không disabled) → điền → chờ form yên → đọc lại. "ok" | "retry" | "locked" | "missing". */
+  async function ensureDissolutionReason(field) {
+    await waitBusinessFormQuiet();
+    const candidates = fieldCandidates(field);
+    const el = await waitFor(() => {
+      const node = findStandardInput(candidates);
+      return node && !node.disabled ? node : null;
+    }, FORM_QUIET_TIMEOUT, 200);
+    if (!el) return findStandardInput(candidates) ? "locked" : "missing";
+    if (!dissolutionReasonConfirmed(field)) {
+      setNativeValue(el, String(field.value ?? "").trim(), { typing: true, commit: true });
+      H.markFilled?.(el);
+      await sleep(DISSOLUTION_SETTLE_MS);
+      await waitBusinessFormQuiet();
+    }
+    return dissolutionReasonConfirmed(field) ? "ok" : "retry";
+  }
+
+  /**
+   * Điền trang Chấm dứt hoạt động theo thứ tự Loại hình → Lý do, mỗi bước xác nhận trên DOM. Trả "ok" (đã xác
+   * nhận đủ), "unverified" (hết lượt vẫn chưa đủ — vẫn Lưu, cuối phiên báo cán bộ) hoặc "reloading".
+   * Lý do giải thể có thể là ô default theo địa bàn (LOCAL_DEFAULT_FIELDS) — đã gộp sẵn trong `fields`.
+   */
+  async function fillDissolutionPageInOrder(st, fields) {
+    const typeField = fields.find(isDissolutionTypeField);
+    const reasonField = fields.find((f) => isDissolutionReasonField(f) && String(f.value ?? "").trim());
+    const rest = fields.filter((f) => !isDissolutionTypeField(f) && !isDissolutionReasonField(f));
+    let forceType = false;
+    let confirmed = false;
+    for (let round = 0; round < DISSOLUTION_ROUNDS && !confirmed; round += 1) {
+      if (typeField) {
+        const type = await ensureDissolutionType(st, typeField, forceType);
+        if (type === "reloading") return "reloading";
+        if (type === "missing" || type === "failed") {
+          console.warn("[FillAll] Chấm dứt hoạt động: không chọn được Loại hình —", type);
+          break;
+        }
+        if (type === "retry") continue; // chưa xác nhận đã chọn → KHÔNG điền lý do vào ô có thể còn khoá
+      }
+      forceType = false;
+      if (reasonField) {
+        const reason = await ensureDissolutionReason(reasonField);
+        if (reason === "missing") break;
+        // Ô lý do vẫn khoá dù Loại hình trên DOM đã đúng → cổng chưa nhận lựa chọn, lượt sau chọn lại.
+        if (reason === "locked") { forceType = true; continue; }
+      }
+      // Xác nhận cuối sau khi form yên: điền lý do có thể kéo theo postback làm mất Loại hình.
+      await waitBusinessFormQuiet();
+      confirmed = (!typeField || dissolutionTypeConfirmed(typeField))
+        && (!reasonField || dissolutionReasonConfirmed(reasonField));
+      if (!confirmed) console.warn(`[FillAll] Chấm dứt hoạt động: đọc lại chưa đủ → làm lại lượt ${round + 2}`);
+    }
+    if (confirmed && rest.length) {
+      try { await fillFormStandard(rest); } catch (e) { /* ignore */ }
+      await ensureBusinessFieldsFilled(rest, BUSINESS_PAGE_LABELS[DISSOLUTION_PAGE_KEY]);
+    }
+
+    const unconfirmed = confirmed ? [] : [typeField, reasonField].filter((f) => f && !(isDissolutionTypeField(f)
+      ? dissolutionTypeConfirmed(f) : dissolutionReasonConfirmed(f)));
+    for (const f of unconfirmed) {
+      const el = isDissolutionTypeField(f) ? findStandardSelect(fieldCandidates(f)) : findStandardInput(fieldCandidates(f));
+      if (el) H.markUnfilled?.(el);
+    }
+    // Hồ sơ không trích được lý do (BE không gửi, tài khoản không có default) → ô bắt buộc còn trống: tô đỏ để cán
+    // bộ gõ tay.
+    if (!reasonField) {
+      const spec = fields.find(isDissolutionReasonField);
+      const el = findStandardInput(spec ? fieldCandidates(spec) : ["ctl00$C$UC_DW_DISSOLUTIONCtl$REASON_DESCFld"]);
+      if (el && !norm(el.value)) {
+        H.markUnfilled?.(el);
+        unconfirmed.push(spec || { name: "REASON_DESCFld" });
+      }
+    }
+    if (!unconfirmed.length) {
+      console.log("[FillAll] Chấm dứt hoạt động: đã xác nhận Loại hình + Lý do giải thể");
+      return "ok";
+    }
+    noteUnverifiedPage(st, DISSOLUTION_PAGE_KEY, unconfirmed.length);
+    return "unverified";
+  }
+
   function selectNativeRadio(node) {
     if (!node) return false;
     node.checked = true;
@@ -3217,6 +3393,7 @@
     st.nnMainDone = false; st.nnDescriptionsDone = false; st.nnBusinessActDefaultDone = false;
     st.nnRemoveTries = 0; st.nnTextDone = false; st.taxPhase = ""; st.copyTries = 0;
     st.ownerEnableTries = 0; st.ownerTypeVerifyTries = 0; st.saveVerifyTries = 0;
+    st.dissolutionTypeTries = 0;
     await setFillAllState(st);
     if (st.step >= st.order.length) {
       return void finishFillAllThenAttach(st);
@@ -3333,17 +3510,24 @@
     const pageFields = applyBusinessLocalDefaults(
       (st.pages && st.pages[targetKey]) || [], st.businessDefaults, targetKey);
 
-    // Điền field trang này (chỉ 1 lần/step: mid-fill có thể postback như trang ngành nghề).
-    if (st.filledStep !== st.step) {
-      st.filledStep = st.step;
-      await setFillAllState(st); // persist TRƯỚC khi fill để postback giữa chừng không fill lại
-      if (pageFields.length) {
-        try { await fillFormStandard(pageFields); } catch (e) { /* ignore */ }
+    if (targetKey === DISSOLUTION_PAGE_KEY) {
+      // Chọn Loại hình → xác nhận → điền Lý do giải thể → xác nhận, không điền cả trang một nhịp (máy yếu).
+      // Không dùng filledStep: bước này chạy lại an toàn, trang tải lại giữa chừng thì làm lại từ đầu.
+      const outcome = await fillDissolutionPageInOrder(st, pageFields);
+      if (outcome === "reloading") return;
+    } else {
+      // Điền field trang này (chỉ 1 lần/step: mid-fill có thể postback như trang ngành nghề).
+      if (st.filledStep !== st.step) {
+        st.filledStep = st.step;
+        await setFillAllState(st); // persist TRƯỚC khi fill để postback giữa chừng không fill lại
+        if (pageFields.length) {
+          try { await fillFormStandard(pageFields); } catch (e) { /* ignore */ }
+        }
       }
+      // Không dựa mốc chờ cứng: chờ form yên rồi đọc lại từng ô, điền bù ô trống. Chạy cả ở lượt resume
+      // (filledStep đã chốt) vì postback giữa chừng có thể đã xoá ô vừa điền.
+      if (pageFields.length) await ensureBusinessFieldsFilled(pageFields, BUSINESS_PAGE_LABELS[targetKey] || targetKey);
     }
-    // Không dựa mốc chờ cứng: chờ form yên rồi đọc lại từng ô, điền bù ô trống. Chạy cả ở lượt resume
-    // (filledStep đã chốt) vì postback giữa chừng có thể đã xoá ô vừa điền.
-    if (pageFields.length) await ensureBusinessFieldsFilled(pageFields, BUSINESS_PAGE_LABELS[targetKey] || targetKey);
     // Trang tên hộ: kiểm trùng cả 3 tên trên cổng (chỉ cảnh báo, không chặn Lưu) — một lần mỗi phiên điền.
     if (targetKey === "ten-ho-kinh-doanh" && !st.nameChecked) {
       st.nameChecked = true;
@@ -3860,6 +4044,9 @@
   H.businessFieldsMissing = businessFieldsMissing;
   H.businessValidationErrors = businessValidationErrors;
   H.ensureBusinessFieldsFilled = ensureBusinessFieldsFilled;
+  // Trang Chấm dứt hoạt động điền tuần tự Loại hình → Lý do (máy yếu) — export để test giả lập cổng chậm.
+  H.fillDissolutionPageInOrder = fillDissolutionPageInOrder;
+  H.dissolutionTypeOption = dissolutionTypeOption;
   // Vai trò/địa chỉ người nộp hồ sơ — export để test được không cần cả state machine.
   H.applySubmitterOverride = applySubmitterOverride;
   H.submitterAddressFields = submitterAddressFields;

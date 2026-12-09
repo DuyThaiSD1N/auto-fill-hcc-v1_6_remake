@@ -126,6 +126,14 @@ from app.pipelines.cap_GCN_nhan_chuyen_nhuong.attach import plan as cap_gcn_nhan
 from app.pipelines.cap_GCN_nhan_chuyen_nhuong.process import run as cap_gcn_nhan_chuyen_nhuong_process
 from app.pipelines.cap_gcn_nhan_chuyen_nhuong_igate_lao_cai.attach import plan as cap_gcn_nhan_chuyen_nhuong_igate_lao_cai_attach
 from app.pipelines.cap_gcn_nhan_chuyen_nhuong_igate_lao_cai.process import run as cap_gcn_nhan_chuyen_nhuong_igate_lao_cai_process
+from app.pipelines.dang_ky_bien_phap_bao_dam_igate_lao_cai.attach import plan as dk_bpbd_igate_lao_cai_attach
+from app.pipelines.dang_ky_bien_phap_bao_dam_igate_lao_cai.process import run as dk_bpbd_igate_lao_cai_process
+from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_igate_lao_cai.attach import plan as dktd_bpbd_igate_lao_cai_attach
+from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_igate_lao_cai.process import (
+    run as dktd_bpbd_igate_lao_cai_process,
+)
+from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_igate_lao_cai.attach import plan as xoa_bpbd_igate_lao_cai_attach
+from app.pipelines.xoa_dang_ky_bien_phap_bao_dam_igate_lao_cai.process import run as xoa_bpbd_igate_lao_cai_process
 from app.pipelines.dang_ky_bien_dong_dat_dai_igate_lao_cai.attach import plan as dang_ky_bien_dong_dat_dai_igate_lao_cai_attach
 from app.pipelines.dang_ky_bien_dong_dat_dai_igate_lao_cai.process import run as dang_ky_bien_dong_dat_dai_igate_lao_cai_process
 from app.pipelines.chuyen_doi_md_sd_dat_lao_cai.attach import plan as chuyen_doi_md_sd_dat_lao_cai_attach
@@ -6532,6 +6540,47 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "xoa-dang-ky-bien-phap-bao-dam-igate-lao-cai",
+        "collectFormContext": True,
+        # 1.011443 trên cổng iGate MỚI của Lào Cai (Form.io, crawl 09/12/2026 ở cổng test, Chi nhánh VPĐKĐĐ khu vực Lào
+        # Cai - Cam Đường) — nhận diện như "dang-ky-bien-phap-bao-dam-igate-lao-cai": urlScope "<host>/vi/", mã TTHC + id
+        # apply-online; mục "<key>-test" sinh ở _IGATE_LAO_CAI. Mục cũ urlScope "dichvucong.laocai.gov.vn" + cụm tên khớp
+        # cả trang nền mới → mục này PHẢI đứng trước. Bước 1 form "FORM NGUOI NOP" (như 1.011441 / 1.011442); bước 2 bảng
+        # 13 dòng GIỐNG bảng iGate Khánh Hòa cùng mã, cổng tích sẵn các dòng, có "Thêm giấy tờ".
+        # Hỗ trợ cài đặt "Lấy người nộp theo tờ khai" (options.submitterMode, xem process/mapper.py).
+        "detect": {
+            "urlScope": ["dichvucong.laocai.gov.vn/vi/"],
+            "urlIncludes": ["apply-online/6accf91231d7ff7e9604fe17", "matthc=1.011443", "madvc=1.011443."],
+            "headingDisabled": True,
+        },
+        "label": (
+            "[Lào Cai - Cổng DVC mới] (Cấp Sở) Xóa đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền "
+            "với đất"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Phiếu yêu cầu xóa đăng ký biện pháp bảo đảm (Mẫu số 03a) đã ký — dùng để điền người yêu cầu xóa (chủ hồ "
+            "sơ) → dòng 3 (+ dòng 9 khi bên bảo đảm / bên nhận bảo đảm gồm nhiều người).\n"
+            "2. Giấy chứng nhận quyền sử dụng đất (bản gốc, scan đủ các trang kể cả trang những thay đổi) → dòng 2.\n"
+            "3. Văn bản bên nhận bảo đảm đồng ý xóa / xác nhận giải chấp (nếu có) → dòng 1.\n"
+            "4. Văn bản ủy quyền / văn bản về đại diện → dòng 8; văn bản pháp nhân giao nhiệm vụ cho chi nhánh → dòng 12; "
+            "bản án, quyết định của Tòa án → dòng 13.\n"
+            "5. CCCD người yêu cầu và giấy chưa rõ loại → dòng 3 (tệp riêng).\n"
+            "⚠ ĐÍNH KÈM: bảng 13 dòng, cổng tích sẵn — trợ lý bỏ chọn tất cả rồi chỉ tích dòng có tệp. Cổng giới hạn 6 MB "
+            "mỗi tệp. Bật cài đặt \"Tách giấy tờ\" thì tệp scan gộp được chia theo từng giấy.\n"
+            "⚠ ĐIỀN FORM: Họ tên, Số CCCD, Ngày sinh của khối người nộp cổng KHOÁ theo tài khoản định danh — mặc định trợ "
+            "lý điền giới tính, ngày/nơi cấp, địa chỉ, SĐT theo giấy tờ của CHÍNH người đăng nhập. Bật cài đặt \"Lấy "
+            "người nộp theo tờ khai\" thì người nộp lấy theo hồ sơ (bên được ủy quyền, không có thì người yêu cầu xóa); "
+            "khác tài khoản thì trợ lý mở khoá ba ô đó và ghi theo hồ sơ. Chủ hồ sơ = người yêu cầu xóa ở mục 1 Phiếu "
+            "03a. Trợ lý KHÔNG tích \"Người nộp hồ sơ là chủ hồ sơ\"."
+        ),
+    },
+    {
         "key": "xoa-dang-ky-bien-phap-bao-dam-lao-cai",
         "collectFormContext": True,
         # 1.011443.000.00.00.H38 (Văn phòng đăng ký đất đai tỉnh Lào Cai). Cùng eForm iGate legacy
@@ -6563,6 +6612,49 @@ PROCEDURES: list[dict] = [
             "⚠ Không có văn bản đồng ý xóa thế chấp riêng thì tệp Phiếu 03a (đã có chữ ký, con dấu bên "
             "nhận bảo đảm) được đính chung vào dòng 'Văn bản đồng ý xóa thế chấp'. Dòng GCN được ghi 'Số "
             "bản' theo số trang Giấy chứng nhận. CCCD và giấy tờ ngoài danh mục vào 'Giấy tờ khác'."
+        ),
+    },
+    {
+        "key": "dang-ky-bien-phap-bao-dam-igate-lao-cai",
+        "collectFormContext": True,
+        # 1.011441 trên cổng iGate MỚI của Lào Cai (Form.io, crawl 09/12/2026 ở cổng test, Chi nhánh VPĐKĐĐ khu vực Lào
+        # Cai - Cam Đường) — cách nhận diện như "chuyen-muc-dich-su-dung-dat-igate-lao-cai": urlScope "<host>/vi/" (eForm
+        # cũ là /dich-vu-cong/…), mã TTHC + id apply-online; mục "<key>-test" cho dichvucongtest sinh ở _IGATE_LAO_CAI
+        # cuối danh sách, kèm cụm textIncludes + textPriority chép từ mục cũ (cụm đòi mã "1.011441" mà trang nền mới không
+        # in → chỉ URL bắt). Mục cũ urlScope "dichvucong.laocai.gov.vn" (khớp cả URL nền mới) → mục này PHẢI đứng trước.
+        # Bước 1 form "FORM NGUOI NOP"; bước 2 bảng 20 dòng giống bản Khánh Hòa cùng mã nhưng cổng TÍCH SẴN cả 20 dòng.
+        # Hỗ trợ cài đặt "Lấy người nộp theo tờ khai" (options.submitterMode, xem process/mapper.py).
+        "detect": {
+            "urlScope": ["dichvucong.laocai.gov.vn/vi/"],
+            "urlIncludes": ["apply-online/6accf9421cb38349268a4a4e", "matthc=1.011441", "madvc=1.011441."],
+            "headingDisabled": True,
+        },
+        "label": (
+            "[Lào Cai - Cổng DVC mới] (Cấp Sở) Đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với "
+            "đất"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Phiếu yêu cầu đăng ký biện pháp bảo đảm (Mẫu số 01a) đã ký — dùng để điền người yêu cầu đăng ký (chủ hồ "
+            "sơ) → dòng 14 (thêm dòng 18 khi bên bảo đảm / bên nhận bảo đảm gồm nhiều người).\n"
+            "2. Hợp đồng thế chấp có công chứng / chứng thực (kèm lời chứng, biên bản định giá nếu có) → dòng 15.\n"
+            "3. Giấy chứng nhận quyền sử dụng đất (bản gốc, scan đủ các trang) → dòng 1.\n"
+            "4. Văn bản pháp nhân giao nhiệm vụ cho chi nhánh / phòng giao dịch (nếu có) → dòng 17; giấy giới thiệu hoặc "
+            "văn bản ủy quyền của người đi nộp → dòng 19.\n"
+            "5. CCCD (nếu có) — đính chung dòng 14.\n"
+            "⚠ ĐÍNH KÈM: bảng 20 dòng, cổng TÍCH SẴN cả 20 — trợ lý bỏ chọn tất cả rồi chỉ tích dòng có tệp. Cổng giới hạn "
+            "6 MB mỗi tệp. Bật cài đặt \"Tách giấy tờ\" thì tệp scan gộp được chia theo từng giấy.\n"
+            "⚠ ĐIỀN FORM: Họ tên, Số CCCD, Ngày sinh của khối người nộp cổng KHOÁ theo tài khoản định danh — mặc định "
+            "đăng nhập đúng tài khoản NGƯỜI ĐI NỘP (cán bộ ngân hàng theo giấy giới thiệu, hoặc chính người dân), trợ lý "
+            "điền giới tính, ngày/nơi cấp, địa chỉ, SĐT theo giấy tờ của CHÍNH người đó. Bật cài đặt \"Lấy người nộp theo "
+            "tờ khai\" thì người nộp lấy theo hồ sơ (người được giới thiệu / ủy quyền); khác tài khoản thì trợ lý mở khoá "
+            "ba ô đó và ghi theo hồ sơ. Chủ hồ sơ = người yêu cầu đăng ký ở mục 1 "
+            "Phiếu 01a (cá nhân hoặc tổ chức). Trợ lý KHÔNG tích \"Người nộp hồ sơ là chủ hồ sơ\"."
         ),
     },
     {
@@ -6598,6 +6690,49 @@ PROCEDURES: list[dict] = [
             "5. CCCD, giấy chứng nhận đăng ký doanh nghiệp, giấy tờ khác (nếu có).\n"
             "⚠ Mọi Giấy chứng nhận vào dòng bắt buộc thứ 2; dòng GCN thứ 4 chỉ dùng khi hồ sơ có Giấy chứng "
             "nhận thứ hai. Tệp gộp nhiều giấy tờ được ghi rõ ở ô 'Ghi chú'; ô 'Về việc' giữ nguyên chữ cổng."
+        ),
+    },
+    {
+        "key": "dang-ky-thay-doi-bien-phap-bao-dam-igate-lao-cai",
+        "collectFormContext": True,
+        # 1.011442 trên cổng iGate MỚI của Lào Cai (Form.io, crawl 09/12/2026 ở cổng test, Chi nhánh VPĐKĐĐ khu vực Lào
+        # Cai - Cam Đường) — nhận diện như "dang-ky-bien-phap-bao-dam-igate-lao-cai": urlScope "<host>/vi/", mã TTHC + id
+        # apply-online; mục "<key>-test" sinh ở _IGATE_LAO_CAI. Mục cũ urlScope "dichvucong.laocai.gov.vn" khớp cả URL
+        # nền mới → mục này PHẢI đứng trước. Bước 1 form "FORM NGUOI NOP" (như 1.011441); bước 2 bảng 12 dòng cùng thành
+        # phần với bản Quảng Trị nhưng khác thứ tự, cổng TÍCH SẴN cả 12 dòng, có "Thêm giấy tờ".
+        # Hỗ trợ cài đặt "Lấy người nộp theo tờ khai" (options.submitterMode, xem process/mapper.py).
+        "detect": {
+            "urlScope": ["dichvucong.laocai.gov.vn/vi/"],
+            "urlIncludes": ["apply-online/6accfd73d801550ceb9c44a5", "matthc=1.011442", "madvc=1.011442."],
+            "headingDisabled": True,
+        },
+        "label": (
+            "[Lào Cai - Cổng DVC mới] (Cấp Sở) Đăng ký thay đổi biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn "
+            "liền với đất"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Phiếu yêu cầu đăng ký thay đổi (Mẫu số 02a) đã ký — dùng để điền người yêu cầu đăng ký (chủ hồ sơ) → "
+            "dòng 5.\n"
+            "2. Giấy chứng nhận quyền sử dụng đất (bản gốc, scan đủ các trang kể cả trang những thay đổi) → dòng 6.\n"
+            "3. Văn bản làm căn cứ thay đổi: quyết định đổi tên ngân hàng / chi nhánh… → dòng 2; văn bản sửa đổi, bổ sung "
+            "hợp đồng bảo đảm → dòng 3; văn bản chuyển giao quyền đòi nợ → dòng 4.\n"
+            "4. Giấy giới thiệu hoặc văn bản ủy quyền của người đi nộp (kèm CCCD) → dòng 9; văn bản pháp nhân giao nhiệm "
+            "vụ cho chi nhánh / phòng giao dịch → dòng 10.\n"
+            "5. Hợp đồng thế chấp gốc, giấy chứng nhận đăng ký doanh nghiệp, giấy khác (nếu có) → \"Thêm giấy tờ\".\n"
+            "⚠ ĐÍNH KÈM: bảng 12 dòng, cổng TÍCH SẴN cả 12 — trợ lý bỏ chọn tất cả rồi chỉ tích dòng có tệp. Cổng giới hạn "
+            "6 MB mỗi tệp. Bật cài đặt \"Tách giấy tờ\" thì tệp scan gộp được chia theo từng giấy.\n"
+            "⚠ ĐIỀN FORM: Họ tên, Số CCCD, Ngày sinh của khối người nộp cổng KHOÁ theo tài khoản định danh — mặc định "
+            "đăng nhập đúng tài khoản NGƯỜI ĐI NỘP (cán bộ ngân hàng theo giấy giới thiệu, hoặc chính người dân), trợ lý "
+            "điền giới tính, ngày/nơi cấp, địa chỉ, SĐT theo giấy tờ của CHÍNH người đó. Bật cài đặt \"Lấy người nộp theo "
+            "tờ khai\" thì người nộp lấy theo hồ sơ (người được giới thiệu / ủy quyền); khác tài khoản thì trợ lý mở khoá "
+            "ba ô đó và ghi theo hồ sơ. Chủ hồ sơ = người yêu cầu đăng ký ở mục 1 "
+            "Phiếu 02a (cá nhân hoặc tổ chức). Trợ lý KHÔNG tích \"Người nộp hồ sơ là chủ hồ sơ\"."
         ),
     },
     {
@@ -14628,6 +14763,9 @@ _IGATE_LAO_CAI = {
     "tang-cho-qsdd-nha-nuoc-chua-cap-gcn-igate-lao-cai": "tang-cho-qsdd-nha-nuoc-chua-cap-gcn",
     "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi-igate-lao-cai":
         "dang-ky-cap-gcn-dien-tich-tang-them-thay-doi-ranh-gioi",
+    "dang-ky-bien-phap-bao-dam-igate-lao-cai": "dang-ky-bien-phap-bao-dam-lao-cai",
+    "dang-ky-thay-doi-bien-phap-bao-dam-igate-lao-cai": "dang-ky-thay-doi-bien-phap-bao-dam-lao-cai",
+    "xoa-dang-ky-bien-phap-bao-dam-igate-lao-cai": "xoa-dang-ky-bien-phap-bao-dam-lao-cai",
 }
 # Thủ tục Lào Cai CHỈ có trên nền iGate mới (không có mục eForm cũ) → vòng dưới chỉ sinh bản cổng test.
 _IGATE_LAO_CAI_MOI = (
@@ -14725,6 +14863,12 @@ _PIPELINE = {
     "giao-thue-dat-igate-lao-cai": giao_thue_dat_igate_lao_cai_process,
     "giao-thue-dat-igate-lao-cai-test": giao_thue_dat_igate_lao_cai_process,
     "xoa-dang-ky-bien-phap-bao-dam-lao-cai": xoa_dk_bpbd_lao_cai_process,
+    "dang-ky-bien-phap-bao-dam-igate-lao-cai": dk_bpbd_igate_lao_cai_process,
+    "dang-ky-bien-phap-bao-dam-igate-lao-cai-test": dk_bpbd_igate_lao_cai_process,
+    "dang-ky-thay-doi-bien-phap-bao-dam-igate-lao-cai": dktd_bpbd_igate_lao_cai_process,
+    "dang-ky-thay-doi-bien-phap-bao-dam-igate-lao-cai-test": dktd_bpbd_igate_lao_cai_process,
+    "xoa-dang-ky-bien-phap-bao-dam-igate-lao-cai": xoa_bpbd_igate_lao_cai_process,
+    "xoa-dang-ky-bien-phap-bao-dam-igate-lao-cai-test": xoa_bpbd_igate_lao_cai_process,
     "dang-ky-bien-phap-bao-dam-lao-cai": dk_bpbd_lao_cai_process,
     "dang-ky-thay-doi-bien-phap-bao-dam-lao-cai": dktd_bpbd_lao_cai_process,
     "cho-thue-dat-thue-rung": cho_thue_dat_thue_rung_process,
@@ -15244,6 +15388,12 @@ _ATTACH_PIPELINE = {
     "giao-thue-dat-igate-lao-cai": giao_thue_dat_igate_lao_cai_attach,
     "giao-thue-dat-igate-lao-cai-test": giao_thue_dat_igate_lao_cai_attach,
     "xoa-dang-ky-bien-phap-bao-dam-lao-cai": xoa_dk_bpbd_lao_cai_attach,
+    "dang-ky-bien-phap-bao-dam-igate-lao-cai": dk_bpbd_igate_lao_cai_attach,
+    "dang-ky-bien-phap-bao-dam-igate-lao-cai-test": dk_bpbd_igate_lao_cai_attach,
+    "dang-ky-thay-doi-bien-phap-bao-dam-igate-lao-cai": dktd_bpbd_igate_lao_cai_attach,
+    "dang-ky-thay-doi-bien-phap-bao-dam-igate-lao-cai-test": dktd_bpbd_igate_lao_cai_attach,
+    "xoa-dang-ky-bien-phap-bao-dam-igate-lao-cai": xoa_bpbd_igate_lao_cai_attach,
+    "xoa-dang-ky-bien-phap-bao-dam-igate-lao-cai-test": xoa_bpbd_igate_lao_cai_attach,
     "dang-ky-bien-phap-bao-dam-lao-cai": dk_bpbd_lao_cai_attach,
     "dang-ky-thay-doi-bien-phap-bao-dam-lao-cai": dktd_bpbd_lao_cai_attach,
     "cho-thue-dat-thue-rung": cho_thue_dat_thue_rung_attach,

@@ -132,8 +132,11 @@ async def record_process(
 
 
 async def record_attach(conv: dict, procedure_key: str, proc: dict, files: list[dict],
-                        result: dict, split: bool | None = None, rec=None) -> str | None:
-    """Trace kind=attach sau khi lập xong kế hoạch đính kèm (mỗi file → ô/component đích)."""
+                        result: dict, split: bool | None = None, rec=None,
+                        split_documents: bool | None = None) -> str | None:
+    """Trace kind=attach sau khi lập xong kế hoạch đính kèm (mỗi file → ô/component đích).
+
+    ``split_documents``: options.splitDocuments planner đã nhận (cài đặt "Tách giấy tờ" lúc đính)."""
     try:
         request_id = traces_repo.new_request_id()
         created_at = datetime.now(timezone.utc)
@@ -161,6 +164,7 @@ async def record_attach(conv: dict, procedure_key: str, proc: dict, files: list[
             llm_output={"classification": result.get("llm_output"),
                         "attachments": plan, "extracted": result.get("extracted")},
             fields_count=len(plan), status="done", stats=stats, split=split,
+            split_documents=split_documents,
             created_at=created_at, experience="handfree",
             dossier_id=conv.get("_id"),  # 1 conversation = 1 hồ sơ (khóa chung 2 kênh)
             timing=monitor_persist.timing(rec),

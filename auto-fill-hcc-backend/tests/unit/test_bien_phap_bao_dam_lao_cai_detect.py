@@ -34,7 +34,8 @@ def _fold(text: str) -> str:
 def _entries_lao_cai():
     for entry in PROCEDURES:
         scope = " ".join((entry.get("detect") or {}).get("urlScope") or [])
-        if "laocai.gov.vn" in scope:
+        # Mục cổng iGate mới (urlScope "<host>/vi/") không qua được URL eForm cũ (/dich-vu-cong/…) của các trang này.
+        if "laocai.gov.vn" in scope and "laocai.gov.vn/vi/" not in scope:
             yield entry
 
 

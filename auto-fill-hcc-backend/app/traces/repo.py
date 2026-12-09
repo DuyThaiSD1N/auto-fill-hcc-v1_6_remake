@@ -166,6 +166,9 @@ async def create_trace(
     errors: list[str] | None = None,
     # Lượt điền đúng MỘT trang của form nhiều trang (trợ lý hộ kinh doanh lưu từng khối): tên trang cho màn quản trị.
     fill_page: str | None = None,
+    # Cài đặt "Tách giấy tờ" lúc đính kèm (options.splitDocuments planner nhận): True bật / False tắt. Khác `split`
+    # (gộp/tách HỒ SƠ của chứng thực). Không phải bool = không ghi: thủ tục chưa hỗ trợ tách hoặc extension chưa gửi.
+    split_documents: bool | None = None,
 ) -> str | None:
     doc = {
         "request_id": request_id,
@@ -208,6 +211,8 @@ async def create_trace(
         doc["errors"] = [str(e)[:500] for e in errors[:20]]
     if fill_page:
         doc["fill_page"] = fill_page
+    if isinstance(split_documents, bool):
+        doc["split_documents"] = split_documents
     if archive_settings.enabled:
         doc["archive_pending"] = True
     try:

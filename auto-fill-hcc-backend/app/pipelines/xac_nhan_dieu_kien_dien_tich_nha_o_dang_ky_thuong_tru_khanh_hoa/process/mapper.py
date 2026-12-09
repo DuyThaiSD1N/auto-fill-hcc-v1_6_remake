@@ -10,9 +10,9 @@ Form TRÙNG 1.115148 Khánh Hòa nên dùng lại cách dựng hai khối của 
 Ô chữ/ngày giấy tờ không có thì TRẢ VỀ TRỐNG (clear, ô bắt buộc tô đỏ) — cổng đổ sẵn khối người nộp và ngày sinh chủ hồ sơ
 theo TÀI KHOẢN đăng nhập; tài khoản chính là người nộp thì giữ khối người nộp của cổng.
 
-"Nội dung yêu cầu giải quyết" ghép tất định theo dữ liệu mẫu của file mapping: mục III.1 của Tờ khai (cụm "địa chỉ nêu
-trên" thay bằng địa chỉ chỗ ở hợp pháp mục II.1) + "Tổng số người thuê, mượn, ở nhờ" + "Tổng số diện tích chỗ ở hợp pháp
-thuê, mượn, ở nhờ". Không có mục III thì "Đề nghị xác nhận chỗ ở hợp pháp tại địa chỉ <II.1>"; không có gì → tên thủ tục.
+"Nội dung yêu cầu giải quyết" LUÔN lấy mục "II. THÔNG TIN VỀ CHỖ Ở HỢP PHÁP" của Tờ khai: "Địa chỉ chỗ ở hợp pháp:
+<II.1>" (người dùng chốt 09/12/2026 — thay cách ghép mục III.1 + số người / diện tích thuê mượn của file
+mapping); không đọc được II.1 → tên thủ tục.
 
 Địa chỉ khối người nộp (nation / province / district / address) = CHỖ Ở HỢP PHÁP mục II.1 (người dùng chốt 08/12/2026,
 req_acaa4c304899), cả khi tự nộp lẫn nộp thay; không đọc được chỗ ở thì lùi về nơi cư trú của người nộp. Ô ownerAddress
@@ -52,8 +52,6 @@ from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_lam_dong.process.mapper impo
 
 from .schema import TEN_THU_TUC, UI_COMP_BY_NAME
 
-# Mục III.1 của Tờ khai hay viết "chỗ ở hợp pháp tại địa chỉ nêu trên" → thay bằng địa chỉ mục II.1 (như dữ liệu mẫu).
-_HERE =re.compile(r"(?i)địa chỉ\s+(?:nêu|ghi)\s+(?:trên|ở trên)")
 # Tiền tố đơn vị hành chính viết thường khi nằm giữa câu ("tại … phường Nha Trang, tỉnh Khánh Hòa").
 _ADMIN_PREFIX = re.compile(r"^(Phường|Xã|Thị trấn|Đặc khu|Tỉnh|Thành phố)\b")
 
@@ -70,33 +68,11 @@ def sentence_address(area: dict | None) -> str | None:
     return ", ".join(part for part in parts if part) or None
 
 
-def _clause(value: Any) -> str | None:
-    text = _text(value)
-    if not text:
-        return None
-    text = re.sub(r"(?i)(\d)\s*m2\b", r"\1 m²", text).rstrip(" .")
-    return text or None
-
-
-def request_text(values: dict, home: dict | None) -> str:
+def request_text(home: dict | None) -> str:
+    """Nội dung yêu cầu = mục "II. THÔNG TIN VỀ CHỖ Ở HỢP PHÁP" của Tờ khai (người dùng chốt
+    09/12/2026): "Địa chỉ chỗ ở hợp pháp: <II.1>". Không lấy mục III; không đọc được II.1 → tên thủ tục."""
     address = sentence_address(home)
-    sentences: list[str] = []
-    status = _clause(values.get("ToKhai_TinhTrangChoO"))
-    if status:
-        if address and _HERE.search(status):
-            status = _HERE.sub(lambda _m: f"địa chỉ {address}", status, count=1)
-        elif address and _fold(_text(home.get("diaChi")) or address) not in _fold(status):
-            sentences.append(f"Địa chỉ chỗ ở hợp pháp: {address}")
-        sentences.append(status[0].upper() + status[1:])
-    elif address:
-        sentences.append(f"Đề nghị xác nhận chỗ ở hợp pháp tại địa chỉ {address}")
-    people = _clause(values.get("ToKhai_SoNguoiThueMuon"))
-    if people:
-        sentences.append(f"Tổng số người thuê, mượn, ở nhờ: {people}")
-    area = _clause(values.get("ToKhai_DienTichThueMuon"))
-    if area:
-        sentences.append(f"Tổng số diện tích chỗ ở hợp pháp thuê, mượn, ở nhờ: {area}")
-    return ". ".join(sentences) + "." if sentences else TEN_THU_TUC
+    return f"Địa chỉ chỗ ở hợp pháp: {address}" if address else TEN_THU_TUC
 
 
 # ---- Nơi cư trú theo Tờ khai mục I.4 ----
@@ -340,7 +316,7 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     add("data[identityNumber]", sub["identity"])
     add("data[identityDate]", sub["id_date"])
     add("data[identityAgency]", sub["id_agency"])
-    add("data[noidungyeucaugiaiquyet]", request_text(values, home))
+    add("data[noidungyeucaugiaiquyet]", request_text(home))
     add("data[chonDoiTuong]", "Cá nhân", default=True)
     # Địa chỉ khối người nộp = CHỖ Ở HỢP PHÁP mục II.1 (người dùng chốt 08/12/2026, req_acaa4c304899), KHÔNG phải nơi cư
     # trú mục I.4 của người đề nghị; Tờ khai không đọc được chỗ ở thì mới lùi về nơi cư trú của người nộp.

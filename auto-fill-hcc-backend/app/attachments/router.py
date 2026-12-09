@@ -134,6 +134,8 @@ async def _save_attach_trace(
             timing=monitor_persist.timing(rec),
             outcome=rec.outcome if rec is not None else None,
             errors=result.get("errors") or None,
+            # Cài đặt "Tách giấy tờ" lúc đính (extension chỉ gửi khi thủ tục khai supportsSplitDocuments).
+            split_documents=options.get("splitDocuments"),
         )
         # Mốc BẮT ĐẦU hồ sơ Auto Fill = lượt process/đính kèm ĐẦU TIÊN. Đường này là DUY NHẤT với
         # thủ tục attach-only (chứng thực bản sao/chữ ký) — nhóm nhiều lượt nhất mà không hề gọi

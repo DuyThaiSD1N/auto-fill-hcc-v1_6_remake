@@ -814,7 +814,8 @@ async def run_business_registration(conv_id: str, sid: str, procedure_key: str,
                 conv, procedure_key, proc, raw_files, process_result, process_ms, rec=rec
             )
             conv["attach_trace_request_id"] = await tracing.record_attach(
-                conv, procedure_key, proc, raw_files, attach_result, rec=rec_attach
+                conv, procedure_key, proc, raw_files, attach_result, rec=rec_attach,
+                split_documents=(attach_options or {}).get("splitDocuments"),
             )
             await conv_store.save(conv)
         await broadcast(sid, {
@@ -1039,6 +1040,7 @@ async def run_attach(conv_id: str, sid: str, procedure_key: str,
                 conv, procedure_key, proc, raw_files, result,
                 split=(bool(attach_options.get("splitMode"))
                        if "splitMode" in attach_options else None),
+                split_documents=attach_options.get("splitDocuments"),
                 rec=rec)
             await conv_store.save(conv)
         await broadcast(sid, {"type": "attach_ready", "count": len(conv["attach_plan"])})
@@ -1089,7 +1091,8 @@ async def run_hkd_attach(conv_id: str, sid: str, procedure_key: str, attach_opti
             rec.output("extracted", result.get("extracted"))
         with mon.span("persist.db"):
             conv["attach_trace_request_id"] = await tracing.record_attach(
-                conv, procedure_key, get_procedure(procedure_key) or {}, raw_files, result, rec=rec)
+                conv, procedure_key, get_procedure(procedure_key) or {}, raw_files, result, rec=rec,
+                split_documents=(attach_options or {}).get("splitDocuments"))
             await conv_store.save(conv)
         await broadcast(sid, {"type": "business_ready", "pages": 0, "attachments": len(conv["attach_plan"])})
         _finish_recorder(rec, conv["attach_trace_request_id"])

@@ -295,3 +295,148 @@ assert.match(sourceText, /Cổng không có lựa chọn \$\{wanted\} tương �
 assert.match(sourceText, /BUSREISSUEFRM/);
 
 console.log("business change workflow: stage selectors, delete confirmation and safety guards passed");
+
+// ===== Trang "Chấm dứt hoạt động" trên máy yếu (Đơn Dương, 09/12/2026 — cùng bản sửa bên trợ lý) =====
+// Giả lập cổng: đổi "Loại hình chấm dứt hoạt động" → postback về CHẬM (chỉ tới ở nhịp chờ kế tiếp) và dựng lại
+// ô "Lý do giải thể" (ô cũ bị thay, chữ ghi vào ô cũ mất). Ô lý do khoá tới khi cổng nhận Loại hình.
+const DISS_TYPE = "ctl00$C$UC_DW_DISSOLUTIONCtl$DISSOLUTION_TYPE_IDFld";
+const DISS_REASON = "ctl00$C$UC_DW_DISSOLUTIONCtl$REASON_DESCFld";
+
+function loadDissolutionPortal({ fullPostback = false, preselected = false } = {}) {
+  const log = [];
+  const listeners = new Map();
+  const marks = { filled: [], unfilled: [] };
+  let pending = false;
+  const makeReason = (disabled) => ({ name: DISS_REASON, value: "", disabled, readOnly: false });
+  const select = {
+    name: DISS_TYPE,
+    disabled: false,
+    selectedIndex: preselected ? 1 : 0,
+    options: [{ value: "", textContent: "" }, { value: "OTHER", textContent: "Lý do khác" }],
+    get value() { return this.options[this.selectedIndex]?.value || ""; },
+    get selectedOptions() { return [this.options[this.selectedIndex]].filter(Boolean); },
+    dispatchEvent(ev) {
+      if (ev.type !== "change") return true;
+      log.push(`change:${this.value}`);
+      if (fullPostback) (listeners.get("beforeunload") || []).forEach((fn) => fn());
+      else pending = true;
+      return true;
+    },
+  };
+  let reason = makeReason(!preselected);
+  const postback = () => {
+    if (!pending) return;
+    pending = false;
+    log.push("postback");
+    reason = makeReason(select.value !== "OTHER");
+  };
+  const sleep = async () => { postback(); };
+  const box = {
+    console: { log() {}, warn() {}, error() {} },
+    Event,
+    setTimeout,
+    clearTimeout,
+    getComputedStyle: () => ({ display: "block", visibility: "visible" }),
+    chrome: { storage: { local: { get() {}, set(_v, cb) { cb && cb(); }, remove() {} } }, runtime: {} },
+    document: {
+      readyState: "complete",
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      forms: { namedItem: () => null },
+    },
+  };
+  box.window = {
+    location: { hostname: "hokinhdoanh.dkkd.gov.vn", pathname: "/HkdOnline/Forms/APP/Dissolution.aspx" },
+    __HCC__: {
+      sleep,
+      norm: (value) => String(value || "").trim().toLowerCase().replace(/\s+/g, " "),
+      fieldCandidates: (f) => [f.name],
+      setNativeValue: (el, value) => {
+        log.push(`reason:${el === reason ? "live" : "stale"}:${el.disabled ? "locked" : "open"}`);
+        el.value = value;
+      },
+      waitFor: async (fn) => {
+        for (let i = 0; i < 5; i++) {
+          const v = fn();
+          if (v) return v;
+          await sleep();
+        }
+        return null;
+      },
+      readAcctContact: () => "",
+      fillFormStandard: async () => {},
+      findStandardInput: (names) => (names.includes(DISS_REASON) ? reason : null),
+      findStandardSelect: (names) => (names.includes(DISS_TYPE) ? select : null),
+      isPostbackAddressField: () => false,
+      markFilled: (el) => marks.filled.push(el),
+      markUnfilled: (el) => marks.unfilled.push(el),
+    },
+    addEventListener(type, fn) { listeners.set(type, [...(listeners.get(type) || []), fn]); },
+    removeEventListener(type, fn) { listeners.set(type, (listeners.get(type) || []).filter((x) => x !== fn)); },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  };
+  vm.runInNewContext(source, box, { filename: "business-registration.js" });
+  return { H: box.window.__HCC__, select, log, marks, get reason() { return reason; } };
+}
+
+const DISS_REASON_TEXT = "Chấm dứt hoạt động kinh doanh. Đã hoàn thành nghĩa vụ thuế theo Thông báo số 123/TB-TCS.";
+const dissolutionFields = (type = "OTHER", reasonText = DISS_REASON_TEXT) => [
+  { name: DISS_TYPE, comp: "dom-select", value: type },
+  ...(reasonText ? [{ name: DISS_REASON, comp: "dom-input", value: reasonText }] : []),
+];
+
+async function dissolutionChecks() {
+  // Chọn Lý do khác → chờ cổng xác nhận → mới điền Lý do giải thể, vào ô mới đã mở khoá (không ghi vào ô sắp bị
+  // dựng lại).
+  {
+    const portal = loadDissolutionPortal();
+    const st = { step: 0 };
+    assert.equal(await portal.H.fillDissolutionPageInOrder(st, dissolutionFields()), "ok");
+    assert.equal(portal.select.value, "OTHER");
+    assert.equal(portal.reason.value, DISS_REASON_TEXT);
+    assert.deepEqual(portal.log, ["change:OTHER", "postback", "reason:live:open"]);
+    assert.equal(st.dissolutionTypeTries, 1);
+    assert.equal(st.unverifiedPages, undefined);
+  }
+  // Loại hình BE gửi chữ không khớp mục nào → chọn mục chung "Lý do khác".
+  {
+    const portal = loadDissolutionPortal();
+    assert.equal(portal.H.dissolutionTypeOption(portal.select, "Tự nguyện chấm dứt").value, "OTHER");
+    assert.equal(portal.H.dissolutionTypeOption(portal.select, "lý do khác").value, "OTHER");
+    assert.equal(await portal.H.fillDissolutionPageInOrder({ step: 0 }, dissolutionFields("Tự nguyện chấm dứt")), "ok");
+    assert.equal(portal.select.value, "OTHER");
+    assert.equal(portal.reason.value, DISS_REASON_TEXT);
+  }
+  // Loại hình làm tải lại cả trang → dừng; lượt tải sau không chọn lại mà điền Lý do.
+  {
+    const first = loadDissolutionPortal({ fullPostback: true });
+    const st = { step: 0 };
+    assert.equal(await first.H.fillDissolutionPageInOrder(st, dissolutionFields()), "reloading");
+    assert.deepEqual(first.log, ["change:OTHER"]);
+    assert.equal(st.dissolutionTypeTries, 1);
+    const reloaded = loadDissolutionPortal({ preselected: true });
+    assert.equal(await reloaded.H.fillDissolutionPageInOrder(st, dissolutionFields()), "ok");
+    assert.deepEqual(reloaded.log, ["reason:live:open"]);
+    assert.equal(reloaded.reason.value, DISS_REASON_TEXT);
+    assert.equal(st.dissolutionTypeTries, 1);
+  }
+  // Hồ sơ không có lý do (BE không gửi, tài khoản không có default) → vẫn chọn Loại hình, tô đỏ ô Lý do, báo chưa đủ.
+  {
+    const portal = loadDissolutionPortal();
+    const st = { step: 0 };
+    assert.equal(await portal.H.fillDissolutionPageInOrder(st, dissolutionFields("OTHER", "")), "unverified");
+    assert.equal(portal.select.value, "OTHER");
+    assert.ok(portal.marks.unfilled.includes(portal.reason));
+    assert.deepEqual(JSON.parse(JSON.stringify(st.unverifiedPages)), [{ label: "Chấm dứt hoạt động", count: 1 }]);
+  }
+  // stepFillAll đưa trang Chấm dứt hoạt động qua bước điền tuần tự, không fill một nhịp.
+  assert.match(source, /targetKey === DISSOLUTION_PAGE_KEY\)[\s\S]{0,300}fillDissolutionPageInOrder\(st, pageFields\)/);
+  assert.match(source, /if \(outcome === "reloading"\) return;/);
+  assert.match(source, /st\.dissolutionTypeTries = 0;/);
+}
+
+dissolutionChecks().then(
+  () => console.log("business change workflow: Chấm dứt hoạt động điền tuần tự Loại hình → Lý do passed"),
+  (err) => { console.error(err); process.exitCode = 1; },
+);

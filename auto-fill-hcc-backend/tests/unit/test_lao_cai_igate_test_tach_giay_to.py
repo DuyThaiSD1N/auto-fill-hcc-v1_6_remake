@@ -98,7 +98,7 @@ def _rows(items: list[dict]) -> dict:
 def test_moi_muc_cong_test_lao_cai_khai_co_tach():
     tests = [p["key"] for p in registry.PROCEDURES
              if p["detect"].get("urlScope") == ["dichvucongtest.laocai.gov.vn/vi/"]]
-    assert len(tests) == 23
+    assert len(tests) == 26  # + 1.011441 / 1.011442 / 1.011443 đăng ký / thay đổi / xóa biện pháp bảo đảm (09/12/2026)
     assert all(registry.get_procedure(k)["supportsSplitDocuments"] is True for k in tests)
 
 

@@ -120,6 +120,7 @@ async def test_record_attach_va_set_report(captured):
     assert tr["ocr_provider"] == "tiengnoi"
     assert tr["llm_output"]["classification"] == classification
     assert tr["split"] is True
+    assert tr["split_documents"] is None  # nơi gọi không truyền → không ghi cài đặt tách giấy tờ
     assert captured["finishes"][0][1]["stats"] == stats
 
     await tracing.set_report(rid, "attach", {"attached": 1, "errors": []})
@@ -131,6 +132,16 @@ async def test_record_attach_va_set_report(captured):
     # request_id rỗng (trace ghi fail trước đó) → im lặng, không nổ.
     await tracing.set_report(None, "attach", {})
     assert len(captured["reports"]) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("value", [True, False])
+async def test_record_attach_ghi_cai_dat_tach_giay_to(captured, value):
+    """Cài đặt "Tách giấy tờ" planner đã nhận đi vào trace → web Quản lý nội bộ hiện "Tách đính kèm file"."""
+    result = {"attachments": [{"fileName": "cccd.pdf", "componentName": "STT 1"}], "extracted": {}}
+    await tracing.record_attach(_CONV, "khai-sinh", {"label": "Khai sinh"}, _FILES, result,
+                                split_documents=value)
+    assert captured["traces"][0]["split_documents"] is value
 
 
 @pytest.mark.asyncio
