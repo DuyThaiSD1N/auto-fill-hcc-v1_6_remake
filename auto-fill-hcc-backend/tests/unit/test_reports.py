@@ -307,8 +307,12 @@ async def test_export_service_selects_accounts_queries_stats_and_returns_named_w
         })
         return {"wards": []}
 
+    async def no_data_day(*_args):
+        return None
+
     monkeypatch.setattr(report_service, "_all_accounts", fake_accounts)
     monkeypatch.setattr(report_service.traces_repo, "stats_by_user_ids", fake_stats)
+    monkeypatch.setattr(report_service, "_first_data_day", no_data_day)
     body = ExcelExportRequest(
         dateFrom="2026-08-11",
         dateTo="2026-08-11",
@@ -384,6 +388,36 @@ async def test_export_service_builds_daily_summary_without_using_detail_stats(mo
     assert workbook.sheetnames == ["Tổng hợp theo ngày"]
     assert workbook["Tổng hợp theo ngày"]["C5"].value == 65
     assert filename == "[Phường Bắc Giang] Tổng hợp hồ sơ ngày 18-08-2026.xlsx"
+
+
+@pytest.mark.asyncio
+async def test_tu_ngay_som_hon_ngay_co_ho_so_thi_ky_bao_cao_bat_dau_tu_ngay_co_so_lieu(monkeypatch):
+    """Chọn từ 01/04 mà hồ sơ đầu tiên (Auto Fill hoặc Handfree) ngày 20/10 → tiêu đề, truy vấn, tên file từ 20/10."""
+    accounts = [_account("u1", "banbo", xa="Xã Bản Bo", tinh="Tỉnh Lai Châu", name="HCC Xã Bản Bo")]
+    captured: dict = {}
+
+    async def fake_accounts():
+        return accounts
+
+    async def fake_daily(*, user_ids, date_from, date_to, experience):
+        day = "2026-10-20" if experience == "handfree" else "2026-11-02"
+        return [{"userId": "u1", "date": day, "count": 3}, {"userId": "u1", "date": "2026-09-01", "count": 0}]
+
+    async def fake_stats(*, user_ids, date_from, date_to, experience):
+        captured["date_from"] = date_from
+        return {"wards": []}
+
+    monkeypatch.setattr(report_service, "_all_accounts", fake_accounts)
+    monkeypatch.setattr(report_service.cutover, "daily_dossier_counts", fake_daily)
+    monkeypatch.setattr(report_service.cutover, "dossier_stats", fake_stats)
+    body = ExcelExportRequest(dateFrom="2026-04-01", dateTo="2026-12-07", selectionMode="accounts", accountIds=["u1"])
+
+    content, filename = await report_service.export_excel(body)
+    sheet = load_workbook(io.BytesIO(content))["HCC Xã Bản Bo"]
+
+    assert sheet["A4"].value == "Từ ngày 20/10/2026 đến hết ngày 07/12/2026 (giờ Việt Nam)"
+    assert captured["date_from"] == datetime(2026, 10, 19, 17, tzinfo=timezone.utc)
+    assert filename == "[HCC Xã Bản Bo] Báo cáo hồ sơ từ 20-10-2026 đến 07-12-2026.xlsx"
 
 
 def test_report_filename_is_clear_for_range_combined_and_account_selection():

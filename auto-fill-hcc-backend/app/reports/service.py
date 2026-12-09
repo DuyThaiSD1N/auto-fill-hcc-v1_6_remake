@@ -200,6 +200,15 @@ def _filename(body: ExcelExportRequest, accounts: list[dict]) -> str:
     return f"[{scope}] {report_name} {period}.xlsx"
 
 
+async def _first_data_day(account_ids: list[str], date_from: datetime, date_to: datetime) -> str | None:
+    """Ngày (YYYY-MM-DD, giờ VN) sớm nhất các tài khoản có hồ sơ trong khoảng, cộng Auto Fill + Handfree."""
+    parts = await asyncio.gather(*(
+        cutover.daily_dossier_counts(user_ids=account_ids, date_from=date_from, date_to=date_to, experience=experience)
+        for experience in ("autofill", "handfree")
+    ))
+    return min((str(row["date"]) for rows in parts for row in rows if int(row.get("count") or 0) > 0), default=None)
+
+
 async def export_excel(body: ExcelExportRequest) -> tuple[bytes, str]:
     date_from, date_to = parse_stats_range(body.dateFrom, body.dateTo)
     if not date_from or not date_to:
@@ -207,7 +216,14 @@ async def export_excel(body: ExcelExportRequest) -> tuple[bytes, str]:
     accounts = select_accounts(await _all_accounts(), body)
     account_ids = [str(account["_id"]) for account in accounts]
     # Phiếu đánh giá Mẫu 01 (Ninh Bình) của chính các tài khoản đang xuất → hai sheet cuối file (không có thì thôi).
+    # Lấy theo khoảng người dùng chọn, trước khi cắt đầu kỳ bên dưới, để không rơi phiếu nào.
     surveys = await survey_store.list_for(user_ids=account_ids, date_from=date_from, date_to=date_to)
+    # Từ ngày chọn sớm hơn ngày có hồ sơ đầu tiên → kỳ báo cáo (tiêu đề, cột ngày, tên file) bắt đầu từ ngày có
+    # số liệu. Không có hồ sơ nào thì giữ nguyên khoảng đã chọn.
+    first_day = await _first_data_day(account_ids, date_from, date_to)
+    if first_day and first_day > body.dateFrom[:10]:
+        body = body.model_copy(update={"dateFrom": first_day})
+        date_from, date_to = parse_stats_range(body.dateFrom, body.dateTo)
     survey_scope = _filename_scope(body, accounts)
     if body.reportLayout == "daily_summary":
         daily_counts, handfree_daily_stats = await asyncio.gather(

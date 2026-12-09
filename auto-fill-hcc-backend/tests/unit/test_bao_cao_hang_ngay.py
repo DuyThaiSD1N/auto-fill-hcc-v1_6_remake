@@ -75,9 +75,11 @@ def test_ngay_bao_cao_theo_gio_viet_nam():
 
 def test_don_vi_gui_roi_sua_trong_ngay_khong_tao_ban_thu_hai(as_user):
     client = as_user(WARD_A)
-    assert client.get("/api/v1/daily-reports/today").json() == {"date": TODAY, "today": TODAY, "report": None}
+    assert client.get("/api/v1/daily-reports/today").json() == {
+        "date": TODAY, "today": TODAY, "report": None, "systemAssistantCount": 1}
     first = _send(client).json()
-    assert first["date"] == TODAY and first["assistantCount"] == 10 and first["editable"] is True
+    # Số trên Trợ lý lấy từ hệ thống (fixture: 1 hồ sơ), bỏ qua số web gửi (10).
+    assert first["date"] == TODAY and first["assistantCount"] == 1 and first["editable"] is True
     assert first["updatedAt"] is None
     second = _send(client, tl=11, tt=11, bad="Mạng chậm").json()
     assert second["id"] == first["id"] and second["difficulties"] == "Mạng chậm"
@@ -89,9 +91,9 @@ def test_don_vi_gui_roi_sua_trong_ngay_khong_tao_ban_thu_hai(as_user):
 
 def test_kiem_so_lieu(as_user):
     client = as_user(WARD_A)
-    assert _send(client, tl=-1).status_code == 400
+    assert _send(client, tt=-1).status_code == 400
     assert _send(client, tl=1, tt=1, good="x" * (rules.MAX_TEXT + 1)).status_code == 400
-    assert _send(client, tl=rules.MAX_COUNT + 1).status_code == 400
+    assert _send(client, tt=rules.MAX_COUNT + 1).status_code == 400
     assert as_user.db.raw.daily_reports.count_documents({}) == 0
 
 
@@ -108,7 +110,7 @@ def test_gui_bu_ngay_truoc_khong_gui_ngay_toi(as_user):
     """Quên gửi thì chọn ngày đã qua để gửi bù / sửa; không có ngày tương lai. Không gửi ngày = hôm nay (web cũ)."""
     client = as_user(WARD_A)
     assert client.get("/api/v1/daily-reports/today", params={"date": "2026-11-10"}).json() == {
-        "date": "2026-11-10", "today": TODAY, "report": None}
+        "date": "2026-11-10", "today": TODAY, "report": None, "systemAssistantCount": 1}
     late = client.put("/api/v1/daily-reports/today", json={"date": "2026-11-10", "assistantCount": 3, "actualCount": 4,
                                                            "advantages": "", "difficulties": ""}).json()
     assert late["date"] == "2026-11-10" and late["editable"] is True
@@ -196,3 +198,25 @@ def test_chi_nhac_don_vi_co_ho_so_hom_nay(as_user):
     assert body["missingToday"] == [] and body["todayUnitCount"] == 1
     assert [u["unitId"] for u in body["activeUnits"]] == ["ua"] and body["unitCount"] == 1
 
+
+
+def test_loc_mot_ngay_da_qua_thi_chua_bao_cao_theo_ngay_do(as_user):
+    """Lọc "Hôm qua": thẻ chưa báo cáo xét báo cáo của hôm qua, không phải hôm nay; khoảng nhiều ngày vẫn xét hôm nay."""
+    yesterday = "2026-11-12"
+    _seed(as_user.db, WARD_A, yesterday, 3, 4)
+    client = as_user(PROVINCE)
+    body = client.get("/api/v1/daily-reports", params={"dateFrom": yesterday, "dateTo": yesterday}).json()
+    assert body["missingDay"] == yesterday
+    assert body["todayUnitCount"] == 2 and [u["unitId"] for u in body["missingToday"]] == ["ub"]
+    wide = client.get("/api/v1/daily-reports", params={"dateFrom": "2026-11-07", "dateTo": TODAY}).json()
+    assert wide["missingDay"] == TODAY and {u["unitId"] for u in wide["missingToday"]} == {"ua", "ub"}
+
+
+def test_so_tren_tro_ly_lay_tu_he_thong_khong_theo_so_go(as_user):
+    """Web không gửi số Trợ lý (bản mới) hay gửi số bất kỳ (bản cũ) đều lưu số hệ thống lúc gửi; gửi lại thì lấy số mới."""
+    client = as_user(WARD_A)
+    first = client.put("/api/v1/daily-reports/today", json={"actualCount": 4}).json()
+    assert first["assistantCount"] == 1 and first["actualCount"] == 4
+    as_user.active.discard("ua")
+    assert client.get("/api/v1/daily-reports/today").json()["systemAssistantCount"] == 0
+    assert _send(client, tl=99, tt=4).json()["assistantCount"] == 0

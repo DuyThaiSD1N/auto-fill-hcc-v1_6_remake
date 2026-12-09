@@ -143,6 +143,17 @@ async def summary(user: dict = Depends(require_dashboard)):
     return {"access": ctx.access, "today": today}
 
 
+async def _system_count(user_id: str, day: str) -> int:
+    """Số hồ sơ trên Trợ lý của tài khoản trong ngày, đếm như bảng thống kê (Auto Fill + Handfree, xã cộng cả
+    tổ dân phố trực thuộc)."""
+    start, end = parse_stats_range(day, day)
+    total = 0
+    for experience in ("autofill", "handfree"):
+        for row in await cutover.daily_dossier_counts(user_ids=[user_id], date_from=start, date_to=end, experience=experience):
+            total += int(row.get("count") or 0)
+    return total
+
+
 @router.get("/today")
 async def get_today(user: dict = Depends(require_dashboard), date: str | None = Query(None)):
     """Báo cáo của đơn vị cho một ngày (mặc định hôm nay) — chọn ngày đã qua để gửi bù hoặc sửa."""
@@ -151,13 +162,19 @@ async def get_today(user: dict = Depends(require_dashboard), date: str | None = 
     today = rules.today_vn()
     day = rules.report_day(date, today)
     doc = await repo.find_day(ctx.user_id, day)
-    return {"date": day, "today": today, "report": rules.serialize(doc, ctx.access, today) if doc else None}
+    return {
+        "date": day,
+        "today": today,
+        "report": rules.serialize(doc, ctx.access, today) if doc else None,
+        "systemAssistantCount": await _system_count(ctx.user_id, day),
+    }
 
 
 class _TodayBody(BaseModel):
     # Bỏ trống = hôm nay (web bản cũ không gửi trường này).
     date: str | None = None
-    assistantCount: int
+    # Không dùng nữa: số trên Trợ lý luôn lấy từ hệ thống lúc gửi (web bản cũ vẫn gửi trường này).
+    assistantCount: int | None = None
     actualCount: int
     advantages: str = ""
     difficulties: str = ""
@@ -169,14 +186,15 @@ async def save_today(body: _TodayBody, user: dict = Depends(require_dashboard)):
     tương lai). Giờ gửi luôn là giờ thật lúc bấm gửi nên vẫn biết báo cáo nào gửi bù."""
     ctx = await _context(user)
     ctx.require(rules.REPORTER)
+    today = rules.today_vn()
+    day = rules.report_day(body.date, today)
     values = {
-        "assistant_count": rules.clean_count(body.assistantCount, "Số hồ sơ phát sinh trên Trợ lý"),
+        # Lưu số hệ thống tại lúc gửi; gửi lại / sửa thì lấy số mới.
+        "assistant_count": await _system_count(ctx.user_id, day),
         "actual_count": rules.clean_count(body.actualCount, "Số hồ sơ cán bộ ghi nhận thực tế"),
         "advantages": rules.clean_text(body.advantages),
         "difficulties": rules.clean_text(body.difficulties),
     }
-    today = rules.today_vn()
-    day = rules.report_day(body.date, today)
     at = repo.now()
     existed = await repo.find_day(ctx.user_id, day) is not None
     self_unit = ctx.scope.get("self") or {}
@@ -232,10 +250,13 @@ async def list_reports(
             for u in all_units if u["unitId"] in involved
         ]
         out["unitCount"] = sum(1 for u in units if u["unitId"] in involved)
-        # Đơn vị CÓ HỒ SƠ HÔM NAY mà chưa gửi báo cáo hôm nay, trong phạm vi đang lọc (không theo khoảng ngày).
+        # Đơn vị CÓ HỒ SƠ trong ngày mà chưa gửi báo cáo ngày đó, trong phạm vi đang lọc. Lọc đúng một ngày
+        # đã qua (vd "Hôm qua") thì xét ngày đó; khoảng nhiều ngày thì xét hôm nay.
+        day = dateFrom if dateFrom and dateFrom == dateTo and dateFrom <= today else today
         scope_query = {k: v for k, v in query.items() if k != "date"}
-        active_today = await _active_ids(units, today, today)
-        today_count, missing = _today_status(units, await repo.reported_on(scope_query, today), active_today)
+        active_day = await _active_ids(units, day, day)
+        today_count, missing = _today_status(units, await repo.reported_on(scope_query, day), active_day)
+        out["missingDay"] = day
         out["todayUnitCount"] = today_count
         out["missingToday"] = sorted(
             (
