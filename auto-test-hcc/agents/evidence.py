@@ -136,6 +136,37 @@ def pipeline_folder(procedure: str) -> str | None:
     return guess if (_code() / "app/pipelines" / guess).is_dir() else None
 
 
+def _registry_block(registry: str, name: str) -> str | None:
+    """Thân dict ``name = {...}`` mức đầu dòng của registry (tới dòng ``}`` đầu tiên sát lề), None nếu không thấy."""
+    start = re.search(rf"^{re.escape(name)}\s*=\s*\{{\s*$", registry, re.M)
+    if not start:
+        return None
+    end = re.search(r"^\}", registry[start.end():], re.M)
+    return registry[start.end(): start.end() + end.start()] if end else None
+
+
+def procedure_known(procedure: str, kind: str = "autofill") -> bool | None:
+    """Backend thử (code production trong khu làm việc) có nhận thủ tục này không, xét như backend: có trong PROCEDURES và có
+    pipeline của đúng loại lượt (điền: _PIPELINE, đính kèm: _ATTACH_PIPELINE); thiếu thì /api/v2/process trả UNKNOWN_PROCEDURE
+    ở mọi lần chạy lại (ca 01/12/2026 hỏng sau 5 lần chạy). None = không kết luận được: không đọc được registry, hoặc key do
+    registry sinh lúc chạy (mục "<key>-test" của iGate Lào Cai, chép từ mục gốc trong vòng lặp nên không có chữ trong file)."""
+    try:
+        registry = (_code() / "app/procedures/registry.py").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    block = _registry_block(registry, "_ATTACH_PIPELINE" if kind == "attach" else "_PIPELINE")
+    if block is None:
+        return None
+
+    def listed(key: str) -> bool:
+        return bool(re.search(rf'^\s*"key":\s*"{re.escape(key)}"\s*,', registry, re.M))
+
+    if not listed(procedure):
+        base = procedure.removesuffix("-test")
+        return None if base != procedure and listed(base) else False
+    return bool(re.search(rf'^\s*"{re.escape(procedure)}"\s*:', block, re.M))
+
+
 def second_pass_kind(procedure: str) -> str | None:
     """Giá trị "secondPass" của thủ tục trong registry (True → "surveyjs", hoặc "legacy" / "formio" / "hkd"...).
     None = thủ tục không có lớp thanh tra (điền đợt 2)."""
@@ -279,6 +310,8 @@ def lookup(request_id: str) -> dict:
         "experience": request.get("experience"),
         # Lượt đính kèm: cài đặt "Tách giấy tờ" lúc đó và số dòng extension đọc được trên cổng.
         "splitDocuments": options.get("splitDocuments") if kind == "attach" else None,
+        # Cài đặt "Lấy người nộp theo tờ khai" của lượt gốc: form tạo ca cho bật / tắt khi chạy lại (replay.apply_overrides).
+        "submitterMode": options.get("submitterMode") or None,
         "portalRows": len((options.get("attachmentContext") or {}).get("components") or []) if kind == "attach" else None,
         # Lượt điền: các lượt đính kèm cùng hồ sơ, để người dùng đưa đúng mã khi lỗi nằm ở bước đính kèm.
         "attachRuns": _related_attach(db, trace) if kind == "autofill" else [],

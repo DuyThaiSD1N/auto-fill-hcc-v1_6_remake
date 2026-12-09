@@ -131,6 +131,9 @@ Người sửa code đọc `auto-test-hcc/README.md`, đội tester đọc `auto
   backend thử riêng (luồng 1: `workspace`, 12025; luồng k: `workspace-<k>`, 12024+k), mỗi ca một tiến trình con
   `agents/orchestrator.py`; dừng / duyệt gửi xuống `runs/<ca>/control/`. Chi tiết ở mục Khu làm việc của `auto-test-hcc/README.md`.
   Form tạo ca có khung "Hướng dẫn chạy".
+- Giữ ca khi mất mạng + Tạm dừng / Tiếp tục (người dùng yêu cầu 09/12/2026): bước gọi ra ngoài lỗi thì tiến trình con giữ nguyên
+  ca chờ bấm Chạy lại bước đó thay vì `failed`; quá `AUTOTEST_HOLD_TIMEOUT_MIN` (120) phút thì làm như cũ. API `/pause`, `/resume`,
+  lệnh qua `control/pause`, `control/resume.json`. Chi tiết ở mục "Giữ ca" của `auto-test-hcc/README.md`.
 - Thủ tục có thanh tra (người dùng yêu cầu 26/11/2026, xem mục "Thủ tục có thanh tra" trong `auto-test-hcc/README.md`): chạy lại chờ
   thanh tra rồi chấm trên giá trị cuối; hội đồng có vai "Soát thanh tra" và tự cân bằng sửa lượt điền đầu (mapper / prompt) với sửa
   thanh tra. Trang job mặc định cách xem "Dễ hiểu" cho tester không biết code (trọng tài / agent sửa viết thêm câu `plain`).

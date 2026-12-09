@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import CopyButton from "../../components/CopyButton";
 import Icon from "../../components/Icon";
 import { ErrorNotice, PageLoading, Spinner } from "../../components/Status";
-import { formatClock, formatDateTime } from "../../format";
+import { formatClock, formatDateTime, formatMs } from "../../format";
 import type { Batch } from "../engine";
 import Results from "../Results";
 import {
-  agentApi, errorText, jobDocs, toBatch, useAgentMe,
-  type AgentRole, type ApprovalResult, type Check, type Decision, type Evaluation, type ExtensionTests, type FullTests, type Job,
-  type Opinion, type Outcome, type Round, type RunBrief, type Verdict,
+  agentApi, errorText, jobDocs, toBatch, useAgentMe, useNow, usePageVisible,
+  type AgentRole, type ApprovalResult, type Check, type Decision, type Evaluation, type ExtensionTests, type FullTests, type Hold,
+  type HoldAction, type Job, type Opinion, type Outcome, type Round, type RunBrief, type Verdict,
 } from "./api";
 
 const POLL_MS = 2000;
@@ -35,6 +35,7 @@ const CAUSES: Record<string, string> = {
   llm: "LLM trích sai",
   thanh_tra: "Thanh tra soát sai",
   catalog: "Danh mục, địa giới",
+  feature: "Thủ tục chưa hỗ trợ",
   extension: "Extension hoặc cổng",
   input: "Giấy tờ thiếu thông tin",
   not_a_bug: "Không phải lỗi",
@@ -44,17 +45,21 @@ const CAUSES: Record<string, string> = {
 const DECISIONS: Record<Decision["decision"], string> = {
   skip_ocr: "Bỏ qua vì OCR đọc sai",
   fix_code: "Sửa code",
+  fix_extension: "Sửa extension (chưa kiểm trên cổng)",
   report_only: "Không sửa, chỉ báo cáo",
 };
 
 const OUTCOMES: Record<Outcome, { label: string; tone: "ok" | "warn" | "bad" | "plain" }> = {
   fixed: { label: "Đã sửa", tone: "ok" },
+  fixed_extension: { label: "Đã sửa extension, cần thử", tone: "warn" },
   skipped_ocr: { label: "Bỏ qua: lỗi OCR", tone: "warn" },
   report_only: { label: "Chỉ báo cáo", tone: "plain" },
   not_reproduced: { label: "Không tái hiện", tone: "plain" },
   need_human: { label: "Cần người xem", tone: "bad" },
   not_approved: { label: "Không được duyệt", tone: "warn" },
 };
+
+const OVERRIDE_LABELS: Record<string, string> = { submitterMode: "Lấy người nộp theo tờ khai", splitDocuments: "Tách giấy tờ" };
 
 const STANCES: Record<NonNullable<Opinion["stance"]>, string> = { agree: "Đồng ý", partly: "Đồng ý một phần", disagree: "Phản đối" };
 
@@ -87,7 +92,7 @@ function dataPath(attach: boolean, thanhTra: boolean): Step[] {
       { key: "giay", label: "Giấy tờ", hint: "Ảnh / PDF người dân tải lên", causes: ["input"] },
       { key: "ocr", label: "Đọc chữ", hint: "Máy đọc chữ trên ảnh (OCR)", causes: ["ocr"] },
       { key: "ai", label: "AI nhận loại giấy", hint: "AI xem trang nào là giấy gì", causes: ["llm"] },
-      { key: "xep", label: "Xếp vào dòng", hint: "Chọn dòng đính kèm cho từng giấy", causes: ["mapper", "catalog"] },
+      { key: "xep", label: "Xếp vào dòng", hint: "Chọn dòng đính kèm cho từng giấy", causes: ["mapper", "catalog", "feature"] },
       { key: "cong", label: "Đính lên cổng", hint: "Extension tải tệp lên đúng dòng", causes: ["extension"] },
     ];
   }
@@ -95,7 +100,7 @@ function dataPath(attach: boolean, thanhTra: boolean): Step[] {
     { key: "giay", label: "Giấy tờ", hint: "Ảnh / PDF người dân tải lên", causes: ["input"] },
     { key: "ocr", label: "Đọc chữ", hint: "Máy đọc chữ trên ảnh (OCR)", causes: ["ocr"] },
     { key: "ai", label: "AI trích thông tin", hint: "AI tìm họ tên, ngày sinh… trong chữ đã đọc", causes: ["llm"] },
-    { key: "ghep", label: "Ghép vào ô", hint: "Đổi thông tin thành giá trị từng ô của form", causes: ["mapper", "catalog"] },
+    { key: "ghep", label: "Ghép vào ô", hint: "Đổi thông tin thành giá trị từng ô của form", causes: ["mapper", "catalog", "feature"] },
     ...(thanhTra ? [{ key: "thanhtra", label: "Thanh tra soát lại", hint: "AI thứ hai đọc lại giấy, chỉ sửa ô khi có bằng chứng", causes: ["thanh_tra"] }] : []),
     { key: "cong", label: "Điền lên cổng", hint: "Extension gõ giá trị vào form trên cổng", causes: ["extension"] },
   ];
@@ -107,7 +112,8 @@ const CAUSE_PLAIN: Record<string, string> = {
   mapper: "AI lấy đúng thông tin nhưng bước ghép vào ô của form làm sai.",
   thanh_tra: "Lượt điền đầu ổn, nhưng bước thanh tra soát lại đã đổi ô thành sai, hoặc bắt trượt đúng loại lỗi nó phải bắt.",
   catalog: "Tên xã / phường, tỉnh hoặc mục chọn không khớp danh sách của cổng (thường do sáp nhập địa giới).",
-  extension: "Hệ thống tính đúng nhưng khi điền lên cổng thì ô không nhận. Phần này người sửa extension phải làm.",
+  feature: "Thủ tục này chưa hỗ trợ cài đặt người dùng đã bật (vd lấy người nộp theo tờ khai, tách giấy tờ), trong khi thủ tục khác đã có.",
+  extension: "Hệ thống tính đúng nhưng khi điền / đính lên cổng thì không nhận. AI sửa được extension nhưng máy không chạy thử được trên cổng.",
   input: "Giấy tờ tải lên không có thông tin này.",
   not_a_bug: "Hệ thống làm đúng; form của cổng vốn như vậy hoặc kỳ vọng chưa đúng.",
   unknown: "Chưa xác định được lỗi nằm ở bước nào.",
@@ -133,6 +139,7 @@ function stagePlain(stage: string, runs: number): string {
 function outcomePlain(outcome: Outcome, runs: number): string {
   const map: Record<Outcome, string> = {
     fixed: `Đã sửa: hệ thống thử điền lại ${runs} lần với bản sửa và lần nào cũng đúng. Bản sửa chờ người phát triển gộp vào bản chính.`,
+    fixed_extension: "Đã sửa extension và qua test tự động, nhưng máy chưa thử được trên cổng. Hãy nạp lại extension từ khu làm việc (hoặc nhánh đã đẩy) rồi điền thử req này.",
     skipped_ocr: "Không sửa code: máy đọc chữ đọc sai chữ trên giấy. Nên chụp / scan lại giấy rõ hơn rồi điền lại.",
     report_only: "Không sửa code. Lý do ở phần kết luận; nếu cần sửa thì người phát triển làm tiếp.",
     not_reproduced: "Điền lại nhiều lần đều đúng nên không có gì để sửa. Lỗi có thể đã được sửa trước đó, hoặc chỉ thỉnh thoảng mới xảy ra.",
@@ -196,7 +203,11 @@ function PlainSummary({ job, role }: { job: Job; role: AgentRole }) {
   const conclusion = job.report?.plain ?? decision?.plain ?? null;
   const dev = role === "dev";
   let next = "";
-  if (job.status === "handoff") {
+  if (job.hold && running) {
+    next = job.hold.kind === "pause"
+      ? "Ca đang tạm dừng, mọi thứ đã làm vẫn giữ nguyên. Bấm Tiếp tục ở khung vàng bên dưới để chạy tiếp."
+      : `Bước "${job.hold.step}" bị lỗi, thường do mất mạng. Kiểm tra mạng rồi bấm ${job.hold.options[0]?.label ?? "Chạy lại"} ở khung vàng bên dưới; những gì đã làm vẫn giữ nguyên.`;
+  } else if (job.status === "handoff") {
     next = dev
       ? "Tester đã gửi feedback cho dev. Đọc feedback và kế hoạch ở khung vàng bên dưới rồi bấm Nhận feedback để agent sửa code."
       : "Đã gửi cho dev. Ca không chạy gì cho tới khi dev bấm Nhận feedback; dev nhận rồi agent mới sửa code và dev duyệt bản sửa.";
@@ -320,8 +331,12 @@ export function OutcomeTag({ outcome }: { outcome: Outcome }) {
   return <span className={`at-tag at-tag--${item.tone}`}>{item.label}</span>;
 }
 
-export function StatusTag({ status, stage, role = "dev" }: { status: Job["status"]; stage: string; role?: AgentRole }) {
+export function StatusTag({ status, stage, role = "dev", hold = null }: {
+  status: Job["status"]; stage: string; role?: AgentRole; hold?: Hold["kind"] | null;
+}) {
   if (status === "handoff") return <span className="at-tag at-tag--warn">Chờ dev nhận</span>;
+  if (status === "running" && hold === "error") return <span className="at-tag at-tag--bad">Lỗi, chờ bấm chạy lại</span>;
+  if (status === "running" && hold === "pause") return <span className="at-tag at-tag--warn">Tạm dừng</span>;
   if (status === "running" && stage === "approve") {
     return <span className="at-tag at-tag--warn">{role === "dev" ? "Chờ bạn duyệt bản sửa" : "Chờ dev duyệt bản sửa"}</span>;
   }
@@ -331,26 +346,146 @@ export function StatusTag({ status, stage, role = "dev" }: { status: Job["status
   return <span className={`at-tag at-tag--${tone}`}>{STATUS_LABEL[status]}{status === "running" && name ? `: ${name}` : ""}</span>;
 }
 
+// Bước của orchestrator không có ô riêng trên dải bước: gộp vào ô đứng cùng chỗ.
+const STAGE_ALIAS: Record<string, string> = { workspace: "collect" };
+// Bước đứng chờ người bấm: tô màu khác và cộng riêng, để thấy ca chậm vì máy hay vì chờ người.
+const WAIT_STAGES = new Set(["plan", "approve", "handoff"]);
+
+const isLive = (job: Job) => job.status === "running" || job.status === "queued" || job.status === "handoff";
+
+/** Số giây đã ở từng ô của dải bước, cộng từ job.stageLog (mốc vào từng bước); bước cuối tính tới giờ hiện tại nếu ca còn chạy, tới
+ * lúc kết thúc nếu đã xong. Ca tạo trước 09/12/2026 không có stageLog → rỗng. Thời gian giữ ca (lỗi chờ chạy lại, tạm dừng) tính vào
+ * bước đang đứng. */
+function stageSeconds(job: Job, nowMs: number): Record<string, number> {
+  const log = job.stageLog ?? [];
+  const out: Record<string, number> = {};
+  if (!log.length) return out;
+  const endIso = job.report?.finishedAt ?? job.events[job.events.length - 1]?.t ?? log[log.length - 1].at;
+  const endMs = isLive(job) ? nowMs : new Date(endIso).getTime();
+  log.forEach((entry, i) => {
+    const start = new Date(entry.at).getTime();
+    const stop = i + 1 < log.length ? new Date(log[i + 1].at).getTime() : endMs;
+    const key = STAGE_ALIAS[entry.stage] ?? entry.stage;
+    if (Number.isFinite(start) && Number.isFinite(stop) && stop > start) out[key] = (out[key] ?? 0) + (stop - start) / 1000;
+  });
+  return out;
+}
+
+/** Giây → "45 s" / "12 ph" / "1 g 05 ph": đủ gọn để nằm dưới tên bước. */
+function shortDuration(seconds: number): string {
+  if (seconds < 60) return `${Math.max(1, Math.round(seconds))} s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} ph`;
+  return `${Math.floor(minutes / 60)} g ${String(minutes % 60).padStart(2, "0")} ph`;
+}
+
 function StageRail({ job }: { job: Job }) {
-  const live = job.status === "running" || job.status === "queued" || job.status === "handoff";
+  const live = isLive(job);
+  // Ca còn chạy: thời gian bước hiện tại tự tăng (5 giây một nhịp là đủ, hiển thị theo phút).
+  const nowMs = useNow(5000, live && !!job.stageLog?.length);
+  const seconds = stageSeconds(job, nowMs);
   // Bước Chờ dev chỉ có ở ca của tester (hoặc ca đã từng gửi dev).
   const relevant = STAGES.filter((s) => s.key !== "handoff" || !!job.handoff || job.createdByRole === "tester");
   // Ca đã xong: chỉ giữ các bước đã đi qua (ca Chỉ báo cáo không hiện Sửa / Test / Duyệt / Build rỗng).
   const stages = live ? relevant : relevant.filter((s) => s.visited(job) || s.key === job.stage);
-  const index = stages.findIndex((s) => s.key === job.stage);
+  const index = stages.findIndex((s) => s.key === (STAGE_ALIAS[job.stage] ?? job.stage));
+  let machine = 0;
+  let people = 0;
+  for (const [key, value] of Object.entries(seconds)) {
+    if (WAIT_STAGES.has(key)) people += value; else if (key !== "report") machine += value;
+  }
   return (
-    <ol className="at-rail" aria-label="Tiến trình">
-      {stages.map((stage, i) => {
-        const now = live && i === index;
-        const state = now ? "now" : stage.visited(job) && (i < index || !live) ? "done" : i < index ? "skip" : "todo";
-        return (
-          <li key={stage.key} className={`at-rail__item is-${state}`} aria-current={now ? "step" : undefined}>
-            <span className="at-rail__dot">{state === "done" ? <Icon name="check" size={11} /> : null}</span>
-            {stage.label}
-          </li>
-        );
-      })}
-    </ol>
+    <div className="at-rail-wrap">
+      <ol className="at-rail" aria-label="Tiến trình">
+        {stages.map((stage, i) => {
+          const now = live && i === index;
+          const state = now ? "now" : stage.visited(job) && (i < index || !live) ? "done" : i < index ? "skip" : "todo";
+          const spent = seconds[stage.key];
+          const wait = WAIT_STAGES.has(stage.key);
+          return (
+            <li key={stage.key} className={`at-rail__item is-${state}${wait ? " is-wait" : ""}`} aria-current={now ? "step" : undefined}>
+              <span className="at-rail__dot">{state === "done" ? <Icon name="check" size={11} /> : null}</span>
+              <span className="at-rail__text">
+                {stage.label}
+                {spent && stage.key !== "report" ? (
+                  <small className="at-rail__time num" title={wait ? "Thời gian chờ người bấm" : "Thời gian máy chạy bước này"}>
+                    {shortDuration(spent)}
+                  </small>
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {machine + people >= 1 ? (
+        <p className="at-rail__sum faint num">
+          Máy chạy {shortDuration(machine)}
+          {people >= 1 ? <> · <span className="at-rail__sum-wait">chờ người bấm {shortDuration(people)}</span></> : null}
+          {live ? " (đến giờ)" : ""}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Dòng "bước này đã bao lâu" dưới dòng trạng thái: tự đếm mỗi giây (component riêng để cả trang không dựng lại mỗi giây). */
+function LiveTiming({ job }: { job: Job }) {
+  const nowMs = useNow(1000);
+  const timing = stageTiming(job, nowMs);
+  if (!timing) return null;
+  return (
+    <span className={`at-live__time num${timing.slow ? " is-slow" : ""}`}>
+      {timing.text}{timing.slow ? " · lâu hơn thường lệ, xem tab Nhật ký" : ""}
+    </span>
+  );
+}
+
+/** "còn 23 phút" tới hạn chót của khung chờ, đổi màu khi còn dưới 10 phút. */
+function Countdown({ deadline }: { deadline: string }) {
+  const nowMs = useNow(15_000);
+  const left = Math.round((new Date(deadline).getTime() - nowMs) / 60_000);
+  if (!Number.isFinite(left)) return null;
+  if (left <= 0) return <b className="at-countdown is-late">đã tới hạn</b>;
+  return <b className={`at-countdown num${left <= 10 ? " is-late" : ""}`}>còn {left < 1 ? "dưới 1" : left} phút</b>;
+}
+
+/** Bước đang chạy đã bao lâu, so với thường lệ (trung vị các ca cũ), kèm số lần chạy lại đã xong — để người xem biết ca vẫn đang
+ * chạy chứ không treo. Các bước chờ người bấm đã có hạn chót riêng trong khung duyệt nên không cần. */
+function stageTiming(job: Job, nowMs: number): { text: string; slow: boolean } | null {
+  const entry = job.stageLog?.[job.stageLog.length - 1];
+  if (!entry || entry.stage !== job.stage) return null;
+  const seconds = Math.max(0, Math.round((nowMs - new Date(entry.at).getTime()) / 1000));
+  const parts = [`bước này ${formatMs(seconds * 1000)}`];
+  const median = job.stageEstimate?.medianS;
+  if (median) parts.push(`thường ~${formatMs(median * 1000)}`);
+  const live = job.stage === "reproduce" ? job.reproduce : job.stage === "retest" ? job.rounds[job.rounds.length - 1]?.retest : null;
+  if (live?.total) parts.push(`đã chạy ${live.runs.length}/${live.total} lần`);
+  return { text: parts.join(" · "), slow: !!median && seconds > median * 2 + 60 };
+}
+
+/** Đường dẫn dài → hai đoạn cuối (thư mục + tên file), đủ nhận ra mà không tràn dòng; đường dẫn đầy đủ nằm ở title. */
+function shortPath(path: string): string {
+  const parts = path.split("/");
+  return parts.length > 2 ? `…/${parts.slice(-2).join("/")}` : path;
+}
+
+/** Phạm vi sửa: các file sẽ đụng + rủi ro, luôn hiện (cả ở chế độ Dễ hiểu) để người duyệt quyết nhanh mà không phải mở phần kỹ
+ * thuật. */
+function PlanScope({ decision }: { decision: Decision }) {
+  const files = decision.plan?.files ?? [];
+  if (!files.length && !decision.risk) return null;
+  return (
+    <div className="at-scope">
+      {files.length ? (
+        <div>
+          <b>Sẽ sửa {files.length} file</b>
+          <ul className="at-scope__files">
+            {files.map((file) => <li key={file} className="mono" title={file}>{shortPath(file)}</li>)}
+          </ul>
+        </div>
+      ) : null}
+      {decision.risk ? <p className="muted"><b>Rủi ro:</b> {decision.risk}</p> : null}
+    </div>
   );
 }
 
@@ -362,6 +497,7 @@ function PlanDetails({ decision, simple }: { decision: Decision; simple: boolean
         <span className="at-tag at-tag--plain">{CAUSES[decision.cause] ?? decision.cause}</span>
       </p>
       {decision.plain ? <p className="at-plain__lead">{decision.plain}</p> : null}
+      <PlanScope decision={decision} />
       {decision.balance ? <p className="muted"><b>Vì sao sửa ở bước này (thủ tục có thanh tra):</b> {decision.balance}</p> : null}
       {decision.acceptance?.length ? (
         <div>
@@ -381,11 +517,9 @@ function PlanDetails({ decision, simple }: { decision: Decision; simple: boolean
           <div className="at-plan">
             <b>Kế hoạch:</b> {decision.plan.summary}
             <ol>{decision.plan.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
-            {decision.plan.files.length ? <p className="mono at-refs">{decision.plan.files.join("  ")}</p> : null}
             {decision.plan.test ? <p className="muted"><b>Test:</b> {decision.plan.test}</p> : null}
           </div>
         ) : null}
-        {decision.risk ? <p className="muted"><b>Rủi ro:</b> {decision.risk}</p> : null}
       </Tech>
     </div>
   );
@@ -409,7 +543,13 @@ function PlanBox({ job, role, canReject, busy, simple, onDecide }: {
       <div>
         <strong>Chờ bạn duyệt kế hoạch sửa vòng {pending.round}{pending.revision > 1 ? ` · bản lập lại lần ${pending.revision - 1}` : ""}</strong>
         {dev ? (
-          <p>Trọng tài đề nghị sửa code theo kế hoạch dưới đây. Agent chỉ bắt đầu sửa khi bạn đồng ý; chưa có dòng code nào bị đổi.</p>
+          <p>
+            Trọng tài đề nghị sửa {decision.decision === "fix_extension" ? "extension" : "code"} theo kế hoạch dưới đây. Agent chỉ bắt
+            đầu sửa khi bạn đồng ý; chưa có dòng code nào bị đổi.
+            {decision.decision === "fix_extension"
+              ? " Bản sửa extension chỉ kiểm được bằng test tự động: duyệt xong là hết ca, bạn tự nạp extension thử trên cổng."
+              : null}
+          </p>
         ) : (
           <p>
             Trọng tài đề nghị sửa code theo kế hoạch dưới đây. Bạn đọc kế hoạch, ghi feedback rồi gửi cho dev: dev nhận thì agent mới sửa
@@ -417,7 +557,7 @@ function PlanBox({ job, role, canReject, busy, simple, onDecide }: {
           </p>
         )}
         <p className="faint">
-          Quá {formatClock(deadline)} {pending.tester ? "chưa ai gửi thì ca tự chuyển cho dev." : "không ai duyệt thì ca tự dừng."}
+          <Countdown deadline={deadline} /> · quá {formatClock(deadline)} {pending.tester ? "chưa ai gửi thì ca tự chuyển cho dev." : "không ai duyệt thì ca tự dừng."}
         </p>
       </div>
       <PlanDetails decision={decision} simple={simple} />
@@ -558,12 +698,16 @@ function ApprovalBox({ job, role, busy, simple, onDecide }: {
   const round = job.rounds.find((r) => r.n === pending.round);
   const deadline = new Date(new Date(pending.since).getTime() + pending.timeoutMin * 60_000).toISOString();
   const text = note.trim();
+  const ext = pending.kind === "fix_extension";
+  const next = ext
+    ? "ca kết thúc với bản sửa giữ lại; không build, không chạy lại (lần chạy lại không chạy extension), bạn tự nạp extension thử trên cổng"
+    : `hệ thống mới build và chạy lại ${job.settings.runs} lần để chấm`;
   if (role !== "dev") {
     return (
       <section className="at-approve" role="status" aria-label="Chờ dev duyệt bản sửa">
         <div>
           <strong>Chờ dev duyệt bản sửa{job.rounds.length > 1 ? ` vòng ${pending.round}` : ""}</strong>
-          <p>Agent đã sửa xong và test đã qua. Dev đọc bản sửa rồi đồng ý thì hệ thống mới build và chạy lại {job.settings.runs} lần để chấm.</p>
+          <p>Agent đã sửa xong và test đã qua. Dev đọc bản sửa rồi đồng ý thì {next}.</p>
         </div>
         {round?.fix?.plain ? <p className="at-plain__lead">{round.fix.plain}</p> : null}
         {round ? <ChecksLine round={round} /> : null}
@@ -576,9 +720,9 @@ function ApprovalBox({ job, role, busy, simple, onDecide }: {
         <strong>Chờ bạn duyệt bản sửa{job.rounds.length > 1 ? ` vòng ${pending.round}` : ""}</strong>
         <p>
           Agent đã sửa xong và test đã qua. Code đang nằm trong thư mục làm việc, chưa build Docker, chưa nạp vào extension. Bạn đồng ý
-          thì hệ thống mới build rồi chạy lại {job.settings.runs} lần để chấm.
+          thì {next}.
         </p>
-        <p className="faint">Quá {formatClock(deadline)} không ai duyệt thì tự hoàn tác và kết thúc job.</p>
+        <p className="faint"><Countdown deadline={deadline} /> · quá {formatClock(deadline)} không ai duyệt thì tự hoàn tác và kết thúc job.</p>
         <p className="faint">
           Muốn sửa tay thì sửa thẳng file trong khu làm việc của luồng {(job.slot ?? 0) + 1} trên máy chạy dịch vụ (mặc định
           <span className="mono"> ~/.autotest-hcc/{job.slot ? `workspace-${job.slot + 1}` : "workspace"}</span>) rồi bấm Đồng ý: hệ thống
@@ -587,11 +731,11 @@ function ApprovalBox({ job, role, busy, simple, onDecide }: {
       </div>
       {round?.fix?.plain ? <p className="at-plain__lead">{round.fix.plain}</p> : null}
       {round ? <ChecksLine round={round} /> : null}
-      <Tech simple={simple} label="Chi tiết kỹ thuật: file đã sửa, test, patch">
+      {/* Bản sửa luôn hiện theo từng file (cả ở chế độ Dễ hiểu): đây chính là thứ người duyệt phải đọc. */}
+      {round?.fix?.patch ? <PatchFiles patch={round.fix.patch} openSmall /> : <p className="mono at-refs">{pending.files.join("  ")}</p>}
+      <Tech simple={simple} label="Chi tiết kỹ thuật: tóm tắt của agent, từng bộ test">
         {round?.fix?.summary ? <p className="at-approve__summary">{round.fix.summary}</p> : null}
-        <p className="mono at-refs">{pending.files.join("  ")}</p>
         {round ? <Checks round={round} /> : null}
-        {round?.fix?.patch ? <Patch patch={round.fix.patch} /> : null}
       </Tech>
       <div className="at-decide-bar">
       <label className="field">
@@ -607,7 +751,7 @@ function ApprovalBox({ job, role, busy, simple, onDecide }: {
       </label>
       <div className="at-approve__actions">
         <button className="btn btn--primary" type="button" disabled={busy} onClick={() => onDecide("approve", text)}>
-          <Icon name="check" size={14} /> Đồng ý, build và chạy kiểm
+          <Icon name="check" size={14} /> {ext ? "Đồng ý, giữ bản sửa extension" : "Đồng ý, build và chạy kiểm"}
         </button>
         <button
           className="btn"
@@ -648,6 +792,69 @@ function ApprovalNote({ approval }: { approval: ApprovalResult }) {
       {approval.at ? <span className="faint num"> · {formatClock(approval.at)}</span> : null}
       {approval.note && !approval.timeout ? <span>: {approval.note}</span> : null}
     </p>
+  );
+}
+
+/** Khu làm việc của luồng chạy ca trên máy dịch vụ (mặc định; AUTOTEST_WORKSPACE_DIR đổi được). */
+function workspacePath(slot: number | null | undefined): string {
+  return `~/.autotest-hcc/${slot ? `workspace-${slot + 1}` : "workspace"}`;
+}
+
+/** Tải một đoạn chữ về máy (patch có sẵn trong dữ liệu ca, không cần gọi dịch vụ). */
+function downloadText(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/x-diff;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Ca đang giữ: bước gọi ra ngoài lỗi (thường do mất mạng) hoặc người dùng bấm Tạm dừng. Tiến trình chạy ca vẫn sống, mọi thứ đã
+ * làm giữ nguyên; bấm một nút thì ca chạy tiếp từ đúng chỗ đó. Muốn bỏ hẳn thì bấm Dừng và hoàn tác ở đầu trang. */
+function HoldBox({ job, canAct, busy, onPick }: { job: Job; canAct: boolean; busy: boolean; onPick: (action: HoldAction) => void }) {
+  const hold = job.hold;
+  if (!hold || job.status !== "running") return null;
+  const pause = hold.kind === "pause";
+  const deadline = new Date(new Date(hold.since).getTime() + hold.timeoutMin * 60_000).toISOString();
+  const fallback = hold.onTimeout ? hold.options.find((o) => o.action === hold.onTimeout)?.label : null;
+  const luong = (job.slot ?? 0) + 1;
+  return (
+    <section className="at-approve" role="alert" aria-label={pause ? "Ca đang tạm dừng" : "Bước lỗi, chờ chạy lại"}>
+      <div>
+        <strong>{pause ? "Ca đang tạm dừng" : `${hold.step} bị lỗi, ca đang giữ nguyên chờ bạn`}</strong>
+        <p>
+          {pause
+            ? `Tạm dừng ${hold.step}${hold.by ? ` theo yêu cầu của ${hold.by}` : ""} lúc ${formatClock(hold.since)}.`
+            : "Thường do mất mạng: máy không gọi được Claude, máy đọc chữ (OCR), Mongo, Docker Hub hoặc GitHub. Kiểm tra mạng rồi bấm chạy lại."}
+        </p>
+        {hold.error ? <p className="mono at-refs">{hold.error}</p> : null}
+        <p className="faint">
+          Code đang sửa, backend thử luồng {luong} và kết quả đã có vẫn giữ nguyên, không phải tạo lại ca. Trong lúc chờ, ca vẫn chiếm
+          luồng {luong}. Muốn bỏ hẳn thì bấm Dừng và hoàn tác ở đầu trang.
+        </p>
+        <p className="faint">
+          <Countdown deadline={deadline} /> · quá {formatClock(deadline)} không ai bấm thì {fallback ? `tự chọn "${fallback}"` : "ca kết thúc vì lỗi này, mọi thay đổi được hoàn tác"}.
+        </p>
+      </div>
+      {canAct ? (
+        <div className="at-approve__actions">
+          {hold.options.map((option, index) => (
+            <button
+              key={option.action}
+              className={index === 0 ? "btn btn--primary" : "btn"}
+              type="button"
+              disabled={busy}
+              onClick={() => onPick(option.action)}
+            >
+              <Icon name={option.action === "retry" ? "refresh" : "play"} size={14} /> {option.label}
+            </button>
+          ))}
+        </div>
+      ) : <p className="faint">Chỉ dev hoặc người tạo ca bấm được.</p>}
+    </section>
   );
 }
 
@@ -793,16 +1000,89 @@ function DecisionCard({ decision, shownAbove, simple = false }: { decision: Deci
   );
 }
 
+interface PatchFile {
+  path: string;
+  lines: string[];
+  added: number;
+  removed: number;
+  created: boolean;
+}
+
+/** Tách patch (codeguard.make_patch: unified diff "--- a/x" / "+++ b/x" nối nhau) theo từng file, đếm dòng thêm / bớt. */
+function splitPatch(patch: string): PatchFile[] {
+  const lines = patch.replace(/\n$/, "").split("\n");
+  const files: PatchFile[] = [];
+  let current: PatchFile | null = null;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith("--- ") && lines[i + 1]?.startsWith("+++ ")) {
+      current = { path: lines[i + 1].slice(4).trim().replace(/^b\//, ""), lines: [], added: 0, removed: 0, created: false };
+      files.push(current);
+      i += 1;
+      continue;
+    }
+    if (!current) continue;
+    if (!current.lines.length && line.startsWith("@@ -0,0 ")) current.created = true;
+    current.lines.push(line);
+    if (line.startsWith("+")) current.added += 1;
+    else if (line.startsWith("-")) current.removed += 1;
+  }
+  return files;
+}
+
+function DiffLines({ lines }: { lines: string[] }) {
+  return (
+    <pre className="at-patch">
+      {lines.map((line, i) => (
+        <span key={i} className={line.startsWith("+") ? "is-add" : line.startsWith("-") ? "is-del" : line.startsWith("@@") ? "is-hunk" : undefined}>{line}{"\n"}</span>
+      ))}
+    </pre>
+  );
+}
+
+// File đổi ít dòng thì mở sẵn ở khung duyệt; file dài để người duyệt tự mở.
+const OPEN_DIFF_LINES = 80;
+
+/** Patch theo từng file: tên file + số dòng thêm / bớt luôn thấy, nội dung từng file mở / đóng riêng. */
+function PatchFiles({ patch, openSmall = false }: { patch: string; openSmall?: boolean }) {
+  const files = useMemo(() => splitPatch(patch), [patch]);
+  if (!files.length) {
+    return (
+      <div className="at-pfiles">
+        <div className="at-patch__bar"><CopyButton text={patch} label="Chép patch" /></div>
+        <DiffLines lines={patch.split("\n")} />
+      </div>
+    );
+  }
+  const added = files.reduce((sum, f) => sum + f.added, 0);
+  const removed = files.reduce((sum, f) => sum + f.removed, 0);
+  return (
+    <div className="at-pfiles">
+      <div className="at-pfiles__head">
+        <b>{files.length} file đã sửa</b>
+        <span className="num"><span className="is-add">+{added}</span> <span className="is-del">−{removed}</span></span>
+        <CopyButton text={patch} label="Chép patch" />
+      </div>
+      {files.map((file) => (
+        <details key={file.path} className="at-pfile" open={openSmall && file.added + file.removed <= OPEN_DIFF_LINES}>
+          <summary>
+            <span className="mono at-pfile__path" title={file.path}>{shortPath(file.path)}</span>
+            {file.created ? <span className="at-tag at-tag--plain">file mới</span> : null}
+            {/(^|\/)tests?\//.test(file.path) ? <span className="at-tag at-tag--plain">test</span> : null}
+            <span className="num at-pfile__n"><span className="is-add">+{file.added}</span> <span className="is-del">−{file.removed}</span></span>
+          </summary>
+          <DiffLines lines={file.lines} />
+        </details>
+      ))}
+    </div>
+  );
+}
+
 function Patch({ patch, open = true }: { patch: string; open?: boolean }) {
   return (
     <details className="at-more" open={open}>
       <summary>Patch</summary>
-      <div className="at-patch__bar"><CopyButton text={patch} label="Chép patch" /></div>
-      <pre className="at-patch">
-        {patch.split("\n").map((line, i) => (
-          <span key={i} className={line.startsWith("+") ? "is-add" : line.startsWith("-") ? "is-del" : line.startsWith("@@") ? "is-hunk" : undefined}>{line}{"\n"}</span>
-        ))}
-      </pre>
+      <PatchFiles patch={patch} openSmall />
     </details>
   );
 }
@@ -1035,19 +1315,39 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
   // Dịch vụ bản cũ (chưa chia vai) hoặc chưa tải xong: như trước, mọi nút hiện (dịch vụ vẫn tự chặn theo vai).
   const role = me?.role ?? "dev";
 
+  // ETag của bản đang hiện: dịch vụ trả 304 khi ca không đổi → giữ nguyên, không tải lại cả job.json, không dựng lại trang.
+  const etag = useRef<string | null>(null);
   const refresh = useCallback(() => {
-    agentApi.get(id).then((data) => { setJob(data); setError(""); }).catch((reason) => setError(errorText(reason)));
+    agentApi.poll(id, etag.current).then((fresh) => {
+      setError("");
+      if (!fresh) return;
+      etag.current = fresh.etag;
+      setJob(fresh.data);
+    }).catch((reason) => setError(errorText(reason)));
   }, [id]);
 
-  useEffect(refresh, [refresh]);
-
-  // Ca chờ dev nhận vẫn thăm dò để thấy lúc có dev nhận (tester đang mở trang).
-  const live = !job || job.status === "queued" || job.status === "running" || job.status === "handoff" || !!job.fix?.reverting;
   useEffect(() => {
+    etag.current = null;
+    refresh();
+  }, [refresh]);
+
+  // Ca chờ dev nhận vẫn thăm dò để thấy lúc có dev nhận (tester đang mở trang). Tab ẩn thì nghỉ, hiện lại thì tải ngay.
+  const live = !job || job.status === "queued" || job.status === "running" || job.status === "handoff" || !!job.fix?.reverting;
+  const visible = usePageVisible();
+  const wasHidden = useRef(false);
+  useEffect(() => {
+    if (!visible) {
+      wasHidden.current = true;
+      return;
+    }
+    if (wasHidden.current) {
+      wasHidden.current = false;
+      refresh();
+    }
     if (!live) return;
     const timer = window.setInterval(refresh, POLL_MS);
     return () => window.clearInterval(timer);
-  }, [live, refresh]);
+  }, [live, visible, refresh]);
 
   const lastEvent = useMemo(() => job?.events[job.events.length - 1], [job]);
 
@@ -1065,10 +1365,13 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
   if (!job) return error ? <ErrorNotice message={error} onRetry={refresh} /> : <PageLoading label="Đang tải job…" />;
 
   const running = job.status === "queued" || job.status === "running";
+  const showTiming = job.status === "running" && !job.approval && !job.planApproval;
   const dev = role === "dev";
   // Tester chỉ dừng được ca mình tạo khi dev chưa nhận (dịch vụ chặn y như vậy).
   const mine = !!me?.username && job.createdBy === me.username;
   const canStop = running && (dev || (mine && !job.handoff?.claim));
+  // Tạm dừng khi ca đang thật sự chạy: không lúc đang chờ duyệt (không có gì chạy), không lúc đang giữ.
+  const canPause = canStop && job.status === "running" && !job.hold && !job.pauseRequest && !job.approval && !job.planApproval;
   const account = job.case.account;
   const tabs: { key: Tab; label: string }[] = [
     { key: "flow", label: "Diễn biến" },
@@ -1081,10 +1384,36 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
       <div className="page-head">
         <button className="btn btn--sm" type="button" onClick={onBack}><Icon name="arrow-left" size={14} /> Trở lại</button>
         <h1>{job.case.label ?? job.requestId}</h1>
-        {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} role={role} />}
+        {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} role={role} hold={job.hold?.kind} />}
         <span className="mono faint">{job.requestId}</span>
         <CopyButton text={job.requestId} label="Chép mã" />
         <div className="page-head__actions">
+          {canPause ? (
+            <button
+              className="btn btn--sm"
+              type="button"
+              disabled={acting}
+              title="Ca dừng khi xong bước đang chạy, giữ nguyên code, backend thử và kết quả đã có; bấm Tiếp tục để chạy tiếp"
+              onClick={() => void act(() => agentApi.pause(job.id))}
+            >
+              <Icon name="pause" size={14} /> Tạm dừng
+            </button>
+          ) : null}
+          {canStop && job.pauseRequest && !job.hold ? (
+            <button className="btn btn--sm" type="button" disabled={acting} onClick={() => void act(() => agentApi.resume(job.id, { action: "continue" }))}>
+              <Icon name="play" size={14} /> Huỷ tạm dừng
+            </button>
+          ) : null}
+          {job.fix?.patch && !job.fix.reverted ? (
+            <button
+              className="btn btn--sm"
+              type="button"
+              title="Giữ bản sửa về máy, áp lại bằng git apply khi khu làm việc đã bị dọn"
+              onClick={() => downloadText(`${job.id}.patch`, job.fix?.patch ?? "")}
+            >
+              <Icon name="download" size={14} /> Tải patch
+            </button>
+          ) : null}
           {canStop ? (
             <button className="btn btn--sm" type="button" disabled={acting} onClick={() => void act(() => agentApi.stop(job.id))}>
               <Icon name="x" size={14} /> Dừng và hoàn tác
@@ -1110,6 +1439,11 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
         {job.case.thanhTra?.has ? <span>Có thanh tra soát lại</span> : null}
         {job.settings.mode === "portal" ? <span>Cổng thật (chế độ cũ)</span> : null}
         <span>Chạy lại bằng {job.settings.replayAccount}</span>
+        {Object.entries(job.settings.replayOverrides ?? {}).map(([key, state]) => (
+          <span key={key} title="Cài đặt khi chạy lại do người tạo ca đổi so với lượt gốc">
+            {OVERRIDE_LABELS[key] ?? key}: {state === "on" ? "bật" : "tắt"} khi chạy lại
+          </span>
+        ))}
         {job.createdBy ? <span>Tạo bởi {job.createdBy}{job.createdByRole === "tester" ? " (tester)" : ""}</span> : null}
         {job.slot != null ? <span title="Chạy song song: mỗi luồng một khu làm việc và một backend thử riêng">Luồng {job.slot + 1}</span> : null}
         {job.workspace?.["auto-fill-hcc-backend"] ? <span className="mono">BE {job.workspace["auto-fill-hcc-backend"].ref}</span> : null}
@@ -1127,14 +1461,26 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
         <span className="faint at-viewbar__hint">{simple ? "Phần kỹ thuật được thu gọn, bấm vào để mở." : "Hiện toàn bộ ý kiến, file, test và patch."}</span>
       </div>
       <StageRail job={job} />
-      {running ? (
+      {running && !job.hold ? (
         <p className="at-live" aria-live="polite">
           <Spinner label={job.status === "queued"
             ? (job.queuePos ? `Đang xếp hàng thứ ${job.queuePos}: đủ ca chạy cùng lúc, có ca xong là tới lượt` : "Đang chờ một luồng rảnh")
-            : lastEvent ? `${lastEvent.who ? `${lastEvent.who}: ` : ""}${lastEvent.text}` : "Đang chạy"} />
+            : `${job.pauseRequest ? "Sẽ tạm dừng khi xong bước đang chạy · " : ""}${
+              lastEvent ? `${lastEvent.who ? `${lastEvent.who}: ` : ""}${lastEvent.text}` : "Đang chạy"}`} />
+          {showTiming ? <LiveTiming job={job} /> : null}
         </p>
       ) : null}
       <PlainSummary job={job} role={role} />
+      <HoldBox
+        key={job.hold?.id ?? "no-hold"}
+        job={job}
+        canAct={canStop}
+        busy={acting}
+        onPick={(action) => void act(async () => ({
+          ...(await agentApi.resume(job.id, { holdId: job.hold?.id ?? "", action })),
+          hold: null,
+        }))}
+      />
       <PlanBox
         key={`plan-${job.planApproval?.round ?? 0}-${job.planApproval?.revision ?? 0}`}
         job={job}
@@ -1185,6 +1531,10 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
           <p className="at-warn">
             <Icon name="alert" size={14} /> Code của vòng {job.fix.round} CHƯA ĐẠT khi kiểm, được để lại trong thư mục làm việc để bạn xem tiếp, chưa build
             lên Docker: {job.fix.files.map((f) => f.path).join(", ")}. Không dùng thì bấm Hoàn tác bản sửa.
+            {job.workspace ? (
+              <> Code nằm ở khu làm việc luồng {(job.slot ?? 0) + 1} (<span className="mono">{workspacePath(job.slot)}</span>); ca sau chạy trên luồng
+              này sẽ dọn nó (phần còn lại cất vào <span className="mono">workspace-left.patch</span> của ca này), nên bấm Tải patch nếu muốn giữ.</>
+            ) : null}
           </p>
         ) : (
           job.fix.pushes?.length ? (
@@ -1203,6 +1553,12 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
                   </li>
                 ))}
               </ul>
+              {job.fix.pushes.some((p) => p.error) ? (
+                <p className="faint">
+                  Phần không đẩy được vẫn nằm ở khu làm việc luồng {(job.slot ?? 0) + 1} (<span className="mono">{workspacePath(job.slot)}</span>)
+                  và tệp fix.patch của ca, tới khi ca sau chạy trên luồng này. Bấm Tải patch để giữ rồi áp bằng <span className="mono">git apply</span>.
+                </p>
+              ) : null}
             </div>
           ) : job.fix.git ? (
             <p className="muted at-note">
@@ -1210,7 +1566,16 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
               nhánh này nếu muốn gộp: {job.fix.files.map((f) => f.path).join(", ")}.
             </p>
           ) : (
-            <p className="muted at-note">Bản sửa đang nằm trong thư mục làm việc và chưa commit: {job.fix.files.map((f) => f.path).join(", ")}. Hãy xem lại rồi tự commit.</p>
+            job.workspace ? (
+              <p className="muted at-note">
+                Bản sửa chưa được đẩy lên GitHub: {job.fix.files.map((f) => f.path).join(", ")}. Nó đang nằm ở khu làm việc luồng{" "}
+                {(job.slot ?? 0) + 1} (<span className="mono">{workspacePath(job.slot)}</span>) và tệp fix.patch của ca, KHÔNG nằm trong repo
+                bạn đang làm. Ca sau chạy trên luồng này sẽ dọn khu làm việc (phần còn lại cất vào{" "}
+                <span className="mono">workspace-left.patch</span>), nên bấm Tải patch để giữ rồi áp bằng <span className="mono">git apply</span>.
+              </p>
+            ) : (
+              <p className="muted at-note">Bản sửa đang nằm trong thư mục làm việc và chưa commit: {job.fix.files.map((f) => f.path).join(", ")}. Hãy xem lại rồi tự commit.</p>
+            )
           )
         )
       ) : null}

@@ -361,6 +361,18 @@
   overflow-wrap: anywhere;
 }
 
+.at-live__time {
+  display: block;
+  margin-top: 2px;
+  padding-left: 22px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.at-live__time.is-slow {
+  color: var(--warn);
+}
+
 .at-banner {
   padding: 12px 14px;
   border-radius: var(--radius);
@@ -839,6 +851,34 @@
   gap: 12px;
 }
 
+/* Cài đặt khi chạy lại (bật / tắt so với lượt gốc): khung nhạt, không cảnh báo như mốc người nộp. */
+.at-overrides {
+  margin: 0;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.at-overrides legend {
+  padding: 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.at-overrides__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.at-overrides p {
+  margin: 0;
+  font-size: 12.5px;
+}
+
 .at-guide {
   padding: 10px 14px;
   border: 1px solid var(--line);
@@ -1024,6 +1064,7 @@
   .at-new__req,
   .at-new__choices,
   .at-applicant__grid,
+  .at-overrides__grid,
   .at-new__opts {
     grid-template-columns: 1fr;
   }
@@ -1367,4 +1408,196 @@
   color: #fff;
   font-size: 11.5px;
   font-weight: 650;
+}
+
+/* ---- Dải bước có thời gian (09/12/2026): mỗi ô ghi thời gian đã ở bước đó, bước chờ người bấm tô vàng; dòng tổng tách máy / người. */
+.at-rail-wrap {
+  display: grid;
+  gap: 4px;
+}
+
+.at-rail__text {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.at-rail__time {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.at-rail__item.is-wait .at-rail__time {
+  color: var(--warn);
+}
+
+.at-rail__sum {
+  margin: 0;
+  font-size: 12px;
+}
+
+.at-rail__sum-wait {
+  color: var(--warn);
+}
+
+/* ---- Khung duyệt: đếm ngược, phạm vi sửa, patch theo từng file. */
+.at-countdown {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.at-countdown.is-late {
+  color: var(--bad);
+}
+
+.at-scope {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.at-scope__files {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.at-scope__files li {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.at-pfiles {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.at-pfiles__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.at-pfiles .is-add {
+  color: var(--ok);
+}
+
+.at-pfiles .is-del {
+  color: var(--bad);
+}
+
+.at-pfile {
+  min-width: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.at-pfile > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.at-pfile__path {
+  overflow-wrap: anywhere;
+}
+
+.at-pfile__n {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.at-pfile .at-patch {
+  margin: 0 6px 6px;
+  max-height: 420px;
+}
+
+/* ---- Kiểm tra trước khi tạo ca. */
+.at-pre {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.at-pre.is-ok {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.at-pre.is-warn {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.at-pre.is-bad {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.at-pre__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.at-pre__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.at-pre__item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.at-pre__item > svg {
+  flex: none;
+  position: relative;
+  top: 2px;
+}
+
+.at-pre__item.is-ok > svg {
+  color: var(--ok);
+}
+
+.at-pre__item.is-warn > svg {
+  color: var(--warn);
+}
+
+.at-pre__item.is-bad > svg {
+  color: var(--bad);
+}
+
+.at-pre__ok > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.at-pre__ok .at-pre__list {
+  margin-top: 4px;
 }

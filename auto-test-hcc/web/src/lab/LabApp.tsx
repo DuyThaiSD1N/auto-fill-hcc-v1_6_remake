@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Icon from "../components/Icon";
 import { ErrorNotice, PageLoading, Spinner } from "../components/Status";
 import { match, navigate, onLinkClick, useLocation } from "../router";
 import { LAB_AUTH_EXPIRED_EVENT, labSession, loginLab, validateLabSession, type LabUser } from "./api";
 import AgentPage from "./auto/AutoTest";
-import { useAgentMe, type AgentMe } from "./auto/api";
+import { useAgentMe, type AgentMe, type WaitingJob } from "./auto/api";
 import ConfigPage from "./tools/ConfigPage";
 import LabRunPage from "./tools/LabRunPage";
 import { LabRunResultPage, LabRunsPage } from "./tools/LabRunsPages";
@@ -22,8 +22,11 @@ const NAV = [
     match: (p: string) => ["/suites", "/runs", "/config"].some((x) => p.startsWith(x)) },
 ];
 
-// Số feedback tester gửi chưa dev nhận: tải lại mỗi 30 giây để dev thấy feedback mới mà không phải mở Agent tự sửa.
-const INBOX_POLL_MS = 30_000;
+// Số feedback tester gửi chưa dev nhận + ca đang chờ người bấm: tải lại mỗi 15 giây để thấy ngay mà không phải mở Agent tự sửa.
+const INBOX_POLL_MS = 15_000;
+const WAITING_LABEL: Record<WaitingJob["kind"], string> = {
+  plan: "duyệt kế hoạch", approve: "duyệt bản sửa", hold: "lỗi, chờ bấm chạy lại",
+};
 const FEEDBACK_HOME = "/agent?filter=handoff";
 
 const THEME_KEY = "hcc_monitor_theme";
@@ -159,6 +162,101 @@ function AgentRoleBox({ me, current }: { me: AgentMe; current: boolean }) {
   );
 }
 
+const canNotify = typeof window !== "undefined" && "Notification" in window;
+
+/** Ca đang chờ người bấm: số đếm trên tiêu đề tab, và thông báo trình duyệt (nếu đã cho phép) khi có ca MỚI phải bấm — ca quá giờ
+ * không ai bấm thì tự dừng hoặc hỏng (08/11/2026: "Quá 30 phút không thấy bấm tiếp"). Ca đã chờ sẵn lúc mở trang không báo lại. */
+// Nhắc lại một lần khi khung chờ còn từng này phút (quá giờ thì ca tự dừng, hoàn tác).
+const REMIND_MIN = 10;
+
+/** Số phút còn lại tới hạn chót của ca chờ (null nếu dịch vụ bản cũ không gửi hạn chót). */
+function minutesLeft(item: WaitingJob, nowMs = Date.now()): number | null {
+  if (!item.deadline) return null;
+  const left = (new Date(item.deadline).getTime() - nowMs) / 60_000;
+  return Number.isFinite(left) ? left : null;
+}
+
+function notifyWaiting(title: string, item: WaitingJob) {
+  const note = new Notification(title, {
+    body: `${item.label ?? "Agent tự sửa"} · ${item.requestId}`, tag: `${item.id}:${item.kind}`, renotify: true,
+  } as NotificationOptions);
+  note.onclick = () => {
+    window.focus();
+    navigate(`/agent/${encodeURIComponent(item.id)}`);
+    note.close();
+  };
+}
+
+/** Ca đang chờ người bấm: số đếm trên tiêu đề tab, và thông báo trình duyệt (nếu đã cho phép) khi có ca MỚI phải bấm — ca quá giờ
+ * không ai bấm thì tự dừng hoặc hỏng (08/11/2026: "Quá 30 phút không thấy bấm tiếp"). Ca đã chờ sẵn lúc mở trang không báo lại,
+ * nhưng còn dưới REMIND_MIN phút thì nhắc thêm một lần (kể cả ca có từ trước khi mở trang). */
+function useWaitingAlert(waiting: WaitingJob[] | undefined) {
+  const seen = useRef<Set<string> | null>(null);
+  const reminded = useRef<Set<string>>(new Set());
+  const baseTitle = useRef(document.title);
+  useEffect(() => {
+    if (!waiting) return;
+    const key = (item: WaitingJob) => `${item.id}:${item.kind}:${item.since ?? ""}`;
+    const fresh = seen.current ? waiting.filter((item) => !seen.current?.has(key(item))) : [];
+    seen.current = new Set(waiting.map(key));
+    const urgent = waiting.filter((item) => {
+      const left = minutesLeft(item);
+      return left !== null && left > 0 && left <= REMIND_MIN && !reminded.current.has(key(item));
+    });
+    const prefix = urgent.length || waiting.some((item) => (minutesLeft(item) ?? Infinity) <= REMIND_MIN) ? "⚠ " : "";
+    document.title = waiting.length ? `${prefix}(${waiting.length}) ${baseTitle.current}` : baseTitle.current;
+    if (!canNotify || Notification.permission !== "granted") return;
+    for (const item of fresh) notifyWaiting(`Ca chờ bạn ${WAITING_LABEL[item.kind]}`, item);
+    for (const item of urgent) {
+      reminded.current.add(key(item));
+      notifyWaiting(`Còn ${Math.max(1, Math.round(minutesLeft(item) ?? 0))} phút: ca chờ bạn ${WAITING_LABEL[item.kind]}`, item);
+    }
+  }, [waiting]);
+  useEffect(() => () => { document.title = baseTitle.current; }, []);
+}
+
+/** Thanh bên: các ca đang chờ người bấm, mở thẳng ca chờ lâu nhất; nút bật thông báo trình duyệt. */
+function WaitingBox({ waiting }: { waiting: WaitingJob[] }) {
+  const [permission, setPermission] = useState(canNotify ? Notification.permission : "denied");
+  const first = waiting[0];
+  const href = first ? `/agent/${encodeURIComponent(first.id)}` : "";
+  const kinds = [...new Set(waiting.map((item) => WAITING_LABEL[item.kind]))].join(", ");
+  // Hạn chót gần nhất trong các ca đang chờ (khung duyệt chờ 60 phút, lỗi chờ chạy lại 120 phút nên ca chờ lâu nhất chưa chắc sát hạn).
+  const lefts = waiting.map((item) => minutesLeft(item)).filter((value): value is number => value !== null);
+  const left = lefts.length ? Math.min(...lefts) : null;
+  const leftText = (item: WaitingJob) => {
+    const value = minutesLeft(item);
+    return value === null ? "" : value <= 0 ? " (đã tới hạn)" : ` (còn ${Math.max(1, Math.round(value))} phút)`;
+  };
+  return (
+    <>
+      {first ? (
+        <a className="nav-feedback has-new" href={href} onClick={(e) => onLinkClick(e, href)}
+           title={waiting.map((item) => `${item.label ?? item.requestId}: ${WAITING_LABEL[item.kind]}${leftText(item)}`).join("\n")}>
+          <Icon name="alert" size={16} />
+          <span className="nav-feedback__text">
+            <b>Ca chờ bạn bấm</b>
+            <small>{waiting.length > 1 ? `${waiting.length} ca: ${kinds}` : `${first.label ?? first.requestId}: ${kinds}`}</small>
+            {left !== null ? (
+              <small className={left <= REMIND_MIN ? "nav-feedback__late" : undefined}>
+                {left <= 0 ? "Có ca đã tới hạn" : `${waiting.length > 1 ? "Sát hạn nhất còn" : "Còn"} ${Math.max(1, Math.round(left))} phút`}
+              </small>
+            ) : null}
+          </span>
+          <span className="nav-feedback__n num">{waiting.length}</span>
+        </a>
+      ) : null}
+      {permission === "default" ? (
+        <button className="btn btn--sm btn--ghost nav-notify" type="button"
+                title="Báo trên máy khi có ca cần duyệt hoặc bị lỗi, kể cả khi đang mở tab khác"
+                onClick={() => void Notification.requestPermission().then(setPermission)}>
+          <Icon name="alert" size={14} /> Bật thông báo khi ca chờ duyệt
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 /** Tìm nhanh: mã hỗ trợ req_… → mở màn Xem lượt của lượt đó. */
 function QuickSearch() {
   const [text, setText] = useState("");
@@ -213,6 +311,7 @@ function Shell({ user, onLogout }: { user: LabUser; onLogout: () => void }) {
   // Vai trong Agent tự sửa (tester / dev) + số feedback chờ dev; máy không chia vai thì không hiện gì thêm.
   const me = useAgentMe(true, INBOX_POLL_MS);
   const roles = me?.split ? me : null;
+  useWaitingAlert(me?.waiting);
   useEffect(() => setNavOpen(false), [loc.path]);
 
   return (
@@ -227,6 +326,7 @@ function Shell({ user, onLogout }: { user: LabUser; onLogout: () => void }) {
             </a>
           ))}
         </nav>
+        {me ? <WaitingBox waiting={me.waiting ?? []} /> : null}
         {roles ? <AgentRoleBox me={roles} current={loc.path === "/agent" && loc.query.get("filter") === "handoff"} /> : null}
       </aside>
 

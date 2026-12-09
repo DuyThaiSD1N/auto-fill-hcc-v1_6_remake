@@ -108,6 +108,23 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
   return response.json() as Promise<T>;
 }
 
+/** GET để thăm dò: gửi kèm ETag của lần trước, dịch vụ trả 304 khi dữ liệu không đổi → trả null, trang khỏi tải lại cả job và
+ * khỏi dựng lại. Gửi If-None-Match thì trình duyệt không tự trả bản trong cache mà đưa nguyên 304 cho mã này. */
+export async function requestFresh<T>(path: string, etag: string | null, retry = true): Promise<{ data: T; etag: string | null } | null> {
+  const headers = new Headers();
+  if (labSession.access) headers.set("Authorization", `Bearer ${labSession.access}`);
+  if (etag) headers.set("If-None-Match", etag);
+  const response = await fetch(`${BASE}${path}`, { headers, cache: "no-store" });
+  if (response.status === 401) {
+    if (retry && (await refreshTokens())) return requestFresh<T>(path, etag, false);
+    labSession.clear();
+    window.dispatchEvent(new Event(LAB_AUTH_EXPIRED_EVENT));
+  }
+  if (response.status === 304) return null;
+  if (!response.ok) throw await parseError(response);
+  return { data: (await response.json()) as T, etag: response.headers.get("ETag") };
+}
+
 /** Tải tệp (PDF / ảnh) bằng phiên đăng nhập: cần Bearer token nên không gắn thẳng vào <iframe src> / <img src>. */
 export async function requestBlob(path: string, retry = true): Promise<Blob> {
   const headers = new Headers();

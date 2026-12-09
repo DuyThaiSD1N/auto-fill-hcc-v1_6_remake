@@ -5,8 +5,9 @@ mất phần này.
 
 **Từ 18/11/2026 không còn chạy trên cổng thật.** Bỏ hẳn Chromium (bot trên cổng, trình chạy bot, màn hình ảo / noVNC). Mọi lần chạy lại
 gọi backend thử với giấy tờ của req (OCR mới mỗi lần) và chấm trên các trường backend trả. Tab "Kết quả điền" hiện trường nào nhận giá
-trị gì, mô phỏng trên form đã khai của thủ tục (`web/src/simulations`) như web trace, có thêm "Lượt gốc (req)" để so. Agent chỉ sửa
-backend: lỗi ở extension (backend trả đúng mà form không nhận) thì báo cáo, vì không chạy extension nên không kiểm chứng được.
+trị gì, mô phỏng trên form đã khai của thủ tục (`web/src/simulations`) như web trace, có thêm "Lượt gốc (req)" để so. Từ 09/12/2026 agent
+sửa được cả extension (backend trả đúng mà form không nhận / tệp không lên đúng dòng), nhưng bản sửa extension chỉ kiểm bằng test
+node + người duyệt, kết thúc "Đã sửa extension, cần thử trên cổng" (xem mục Sửa mở rộng).
 
 Đội tester đọc [KE-HOACH.md](KE-HOACH.md): cách bật hệ thống, cách chạy một ca, kịch bản kiểm thử. Team F19 cài máy mới theo [HUONG-DAN-F19.md](HUONG-DAN-F19.md). Cài lên server production theo [HUONG-DAN-SERVER.md](HUONG-DAN-SERVER.md) mục B. File này dành cho người sửa code.
 
@@ -93,6 +94,7 @@ Dịch vụ đọc thêm `auto-test-hcc/server.env` (gitignore) nếu có.
 | `AUTOTEST_GIT_REMOTE` | `origin` | `publish.py` commit bản sửa đạt lên nhánh `agent/<mã ca>` bằng index tạm, không đụng thư mục làm việc |
 | `AUTOTEST_DENY_READ_DIRS` | `/opt/autofill-hcc` | Agent không được Read, dù ngoài repo |
 | `AUTOTEST_DEVS`, `AUTOTEST_TESTERS` | tên đăng nhập, cách nhau dấu phẩy | Vai trong Agent tự sửa (mục Hai vai tester / dev). Đặt `AUTOTEST_DEVS` thì ai không có tên là tester; không đặt biến nào thì ai cũng là dev |
+| `AUTOTEST_HOLD_TIMEOUT_MIN` | 120 (mặc định) | Ca đang giữ (bước lỗi chờ Chạy lại, hoặc Tạm dừng) chờ tối đa bấy nhiêu phút rồi làm như trước khi có nút (mục Giữ ca) |
 
 | Thư mục | Nội dung |
 | --- | --- |
@@ -244,10 +246,99 @@ thì web coi là dev.
   ghi `job.fix` với `unverified: true` để nút Hoàn tác bản sửa dùng được. Không build bản này.
 - Không đặt lại khi: người duyệt đã bác vòng đó (`keep=False`), patch lộ dữ liệu thật của hồ sơ, hoặc file đã bị sửa sau khi hoàn tác.
 
+## Giữ ca: chạy lại khi mất mạng, tạm dừng / tiếp tục (09/12/2026)
+
+Trước đây bước nào gọi ra ngoài lỗi (thường do mất mạng) thì `run()` hoàn tác hết, ca `failed`, mất công họp và chạy lại. Nay
+tiến trình con KHÔNG kết thúc ca mà giữ nguyên code đang sửa, backend thử, kết quả đã có (`Orchestrator._hold`, ghi `job.hold`:
+`id, kind, step, error, options[{action, label}], since, timeoutMin, onTimeout`), web hiện khung vàng với các nút, người dùng bấm
+thì ca chạy tiếp từ đúng chỗ đó. Status vẫn là `running`, ca vẫn giữ luồng.
+
+| Bước lỗi | Bấm Chạy lại | Nút thứ hai / hết giờ không ai bấm |
+| --- | --- | --- |
+| Dựng khu làm việc, build backend thử đầu ca (`JobError`) | làm lại bước đó | hết giờ: ca `failed` như cũ |
+| Thu thập chứng cứ (`evidence.CaseError`: Mongo, đường hầm SSH, kho lưu trữ) | làm lại bước đó | như trên |
+| Hội đồng thiếu ý kiến (< 2 thành viên trả lời) | chỉ hỏi lại thành viên lỗi | như trên |
+| Trọng tài (`AgentError` sau 2 lần thử) | gọi lại trọng tài, không họp lại | như trên |
+| Agent sửa code (`AgentError`) | hoàn tác code sửa dở NGAY khi lỗi, rồi sửa lại từ đầu theo kế hoạch đã duyệt | như trên |
+| Chạy lại / chạy kiểm có lần `status: error` (+ `replay.LoginError`) | chỉ chạy lại đúng các lần lỗi (`replay.replay(numbers=…)`), ghép với lần đã xong, ghi lại đủ `runs.json` | "Chấm luôn / đi tiếp với các lần đã chạy" = như cũ |
+| Build backend thử với bản sửa | build lại | "Coi như vòng này trượt" = như cũ |
+| Đẩy nhánh GitHub | chỉ đẩy lại repo lỗi (repo đã lên nhánh mà đẩy lại thì GitHub từ chối) | "Bỏ qua, không đẩy" = như cũ |
+
+- Hết `AUTOTEST_HOLD_TIMEOUT_MIN` (120) phút không ai bấm thì làm đúng như trước khi có nút (cột thứ ba), nên ca không ai trông
+  vẫn kết thúc. Bấm Dừng và hoàn tác lúc đang giữ thì `Stopped`, hoàn tác như mọi chỗ khác.
+- Không giữ ca ở: vượt trần chi phí, agent sửa ngoài phạm vi, patch lộ dữ liệu thật, test đỏ, hoàn tác lỗi. Đó không phải lỗi mạng.
+  Lần chạy lại mà mọi lần lỗi đều là HTTP 4xx (`orchestrator.permanent_error`, trừ 401/408/409/423/425/429) cũng không giữ: backend
+  thử từ chối chính yêu cầu, chạy lại y vậy. `UNKNOWN_PROCEDURE` ở bước chạy lại trước khi sửa báo rõ "Backend thử không có thủ tục …".
+- **Ca chờ người** (`server.waiting_for_people`, trả trong `GET /agent-api/me` → `waiting`): ca đang chờ duyệt kế hoạch / duyệt
+  bản sửa / bước lỗi chờ Chạy lại. Thanh bên web hiện hộp "Ca chờ bạn bấm", tiêu đề tab có số đếm, thông báo trình duyệt (nút "Bật
+  thông báo") khi có ca MỚI phải bấm. Tạm dừng do chính người bấm thì không báo.
+- **Thời gian từng bước**: `Job.update` ghi `stageLog` [{stage, at}] mỗi lần đổi bước và lúc ca bắt đầu / chạy tiếp. `GET
+  /agent-api/jobs/{id}` trả `stageEstimate` = trung vị bước đang chạy ở các ca cũ (`server.stage_estimates`, ≥ 3 mẫu, bỏ bước chờ
+  người bấm). Trang ca hiện "bước này X · thường ~Y · đã chạy n/5 lần", quá 2 lần thường lệ + 1 phút thì tô vàng. Ca tạo trước
+  09/12/2026 không có `stageLog` nên phải chạy vài ca mới thấy "thường ~".
+- **Tạm dừng**: `POST /agent-api/jobs/{id}/pause` → `control/pause` → `request_pause` bật `job.pause_requested`, ghi
+  `job.pauseRequest`. Ca dừng ở chỗ an toàn kế tiếp (`_pause_point`: đầu mỗi bước trong `_stage`, giữa hai cặp lần chạy lại qua
+  `replay.replay(gate=…)` — tạm dừng xong thì đăng nhập lại, trước vòng phản biện). Bước đang chạy (agent, build, lần chạy lại) chạy
+  cho xong. Không cho tạm dừng lúc đang chờ duyệt (không có gì chạy). Tạm dừng quá giờ thì tự chạy tiếp.
+- **Bấm nút**: `POST /agent-api/jobs/{id}/resume` `{holdId, action: retry | continue}` → `control/resume.json` → `deliver_resume` chỉ
+  nhận khi đúng `holdId` đang chờ và đúng lựa chọn của nó (trang cũ / bấm hai lần thì bỏ, ghi nhật ký). Không `holdId` + `continue`
+  khi ca chưa kịp dừng = huỷ lệnh tạm dừng. Quyền như nút Dừng (`_require_control`).
+- Chỉ giữ được khi tiến trình con còn sống. Dịch vụ tắt thì tiến trình con vẫn chạy và được nhận lại; máy tắt / tiến trình chết thì
+  `recover_interrupted` hoàn tác như cũ.
+
+## Kiểm tra trước khi tạo ca, thăm dò nhẹ, thời gian chờ người (09/12/2026)
+
+- **Kiểm tra trước khi tạo ca**: `GET /agent-api/preflight?requestId=` (`server.system_checks` + `server.request_checks`) trả
+  `{ok, checks[{key, label, status: ok | warn | bad, detail}]}`. Mục `bad`: lệnh claude, không backend thử nào trả healthz, Docker
+  không trả lời (`docker info`, nhớ 30 giây), thiếu tệp gốc, req đang có ca khác, thủ tục không có pipeline đúng loại lượt trong code
+  production của khu làm việc (`evidence.procedure_known`: đọc tĩnh registry, khớp `PROCEDURES` + `_PIPELINE` / `_ATTACH_PIPELINE`;
+  key `-test` do registry sinh lúc chạy thì không kết luận). Mục `warn`: thiếu node, ổ đĩa dưới 5 GB, hết luồng rảnh (ca mới xếp
+  hàng). Web hỏi khi tra xong mã req và khoá nút Bắt đầu nếu có mục đỏ; `POST /agent-api/jobs` chạy lại đúng các mục này và trả 400
+  trước khi dựng tài khoản chạy lại. Không đổi gì trên máy (không dựng tài khoản, không build).
+- **Thăm dò bằng ETag**: `GET /agent-api/jobs` và `GET /agent-api/jobs/{id}` trả `ETag`; web gửi lại bằng `If-None-Match`
+  (`requestFresh` trong `web/src/lab/api.ts`), dữ liệu không đổi thì 304 rỗng, trang không dựng lại. Tab ẩn thì trang ca và danh
+  sách ca nghỉ thăm dò (`usePageVisible`), hiện lại thì tải ngay; hỏi `/me` ở thanh bên vẫn chạy để còn báo trình duyệt. Đồng hồ
+  trên trang tự đếm bằng `useNow` trong component nhỏ, không phụ thuộc lần thăm dò.
+- **Dải bước có thời gian**: trang ca cộng `stageLog` thành thời gian từng ô (bước `workspace` gộp vào Thu thập), ô chờ người bấm
+  (Duyệt kế hoạch, Duyệt, Chờ dev) tô vàng, dòng dưới tách "Máy chạy X · chờ người bấm Y". Giờ giữ ca (lỗi chờ chạy lại, tạm dừng)
+  tính vào bước đang đứng.
+- **Duyệt nhanh hơn** (không bỏ bước duyệt nào): khung duyệt kế hoạch luôn hiện các file sẽ sửa + rủi ro (cả ở cách xem Dễ hiểu);
+  khung duyệt bản sửa luôn hiện patch theo từng file (+/−, file mới, file test; file đổi ≤ 80 dòng mở sẵn); các khung chờ có đếm
+  ngược "còn N phút". `waiting` của `/me` có thêm `deadline`: thanh bên hiện hạn gần nhất, tiêu đề tab thêm "⚠" và trình duyệt
+  nhắc thêm một lần khi còn ≤ 10 phút.
+
+## Sửa mở rộng: thêm hỗ trợ cho thủ tục, sửa extension (09/12/2026)
+
+Người dùng yêu cầu agent sửa được rộng hơn (vd thủ tục chưa hỗ trợ "Lấy người nộp theo tờ khai", tách giấy tờ nhưng đính sai dòng),
+lỗi cần người dùng (OCR đọc sai, giấy mờ / thiếu, bật sai cài đặt) vẫn bỏ qua và báo cáo. Hai lựa chọn người dùng chốt: cho sửa
+extension nhưng gắn nhãn chưa kiểm; file mới chỉ trong thư mục pipeline của ca.
+
+- **Nguyên nhân `feature`** (`roles.CAUSES`): code không sai mà thủ tục chưa hỗ trợ một tính năng đã có ở thủ tục khác. Hội đồng +
+  trọng tài được dặn cách hai tính năng chạy (`roles._FEATURES`: `options.submitterMode == "owner_as_submitter"` đọc trong mapper
+  từng pipeline; `options.splitDocuments is True` + cờ `supportsSplitDocuments` + `attach/dinh_kem_tach/`), chép khuôn thủ tục cùng
+  cổng. Trọng tài vẫn ra `fix_code` cho loại này; thiếu cài đặt bật ở lần chạy lại thì phải `report_only`.
+- **Cài đặt khi chạy lại** (`JobRequest.replayOverrides`, form tạo ca khung "Cài đặt khi chạy lại"): `submitterMode` (mọi lượt),
+  `splitDocuments` (lượt đính kèm) = `keep | on | off`; chỉ lưu giá trị đổi vào `settings.replayOverrides`. `replay.apply_overrides`
+  áp lên options của mọi lần chạy lại (cả ca hồi quy); `roles._settings_note` ghi vào hồ sơ ca "lượt gốc bật / tắt, lần chạy lại
+  bật / tắt". `evidence.lookup` trả `submitterMode` để form hiện trạng thái lượt gốc.
+- **File mới chỉ trong thư mục pipeline** (`fix_code`): `claude_runner.run_agent(create_under=[…])` thêm tool Write nhưng chỉ
+  `Write(auto-fill-hcc-backend/app/pipelines/<pipeline>/**)`; `Orchestrator._scope_problem` là chốt chặn thứ hai trên chính file đã
+  đổi (Edit với old_string rỗng cũng tạo được file): file mới ngoài thư mục đó, hoặc thay đổi ngoài `auto-fill-hcc-backend/`, bị gỡ
+  ngay và trả lại cho agent. Ngoài thư mục pipeline vẫn chỉ sửa file có sẵn (gồm `registry.py` để khai cờ).
+- **`fix_extension`**: trọng tài chọn khi backend trả đúng mà extension điền / đính sai (ca trợ lý: `tro-ly-nguoi-dan-extension-main/`).
+  Không cần acceptance, không phép thử trước (chạy lại không chạy extension). Agent chỉ có `Edit` trong đúng extension
+  (`edit_backend=False`), chỉ sửa file có sẵn, BẮT BUỘC sửa một file test node `tests/*.test.js | tests/test-*.js`. Kiểm: cả bộ
+  test node so với trước khi sửa (`verify.extension_baseline` đo lúc vào vòng) + file test vừa sửa phải xanh. Người duyệt đồng ý thì
+  không build, không chạy lại: `_accept` (giữ bản sửa, đẩy nhánh `agent/<ca>`, commit ghi "CHƯA chạy kiểm trên cổng") rồi kết thúc
+  `fixed_extension` "Đã sửa extension, cần thử trên cổng". Người dùng nạp extension từ khu làm việc / nhánh và thử tay.
+- Hoàn tác (dừng, lỗi, vòng trượt, không duyệt) giờ trả cả file extension về như cũ (`guard.changes(touched)` không còn lọc bỏ
+  extension); `Guard(troly=…)` theo `settings.target` ở cả `revert_fix` / `recover_interrupted`.
+
 ## Quy tắc khi sửa
 
 - Mọi việc quyết định kết quả do mã chạy, không để agent tự báo. Agent không có Bash.
-- Agent không được sửa extension (`claude_runner` không cấp quyền, `codeguard` coi là ngoài phạm vi): không có lượt chạy nào kiểm được.
+- Agent chỉ sửa extension ở vòng `fix_extension` (quyền Edit đúng thư mục extension, không backend), và bản sửa đó không bao giờ được
+  coi là "đã kiểm": nhãn kết quả riêng, commit ghi rõ chưa chạy kiểm. Không đổi `manifest.json`, `api/config.js`, bộ đọc form.
 - Không tự ký token bằng secret của backend. Chạy lại dùng `/auth/login` thật: dịch vụ dựng tài khoản test trên Mongo của backend thử bằng `scripts.seed_user` (cùng username, xã, tỉnh với tài khoản đã điền req, cờ `autotest_shadow`, mật khẩu ngẫu nhiên chỉ giữ trong RAM). Chỉ ghi đè tài khoản có cờ đó; trùng tài khoản test của người khác thì dùng `autotest-<username>`.
 - Agent con chạy với `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`: cwd là repo nên nó dùng chung thư mục memory `~/.claude/projects/<repo>/memory`
   với phiên Claude Code của người dùng; tự ghi ghi nhớ vào đó là "sửa ngoài phạm vi" và job dừng (job 1.115590 ngày 2026-11-09).

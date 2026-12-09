@@ -4,7 +4,10 @@ import Icon from "../../components/Icon";
 import { Spinner } from "../../components/Status";
 import { formatDateTime } from "../../format";
 import { navigate } from "../../router";
-import { agentApi, errorText, serviceDown, useAgentMe, type AgentRole, type FixTarget, type JobSummary, type RequestInfo } from "./api";
+import {
+  agentApi, errorText, serviceDown, useAgentMe, usePageVisible,
+  type AgentRole, type FixTarget, type JobSummary, type OverrideState, type Preflight, type PreflightCheck, type RequestInfo,
+} from "./api";
 import JobDetail, { OutcomeTag, StatusTag } from "./JobDetail";
 
 const LIST_POLL_MS = 4000;
@@ -17,7 +20,7 @@ const FILTERS: { key: Filter; label: string; match: (job: JobSummary) => boolean
   { key: "approve", label: "Chờ duyệt", match: (j) => j.status === "running" && (j.stage === "approve" || j.stage === "plan") },
   // Hộp feedback của dev: ca tester đã gửi, chưa ai nhận.
   { key: "handoff", label: "Chờ dev", match: (j) => j.status === "handoff" },
-  { key: "fixed", label: "Đã sửa", match: (j) => j.outcome === "fixed" },
+  { key: "fixed", label: "Đã sửa", match: (j) => j.outcome === "fixed" || j.outcome === "fixed_extension" },
   { key: "attention", label: "Cần xem", match: (j) => j.outcome === "need_human" || j.status === "failed" },
 ];
 
@@ -122,6 +125,44 @@ function LookupCard({ info, looking, error, onPick }: {
   );
 }
 
+const CHECK_ICON = { ok: "check", warn: "alert", bad: "x" } as const;
+
+function CheckItem({ check }: { check: PreflightCheck }) {
+  return (
+    <li className={`at-pre__item is-${check.status}`}>
+      <Icon name={CHECK_ICON[check.status]} size={13} />
+      <span><b>{check.label}</b>{check.detail ? <span className="faint"> · {check.detail}</span> : null}</span>
+    </li>
+  );
+}
+
+/** Kiểm tra trước khi tạo ca (dịch vụ /preflight): mục đỏ chặn nút Bắt đầu, mục vàng chỉ nhắc; các mục đạt gộp lại một dòng. Dịch
+ * vụ bản cũ chưa có /preflight thì không hiện gì và không chặn. */
+function PreflightCard({ result, checking, onRetry }: { result: Preflight | null; checking: boolean; onRetry: () => void }) {
+  if (checking && !result) return <div className="at-pre"><Spinner label="Đang kiểm tra máy chạy dịch vụ và req" /></div>;
+  if (!result) return null;
+  const problems = result.checks.filter((c) => c.status !== "ok");
+  const passed = result.checks.filter((c) => c.status === "ok");
+  const bad = problems.some((c) => c.status === "bad");
+  return (
+    <div className={`at-pre ${bad ? "is-bad" : problems.length ? "is-warn" : "is-ok"}`} aria-live="polite">
+      <div className="at-pre__head">
+        <b>{bad ? "Chưa chạy được: sửa các mục đỏ trước" : problems.length ? "Chạy được, có điều cần lưu ý" : "Sẵn sàng chạy"}</b>
+        <button className="btn btn--sm btn--ghost" type="button" disabled={checking} onClick={onRetry}>
+          {checking ? <Spinner label="Đang kiểm" /> : <><Icon name="refresh" size={13} /> Kiểm tra lại</>}
+        </button>
+      </div>
+      {problems.length ? <ul className="at-pre__list">{problems.map((c) => <CheckItem key={c.key} check={c} />)}</ul> : null}
+      {passed.length ? (
+        <details className="at-pre__ok">
+          <summary className="faint">{passed.length} mục đạt: {passed.map((c) => c.label).join(", ")}</summary>
+          <ul className="at-pre__list">{passed.map((c) => <CheckItem key={c.key} check={c} />)}</ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 const GUIDE_CLOSED_KEY = "at_guide_closed";
 
 /** Hướng dẫn chạy ngay trong form tạo ca, người dùng không phải mở tài liệu. Một luồng chung cho mọi tài khoản (bỏ chia vai
@@ -156,6 +197,10 @@ function RunGuide({ slots }: { slots: number }) {
           <b>Chọn Sửa cho</b> Auto Fill hay Trợ lý hồ sơ. Web tự chọn theo req, thường không phải đổi.
         </li>
         <li>
+          <b>Cài đặt khi chạy lại</b>: mặc định giữ như lượt gốc. Lỗi là thủ tục chưa hỗ trợ một cài đặt (Lấy người nộp theo tờ khai,
+          Tách giấy tờ) mà lượt gốc lại tắt thì bật ở đây, để AI thêm hỗ trợ rồi chấm trên lần chạy lại có bật.
+        </li>
+        <li>
           <b>Tuỳ chọn</b> (mặc định 2 lần chạy, 2 vòng sửa): <i>Số lần chạy</i> là số lần chạy lại giấy tờ để chấm, lần nào cũng OCR
           mới; <i>Số vòng sửa tối đa</i> là số lần hội đồng được sửa lại khi vòng trước chưa đạt. Lỗi chập chờn thì tăng số lần chạy,
           đổi lại ca lâu và tốn hơn.
@@ -179,6 +224,12 @@ function RunGuide({ slots }: { slots: number }) {
           <i> Không tái hiện được</i>, hoặc <i>Cần người xem</i> (hết vòng chưa đạt, code vòng gần nhất để lại trong khu làm việc, chưa
           build). Tab Kết quả điền cho thấy từng ô ở lượt gốc và ở từng lần chạy lại.
         </li>
+        <li>
+          <b>Sửa extension</b>: backend trả đúng mà extension điền / đính sai thì AI sửa extension (kèm test), qua duyệt là xong với kết
+          quả <i>Đã sửa extension, cần thử trên cổng</i>: không build, không chạy lại vì lần chạy lại không chạy extension. Nạp lại
+          extension từ khu làm việc hoặc nhánh đã đẩy rồi thử tay req đó. Lỗi cần người dùng (OCR đọc sai, giấy mờ / thiếu, bật sai
+          cài đặt) vẫn bỏ qua và báo cáo, AI không sửa code.
+        </li>
       </ol>
       <p className="at-guide__note">
         <b>Chạy nhiều ca cùng lúc:</b>{" "}
@@ -189,6 +240,25 @@ function RunGuide({ slots }: { slots: number }) {
         bấm Dừng là bỏ luôn.
       </p>
     </details>
+  );
+}
+
+const SUBMITTER_OWNER = "owner_as_submitter";
+
+/** Một cài đặt bật / tắt khi chạy lại, kèm trạng thái của lượt gốc để người tạo ca biết đang đổi gì. */
+function OverrideSelect({ label, hint, original, value, onChange }: {
+  label: string; hint: string; original: boolean; value: OverrideState; onChange: (value: OverrideState) => void;
+}) {
+  const was = original ? "bật" : "tắt";
+  return (
+    <label className="field" title={hint}>
+      <span>{label}</span>
+      <select className="input" value={value} onChange={(e) => onChange(e.target.value as OverrideState)}>
+        <option value="keep">Như lượt gốc ({was})</option>
+        <option value="on" disabled={original}>Bật khi chạy lại</option>
+        <option value="off" disabled={!original}>Tắt khi chạy lại</option>
+      </select>
+    </label>
   );
 }
 
@@ -206,11 +276,31 @@ function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
   const [maxRounds, setMaxRounds] = useState(2);
   const [reproduce, setReproduce] = useState(true);
   const [target, setTarget] = useState<FixTarget>("autofill");
+  // Cài đặt khi chạy lại (09/12/2026): vd bật "Lấy người nộp theo tờ khai" để agent thêm hỗ trợ cho thủ tục chưa có.
+  const [submitter, setSubmitter] = useState<OverrideState>("keep");
+  const [split, setSplit] = useState<OverrideState>("keep");
   const [applicantName, setApplicantName] = useState("");
   const [applicantId, setApplicantId] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const looked = useRef("");
+  const [pre, setPre] = useState<Preflight | null>(null);
+  const [checking, setChecking] = useState(false);
+  const preFor = useRef("");
+
+  // Kiểm tra trước khi chạy: hỏi sau khi tra req xong. Chỉ giữ kết quả của req đang nhập (gõ req khác giữa chừng thì bỏ).
+  const runPreflight = useCallback(async (id: string) => {
+    preFor.current = id;
+    setChecking(true);
+    try {
+      const result = await agentApi.preflight(id);
+      if (preFor.current === id) setPre(result);
+    } catch {
+      if (preFor.current === id) setPre(null);  // dịch vụ bản cũ chưa có /preflight: không chặn, lúc tạo ca dịch vụ vẫn tự kiểm
+    } finally {
+      if (preFor.current === id) setChecking(false);
+    }
+  }, []);
 
   const lookup = useCallback(async (raw: string) => {
     const id = raw.trim();
@@ -219,18 +309,23 @@ function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
     setLooking(true);
     setLookupError("");
     setInfo(null);
+    setPre(null);
+    setSubmitter("keep");
+    setSplit("keep");
+    preFor.current = "";
     try {
       const found = await agentApi.lookup(id);
       setInfo(found);
       // Lượt điền bằng trợ lý thì mặc định sửa cho trợ lý; trợ lý hiện chỉ chạy được ở chế độ Chỉ gọi backend.
       const troly = found.experience === "handfree";
       setTarget(troly ? "troly" : "autofill");
+      void runPreflight(found.requestId);
     } catch (reason) {
       setLookupError(errorText(reason));
     } finally {
       setLooking(false);
     }
-  }, []);
+  }, [runPreflight]);
 
   // Mở từ Xem lượt › Gửi Agent tự sửa: mã req có sẵn trên URL → tra luôn.
   useEffect(() => {
@@ -241,7 +336,8 @@ function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
     setTarget(value);
   };
 
-  const ready = !!info && !info.missingFiles.length && description.trim().length >= 5 && !sending;
+  const blocked = pre?.ok === false;
+  const ready = !!info && !info.missingFiles.length && description.trim().length >= 5 && !sending && !blocked && !checking;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -258,10 +354,13 @@ function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
         applicant: { applicantFullname: applicantName, applicantIdentityNumber: applicantId, applicantBirthday: "" },
         mode: "api",
         target,
+        replayOverrides: { submitterMode: submitter, ...(info.kind === "attach" ? { splitDocuments: split } : {}) },
       });
       onCreated(job.id);
     } catch (reason) {
       setError(errorText(reason));
+      // Máy có thể vừa đổi trạng thái từ lúc kiểm (Docker tắt, có ca cùng req): kiểm lại để khung trên hiện đúng mục hỏng.
+      void runPreflight(info.requestId);
     } finally {
       setSending(false);
     }
@@ -287,7 +386,10 @@ function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
             autoComplete="off"
             spellCheck={false}
             value={requestId}
-            onChange={(e) => { setRequestId(e.target.value); looked.current = ""; setInfo(null); setLookupError(""); }}
+            onChange={(e) => {
+              setRequestId(e.target.value); looked.current = ""; setInfo(null); setLookupError(""); setPre(null); preFor.current = "";
+              setChecking(false);
+            }}
             onBlur={(e) => void lookup(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void lookup(requestId); } }}
           />
@@ -299,6 +401,7 @@ function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
           onPick={(id) => { setRequestId(id); looked.current = ""; void lookup(id); }}
         />
       </div>
+      {info ? <PreflightCard result={pre} checking={checking} onRetry={() => void runPreflight(info.requestId)} /> : null}
       <label className="field">
         <span>Lỗi người dùng báo</span>
         <textarea
@@ -314,6 +417,32 @@ function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
       <div className="at-new__choices">
         <Choice label="Sửa cho" value={target} options={TARGETS} onChange={pickTarget} />
       </div>
+      {info ? (
+        <fieldset className="at-overrides">
+          <legend>Cài đặt khi chạy lại</legend>
+          <div className="at-overrides__grid">
+            <OverrideSelect
+              label="Lấy người nộp theo tờ khai"
+              hint="Bật khi lỗi là thủ tục chưa hỗ trợ cài đặt này: agent thêm hỗ trợ rồi chấm trên lần chạy lại có bật."
+              original={info.submitterMode === SUBMITTER_OWNER}
+              value={submitter}
+              onChange={setSubmitter}
+            />
+            {info.kind === "attach" ? (
+              <OverrideSelect
+                label="Tách giấy tờ"
+                hint="Bật khi lỗi nằm ở chế độ tách giấy tờ mà lượt gốc lại tắt cài đặt này."
+                original={info.splitDocuments === true}
+                value={split}
+                onChange={setSplit}
+              />
+            ) : null}
+          </div>
+          <p className="faint">
+            Mặc định giữ như lượt gốc. Đổi khi lỗi là thủ tục chưa hỗ trợ một cài đặt: lần chạy lại bật cài đặt đó để máy chấm được.
+          </p>
+        </fieldset>
+      ) : null}
       <p className="faint at-mode-note">
         Chạy lại bằng cách gọi backend thử với giấy tờ của req (OCR mới mỗi lần), không mở cổng, không cần VNeID. Kết quả xem ở tab
         Kết quả điền: trường nào nhận giá trị gì, mô phỏng trên form của thủ tục như web trace.
@@ -359,7 +488,8 @@ function StartForm({ onCreated, onCancel, initialRequest, slots, role }: {
       <div className="at-new__foot">
         <p className="faint">Chạy lại bằng tài khoản test cùng xã, tỉnh với req, dịch vụ tự dựng.</p>
         {onCancel ? <button className="btn" type="button" onClick={onCancel}>Đóng</button> : null}
-        <button className="btn btn--primary" type="submit" disabled={!ready}>
+        <button className="btn btn--primary" type="submit" disabled={!ready}
+                title={blocked ? "Còn mục kiểm tra màu đỏ ở trên" : checking ? "Đang kiểm tra máy chạy dịch vụ" : undefined}>
           {sending ? <Spinner label="Đang tạo" /> : <><Icon name="play" size={14} /> Bắt đầu</>}
         </button>
       </div>
@@ -391,7 +521,7 @@ function JobList({ jobs, onOpen, role }: { jobs: JobSummary[]; onOpen: (id: stri
               <td className="at-clip at-col-desc" title={job.description}>{job.description}</td>
               <td>
                 <span className="at-jobs__state">
-                  {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} role={role} />}
+                  {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} role={role} hold={job.hold} />}
                   {job.status === "queued" && job.queuePos ? <span className="faint at-nowrap">thứ {job.queuePos}</span> : null}
                   {job.status === "handoff" && job.handoff?.by ? <span className="faint at-nowrap">từ {job.handoff.by}</span> : null}
                   {job.status === "handoff" && role === "dev" ? (
@@ -434,8 +564,17 @@ export default function AgentPage({ jobId = null, initialRequest, initialFilter 
   const [slots, setSlots] = useState(1);
   const [busySlots, setBusySlots] = useState(0);
 
+  const etag = useRef<string | null>(null);
   const refresh = useCallback(() => {
-    agentApi.list().then((data) => {
+    agentApi.listPoll(etag.current).then((fresh) => {
+      if (!fresh) {
+        // 304: danh sách không đổi, giữ nguyên (lỗi trước đó, nếu có, đã hết).
+        setListError("");
+        setBlocked(false);
+        return;
+      }
+      etag.current = fresh.etag;
+      const data = fresh.data;
       setJobs(data.items);
       setSlots(data.slots ?? 1);
       setBusySlots(data.running?.length ?? (data.busy ? 1 : 0));
@@ -450,12 +589,14 @@ export default function AgentPage({ jobId = null, initialRequest, initialFilter 
     });
   }, []);
 
+  // Tab ẩn thì nghỉ thăm dò; mở lại tab (hoặc quay về từ trang ca) thì tải ngay.
+  const visible = usePageVisible();
   useEffect(() => {
-    if (open) return;
+    if (open || !visible) return;
     refresh();
     const timer = window.setInterval(refresh, LIST_POLL_MS);
     return () => window.clearInterval(timer);
-  }, [open, refresh]);
+  }, [open, visible, refresh]);
 
   const counts = useMemo(() => {
     const all = jobs ?? [];

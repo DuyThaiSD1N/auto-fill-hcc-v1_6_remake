@@ -283,6 +283,10 @@ MAX_REPAIRS = 2
 # Bản sửa qua test xong phải có người bấm duyệt mới được build/nạp extension. Quá giờ không ai duyệt thì hoàn tác và
 # kết thúc: mỗi ca chờ duyệt giữ chỗ một luồng (khu làm việc + backend thử), không được giữ mãi.
 APPROVAL_TIMEOUT_S = int(os.environ.get("AUTOTEST_APPROVAL_TIMEOUT_MIN", "60")) * 60
+# Giữ ca (09/12/2026): bước gọi ra ngoài lỗi (mất mạng) hoặc người dùng bấm Tạm dừng thì tiến trình con giữ nguyên mọi thứ chờ
+# người bấm Chạy lại / Tiếp tục. Ca đang giữ vẫn chiếm một luồng nên cũng có hạn: quá giờ thì làm như trước khi có nút
+# (bước lỗi thì kết thúc / đi tiếp như cũ, tạm dừng thì tự chạy tiếp).
+HOLD_TIMEOUT_S = int(os.environ.get("AUTOTEST_HOLD_TIMEOUT_MIN", "120")) * 60
 # Số lượt gọi /api/v2/process cùng lúc, giống web Kiểm thử: đủ nhanh mà không dồn tải OCR/LLM.
 REPLAY_CONCURRENCY = 2
 REPLAY_TIMEOUT_S = 300

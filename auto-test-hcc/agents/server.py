@@ -11,15 +11,18 @@ import os
 import queue
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import httpx
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -386,6 +389,192 @@ class Service:
         raise HTTPException(503, "Không gửi được lệnh xuống ca đang chạy, bấm lại sau vài giây.")
 
 
+# Thời gian ước tính từng bước = trung vị các lần đi qua bước đó ở các ca cũ (job.stageLog). Bỏ các bước chờ người bấm: dài
+# ngắn tuỳ người, không đoán được. Cần đủ vài mẫu mới hiện, tính lại mỗi phút.
+_WAIT_STAGES = {"plan", "approve", "handoff", "report"}
+_ESTIMATE_MIN_SAMPLES = 3
+_ESTIMATE_TTL_S = 60
+_estimates: tuple[float, dict] = (0.0, {})
+
+
+def _seconds_between(start: str, end: str) -> float:
+    try:
+        return (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds()
+    except (TypeError, ValueError):
+        return -1
+
+
+def stage_estimates() -> dict[str, dict]:
+    global _estimates
+    stamp, cached = _estimates
+    if time.monotonic() - stamp < _ESTIMATE_TTL_S:
+        return cached
+    samples: dict[str, list[float]] = {}
+    for job in list(service.jobs.values()):
+        log = job.data.get("stageLog") or []
+        for current, following in zip(log, log[1:]):
+            stage = current.get("stage")
+            seconds = _seconds_between(current.get("at"), following.get("at"))
+            if stage and stage not in _WAIT_STAGES and seconds > 0:
+                samples.setdefault(stage, []).append(seconds)
+    result = {stage: {"medianS": int(statistics.median(values)), "samples": len(values)}
+              for stage, values in samples.items() if len(values) >= _ESTIMATE_MIN_SAMPLES}
+    _estimates = (time.monotonic(), result)
+    return result
+
+
+def _deadline(since: object, minutes: object) -> str | None:
+    """Hạn chót của khung chờ (since + timeoutMin), None nếu thiếu số."""
+    try:
+        return (datetime.fromisoformat(str(since)) + timedelta(minutes=float(minutes))).isoformat()  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+def waiting_for_people() -> list[dict]:
+    """Ca đang đứng chờ người bấm (duyệt kế hoạch, duyệt bản sửa, lỗi chờ chạy lại): thanh bên hiện số + báo trình duyệt, kẻo quá
+    giờ không ai bấm (ca 08/11/2026 hỏng vì "Quá 30 phút không thấy bấm tiếp"). ``deadline``: web nhắc lại khi sắp hết giờ."""
+    items = []
+    for job in list(service.jobs.values()):
+        data = service.refresh(job).data
+        if data.get("status") != "running":
+            continue
+        hold = data.get("hold") or {}
+        if hold.get("kind") == "error":
+            kind, pending = "hold", hold
+        elif data.get("planApproval"):
+            kind, pending = "plan", data["planApproval"]
+        elif data.get("approval"):
+            kind, pending = "approve", data["approval"]
+        else:
+            continue
+        items.append({"id": data["id"], "requestId": data.get("requestId"), "label": (data.get("case") or {}).get("label"),
+                      "kind": kind, "since": pending.get("since"), "deadline": _deadline(pending.get("since"), pending.get("timeoutMin"))})
+    return sorted(items, key=lambda item: str(item.get("since") or ""))
+
+
+# ---- kiểm tra trước khi tạo ca -------------------------------------------------------------------------------------------
+# Ca hỏng giữa chừng vì thiếu thứ có thể biết ngay lúc tạo (thủ tục không có trong bản production, Docker tắt, không backend thử nào
+# sống) tốn 5–10 phút và tiền agent. Web hỏi /preflight khi tra xong mã req; tạo ca chạy lại đúng các mục này, mục "bad" thì chặn.
+
+_DOCKER_TTL_S = 30
+_DOCKER_TIMEOUT_S = 15
+_MIN_FREE_GB = 5
+_docker_state: tuple[float, tuple[bool, str]] = (0.0, (False, ""))
+_docker_lock = threading.Lock()
+
+
+def docker_ready() -> tuple[bool, str]:
+    """Docker engine trả lời được không (ca nào cũng build backend thử ngay đầu ca). Nhớ 30 giây: engine treo thì lệnh chờ tới 15 giây."""
+    global _docker_state
+    with _docker_lock:
+        stamp, state = _docker_state
+        if stamp and time.monotonic() - stamp < _DOCKER_TTL_S:
+            return state
+        try:
+            proc = subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"], capture_output=True, encoding="utf-8",
+                                  errors="replace", timeout=_DOCKER_TIMEOUT_S)
+            text = (proc.stdout if proc.returncode == 0 else proc.stderr or proc.stdout).strip()
+            state = (proc.returncode == 0 and bool(text), text[-300:])
+        except FileNotFoundError:
+            state = (False, "Máy chưa có lệnh docker.")
+        except subprocess.TimeoutExpired:
+            state = (False, f"docker info quá {_DOCKER_TIMEOUT_S} giây không trả lời (Docker engine treo?).")
+        _docker_state = (time.monotonic(), state)
+        return state
+
+
+def _check(key: str, label: str, status: str, detail: str = "") -> dict:
+    return {"key": key, "label": label, "status": status, "detail": detail}
+
+
+def system_checks() -> list[dict]:
+    """Các mục của máy chạy dịch vụ, không phụ thuộc req. Không đổi gì (không dựng tài khoản, không build)."""
+    backends = list(dict.fromkeys(slot_backend(slot) for slot in range(SLOTS)))
+    with ThreadPoolExecutor(max_workers=len(backends) + 1) as pool:
+        docker = pool.submit(docker_ready)
+        health = {url: pool.submit(verify.healthz, url) for url in backends}
+        alive = {url: future.result()[0] for url, future in health.items()}
+        docker_ok, docker_detail = docker.result()
+    checks = [
+        _check("claude", "Lệnh claude", "ok" if claude_runner.available() else "bad",
+               "" if claude_runner.available() else "Máy chạy dịch vụ chưa có lệnh claude, hội đồng agent không chạy được."),
+    ]
+    up = [url for url, ok in alive.items() if ok]
+    down = [url for url, ok in alive.items() if not ok]
+    if up:
+        detail = f"{len(up)}/{len(backends)} backend thử trả healthz"
+        if down:
+            detail += f" ({', '.join(down)} đang tắt hoặc đang build, ca chạy trên luồng đó sẽ tự build lại)"
+        checks.append(_check("backend", "Backend thử", "ok", detail))
+    else:
+        checks.append(_check("backend", "Backend thử", "bad",
+                             f"Không backend thử nào trả healthz ({', '.join(backends)}): cần ít nhất một cái sống để đăng nhập tài "
+                             "khoản chạy lại. Bật lại stack backend thử rồi bấm Kiểm tra lại."))
+    checks.append(_check("docker", "Docker", "ok" if docker_ok else "bad",
+                         f"Docker {docker_detail}" if docker_ok else
+                         f"Ca nào cũng build backend thử ngay đầu ca, Docker không chạy thì ca hỏng ở bước đó. {docker_detail}"))
+    if not shutil.which("node"):
+        checks.append(_check("node", "Node.js", "warn", "Máy chưa có lệnh node: không chạy được test extension khi bản sửa đụng extension."))
+    try:
+        free_gb = shutil.disk_usage(RUNS).free / 1024 ** 3
+        if free_gb < _MIN_FREE_GB:
+            checks.append(_check("disk", "Ổ đĩa", "warn", f"Còn {free_gb:.1f} GB trống; build Docker có thể hỏng giữa chừng."))
+    except OSError:
+        pass
+    with service.lock:
+        free = SLOTS - len(service.running())
+        waiting = len(service.waiting)
+    if free > waiting:
+        checks.append(_check("slots", "Luồng chạy", "ok", f"Còn {free - waiting}/{SLOTS} luồng rảnh, ca chạy ngay."))
+    else:
+        checks.append(_check("slots", "Luồng chạy", "warn",
+                             f"Đủ {SLOTS} ca đang giữ luồng (ca chờ duyệt vẫn giữ luồng), ca mới xếp hàng thứ {waiting - free + 1}."))
+    return checks
+
+
+def request_checks(preview: dict) -> list[dict]:
+    """Các mục của req đã tra được (evidence.lookup)."""
+    checks = []
+    missing = preview.get("missingFiles") or []
+    checks.append(_check("files", "Tệp gốc", "bad" if missing else "ok",
+                         f"Thiếu {len(missing)} tệp gốc trên đĩa, không chạy lại được." if missing
+                         else f"Đủ {len(preview.get('files') or [])} tệp."))
+    procedure = str(preview.get("procedure") or "")
+    attach = preview.get("kind") == "attach"
+    # Req không ghi thủ tục: không có gì để đối chiếu, để lần chạy lại tự báo như trước.
+    known = evidence.procedure_known(procedure, "attach" if attach else "autofill") if procedure else None
+    if known is not None:
+        what = "pipeline đính kèm" if attach else "pipeline điền"
+        checks.append(_check(
+            "procedure", "Thủ tục trên bản production", "ok" if known else "bad",
+            f"Có {what} cho {procedure}." if known else
+            f"Code production trong khu làm việc không có {what} cho {procedure}: mọi lần chạy lại sẽ bị backend thử trả "
+            "UNKNOWN_PROCEDURE. Thủ tục chưa lên production thì chưa chạy Agent tự sửa được.",
+        ))
+    other = service.active_for(str(preview.get("requestId") or ""))
+    if other:
+        checks.append(_check("active", "Ca cùng req", "bad",
+                             f"Req này đang có ca {other.data['id']} chạy hoặc xếp hàng; chờ ca đó xong hoặc dừng nó."))
+    return checks
+
+
+def _blocking(checks: list[dict]) -> list[str]:
+    return [f"{c['label']}: {c['detail']}" for c in checks if c["status"] == "bad"]
+
+
+def _json_reply(data: object, if_none_match: str) -> Response:
+    """Trả JSON kèm ETag. Web thăm dò mỗi 2–4 giây gửi lại ETag cũ: ca không đổi thì trả 304 rỗng thay vì cả job.json (tới hàng
+    trăm KB với 500 dòng nhật ký), web khỏi dựng lại trang."""
+    body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    tag = f'"{hashlib.sha1(body.encode("utf-8")).hexdigest()[:24]}"'
+    headers = {"ETag": tag, "Cache-Control": "no-cache"}
+    sent = {part.strip().removeprefix("W/") for part in if_none_match.split(",") if part.strip()}
+    if tag in sent:
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type="application/json", headers=headers)
+
+
 def _live_slot() -> tuple[int, str]:
     """Luồng có backend thử đang sống để dựng tài khoản chạy lại + đăng nhập thử (luồng đang build thì tạm tắt). Các luồng
     chung Mongo nên tài khoản dựng ở đâu cũng dùng được ở mọi luồng."""
@@ -405,6 +594,11 @@ class Applicant(BaseModel):
     applicantBirthday: str = Field("", max_length=32)
 
 
+class ReplayOverrides(BaseModel):
+    submitterMode: Literal["keep", "on", "off"] = "keep"
+    splitDocuments: Literal["keep", "on", "off"] = "keep"
+
+
 class JobRequest(BaseModel):
     requestId: str
     description: str = Field(min_length=5, max_length=4000)
@@ -419,6 +613,17 @@ class JobRequest(BaseModel):
     mode: Literal["api"] = "api"
     # Sửa cho sản phẩm nào: Auto Fill (extension Auto Fill) hay trợ lý hồ sơ (kênh handfree của backend).
     target: Literal["autofill", "troly"] = "autofill"
+    # Bật / tắt cài đặt khi chạy lại so với lượt gốc (09/12/2026), vd bật "Lấy người nộp theo tờ khai" để agent thêm hỗ trợ cho
+    # thủ tục chưa có rồi chấm trên lần chạy lại có bật. "keep" = giữ như lượt gốc.
+    replayOverrides: ReplayOverrides | None = None
+
+
+def _overrides(body: ReplayOverrides | None, kind: str) -> dict:
+    """Chỉ giữ cài đặt thật sự đổi; tách giấy tờ chỉ có nghĩa với lượt đính kèm."""
+    values = body.model_dump() if body else {}
+    if kind != "attach":
+        values.pop("splitDocuments", None)
+    return {k: v for k, v in values.items() if v in ("on", "off")}
 
 
 def _lookup(request_id: str) -> dict:
@@ -449,12 +654,24 @@ def health() -> dict:
 def me(user: dict = Depends(require_operator)) -> dict:
     """Vai của tài khoản đang đăng nhập (web ẩn nút theo vai) + số feedback tester gửi chưa dev nào nhận."""
     return {"username": user.get("username"), "name": user.get("name"), "role": role_of(user), "split": roles_split(),
-            "inbox": service.inbox()}
+            "inbox": service.inbox(), "waiting": waiting_for_people()}
 
 
 @app.get("/agent-api/requests/{request_id}")
 def request_preview(request_id: str, _: dict = Depends(require_operator)) -> dict:
     return _lookup(request_id)
+
+
+@app.get("/agent-api/preflight")
+def preflight(requestId: str = "", _: dict = Depends(require_operator)) -> dict:  # noqa: N803 — tên tham số = query của web
+    """Kiểm tra trước khi tạo ca: máy chạy dịch vụ + req (nếu có). ok = không có mục "bad" (tạo ca sẽ bị chặn đúng các mục đó)."""
+    checks = system_checks()
+    if requestId.strip():
+        try:
+            checks = request_checks(_lookup(requestId)) + checks
+        except HTTPException as reason:
+            checks.insert(0, _check("request", "Mã req", "bad", str(reason.detail)))
+    return {"ok": not _blocking(checks), "checks": checks, "checkedAt": now()}
 
 
 @app.post("/agent-api/jobs")
@@ -469,6 +686,10 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
     if other:
         raise HTTPException(409, f"Req này đang có ca {other.data['id']} chạy hoặc xếp hàng. Chờ ca đó xong (hoặc dừng nó) "
                                  "rồi mới tạo ca mới cho cùng req.")
+    # Cùng bộ kiểm tra web đã hiện (/preflight): thủ tục không có trên bản production, Docker tắt, không backend thử nào sống.
+    blocking = _blocking(request_checks(preview) + system_checks())
+    if blocking:
+        raise HTTPException(400, "Chưa tạo ca được. " + " ".join(blocking))
     # Tài khoản chạy lại luôn do dịch vụ dựng sẵn (cùng xã / tỉnh với tài khoản đã điền req), web không hỏi. API vẫn nhận
     # cặp tài khoản + mật khẩu nếu được gửi kèm, cho script cũ.
     username = body.replayUsername.strip()
@@ -506,6 +727,7 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
             "runs": body.runs, "maxRounds": body.maxRounds, "reproduce": body.reproduce,
             "replayAccount": credentials["username"], "replayShadow": not username, "applicant": applicant, "mode": body.mode,
             "target": body.target, "kind": preview.get("kind") or "autofill",
+            "replayOverrides": _overrides(body.replayOverrides, preview.get("kind") or "autofill"),
         },
         preview=preview,
         warnings=warnings,
@@ -516,19 +738,21 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
 
 
 @app.get("/agent-api/jobs")
-def list_jobs(_: dict = Depends(require_operator)) -> dict:
+def list_jobs(_: dict = Depends(require_operator), if_none_match: str = Header("")) -> Response:
     items = []
     for job in list(service.jobs.values()):
         summary = service.refresh(job).summary()
         summary["slot"] = job.data.get("slot")
         items.append(service.annotate(summary))
-    return {"items": sorted(items, key=lambda item: item["createdAt"], reverse=True), "busy": service.busy,
-            "slots": SLOTS, "running": service.running(), "waiting": len(service.waiting)}
+    return _json_reply({"items": sorted(items, key=lambda item: item["createdAt"], reverse=True), "busy": service.busy,
+                        "slots": SLOTS, "running": service.running(), "waiting": len(service.waiting)}, if_none_match)
 
 
 @app.get("/agent-api/jobs/{job_id}")
-def get_job(job_id: str, _: dict = Depends(require_operator)) -> dict:
-    return service.view(service.get(job_id))
+def get_job(job_id: str, _: dict = Depends(require_operator), if_none_match: str = Header("")) -> Response:
+    view = service.view(service.get(job_id))
+    view["stageEstimate"] = stage_estimates().get(view.get("stage"))
+    return _json_reply(view, if_none_match)
 
 
 @app.get("/agent-api/jobs/{job_id}/runs")
@@ -778,13 +1002,18 @@ def review_plan(job_id: str, body: PlanReview, user: dict = Depends(require_oper
     return service.view(job)
 
 
-@app.post("/agent-api/jobs/{job_id}/stop")
-def stop_job(job_id: str, user: dict = Depends(require_operator)) -> dict:
-    job = service.get(job_id)
+def _require_control(job: Job, user: dict, message: str) -> None:
+    """Dừng / tạm dừng / chạy lại: dev bấm mọi ca, tester chỉ ca mình tạo khi dev chưa nhận sửa."""
     if role_of(user) != "dev" and (
         job.data.get("createdBy") != user.get("username") or (job.data.get("handoff") or {}).get("claim")
     ):
-        raise HTTPException(403, "Tester chỉ dừng được ca mình tạo, khi dev chưa nhận sửa.")
+        raise HTTPException(403, message)
+
+
+@app.post("/agent-api/jobs/{job_id}/stop")
+def stop_job(job_id: str, user: dict = Depends(require_operator)) -> dict:
+    job = service.get(job_id)
+    _require_control(job, user, "Tester chỉ dừng được ca mình tạo, khi dev chưa nhận sửa.")
     with service.lock:
         if job.data["status"] not in _ACTIVE:
             raise HTTPException(409, "Job không còn chạy")
@@ -802,6 +1031,63 @@ def stop_job(job_id: str, user: dict = Depends(require_operator)) -> dict:
         else:
             job.log("Đang dừng và hoàn tác…")
     return service.view(job)
+
+
+@app.post("/agent-api/jobs/{job_id}/pause")
+def pause_job(job_id: str, user: dict = Depends(require_operator)) -> dict:
+    """Tạm dừng ca đang chạy (09/12/2026): tiến trình con dừng ở chỗ an toàn kế tiếp (giữa hai bước, giữa hai cặp lần chạy lại),
+    giữ nguyên code đang sửa, backend thử, kết quả đã có, chờ bấm Tiếp tục. Bước đang chạy (agent, build, lần chạy lại) chạy cho
+    xong; ca vẫn giữ luồng trong lúc dừng."""
+    job = service.get(job_id)
+    _require_control(job, user, "Tester chỉ tạm dừng được ca mình tạo, khi dev chưa nhận sửa.")
+    by = user.get("username", "")
+    with service.lock:
+        if job.data["status"] != "running" or job_id not in service.attached:
+            raise HTTPException(409, "Ca không chạy nên không có gì để tạm dừng.")
+        if job.data.get("hold") or job.data.get("pauseRequest"):
+            raise HTTPException(409, "Ca đang tạm dừng hoặc đã có lệnh tạm dừng: tải lại trang.")
+        if job.data.get("approval") or job.data.get("planApproval"):
+            raise HTTPException(409, "Ca đang chờ duyệt, không có gì chạy để tạm dừng.")
+        service.send(job, "pause", {"by": by, "at": now()})
+    view = service.view(job)
+    view["pauseRequest"] = {"by": by, "at": now()}
+    return view
+
+
+class Resume(BaseModel):
+    # holdId: đúng lần giữ ca đang hiện trên trang (bấm trên trang cũ thì bị bỏ). Để trống + continue = huỷ lệnh tạm dừng khi ca
+    # chưa kịp dừng.
+    holdId: str = Field("", max_length=40)
+    action: Literal["retry", "continue"] = "continue"
+
+
+@app.post("/agent-api/jobs/{job_id}/resume")
+def resume_job(job_id: str, body: Resume, user: dict = Depends(require_operator)) -> dict:
+    """Ca đang giữ (bước lỗi vì mất mạng, hoặc tạm dừng): bấm Chạy lại bước đó / đi tiếp / Tiếp tục. Tiến trình con tự kiểm lại
+    đúng lần giữ rồi mới nhận (orchestrator.deliver_resume)."""
+    job = service.get(job_id)
+    _require_control(job, user, "Tester chỉ chạy tiếp được ca mình tạo, khi dev chưa nhận sửa.")
+    with service.lock:
+        if job.data["status"] != "running" or job_id not in service.attached:
+            raise HTTPException(409, "Ca không chạy.")
+        hold = job.data.get("hold")
+        if hold:
+            if body.holdId != hold.get("id"):
+                raise HTTPException(409, "Ca đã sang lần giữ khác: tải lại trang.")
+            if body.action not in {o.get("action") for o in hold.get("options") or []}:
+                raise HTTPException(400, "Lần giữ ca này không có lựa chọn đó.")
+            if service.sent.get(job_id) == ("hold", hold["id"]):
+                raise HTTPException(409, "Đã bấm rồi, chờ ca chạy tiếp.")
+        elif body.holdId or body.action != "continue" or not job.data.get("pauseRequest"):
+            raise HTTPException(409, "Ca không tạm dừng, không có gì để chạy tiếp.")
+        service.send(job, "resume.json", {"holdId": body.holdId, "action": body.action, "by": user.get("username", ""),
+                                          "at": now()})
+        if hold:
+            service.sent[job_id] = ("hold", hold["id"])
+    view = service.view(job)
+    view["hold"] = None
+    view["pauseRequest"] = None
+    return view
 
 
 class Claim(BaseModel):

@@ -29,8 +29,36 @@ class LoginError(Exception):
     pass
 
 
-def replay_options(original: dict, tag: str) -> dict:
+# Cài đặt người dùng bật / tắt được khi tạo ca (server.ReplayOverrides), để chạy lại khác lượt gốc: lượt gốc chưa bật cài đặt
+# mà lỗi báo là thủ tục chưa hỗ trợ cài đặt đó (người dùng yêu cầu 09/12/2026). Giá trị = khoá options extension gửi lên.
+SUBMITTER_OWNER = "owner_as_submitter"
+OVERRIDE_LABELS = {"submitterMode": "Lấy người nộp theo tờ khai", "splitDocuments": "Tách giấy tờ"}
+
+
+def apply_overrides(options: dict, overrides: dict | None) -> dict:
+    """Bật / tắt cài đặt theo ``overrides`` {khoá: "on" | "off"}; khoá vắng = giữ như lượt gốc."""
+    options = dict(options)
+    for key, state in (overrides or {}).items():
+        if key == "submitterMode":
+            if state == "on":
+                options["submitterMode"] = SUBMITTER_OWNER
+            elif state == "off":
+                options.pop("submitterMode", None)
+        elif key == "splitDocuments" and state in ("on", "off"):
+            # Planner chỉ tách khi đúng boolean True (CLAUDE.md, mục tách file).
+            options["splitDocuments"] = state == "on"
+    return options
+
+
+def setting_state(options: dict | None, key: str) -> bool:
+    """Cài đặt đang bật trong options của một lượt hay không."""
+    value = (options or {}).get(key)
+    return value == SUBMITTER_OWNER if key == "submitterMode" else value is True
+
+
+def replay_options(original: dict, tag: str, overrides: dict | None = None) -> dict:
     options = {k: v for k, v in (original or {}).items() if k not in _DROP_OPTIONS}
+    options = apply_overrides(options, overrides)
     options["labRun"] = tag
     return options
 
@@ -205,7 +233,7 @@ def run_once(case: dict, number: int, tag: str, token: str, out_dir: Path) -> di
     data = {
         "action": "attach" if is_attach(case) else "fill",
         "procedure": case["procedure"],
-        "options": json.dumps(second_pass_options(replay_options(case.get("options") or {}, tag), case), ensure_ascii=False),
+        "options": json.dumps(second_pass_options(replay_options(case.get("options") or {}, tag, case.get("replayOverrides")), case), ensure_ascii=False),
         "fileMetadata": json.dumps(metadata, ensure_ascii=False),
     }
     started = time.monotonic()
@@ -247,16 +275,26 @@ def replay(
     credentials: dict,
     cancel: threading.Event,
     on_run: Callable[[dict], None],
+    numbers: list[int] | None = None,
+    gate: Callable[[], bool] | None = None,
 ) -> list[dict]:
-    """Chạy theo từng cặp, dọn cache trước mỗi cặp: dọn một lần đầu thì lượt sau lại trúng cache của lượt trước."""
+    """Chạy theo từng cặp, dọn cache trước mỗi cặp: dọn một lần đầu thì lượt sau lại trúng cache của lượt trước.
+
+    ``numbers``: chỉ chạy các lần này (người dùng bấm Chạy lại sau khi vài lần lỗi vì mất mạng), mặc định 1..count; runs.json
+    khi đó chỉ có các lần vừa chạy, orchestrator ghép với các lần cũ rồi ghi lại. ``gate``: gọi giữa hai cặp để ca tạm dừng
+    được giữa chừng; trả True = vừa tạm dừng xong, đăng nhập lại kẻo token hết hạn trong lúc dừng."""
     out_dir = job_dir / "replay" / phase
     out_dir.mkdir(parents=True, exist_ok=True)
     token = login(credentials["username"], credentials["password"])["accessToken"]
     shas = [f.get("sha256") for f in case["storedFiles"]]
     runs: list[dict] = []
-    numbers = list(range(1, count + 1))
+    numbers = list(numbers) if numbers else list(range(1, count + 1))
     with ThreadPoolExecutor(max_workers=REPLAY_CONCURRENCY) as pool:
-        for start in range(0, count, REPLAY_CONCURRENCY):
+        for start in range(0, len(numbers), REPLAY_CONCURRENCY):
+            if cancel.is_set():
+                break
+            if start and gate is not None and gate():
+                token = login(credentials["username"], credentials["password"])["accessToken"]
             if cancel.is_set():
                 break
             clear_ocr_cache(shas)

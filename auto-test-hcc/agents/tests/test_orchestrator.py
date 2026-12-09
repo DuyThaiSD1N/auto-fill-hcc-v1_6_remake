@@ -47,8 +47,12 @@ class World:
         self.cost = 0.01
         self.extension_results = []
         self.edit_extension = None
+        self.edit_kwargs = {}
+        self.fixer_prompts = []
+        self.replay_numbers = []  # (phase, numbers) mỗi lần gọi replay: None = chạy đủ, list = chỉ chạy lại các lần đó
 
     def edit(self, text, rel="app/a.py"):
+        (self.be / rel).parent.mkdir(parents=True, exist_ok=True)
         (self.be / rel).write_text(text, encoding="utf-8")
         return rel
 
@@ -62,9 +66,11 @@ class World:
     def ext_code(self):
         return (self.be.parent / "auto-fill-hcc-extension/content/fill.js").read_text(encoding="utf-8")
 
-    def run_agent(self, *, system, prompt, schema, can_edit=False, touched=None, cancel=None, resume=None, edit_extension=False, **_):
+    def run_agent(self, *, system, prompt, schema, can_edit=False, touched=None, cancel=None, resume=None, edit_extension=False, **rest):
         if can_edit:
             self.edit_extension = edit_extension
+            self.edit_kwargs = {"edit_extension": edit_extension, **rest}
+            self.fixer_prompts.append(prompt)
             self.calls.append("fixer" if not resume else "fixer-resume")
             if self.on_fixer:
                 self.on_fixer()
@@ -86,11 +92,12 @@ class World:
                 raise output
         return AgentResult(output=output, session_id="sess", cost=self.cost, turns=1)
 
-    def replay(self, case, count, phase, job_dir, credentials, cancel, on_run):
+    def replay(self, case, count, phase, job_dir, credentials, cancel, on_run, numbers=None, gate=None):
         assert credentials["password"] == "mat-khau"
         self.calls.append(f"replay:{phase}")
+        self.replay_numbers.append((phase, numbers))
         source = self.pre_runs if phase == "reproduce" else (self.after_runs.pop(0) if len(self.after_runs) > 1 else self.after_runs[0])
-        runs = [{"n": i + 1, "ocrFresh": True, **r} for i, r in enumerate(source[:count])]
+        runs = [{"n": i + 1, "ocrFresh": True, **r} for i, r in enumerate(source[:count]) if not numbers or i + 1 in numbers]
         for run in runs:
             on_run(run)
         folder = job_dir / "replay" / phase
@@ -102,7 +109,7 @@ class World:
         self.calls.append("pipeline-tests")
         return self.pipeline_results.pop(0) if self.pipeline_results else {"ok": True, "files": files, "summary": "1 passed", "output": ""}
 
-    def extension_tests(self, cancel):
+    def extension_tests(self, cancel, root=None):
         self.calls.append("extension-tests")
         return self.extension_results.pop(0) if self.extension_results else {"total": 10, "failed": []}
 
@@ -131,6 +138,8 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(orchestrator, "RUNS", runs)
     monkeypatch.setattr(orchestrator, "CASES", runs)  # chứng cứ giả không được rơi vào runs/ thật
     monkeypatch.setattr(orchestrator, "REGRESSION_CASES", tmp_path / "regression")
+    # Giữ ca hết giờ ngay: kịch bản không ai bấm Chạy lại thì ca đi như trước khi có nút. Kịch bản bấm nút tự đặt lại.
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 0)
     monkeypatch.setattr(verify, "regression_baseline", lambda cancel: {"results": {}, "total": 0})
     monkeypatch.setattr(verify, "regression_cases", lambda: [])
 
@@ -146,7 +155,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(verify, "baseline", lambda cancel: {"bad": [], "failed": 0, "passed": 10, "skipped": 0, "errors": 0})
     monkeypatch.setattr(verify, "deploy", world.deploy)
     monkeypatch.setattr(verify, "extension_tests", world.extension_tests)
-    monkeypatch.setattr(verify, "extension_baseline", lambda cancel: {"total": 10, "failed": []})
+    monkeypatch.setattr(verify, "extension_baseline", lambda cancel, root=None: {"total": 10, "failed": []})
     monkeypatch.setattr(verify, "find_test_files", lambda pipeline, extra: ["tests/test_a.py"])
     monkeypatch.setattr(evidence, "collect", lambda request_id, case_dir: (case_dir.mkdir(parents=True, exist_ok=True), {
         "requestId": request_id, "procedure": "thu-tuc", "label": "Thủ tục", "pipeline": "thu_tuc",
@@ -353,6 +362,152 @@ def test_api_duyet_chan_bam_nham(world, monkeypatch, tmp_path):
         assert response.status_code == 200 and job.decided.is_set()
         assert job.verdict == {"decision": "retry", "note": "khoanh lại theo thủ tục", "by": "duyet-vien"}
         assert client.post(url, json={"round": 2, "decision": "approve"}).status_code == 409  # đã bấm rồi
+    finally:
+        sys.modules.pop("server", None)
+
+
+_REGISTRY = '''PROCEDURES: list[dict] = [
+    {
+        "key": "chi-co-dien",
+    },
+    {
+        "key": "chi-co-dinh-kem",
+    },
+    {
+        "key": "goc-lao-cai",
+    },
+]
+_PIPELINE = {
+    "chi-co-dien": a_process,
+}
+_ATTACH_PIPELINE = {
+    "chi-co-dinh-kem": b_attach,
+}
+'''
+
+
+def test_thu_tuc_co_tren_ban_production(monkeypatch, tmp_path):
+    (tmp_path / "app/procedures").mkdir(parents=True)
+    (tmp_path / "app/procedures/registry.py").write_text(_REGISTRY, encoding="utf-8")
+    monkeypatch.setattr(evidence, "_code", lambda: tmp_path)
+    assert evidence.procedure_known("chi-co-dien") is True
+    assert evidence.procedure_known("chi-co-dien", "attach") is False  # có thủ tục nhưng không có pipeline đính kèm
+    assert evidence.procedure_known("chi-co-dinh-kem") is False
+    assert evidence.procedure_known("chi-co-dinh-kem", "attach") is True
+    assert evidence.procedure_known("chua-len-production") is False  # backend trả UNKNOWN_PROCEDURE
+    assert evidence.procedure_known("goc-lao-cai-test") is None  # mục "-test" registry sinh lúc chạy: không kết luận
+    monkeypatch.setattr(evidence, "_code", lambda: tmp_path / "khong-co")
+    assert evidence.procedure_known("chi-co-dien") is None
+
+
+def test_api_kiem_tra_truoc_khi_tao_ca_va_etag(world, monkeypatch, tmp_path):
+    import config
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "server-runs")
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        server.app.dependency_overrides[server.require_operator] = lambda: {"username": "xem", "role": "super_admin"}
+        client = TestClient(server.app)
+        preview = {"requestId": "req_test", "procedure": "chua-len-production", "kind": "autofill", "files": [{"name": "a"}],
+                   "missingFiles": [], "account": {}}
+        monkeypatch.setattr(server.evidence, "lookup", lambda request_id: dict(preview))
+        monkeypatch.setattr(server.evidence, "procedure_known", lambda procedure, kind: procedure != "chua-len-production")
+        monkeypatch.setattr(server.claude_runner, "available", lambda: "claude")
+        monkeypatch.setattr(server, "docker_ready", lambda: (False, "Cannot connect to the Docker daemon"))
+        monkeypatch.setattr(server.verify, "healthz", lambda backend=None: (True, "ok"))
+
+        body = client.get("/agent-api/preflight", params={"requestId": "req_test"}).json()
+        status = {c["key"]: c["status"] for c in body["checks"]}
+        assert not body["ok"] and status["procedure"] == "bad" and status["docker"] == "bad"
+        assert status["files"] == status["backend"] == status["claude"] == status["slots"] == "ok"
+        # Tạo ca chạy lại đúng các mục này: chặn trước khi dựng tài khoản chạy lại.
+        monkeypatch.setattr(server.service, "shadow_credentials", lambda *a: pytest.fail("không được dựng tài khoản"))
+        response = client.post("/agent-api/jobs", json={"requestId": "req_test", "description": "ô giới tính trống"})
+        assert response.status_code == 400
+        assert "UNKNOWN_PROCEDURE" in response.json()["detail"] and "Docker" in response.json()["detail"]
+
+        preview["procedure"] = "co-tren-production"
+        monkeypatch.setattr(server, "docker_ready", lambda: (True, "29.1"))
+        monkeypatch.setattr(server.verify, "healthz", lambda backend=None: (False, "ConnectError"))
+        body = client.get("/agent-api/preflight", params={"requestId": "req_test"}).json()
+        assert not body["ok"] and [c["key"] for c in body["checks"] if c["status"] == "bad"] == ["backend"]
+        monkeypatch.setattr(server.verify, "healthz", lambda backend=None: (True, "ok"))
+        assert client.get("/agent-api/preflight", params={"requestId": "req_test"}).json()["ok"]
+        assert client.get("/agent-api/preflight").json()["ok"]  # chưa nhập req: chỉ kiểm máy
+        preview["procedure"] = ""  # req không ghi thủ tục: không đối chiếu, không chặn
+        body = client.get("/agent-api/preflight", params={"requestId": "req_test"}).json()
+        assert body["ok"] and "procedure" not in {c["key"] for c in body["checks"]}
+        preview["procedure"] = "co-tren-production"
+        monkeypatch.setattr(server, "_lookup", lambda request_id: (_ for _ in ()).throw(server.HTTPException(404, "Không thấy req_x")))
+        body = client.get("/agent-api/preflight", params={"requestId": "req_x"}).json()
+        assert body["checks"][0] == {"key": "request", "label": "Mã req", "status": "bad", "detail": "Không thấy req_x"}
+
+        job = Job.create(request_id="req_test", description="ô trống", created_by="t", settings={}, preview={}, warnings=[])
+        server.service.jobs[job.data["id"]] = job
+        url = f"/agent-api/jobs/{job.data['id']}"
+        first = client.get(url)
+        tag = first.headers["etag"]
+        assert first.status_code == 200 and first.json()["id"] == job.data["id"]
+        same = client.get(url, headers={"If-None-Match": f"W/{tag}"})  # nginx gzip đổi ETag thành dạng yếu
+        assert same.status_code == 304 and not same.content
+        job.log("bước mới")
+        changed = client.get(url, headers={"If-None-Match": tag})
+        assert changed.status_code == 200 and changed.headers["etag"] != tag
+        listing = client.get("/agent-api/jobs")
+        assert client.get("/agent-api/jobs", headers={"If-None-Match": listing.headers["etag"]}).status_code == 304
+
+        job.update(status="running", planApproval={"round": 1, "revision": 1, "since": "2026-12-09T08:00:00+00:00", "timeoutMin": 60})
+        waiting = client.get("/agent-api/me").json()["waiting"]
+        assert waiting[0]["kind"] == "plan" and waiting[0]["deadline"] == "2026-12-09T09:00:00+00:00"
+    finally:
+        sys.modules.pop("server", None)
+
+
+def test_moc_buoc_tach_gio_xep_hang_khoi_buoc_dau(world):
+    job = Job.create(request_id="req_test", description="ô trống", created_by="t", settings={}, preview={}, warnings=[])
+    assert not job.data.get("stageLog")  # đang xếp hàng: chưa tính giờ bước nào
+    job.update(status="running")
+    job.update(stage="collect")  # cùng bước: không thêm mốc
+    job.update(stage="reproduce")
+    job.update(status="running", stage="reproduce")
+    assert [e["stage"] for e in job.data["stageLog"]] == ["collect", "reproduce"]
+
+
+def test_api_uoc_tinh_buoc_va_ca_cho_nguoi(world, monkeypatch, tmp_path):
+    import config
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "server-runs")
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        server.app.dependency_overrides[server.require_operator] = lambda: {"username": "xem", "role": "super_admin"}
+        client = TestClient(server.app)
+        for minutes in (2, 4, 9):  # 3 ca cũ: chạy lại mất 2, 4, 9 phút → trung vị 4 phút; bước duyệt không tính
+            old = Job.create(request_id="req_cu", description="ca cũ", created_by="t", settings={}, preview={}, warnings=[])
+            old.data["stageLog"] = [{"stage": "reproduce", "at": "2026-12-01T01:00:00+00:00"},
+                                    {"stage": "approve", "at": f"2026-12-01T01:{minutes:02d}:00+00:00"},
+                                    {"stage": "report", "at": "2026-12-01T03:00:00+00:00"}]
+            server.service.jobs[old.data["id"]] = old
+        job = Job.create(request_id="req_test", description="ô trống", created_by="t", settings={}, preview={"label": "Khai sinh"},
+                         warnings=[])
+        job.update(status="running", stage="reproduce")
+        server.service.jobs[job.data["id"]] = job
+        assert client.get(f"/agent-api/jobs/{job.data['id']}").json()["stageEstimate"] == {"medianS": 240, "samples": 3}
+        assert client.get("/agent-api/me").json()["waiting"] == []
+
+        job.update(stage="plan", planApproval={"round": 1, "revision": 0, "since": "2026-12-09T01:00:00+00:00"})
+        server._estimates = (0.0, {})
+        view = client.get(f"/agent-api/jobs/{job.data['id']}").json()
+        assert view["stageEstimate"] is None  # bước chờ người bấm: không đoán
+        assert client.get("/agent-api/me").json()["waiting"] == [{
+            "id": job.data["id"], "requestId": "req_test", "label": "Khai sinh", "kind": "plan", "since": "2026-12-09T01:00:00+00:00",
+            "deadline": None,  # khung chờ không ghi timeoutMin: không có hạn chót để nhắc
+        }]
+        job.update(planApproval=None, hold={"kind": "pause", "since": "x"})
+        assert client.get("/agent-api/me").json()["waiting"] == []  # tạm dừng do chính người bấm: không báo
     finally:
         sys.modules.pop("server", None)
 
@@ -788,6 +943,25 @@ def test_chay_lai_loi_ca_nam_lan_thi_dung_som(world):
     orch.run()
     assert job.data["status"] == "failed" and "HTTP 500" in job.data["error"]
     assert not any(c.startswith("analyst") for c in world.calls)
+
+
+def test_chay_lai_bi_tu_choi_4xx_thi_khong_giu_ca_va_bao_ro_thu_tuc(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    body = '{"error":"UNKNOWN_PROCEDURE","message":"Thủ tục không hợp lệ: thu-tuc","code":400}'
+    world.pre_runs = [{"status": "error", "error": f"HTTP 400: {body}"}] * 5
+    job, orch = start()
+    seen = bam_khi_giu(job, ["retry"])
+    orch.run()
+    assert seen == [] and job.data["status"] == "failed"
+    assert "Backend thử không có thủ tục thu-tuc" in job.data["error"]
+    assert not any(c.startswith("analyst") for c in world.calls)
+
+
+def test_loi_co_dinh_chi_tinh_4xx_khong_tu_het():
+    assert orchestrator.permanent_error({"error": "HTTP 400: {}"})
+    assert orchestrator.permanent_error({"error": "HTTP 422: thiếu tệp"})
+    for error in ("HTTP 500", "HTTP 401: token", "HTTP 429: chậm lại", "ReadTimeout", "", None):
+        assert not orchestrator.permanent_error({"error": error})
 
 
 def test_chay_lai_khac_luot_goc_thi_canh_bao_va_bao_hoi_dong(world, monkeypatch):
@@ -1410,7 +1584,8 @@ def test_api_vai_tester_va_dev(world, monkeypatch, tmp_path):
         who = {"user": tester}
         server.app.dependency_overrides[server.require_operator] = lambda: who["user"]
         client = TestClient(server.app)
-        assert client.get("/agent-api/me").json() == {"username": "tester1", "name": None, "role": "tester", "split": True, "inbox": 0}
+        assert client.get("/agent-api/me").json() == {"username": "tester1", "name": None, "role": "tester", "split": True, "inbox": 0,
+                                                     "waiting": []}
 
         job = _ca_tester()
         job_id = job.data["id"]
@@ -1529,6 +1704,7 @@ def test_dau_cuoi_tester_gui_dev_nhan_qua_api(world, monkeypatch, tmp_path):
             "requestId": request_id, "missingFiles": [], "account": account, "label": "Thủ tục", "kind": "autofill"})
         monkeypatch.setattr(server.claude_runner, "available", lambda: "claude")
         monkeypatch.setattr(server, "_live_slot", lambda: (0, "http://test"))
+        monkeypatch.setattr(server, "system_checks", lambda: [])  # máy chạy test không cần Docker / backend thử thật
         monkeypatch.setattr(server.service, "shadow_credentials", lambda acc, slot: {**CREDS, "shadowOf": "u"})
         monkeypatch.setattr(replay, "login", lambda username, password, backend=None: {"user": account})
         client = TestClient(server.app)
@@ -1577,3 +1753,572 @@ def test_dau_cuoi_tester_gui_dev_nhan_qua_api(world, monkeypatch, tmp_path):
         assert "mat-khau" not in (orchestrator.RUNS / job_id / "job.json").read_text(encoding="utf-8")
     finally:
         sys.modules.pop("server", None)
+
+
+def _commit_ca(fix: dict, decision: dict | None = None, kind: str = "fix_code"):
+    """Gọi thẳng _commit_message với một ca giả (dữ liệu bịa)."""
+    from types import SimpleNamespace
+    fake = SimpleNamespace(
+        job=SimpleNamespace(data={"id": "at_1", "requestId": "req_bia123"}),
+        case={"procedure": "trich-luc-ks", "label": "Trích lục khai sinh",
+              "fields": [{"name": "hoTen", "value": "Nguyễn Văn Bịa"}, {"name": "soCCCD", "value": "001099012345"}]},
+        settings={"runs": 2}, fix_kind=kind, _ext_label=lambda: "extension Auto Fill")
+    round_ = {"n": 1, "approval": {"by": "autotest01"}, "decision": decision or {}, "fix": fix}
+    changes = [codeguard.Change("auto-fill-hcc-backend/app/pipelines/trich_luc/mapper.py", b"a", b"b"),
+               codeguard.Change("auto-fill-hcc-backend/tests/unit/test_trich_luc.py", b"a", b"b")]
+    return Orchestrator._commit_message(fake, round_, changes)
+
+
+def test_commit_co_tieu_de_va_mo_ta_dung_ban_sua():
+    msg = _commit_ca(
+        {"commitTitle": "Sửa trích lục khai sinh: lấy số đăng ký ở đầu giấy", "plain": "Hệ thống lấy số ở đầu giấy.",
+         "summary": "Đổi hàm lấy số trong mapper, thêm test cho Nguyễn Văn Bịa"},
+        {"plain": "Số đăng ký bị lấy nhầm số ở cuối giấy."})
+    title, _, body = msg.partition("\n\n")
+    assert title == "Sửa trích lục khai sinh: lấy số đăng ký ở đầu giấy"
+    assert "Lỗi: Số đăng ký bị lấy nhầm số ở cuối giấy." in body
+    assert "Cách sửa: Hệ thống lấy số ở đầu giấy." in body
+    assert "File sửa:\n- app/pipelines/trich_luc/mapper.py" in body  # đường dẫn trong repo thật, không có thư mục monorepo
+    assert "Test hồi quy:\n- tests/unit/test_trich_luc.py" in body
+    assert "Thủ tục: Trích lục khai sinh (trich-luc-ks)" in body and "người duyệt: autotest01" in body
+    # Đoạn có dữ liệu thật bị bỏ, không lên GitHub; mã req không bao giờ ghi.
+    assert "Chi tiết kỹ thuật" not in body and "Bịa" not in msg and "req_bia123" not in msg
+
+
+def test_commit_ban_sua_extension_ghi_chua_chay_kiem():
+    msg = _commit_ca({"commitTitle": "Sửa trích lục khai sinh: chọn đúng ô nơi đăng ký", "plain": "Điền đúng ô."}, kind="fix_extension")
+    assert "CHƯA chạy kiểm trên cổng" in msg and "chạy lại đạt" not in msg
+    assert "chạy lại đạt 2/2 lần" in _commit_ca({"commitTitle": "Sửa trích lục khai sinh: x", "plain": ""})
+
+
+def test_commit_thieu_tieu_de_thi_dung_tu_cach_sua_va_cat_72_ky_tu():
+    msg = _commit_ca({"plain": "Khi giấy ghi cả giờ chết, hệ thống lấy đúng ngày thay vì để trống ô ngày chết của người mất."})
+    title = msg.split("\n", 1)[0]
+    assert title.startswith("Sửa Trích lục khai sinh: Khi giấy ghi cả giờ chết")
+    assert len(title) <= 72 and title.endswith("…")
+    lo = _commit_ca({"commitTitle": "Sửa trích lục cho 001099012345", "plain": ""})
+    assert lo.split("\n", 1)[0] == "Sửa lỗi điền Trích lục khai sinh"  # tiêu đề lọt dữ liệu thật thì thay bằng tiêu đề chung
+
+
+# ---- giữ ca (09/12/2026): bước gọi ra ngoài lỗi vì mất mạng thì giữ nguyên ca chờ bấm Chạy lại; Tạm dừng / Tiếp tục ------------
+
+NET = "Agent không trả được kết quả: API Error: Connection error."
+
+
+def bam_khi_giu(job, actions, on_hold=None):
+    """Người dùng giả: mỗi lần ca vào trạng thái giữ thì bấm lần lượt theo ``actions`` ("retry" / "continue" / "stop"; hết danh
+    sách thì không bấm, để hết giờ). ``on_hold(hold)`` chạy trước khi bấm. Trả danh sách các lần giữ đã thấy."""
+    seen = []
+
+    def loop():
+        handled = set()
+        deadline = time_module.monotonic() + 30
+        while time_module.monotonic() < deadline and job.data["status"] not in ("done", "failed", "stopped"):
+            hold = job.data.get("hold")
+            if hold and hold["id"] not in handled:
+                handled.add(hold["id"])
+                seen.append(dict(hold))
+                if on_hold:
+                    on_hold(hold)
+                if actions:
+                    action = actions.pop(0)
+                    if action == "stop":
+                        job.cancel.set()
+                    else:
+                        assert orchestrator.deliver_resume(job, {"holdId": hold["id"], "action": action, "by": "nguoi-bam"})
+            time_module.sleep(0.01)
+
+    threading.Thread(target=loop, daemon=True).start()
+    return seen
+
+
+def test_trong_tai_mat_mang_thi_giu_ca_bam_chay_lai_thi_di_tiep_khong_hop_lai(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    real = world.run_agent
+    fails = [AgentError(NET), AgentError(NET)]  # _agent tự thử 2 lần rồi mới giữ ca
+
+    def flaky(**kwargs):
+        if kwargs.get("schema") is roles.DECISION_SCHEMA and fails:
+            raise fails.pop(0)
+        return real(**kwargs)
+
+    monkeypatch.setattr(claude_runner, "run_agent", flaky)
+    job, orch = start()
+    states = []
+    seen = bam_khi_giu(job, ["retry"], on_hold=lambda hold: states.append(job.data["status"]))
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert len(seen) == 1 and seen[0]["kind"] == "error" and seen[0]["step"] == "Trọng tài" and "Connection error" in seen[0]["error"]
+    assert seen[0]["options"] == [{"action": "retry", "label": "Chạy lại bước này"}] and seen[0]["onTimeout"] is None
+    assert states == ["running"] and job.data["hold"] is None
+    assert sum(c.startswith("analyst:") for c in world.calls) == 3  # không họp lại
+    assert any(e["text"] == "Bấm Chạy lại bước này." and e["who"] == "nguoi-bam" for e in job.data["events"])
+
+
+def test_hoi_dong_mat_mang_thi_giu_ca_va_chi_hoi_lai_thanh_vien_loi(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    world.opinions["form"] = AgentError(NET)
+    world.opinions["ocr"] = AgentError(NET)
+
+    def heal(hold):
+        world.opinions["form"] = opinion("mapper")
+        world.opinions["ocr"] = opinion("mapper")
+
+    job, orch = start()
+    seen = bam_khi_giu(job, ["retry"], on_hold=heal)
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert seen[0]["step"] == "Hội đồng phân tích" and seen[0]["options"][0]["label"] == "Hỏi lại 2 thành viên lỗi"
+    assert world.calls.count("analyst:mapper") == 1  # ý kiến đã có giữ nguyên
+    assert world.calls.count("analyst:form") == 3  # 2 lần thử lúc đầu + 1 lần hỏi lại
+    assert not any(o.get("error") for o in job.data["rounds"][0]["opinions"])
+
+
+def test_agent_sua_mat_mang_giua_chung_thi_hoan_tac_giu_ca_roi_sua_lai_tu_dau(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    job, orch = start()
+    crashed = []
+
+    def crash_once():
+        if not crashed:
+            crashed.append(True)
+            world.edit("x = 9\n")
+            orch.touched.append(str(world.be / "app/a.py"))
+            raise AgentError("Agent dừng mà không có kết quả: ECONNRESET")
+
+    world.on_fixer = crash_once
+    codes = []
+    seen = bam_khi_giu(job, ["retry"], on_hold=lambda hold: codes.append(world.code()))
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert seen[0]["step"] == "Sửa code" and codes == ["x = 1\n"]  # lúc giữ ca code sửa dở đã được hoàn tác
+    assert world.calls.count("fixer") == 2 and world.code() == "x = 2\n"
+    assert world.calls.count("arbiter") == 1 and len(reviewer_plans_seen()) == 1  # không lập lại, không duyệt lại kế hoạch
+
+
+def reviewer_plans_seen():
+    return REVIEWER["plans_seen"]
+
+
+def test_chay_kiem_co_lan_loi_mang_thi_chi_chay_lai_dung_cac_lan_loi(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    err = {"status": "error", "error": "ConnectError: [Errno 11001] getaddrinfo failed"}
+    world.after_runs = [[GOOD, err, GOOD, err, GOOD], [GOOD] * 5]
+    job, orch = start()
+    seen = bam_khi_giu(job, ["retry"])
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert [n for phase, n in world.replay_numbers if phase == "round1"] == [None, [2, 4]]
+    assert seen[0]["step"] == "Chạy kiểm với bản sửa" and seen[0]["error"].startswith("2/5 lần lỗi: ConnectError")
+    assert seen[0]["options"] == [{"action": "retry", "label": "Chạy lại 2 lần lỗi"},
+                                  {"action": "continue", "label": "Chấm luôn với các lần đã chạy"}]
+    assert seen[0]["onTimeout"] == "continue"
+    live = job.data["rounds"][0]["retest"]
+    assert [r["n"] for r in live["runs"]] == [1, 2, 3, 4, 5] and all(r["status"] == "ok" for r in live["runs"])
+    saved = json.loads((job.dir / "replay/round1/runs.json").read_text(encoding="utf-8"))
+    assert [r["n"] for r in saved] == [1, 2, 3, 4, 5] and all(r["status"] == "ok" for r in saved)  # đủ cả bộ, không chỉ 2 lần
+
+
+def test_chay_kiem_loi_ma_chon_cham_luon_thi_truot_vong_nhu_truoc(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    world.after_runs = [[GOOD, {"status": "error", "error": "HTTP 500"}, GOOD, GOOD, GOOD]]
+    job, orch = start(rounds=1)
+    seen = bam_khi_giu(job, ["continue"])
+    orch.run()
+    assert len(seen) == 1 and job.data["outcome"] == "need_human"
+    assert [n for phase, n in world.replay_numbers if phase == "round1"] == [None]
+
+
+def test_build_loi_thi_giu_ca_build_lai_khong_mat_vong(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    world.deploy_ok = False
+    job, orch = start(rounds=1)
+    seen = bam_khi_giu(job, ["retry"], on_hold=lambda hold: setattr(world, "deploy_ok", True))
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert world.deploys == 2 and seen[0]["step"] == "Build backend thử với bản sửa"
+    assert [o["label"] for o in seen[0]["options"]] == ["Build lại", "Coi như vòng này trượt"]
+
+
+def test_dung_luc_dang_giu_ca_thi_hoan_tac_nhu_cu(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    world.after_runs = [[{"status": "error", "error": "ReadTimeout"}] * 5]
+    job, orch = start()
+    seen = bam_khi_giu(job, ["stop"])
+    orch.run()
+    assert len(seen) == 1 and job.data["status"] == "stopped" and job.data["hold"] is None
+    assert world.code() == "x = 1\n" and world.deploys == 2  # build bản sửa, rồi build trả backend thử về code gốc
+
+
+def test_khong_ai_bam_chay_lai_thi_het_gio_ket_thuc_nhu_truoc(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 0)
+    job, orch = start()
+
+    def crash():
+        raise AgentError(NET)
+
+    world.on_fixer = crash
+    orch.run()
+    assert job.data["status"] == "failed" and "Connection error" in job.data["error"]
+    assert any("không ai bấm" in e["text"] and "kết thúc" in e["text"] for e in job.data["events"])
+
+
+def test_tam_dung_thi_dung_o_buoc_ke_tiep_roi_tiep_tuc(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    real_meeting = Orchestrator._meeting
+
+    def meeting(self, round_):
+        assert orchestrator.request_pause(self.job, {"by": "nguoi-dung", "at": "t"})
+        assert not orchestrator.request_pause(self.job, {"by": "khac", "at": "t"})  # bấm hai lần
+        assert self.job.data["pauseRequest"]["by"] == "nguoi-dung"
+        return real_meeting(self, round_)
+
+    monkeypatch.setattr(Orchestrator, "_meeting", meeting)
+    job, orch = start()
+    calls_at_pause = []
+    seen = bam_khi_giu(job, ["continue"], on_hold=lambda hold: calls_at_pause.append(list(world.calls)))
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert seen[0]["kind"] == "pause" and seen[0]["step"] == "trước bước Hội đồng họp" and seen[0]["by"] == "nguoi-dung"
+    assert seen[0]["options"] == [{"action": "continue", "label": "Tiếp tục"}] and seen[0]["onTimeout"] == "continue"
+    assert not any(c.startswith("analyst:") for c in calls_at_pause[0]) and job.data["pauseRequest"] is None
+
+
+def test_tam_dung_qua_gio_thi_tu_chay_tiep(world, monkeypatch):
+    real_meeting = Orchestrator._meeting
+
+    def meeting(self, round_):
+        orchestrator.request_pause(self.job, {"by": "nguoi-dung"})
+        return real_meeting(self, round_)
+
+    monkeypatch.setattr(Orchestrator, "_meeting", meeting)
+    job, orch = start()
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert any("tự chọn Tiếp tục" in e["text"] for e in job.data["events"])
+
+
+def test_huy_tam_dung_truoc_khi_ca_kip_dung(world, monkeypatch):
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    real_meeting = Orchestrator._meeting
+
+    def meeting(self, round_):
+        orchestrator.request_pause(self.job, {"by": "nguoi-dung"})
+        assert not orchestrator.deliver_resume(self.job, {"holdId": "x", "action": "continue"})  # chưa có lần giữ nào
+        assert orchestrator.deliver_resume(self.job, {"action": "continue", "by": "nguoi-dung"})
+        return real_meeting(self, round_)
+
+    monkeypatch.setattr(Orchestrator, "_meeting", meeting)
+    job, orch = start()
+    seen = bam_khi_giu(job, [])
+    orch.run()
+    assert job.data["outcome"] == "fixed" and seen == [] and job.data["pauseRequest"] is None
+
+
+def test_bam_chay_lai_tren_trang_cu_hoac_bam_hai_lan_thi_bo():
+    job = Job({"id": "at_x", "hold": {"id": "h1", "options": [{"action": "retry", "label": "Chạy lại bước này"}]},
+               "events": [], "status": "running"})
+    assert not orchestrator.deliver_resume(job, {"holdId": "h0", "action": "retry"})  # lần giữ cũ
+    assert not orchestrator.deliver_resume(job, {"holdId": "h1", "action": "continue"})  # lần giữ này không có lựa chọn đó
+    assert orchestrator.deliver_resume(job, {"holdId": "h1", "action": "retry", "by": "a"})
+    assert not orchestrator.deliver_resume(job, {"holdId": "h1", "action": "retry", "by": "b"})  # bấm hai lần
+    assert job.resume_with == {"action": "retry", "by": "a"}
+    job.data["hold"] = None
+    assert not orchestrator.deliver_resume(job, {"action": "continue"})  # không tạm dừng gì
+
+
+def test_day_github_loi_thi_giu_ca_va_chi_day_lai_repo_loi(world, monkeypatch):
+    import publish  # noqa: PLC0415
+
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    job, orch = start()
+    job.data.update(status="running", fix={"files": [], "patch": "", "reverted": False})
+    calls = []
+
+    def fake_push(job_id, job_dir, changes, message, info):
+        calls.append(sorted(c.rel for c in changes))
+        out = []
+        for component in sorted({c.rel.partition("/")[0] for c in changes}):
+            item = {"component": component, "branch": "agent/x", "remote": "r", "base": "main", "files": []}
+            if component == "auto-fill-hcc-backend" and len(calls) == 1:
+                item["error"] = "Could not resolve host: github.com"
+            else:
+                item.update(commit="c" * 40, compare="https://example.invalid/compare")
+            out.append(item)
+        return out
+
+    monkeypatch.setattr(publish, "push_components", fake_push)
+    seen = bam_khi_giu(job, ["retry"])
+    changes = [codeguard.Change("auto-fill-hcc-backend/app/a.py", b"a", b"b"),
+               codeguard.Change("auto-fill-hcc-extension/content/fill.js", b"a", b"b")]
+    try:
+        orch._publish_components(changes, "Sửa thủ tục: x")
+    finally:
+        job.data["status"] = "done"
+    assert calls == [["auto-fill-hcc-backend/app/a.py", "auto-fill-hcc-extension/content/fill.js"], ["auto-fill-hcc-backend/app/a.py"]]
+    assert seen[0]["step"] == "Đẩy bản sửa lên GitHub" and "github.com" in seen[0]["error"]
+    pushes = job.data["fix"]["pushes"]
+    assert len(pushes) == 2 and not any(p.get("error") for p in pushes)
+
+
+def test_tam_dung_va_chay_tiep_qua_control_o_tien_trinh_con(world, monkeypatch):
+    import io  # noqa: PLC0415
+
+    monkeypatch.setattr(orchestrator, "HOLD_TIMEOUT_S", 30)
+    job = _ca_moi()
+    _duyet_qua_file(job.dir)
+    folder = orchestrator.control_dir(job.dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    real_meeting = Orchestrator._meeting
+
+    def meeting(self, round_):
+        _ghi(folder / "pause", {"by": "nguoi-dung", "at": "t"})  # web bấm Tạm dừng lúc hội đồng đang họp
+        deadline = time_module.monotonic() + 10
+        while not self.job.pause_requested.is_set() and time_module.monotonic() < deadline:
+            time_module.sleep(0.02)
+        return real_meeting(self, round_)
+
+    def operator():
+        deadline = time_module.monotonic() + 30
+        hold = None
+        while time_module.monotonic() < deadline and not hold:
+            hold = _doc_job(job.dir).get("hold")
+            time_module.sleep(0.02)
+        _ghi(folder / "resume.json", {"holdId": "trang-cu", "action": "continue", "by": "trang-cu"})
+        while (folder / "resume.json").exists() and time_module.monotonic() < deadline:
+            time_module.sleep(0.02)
+        _ghi(folder / "resume.json", {"holdId": hold["id"], "action": "continue", "by": "nguoi-dung"})
+
+    monkeypatch.setattr(Orchestrator, "_meeting", meeting)
+    threading.Thread(target=operator, daemon=True).start()
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"username": "u", "password": "mat-khau"}) + "\n"))
+    assert orchestrator.child_main(["orchestrator.py", job.data["id"], "run"]) == 0
+    data = _doc_job(job.dir)
+    assert data["outcome"] == "fixed", data["error"]
+    texts = [e["text"] for e in data["events"]]
+    assert any(t.startswith("Đã tạm dừng trước bước Hội đồng họp") for t in texts)
+    assert sum("không còn khớp lần giữ ca" in t for t in texts) == 1  # lần bấm của trang cũ bị bỏ
+    assert data["hold"] is None and data["pauseRequest"] is None
+
+
+def test_api_tam_dung_va_chay_lai_gui_xuong_control(world, monkeypatch, tmp_path):
+    import config
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "runs")
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        server.app.dependency_overrides[server.require_operator] = lambda: {"username": "nguoi-dung", "role": "super_admin"}
+        client = TestClient(server.app)
+        job = _ca_moi()
+        job.update(status="running")
+        job_id = job.data["id"]
+        server.service.jobs[job_id] = job
+        url = f"/agent-api/jobs/{job_id}"
+        folder = orchestrator.control_dir(job.dir)
+        assert client.post(f"{url}/pause").status_code == 409  # chưa có tiến trình con chạy ca
+        server.service.attached.add(job_id)
+        response = client.post(f"{url}/pause")
+        assert response.status_code == 200 and response.json()["pauseRequest"]["by"] == "nguoi-dung"
+        assert json.loads((folder / "pause").read_text(encoding="utf-8"))["by"] == "nguoi-dung"
+        job.update(pauseRequest={"by": "nguoi-dung", "at": "t"})  # tiến trình con đã nhận
+        assert client.post(f"{url}/pause").status_code == 409  # đã có lệnh tạm dừng
+        assert client.post(f"{url}/resume", json={"action": "retry"}).status_code == 409  # huỷ tạm dừng chỉ có "continue"
+        response = client.post(f"{url}/resume", json={"action": "continue"})
+        assert response.status_code == 200 and response.json()["pauseRequest"] is None
+        assert json.loads((folder / "resume.json").read_text(encoding="utf-8"))["holdId"] == ""
+
+        options = [{"action": "retry", "label": "Chạy lại bước này"}]
+        job.update(pauseRequest=None, hold={"id": "h1", "kind": "error", "step": "Trọng tài", "options": options})
+        assert client.post(f"{url}/resume", json={"holdId": "h0", "action": "retry"}).status_code == 409  # trang cũ
+        assert client.post(f"{url}/resume", json={"holdId": "h1", "action": "continue"}).status_code == 400
+        response = client.post(f"{url}/resume", json={"holdId": "h1", "action": "retry"})
+        assert response.status_code == 200 and response.json()["hold"] is None
+        sent = json.loads((folder / "resume.json").read_text(encoding="utf-8"))
+        assert {k: sent[k] for k in ("holdId", "action", "by")} == {"holdId": "h1", "action": "retry", "by": "nguoi-dung"}
+        assert client.post(f"{url}/resume", json={"holdId": "h1", "action": "retry"}).status_code == 409  # bấm hai lần
+        assert client.post(f"{url}/pause").status_code == 409  # đang giữ ca
+
+        job.update(hold=None, approval={"round": 1, "since": "t", "files": [], "canRetry": True, "timeoutMin": 60})
+        assert client.post(f"{url}/pause").status_code == 409  # đang chờ duyệt, không có gì chạy
+    finally:
+        sys.modules.pop("server", None)
+
+
+# ---- sửa mở rộng (09/12/2026): thêm hỗ trợ cho thủ tục, sửa extension có gắn nhãn chưa kiểm, file mới chỉ trong pipeline --------
+
+EXT_PLAN = {"summary": "s", "files": ["auto-fill-hcc-extension/content/fill.js"], "steps": ["x"], "test": "tests/fill.test.js"}
+
+
+def ext_world(world):
+    """Ca trọng tài chọn sửa extension: agent sửa fill.js + thêm test vào file test node có sẵn."""
+    tests = world.be.parent / "auto-fill-hcc-extension/tests"
+    tests.mkdir(parents=True, exist_ok=True)
+    (tests / "fill.test.js").write_text("// test\n", encoding="utf-8")
+    world.decisions = [{"decision": "fix_extension", "cause": "extension", "reason": "ô không nhận giá trị", "plan": EXT_PLAN}]
+
+    def both():
+        world.edit("const a = 2;\n", "../auto-fill-hcc-extension/content/fill.js")
+        return world.edit("// test mới\n", "../auto-fill-hcc-extension/tests/fill.test.js")
+
+    def fill_only():
+        return world.edit("const a = 2;\n", "../auto-fill-hcc-extension/content/fill.js")
+
+    return both, fill_only
+
+
+def _ext_file(world, rel):
+    return (world.be.parent / "auto-fill-hcc-extension" / rel).read_text(encoding="utf-8")
+
+
+def test_sua_extension_qua_test_node_va_duyet_thi_ket_thuc_chua_chay_kiem(world, reviewer):
+    both, _ = ext_world(world)
+    world.fix_edits = [both]
+    # agent ghi cả hai file, touched chỉ nhận file trả về → thêm file kia bằng on_fixer
+    job, orch = start()
+    world.on_fixer = lambda: orch.touched.append(str((world.be.parent / "auto-fill-hcc-extension/content/fill.js").resolve()))
+    orch.run()
+    data = job.data
+    assert data["outcome"] == "fixed_extension", data["error"]
+    assert data["report"]["headline"] == orchestrator.HEADLINES["fixed_extension"]
+    assert "CHƯA chạy kiểm trên cổng" in data["report"]["reason"]
+    # Không precheck chấm trên output, không build, không chạy lại sau sửa: chỉ test node + người duyệt.
+    assert world.deploys == 0 and "replay:round1" not in world.calls and "full-tests" not in world.calls
+    order = ["fixer", "extension-tests"]
+    assert [c for c in world.calls if c in order] == order
+    assert reviewer["seen"][0]["kind"] == "fix_extension"
+    assert world.edit_kwargs["edit_backend"] is False and world.edit_kwargs["edit_extension"] is True
+    assert "Phạm vi được sửa: EXTENSION" in world.fixer_prompts[0]
+    assert _ext_file(world, "content/fill.js") == "const a = 2;\n"  # bản sửa giữ lại cho người dùng nạp extension
+    assert {f["path"] for f in data["fix"]["files"]} == {
+        "auto-fill-hcc-extension/content/fill.js", "auto-fill-hcc-extension/tests/fill.test.js"}
+    assert data["rounds"][0]["tests"]["extension"]["ok"] is True
+
+
+def test_sua_extension_khong_them_test_node_thi_tra_lai_agent(world):
+    both, fill_only = ext_world(world)
+    world.fix_edits = [fill_only, lambda: world.edit("// test mới\n", "../auto-fill-hcc-extension/tests/fill.test.js")]
+    job, orch = start()
+    orch.run()
+    assert "fixer-resume" in world.calls
+    assert job.data["outcome"] == "fixed_extension", job.data["error"]
+
+
+def test_sua_extension_ma_dung_backend_thi_go_ra(world):
+    ext_world(world)
+    world.fix_edits = [lambda: world.edit("x = 5\n"), lambda: world.edit("// test mới\n", "../auto-fill-hcc-extension/tests/fill.test.js")]
+    job, orch = start()
+    orch.run()
+    assert world.code() == "x = 1\n"  # thay đổi backend trong vòng sửa extension bị gỡ ngay
+    assert any("ngoài phạm vi" in e["text"] for e in job.data["events"])
+    assert job.data["outcome"] == "fixed_extension", job.data["error"]
+    assert all(not f["path"].startswith("auto-fill-hcc-backend/") for f in job.data["fix"]["files"])
+
+
+def test_sua_extension_file_test_do_thi_tra_lai_agent(world):
+    both, _ = ext_world(world)
+    world.fix_edits = [both, lambda: world.edit("// test sửa\n", "../auto-fill-hcc-extension/tests/fill.test.js")]
+    world.extension_results = [{"total": 10, "failed": ["fill.test.js"]}, {"total": 10, "failed": []}]
+    job, orch = start()
+    orch.run()
+    assert world.calls.count("extension-tests") == 2 and "fixer-resume" in world.calls
+    assert job.data["outcome"] == "fixed_extension", job.data["error"]
+
+
+def test_sua_backend_duoc_tao_file_moi_trong_thu_muc_pipeline(world):
+    world.fix_edits = [lambda: world.edit("TACH = True\n", "app/pipelines/thu_tuc/attach/dinh_kem_tach/planner.py")]
+    job, orch = start()
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert world.edit_kwargs["create_under"] == ["auto-fill-hcc-backend/app/pipelines/thu_tuc"]
+    assert "edit_backend" not in world.edit_kwargs  # vòng sửa backend giữ quyền mặc định
+    assert (world.be / "app/pipelines/thu_tuc/attach/dinh_kem_tach/planner.py").is_file()
+    assert job.data["fix"]["files"][0]["created"] is True
+    assert "auto-fill-hcc-backend/app/pipelines/thu_tuc/" in world.fixer_prompts[0]
+
+
+def test_sua_backend_tao_file_moi_ngoai_pipeline_bi_go(world):
+    world.fix_edits = [lambda: world.edit("y = 1\n", "app/moi.py"), lambda: world.edit("x = 2\n")]
+    job, orch = start()
+    orch.run()
+    assert not (world.be / "app/moi.py").exists()
+    assert "fixer-resume" in world.calls
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert [f["path"] for f in job.data["fix"]["files"]] == ["auto-fill-hcc-backend/app/a.py"]
+
+
+def test_cai_dat_khi_chay_lai_vao_ca_va_vao_brief(world):
+    job, orch = start()
+    with job.lock:
+        job.data["settings"]["replayOverrides"] = {"submitterMode": "on"}
+    orch._collect()
+    assert orch.case["replayOverrides"] == {"submitterMode": "on"}
+    brief = roles.case_brief(job.data, orch.case, [])
+    assert "Lấy người nộp theo tờ khai: lượt gốc tắt, lần chạy lại BẬT (người tạo ca đổi)" in brief
+    assert "Tách giấy tờ" not in brief.split("## Cài đặt khi chạy lại")[1]  # lượt điền: không nói tới tách giấy
+
+
+def test_ban_tat_cai_dat_khi_chay_lai():
+    owner = replay.SUBMITTER_OWNER
+    assert replay.apply_overrides({"submitterMode": owner}, {"submitterMode": "off"}) == {}
+    assert replay.apply_overrides({}, {"submitterMode": "on"}) == {"submitterMode": owner}
+    assert replay.apply_overrides({"splitDocuments": True}, {"splitDocuments": "off"}) == {"splitDocuments": False}
+    assert replay.apply_overrides({"a": 1}, None) == {"a": 1}
+    assert replay.replay_options({"dossierId": "d"}, "t", {"splitDocuments": "on"}) == {"splitDocuments": True, "labRun": "t"}
+    assert replay.setting_state({"splitDocuments": "true"}, "splitDocuments") is False  # chỉ boolean True mới là bật
+
+
+def test_trong_tai_biet_sua_extension_va_thieu_ho_tro():
+    assert "fix_extension" in roles.DECISION_SCHEMA["properties"]["decision"]["enum"]
+    assert "feature" in roles.CAUSES
+    assert "owner_as_submitter" in roles.ARBITER_SYSTEM and "supportsSplitDocuments" in roles.ARBITER_SYSTEM
+    assert "Lỗi cần NGƯỜI DÙNG xử lý thì KHÔNG sửa code" in roles.ARBITER_SYSTEM
+    assert "owner_as_submitter" in roles.ANALYSTS["mapper"]["task"]
+    assert "supportsSplitDocuments" in roles.ANALYSTS_ATTACH["mapper"]["task"]
+
+
+def _cli_args(monkeypatch, **kwargs):
+    """Lệnh claude mà run_agent dựng ra (không chạy thật): {cờ: giá trị}."""
+    seen = {}
+
+    def popen(cmd, **_):
+        seen["cmd"] = cmd
+        raise RuntimeError("dừng ở đây")
+
+    monkeypatch.setattr(claude_runner, "available", lambda: "claude")
+    monkeypatch.setattr(claude_runner.subprocess, "Popen", popen)
+    with pytest.raises(RuntimeError):
+        claude_runner.run_agent(model="m", effort="high", system="s", prompt="p", schema={}, timeout=1,
+                                cancel=threading.Event(), on_event=lambda _: None, can_edit=True, touched=[], **kwargs)
+    cmd = seen["cmd"]
+    return {flag: cmd[cmd.index(flag) + 1] for flag in ("--tools", "--allowed-tools", "--disallowed-tools")}
+
+
+def test_quyen_tao_file_chi_trong_thu_muc_pipeline(monkeypatch):
+    args = _cli_args(monkeypatch, create_under=["auto-fill-hcc-backend/app/pipelines/thu_tuc"])
+    assert args["--tools"].split(",")[-1] == "Write"
+    assert "Write(auto-fill-hcc-backend/app/pipelines/thu_tuc/**)" in args["--allowed-tools"].split(" ")
+    assert not any(a.startswith("Write(") and "thu_tuc" not in a for a in args["--allowed-tools"].split(" "))
+    assert "Write(auto-fill-hcc-backend/tests/conftest.py)" in args["--disallowed-tools"]
+    plain = _cli_args(monkeypatch)
+    assert "Write" not in plain["--tools"].split(",") and "Write(" not in plain["--allowed-tools"]
+
+
+def test_quyen_vong_sua_extension_khong_co_backend(monkeypatch):
+    args = _cli_args(monkeypatch, edit_backend=False, edit_extension=True)
+    allowed = args["--allowed-tools"].split(" ")
+    assert "Edit(auto-fill-hcc-extension/**)" in allowed
+    assert not any("auto-fill-hcc-backend" in a for a in allowed) and "Write" not in args["--tools"].split(",")
+
+
+def test_api_chi_giu_cai_dat_thuc_su_doi():
+    sys.modules.pop("server", None)
+    server = importlib.import_module("server")
+    body = server.ReplayOverrides(submitterMode="on", splitDocuments="off")
+    assert server._overrides(body, "autofill") == {"submitterMode": "on"}  # tách giấy chỉ có nghĩa với lượt đính kèm
+    assert server._overrides(body, "attach") == {"submitterMode": "on", "splitDocuments": "off"}
+    assert server._overrides(server.ReplayOverrides(), "attach") == {} and server._overrides(None, "attach") == {}
+    with pytest.raises(Exception):
+        server.ReplayOverrides(submitterMode="bat")
+    sys.modules.pop("server", None)

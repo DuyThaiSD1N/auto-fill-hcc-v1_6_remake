@@ -8,11 +8,15 @@ Code agent viết chỉ được build lên Docker và nạp vào extension sau 
 Hai vai (config.account_role, 06/12/2026): ca của tester dừng ở khung duyệt kế hoạch, tester gửi feedback cho dev (HANDOFF) thì
 ca nhả luồng với status "handoff"; dev bấm Nhận feedback (server.claim_job) thì ca chạy tiếp từ đúng kế hoạch đó
 (run(resume=True)): sửa → test → dev duyệt bản sửa → build → chạy kiểm.
+
+Giữ ca (09/12/2026): bước gọi ra ngoài lỗi (thường do mất mạng) thì không kết thúc ca mà giữ nguyên mọi thứ chờ người bấm Chạy lại
+bước đó (Orchestrator._hold); người dùng cũng Tạm dừng / Tiếp tục được giữa các bước. Lệnh đi qua control/pause, control/resume.json.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -37,8 +41,8 @@ import verify
 import workspace
 from claude_runner import AgentError, AgentResult
 from config import (
-    AGENT_TIMEOUT_S, APPROVAL_TIMEOUT_S, CASES, FIXER_TIMEOUT_S, JOB_BUDGET_USD, MAIN, MAX_REPAIRS, REGRESSION_CASES, RUNS,
-    SLOT, USE_WORKSPACE,
+    AGENT_TIMEOUT_S, APPROVAL_TIMEOUT_S, CASES, FIXER_TIMEOUT_S, HOLD_TIMEOUT_S, JOB_BUDGET_USD, MAIN, MAX_REPAIRS,
+    REGRESSION_CASES, RUNS, SLOT, USE_WORKSPACE,
 )
 from verify import Stopped
 
@@ -50,11 +54,20 @@ _FAITHFUL_RATIO = 0.7
 # Cả hội đồng cùng một nguyên nhân, ai cũng chắc từ chừng này trở lên, thì khỏi tốn một vòng phản biện. Đo 11 ca 7–17/11:
 # phản biện mất 40–107 giây và ~1,5 USD mỗi vòng mà chưa lần nào đổi nguyên nhân khi hội đồng đã đồng thuận. Ca có thể sửa
 # thì trọng tài (Opus) tự soi các điểm của người phản biện (roles.arbiter_prompt(consensus=True)).
-_NO_DEBATE = {"ocr", "extension", "input", "not_a_bug"}
+# Lỗi extension giờ sửa được (fix_extension, 09/12/2026) nên không còn nằm trong nhóm chắc chắn bỏ qua phản biện.
+_NO_DEBATE = {"ocr", "input", "not_a_bug"}
 _NO_DEBATE_CONFIDENCE = 80
+
+# Hai kiểu sửa của trọng tài (người dùng chốt 09/12/2026):
+# - FIX_CODE: sửa backend, kể cả thêm hỗ trợ còn thiếu cho thủ tục (lấy người nộp theo tờ khai, tách giấy tờ…). File mới chỉ
+#   được tạo trong thư mục pipeline của ca; ngoài đó chỉ sửa file có sẵn. Build + chạy lại chấm như cũ.
+# - FIX_EXT: backend trả đúng mà extension điền / đính sai. Chỉ sửa file có sẵn của extension, bắt buộc thêm test node. Chạy lại
+#   chỉ gọi backend nên không chấm được: qua test + người duyệt thì kết thúc "fixed_extension", người dùng tự nạp extension thử.
+FIX_CODE, FIX_EXT = "fix_code", "fix_extension"
 
 HEADLINES = {
     "fixed": "Đã sửa, chạy lại đạt hết",
+    "fixed_extension": "Đã sửa extension, cần thử trên cổng",
     "skipped_ocr": "Bỏ qua: lỗi do OCR đọc sai",
     "report_only": "Không sửa code, chỉ báo cáo",
     "not_reproduced": "Không tái hiện được lỗi với code hiện tại",
@@ -102,6 +115,28 @@ _PLAN_REVISIONS = 3
 VERDICTS = (APPROVE, RETRY, REJECT)
 PLAN_VERDICTS = (*VERDICTS, HANDOFF)
 
+# Giữ ca (09/12/2026, POST /agent-api/jobs/{id}/resume): bước gọi ra ngoài (Claude, backend thử / OCR, Mongo, GitHub, build) lỗi —
+# thường do mất mạng — thì tiến trình con KHÔNG kết thúc ca mà giữ nguyên code đang sửa, backend thử, kết quả đã có, chờ người bấm
+# Chạy lại bước đó (RETRY_STEP) hoặc đi tiếp như trước khi có nút (GO_ON). Người dùng cũng bấm Tạm dừng được: ca dừng ở chỗ an
+# toàn kế tiếp (giữa hai bước, giữa hai cặp lần chạy lại) rồi chờ Tiếp tục. Bấm Dừng lúc đang giữ thì hoàn tác như cũ.
+RETRY_STEP, GO_ON = "retry", "continue"
+# Lần chạy lại lỗi 4xx = backend thử từ chối chính yêu cầu (thủ tục không có trong registry, thiếu tệp, dữ liệu sai): chạy lại
+# bao nhiêu lần cũng ra y vậy, giữ ca chờ bấm Chạy lại chỉ chiếm luồng tới hết giờ. Trừ các mã có thể tự hết khi thử lại.
+_HTTP_STATUS = re.compile(r"^HTTP (\d{3})\b")
+_TRANSIENT_4XX = {401, 408, 409, 423, 425, 429}
+
+
+def permanent_error(run: dict) -> bool:
+    match = _HTTP_STATUS.match(str(run.get("error") or ""))
+    return bool(match) and 400 <= int(match.group(1)) < 500 and int(match.group(1)) not in _TRANSIENT_4XX
+
+
+_STAGE_NAMES = {
+    "workspace": "Dựng khu làm việc", "collect": "Thu thập chứng cứ", "reproduce": "Chạy lại trước khi sửa",
+    "meeting": "Hội đồng họp", "arbiter": "Trọng tài", "plan": "Duyệt kế hoạch", "fix": "Sửa code", "test": "Kiểm tra bản sửa",
+    "approve": "Duyệt bản sửa", "deploy": "Build backend thử", "retest": "Chạy kiểm",
+}
+
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -117,6 +152,9 @@ class Job:
         self.cancel = threading.Event()
         self.decided = threading.Event()  # người duyệt đã bấm một nút ở khung duyệt bản sửa
         self.verdict: dict | None = None
+        self.resumed = threading.Event()  # đã bấm Chạy lại / Tiếp tục ở lần giữ ca đang chờ (deliver_resume)
+        self.resume_with: dict | None = None
+        self.pause_requested = threading.Event()  # đã bấm Tạm dừng, dừng ở chỗ an toàn kế tiếp (Orchestrator._pause_point)
         self._saved_at = 0.0
 
     @classmethod
@@ -178,6 +216,8 @@ class Job:
                             "claimedBy": (handoff.get("claim") or {}).get("by")} if handoff else None,
                 "rounds": len(data["rounds"]),
                 "cost": data["cost"],
+                # Ca đang giữ: "error" = bước lỗi chờ chạy lại, "pause" = tạm dừng (danh sách ca hiện nhãn riêng).
+                "hold": (data.get("hold") or {}).get("kind"),
             }
 
     def save(self, force: bool = True) -> None:
@@ -199,6 +239,12 @@ class Job:
 
     def update(self, **values) -> None:
         with self.lock:
+            # Mốc vào từng bước (cả lúc ca bắt đầu / chạy tiếp, để giờ xếp hàng không tính vào bước đầu): web hiện bước đang chạy
+            # đã bao lâu, dịch vụ lấy trung vị các ca cũ làm thời gian ước tính (server.stage_estimates).
+            started = values.get("status") == "running" and self.data.get("status") != "running"
+            if started or ("stage" in values and values["stage"] != self.data.get("stage")):
+                stage = values.get("stage", self.data.get("stage"))
+                self.data["stageLog"] = [*(self.data.get("stageLog") or []), {"stage": stage, "at": now()}][-_EVENT_LIMIT:]
             self.data.update(values)
         self.save()
 
@@ -226,8 +272,10 @@ class Orchestrator:
     def __init__(self, job: Job, credentials: dict):
         self.job = job
         self.credentials = credentials
-        self.guard = codeguard.Guard(job.dir)
         self.settings = job.data["settings"]
+        self.guard = codeguard.Guard(job.dir, troly=self.for_troly)
+        # Kiểu sửa của vòng đang chạy (FIX_CODE / FIX_EXT), quyết định agent sửa được gì và kiểm tra bằng bộ test nào.
+        self.fix_kind = FIX_CODE
         self.case: dict = {}
         self.attempts: list[dict] = []
         self.pre_runs: list[dict] = []
@@ -270,6 +318,11 @@ class Orchestrator:
         finally:
             self._baseline_stop.set()  # ca kết thúc không cần sửa: dừng phần đo nền còn chạy
             self.guard.discard_snapshot()
+            with job.lock:
+                # Bấm Tạm dừng ngay trước khi ca xong: không còn chỗ nào để dừng, bỏ lệnh kẻo web hiện "sẽ tạm dừng" mãi.
+                job.pause_requested.clear()
+                job.data["pauseRequest"] = None
+                job.data["hold"] = None
             job.save()
 
     def _run(self) -> None:
@@ -338,7 +391,9 @@ class Orchestrator:
                 problem = self._decision_problem(decision)
                 if problem:
                     break
-                precheck = scoring.evaluate(decision["acceptance"], self._precheck_runs())
+                # Sửa extension: chạy lại chỉ gọi backend, không đo được phần extension nên không có phép thử trước.
+                precheck = (scoring.evaluate(decision["acceptance"], self._precheck_runs())
+                            if kind != FIX_EXT else {"allPass": False, "skipped": True})
                 with self.job.lock:
                     round_["precheck"] = precheck
                 if precheck["allPass"]:
@@ -367,6 +422,10 @@ class Orchestrator:
                 continue
             try:
                 if self._attempt(round_, decision):
+                    if kind == FIX_EXT:
+                        return self._finish("fixed_extension", (
+                            f"{decision.get('reason', '')} Bản sửa extension đã qua bộ test node và người duyệt, CHƯA chạy kiểm trên "
+                            "cổng thật: nạp lại extension từ thư mục làm việc / nhánh đã đẩy rồi thử tay req này.").strip())
                     return self._finish("fixed", decision.get("reason", ""))
             except NotApproved as reason:
                 return self._finish("not_approved", str(reason))
@@ -384,9 +443,78 @@ class Orchestrator:
     def _stage(self, name: str, text: str | None = None) -> None:
         if self.job.cancel.is_set():
             raise Stopped()
+        self._pause_point(f"trước bước {_STAGE_NAMES.get(name, name)}")
         self.job.update(stage=name)
         if text:
             self.job.log(text)
+
+    # ---- giữ ca: chạy lại bước lỗi, tạm dừng / tiếp tục --------------------------------------------------------------
+
+    def _hold(self, kind: str, step: str, error: str | None, options: list[tuple[str, str]], on_timeout: str | None) -> str | None:
+        """Giữ ca chờ người bấm một trong ``options`` [(action, nhãn nút)]: tiến trình con vẫn sống, code đang sửa, backend thử
+        và kết quả đã có giữ nguyên. kind "error" = bước gọi ra ngoài lỗi, "pause" = người dùng bấm Tạm dừng. Trả action người
+        bấm; quá HOLD_TIMEOUT_S không ai bấm thì trả ``on_timeout`` (None = nơi gọi ném lại lỗi cũ, ca kết thúc như trước khi có
+        nút). Bấm Dừng lúc đang giữ thì Stopped. Chỉ gọi từ luồng chính của ca (không từ luồng hội đồng họp song song)."""
+        job = self.job
+        hold = {
+            "id": uuid.uuid4().hex[:8], "kind": kind, "step": step, "stage": job.data.get("stage"),
+            "error": (error or "")[:1500] or None, "options": [{"action": a, "label": label} for a, label in options],
+            "since": now(), "timeoutMin": HOLD_TIMEOUT_S // 60, "onTimeout": on_timeout,
+        }
+        with job.lock:
+            job.resumed.clear()
+            job.resume_with = None
+            if kind == "pause":
+                hold["by"] = (job.data.get("pauseRequest") or {}).get("by")
+                job.pause_requested.clear()
+                job.data["pauseRequest"] = None
+            job.data["hold"] = hold
+        job.save()
+        if kind == "pause":
+            job.log(f"Đã tạm dừng {step}. Code đang sửa, backend thử và kết quả đã có giữ nguyên; bấm Tiếp tục để chạy tiếp.",
+                    level="warn", who=hold.get("by") or None)
+        else:
+            job.log(f"{step} lỗi: {(error or '')[:300]}. Ca giữ nguyên chờ bấm "
+                    + " / ".join(label for _, label in options) + " (thường do mất mạng).", level="warn")
+        deadline = time.monotonic() + HOLD_TIMEOUT_S
+        choice: dict | None = None
+        try:
+            while True:
+                if job.cancel.is_set():
+                    raise Stopped()
+                if job.resumed.is_set():
+                    with job.lock:
+                        choice = dict(job.resume_with or {})
+                    break
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    break
+                job.resumed.wait(min(1.0, left))
+        finally:
+            job.update(hold=None)
+        labels = dict(options)
+        if not choice:
+            job.log(f"Quá {HOLD_TIMEOUT_S // 60} phút không ai bấm: "
+                    + (f"tự chọn {labels[on_timeout]}." if on_timeout else "ca kết thúc vì lỗi này."), level="warn")
+            return on_timeout
+        job.log(f"Bấm {labels.get(choice.get('action'), choice.get('action'))}.", who=choice.get("by") or None)
+        return choice.get("action")
+
+    def _retry_or_raise(self, step: str, reason: Exception) -> None:
+        """Gọi trong khối except của một bước gọi ra ngoài: giữ ca chờ bấm Chạy lại bước đó (trả về để nơi gọi làm lại). Hết giờ
+        không ai bấm thì ném lại lỗi cũ: ca kết thúc như trước khi có nút."""
+        if self._hold("error", step, str(reason), [(RETRY_STEP, "Chạy lại bước này")], on_timeout=None) != RETRY_STEP:
+            raise reason
+
+    def _pause_point(self, where: str) -> bool:
+        """Chỗ dừng an toàn (giữa hai bước, giữa hai cặp lần chạy lại, giữa hai lượt họp): có lệnh Tạm dừng thì giữ ca tới khi
+        bấm Tiếp tục (quá giờ thì tự chạy tiếp). True = vừa tạm dừng xong."""
+        if self.job.cancel.is_set():
+            raise Stopped()
+        if not self.job.pause_requested.is_set():
+            return False
+        self._hold("pause", where, None, [(GO_ON, "Tiếp tục")], on_timeout=GO_ON)
+        return True
 
     def _finish(self, outcome: str, reason: str) -> None:
         # Vòng trước có thể đã build bản sửa rồi trượt: code đã hoàn tác nhưng stack vẫn chạy bản đó.
@@ -423,7 +551,7 @@ class Orchestrator:
     def _rollback(self) -> None:
         if not self.guard.taken or not self.touched:
             return
-        changes, _ = self.guard.changes(self.touched, extension=False)
+        changes, _ = self.guard.changes(self.touched)
         self.guard.restore(changes)
         if changes:
             self.job.log(f"Đã hoàn tác {len(changes)} file: {', '.join(c.rel for c in changes)}")
@@ -469,8 +597,15 @@ class Orchestrator:
         """Cây code sạch, đúng tag release đang chạy production; backend thử build đúng cây đó trước khi chạy lại req."""
         if not USE_WORKSPACE:
             return
-        job = self.job
         self._stage("workspace", "Đặt khu làm việc về tag release đang chạy production…")
+        while True:
+            try:
+                return self._build_workspace()
+            except JobError as reason:  # clone / tải tag / build backend thử lỗi, thường do mất mạng
+                self._retry_or_raise("Dựng khu làm việc và build backend thử", reason)
+
+    def _build_workspace(self) -> None:
+        job = self.job
         try:
             info = workspace.prepare(job.data["id"], job.log)
         except (workspace.WorkspaceError, subprocess.TimeoutExpired, OSError) as reason:
@@ -487,12 +622,20 @@ class Orchestrator:
 
     def _collect(self) -> None:
         self._stage("collect", "Thu thập chứng cứ của req…")
-        self.case = evidence.collect(self.job.data["requestId"], self.case_dir)
+        while True:
+            try:
+                # Lúc tạo ca đã tra được req, nên lỗi ở đây thường là mất kết nối Mongo / đường hầm SSH / kho lưu trữ.
+                self.case = evidence.collect(self.job.data["requestId"], self.case_dir)
+                break
+            except evidence.CaseError as reason:
+                self._retry_or_raise("Thu thập chứng cứ của req", reason)
         keep_case_files(self.case_dir, self.job.dir / "case")
         applicant = self.settings.get("applicant")
         if applicant:
             options = self.case["options"]
             options["formContext"] = {**(options.get("formContext") or {}), **applicant}
+        # Cài đặt người tạo ca bật / tắt khi chạy lại (lấy người nộp theo tờ khai, tách giấy tờ): replay.run_once áp lên options.
+        self.case["replayOverrides"] = dict(self.settings.get("replayOverrides") or {})
         public = {k: v for k, v in self.case.items()
                   if k not in ("options", "storedFiles", "fields", "firstPassFields", "caseDir", "plan")}
         self.job.update(case=public)
@@ -514,11 +657,49 @@ class Orchestrator:
         return self.settings.get("target") == "troly"
 
     def _replay(self, phase: str, on_run: Callable[[dict], None]) -> list[dict]:
-        runs = replay.replay(self.case, self.settings["runs"], phase, self.job.dir, self.credentials, self.job.cancel, on_run)
-        if self.job.cancel.is_set():
-            raise Stopped()
+        """Chạy lại ``settings.runs`` lần. Có lần lỗi (backend thử / OCR / LLM không trả lời, thường do mất mạng) thì giữ ca: bấm
+        Chạy lại thì chỉ chạy lại đúng các lần lỗi, giữ các lần đã xong; bấm đi tiếp (hoặc hết giờ) thì chấm như trước khi có nút."""
+        step = "Chạy kiểm với bản sửa" if phase.startswith("round") else "Chạy lại trước khi sửa"
+        done: dict[int, dict] = {}
+        numbers: list[int] | None = None
+        while True:
+            try:
+                fresh = replay.replay(self.case, self.settings["runs"], phase, self.job.dir, self.credentials, self.job.cancel,
+                                      on_run, numbers=numbers, gate=lambda: self._pause_point("giữa các lần chạy lại"))
+            except replay.LoginError as reason:  # không gọi được backend thử để đăng nhập
+                if self.job.cancel.is_set():
+                    raise Stopped() from reason
+                self._retry_or_raise(step, reason)
+                continue
+            if self.job.cancel.is_set():
+                raise Stopped()
+            for run in fresh:
+                done[int(run.get("n") or len(done) + 1)] = run
+            runs = [done[n] for n in sorted(done)]
+            failed = [r for r in runs if r.get("status") == "error"]
+            if not failed:
+                break
+            if all(permanent_error(r) for r in failed):
+                self.job.log(f"{len(failed)}/{len(runs)} lần bị backend thử từ chối ({failed[0].get('error')}): lỗi cố định, chạy "
+                             "lại không khác nên không giữ ca.", level="warn")
+                break
+            go_on = "Chấm luôn với các lần đã chạy" if phase.startswith("round") else "Đi tiếp với các lần đã chạy"
+            choice = self._hold("error", step, f"{len(failed)}/{len(runs)} lần lỗi: {failed[0].get('error')}",
+                                [(RETRY_STEP, f"Chạy lại {len(failed)} lần lỗi"), (GO_ON, go_on)], on_timeout=GO_ON)
+            if choice != RETRY_STEP:
+                break
+            numbers = [int(r["n"]) for r in failed if r.get("n")]
+        if numbers:  # replay.replay chỉ ghi các lần chạy sau cùng: ghi lại đủ cả bộ cho tab kết quả + lần resume sau
+            (self.job.dir / "replay" / phase / "runs.json").write_text(json.dumps(runs, ensure_ascii=False), encoding="utf-8")
         self._share_replay(phase)
         return runs
+
+    def _live_run(self, live: list[dict], run: dict) -> None:
+        """Thêm một lần chạy vào bảng web đang xem; lần chạy lại sau khi lỗi thì thay đúng lần cũ cùng số."""
+        with self.job.lock:
+            kept = [r for r in live if r.get("n") != run.get("n")]
+            live[:] = sorted([*kept, replay.strip_response(run)], key=lambda r: r.get("n") or 0)
+        self.job.log(f"Lần {run['n']}: {run.get('status')}" + (f" · {run['error']}" if run.get("error") else ""))
 
     def _share_replay(self, phase: str) -> None:
         """OCR + ảnh chụp từng lần chạy lại ghi ở thư mục ca (repo người phát triển, agent bị chặn đọc): chép sang cạnh chứng cứ
@@ -538,15 +719,15 @@ class Orchestrator:
             self._stage("reproduce", f"Chạy lại {self.settings['runs']} lần với code hiện tại để xem lỗi có lặp lại không…")
             live: list[dict] = []
             self.job.update(reproduce={"runs": live, "total": self.settings["runs"]})
-
-            def on_run(run: dict) -> None:
-                with self.job.lock:
-                    live.append(replay.strip_response(run))
-                self.job.log(f"Lần {run['n']}: {run.get('status')}" + (f" · {run['error']}" if run.get("error") else ""))
-
-            self.pre_runs = self._replay("reproduce", on_run)
+            self.pre_runs = self._replay("reproduce", lambda run: self._live_run(live, run))
             if self.pre_runs and not any(scoring.run_ok(r) for r in self.pre_runs):
-                raise JobError(f"Chạy lại lỗi cả {len(self.pre_runs)} lần: {self.pre_runs[0].get('error')}")
+                error = str(self.pre_runs[0].get("error") or "")
+                if "UNKNOWN_PROCEDURE" in error:
+                    raise JobError(
+                        f"Backend thử không có thủ tục {self.case.get('procedure')} (UNKNOWN_PROCEDURE): bản code đang chạy thử chưa "
+                        "có hoặc đã đổi key thủ tục này, nên không chạy lại được req. Kiểm tra key trong registry của bản code đó."
+                    )
+                raise JobError(f"Chạy lại lỗi cả {len(self.pre_runs)} lần: {error}")
             table = self._table(self.pre_runs)
             fresh = scoring.ocr_fresh_count(self.pre_runs)
             self._check_runs(self.pre_runs)
@@ -631,9 +812,8 @@ class Orchestrator:
                     model=model, effort=effort, system=system, prompt=prompt, schema=schema,
                     timeout=FIXER_TIMEOUT_S if can_edit else AGENT_TIMEOUT_S,
                     cancel=self.job.cancel, on_event=on_event, can_edit=can_edit, resume=resume,
-                    # Chỉ gọi backend, extension không chạy: sửa extension là không kiểm chứng được nên không cho sửa.
-                    edit_extension=False,
                     touched=self.touched if can_edit else None,
+                    **(self._edit_scope() if can_edit else {}),
                 )
                 break
             except AgentError as reason:
@@ -675,12 +855,23 @@ class Orchestrator:
             system, prompt = roles.analyst_prompt(role, brief, self.case.get("kind"), thanh_tra)
             tasks.append(lambda r=role, l=spec["label"], s=system, p=prompt: self._ask(r, l, s, p, roles.OPINION_SCHEMA))
         opinions = self._together(tasks)
-        with self.job.lock:
-            round_["opinions"] = opinions
-        self.job.save()
-        valid = [o for o in opinions if not o.get("error")]
-        if len(valid) < 2:
-            raise JobError("Hội đồng không đủ ý kiến: " + "; ".join(str(o.get("error")) for o in opinions if o.get("error")))
+        while True:
+            with self.job.lock:
+                round_["opinions"] = opinions
+            self.job.save()
+            valid = [o for o in opinions if not o.get("error")]
+            if len(valid) >= 2:
+                break
+            # Một thành viên lỗi thì họp tiếp như cũ; thiếu ý kiến tới mức phải dừng (thường do mất mạng) thì giữ ca, bấm Chạy lại
+            # chỉ hỏi lại các thành viên lỗi, ý kiến đã có giữ nguyên.
+            failed = [i for i, o in enumerate(opinions) if o.get("error")]
+            errors = "; ".join(str(opinions[i].get("error")) for i in failed)
+            if self._hold("error", "Hội đồng phân tích", f"Hội đồng không đủ ý kiến: {errors}",
+                          [(RETRY_STEP, f"Hỏi lại {len(failed)} thành viên lỗi")], on_timeout=None) != RETRY_STEP:
+                raise JobError("Hội đồng không đủ ý kiến: " + errors)
+            opinions = list(opinions)
+            for i, again in zip(failed, self._together([tasks[i] for i in failed])):
+                opinions[i] = again
         skip = self._debate_skip_reason(valid)
         if skip:
             with self.job.lock:
@@ -688,6 +879,7 @@ class Orchestrator:
             self.job.log(skip)
             return
 
+        self._pause_point("trước vòng phản biện")
         self.job.log("Các ý kiến khác nhau hoặc cần chốt cách sửa, mở vòng phản biện…")
         public = [self._public_opinion(o) for o in valid]
         tasks = []
@@ -739,7 +931,11 @@ class Orchestrator:
                 consensus=bool((round_.get("debate") or {}).get("consensus")) and not reviews,
                 fields=sorted(scoring.known_fields(self.case["fields"], self.pre_runs)),
             )
-            result = self._agent("Trọng tài", "arbiter", roles.ARBITER_SYSTEM, prompt, roles.DECISION_SCHEMA)
+            while result is None:
+                try:
+                    result = self._agent("Trọng tài", "arbiter", roles.ARBITER_SYSTEM, prompt, roles.DECISION_SCHEMA)
+                except AgentError as reason:
+                    self._retry_or_raise("Trọng tài", reason)
         with self.job.lock:
             round_["decision"] = {**result.output, "cost": result.cost, "seconds": result.seconds, "sessionId": result.session_id}
         self.job.save()
@@ -747,6 +943,9 @@ class Orchestrator:
         return result.output
 
     def _decision_problem(self, decision: dict) -> str | None:
+        if decision.get("decision") == FIX_EXT:
+            # Không chấm được trên output backend nên không đòi tiêu chí; người duyệt + test node là chốt chặn.
+            return None if decision.get("plan") else "Trọng tài chọn sửa extension nhưng thiếu kế hoạch."
         if not decision.get("plan") or not decision.get("acceptance"):
             return "Trọng tài chọn sửa nhưng thiếu kế hoạch hoặc tiêu chí chấm."
         unknown = scoring.unknown_fields(decision["acceptance"], scoring.known_fields(self.case["fields"], self.pre_runs))
@@ -758,41 +957,34 @@ class Orchestrator:
 
     def _attempt(self, round_: dict, decision: dict) -> bool:
         job = self.job
-        self._stage("fix", "Chờ baseline test (đã đo nền từ đầu ca)…" if self._baselines else "Đo baseline test trước khi sửa…")
-        before = self._baseline_result()
-        if before["backend"].get("broken"):
-            raise JobError("Bộ test đang hỏng từ trước khi sửa, không có mốc để so: " + before["backend"].get("tail", "")[-300:])
+        self.fix_kind = FIX_EXT if decision.get("decision") == FIX_EXT else FIX_CODE
+        if self.fix_kind == FIX_EXT:
+            if not shutil.which("node"):
+                # Bộ test extension chạy bằng node: thiếu thì không có gì chứng minh bản sửa, không cho agent sửa mù.
+                raise JobError("Trọng tài chọn sửa extension nhưng máy chạy dịch vụ không có node để chạy test extension. "
+                               "Cài Node.js rồi tạo lại ca.")
+            self._stage("fix", f"Đo bộ test {self._ext_label()} trước khi sửa…")
+            # Chỉ cần mốc test node của đúng extension; baseline backend đo nền (nếu còn chạy) không dùng tới.
+            before = {self._ext_key(): verify.extension_baseline(job.cancel, self._ext_root())}
+        else:
+            self._stage("fix", "Chờ baseline test (đã đo nền từ đầu ca)…" if self._baselines else "Đo baseline test trước khi sửa…")
+            before = self._baseline_result()
+            if before["backend"].get("broken"):
+                raise JobError("Bộ test đang hỏng từ trước khi sửa, không có mốc để so: " + before["backend"].get("tail", "")[-300:])
         self.guard.take()
-        brief = roles.case_brief(job.data, self.case, self.attempts)
-        self.touched = []
-        self.denied = []
-        job.log("Bắt đầu sửa theo kế hoạch", who="Sửa code")
-        result = self._agent("Sửa code", "fixer", roles.FIXER_SYSTEM, roles.fixer_prompt(brief, decision), roles.FIX_SCHEMA, can_edit=True)
-        self.denied += result.denied
-        output, session = result.output, result.session_id
-        with job.lock:
-            round_["fix"] = {**output, "cost": result.cost, "repairs": 0}
-        job.save()
-
-        for repair in range(MAX_REPAIRS + 1):
-            problem = self._check_code(round_, output, before)
-            if problem is None:
+        while True:
+            try:
+                problem = self._write_fix(round_, decision, before)
                 break
-            if repair == MAX_REPAIRS:
-                return self._round_failed(round_, decision, problem)
-            self._stage("fix", f"Kiểm tra chưa đạt, trả lại cho agent sửa (lần {repair + 1}/{MAX_REPAIRS})…")
-            result = self._agent(
-                "Sửa code", "fixer", roles.FIXER_SYSTEM,
-                f"Hệ thống kiểm tra báo lỗi:\n\n{problem}\n\nHãy sửa tiếp cho đạt.",
-                roles.FIX_SCHEMA, can_edit=True, resume=session,
-            )
-            self.denied += result.denied
-            output, session = result.output, result.session_id or session
-            with job.lock:
-                round_["fix"].update(output, repairs=repair + 1)
-            job.save()
+            except AgentError as reason:
+                # Agent sửa chết giữa chừng (thường do mất mạng): code sửa dở không đáng tin, trả về như trước khi sửa rồi giữ ca.
+                # Chạy lại = agent sửa lại từ đầu theo đúng kế hoạch đã duyệt, không họp lại.
+                self._rollback()
+                self._retry_or_raise("Sửa code", reason)
+        if problem:
+            return self._round_failed(round_, decision, problem)
 
-        changes, _ = self.guard.changes(self.touched, extension=False)
+        changes, _ = self.guard.changes(self.touched)
         verdict = self._await_approval(round_, changes)
         if verdict["decision"] != APPROVE:
             note = verdict.get("note") or ""
@@ -806,17 +998,61 @@ class Orchestrator:
                 return False
             raise NotApproved(problem + " Code đã trả về như trước khi sửa.")
         changes = self._changes_after_approval(round_)
+        if self.fix_kind == FIX_EXT:
+            # Extension không chạy trong phép chạy lại (chỉ gọi backend): không build, không chấm. Giữ bản sửa, đẩy nhánh, người
+            # dùng tự nạp extension thử trên cổng (outcome fixed_extension).
+            job.log("Bản sửa extension được duyệt. Không build Docker, không chạy lại: cần nạp extension và thử tay trên cổng.",
+                    level="warn")
+            return self._accept(round_, changes)
         # stackDirty: vòng trước đã build bản sửa nay bị hoàn tác, nên dù vòng này chỉ đổi test vẫn phải build lại.
         if codeguard.touches_backend_app(changes) or job.data.get("stackDirty"):
             self._stage("deploy", "Build lại backend thử với bản sửa…")
             job.update(stackDirty=True)
-            deployed = verify.deploy(job.cancel)
-            with job.lock:
-                round_["deploy"] = deployed
-            job.save()
-            if not deployed["ok"]:
-                return self._round_failed(round_, decision, f"Build hoặc healthz lỗi ở bước {deployed.get('step')}: {deployed.get('output', deployed.get('health', ''))[-500:]}")
+            while True:
+                deployed = verify.deploy(job.cancel)
+                with job.lock:
+                    round_["deploy"] = deployed
+                job.save()
+                if deployed["ok"]:
+                    break
+                problem = f"Build hoặc healthz lỗi ở bước {deployed.get('step')}: {deployed.get('output', deployed.get('health', ''))[-500:]}"
+                # Code đã qua test nên build lỗi thường do mạng (tải image / thư viện): giữ ca cho build lại, khỏi mất một vòng.
+                if self._hold("error", "Build backend thử với bản sửa", problem,
+                              [(RETRY_STEP, "Build lại"), (GO_ON, "Coi như vòng này trượt")], on_timeout=GO_ON) != RETRY_STEP:
+                    return self._round_failed(round_, decision, problem)
         return self._retest(round_, decision, changes)
+
+    def _write_fix(self, round_: dict, decision: dict, before: dict) -> str | None:
+        """Agent sửa theo kế hoạch, test chưa đạt thì trả lại cho agent vá (tối đa MAX_REPAIRS lần). None = qua kiểm tra, còn
+        lại là lý do trượt vòng. AgentError bay ra ngoài để _attempt hoàn tác và giữ ca."""
+        job = self.job
+        brief = roles.case_brief(job.data, self.case, self.attempts)
+        self.touched = []
+        self.denied = []
+        job.log("Bắt đầu sửa theo kế hoạch", who="Sửa code")
+        result = self._agent("Sửa code", "fixer", roles.FIXER_SYSTEM, roles.fixer_prompt(brief, decision, self._pipeline_dir(), self.for_troly), roles.FIX_SCHEMA, can_edit=True)
+        self.denied += result.denied
+        output, session = result.output, result.session_id
+        with job.lock:
+            round_["fix"] = {**output, "cost": result.cost, "repairs": 0}
+        job.save()
+
+        for repair in range(MAX_REPAIRS + 1):
+            problem = self._check_code(round_, output, before)
+            if problem is None or repair == MAX_REPAIRS:
+                return problem
+            self._stage("fix", f"Kiểm tra chưa đạt, trả lại cho agent sửa (lần {repair + 1}/{MAX_REPAIRS})…")
+            result = self._agent(
+                "Sửa code", "fixer", roles.FIXER_SYSTEM,
+                f"Hệ thống kiểm tra báo lỗi:\n\n{problem}\n\nHãy sửa tiếp cho đạt.",
+                roles.FIX_SCHEMA, can_edit=True, resume=session,
+            )
+            self.denied += result.denied
+            output, session = result.output, result.session_id or session
+            with job.lock:
+                round_["fix"].update(output, repairs=repair + 1)
+            job.save()
+        return None
 
     def _await_plan(self, round_: dict, decision: dict, revision: int) -> dict:
         """Trọng tài chọn sửa: dừng chờ người dùng đọc kế hoạch. approve = sửa theo kế hoạch (chỉ dev); retry = trọng tài lập lại
@@ -873,7 +1109,7 @@ class Orchestrator:
             job.verdict = None
             job.decided.clear()
         job.update(approval={
-            "round": round_["n"], "since": now(), "files": [c.rel for c in changes],
+            "round": round_["n"], "since": now(), "files": [c.rel for c in changes], "kind": self.fix_kind,
             "canRetry": round_["n"] < self.settings["maxRounds"], "timeoutMin": APPROVAL_TIMEOUT_S // 60,
         })
         job.log(f"Chờ duyệt bản sửa vòng {round_['n']} ({len(changes)} file).", level="warn")
@@ -897,13 +1133,13 @@ class Orchestrator:
         with job.lock:
             round_["approval"] = verdict
         job.save()
-        said = {APPROVE: "đồng ý, build và chạy kiểm", RETRY: "không đồng ý, làm lại theo góp ý", REJECT: "không đồng ý, dừng"}
+        said = {APPROVE: "đồng ý, giữ bản sửa extension" if self.fix_kind == FIX_EXT else "đồng ý, build và chạy kiểm", RETRY: "không đồng ý, làm lại theo góp ý", REJECT: "không đồng ý, dừng"}
         job.log(said[verdict["decision"]] + (f" · {verdict['note']}" if verdict.get("note") else ""), who=verdict.get("by") or "Người duyệt")
         return verdict
 
     def _changes_after_approval(self, round_: dict) -> list[codeguard.Change]:
         """Lúc chờ duyệt người vận hành có thể sửa tay file agent đã sửa: build đúng nội dung đang có trên đĩa và ghi lại patch."""
-        changes, _ = self.guard.changes(self.touched, extension=False)
+        changes, _ = self.guard.changes(self.touched)
         patch = codeguard.make_patch(changes)
         if patch != round_["fix"].get("patch"):
             with self.job.lock:
@@ -916,12 +1152,19 @@ class Orchestrator:
         None nếu đạt. Chỉ chạy bộ test của phía bị đổi."""
         job = self.job
         self._stage("test", "Kiểm tra bản sửa…")
-        changes, outside = self.guard.changes(self.touched, extension=False)
+        changes, outside = self.guard.changes(self.touched)
         escaped = [path for path in outside if path not in self.denied]
         if escaped:
             raise JobError(f"Agent sửa ngoài phạm vi cho phép: {', '.join(escaped)}. Hãy xem lại các file này.")
         if not changes:
             return "Chưa có thay đổi nào trong code. Hãy thực hiện kế hoạch bằng Edit."
+        removed, problem = self._scope_problem(changes)
+        if removed:
+            self.guard.restore(removed)
+            changes = [c for c in changes if c not in removed]
+            job.log(f"Đã gỡ {len(removed)} thay đổi ngoài phạm vi của kiểu sửa này: {', '.join(c.rel for c in removed)}", level="warn")
+        if problem:
+            return problem
         patch = codeguard.make_patch(changes)
         with job.lock:
             round_["fix"]["files"] = [c.rel for c in changes]
@@ -933,16 +1176,88 @@ class Orchestrator:
 
         with job.lock:
             round_["tests"] = {}
-        if codeguard.touches_extension(changes):
-            job.log("Chạy bộ test extension để so với trước khi sửa…")
-            compared = verify.compare_extension(before["extension"], verify.extension_tests(job.cancel))
-            with job.lock:
-                round_["tests"]["extension"] = compared
-            job.save()
-            if not compared["ok"]:
-                return "Có test extension mới đỏ so với trước khi sửa:\n" + "\n".join(compared["new"])
+        if self.fix_kind == FIX_EXT:
+            return self._check_extension(round_, before, changes)
         if codeguard.touches_backend(changes):
             return self._check_backend(round_, output, before, changes)
+        return None
+
+    # ---- phạm vi sửa theo kiểu sửa ---------------------------------------------------------------------------
+
+    def _ext_root(self) -> Path:
+        return verify.TROLY if self.for_troly else verify.EXT
+
+    def _ext_dir(self) -> str:
+        return codeguard.TROLY_DIR if self.for_troly else codeguard.EXT_DIR
+
+    def _ext_key(self) -> str:
+        return "troly" if self.for_troly else "extension"
+
+    def _ext_label(self) -> str:
+        return "extension trợ lý" if self.for_troly else "extension Auto Fill"
+
+    def _ext_test_name(self, rel: str) -> str | None:
+        """Tên file nếu ``rel`` là file test node mà verify.extension_tests chạy (tests/*.test.js, tests/test-*.js), không thì None."""
+        prefix = f"{self._ext_dir()}/tests/"
+        name = rel[len(prefix):] if rel.startswith(prefix) else ""
+        ok = name and "/" not in name and (name.endswith(".test.js") or (name.startswith("test-") and name.endswith(".js")))
+        return name if ok else None
+
+    def _pipeline_dir(self) -> str | None:
+        """Thư mục pipeline của ca, tính từ gốc repo: nơi duy nhất agent được tạo file mới (người dùng chốt 09/12/2026)."""
+        pipeline = self.case.get("pipeline")
+        return f"{codeguard.BE_DIR}/app/pipelines/{pipeline.replace('.', '/')}" if pipeline else None
+
+    def _edit_scope(self) -> dict:
+        """Quyền Edit / Write cho agent sửa theo kiểu sửa của vòng (tham số của claude_runner.run_agent)."""
+        if self.fix_kind == FIX_EXT:
+            return {"edit_backend": False, "edit_extension": not self.for_troly, "edit_troly": self.for_troly}
+        folder = self._pipeline_dir()
+        return {"create_under": [folder] if folder else []}
+
+    def _scope_problem(self, changes: list[codeguard.Change]) -> tuple[list[codeguard.Change], str | None]:
+        """(thay đổi phải gỡ vì sai phạm vi, lời nhắn cho agent). Quyền của Claude CLI đã chặn trước, đây là chốt chặn thứ hai
+        trên chính các file đã đổi (vd Edit với old_string rỗng cũng tạo được file mới)."""
+        if self.fix_kind == FIX_EXT:
+            prefix = f"{self._ext_dir()}/"
+            removed = [c for c in changes if not c.rel.startswith(prefix) or c.before is None or c.after is None]
+            kept = [c for c in changes if c not in removed]
+            problem = None
+            if removed:
+                problem = (f"Kiểu sửa extension chỉ được sửa file CÓ SẴN trong {prefix} (không tạo, không xoá file, không sửa "
+                           f"backend). Đã gỡ: {', '.join(c.rel for c in removed)}. Làm lại trong phạm vi đó.")
+            elif not any(self._ext_test_name(c.rel) for c in kept):
+                problem = (f"Sửa extension bắt buộc thêm test node vào một file test có sẵn trong {prefix}tests/ "
+                           "(*.test.js hoặc test-*.js) chứng minh đúng lỗi của ca. Hãy thêm test.")
+            return removed, problem
+        folder = self._pipeline_dir()
+        removed = [
+            c for c in changes
+            if not c.rel.startswith(f"{codeguard.BE_DIR}/")
+            or (c.before is None and not (folder and c.rel.startswith(f"{folder}/")))
+        ]
+        if not removed:
+            return [], None
+        where = f"trong {folder}/" if folder else "(ca này không có thư mục pipeline nên không được tạo file nào)"
+        return removed, (f"File mới chỉ được tạo {where}; ngoài đó chỉ sửa file có sẵn của backend. Đã gỡ: "
+                         f"{', '.join(c.rel for c in removed)}. Đưa phần đó vào file có sẵn hoặc vào thư mục pipeline.")
+
+    def _check_extension(self, round_: dict, before: dict, changes: list[codeguard.Change]) -> str | None:
+        """Chạy cả bộ test node của extension, so với trước khi sửa; file test agent vừa sửa phải xanh."""
+        job = self.job
+        key = self._ext_key()
+        job.log(f"Chạy bộ test {self._ext_label()} để so với trước khi sửa…")
+        after = verify.extension_tests(job.cancel, self._ext_root())
+        compared = verify.compare_extension(before[key], after)
+        with job.lock:
+            round_["tests"][key] = compared
+        job.save()
+        if not compared["ok"]:
+            return f"Có test {self._ext_label()} mới đỏ so với trước khi sửa:\n" + "\n".join(compared["new"])
+        red = [c.rel for c in changes if self._ext_test_name(c.rel) in after["failed"]]
+        if red:
+            return ("File test vừa sửa vẫn đỏ (đỏ từ trước thì test mới trong đó cũng không chứng minh được gì): "
+                    + ", ".join(red) + ". Sửa cho file test này chạy xanh bằng node.")
         return None
 
     def _check_backend(self, round_: dict, output: dict, baselines: dict, changes: list[codeguard.Change]) -> str | None:
@@ -1017,13 +1332,7 @@ class Orchestrator:
         live: list[dict] = []
         with job.lock:
             round_["retest"] = {"runs": live, "total": self.settings["runs"], "phase": f"round{round_['n']}"}
-
-        def on_run(run: dict) -> None:
-            with job.lock:
-                live.append(replay.strip_response(run))
-            job.log(f"Lần {run['n']}: {run.get('status')}" + (f" · {run['error']}" if run.get("error") else ""))
-
-        runs = self._replay(f"round{round_['n']}", on_run)
+        runs = self._replay(f"round{round_['n']}", lambda run: self._live_run(live, run))
         self._check_runs(runs)
         self._check_second_pass(runs)
         evaluation = scoring.evaluate(checks, runs)
@@ -1064,14 +1373,18 @@ class Orchestrator:
         job = self.job
         if not publish.GIT_REMOTE and not (USE_WORKSPACE and publish.WORKSPACE_PUSH):
             return
-        message = self._commit_message(round_)
+        message = self._commit_message(round_, changes)
         if USE_WORKSPACE:
             return self._publish_components(changes, message)
-        try:
-            result = publish.push_fix(job.data["id"], job.dir, changes, message)
-        except (publish.PublishError, OSError, subprocess.TimeoutExpired) as reason:
-            self._warn(f"Không đẩy được bản sửa lên GitHub: {reason}. Bản sửa vẫn nằm trong thư mục làm việc trên server.")
-            return
+        while True:
+            try:
+                result = publish.push_fix(job.data["id"], job.dir, changes, message)
+                break
+            except (publish.PublishError, OSError, subprocess.TimeoutExpired) as reason:
+                if self._hold("error", "Đẩy bản sửa lên GitHub", str(reason), [(RETRY_STEP, "Đẩy lại"), (GO_ON, "Bỏ qua, không đẩy")],
+                              on_timeout=GO_ON) != RETRY_STEP:
+                    self._warn(f"Không đẩy được bản sửa lên GitHub: {reason}. Bản sửa vẫn nằm trong thư mục làm việc trên server.")
+                    return
         if not result:
             return
         with job.lock:
@@ -1084,10 +1397,24 @@ class Orchestrator:
     def _publish_components(self, changes: list[codeguard.Change], message: str) -> None:
         """Mục 3: mỗi repo thật bị sửa một nhánh agent/<mã ca> dựng trên tag release, kèm link mở PR."""
         job = self.job
-        pushes = publish.push_components(job.data["id"], job.dir, changes, message, job.data.get("workspace") or {})
-        with job.lock:
-            job.data["fix"]["pushes"] = pushes
-        job.save()
+        results: dict[str, dict] = {}
+        pending = list(changes)
+        while True:
+            for item in publish.push_components(job.data["id"], job.dir, pending, message, job.data.get("workspace") or {}):
+                results[item["component"]] = item
+            pushes = list(results.values())
+            with job.lock:
+                job.data["fix"]["pushes"] = pushes
+            job.save()
+            failed = {item["component"] for item in pushes if item.get("error")}
+            if not failed:
+                break
+            detail = "; ".join(f"{item['component']}: {item['error']}" for item in pushes if item.get("error"))
+            if self._hold("error", "Đẩy bản sửa lên GitHub", detail, [(RETRY_STEP, "Đẩy lại"), (GO_ON, "Bỏ qua, không đẩy")],
+                          on_timeout=GO_ON) != RETRY_STEP:
+                break
+            # Chỉ đẩy lại repo lỗi: repo đã lên nhánh mà đẩy lại là commit mới không nối tiếp, GitHub từ chối.
+            pending = [c for c in changes if c.rel.partition("/")[0] in failed]
         for item in pushes:
             if item.get("error"):
                 self._warn(f"Không đẩy được bản sửa {item['component']} lên GitHub: {item['error']} "
@@ -1096,17 +1423,55 @@ class Orchestrator:
                 job.log(f"Đã đẩy {item['component']} lên nhánh {item['branch']} ({item['commit'][:10]}), dựng trên "
                         f"{item.get('ref')}. Mở PR: {item.get('compare') or item['remote']}")
 
-    def _commit_message(self, round_: dict) -> str:
+    def _commit_message(self, round_: dict, changes: list[codeguard.Change] | None = None) -> str:
+        """Tiêu đề + mô tả commit đúng với bản sửa (người dùng yêu cầu 09/12/2026): tiêu đề "Sửa <thủ tục>: <sửa gì>" do agent sửa
+        code viết (commitTitle), mô tả gồm lỗi gì, sửa thế nào, file nào, test nào. Đoạn nào chứa dữ liệu thật của hồ sơ (mã req,
+        họ tên, số giấy tờ) thì bỏ: commit nằm trên GitHub."""
+        import textwrap
+
         job = self.job
-        summary = (round_["fix"].get("summary") or "").strip()
+        fix = round_.get("fix") or {}
+        decision = round_.get("decision") or {}
         terms = codeguard.private_terms(self.case["fields"], job.data["requestId"])
-        # leaked_terms chỉ xét dòng "+" của patch: đánh dấu từng dòng tóm tắt như dòng thêm mới.
-        if not summary or codeguard.leaked_terms("\n".join(f"+{line}" for line in summary.splitlines()), terms):
-            summary = f"sửa lỗi điền {self.case.get('procedure')}"
+
+        def clean(text: object) -> str:
+            text = " ".join(str(text or "").split())
+            # leaked_terms chỉ xét dòng "+" của patch: đánh dấu đoạn chữ như dòng thêm mới.
+            return "" if not text or codeguard.leaked_terms(f"+{text}", terms) else text
+
+        procedure = self.case.get("procedure") or ""
+        label = clean(self.case.get("label")) or procedure or "thủ tục"
+        title = clean(fix.get("commitTitle"))
+        if not title:
+            plain = clean(fix.get("plain")).rstrip(".")
+            title = f"Sửa {label}: {plain}" if plain else f"Sửa lỗi điền {label}"
+        if len(title) > 72:
+            title = title[:71].rstrip() + "…"
+
+        body = []
+        for head, text in (("Lỗi", decision.get("plain")), ("Cách sửa", fix.get("plain")), ("Chi tiết kỹ thuật", fix.get("summary"))):
+            text = clean(text)
+            if text:
+                body.append(textwrap.fill(f"{head}: {text}", width=100, break_long_words=False, break_on_hyphens=False))
+        files = [c.rel for c in changes or []] or [str(f) for f in fix.get("changedFiles") or []]
+        # Commit nằm trong repo thật của từng phần: bỏ thư mục monorepo ở đầu (auto-fill-hcc-backend/app/... → app/...).
+        files = [f.split("/", 1)[1] if workspace.component_of(f) and "/" in f else f for f in files]
+        code = [f for f in files if not (f.startswith("tests/") or "/tests/" in f) and clean(f)]
+        tests = [f for f in files if (f.startswith("tests/") or "/tests/" in f) and clean(f)]
+        if code:
+            body.append("File sửa:\n" + "\n".join(f"- {f}" for f in code))
+        if tests:
+            body.append("Test hồi quy:\n" + "\n".join(f"- {f}" for f in tests))
         by = (round_.get("approval") or {}).get("by") or ""
+        runs = self.settings["runs"]
         # Không ghi mã req vào commit: mã req nối được tới hồ sơ người dân.
-        return (f"agent: {summary.splitlines()[0][:150]}\n\nCa {job.data['id']} · thủ tục {self.case.get('procedure')} "
-                f"· vòng {round_['n']} · chạy lại đạt {self.settings['runs']}/{self.settings['runs']} lần.\nNgười duyệt: {by}\n")
+        body.append(f"Thủ tục: {label}" + (f" ({procedure})" if procedure and procedure != label else "")
+                    + f"\nCa {job.data['id']} · vòng {round_['n']} · "
+                    + (f"sửa {self._ext_label()}, qua test node, CHƯA chạy kiểm trên cổng" if self.fix_kind == FIX_EXT
+                       else f"chạy lại đạt {runs}/{runs} lần")
+                    + f" · người duyệt: {by}"
+                    + "\nauto-test-hcc (Agent tự sửa)")
+        return title + "\n\n" + "\n\n".join(body) + "\n"
 
     # ---- ca hồi quy (mục 2) ----------------------------------------------------------------------------------
 
@@ -1157,7 +1522,7 @@ class Orchestrator:
         account = db.users.find_one({"username": self.credentials.get("username")}, {"username": 1, "xa": 1, "tinh": 1}) or {}
         case = regression_case.build(
             job=job.data, case=self.case, decision=round_["decision"] or {}, run_request_id=request_id, db=db,
-            account=account, options=replay.replay_options(self.case.get("options") or {}, "regression"),
+            account=account, options=replay.replay_options(self.case.get("options") or {}, "regression", self.case.get("replayOverrides")),
         )
         draft = job.dir / "regression-case.json"
         draft.write_text(json.dumps(case, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -1206,7 +1571,7 @@ class Orchestrator:
         job = self.job
         job.log(f"Vòng {round_['n']} không đạt: {problem[:300]}", level="warn")
         if keep and self.guard.taken and self.touched:
-            changes, _ = self.guard.changes(self.touched, extension=False)
+            changes, _ = self.guard.changes(self.touched)
             if changes:
                 self.kept = {"round": round_["n"], "changes": changes, "summary": (round_.get("fix") or {}).get("summary")}
         patch = (round_.get("fix") or {}).get("patch") or ""
@@ -1300,7 +1665,7 @@ def close_handoff(job: Job, by: str, note: str) -> None:
 
 def revert_fix(job: Job) -> None:
     """Người dùng không giữ bản sửa đã đạt. File bị sửa tiếp sau đó thì giữ nguyên và báo lại."""
-    guard = codeguard.Guard(job.dir)
+    guard = codeguard.Guard(job.dir, troly=(job.data.get("settings") or {}).get("target") == "troly")
     with job.lock:
         fix = job.data["fix"]
         fix["reverting"] = True
@@ -1325,7 +1690,7 @@ def revert_fix(job: Job) -> None:
 
 def recover_interrupted(job: Job) -> None:
     """Dịch vụ bị tắt khi job đang chạy: hoàn tác phần sửa dở từ ảnh chụp, rồi build lại nếu stack đã nhận bản đó."""
-    guard = codeguard.Guard(job.dir)
+    guard = codeguard.Guard(job.dir, troly=(job.data.get("settings") or {}).get("target") == "troly")
     touched = job.data.get("touched") or []
     if guard.taken and touched:
         changes, _ = guard.changes(touched)
@@ -1336,7 +1701,7 @@ def recover_interrupted(job: Job) -> None:
         verify.deploy(threading.Event())
     guard.discard_snapshot()
     job.update(status="failed", error="Dịch vụ agent bị tắt giữa chừng.", touched=[], stackDirty=False, approval=None,
-               planApproval=None)
+               planApproval=None, hold=None, pauseRequest=None)
 
 
 # ---- chạy một việc của ca trong tiến trình con ---------------------------------------------------------------------------
@@ -1366,6 +1731,53 @@ def deliver_verdict(job: Job, verdict: dict) -> bool:
     return True
 
 
+def request_pause(job: Job, payload: dict) -> bool:
+    """Bấm Tạm dừng: ghi nhận, ca dừng ở chỗ an toàn kế tiếp (Orchestrator._pause_point). Bước đang chạy chạy cho xong."""
+    with job.lock:
+        if job.data.get("hold") or job.pause_requested.is_set():
+            return False
+        job.pause_requested.set()
+        job.data["pauseRequest"] = {"by": str(payload.get("by") or ""), "at": payload.get("at") or now()}
+    job.log("Bấm Tạm dừng: ca dừng lại khi xong bước đang chạy (agent, build hay lần chạy lại đang dở vẫn chạy cho xong).",
+            who=str(payload.get("by") or "") or None)
+    return True
+
+
+def deliver_resume(job: Job, payload: dict) -> bool:
+    """Bấm Chạy lại / Tiếp tục / nút khác của lần giữ ca: CHỈ nhận khi đúng lần giữ đang chờ (holdId) và đúng lựa chọn của nó; bấm
+    trên trang cũ thì bỏ. Không holdId + "continue" khi ca chưa kịp dừng = huỷ lệnh tạm dừng."""
+    action = payload.get("action")
+    by = str(payload.get("by") or "")
+    with job.lock:
+        hold = job.data.get("hold")
+        if hold:
+            if job.resumed.is_set() or payload.get("holdId") != hold.get("id") \
+                    or action not in {o.get("action") for o in hold.get("options") or []}:
+                return False
+            job.resume_with = {"action": action, "by": by}
+            job.resumed.set()
+            return True
+        if payload.get("holdId") or action != GO_ON or not job.pause_requested.is_set():
+            return False
+        job.pause_requested.clear()
+        job.data["pauseRequest"] = None
+    job.log("Huỷ tạm dừng, ca chạy tiếp bình thường.", who=by or None)
+    return True
+
+
+def _take(path: Path) -> dict | None:
+    """Đọc rồi xoá một lệnh server gửi xuống. None: chưa có lệnh, hoặc server đang thay file (lần sau đọc bản mới)."""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    try:
+        path.unlink()
+    except OSError:
+        return None
+    return payload if isinstance(payload, dict) else {}
+
+
 def watch_control(job: Job, done: threading.Event, interval: float = 0.5) -> None:
     """Luồng phụ của tiến trình con: đọc lệnh server gửi xuống thư mục control/ của ca."""
     folder = control_dir(job.dir)
@@ -1373,16 +1785,15 @@ def watch_control(job: Job, done: threading.Event, interval: float = 0.5) -> Non
         if not job.cancel.is_set() and (folder / "stop").exists():
             job.cancel.set()
             job.log("Đang dừng và hoàn tác…")
-        path = folder / "verdict.json"
-        try:
-            verdict = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        try:
-            path.unlink()
-        except OSError:
-            continue  # server đang thay file: lần sau đọc bản mới
-        if not deliver_verdict(job, verdict):
+        pause = _take(folder / "pause")
+        if pause is not None:
+            request_pause(job, pause)
+        resume = _take(folder / "resume.json")
+        if resume is not None and not deliver_resume(job, resume):
+            job.log("Bỏ một lần bấm Chạy lại / Tiếp tục không còn khớp lần giữ ca đang chờ (bấm trên trang cũ hoặc bấm hai lần).",
+                    level="warn")
+        verdict = _take(folder / "verdict.json")
+        if verdict is not None and not deliver_verdict(job, verdict):
             job.log("Bỏ một quyết định duyệt không khớp khung đang chờ (bấm trên trang cũ hoặc bấm hai lần).", level="warn")
 
 
