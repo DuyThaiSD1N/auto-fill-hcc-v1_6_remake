@@ -197,12 +197,14 @@ systemd_units() {
   say "Cài systemd: autotest-agent (dịch vụ agent)"
   local user
   user="$(whoami)"
-  for unit in autotest-agent; do
-    sed -e "s#__USER__#$user#g" -e "s#__APP_DIR__#$APP_DIR#g" "$DEPLOY/$unit.service" \
-      | sudo tee "/etc/systemd/system/$unit.service" >/dev/null
+  for unit in autotest-agent.service autotest-sync.service autotest-sync.timer; do
+    sed -e "s#__USER__#$user#g" -e "s#__APP_DIR__#$APP_DIR#g" "$DEPLOY/$unit" \
+      | sudo tee "/etc/systemd/system/$unit" >/dev/null
   done
   sudo systemctl daemon-reload
   sudo systemctl enable autotest-agent >/dev/null
+  # Ghép main vào nhánh nhận bản sửa (AUTOTEST_PUSH_BRANCH) mỗi 30 phút; không đặt biến đó thì timer chạy mà không làm gì.
+  sudo systemctl enable --now autotest-sync.timer >/dev/null
 }
 
 compose_up() {
@@ -223,8 +225,8 @@ check() {
     && echo "  dịch vụ agent 12009: sống, có claude" || { echo "  dịch vụ agent 12009: CHƯA sống hoặc chưa có claude (journalctl -u autotest-agent)"; ok=0; }
   curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:12008/ | grep -q 200 \
     && echo "  web 12008: sống" || { echo "  web 12008: CHƯA sống"; ok=0; }
-  [ -n "$(env_get "$AT/server.env" CLAUDE_CODE_OAUTH_TOKEN)" ] \
-    || echo "  [CẦN LÀM] Chưa có CLAUDE_CODE_OAUTH_TOKEN trong $AT/server.env: chạy 'claude setup-token', dán token, rồi 'sudo systemctl restart autotest-agent'."
+  [ -n "$(env_get "$AT/server.env" CLAUDE_CODE_OAUTH_TOKEN)" ] || [ -n "$(env_get "$AT/server.env" ANTHROPIC_API_KEY)" ] \
+    || echo "  [CẦN LÀM] Chưa có tài khoản Claude trong $AT/server.env: điền ANTHROPIC_API_KEY (API key Claude Console của đơn vị) hoặc CLAUDE_CODE_OAUTH_TOKEN ('claude setup-token'), rồi 'sudo systemctl restart autotest-agent'."
   [ -n "$(env_get "$AT/server.env" AUTOTEST_ARCHIVE_USER)" ] \
     || echo "  [CẦN LÀM] Chưa có tài khoản dịch vụ kho lưu trữ (AUTOTEST_ARCHIVE_URL/USER/PASSWORD) trong $AT/server.env: req đã archive (sau ~30 phút) sẽ không đọc được."
   [ "$ok" = 1 ] && echo "  Tất cả đã sống." || return 1

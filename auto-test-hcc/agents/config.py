@@ -32,6 +32,25 @@ def _load_env_file(path: Path) -> None:
 if os.environ.get("AUTOTEST_NO_ENV_FILE") != "1":
     _load_env_file(ROOT / "server.env")
 
+# Token GitHub của server (đọc 3 repo + đẩy nhánh AUTOTEST_PUSH_BRANCH). Đưa vào git qua biến GIT_CONFIG_* (header HTTP), không
+# ghi vào .git/config, URL hay file nào agent đọc được. claude_runner bỏ các biến này khỏi môi trường của agent.
+_GITHUB_HEADER_KEY = "http.https://github.com/.extraheader"
+
+
+def _github_git_auth(token: str) -> None:
+    count = int(os.environ.get("GIT_CONFIG_COUNT", "0") or 0)
+    if any(os.environ.get(f"GIT_CONFIG_KEY_{i}") == _GITHUB_HEADER_KEY for i in range(count)):
+        return  # tiến trình con (orchestrator) đã nhận sẵn từ tiến trình cha
+    import base64
+    basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+    os.environ[f"GIT_CONFIG_KEY_{count}"] = _GITHUB_HEADER_KEY
+    os.environ[f"GIT_CONFIG_VALUE_{count}"] = f"AUTHORIZATION: basic {basic}"
+    os.environ["GIT_CONFIG_COUNT"] = str(count + 1)
+
+
+if os.environ.get("AUTOTEST_GITHUB_TOKEN"):
+    _github_git_auth(os.environ["AUTOTEST_GITHUB_TOKEN"])
+
 # Khu làm việc (mặc định trên máy local): mỗi ca agent sửa trong một cây code sạch, đặt đúng tag release đang chạy
 # production của 3 repo thật, không đụng thư mục làm việc của người phát triển; build và chạy lại trên backend thử riêng
 # (deploy/compose.local.yml, 12025). Server (cách B) giữ kiểu cũ: REPO là bản clone trên server.
@@ -100,6 +119,10 @@ COMPONENTS = [
 ]
 # Khu làm việc: bản sửa đạt → nhánh agent/<mã ca> trên đúng repo thật của phần bị sửa (mục 3). 0 = không push.
 WORKSPACE_PUSH = os.environ.get("AUTOTEST_WORKSPACE_PUSH", "1") == "1"
+# Đặt (vd auto-fix, người dùng chốt 08/12/2026) thì bản sửa đạt là commit NỐI TIẾP lên nhánh này của repo bị sửa (không force),
+# thay cho nhánh agent/<mã ca>; nên đặt kèm AUTOTEST_*_REF=origin/<nhánh> để ca sau dựng trên bản sửa của ca trước.
+# `publish.py sync` (timer autotest-sync) ghép nhánh base (main) vào nhánh này. Không bao giờ được trùng nhánh base.
+PUSH_BRANCH = os.environ.get("AUTOTEST_PUSH_BRANCH", "").strip()
 SUPPORT = AGENTS_DIR / "support"
 EXT = REPO / "auto-fill-hcc-extension"
 TROLY = REPO / "tro-ly-nguoi-dan-extension-main"

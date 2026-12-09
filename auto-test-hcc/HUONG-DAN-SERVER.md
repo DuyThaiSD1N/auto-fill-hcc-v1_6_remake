@@ -153,18 +153,25 @@ Script lần lượt:
 
 ### B3. Cắm tài khoản Claude và tài khoản kho lưu trữ
 
+Tài khoản Claude điền **một trong hai** dòng, để trống dòng còn lại:
+
+- **API key của đơn vị (nên dùng trên production):** tạo trên Claude Console (platform.claude.com › API keys), trong một
+  workspace riêng cho Auto test, đặt hạn mức chi tiêu cho workspace đó. Tiền tính theo lượng dùng vào tổ chức của đơn vị.
+- **Token gói Claude cá nhân:** `claude setup-token` in ra token. Tiền ăn vào hạn mức của tài khoản cá nhân đó.
+
 ```bash
-claude setup-token          # đăng nhập tài khoản Claude của bạn, in ra token
 nano ~/autotest-hcc/auto-test-hcc/server.env
-#   CLAUDE_CODE_OAUTH_TOKEN=<token>
+#   ANTHROPIC_API_KEY=<API key>            hoặc   CLAUDE_CODE_OAUTH_TOKEN=<token>
 #   AUTOTEST_ARCHIVE_URL=<địa chỉ kho>   AUTOTEST_ARCHIVE_USER=<tài khoản dịch vụ>   AUTOTEST_ARCHIVE_PASSWORD=<mật khẩu>
 sudo systemctl restart autotest-agent
 bash ~/autotest-hcc/auto-test-hcc/deploy/setup.sh check
 ```
 
+`server.env` chứa key / token: giữ quyền 600, không chép vào repo. Agent không đọc được tệp này (bị chặn Read) và không có Bash.
+
 Tài khoản kho là **tài khoản dịch vụ riêng do đơn vị cấp**, chỉ đọc. Không dùng tài khoản cá nhân. Thiếu tài khoản này thì chỉ mở được những lượt còn trong Mongo production (chưa bị archive).
 
-Chi phí agent tính vào tài khoản Claude này. Một ca thường tốn 2 đến 6 USD theo giá niêm yết, trần 30 USD.
+Chi phí agent tính vào tài khoản Claude này. Một ca thường tốn 2 đến 6 USD theo giá niêm yết, trần 30 USD (`AUTOTEST_JOB_BUDGET_USD`).
 
 Không chia vai tester / dev (người dùng bỏ ngày 07/12/2026): mọi tài khoản super_admin dùng chung một luồng.
 

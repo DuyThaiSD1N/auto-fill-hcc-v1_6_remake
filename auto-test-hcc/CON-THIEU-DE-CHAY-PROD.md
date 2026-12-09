@@ -10,17 +10,33 @@ super_admin dùng chung một luồng (không đặt `AUTOTEST_DEVS` / `AUTOTEST
 | # | Việc | Tình trạng |
 | --- | --- | --- |
 | 1 | Toàn bộ code (web 12008 có Agent tự sửa + Xem lượt + Ca test, dịch vụ agent, bộ cài) lên `dev-f19/auto-test-for-hcc` | **Xong**: nhánh `main` |
-| 2 | Chuẩn bị server: user `autotest`, quyền đọc uploads, quyền GitHub | Chưa |
-| 3 | Gỡ cầu nối của cách chạy cũ (socat 12008 trên server, đường hầm từ máy local) | Chưa |
-| 4 | Chạy bộ cài, cắm tài khoản Claude + kho lưu trữ | Chưa |
-| 5 | Tạo tài khoản super_admin production cho người dùng web | Chưa |
-| 6 | Chỉ mở 12008 trong mạng nội bộ / VPN | Chưa |
+| 2 | Chuẩn bị server: user `autotest`, quyền đọc uploads, quyền GitHub | **Xong** 08/12/2026: user `autotest` không sudo, nhóm docker, ACL x trên `/home/nlp`; không dùng GitHub (kiểu cũ, xem mục 0) |
+| 3 | Gỡ cầu nối của cách chạy cũ (socat 12008 trên server, đường hầm từ máy local) | **Xong** 08/12/2026: gỡ 2 container socat, comment `AUTOTEST_PUBLISH_WEB` ở máy local |
+| 4 | Chạy bộ cài, cắm tài khoản Claude + kho lưu trữ | Bộ cài **xong**; kho lưu trữ **xong** (người dùng chốt dùng chung tài khoản kho của máy local, 08/12/2026); token Claude **xong** (token cá nhân của người dùng, 08/12/2026) |
+| 5 | Tạo tài khoản super_admin production cho người dùng web | **Xong**: `autotest01`…`autotest10` (mật khẩu chỉ ở máy người dùng) |
+| 6 | Chỉ mở 12008 trong mạng nội bộ / VPN | **Xong**: nginx chỉ nghe 127.0.0.1 + IP Tailscale + IP Netbird (`WEB_LISTEN_DIRECTIVES` trong `deploy/.env`), không nghe LAN |
 | 7 | Chạy thử một ca thật đủ luồng, xem giao diện | Chưa |
 | 8 | Đơn vị đồng ý gửi giấy tờ thật lên Claude | **Xong** (người dùng báo 08/12/2026); dùng token Claude cá nhân |
 | 9 | (Repo backend: `thai_dev` và `auto-fix` còn nhóm menu Auto test cũ trong Monitor) | Chờ người dùng quyết có gỡ không |
 
 Việc 2–7 phải làm trên server hoặc trên GitHub với quyền của đội: máy phát triển không có shell trên trolysoao (khoá SSH của
 Agent tự sửa chỉ được mở đường hầm Mongo và đọc tệp upload).
+
+## 0. Cách đang chạy trên server (08/12/2026, tối)
+
+- Khu làm việc (`AUTOTEST_WORKSPACE=1`): mỗi ca agent sửa trong `~autotest/.autotest-hcc/workspace`, clone 3 repo thật ở nhánh
+  **`auto-fix`** mới nhất (`AUTOTEST_BE_REF` / `EXT_REF` / `TROLY_REF` = `origin/auto-fix`).
+- Bản sửa đạt (đã duyệt + chạy kiểm đạt) = một commit **nối tiếp lên `auto-fix`** của đúng repo bị sửa trên GitHub
+  (`AUTOTEST_PUSH_BRANCH=auto-fix`, không force; nhánh đã đi tiếp thì dựng lại bằng gộp 3 phía, xung đột thì báo lỗi, bản sửa
+  còn ở `fix.patch`). Không bao giờ đẩy vào `main`. Người dùng mở PR `auto-fix` → `main` khi muốn gộp.
+- Timer `autotest-sync` (30 phút, `publish.py sync`): ghép `main` vào `auto-fix` của 3 repo (fast-forward hoặc commit gộp, xung
+  đột thì để nguyên và ghi `runs/_sync.json`). Nhờ vậy code agent sửa luôn theo production, không cần chép bản chụp.
+- Token GitHub fine-grained (Contents: Read and write, 3 repo) ở `AUTOTEST_GITHUB_TOKEN` trong `server.env`, đưa vào git qua
+  header `GIT_CONFIG_*`, bị bỏ khỏi môi trường của agent.
+- `/home/autotest/autotest-hcc` (bản chụp monorepo, lấy từ `fixes.git`) giờ chỉ để chạy dịch vụ + web + build backend thử lần
+  đầu; cập nhật code auto-test-hcc lên server vẫn bằng bundle vào `fixes.git` (máy local giữ ref `refs/server/base`).
+- Docker trên server hết dải mạng mặc định: `compose.server.yml` đặt subnet riêng `AUTOTEST_NET_SUBNET` (mặc định 10.215.12.0/24).
+- Node 22 và Claude Code cài trong `~/.local` của `autotest`, không đụng gói hệ thống (chỉ thêm gói `acl`).
 
 ## 1. Đã có trên GitHub
 
@@ -58,9 +74,8 @@ mạng host, nên phải gỡ trước khi cài:
 sudo -iu autotest
 PROD_DIR=/home/nlp/hcc bash -c 'git clone --branch main git@github.com:dev-f19/auto-test-for-hcc.git ~/autotest-hcc \
   && bash ~/autotest-hcc/auto-test-hcc/deploy/setup.sh install'
-claude setup-token        # đăng nhập tài khoản Claude của đơn vị, in ra token
 nano ~/autotest-hcc/auto-test-hcc/server.env
-#   CLAUDE_CODE_OAUTH_TOKEN=<token>
+#   ANTHROPIC_API_KEY=<API key Claude Console của đơn vị>   hoặc   CLAUDE_CODE_OAUTH_TOKEN=<token của 'claude setup-token'>
 #   AUTOTEST_ARCHIVE_URL=<kho>  AUTOTEST_ARCHIVE_USER=<tài khoản dịch vụ>  AUTOTEST_ARCHIVE_PASSWORD=<mật khẩu>
 sudo systemctl restart autotest-agent
 PROD_DIR=/home/nlp/hcc bash ~/autotest-hcc/auto-test-hcc/deploy/setup.sh check

@@ -1,5 +1,7 @@
 server {
-    listen 12008;
+    # Địa chỉ nghe: mặc định 'listen 12008;' (Dockerfile). Server production chạy mạng host nên deploy/.env đặt
+    # WEB_LISTEN_DIRECTIVES chỉ gồm loopback + IP VPN, không mở web ra LAN của máy.
+    ${WEB_LISTEN_DIRECTIVES}
     server_name _;
 
     root /usr/share/nginx/html;

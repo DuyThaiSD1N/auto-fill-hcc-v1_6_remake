@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import codeguard
-from config import COMPONENTS, GIT_BRANCH_PREFIX, GIT_REMOTE, REPO, USE_WORKSPACE, WORKSPACE, WORKSPACE_PUSH
+from config import COMPONENTS, GIT_BRANCH_PREFIX, GIT_REMOTE, PUSH_BRANCH, REPO, RUNS, USE_WORKSPACE, WORKSPACE, WORKSPACE_PUSH
 
 _AUTHOR = {
     "GIT_AUTHOR_NAME": os.environ.get("AUTOTEST_GIT_NAME", "auto-test-hcc agent"),
@@ -97,6 +97,96 @@ def push_fix(job_id: str, job_dir: Path, changes: list[codeguard.Change], messag
     return {"branch": branch, "commit": commit, "base": base, "remote": GIT_REMOTE, "drift": drift}
 
 
+def _committer_env() -> dict:
+    return {**os.environ, **_AUTHOR,
+            "GIT_COMMITTER_NAME": _AUTHOR["GIT_AUTHOR_NAME"], "GIT_COMMITTER_EMAIL": _AUTHOR["GIT_AUTHOR_EMAIL"]}
+
+
+def _is_ancestor(repo: Path, older: str, newer: str) -> bool:
+    proc = subprocess.run(["git", "merge-base", "--is-ancestor", older, newer], cwd=repo, capture_output=True, timeout=60)
+    return proc.returncode == 0
+
+
+def _push_onto(repo: Path, commit: str, parent: str, branch: str, base: str, message: str) -> str:
+    """Đẩy ``commit`` (dựng trên ``parent``) NỐI TIẾP lên ``branch`` của origin, không force. Nhánh đã đi tiếp từ lúc ca bắt đầu
+    (ca khác đẩy, timer ghép main) thì dựng lại bản sửa lên đầu nhánh mới bằng gộp 3 phía; xung đột thì báo lỗi, không đè.
+    Trả commit đã lên nhánh."""
+    if branch == base or branch in ("main", "master"):
+        raise PublishError(f"Từ chối đẩy thẳng vào nhánh {branch}: chỉ đẩy vào nhánh riêng của bản sửa.")
+    _git(["fetch", "--quiet", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}"], timeout=600, cwd=repo)
+    head = _git(["rev-parse", f"refs/remotes/origin/{branch}"], cwd=repo)
+    if head != parent and not _is_ancestor(repo, head, parent):
+        proc = subprocess.run(["git", "merge-tree", "--write-tree", f"--merge-base={parent}", head, commit],
+                              cwd=repo, capture_output=True, timeout=120)
+        if proc.returncode != 0:
+            files = [line for line in proc.stdout.decode("utf-8", "replace").splitlines()[1:] if line.strip()][:10]
+            raise PublishError(f"Nhánh {branch} đã đổi từ lúc ca bắt đầu và bản sửa xung đột với phần mới: "
+                               f"{'; '.join(files) or proc.stderr.decode('utf-8', 'replace')[:300]}")
+        tree = proc.stdout.decode().splitlines()[0].strip()
+        commit = _git(["commit-tree", tree, "-p", head, "-F", "-"], _committer_env(), data=message.encode("utf-8"), cwd=repo)
+    _git(["push", "origin", f"{commit}:refs/heads/{branch}"], timeout=300, cwd=repo)
+    return commit
+
+
+def sync_push_branch(log=print) -> list[dict]:
+    """Timer autotest-sync: ghép nhánh base (main) của từng repo vào PUSH_BRANCH trên GitHub, để mỗi ca dựng trên code production
+    mới nhất + các bản sửa chưa gộp. Chỉ thêm commit (fast-forward hoặc commit gộp), không force; xung đột thì để nguyên, ghi
+    lại trong runs/_sync.json cho người xử lý."""
+    if not PUSH_BRANCH:
+        log("Không đặt AUTOTEST_PUSH_BRANCH: không có gì để đồng bộ.")
+        return []
+    mirrors = Path(os.environ.get("AUTOTEST_MIRROR_DIR", str(Path.home() / ".autotest-hcc" / "mirror")))
+    results = []
+    for component in COMPONENTS:
+        base, item = component["base"], {"component": component["dir"], "branch": PUSH_BRANCH}
+        try:
+            if PUSH_BRANCH == base:
+                raise PublishError(f"AUTOTEST_PUSH_BRANCH trùng nhánh base {base}.")
+            mirror = mirrors / f"{component['dir']}.git"
+            if not mirror.exists():
+                mirror.mkdir(parents=True)
+                _git(["init", "--quiet", "--bare"], cwd=mirror)
+            _git(["fetch", "--quiet", "--prune", component["url"], f"+refs/heads/{base}:refs/heads/{base}",
+                  f"+refs/heads/{PUSH_BRANCH}:refs/heads/{PUSH_BRANCH}"], timeout=1800, cwd=mirror)
+            main = _git(["rev-parse", f"refs/heads/{base}"], cwd=mirror)
+            fix = _git(["rev-parse", f"refs/heads/{PUSH_BRANCH}"], cwd=mirror)
+            item.update(base=main[:10], before=fix[:10])
+            if _is_ancestor(mirror, main, fix):
+                item["status"] = "up-to-date"
+            else:
+                if _is_ancestor(mirror, fix, main):
+                    target, item["status"] = main, "fast-forward"
+                else:
+                    proc = subprocess.run(["git", "merge-tree", "--write-tree", fix, main], cwd=mirror, capture_output=True,
+                                          timeout=300)
+                    if proc.returncode != 0:
+                        lines = [line for line in proc.stdout.decode("utf-8", "replace").splitlines()[1:] if line.strip()]
+                        item.update(status="conflict", detail=lines[:20])
+                        results.append(item)
+                        log(f"{component['dir']}: {base} xung đột với {PUSH_BRANCH}, không ghép. Cần người gộp tay.")
+                        continue
+                    tree = proc.stdout.decode().splitlines()[0].strip()
+                    target = _git(["commit-tree", tree, "-p", fix, "-p", main, "-m",
+                                   f"Ghép {base} vào {PUSH_BRANCH} (tự động, auto-test-hcc)"], _committer_env(), cwd=mirror)
+                    item["status"] = "merged"
+                _git(["push", "--quiet", component["url"], f"{target}:refs/heads/{PUSH_BRANCH}"], timeout=600, cwd=mirror)
+                item["after"] = target[:10]
+            log(f"{component['dir']}: {item['status']}")
+        except (PublishError, OSError, subprocess.TimeoutExpired) as reason:
+            item.update(status="error", detail=str(reason)[:400])
+            log(f"{component['dir']}: lỗi {str(reason)[:200]}")
+        results.append(item)
+    try:
+        import json
+        import time
+        RUNS.mkdir(parents=True, exist_ok=True)
+        (RUNS / "_sync.json").write_text(json.dumps({"at": time.time(), "results": results}, ensure_ascii=False, indent=1),
+                                         encoding="utf-8")
+    except OSError:
+        pass
+    return results
+
+
 def push_components(job_id: str, job_dir: Path, changes: list[codeguard.Change], message: str, info: dict) -> list[dict]:
     """Khu làm việc: mỗi repo bị sửa một commit + nhánh agent/<mã ca>. Lỗi repo nào ghi ở repo đó, không chặn repo khác."""
     if not (USE_WORKSPACE and WORKSPACE_PUSH) or not changes:
@@ -105,7 +195,7 @@ def push_components(job_id: str, job_dir: Path, changes: list[codeguard.Change],
     for change in changes:
         head, _, rest = change.rel.partition("/")
         groups.setdefault(head, []).append((rest, change))
-    branch = branch_name(job_id)
+    branch = PUSH_BRANCH or branch_name(job_id)
     results = []
     for component in COMPONENTS:
         items = groups.get(component["dir"])
@@ -117,10 +207,22 @@ def push_components(job_id: str, job_dir: Path, changes: list[codeguard.Change],
                   "remote": component["url"], "files": [rel for rel, _ in items]}
         try:
             commit, parent, drift = _commit(repo, items, message, job_dir / f"git-index-{component['dir']}")
-            _git(["push", "origin", f"{commit}:refs/heads/{branch}"], timeout=300, cwd=repo)
+            if PUSH_BRANCH:
+                commit = _push_onto(repo, commit, parent, branch, component["base"], message)
+            else:
+                _git(["push", "origin", f"{commit}:refs/heads/{branch}"], timeout=300, cwd=repo)
             result.update(commit=commit, parent=parent, drift=drift,
                           compare=compare_url(component["url"], component["base"], branch))
         except (PublishError, OSError, subprocess.TimeoutExpired) as reason:
             result["error"] = str(reason)[:400]
         results.append(result)
     return results
+
+
+if __name__ == "__main__":
+    import sys
+
+    if sys.argv[1:] != ["sync"]:
+        sys.exit("Dùng: python publish.py sync   (ghép nhánh base vào AUTOTEST_PUSH_BRANCH của 3 repo)")
+    done = sync_push_branch()
+    sys.exit(1 if any(item.get("status") in ("error", "conflict") for item in done) else 0)

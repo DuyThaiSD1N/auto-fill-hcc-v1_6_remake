@@ -23,6 +23,9 @@ services:
     environment:
       - BACKEND_URL=${AUTH_BACKEND_URL:-http://127.0.0.1:12005}
       - AGENT_URL=http://127.0.0.1:12009
+      # Mạng host: nghe ở đâu thì lộ ở đó. Đặt trong deploy/.env, vd
+      #   WEB_LISTEN_DIRECTIVES="listen 127.0.0.1:12008; listen <IP VPN>:12008;"
+      - WEB_LISTEN_DIRECTIVES=${WEB_LISTEN_DIRECTIVES:-listen 12008;}
     restart: unless-stopped
 
   be-mongo:
@@ -77,6 +80,15 @@ services:
       options:
         max-size: "20m"
         max-file: "3"
+
+# Dải mạng riêng cho be-mongo + autotest-app: server production có nhiều network nên dải mặc định của Docker có thể đã hết
+# ("all predefined address pools have been fully subnetted", gặp 08/12/2026). Trùng dải trên server khác thì đặt
+# AUTOTEST_NET_SUBNET trong deploy/.env (chọn dải không có trong ip route / docker network inspect).
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${AUTOTEST_NET_SUBNET:-10.215.12.0/24}
 
 volumes:
   be_mongo:

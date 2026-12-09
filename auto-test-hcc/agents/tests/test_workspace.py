@@ -148,3 +148,98 @@ def test_so_ca_hoi_quy_chi_tinh_ca_dang_dat_ma_nay_truot():
     assert compared["new"] == ["a"] and not compared["ok"] and compared["errors"] == {"a": "x"}
     assert compared["fixed"] == ["d"] and compared["passed"] == 2
     assert verify.compare_regression(before, {"results": {}, "broken": True})["ok"] is False
+
+
+@pytest.fixture
+def fixbranch(ws, monkeypatch, tmp_path):
+    """Nhánh auto-fix (người dùng chốt 08/12/2026): ca dựng trên origin/auto-fix, bản sửa đạt nối tiếp lên chính nhánh đó."""
+    be = ws["src"] / "be"
+    git(be, "branch", "auto-fix", "main")
+    ws["components"][0]["ref"] = "origin/auto-fix"
+    info = workspace.prepare("at_1", lambda _: None)
+    root = ws["root"]
+    monkeypatch.setattr(publish, "WORKSPACE", root)
+    monkeypatch.setattr(publish, "COMPONENTS", ws["components"])
+    monkeypatch.setattr(publish, "USE_WORKSPACE", True)
+    monkeypatch.setattr(publish, "WORKSPACE_PUSH", True)
+    monkeypatch.setattr(publish, "PUSH_BRANCH", "auto-fix")
+    monkeypatch.setattr(publish, "RUNS", tmp_path / "runs-sync")
+    monkeypatch.setenv("AUTOTEST_MIRROR_DIR", str(tmp_path / "mirror"))
+    return {**ws, "be": be, "info": info}
+
+
+def _sua_be(root, text: bytes, before: bytes = b"x = 2\n"):
+    (root / "auto-fill-hcc-backend/app/a.py").write_bytes(text)
+    return [Change("auto-fill-hcc-backend/app/a.py", before, text)]
+
+
+def _commit_src(repo, branch, rel, text, msg="khac"):
+    git(repo, "checkout", "-q", branch)
+    (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+    (repo / rel).write_text(text, encoding="utf-8", newline="")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", msg)
+    git(repo, "checkout", "-q", "main")
+
+
+def test_ban_sua_noi_tiep_len_auto_fix_main_khong_doi(fixbranch, tmp_path):
+    be, start = fixbranch["be"], git(fixbranch["be"], "rev-parse", "main")
+    pushes = publish.push_components("at_1", tmp_path, _sua_be(fixbranch["root"], b"x = 5\n"), "agent: sửa\n", fixbranch["info"])
+    assert len(pushes) == 1 and not pushes[0].get("error"), pushes
+    assert pushes[0]["branch"] == "auto-fix"
+    assert pushes[0]["compare"] is None  # repo thử không phải GitHub
+    assert git(be, "show", "auto-fix:app/a.py") == "x = 5"
+    assert git(be, "rev-parse", "auto-fix^") == start  # nối tiếp, không force
+    assert git(be, "rev-parse", "main") == start
+    assert git(be, "branch", "--list", "agent/*") == ""
+
+
+def test_auto_fix_da_di_tiep_thi_dung_lai_ban_sua_tren_dau_nhanh(fixbranch, tmp_path):
+    be = fixbranch["be"]
+    _commit_src(be, "auto-fix", "app/b.py", "b = 1\n", "ca khac da day")
+    moved = git(be, "rev-parse", "auto-fix")
+    pushes = publish.push_components("at_1", tmp_path, _sua_be(fixbranch["root"], b"x = 5\n"), "agent: sửa\n", fixbranch["info"])
+    assert not pushes[0].get("error"), pushes
+    assert git(be, "rev-parse", "auto-fix^") == moved
+    assert git(be, "show", "auto-fix:app/a.py") == "x = 5" and git(be, "show", "auto-fix:app/b.py") == "b = 1"
+
+
+def test_xung_dot_voi_phan_moi_thi_bao_loi_khong_de(fixbranch, tmp_path):
+    be = fixbranch["be"]
+    _commit_src(be, "auto-fix", "app/a.py", "x = 9\n", "ca khac sua cung dong")
+    moved = git(be, "rev-parse", "auto-fix")
+    pushes = publish.push_components("at_1", tmp_path, _sua_be(fixbranch["root"], b"x = 5\n"), "agent: sửa\n", fixbranch["info"])
+    assert "xung đột" in pushes[0]["error"]
+    assert git(be, "rev-parse", "auto-fix") == moved
+
+
+def test_khong_bao_gio_day_thang_vao_main(fixbranch, tmp_path, monkeypatch):
+    monkeypatch.setattr(publish, "PUSH_BRANCH", "main")
+    start = git(fixbranch["be"], "rev-parse", "main")
+    pushes = publish.push_components("at_1", tmp_path, _sua_be(fixbranch["root"], b"x = 5\n"), "agent: sửa\n", fixbranch["info"])
+    assert "Từ chối" in pushes[0]["error"]
+    assert git(fixbranch["be"], "rev-parse", "main") == start
+
+
+def test_dong_bo_ghep_main_vao_auto_fix(fixbranch):
+    be, ext, troly = (fixbranch["src"] / name for name in ("be", "ext", "troly"))
+    git(ext, "branch", "auto-fix", "main")
+    git(troly, "branch", "auto-fix", "main")
+    _commit_src(be, "auto-fix", "app/b.py", "b = 1\n", "ban sua cu")
+    _commit_src(be, "main", "app/c.py", "c = 1\n", "release moi")  # main và auto-fix rẽ nhánh, không xung đột
+    _commit_src(ext, "main", "moi.js", "// moi\n", "release ext")  # auto-fix tụt sau main
+    _commit_src(troly, "auto-fix", "sidebar.js", "// sua\n", "sua troly")
+    _commit_src(troly, "main", "sidebar.js", "// main khac\n", "main troly")  # xung đột
+
+    status = {item["component"]: item for item in publish.sync_push_branch(lambda _: None)}
+
+    assert status["auto-fill-hcc-backend"]["status"] == "merged"
+    assert git(be, "show", "auto-fix:app/b.py") == "b = 1" and git(be, "show", "auto-fix:app/c.py") == "c = 1"
+    assert status["auto-fill-hcc-extension"]["status"] == "fast-forward"
+    assert git(ext, "rev-parse", "auto-fix") == git(ext, "rev-parse", "main")
+    assert status["tro-ly-nguoi-dan-extension-main"]["status"] == "conflict"
+    assert git(troly, "show", "auto-fix:sidebar.js") == "// sua"
+    again = {item["component"]: item["status"] for item in publish.sync_push_branch(lambda _: None)}
+    assert again["auto-fill-hcc-backend"] == again["auto-fill-hcc-extension"] == "up-to-date"
+    saved = json.loads((publish.RUNS / "_sync.json").read_text(encoding="utf-8"))
+    assert len(saved["results"]) == 3
