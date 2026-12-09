@@ -164,7 +164,23 @@
     "send": "__action:rate:{\"level\": 1}"
    }
   ],
-  "none": []
+  "none": [],
+  "tl": [
+   {
+    "label": "🗂️ Điều chỉnh giấy tờ",
+    "send": "__action:add_documents"
+   },
+   {
+    "label": "Xong, sang bước nhận kết quả →",
+    "send": "__action:guided_next",
+    "phase": "attachment",
+    "chip": {
+     "label": "Xong, sang bước nhận kết quả →",
+     "send": "__action:guided_next",
+     "cta": true
+    }
+   }
+  ]
  },
  "cases": [
   {
@@ -3029,6 +3045,72 @@
     "not": [
      "send:__action:refill",
      "send:__action:add_documents"
+    ]
+   }
+  },
+  {
+   "id": "SL01",
+   "state": "done",
+   "nut": "tl",
+   "bot": "Tôi đã đính kèm 1 tệp. Tiếp theo là Thông tin nhận kết quả, công dân bấm nút dưới hoặc nói “bước tiếp theo” ạ.",
+   "text": "tôi muốn sửa lại tờ khai",
+   "expect": {
+    "cach_noi": [
+     "quay_lai"
+    ],
+    "any": [
+     "action:step_back",
+     "cach_noi:quay_lai"
+    ],
+    "not": [
+     "action:refill",
+     "send:__action:add_documents",
+     "cach_noi:lam_lai",
+     "send:__action:guided_next"
+    ]
+   }
+  },
+  {
+   "id": "SL02",
+   "state": "attaching",
+   "nut": "tp",
+   "bot": "Tôi đã đính kèm 2 tệp.",
+   "text": "sửa lại tờ khai",
+   "expect": {
+    "cach_noi": [
+     "quay_lai"
+    ],
+    "any": [
+     "action:step_back",
+     "cach_noi:quay_lai"
+    ],
+    "not": [
+     "action:refill",
+     "send:__action:add_documents",
+     "cach_noi:lam_lai",
+     "send:__action:guided_next"
+    ]
+   }
+  },
+  {
+   "id": "SL03",
+   "state": "done",
+   "nut": "tl",
+   "bot": "Tôi đã đính kèm 1 tệp. Tiếp theo là Thông tin nhận kết quả, công dân bấm nút dưới hoặc nói “bước tiếp theo” ạ.",
+   "text": "tờ khai bị sai tên, tôi muốn sửa lại thông tin kê khai",
+   "expect": {
+    "cach_noi": [
+     "quay_lai"
+    ],
+    "any": [
+     "action:step_back",
+     "cach_noi:quay_lai"
+    ],
+    "not": [
+     "action:refill",
+     "send:__action:add_documents",
+     "cach_noi:lam_lai",
+     "send:__action:guided_next"
     ]
    }
   }

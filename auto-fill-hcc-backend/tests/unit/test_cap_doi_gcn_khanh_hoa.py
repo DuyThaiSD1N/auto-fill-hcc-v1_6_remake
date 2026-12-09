@@ -469,3 +469,90 @@ def test_tro_ly_khanh_hoa_gat_so_chon_so_nnmt_va_bam_the_so():
            "client_capabilities": {"supportsAgencyCard": True}, "location": dict(loc)}
     manual = flow._guide_login_on_page(old, proc, dict(loc), {"agencyBlock": True})  # noqa: SLF001
     assert manual.actions == [] and _KH_SO in manual.display_md
+
+
+# ── Tắt đính kèm cho tài khoản phường Nha Trang (người dùng yêu cầu 09/12/2026, registry.ATTACH_OFF_BY_WARD) ──
+_ATTACH_OFF_KEYS = (_KEY, "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa")
+_NHA_TRANG = {"id": "u-nt", "username": "nt", "role": "user", "tinh": "Tỉnh Khánh Hòa", "xa": "Phường Nha Trang"}
+
+
+def test_tat_dinh_kem_chi_phuong_nha_trang_va_hai_thu_tuc():
+    from app.procedures.registry import attach_off_for_account
+
+    for key in _ATTACH_OFF_KEYS:
+        assert attach_off_for_account(key, _NHA_TRANG), key
+        assert attach_off_for_account(key, {"tinh": "Khánh Hoà", "xa": "phường nha trang"}), key
+        # Khớp ĐÚNG tên phường: Bắc / Nam / Tây Nha Trang, tài khoản cấp tỉnh (không xã), tỉnh khác giữ đính kèm.
+        for xa in ("Phường Bắc Nha Trang", "Phường Nam Nha Trang", "Phường Tây Nha Trang", ""):
+            assert not attach_off_for_account(key, {**_NHA_TRANG, "xa": xa}), (key, xa)
+        assert not attach_off_for_account(key, {**_NHA_TRANG, "tinh": "Tỉnh Lâm Đồng"}), key
+        assert not attach_off_for_account(key, None), key
+    # Thủ tục Khánh Hòa khác của cùng phường vẫn đính kèm.
+    assert not attach_off_for_account("dang-ky-dat-dai-lan-dau-khanh-hoa", _NHA_TRANG)
+
+
+def test_auto_fill_phuong_nha_trang_khong_co_buoc_dinh_kem():
+    from app.attachments import router as attach_router
+    from app.core.errors import AppError
+    from app.procedures import router as proc_router
+
+    def listed(user):
+        return {p["key"]: p for p in asyncio.run(proc_router.procedures(user=user))["procedures"]}
+
+    mine = listed(_NHA_TRANG)
+    other = listed({**_NHA_TRANG, "xa": "Phường Nam Nha Trang"})
+    for key in _ATTACH_OFF_KEYS:
+        assert mine[key]["hasAttachmentStep"] is False, key  # popup ẩn nút "Đính kèm"
+        assert other[key]["hasAttachmentStep"] is True, key
+        assert get_procedure(key)["hasAttachmentStep"] is True, key  # registry dùng chung không bị sửa
+    assert mine["dang-ky-dat-dai-lan-dau-khanh-hoa"]["hasAttachmentStep"] is True
+    # Extension cũ / gọi thẳng API lập kế hoạch đính kèm cũng bị từ chối.
+    body = SimpleNamespace(procedure=_KEY, files=[SimpleNamespace(name="a.pdf", type="application/pdf", dataUrl="")])
+    try:
+        asyncio.run(attach_router._prepare_attach(body, _NHA_TRANG))  # noqa: SLF001
+    except AppError as err:
+        assert err.error == "ATTACH_OFF_FOR_ACCOUNT"
+    else:
+        raise AssertionError("phải từ chối đính kèm")
+
+
+def _attach_off_conv(xa: str = "Phường Nha Trang", key: str = _KEY) -> dict:
+    return {"_id": "t-kh-off", "state": "reviewing", "history": [], "milestones": [], "procedure_key": key,
+            "client_capabilities": {"supportsBxdFlow": True, "supportsBxdFlowKhanhHoa": True},
+            "auth_user": {"id": "u-nt", "username": "nt", "province_slug": "khanhhoa", "tinh": "Tỉnh Khánh Hòa",
+                          "xa": xa, "role": "user"},
+            "docs_target": "declaration", "upload_session_id": "sid"}
+
+
+def test_tro_ly_phuong_nha_trang_khong_tu_dinh_kem(monkeypatch):
+    from app.channels.handfree.chat import bxd, flow, pipeline_runner
+    from app.channels.handfree.chat import script_vi as vi
+    from app.channels.handfree.chat.flow import Intent
+
+    spawned = []
+    monkeypatch.setattr(pipeline_runner, "spawn", lambda coro: (spawned.append(coro), coro.close()))
+    for key in _ATTACH_OFF_KEYS:
+        proc = flow.get_procedure(key)
+        step2 = {"wizardStep": flow._wizard_step(proc, "attachmentStep", 3)}  # noqa: SLF001
+        conv = _attach_off_conv(key=key)
+        assert flow.attach_off(conv)
+        # Trang tới bước Thành phần hồ sơ: không coi là chỗ tự đính, giấy tờ nhận ở đó không để đính.
+        assert not flow._attachment_page_reached(conv, proc, step2)  # noqa: SLF001
+        assert flow._resolve_docs_target(proc, {**step2, "attachmentTarget": True}, conv) == ""  # noqa: SLF001
+        # Luồng iGate: sang bước 2 thì nhắc cán bộ tự đính + nút sang hình thức nhận kết quả.
+        assert bxd.enabled(conv, proc)
+        arrived = bxd._arrive(conv, proc, bxd.ATTACHMENT)  # noqa: SLF001
+        assert arrived is not None and "tự đính kèm" in arrived.display_md
+        assert [c["send"] for c in arrived.chips] == ["__action:bxd_next"]
+        # Bấm / nói "đính kèm" ở bước rà soát: không lập kế hoạch đính kèm.
+        r = asyncio.run(flow._handle_reviewing(conv, Intent("action", "request_attach", {})))  # noqa: SLF001
+        assert conv["state"] == "reviewing" and vi.ATTACH_OFF_ACCOUNT["md"] in r.display_md
+        conv["state"] = "attaching"
+        r = asyncio.run(flow._handle_attaching(conv, Intent("action", "request_attach", {})))  # noqa: SLF001
+        assert conv["state"] == "reviewing" and vi.ATTACH_OFF_ACCOUNT["md"] in r.display_md
+        assert spawned == []
+        # Phường khác vẫn tự đính như mọi khi.
+        other = _attach_off_conv("Phường Nam Nha Trang", key)
+        assert not flow.attach_off(other)
+        assert flow._attachment_page_reached(other, proc, step2)  # noqa: SLF001
+        assert bxd._arrive(other, proc, bxd.ATTACHMENT) is None  # noqa: SLF001

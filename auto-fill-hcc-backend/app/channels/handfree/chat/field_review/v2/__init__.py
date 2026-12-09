@@ -26,7 +26,7 @@ COMMANDS = {YES, NO}
 # Trạng thái riêng của bản 2 trong conv["field_review"], xoá khi bắt đầu vòng mới.
 STATE_KEYS = ("v2", "queue", "inflight", "matching", "ask_override", "return_key", "confirm", "log", "partial",
               "catalog", "v2_leads", "last_text", "thread", "suggest", "specialist_thread", "group", "group_anchor",
-              "focus_sent", "redirected", "v2_done", "held", "optional_go")
+              "focus_sent", "redirected", "v2_done", "held", "optional_go", "edit")
 _THREAD_KEEP = 4
 _LOG_KEEP = 10
 _MAX_CATALOG = 200
@@ -101,6 +101,24 @@ def _ask(st: dict, md: str, tts: str):
     r.actions = [{"type": "listen_after_tts"}]
     r.chips = _fr()._chips(st)
     return r
+
+
+def ask_again(st: dict):
+    """Agent điều phối lỗi giữa lượt sửa tự do (không có luồng cũ để lùi về): nhờ công dân nói lại."""
+    return _ask(st, *_fr()._say(vi.FR2_UNCLEAR))
+
+
+def _edit_free(st: dict) -> bool:
+    """Lượt sửa tự do (FREE_EDIT) mà chưa đứng ở ô nào: các việc của vòng hỏi ô trống (nhắc lại câu hỏi, bỏ qua ô đang
+    hỏi, đi bước sau khi còn ô đỏ) không có ô để làm."""
+    return bool(st.get("edit")) and not st.get("current")
+
+
+def _edit_applied_lead(item: dict) -> tuple[str, str]:
+    """Lượt sửa tự do sửa ít ô: hiện và ĐỌC LẠI từng ô vừa sửa để công dân nghe thấy, sai thì nói sửa tiếp."""
+    fr = _fr()
+    return fr._say(vi.FR_EDIT_APPLIED, label=item["label"], where_md=_where_md(item), value=item["shown"],
+                   label_tts=fr._tts(item["label"]), value_tts=value_tts(item["shown"]))
 
 
 # ── Hàng đợi điền ──
@@ -390,16 +408,22 @@ async def answer(conv: dict, proc: dict | None, st: dict, text: str):
         st.setdefault("queue", []).append({"key": entry["key"], "label": entry["label"], "where": entry["where"],
                                            "value": entry["old"], "shown": entry["old"], "old": entry["new"]})
         return _dispatch(proc, st)
+    if kind in {"bo_qua", "dung"} and _edit_free(st):
+        return fr._finish_reply(conv, proc, stopped=True)  # "thôi, không sửa nữa"
     if kind == "bo_qua":
         return skip(proc, st, [t[0]["key"] for t in decision.targets]) or fr._skip_current(proc, st)
     if kind == "dung":
         return fr._finish_reply(conv, proc, stopped=True)
+    if kind == "sang_buoc_sau" and _edit_free(st):
+        return await fr.named_next_button(conv, proc, st, text) or fr._finish_reply(conv, proc, stopped=True)
     if kind == "sang_buoc_sau":
         return await fr.named_next_button(conv, proc, st, text) or _proceed(conv, proc, st)
     if kind == "lenh_khac":
         rerouted = await fr._reroute(conv, proc, st, text)
         if rerouted is not None:
             return rerouted
+    if kind == "nhac_lai" and _edit_free(st):
+        return _ask(st, *fr._say(vi.FR_EDIT_HOW))
     if kind == "nhac_lai":
         return fr._ask_reply(st)
     if decision.question:
@@ -424,14 +448,22 @@ async def on_focus(conv: dict, proc: dict | None, st: dict, payload: dict, field
         field["part"] = fr._section(payload["field"].get("section"))
     if not st.get("v2"):
         return None
+    waiting = (st.get("edit") or {}).pop("text", "")
+    if waiting:
+        # Lượt sửa tự do: tờ khai (catalog) vừa về → giờ mới đưa câu công dân nói cho agent điều phối.
+        st["current"] = None
+        return await answer(conv, proc, st, waiting) or ask_again(st)
     applied = payload.get("applied")
     leads = st.setdefault("v2_leads", [])
     item = st.pop("inflight", None)
     if item:
         if isinstance(applied, dict) and applied.get("ok") is True and applied.get("key") == item["key"]:
             _log(st, item)
-            leads.append(_applied_lead(item))
-            st["v2_done"] = True
+            if st.get("edit"):
+                leads.append(_edit_applied_lead(item))
+            else:
+                leads.append(_applied_lead(item))
+                st["v2_done"] = True
         else:
             st.setdefault("skip", []).append(item["key"])
             leads.append(fr._say(vi.FR_APPLY_FAILED, label=item["label"], label_tts=fr._tts(item["label"])))

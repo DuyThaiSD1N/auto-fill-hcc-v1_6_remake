@@ -18,3 +18,14 @@ NO_ASK = ("citizenField57", "citizenField29", "citizenField50", "citizenField31"
 # điền xong chờ cổng tra rồi mới tìm ô trống kế tiếp, kẻo hỏi đúng quốc tịch / dân tộc cổng sắp tự đổ.
 LOOKUP = ("citizenNDK_HoVaTen", "citizenNDK_SoDinhDanh", "citizenNDK_NgaySinh",
           "citizenNDK_HoVaTenCha", "citizenNDK_SoDinhDanhCha", "citizenNDK_NgaySinhCha")
+
+# Sửa tự do (thử trên 5 thủ tục tư pháp trang mới, 09/12/2026): điền xong, công dân nói / gõ "sửa ô X là …" bất cứ lúc
+# nào trước khi nộp → trợ lý sửa đúng ô đó bằng agent điều phối + chuyên môn của vòng bản 2 (chat/field_review, extension
+# cờ supportsFieldFreeEdit). Vòng "Bổ sung ô còn thiếu" vẫn là bản 1 (không khai FIELD_REVIEW_V2).
+FREE_EDIT = True
+
+# Sửa tự do: cách người dân gọi các phần của tờ khai (agent điều phối tìm đúng phần khi công dân sửa ô).
+VOCABULARY = """- "con", "cháu", "bé", "em bé", "đứa trẻ", "người được khai sinh" = phần thông tin người được đăng ký khai sinh.
+- "mẹ", "vợ", "má" = phần thông tin người mẹ.
+- "cha", "bố", "ba", "chồng" = phần thông tin người cha.
+- "người đi khai", "người đi nộp", "người yêu cầu" = phần thông tin người yêu cầu / người nộp (nếu tờ khai có)."""

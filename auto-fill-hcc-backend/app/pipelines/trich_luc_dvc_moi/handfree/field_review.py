@@ -62,3 +62,14 @@ HMONG_LABELS = {
     "citizencauhoi5": ("hnub cuv npe", _RECORD),
     "citizenSoLuongBanSao": ("pes tsawg daim ntawv theej", _RECORD),
 }
+
+# Sửa tự do (thử trên 5 thủ tục tư pháp trang mới, 09/12/2026): điền xong, công dân nói / gõ "sửa ô X là …" bất cứ lúc
+# nào trước khi nộp → trợ lý sửa đúng ô đó bằng agent điều phối + chuyên môn của vòng bản 2 (chat/field_review, extension
+# cờ supportsFieldFreeEdit). Vòng "Bổ sung ô còn thiếu" vẫn là bản 1 (không khai FIELD_REVIEW_V2).
+FREE_EDIT = True
+
+# Sửa tự do: cách người dân gọi các phần của tờ khai (agent điều phối tìm đúng phần khi công dân sửa ô).
+VOCABULARY = """- "người được cấp", "người cần trích lục", "người có tên trên giấy" = phần thông tin người được cấp bản sao trích lục.
+- "chồng", "vợ" (của người được cấp) = ô họ tên / ngày sinh vợ hoặc chồng trên tờ khai.
+- "cha", "bố", "ba" = ô họ tên cha; "mẹ", "má" = ô họ tên mẹ.
+- "giấy", "giấy tờ hộ tịch", "bản sao", "số đăng ký", "quyển số" = phần thông tin giấy tờ hộ tịch đề nghị cấp bản sao."""

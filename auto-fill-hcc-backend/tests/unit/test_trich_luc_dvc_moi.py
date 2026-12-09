@@ -186,6 +186,28 @@ def test_to_khai_ghi_khai_sinh_thang_trich_luc_khai_tu_kem_theo():
     assert any("khác loại" in w for w in warnings)
 
 
+def test_ban_cam_doan_khong_phai_giay_ho_tich_bo_trong_thong_tin_dang_ky():
+    # Lượt trích lấy bản cam đoan làm giấy hộ tịch gốc: cơ quan/ngày là nơi/ngày làm cam đoan → bỏ cả cụm,
+    # loại việc yêu cầu vẫn giữ.
+    values = {**SUBJECT, "GiayTo_LoaiSuKien": "civil_change", "GiayTo_TenGiayTo": "Bản cam đoan",
+              "GiayTo_CoQuanDangKy": "UBND Phường Y", "GiayTo_So": "", "GiayTo_NgayDangKy": "03/04/2025"}
+    out, warnings = _enrich(values, _context("Mẹ đẻ", event="thay đổi cải chính"))
+    by = {f["name"]: f for f in out}
+    assert by["citizenLoaiViecYeuCau"]["value"] == mapper._EVENT_TO_OPTION["civil_change"]
+    assert not {"citizenTenGiayToHoTich", "citizenHoSo_CoQuanDangKy", "citizencauhoi3", "citizencauhoi5"} & set(by)
+    assert any("cam đoan" in w for w in warnings)
+
+
+def test_giay_ho_tich_that_van_giu_thong_tin_dang_ky():
+    values = {**SUBJECT, "GiayTo_LoaiSuKien": "marriage", "GiayTo_TenGiayTo": "Giấy chứng nhận kết hôn",
+              "GiayTo_NgayDangKy": "03/04/2001"}
+    out, warnings = _enrich(values, _context("Mẹ đẻ", event="kết hôn"))
+    by = {f["name"]: f["value"] for f in out}
+    assert by["citizenTenGiayToHoTich"] == "Giấy chứng nhận kết hôn"
+    assert by["citizenHoSo_CoQuanDangKy"] and by["citizencauhoi5"] == "03/04/2001"
+    assert not any("cam đoan" in w for w in warnings)
+
+
 @pytest.mark.parametrize("declared,code", [
     ("Trích lục khai tử", "death"), ("chấm dứt giám hộ", "guardianship_end"),
     ("nhận cha, mẹ, con", "parent_child"), ("Giấy khai sinh (bản sao)", "birth"),

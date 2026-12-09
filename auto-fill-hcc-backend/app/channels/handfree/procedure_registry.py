@@ -15944,6 +15944,13 @@ def display_label(proc: dict, province_slug: str | None = None) -> str:
     return proc.get("shortLabel") or proc["label"]
 
 
+def attach_off(conv: dict | None) -> bool:
+    """Thủ tục của phiên bị tắt đính kèm cho tài khoản đăng nhập (core registry.ATTACH_OFF_BY_WARD theo tỉnh / phường
+    của tài khoản, vd phường Nha Trang 1.012783 / 1.013831): điền xong không tự đính, cán bộ tự đính trên trang."""
+    conv = conv or {}
+    return core_registry.attach_off_for_account(conv.get("procedure_key"), conv.get("auth_user") or {})
+
+
 def get_procedure(key: str) -> dict | None:
     return _BY_KEY.get(key)
 

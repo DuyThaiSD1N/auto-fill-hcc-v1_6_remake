@@ -58,6 +58,9 @@ _DECLARED_EVENT_PHRASES = (
     ("ly hon", "divorce"), ("ket hon", "marriage"), ("khai tu", "death"), ("khai sinh", "birth"),
 )
 _GIAY_TO_DETAIL_KEYS = ("GiayTo_TenGiayTo", "GiayTo_CoQuanDangKy", "GiayTo_So", "GiayTo_QuyenSo", "GiayTo_NgayDangKy")
+# Bản cam đoan (thay giấy hộ tịch bị mất) không phải giấy hộ tịch: nơi/ngày ghi trên đó là nơi/ngày làm cam đoan, không
+# phải nơi/ngày đăng ký. Chỉ chặn "cam đoan" — mục "Đã đăng ký tại" của tờ khai vẫn là nguồn hợp lệ.
+_NOT_CIVIL_PAPER_RE = re.compile(r"\bcam doan\b")
 
 # Cách gọi khác của cùng một nhãn quan hệ trên cổng. "ba" trần không nhận: fold dấu rồi không
 # phân biệt được "bà" với cách gọi bố.
@@ -636,6 +639,13 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
         values = {k: v for k, v in values.items() if k not in _GIAY_TO_DETAIL_KEYS}
         warnings.append("Thông tin đăng ký hộ tịch đọc ra thuộc giấy khác loại tờ khai yêu cầu — đã bỏ trống, "
                         "cán bộ nhập số, ngày, nơi đăng ký theo tờ khai.")
+    if _NOT_CIVIL_PAPER_RE.search(_fold(values.get("GiayTo_TenGiayTo"))):
+        # Lượt trích lấy bản cam đoan làm giấy hộ tịch gốc → cơ quan/ngày là của việc làm cam đoan; bỏ cả cụm,
+        # giữ loại sự kiện (ô Loại việc yêu cầu) vì loại vẫn đúng theo nội dung cam đoan.
+        values = {k: v for k, v in values.items() if k not in _GIAY_TO_DETAIL_KEYS}
+        warnings.append("Thông tin đăng ký hộ tịch đọc ra lấy từ bản cam đoan (nơi/ngày làm cam đoan), không phải "
+                        "giấy hộ tịch gốc — đã bỏ trống, cán bộ nhập tên giấy, cơ quan, số, ngày đăng ký theo giấy "
+                        "hộ tịch.")
     # Hồ sơ chỉ có giấy tờ của chủ tài khoản (không tờ khai / ủy quyền / giấy hộ tịch) → xin bản sao cho bản thân.
     only_account = event != "death" and _only_account_documents(values, context, options)
     # Phân vai không xác định được người được cấp mà lượt trích vẫn điền khối NguoiDuocCap_* (hồ sơ có giấy của người

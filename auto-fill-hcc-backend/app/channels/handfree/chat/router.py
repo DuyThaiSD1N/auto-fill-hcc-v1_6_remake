@@ -343,6 +343,8 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         "supportsFieldReviewNested": raw.get("supportsFieldReviewNested") is True,
         # Luồng bản 2 của trang một trang (thẻ tiến trình 3 bước, chỉ hiện nút đi tiếp khi đủ ô bắt buộc).
         "supportsFlowV2": raw.get("supportsFlowV2") is True,
+        # Sửa tự do ô bất kỳ trên form SurveyJS bằng lời / gõ (field_review FREE_EDIT): bộ đọc nhận noAutoFocus.
+        "supportsFieldFreeEdit": raw.get("supportsFieldFreeEdit") is True,
         # Dẫn đủ 6 bước cổng liên thông (chat/lien_thong.py): báo bước đang mở (lienThongStep), bổ sung ô
         # trên form Angular, bấm chuyển bước / quay lại, chọn cách nhận kết quả từng giấy tờ, bấm Hoàn thành.
         "supportsLienThongFlow": raw.get("supportsLienThongFlow") is True,
@@ -633,6 +635,11 @@ async def assistant_chat(req: ChatRequest, request: Request, user: dict = Depend
         # LLM riêng (biết nhãn ô, danh sách lựa chọn), không qua bộ phân loại ý định chung.
         if intent is None and field_review.asking(conv) and message and not message.startswith("__"):
             intent = intents.Intent("action", "field_review_answer", {"text": message})
+        # Điền xong (thủ tục khai FREE_EDIT): "sửa ô ngày sinh của người chồng là …" lúc nào cũng sửa được, không cần đang
+        # trong vòng hỏi ô trống — bắt TRƯỚC bộ phân loại chung (LLM hay hiểu chữ "sửa" là điều chỉnh giấy tờ).
+        if (intent is None and message and not message.startswith("__")
+                and field_review.route_edit(conv, get_procedure(conv.get("procedure_key") or ""), message)):
+            intent = intents.Intent("action", "field_review_edit", {"text": message})
         # Đang hỏi đáp thành lập hộ kinh doanh: câu gõ/nói là câu trả lời, LLM riêng của vòng hỏi tự hiểu.
         if intent is None and hkd_tro_ly.asking(conv) and message and not message.startswith("__"):
             intent = intents.Intent("action", "hkd_answer", {"text": message})

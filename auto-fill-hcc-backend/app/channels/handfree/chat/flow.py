@@ -51,7 +51,7 @@ from app.locations.catalog import (
 from app.channels.handfree.notify import service as notify_service
 from app.channels.handfree.flow_profiles import FLOW_PROFILES
 from app.channels.handfree.procedure_registry import (
-    display_label, frequent_order, get_attach_pipeline, get_procedure, icon_vx, is_allowed_in_province,
+    attach_off, display_label, frequent_order, get_attach_pipeline, get_procedure, icon_vx, is_allowed_in_province,
     is_ready_in_province, is_tam_an, is_visible_in_province, portal_submit_rules, procedure_code, public_list, public_list_for,
 )
 from app.channels.handfree.profiles import service as profile_service
@@ -748,6 +748,9 @@ def _resolve_docs_target(proc: dict, page_context: dict | None, conv: dict | Non
     Marker bước sau được ưu tiên vì SPA có thể còn giữ DOM/iframe của bước trước.
     """
     target = _resolve_page_docs_target(proc, page_context)
+    if target == "attachment" and conv is not None and attach_off(conv):
+        # Tài khoản phường tắt đính kèm thủ tục này: trang Thành phần hồ sơ không phải chỗ nhận giấy tờ để đính.
+        return ""
     if target == "attachment" and _bca_form_before_attach(conv, proc, page_context):
         # Trang kê khai eForm Nth Bộ Công an có bảng đính kèm ẩn sẵn: điền trước, điền xong mới chờ trang đính kèm.
         return "declaration"
@@ -771,6 +774,18 @@ def _no_attachment(proc: dict) -> bool:
     Bộ Công an (tách hộ 1.010038, xác nhận cư trú 1.010041) luôn có bảng #tblGiayToDinhKem trong DOM nên extension báo
     attachmentTarget — ảnh chạy thật 20/11/2026: trợ lý nhận giấy rồi "đính kèm đi" thay vì điền tờ khai."""
     return proc.get("hasAttachmentStep") is False and proc.get("mode") != "attach"
+
+
+def _attach_off_reply(conv: dict, proc: dict) -> Reply:
+    """Công dân bấm / nói "đính kèm" ở thủ tục tài khoản phường tắt đính kèm (registry.ATTACH_OFF_BY_WARD): không đính,
+    nhắc cán bộ tự đính trên trang; luồng Bộ Xây dựng / iGate giữ nút đi tiếp của bước đang đứng."""
+    conv["state"] = "reviewing"
+    r = Reply(*_fmt(vi.ATTACH_OFF_ACCOUNT))
+    if bxd.enabled(conv, proc):
+        step = bxd._current(conv)
+        if step in (bxd.DECLARATION, bxd.ATTACHMENT):
+            r.chips = [bxd._next_chip(step)]
+    return r
 
 
 def _resolve_page_docs_target(proc: dict, page_context: dict | None) -> str:
@@ -1159,7 +1174,9 @@ _ATTACH_HEADER_OPTIONAL_PROCEDURES = {"khai-sinh-dang-ky", "khai-tu-lien-thong"}
 
 def _attachment_page_reached(conv: dict, proc: dict, page_context: dict | None) -> bool:
     """Tin stepper, hoặc fallback bằng bảng hồ sơ thật thay vì nút chọn tệp đơn lẻ."""
-    if _no_attachment(proc):
+    if _no_attachment(proc) or attach_off(conv):
+        # attach_off: tài khoản phường tắt đính kèm thủ tục này (registry.ATTACH_OFF_BY_WARD) — trang có tới bước Thành
+        # phần hồ sơ cũng không tự đính.
         return False
     current = _docs_page_context(page_context)
     if _bca_nth(proc) and current["bcaKeKhaiForm"] is True:
@@ -4712,6 +4729,8 @@ async def _docs_complete(conv: dict, page_context: dict | None = None) -> Reply:
         conv["auto_attach_after_fill"] = bool(
             page_bound and get_attach_pipeline(conv.get("procedure_key") or "")
             and not conv.get("refill_keeps_attach")
+            # Tài khoản phường tắt đính kèm thủ tục này (registry.ATTACH_OFF_BY_WARD): điền xong không tự đính.
+            and not attach_off(conv)
         )
         pipeline_runner.spawn(pipeline_runner.run_process(
             conv["_id"], conv.get("upload_session_id") or "", conv.get("procedure_key") or ""))
@@ -5782,7 +5801,7 @@ async def _handle_owner_waiting_next(conv: dict, intent: Intent) -> Reply:
         from app.channels.handfree.chat import pipeline_runner
         conv["main_processing_started"] = True
         conv["auto_attach_after_fill"] = bool(
-            get_attach_pipeline(conv.get("procedure_key") or "")
+            get_attach_pipeline(conv.get("procedure_key") or "") and not attach_off(conv)
         )
         conv["owner_phase"] = False
         conv["state"] = "filling"
@@ -6030,6 +6049,7 @@ async def _handle_filling(conv: dict, intent: Intent) -> Reply:
             and get_attach_pipeline(conv.get("procedure_key") or "")
             and not proc.get("askBeforeAttach")
             and not keep_attach
+            and not attach_off(conv)
         )
         # Cổng 2-tab cùng trang (Bắc Ninh): DOM không đổi sau khi điền → watcher (chỉ bắn khi
         # chữ ký trang đổi) sẽ KHÔNG phát page_status nữa. Không được chờ chuyển bước — chạy
@@ -6387,6 +6407,8 @@ async def _handle_reviewing(conv: dict, intent: Intent) -> Reply:
     # "Đúng rồi" ở bước này là trả lời câu hỏi đang chờ: đã rà soát xong form.
     if (intent.kind == "action" and intent.value in {"confirm_review", "request_attach"}) \
             or intent.kind == "confirm":
+        if attach_off(conv):
+            return _attach_off_reply(conv, proc)
         conv["state"] = "attaching"
         # Cổng đính kèm CÙNG TRANG kê khai (samePageAttach): không có trang "Thành phần hồ sơ" để chờ —
         # bấm đính kèm là chạy planner ngay trên trang hiện tại.
@@ -6436,6 +6458,9 @@ async def _handle_attaching(conv: dict, intent: Intent) -> Reply:
     if intent.kind == "event" and intent.value in {"attach_started", "attach_heartbeat"}:
         _renew_attach_action(conv, str(intent.payload.get("dispatch_id") or ""))
         return Reply()
+    if (intent.kind == "action" and intent.value in {"request_attach", "confirm_review"}
+            and attach_off(conv)):
+        return _attach_off_reply(conv, get_procedure(conv.get("procedure_key") or "") or {})
     same_page = _same_page_attach(conv, get_procedure(conv.get("procedure_key") or "") or {})
     if (intent.kind == "action" and intent.value in {"request_attach", "confirm_review"}
             and conv.get("docs_target") == "declaration" and not same_page):

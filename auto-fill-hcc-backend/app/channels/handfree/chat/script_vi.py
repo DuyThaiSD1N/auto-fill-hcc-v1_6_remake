@@ -1519,6 +1519,13 @@ ATTACH_RUNNING = {
     "tts": "Dạ, tôi đang đính kèm, công dân chờ chút ạ.",
 }
 
+# Thủ tục tắt đính kèm theo phường của tài khoản (registry.ATTACH_OFF_BY_WARD, vd phường Nha Trang 1.012783 / 1.013831):
+# công dân bấm / nói "đính kèm" → trợ lý không đính, nhắc cán bộ tự đính trên trang.
+ATTACH_OFF_ACCOUNT = {
+    "md": ("Thủ tục này đơn vị **tự đính kèm giấy tờ** trên trang, tôi không đính kèm tự động. Cán bộ đính kèm ở bước "
+           "**Thành phần hồ sơ** rồi đi tiếp ạ."),
+    "tts": "Thủ tục này đơn vị tự đính kèm giấy tờ trên trang. Cán bộ đính kèm ở bước thành phần hồ sơ rồi đi tiếp ạ.",
+}
 ATTACH_REQUEST_ON_DECLARATION = {
     "md": (
         "Mình đang ở trang **Kê khai**. "
@@ -2811,6 +2818,13 @@ BXD_BACK_TO_FORM = {
            "tiếp theo”** ạ."),
     "tts": "Đã quay lại bước Thông tin hồ sơ. Công dân sửa xong thì bấm Sang Thành phần hồ sơ, hoặc nói bước tiếp theo ạ.",
 }
+# Tới bước Thành phần hồ sơ của thủ tục tắt đính kèm theo phường (registry.ATTACH_OFF_BY_WARD): cán bộ tự đính.
+BXD_ATTACH_OFF = {
+    "md": ("📎 Đây là bước **Thành phần hồ sơ**. Thủ tục này đơn vị tự đính kèm: cán bộ đính kèm giấy tờ trên trang, "
+           "xong bấm **Sang hình thức nhận kết quả** hoặc nói **“bước tiếp theo”** ạ."),
+    "tts": ("Đây là bước thành phần hồ sơ. Thủ tục này đơn vị tự đính kèm, cán bộ đính kèm giấy tờ trên trang, xong bấm "
+            "sang hình thức nhận kết quả, hoặc nói bước tiếp theo ạ."),
+}
 BXD_ATTACH_NEXT = {
     "md": "Tiếp theo là **Hình thức nhận kết quả**, công dân bấm nút dưới hoặc nói **“bước tiếp theo”** ạ.",
     "tts": " Tiếp theo là bước hình thức nhận kết quả, công dân bấm nút bên dưới hoặc nói bước tiếp theo ạ.",
@@ -3664,6 +3678,28 @@ FR2_CHOICE_MISSING = {
     "md": "Tôi chưa thấy lựa chọn công dân nói trong danh sách của ô **{label}**. Công dân nói lại giúp tôi ạ.",
     "tts": "Tôi chưa thấy lựa chọn đó trong danh sách của ô {label_tts}. Công dân nói lại giúp tôi ạ.",
 }
+# ── Sửa tự do ô bất kỳ trên tờ khai bằng lời / gõ (field_review FREE_EDIT) — chỉ tiếng Việt ──
+# Mỗi ô vừa sửa: hiện và đọc lại giá trị mới để công dân nghe thấy, sai thì nói sửa tiếp.
+FR_EDIT_APPLIED = {
+    "md": "✏️ Đã sửa **{label}**{where_md}: {value}",
+    "tts": "Đã sửa {label_tts} thành {value_tts}. ",
+}
+FR_EDIT_MORE = {
+    "md": "Công dân cần sửa ô nào nữa thì cứ nói hoặc gõ tên ô và thông tin đúng ạ.",
+    "tts": "Cần sửa ô nào nữa, công dân cứ nói tên ô và thông tin đúng ạ.",
+}
+FR_EDIT_HOW = {
+    "md": ("Công dân nói hoặc gõ **tên ô** cần sửa và **thông tin đúng**, ví dụ: *“sửa ngày sinh của người mẹ là ngày 11 "
+           "tháng 12 năm 1999”* ạ."),
+    "tts": "Công dân nói tên ô cần sửa và thông tin đúng, ví dụ sửa ngày sinh của người mẹ là ngày 11 tháng 12 năm 1999 ạ.",
+}
+# Nhắc một lần ở khung kết luận sau điền + đính.
+FR_EDIT_HINT = {
+    "md": ("✏️ Thấy ô nào chưa đúng, công dân cứ **nói hoặc gõ** để tôi sửa, ví dụ: *“sửa ô ngày sinh thành ngày 11 tháng "
+           "12 năm 1999”*."),
+    "tts": "Thấy ô nào chưa đúng, công dân cứ nói tên ô và thông tin đúng để tôi sửa ạ.",
+}
+FR_EDIT_STOP_CHIP = "⏹️ Thôi, không sửa nữa"
 # Ô số (điện thoại, số định danh, số giấy tờ): nghe được dãy số nhưng thiếu / thừa chữ số.
 FR_DIGITS_SHORT = {
     "md": "Tôi nghe được **{count} số** ({heard}), ô **{label}** cần đủ **{need} số** ạ. Công dân đọc lại chậm "

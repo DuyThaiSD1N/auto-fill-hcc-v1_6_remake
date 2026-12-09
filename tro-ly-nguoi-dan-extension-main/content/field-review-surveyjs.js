@@ -154,9 +154,12 @@
     const { list, stats } = await markAll(msg);
     // focus: công dân xin sửa một ô đã hỏi → về đúng ô đó dù đã có giá trị; không thì ô trống kế tiếp.
     // requiredFirst (BE luồng bản 2): hỏi hết ô bắt buộc trống trước rồi mới tới ô không bắt buộc.
+    // noAutoFocus (BE lượt sửa tự do "sửa ô X là …"): chỉ tới ô BE nêu trong focus; không nêu thì điền xong / đọc tờ khai
+    // xong là thôi, không tự đưa con trỏ tới ô trống kế tiếp.
     const q = (msg.focus && list.find((x) => x.name === msg.focus))
-      || ((msg.requiredFirst || msg.requiredOnly) && list.find((x) => !x.value && x.required && !skip.has(x.name)))
-      || (!msg.requiredOnly && list.find((x) => !x.value && !skip.has(x.name)));
+      || (!msg.noAutoFocus && (msg.requiredFirst || msg.requiredOnly)
+        && list.find((x) => !x.value && x.required && !skip.has(x.name)))
+      || (!msg.noAutoFocus && !msg.requiredOnly && list.find((x) => !x.value && !skip.has(x.name)));
     if (!q) { unfocus(); return { ok: true, applied, field: null, stats, ...catalogOf(msg, list) }; }
     let options = q.kind === "radio" ? q.options || [] : [];
     let province = "";

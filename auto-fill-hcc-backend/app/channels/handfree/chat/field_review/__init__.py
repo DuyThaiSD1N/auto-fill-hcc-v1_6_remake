@@ -37,6 +37,7 @@ câu có bản Mông cùng tên trong script_mong, câu trả lời dịch sang 
 """
 import json
 import re
+import unicodedata
 from contextvars import ContextVar
 
 from app.channels.handfree.chat import script_vi as vi
@@ -56,13 +57,15 @@ OTHER_TEXT_CAPABILITY = "supportsFieldReviewOtherText"
 NESTED_CAPABILITY = "supportsFieldReviewNested"
 BCA_CAPABILITY = "supportsBcaFlow"
 BCA_NTH_CAPABILITY = "supportsBcaNthReview"
+# Sửa tự do (FREE_EDIT): bộ đọc SurveyJS nhận noAutoFocus — điền / đọc tờ khai mà không tự đưa con trỏ tới ô trống kế tiếp.
+FREE_EDIT_CAPABILITY = "supportsFieldFreeEdit"
 _BCA_NTH_HOST = "dichvucong.bocongan.gov.vn"
 # Cổng Bộ Công an: bộ đọc tự nhận ô bắt buộc theo dấu * của cổng → thủ tục không cần khai REQUIRED riêng.
 _BCA_CONFIG = {"required": (), "noSection": (), "noAsk": (), "zeroIsEmpty": (), "textDates": (), "lookup": ()}
 _COMMANDS = {"field_review_start", "field_review_skip", "field_review_stop", "field_review_back",
              "field_review_answer", "field_review_pick", "field_review_reload", "field_review_owner_next",
              "field_review_preview", "field_review_preview_report", "field_review_preview_close",
-             "field_review_confirm", "field_review_confirm_report", *v2.COMMANDS}
+             "field_review_confirm", "field_review_confirm_report", "field_review_edit", *v2.COMMANDS}
 # Đang ở Kê khai mà công dân nói "xong rồi / xem trước / đính kèm đi" → bước kế tiếp là Xem trước → Xác nhận
 # trên cổng (không có lệnh nào khác đưa được sang Thành phần hồ sơ).
 _NEXT_STEP_INTENTS = {("action", "confirm_review"), ("action", "request_attach")}
@@ -211,6 +214,152 @@ def _wizard_form(proc: dict | None) -> bool:
 
 def asking(conv: dict) -> bool:
     return bool((conv.get("field_review") or {}).get("current"))
+
+
+# ── Sửa tự do (FREE_EDIT) ──
+# Điền xong, trước khi nộp, công dân nói / gõ "tôi muốn sửa ô ngày sinh của người chồng là ngày 11 tháng 12 năm 1999"
+# lúc nào cũng được (không cần đang trong vòng hỏi ô trống, gõ được khi mic hỏng):
+#     router: route_edit → __action field_review_edit{text}
+#       → field_review_next{catalog, noAutoFocus}: extension đọc cả tờ khai (nhãn, phần, giá trị), không đưa con trỏ đi
+#       → v2.on_focus: agent điều phối chọn ô theo nhãn + phần → agent chuyên môn đọc giá trị → extension điền đúng ô
+#       → hết hàng đợi: "Đã sửa …" + nút đi tiếp như trước khi sửa (_edit_finish).
+# Agent hỏi lại / đọc lại chờ xác nhận thì câu sau của công dân vẫn vào lượt sửa (route_edit); câu khác hẳn thì lượt sửa
+# đóng và câu đi đường thường. Chỉ form SurveyJS trang một trang (bộ đọc biết noAutoFocus), chỉ tiếng Việt. Vòng hỏi ô
+# trống của thủ tục giữ nguyên bản đang khai (bản 1 nếu không có FIELD_REVIEW_V2) — chỉ lượt sửa dùng agent bản 2.
+# Động từ sửa khớp trên chữ CÓ dấu (giọng nói luôn ra chữ có dấu): bỏ dấu thì "thấy" = "thay", "đợi" = "doi", "Sài Gòn"
+# = "sai". Công dân gõ không dấu cả câu mới khớp bản bỏ dấu.
+_EDIT_VERB = re.compile(r"(?<!\w)(sửa|đổi|chỉnh|thay đổi|điền lại|ghi lại|nhập lại|gõ lại|cập nhật|sai|nhầm)(?!\w)")
+_EDIT_VERB_PLAIN = re.compile(r"\b(sua|doi|chinh|thay doi|dien lai|ghi lai|nhap lai|go lai|cap nhat|sai|nham)\b")
+# Lệnh có sẵn của bước dùng cùng động từ (điều chỉnh giấy tờ, đổi cách nhận kết quả, chụp lại…) → không phải sửa ô.
+_EDIT_NOT = re.compile(r"\b(giay to|tep|file|hinh anh|buc anh|tam anh|chup|scan|quet|dinh kem|thu tuc|ket qua|ngon ngu|"
+                       r"tieng mong|tai khoan|dang xuat|danh gia|nut)\b")
+# Tên ô trên tờ khai có chữ "giấy tờ" (Loại / Số giấy tờ tùy thân, Tên giấy tờ hộ tịch…): bỏ trước khi xét _EDIT_NOT, không
+# thì "sửa số giấy tờ tùy thân của mẹ" bị coi là lệnh điều chỉnh giấy tờ đã gửi (09/12: rơi sang vòng Bổ sung, hỏi Số điện
+# thoại).
+_FIELD_WITH_DOCS_WORD = re.compile(r"\b(so |loai |ten |ngay cap |noi cap |co quan cap )?giay to "
+                                   r"(tuy than|ho tich|chung minh|dinh danh)\b")
+# Một mình động từ (nút "Điền lại", "sai rồi") không nêu ô nào → không mở lượt sửa.
+_EDIT_BARE = re.compile(r"(toi muon |em muon |cho |hay )?(sua|sua lai|doi|doi lai|dien lai|dien lai di|dien lai to khai|"
+                        r"dien lai tu dau|sai|sai roi|nham|nham roi)( di| a| nhe)?")
+
+
+def free_edit(conv: dict, proc: dict | None) -> bool:
+    caps = (conv or {}).get("client_capabilities") or {}
+    return (bool((config(proc) or {}).get("freeEdit")) and single_page(proc) and not liz(proc)
+            and caps.get(FREE_EDIT_CAPABILITY) is True and active(conv, proc) and ((conv or {}).get("lang") or "vi") == "vi")
+
+
+def _edit_words(text: str) -> bool:
+    folded = fold(text)
+    lower = unicodedata.normalize("NFC", re.sub(r"\s+", " ", str(text or ""))).strip().lower()
+    verb = _EDIT_VERB_PLAIN.search(folded) if lower == folded else _EDIT_VERB.search(lower)
+    return bool(verb) and not _EDIT_NOT.search(_FIELD_WITH_DOCS_WORD.sub(" ", folded))
+
+
+# Lời nhờ quay lại ô vừa điền của vòng hỏi ô trống ("sửa lại ô vừa rồi") — vòng hỏi tự lo, không mở lượt sửa.
+_LOOP_BACK = re.compile(r"\b(vua dien|vua roi|vua nay|o truoc|lui lai|quay lai)\b")
+
+
+def _label_words(label) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", fold(label))).strip()
+
+
+def _names_other_field(st: dict, text: str) -> bool:
+    """Câu trả lời trong vòng hỏi ô trống nêu nguyên tên MỘT Ô KHÁC trên tờ khai (bản đồ tờ khai extension gửi) mà không
+    nêu tên ô đang hỏi — vd đang hỏi "Số điện thoại" mà nói "số giấy tờ tùy thân của mẹ là …": không được hiểu là số
+    điện thoại. So nguyên cụm tên ô (tất định), tên quá ngắn ("Số", "Tên") không tính."""
+    said = f" {_label_words(text)} "
+    current = st.get("current") or {}
+    own = _label_words(current.get("label"))
+    if own and f" {own} " in said:
+        return False
+    for field in st.get("catalog") or []:
+        name = _label_words(field.get("label"))
+        if field.get("key") != current.get("key") and len(name) >= 8 and name != own and f" {name} " in said:
+            return True
+    return False
+
+
+def _edit_in_loop(conv: dict, proc: dict | None, st: dict, text: str) -> bool:
+    """Đang hỏi một ô của vòng Bổ sung (bản 1) mà công dân nói sửa / nêu một ô khác → chuyển sang lượt sửa tự do (agent
+    tìm ô theo tên + phần trên cả tờ khai) thay vì hiểu câu đó là giá trị của ô đang hỏi."""
+    if st.get("edit") or not free_edit(conv, proc):
+        return False
+    folded = fold(text)
+    if _names_other_field(st, text):
+        return True
+    return _edit_words(text) and not _EDIT_BARE.fullmatch(folded) and not _LOOP_BACK.search(folded)
+
+
+def _submitted(conv: dict) -> bool:
+    return bool(conv.get("submit_clicked_at") or conv.get("submitted_completed"))
+
+
+def _edit_open(st: dict) -> bool:
+    return bool(st.get("running") and st.get("edit"))
+
+
+def _close_edit(st: dict) -> None:
+    """Đóng lượt sửa tự do (giữ nhật ký sửa để lượt sau "để như cũ" còn biết giá trị cũ)."""
+    st.update(running=False, current=None)
+    for key in ("edit", "v2", "confirm", "thread", "ask_override", "queue", "inflight", "matching", "held", "return_key",
+                "specialist_thread", "focus_sent"):
+        st.pop(key, None)
+
+
+def route_edit(conv: dict, proc: dict | None, text: str) -> bool:
+    """Router hỏi câu tự do này có phải lời sửa ô trên tờ khai không (True → __action field_review_edit). Đang mở lượt
+    sửa: câu trả lời cho câu hỏi lại / lời xác nhận vẫn vào lượt sửa; câu khác hẳn thì đóng lượt sửa (False)."""
+    st = (conv or {}).get("field_review") or {}
+    if _edit_open(st):
+        if st.get("confirm") or st.get("thread") or st.get("ask_override") or _edit_words(text):
+            return True
+        _close_edit(st)
+        return False
+    if not text or not _edit_words(text) or _EDIT_BARE.fullmatch(fold(text)):
+        return False
+    return (free_edit(conv, proc) and bool(st.get("stats")) and not st.get("running")
+            and conv.get("state") in {"reviewing", "done"} and not _submitted(conv))
+
+
+def _edit_start(proc: dict | None, st: dict, text: str):
+    """Mở lượt sửa: xin extension đọc cả tờ khai trước (catalog), câu nói chờ ở st["edit"] tới khi tờ khai về."""
+    from app.channels.handfree.chat.flow import Reply
+
+    st.update(running=True, current=None, skip=[], intro=False, visited=[], single_page=_one_page(proc),
+              asked_where="", required_first=True, phase_chips=[], told_how=True)
+    for key in ("pending", "skipped_label", "back_label", "last", "optional_said", *v2.STATE_KEYS):
+        if key != "log":
+            st.pop(key, None)
+    st.update(v2=True, optional_go=True, edit={"open": True, "text": text})
+    r = Reply()
+    r.actions = [_next_action(proc, st)]
+    return r
+
+
+def _edit_finish(conv: dict, proc: dict | None, st: dict, lead: tuple[str, str]):
+    """Hết việc của lượt sửa: kết quả sửa + nút đi tiếp của trang như trước khi sửa. Sửa xong mà tờ khai vừa đủ ô bắt
+    buộc (chưa báo đủ lần nào) thì báo đủ luôn."""
+    from app.channels.handfree.chat.flow import Reply
+
+    _close_edit(st)
+    stats = st.get("stats") or {}
+    if flow_v2(conv, proc) and not stats.get("required") and not st.get("ready_said") and _waiting_ready(conv, proc, st):
+        md, tts = _ready(proc, st, conv)
+        r = Reply(md, tts.strip())
+    else:
+        r = Reply(*_say(vi.FR_EDIT_MORE))
+    r.actions = [{"type": "field_review_stop"}]
+    r.chips = next_chips(conv, proc, [dict(c) for c in st.get("chips") or []])
+    return _with_lead(r, lead)
+
+
+def _edit_hint(conv: dict, proc: dict | None, st: dict) -> tuple[str, str]:
+    """Một lần mỗi lượt điền, ở khung kết luận: nhắc công dân sửa được ô bất kỳ bằng lời / gõ."""
+    if not free_edit(conv, proc) or st.get("edit_hint_said"):
+        return "", ""
+    st["edit_hint_said"] = True
+    return _say(vi.FR_EDIT_HINT)
 
 
 def _required(proc: dict | None) -> list[str]:
@@ -511,6 +660,12 @@ def conclusion(conv: dict, proc: dict | None, keep: list[dict]) -> tuple[str, st
     tiếp (cờ `cta`), lưu lại để hỏi xong / công dân tự điền đủ thì hiện lại."""
     st = conv.setdefault("field_review", {})
     st["chips"] = [dict(c) for c in keep]
+    md, tts, chips = _conclusion(conv, proc, st, keep)
+    hint_md, hint_tts = _edit_hint(conv, proc, st)
+    return (f"{md}\n\n{hint_md}" if hint_md else md), (f"{tts} {hint_tts}" if hint_tts else tts), chips
+
+
+def _conclusion(conv: dict, proc: dict | None, st: dict, keep: list[dict]) -> tuple[str, str, list[dict]]:
     stats = st.get("stats") or _stats({})
     if stats["required"]:
         st["ready_said"] = False
@@ -771,15 +926,20 @@ def _next_action(proc: dict | None, st: dict, apply: dict | None = None, focus: 
     if apply:
         action["apply"] = apply
     planned = ""
-    if not focus and st.get("v2"):
+    if st.get("edit"):
+        # Lượt sửa tự do: điền xong không tự đưa con trỏ tới ô trống kế tiếp (chỉ tới ô BE nêu trong focus).
+        action["noAutoFocus"] = True
+    elif not focus and st.get("v2"):
         # Bản 2 tự chọn ô kế tiếp theo cụm (hỏi liền các ô cùng cụm) thay cho thứ tự từng ô của extension.
         focus = planned = v2.planned_focus(proc, st, (apply or {}).get("key"))
     if focus:
         action["focus"] = focus  # quay lại đúng ô này dù ô đã có giá trị (sửa ô vừa điền)
     if st.get("v2"):
         st["focus_sent"] = {"key": focus, "planned": bool(planned)}
-    if st.get("v2"):
-        action["catalog"] = True  # bản 2: xin cả danh sách ô trên tờ khai (extension cũ bỏ qua khoá này)
+    if st.get("v2") or (config(proc) or {}).get("freeEdit"):
+        # bản 2: xin cả danh sách ô trên tờ khai (extension cũ bỏ qua khoá này). Thủ tục sửa tự do: vòng Bổ sung bản 1
+        # cũng xin, để biết câu trả lời nêu tên ô khác (_names_other_field).
+        action["catalog"] = True
     return action
 
 
@@ -801,6 +961,13 @@ def _country_field(field: dict) -> bool:
 
 
 def _chips(st: dict) -> list[dict]:
+    if st.get("edit"):
+        # Lượt sửa tự do: không có "Bỏ qua" / "Sửa ô vừa điền" của vòng hỏi ô trống — chỉ lựa chọn của ô (nếu có) + thôi sửa.
+        field = st.get("current") or {}
+        options = field.get("options") or []
+        chips = ([_choice_chip(o) for o in options if o != (field.get("other") or {}).get("option")]
+                 if _few_short_choices(options) else [])
+        return [*chips, {"label": vi.FR_EDIT_STOP_CHIP, "send": "__action:field_review_stop", "tone": "stop"}]
     field = st.get("current") or {}
     options = field.get("options") or []
     chips = ([{"label": vi.FR_RELOAD_CHIP, "send": "__action:field_review_reload", "tone": "reload"}]
@@ -891,6 +1058,8 @@ def _finish_reply(conv: dict, proc: dict | None, *, stopped: bool, lead: tuple[s
     from app.channels.handfree.chat.flow import Reply
 
     st = conv.setdefault("field_review", {})
+    if st.get("edit"):
+        return _edit_finish(conv, proc, st, lead)
     st.update(running=False, current=None)
     stats = st.get("stats") or _stats({})
     if flow_v2(conv, proc):
@@ -1036,6 +1205,7 @@ async def _reroute(conv: dict, proc: dict | None, st: dict, text: str):
         return await handle(conv, proc, own)
     _REROUTE.set(own)
     st.update(running=False, current=None)
+    st.pop("edit", None)
     r = Reply()
     r.actions = [{"type": "field_review_stop"}]
     return r
@@ -1044,7 +1214,10 @@ async def _reroute(conv: dict, proc: dict | None, st: dict, text: str):
 async def _answer(conv: dict, proc: dict | None, st: dict, text: str):
     from app.channels.handfree.chat.flow import Reply
 
-    if v2.enabled(conv, proc):
+    if not v2.enabled(conv, proc) and _edit_in_loop(conv, proc, st, text):
+        return _edit_start(proc, st, text)
+    if v2.enabled(conv, proc) or st.get("edit"):
+        # Lượt sửa tự do luôn đi agent của bản 2, kể cả thủ tục mà vòng hỏi ô trống còn là bản 1.
         handled = await v2.answer(conv, proc, st, text)
         if handled is not None:
             return handled
@@ -1151,6 +1324,7 @@ async def named_next_button(conv: dict, proc: dict | None, st: dict, text: str):
         return None   # "tiếp tục" mà bộ phân loại ra Bỏ qua / Dừng của vòng hỏi → giữ cách đi bước sau như cũ
     _REROUTE.set(own)
     st.update(running=False, current=None)
+    st.pop("edit", None)
     r = Reply()
     r.actions = [{"type": "field_review_stop"}]
     return r
@@ -1229,6 +1403,14 @@ async def handle(conv: dict, proc: dict | None, intent):
         return r
     if intent.value.startswith(("field_review_preview", "field_review_confirm")):
         return _preview_step(proc, st, intent)
+    if intent.value == "field_review_edit":
+        text = str((intent.payload or {}).get("text") or "").strip()
+        if not text or not free_edit(conv, proc):
+            return Reply()
+        if not _edit_open(st):
+            return _edit_start(proc, st, text)
+        handled = await v2.answer(conv, proc, st, text)
+        return handled if handled is not None else v2.ask_again(st)
     if intent.value == "field_review_start":
         red_done = st.pop("red_done", False)
         st.update(running=True, current=None, skip=[], intro=True, visited=[], single_page=_one_page(proc),
@@ -1507,4 +1689,5 @@ def finalize(conv: dict, intent, reply) -> None:
         and conv.get("docs_target") not in (None, "", "declaration"))
     if leaving:
         st.update(running=False, current=None)
+        st.pop("edit", None)
         reply.actions = [*reply.actions, {"type": "field_review_stop"}]

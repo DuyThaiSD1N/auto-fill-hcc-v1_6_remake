@@ -20,3 +20,14 @@ TEXT_DATES = ("citizenNDK_NgaySinh",)
 # Bộ ba họ tên + số định danh + ngày sinh người có nội dung thay đổi: điền xong chờ cổng tra CSDL dân cư rồi mới
 # tìm ô trống kế tiếp, kẻo hỏi đúng giới tính / dân tộc cổng sắp tự đổ.
 LOOKUP = ("citizenNDKHoTen", "citizenNDKSodinhdanh", "citizenNDK_NgaySinh")
+
+# Sửa tự do (thử trên 5 thủ tục tư pháp trang mới, 09/12/2026): điền xong, công dân nói / gõ "sửa ô X là …" bất cứ lúc
+# nào trước khi nộp → trợ lý sửa đúng ô đó bằng agent điều phối + chuyên môn của vòng bản 2 (chat/field_review, extension
+# cờ supportsFieldFreeEdit). Vòng "Bổ sung ô còn thiếu" vẫn là bản 1 (không khai FIELD_REVIEW_V2).
+FREE_EDIT = True
+
+# Sửa tự do: cách người dân gọi các phần của tờ khai (agent điều phối tìm đúng phần khi công dân sửa ô).
+VOCABULARY = """- "người cần sửa", "người được cải chính", "người có tên trên giấy", "người thay đổi" = phần thông tin người có nội
+  dung thay đổi, cải chính, bổ sung hộ tịch.
+- "người đi nộp", "người yêu cầu" = phần thông tin người yêu cầu (nếu tờ khai có).
+- "nội dung sửa", "sửa từ … thành …", "lý do" = phần nội dung đề nghị thay đổi, cải chính, bổ sung."""

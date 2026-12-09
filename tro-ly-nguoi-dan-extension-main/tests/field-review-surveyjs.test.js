@@ -75,6 +75,14 @@ test("ô tra cứu CSDL: điền xong chờ cổng đổ dữ liệu rồi mới
 test("requiredOnly (BE: thủ tục chỉ bổ sung ô bắt buộc): ô không bắt buộc còn trống không tô, không đếm, không hỏi", () => {
   assert.match(adapter, /if \(msg\.requiredOnly && !q\.value && !q\.required\) \{\s*questionEl\(q\.name\)\?\.removeAttribute\(MARK_ATTR\);\s*continue;\s*\}/);
   // Hết ô bắt buộc trống thì không rơi xuống ô không bắt buộc → field null, BE kết thúc vòng bổ sung.
-  assert.match(adapter, /\(\(msg\.requiredFirst \|\| msg\.requiredOnly\) && list\.find\(\(x\) => !x\.value && x\.required && !skip\.has\(x\.name\)\)\)/);
-  assert.match(adapter, /\|\| \(!msg\.requiredOnly && list\.find\(\(x\) => !x\.value && !skip\.has\(x\.name\)\)\);/);
+  assert.match(adapter, /\(msg\.requiredFirst \|\| msg\.requiredOnly\)\s*&& list\.find\(\(x\) => !x\.value && x\.required && !skip\.has\(x\.name\)\)\)/);
+  assert.match(adapter, /\|\| \(!msg\.noAutoFocus && !msg\.requiredOnly && list\.find\(\(x\) => !x\.value && !skip\.has\(x\.name\)\)\);/);
+});
+
+test("sửa tự do (BE noAutoFocus): chỉ tới ô BE nêu trong focus, không tự tìm ô trống kế tiếp; sidebar khai cờ", () => {
+  assert.match(sidebar, /supportsFieldFreeEdit: true,/);
+  assert.match(adapter, /const q = \(msg\.focus && list\.find\(\(x\) => x\.name === msg\.focus\)\)\s*\|\| \(!msg\.noAutoFocus && \(msg\.requiredFirst/);
+  assert.match(adapter, /\|\| \(!msg\.noAutoFocus && !msg\.requiredOnly && list\.find/);
+  // Không có ô → field null kèm cả tờ khai (catalog) để BE tìm ô công dân muốn sửa.
+  assert.match(adapter, /if \(!q\) \{ unfocus\(\); return \{ ok: true, applied, field: null, stats, \.\.\.catalogOf\(msg, list\) \}; \}/);
 });

@@ -14,7 +14,8 @@ nằm trong danh sách hỏi: công dân nói một giá trị ngoài các lựa
 ``NESTED_OPTIONAL = True``: bản đọc cũ coi cả khối là một ô vẫn dùng được), ``HMONG`` + ``HMONG_LABELS`` (bật vòng hỏi ở
 chế độ tiếng Mông; {tên ô: (nhãn Mông, tên phần Mông)} cho lời đọc), ``REQUIRED_ONLY`` (chỉ bổ sung ô bắt buộc).
 Vòng bổ sung bản 2 (``FIELD_REVIEW_V2 = True``) thêm ``VOCABULARY`` (cách người dân gọi các phần) và ``GROUPS`` (cụm ô hỏi
-liền nhau, hỏi gộp một câu; khối địa chỉ tự là một cụm).
+liền nhau, hỏi gộp một câu; khối địa chỉ tự là một cụm). ``FREE_EDIT = True``: sửa ô bất kỳ bằng lời / gõ sau khi điền
+(agent của bản 2 + ``VOCABULARY``), không cần đang trong vòng hỏi; vòng hỏi ô trống giữ nguyên bản đang khai.
 Thủ tục không có file này thì không bật vòng bổ sung. Lỗi cấu hình hoặc trùng key được phát hiện ngay lúc khởi động.
 """
 from importlib import import_module
@@ -84,6 +85,14 @@ def _discover() -> dict[str, dict]:
             raise RuntimeError(f"{module_name}.FIELD_REVIEW_V2 phải là True/False")
         if v2:
             config["v2"] = True
+        # FREE_EDIT = True: điền xong, công dân nói / gõ "sửa ô X là …" bất cứ lúc nào (không cần đang trong vòng hỏi ô
+        # trống) → trợ lý sửa đúng ô đó bằng agent của vòng bản 2 (VOCABULARY dùng chung). Không đổi vòng hỏi ô trống:
+        # thủ tục không khai FIELD_REVIEW_V2 thì vòng đó vẫn là bản 1.
+        free_edit = getattr(module, "FREE_EDIT", False)
+        if not isinstance(free_edit, bool):
+            raise RuntimeError(f"{module_name}.FREE_EDIT phải là True/False")
+        if free_edit:
+            config["freeEdit"] = True
         # Vòng bổ sung bản 2: cách người dân gọi các phần / người của thủ tục, nạp vào prompt agent điều phối.
         vocabulary = getattr(module, "VOCABULARY", "")
         if not isinstance(vocabulary, str):

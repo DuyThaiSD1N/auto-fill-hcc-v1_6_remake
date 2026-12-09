@@ -59,8 +59,15 @@ def _field(name="citizenField40__1761724625529", label="Số giấy chứng nh�
             "options": [], "value": "", **extra}
 
 
+def _bo_sua_tu_do(config: dict) -> dict:
+    """Bỏ hai khoá của sửa tự do (kiểm riêng ở phần "Sửa tự do" cuối file) để so phần còn lại."""
+    config = dict(config)
+    assert config.pop("freeEdit") is True and config.pop("vocabulary")
+    return config
+
+
 def test_cau_hinh_tthn_khong_hoi_kinh_gui_va_ngay_lap_to_khai():
-    assert field_review.registry.get(KEY) == {"required": (), "noSection": (), "noAsk": tuple(NO_ASK),
+    assert _bo_sua_tu_do(field_review.registry.get(KEY)) == {"required": (), "noSection": (), "noAsk": tuple(NO_ASK),
                                               "zeroIsEmpty": ("citizenField70",), "textDates": (), "lookup": ()}
 
 
@@ -257,7 +264,7 @@ def test_o_ngay_dang_chu_bo_goi_y_dinh_dang_va_nhan_thang_nam():
 # ── Cấp bản sao trích lục hộ tịch (form mới) ──
 
 def test_cau_hinh_trich_luc_khong_hoi_kinh_gui_tai_va_ngay_lap_to_khai():
-    config = dict(field_review.registry.get("trich-luc-ks"))
+    config = _bo_sua_tu_do(field_review.registry.get("trich-luc-ks"))
     assert config.pop("hmong") is True and config.pop("hmongLabels"), "vòng hỏi chế độ Mông (test_field_review_hmong.py)"
     assert config.pop("requiredOnly") is True, "chỉ bổ sung ô bắt buộc (test_trich_luc_chi_bo_sung_o_bat_buoc_*)"
     assert config == {
@@ -406,3 +413,307 @@ async def test_trich_luc_het_o_bat_buoc_thi_xong_bo_sung_khong_hoi_o_khong_bat_b
     assert not field_review.asking(conv)
     assert "Cơ quan cấp" not in reply.display_md and "không bắt buộc" not in reply.display_md
     assert "field_review_stop" in [a.get("type") for a in reply.actions]
+
+
+# ── Sửa tự do ô bất kỳ bằng lời / gõ sau khi điền (FREE_EDIT, thử trên 5 thủ tục tư pháp trang mới) ──
+
+import json as _json
+
+from app.channels.handfree.chat import router as _router
+from app.channels.handfree.chat.field_review import agent as _fr_agent
+from app.channels.handfree.chat.field_review.v2 import context as _ctx
+from app.channels.handfree.chat.field_review.v2 import coordinator as _coordinator
+from app.channels.handfree.chat.field_review.v2 import specialist as _specialist
+
+FREE_EDIT_KEYS = ("khai-sinh-dang-ky-thuong", "trich-luc-ks", "khai-tu", "thay-doi-cai-chinh-ho-tich",
+                  "xac-nhan-tinh-trang-hon-nhan")
+EDIT_CAPS = {**CAPS, "supportsFlowV2": True, "supportsFieldFreeEdit": True}
+EDIT_STATS = {"filled": 30, "optional": 1, "required": 0}
+KEEP = [{"label": "Chọn hình thức nhận kết quả", "send": "__action:tpm_result_method"},
+        {"label": "Lưu và nộp hồ sơ", "send": "__action:tpm_submit", "cta": True}]
+SAY_EDIT = "tôi muốn sửa ô ngày sinh của người chồng là ngày 11 tháng 12 năm 1999"
+OWN_BIRTH = _field("citizenNDK_NgaySinh", "Ngày, tháng, năm sinh", "date", value="01/02/1995")
+SPOUSE_BIRTH = {**_field("citizenNgaySinhVoChong", "Ngày, tháng, năm sinh", "date", value="11/12/1990"),
+                "section": "Thông tin về vợ/chồng"}
+SPOUSE_NAME = {**_field("citizenHoTenVoChong", "Họ, chữ đệm, tên", value="NGUYỄN VĂN A"),
+               "section": "Thông tin về vợ/chồng"}
+CATALOG = [OWN_BIRTH, SPOUSE_NAME, SPOUSE_BIRTH]
+
+
+class _FakeLLM:
+    def __init__(self):
+        self.replies = {"field_review_coordinator": [], "field_review_specialist": []}
+        self.calls = []
+
+    def plan(self, kind, **data):
+        self.replies["field_review_coordinator"].append(_json.dumps({"quyet_dinh": kind, **data}, ensure_ascii=False))
+
+    def value(self, *items):
+        self.replies["field_review_specialist"].append(_json.dumps({"o": list(items)}, ensure_ascii=False))
+
+    async def __call__(self, messages, temperature=None, max_tokens=None, enable_thinking=False, *, purpose=None):
+        self.calls.append((purpose, messages))
+        return self.replies[purpose].pop(0)
+
+
+@pytest.fixture
+def edit_llm(monkeypatch, spawned):
+    fake = _FakeLLM()
+    monkeypatch.setattr(_coordinator, "llm_chat", fake)
+    monkeypatch.setattr(_specialist, "llm_chat", fake)
+    monkeypatch.setattr(_fr_agent, "interpret", AsyncMock(side_effect=AssertionError("không được rơi về luồng cũ")))
+    return fake
+
+
+def _edited_conv(**extra) -> dict:
+    """Đã điền + đính xong, đang ở khung kết luận (đủ ô bắt buộc, đã báo đủ)."""
+    return _conv("done", EDIT_CAPS, field_review={"stats": dict(EDIT_STATS), "chips": [dict(c) for c in KEEP],
+                                                  "ready_said": True}, **extra)
+
+
+def _code(conv, key):
+    return _ctx.code_of(_ctx.build(conv["field_review"]), key)
+
+
+def _next_of(reply):
+    return next(a for a in reply.actions if a.get("type") == "field_review_next")
+
+
+def _lead_mds(reply):
+    return [a["md"] for a in reply.actions if a.get("type") == "lead_message"]
+
+
+async def _open_edit(conv, text=SAY_EDIT):
+    """Câu sửa → xin cả tờ khai (không đưa con trỏ đi) → tờ khai về."""
+    store.push_history(conv, "user", text)
+    start = await _turn(conv, "action", "field_review_edit", {"text": text})
+    arrived = await _turn(conv, "event", "field_review_focus",
+                          {"field": None, "stats": dict(EDIT_STATS), "catalog": [dict(f) for f in CATALOG]})
+    return start, arrived
+
+
+def test_sua_tu_do_bat_cho_5_thu_tuc_tu_phap_trang_moi():
+    for key in FREE_EDIT_KEYS:
+        cfg = field_review.registry.get(key)
+        assert cfg["freeEdit"] is True and cfg["vocabulary"], key
+        assert not cfg.get("v2"), key  # vòng "Bổ sung ô còn thiếu" vẫn là bản 1, chỉ lượt sửa dùng agent bản 2
+    assert not field_review.registry.get("ket-hon").get("freeEdit")  # eForm cũ chưa bật (bộ đọc chưa có noAutoFocus)
+
+
+def test_router_nhan_co_sua_tu_do():
+    caps = _router._clean_client_capabilities({"supportsFieldFreeEdit": True})
+    assert caps["supportsFieldFreeEdit"] is True
+    assert _router._clean_client_capabilities({})["supportsFieldFreeEdit"] is False
+
+
+def test_chi_cau_sua_o_sau_khi_dien_moi_mo_luot_sua():
+    proc = flow.get_procedure(KEY)
+    conv = _edited_conv()
+    assert field_review.route_edit(conv, proc, SAY_EDIT)
+    assert field_review.route_edit(conv, proc, "ngày sinh của mẹ bị sai, đổi thành 5/3/1980")
+    assert field_review.route_edit(conv, proc, "sua o ho ten thanh Nguyen Van B")  # gõ không dấu khi mic hỏng
+    for text in ("Điều chỉnh giấy tờ", "điền lại", "Điền lại tờ khai", "sửa", "sai rồi", "chụp lại giấy tờ",
+                 "tôi muốn đổi hình thức nhận kết quả", "đổi thủ tục khác", "bấm nút sửa", "nộp hồ sơ đi",
+                 # bỏ dấu thì trùng động từ sửa: "thấy" = "thay", "đợi" = "doi", "Sài Gòn" = "sai"
+                 "tôi thấy ổn rồi", "đợi tôi một chút", "tôi ở Sài Gòn"):
+        assert not field_review.route_edit(conv, proc, text), text
+    # Extension chưa có cờ / chưa điền / đã nộp / đang chạy pipeline / chế độ Mông → không mở.
+    caps = {k: v for k, v in EDIT_CAPS.items() if k != "supportsFieldFreeEdit"}
+    assert not field_review.route_edit(_conv("done", caps, field_review={"stats": dict(EDIT_STATS)}), proc, SAY_EDIT)
+    assert not field_review.route_edit(_conv("done", EDIT_CAPS), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edited_conv(submit_clicked_at="x"), proc, SAY_EDIT)
+    assert not field_review.route_edit({**_edited_conv(), "state": "filling"}, proc, SAY_EDIT)
+    assert not field_review.route_edit(_edited_conv(lang="hmong"), proc, SAY_EDIT)
+    # Thủ tục chưa khai FREE_EDIT.
+    assert not field_review.route_edit({**_edited_conv(), "procedure_key": "ket-hon"}, flow.get_procedure("ket-hon"),
+                                       SAY_EDIT)
+
+
+async def test_noi_sua_ngay_sinh_nguoi_chong_thi_sua_dung_o_do_va_doc_lai(edit_llm):
+    conv = _edited_conv()
+    start, _ = None, None
+    store.push_history(conv, "user", SAY_EDIT)
+    start = await _turn(conv, "action", "field_review_edit", {"text": SAY_EDIT})
+    first = _next_of(start)
+    assert first["catalog"] is True and first["noAutoFocus"] is True and "focus" not in first and "apply" not in first
+    assert not edit_llm.calls  # chưa có tờ khai thì chưa hỏi agent
+
+    edit_llm.plan("chuyen_mon", ten_o_duoc_neu="ngày sinh của người chồng", co_loi_sua=True, co_gia_tri=True,
+                  o=[{"ma": "o3", "viec": "sua"}])
+    edit_llm.value({"ma": "o3", "ket_qua": "gia_tri", "gia_tri": "11/12/1999"})
+    arrived = await _turn(conv, "event", "field_review_focus",
+                          {"field": None, "stats": dict(EDIT_STATS), "catalog": [dict(f) for f in CATALOG]})
+    assert _code(conv, SPOUSE_BIRTH["key"]) == "o3"
+    prompt = edit_llm.calls[0][1][-1]["content"]
+    assert "## Vợ/chồng" in prompt and SAY_EDIT in prompt and "TỰ yêu cầu sửa ô" in prompt
+    assert '"chồng", "vợ"' in prompt  # từ vựng của thủ tục
+    apply = _next_of(arrived)
+    assert apply["apply"] == {"key": SPOUSE_BIRTH["key"], "value": "11/12/1999"}
+    assert apply["noAutoFocus"] is True and "focus" not in apply
+
+    done = await _turn(conv, "event", "field_review_focus",
+                       {"applied": {"key": SPOUSE_BIRTH["key"], "ok": True}, "field": None,
+                        "stats": dict(EDIT_STATS)})
+    assert _lead_mds(done)[0].startswith("✏️ Đã sửa **Ngày, tháng, năm sinh**")
+    assert "11/12/1999" in _lead_mds(done)[0]
+    assert "thành ngày 11 tháng 12 năm 1999" in done.tts_text
+    assert done.display_md == vi.FR_EDIT_MORE["md"]
+    assert {"type": "field_review_stop"} in done.actions
+    assert _sends(done) == ["__action:tpm_result_method", "__action:tpm_submit"]  # nút đi tiếp như trước khi sửa
+    st = conv["field_review"]
+    assert not st["running"] and "edit" not in st
+    assert st["log"][0]["key"] == SPOUSE_BIRTH["key"] and st["log"][0]["old"] == "11/12/1990"
+    assert not field_review.asking(conv)
+
+
+async def test_sua_xong_ma_to_khai_vua_du_o_bat_buoc_thi_bao_du_luon(edit_llm):
+    conv = _edited_conv()
+    conv["field_review"].update(stats={"filled": 29, "optional": 1, "required": 1}, ready_said=False)
+    edit_llm.plan("chuyen_mon", o=[{"ma": "o2", "viec": "sua"}], ten_o_duoc_neu="họ tên chồng")
+    edit_llm.value({"ma": "o2", "ket_qua": "gia_tri", "gia_tri": "NGUYỄN VĂN B"})
+    await _open_edit(conv, "sửa họ tên chồng là Nguyễn Văn B")
+    done = await _turn(conv, "event", "field_review_focus",
+                       {"applied": {"key": SPOUSE_NAME["key"], "ok": True}, "field": None,
+                        "stats": dict(EDIT_STATS)})
+    assert done.display_md != vi.FR_EDIT_MORE["md"] and conv["field_review"]["ready_said"] is True
+
+
+async def test_chua_ro_o_nao_thi_hoi_lai_cau_tra_loi_van_vao_luot_sua(edit_llm):
+    proc = flow.get_procedure(KEY)
+    conv = _edited_conv()
+    edit_llm.plan("hoi_ro", cau_hoi="Công dân muốn sửa ngày sinh của ai ạ?")
+    _, asked = await _open_edit(conv, "sửa ngày sinh là 11/12/1999")
+    assert asked.display_md == "Công dân muốn sửa ngày sinh của ai ạ?"
+    assert _sends(asked) == ["__action:field_review_stop"]
+    assert asked.chips[0]["label"] == vi.FR_EDIT_STOP_CHIP
+    # "của chồng" không có chữ "sửa" vẫn là câu trả lời cho câu hỏi lại.
+    assert field_review.route_edit(conv, proc, "của chồng")
+    edit_llm.plan("chuyen_mon", o=[{"ma": "o3", "viec": "sua"}], ten_o_duoc_neu="chồng")
+    edit_llm.value({"ma": "o3", "ket_qua": "gia_tri", "gia_tri": "11/12/1999"})
+    store.push_history(conv, "user", "của chồng")
+    reply = await _turn(conv, "action", "field_review_edit", {"text": "của chồng"})
+    assert _next_of(reply)["apply"] == {"key": SPOUSE_BIRTH["key"], "value": "11/12/1999"}
+
+
+async def test_cau_khac_han_giua_luot_sua_thi_dong_luot_sua(edit_llm):
+    proc = flow.get_procedure(KEY)
+    conv = _edited_conv()
+    edit_llm.plan("hoi_ro", cau_hoi="Công dân muốn sửa ngày sinh của ai ạ?")
+    await _open_edit(conv, "sửa ngày sinh")
+    conv["field_review"].pop("thread", None)  # giả như câu hỏi lại đã xong
+    assert not field_review.route_edit(conv, proc, "hồ sơ này bao lâu thì có kết quả")
+    assert not conv["field_review"]["running"] and "edit" not in conv["field_review"]
+
+
+async def test_thoi_khong_sua_nua(edit_llm):
+    conv = _edited_conv()
+    edit_llm.plan("hoi_ro", cau_hoi="Công dân muốn sửa ô nào ạ?")
+    await _open_edit(conv, "tôi muốn sửa")
+    done = await _turn(conv, "action", "field_review_stop")
+    assert done.display_md == vi.FR_EDIT_MORE["md"] and {"type": "field_review_stop"} in done.actions
+    assert not conv["field_review"]["running"] and "edit" not in conv["field_review"]
+    assert _sends(done) == ["__action:tpm_result_method", "__action:tpm_submit"]
+
+
+async def test_agent_dieu_phoi_loi_thi_nho_noi_lai_khong_chet_luot_sua(monkeypatch, spawned):
+    monkeypatch.setattr(_coordinator, "llm_chat", AsyncMock(side_effect=RuntimeError("LLM lỗi")))
+    conv = _edited_conv()
+    _, reply = await _open_edit(conv)
+    assert reply.display_md == vi.FR2_UNCLEAR["md"]
+    assert conv["field_review"]["running"] and conv["field_review"]["edit"]
+
+
+async def test_vong_hoi_o_trong_moi_khong_mang_che_do_sua_tu_do(edit_llm):
+    conv = _edited_conv()
+    conv["field_review"]["stats"] = {"filled": 29, "optional": 1, "required": 1}
+    edit_llm.plan("hoi_ro", cau_hoi="Công dân muốn sửa ô nào ạ?")
+    await _open_edit(conv, "tôi muốn sửa")
+    start = await _turn(conv, "action", "field_review_start")
+    assert "edit" not in conv["field_review"] and "noAutoFocus" not in _next_of(start)
+
+
+def test_khung_ket_luan_nhac_sua_bang_loi_mot_lan():
+    proc = flow.get_procedure(KEY)
+    conv = _conv("done", EDIT_CAPS, field_review={"stats": dict(EDIT_STATS)})
+    md, tts, _ = field_review.conclusion(conv, proc, list(KEEP))
+    assert md.endswith(vi.FR_EDIT_HINT["md"]) and tts.endswith(vi.FR_EDIT_HINT["tts"])
+    md, _, _ = field_review.conclusion(conv, proc, list(KEEP))
+    assert vi.FR_EDIT_HINT["md"] not in md
+    caps = {k: v for k, v in EDIT_CAPS.items() if k != "supportsFieldFreeEdit"}
+    md, _, _ = field_review.conclusion(_conv("done", caps, field_review={"stats": dict(EDIT_STATS)}), proc, list(KEEP))
+    assert vi.FR_EDIT_HINT["md"] not in md
+
+
+# ── Đang hỏi ô trống (vòng Bổ sung bản 1) mà công dân nói sửa / nêu tên ô khác: không hiểu thành giá trị ô đang hỏi ──
+
+PHONE = {**_field("citizenSoDienThoaiNguoiNop__1", "Số điện thoại"), "section": "Thông tin người nộp hồ sơ"}
+MOTHER_ID = {**_field("citizenSoGiayToMe__1", "Số giấy tờ tùy thân", value="001190000001"),
+             "section": "Thông tin người mẹ"}
+LOOP_CATALOG = [*CATALOG, PHONE, MOTHER_ID]
+SAY_ID = "tôi muốn sửa số giấy tờ tùy thân của người mẹ thành 001190000002"
+
+
+def test_cau_sua_o_co_chu_giay_to_van_mo_luot_sua():
+    """Tên ô "Số / Loại giấy tờ tùy thân" có chữ "giấy tờ" — không được coi là lệnh điều chỉnh giấy tờ đã gửi."""
+    proc = flow.get_procedure(KEY)
+    conv = _edited_conv()
+    for text in ("tôi muốn sửa số giấy tờ tùy thân của người mẹ",
+                 "anh cứ nói rồi tôi muốn sửa ở giấy tờ tùy thân của người được đăng ký khai sinh",
+                 "đổi loại giấy tờ tùy thân của bố thành căn cước", "sửa ngày cấp giấy tờ tùy thân của mẹ"):
+        assert field_review.route_edit(conv, proc, text), text
+    for text in ("Điều chỉnh giấy tờ", "tôi muốn sửa giấy tờ đã chụp", "đổi giấy tờ khác"):
+        assert not field_review.route_edit(conv, proc, text), text
+
+
+async def _loop_asking_phone(conv):
+    conv["field_review"]["stats"] = {"filled": 29, "optional": 0, "required": 1}
+    start = await _turn(conv, "action", "field_review_start")
+    assert _next_of(start)["catalog"] is True  # vòng bản 1 của thủ tục sửa tự do cũng xin tờ khai
+    asked = await _turn(conv, "event", "field_review_focus",
+                        {"field": dict(PHONE), "stats": {"filled": 29, "optional": 0, "required": 1},
+                         "catalog": [dict(f) for f in LOOP_CATALOG]})
+    assert "Số điện thoại" in asked.display_md and field_review.asking(conv)
+    assert conv["field_review"]["current"]["key"] == PHONE["key"]
+
+
+async def _say_in_loop_goes_to_edit(conv, edit_llm, text):
+    store.push_history(conv, "user", text)
+    reply = await _turn(conv, "action", "field_review_answer", {"text": text})
+    nxt = _next_of(reply)
+    assert nxt["noAutoFocus"] is True and nxt["catalog"] is True and "apply" not in nxt and "focus" not in nxt
+    assert conv["field_review"]["edit"] and conv["field_review"]["current"] is None
+    edit_llm.plan("chuyen_mon", ten_o_duoc_neu="số giấy tờ tùy thân của người mẹ", co_loi_sua=True, co_gia_tri=True,
+                  o=[{"ma": "o5", "viec": "sua"}])
+    edit_llm.value({"ma": "o5", "ket_qua": "gia_tri", "gia_tri": "001190000002"})
+    arrived = await _turn(conv, "event", "field_review_focus",
+                          {"field": None, "stats": {"filled": 29, "optional": 0, "required": 1},
+                           "catalog": [dict(f) for f in LOOP_CATALOG]})
+    assert _code(conv, MOTHER_ID["key"]) == "o5"
+    assert _next_of(arrived)["apply"] == {"key": MOTHER_ID["key"], "value": "001190000002"}
+
+
+async def test_dang_hoi_so_dien_thoai_ma_noi_sua_so_giay_to_tuy_than_thi_sua_dung_o(edit_llm):
+    conv = _edited_conv()
+    await _loop_asking_phone(conv)
+    await _say_in_loop_goes_to_edit(conv, edit_llm, SAY_ID)
+
+
+async def test_dang_hoi_so_dien_thoai_ma_noi_ten_o_khac_khong_co_chu_sua(edit_llm):
+    conv = _edited_conv()
+    await _loop_asking_phone(conv)
+    await _say_in_loop_goes_to_edit(conv, edit_llm, "số giấy tờ tùy thân của mẹ là 001190000002")
+
+
+async def test_tra_loi_dung_o_dang_hoi_van_di_luong_cu(edit_llm, monkeypatch):
+    proc = flow.get_procedure(KEY)
+    conv = _edited_conv()
+    await _loop_asking_phone(conv)
+    st = conv["field_review"]
+    for text in ("số điện thoại là 0912345678", "0912345678", "sửa lại ô vừa điền"):
+        assert not field_review._edit_in_loop(conv, proc, st, text), text
+    interpret = AsyncMock(return_value=_fr_agent.Answer("value", "0912345678"))
+    monkeypatch.setattr(_fr_agent, "interpret", interpret)
+    store.push_history(conv, "user", "số điện thoại là 0912345678")
+    reply = await _turn(conv, "action", "field_review_answer", {"text": "số điện thoại là 0912345678"})
+    assert interpret.await_count == 1 and "edit" not in conv["field_review"]
+    assert _next_of(reply)["apply"]["key"] == PHONE["key"]

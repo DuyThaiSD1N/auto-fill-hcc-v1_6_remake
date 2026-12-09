@@ -28,6 +28,7 @@ from app.monitor import recorder as mon
 from app.procedures.registry import get_procedure as core_procedure
 from app.second_pass import service as second_pass
 from app.channels.handfree.procedure_registry import (
+    attach_off,
     case_pipeline_options,
     get_attach_pipeline,
     get_owner_info_pipeline,
@@ -922,6 +923,14 @@ async def run_owner_info(conv_id: str, sid: str, procedure_key: str) -> None:
 async def run_attach(conv_id: str, sid: str, procedure_key: str,
                      options: dict | None = None) -> None:
     """Lập kế hoạch đính kèm (state attaching). Xong → conv.attach_plan + WS `attach_ready`."""
+    conv_off = await conv_store.get(conv_id)
+    if attach_off(conv_off):
+        # Tài khoản phường tắt đính kèm thủ tục này (registry.ATTACH_OFF_BY_WARD): flow đã chặn mọi đường vào, đây là chốt
+        # cuối — không lập kế hoạch, trả phiên về trạng thái chờ.
+        conv_off["pipeline_status"] = ""
+        conv_off["attachment_plan_started"] = False
+        await conv_store.save(conv_off)
+        return
     rec = _start_recorder("attach", conv_id, sid, procedure_key)
     try:
         with mon.span("pre.load"):

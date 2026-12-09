@@ -88,6 +88,9 @@ _NOT_REACHABLE_IN_HMONG = {
     # NỢ DỊCH (03/12/2026): đi tiếp từ hồ sơ mở sẵn trên cổng (chat/page_resume.py) — chế độ Mông vẫn đi tiếp nhưng hỏi
     # bằng CONFIRM_PROCEDURE và im ở lượt Đồng ý, không tới hai câu này. Có bản dịch thì thêm vào script_mong và bỏ khỏi đây.
     "PAGE_RESUME_CONFIRM", "PAGE_RESUME_GO",
+    # Thủ tục đất đai Khánh Hòa tắt đính kèm cho tài khoản phường Nha Trang (registry.ATTACH_OFF_BY_WARD, 09/12/2026):
+    # Khánh Hòa không dùng chế độ Mông. NỢ DỊCH — có bản dịch thì thêm vào script_mong và bỏ khỏi đây.
+    "ATTACH_OFF_ACCOUNT",
 }
 
 

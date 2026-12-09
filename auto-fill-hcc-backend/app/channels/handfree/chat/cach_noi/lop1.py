@@ -103,6 +103,10 @@ Chọn đúng MỘT:
 - Bước đồng ý xử lý dữ liệu (consent): "đồng ý", "đồng ý tất cả", "đồng ý hết", "chọn tất cả" đều là đồng ý (xac_nhan hoặc
   nút đồng ý). Hỏi "đồng ý để làm gì" là hoi_nguoc.
 - Đang điền / đang đọc giấy (filling, owner_filling): câu giục ("nhanh lên", "sang bước đi") là di_tiep.
+- Đã qua tờ khai, đang ở Thành phần hồ sơ / đã đính kèm (attaching, done) mà KHÔNG có nút sửa tờ khai đang hiện: "sửa
+  (lại) tờ khai", "sửa thông tin kê khai", "tờ khai sai, tôi muốn sửa" là quay_lai (về bước kê khai để sửa trên trang),
+  "viec" = chữ đó — KHÔNG phải lam_lai, KHÔNG phải nút điều chỉnh giấy tờ. Chỉ câu nhờ trợ lý ĐIỀN LẠI ("điền lại tờ
+  khai", "điền lại từ đầu") mới là lam_lai. Có nút sửa tờ khai đang hiện (đang xem trước tờ khai) → tra_loi vào nút đó.
 - Đã nộp xong, trợ lý đang hỏi đăng xuất hay nộp thêm (done): "thoát ra", "đăng xuất", "kết thúc", "về thôi" là chọn nút
   Đăng xuất (tra_loi) — KHÔNG phải huy (không còn hồ sơ để bỏ). "Xong rồi" / "ok" không nói rõ chọn gì → xac_nhan
   (trợ lý sẽ hỏi lại hai lựa chọn).

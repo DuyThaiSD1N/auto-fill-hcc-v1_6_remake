@@ -18,7 +18,7 @@ from app.form_snapshots.step_rules import portal_step_rules
 from app.procedures.agency_level import with_agency_level
 from app.procedures.bca import for_role
 from app.procedures.portal_submit import portal_submit_rules
-from app.procedures.registry import public_list, without_tam_an
+from app.procedures.registry import public_list, with_account_attach_off, without_tam_an
 
 router = APIRouter(prefix="/api/v1", tags=["procedures"])
 
@@ -47,6 +47,9 @@ async def procedures(user: dict = Depends(require_auth)):
     # Tài khoản Bộ Công an chỉ nhận thủ tục Bộ Công an: không thấy, không tự nhận diện thủ tục khác.
     # Thủ tục tạm ẩn (registry.TAM_AN_KEYS) không trả về: extension không thấy, không tự nhận diện trang.
     listed = for_role(with_province_only(without_tam_an(public_list()), procedure_province_slugs), user.get("role"))
+    # Thủ tục tắt đính kèm theo phường của tài khoản (registry.ATTACH_OFF_BY_WARD): hasAttachmentStep False → popup ẩn
+    # nút "Đính kèm".
+    listed = with_account_attach_off(listed, user)
     return {
         "procedures": with_ke_khai_detect_urls(
             visible_in_province(listed, account_province_slug(user))

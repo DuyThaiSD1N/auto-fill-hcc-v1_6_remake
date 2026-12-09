@@ -348,6 +348,10 @@
     // Trang nộp một trang, luồng bản 2: thẻ tiến trình nhiều bước (action pipeline_steps), tắt chú giải màu cũ
     // (noLegend), báo BE mỗi khi số ô trống đổi lúc công dân tự gõ trên cổng (__event:field_review_status).
     supportsFlowV2: true,
+    // Sửa tự do ô bất kỳ trên form SurveyJS bằng lời / gõ ("sửa ô ngày sinh của người chồng là …"): bộ đọc
+    // content/field-review-surveyjs.js nhận noAutoFocus (đọc / điền tờ khai mà không tự đưa con trỏ tới ô trống kế tiếp).
+    // Thiếu cờ → BE không mở lượt sửa tự do.
+    supportsFieldFreeEdit: true,
     // Cổng liên thông: dẫn đủ 6 bước (báo lienThongStep, bổ sung ô trên form Angular — content/field-review-angular.js,
     // bấm chuyển bước / quay lại, chọn cách nhận kết quả từng giấy tờ, bấm Hoàn thành — content/lien-thong.js).
     // Thiếu cờ → BE giữ luồng cũ (công dân tự bấm "Chuyển bước tiếp theo").

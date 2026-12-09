@@ -32,7 +32,7 @@ from app.pipelines.cap_giay_phep_xay_dung.attach.dinh_kem_khong_tach.planner imp
 from app.pipelines.xac_nhan_tthn_dvc_moi.attach.nghia_hung import with_account_attach_options
 from app.pipelines._shared.lao_cai_tach_giay_to import always_split, plan_with_split
 from app.pipelines._shared.lao_cai_tach_giay_to import with_account_attach_options as with_cam_duong_attach_options
-from app.procedures.registry import get_attach_pipeline, get_procedure
+from app.procedures.registry import attach_off_for_account, get_attach_pipeline, get_procedure
 from app.services import ocr
 from app.storage.files import save_request_files
 from app.traces import repo as traces_repo
@@ -236,6 +236,11 @@ async def _prepare_attach(body: AttachmentPlanReq, user: dict):
     proc = get_procedure(body.procedure)
     if not proc or (proc.get("mode") != "attach" and not proc.get("hasAttachmentStep")):
         raise AppError("UNKNOWN_ATTACHMENT_PROCEDURE", f"Thủ tục đính kèm không hợp lệ: {body.procedure}", 400)
+    if attach_off_for_account(body.procedure, user):
+        # registry.ATTACH_OFF_BY_WARD: phường của tài khoản không dùng đính kèm tự động cho thủ tục này.
+        raise AppError("ATTACH_OFF_FOR_ACCOUNT",
+                       "Tài khoản này không dùng chức năng đính kèm tự động cho thủ tục này, cán bộ tự đính kèm trên "
+                       "trang.", 400)
     if not body.files:
         raise AppError("NO_FILES", "Không có file nào", 400)
 

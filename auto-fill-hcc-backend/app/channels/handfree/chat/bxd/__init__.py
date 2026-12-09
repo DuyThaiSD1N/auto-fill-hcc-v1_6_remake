@@ -168,6 +168,14 @@ def _arrive(conv: dict, proc: dict | None, step: int):
         r = _reply(_say(vi.BXD_RESULT_READING))
         r.actions = [{"type": "bxd_result_scan", "groups": _result_groups(proc)}]
         return r
+    if step == ATTACHMENT:
+        from app.channels.handfree.procedure_registry import attach_off
+
+        if attach_off(conv):
+            # Tài khoản phường tắt đính kèm thủ tục này (registry.ATTACH_OFF_BY_WARD): không để flow cũ tự đính.
+            r = _reply(_say(vi.BXD_ATTACH_OFF))
+            r.chips = [_next_chip(ATTACHMENT)]
+            return r
     return None
 
 

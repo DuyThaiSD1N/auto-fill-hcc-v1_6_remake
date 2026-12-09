@@ -2,6 +2,7 @@
 
 `pipeline` map key → module pipeline xử lý.
 """
+import unicodedata
 from functools import lru_cache
 
 # Pipeline đính kèm theo thủ tục (package-by-feature, app/pipelines/<thủ tục>/attach).
@@ -15666,6 +15667,43 @@ TAM_AN_KEYS: frozenset[str] = frozenset({"dang-ky-thanh-lap-ho-kinh-doanh"})
 def without_tam_an(items: list[dict]) -> list[dict]:
     """Bỏ thủ tục / link kê khai đang tạm ẩn (TAM_AN_KEYS) khỏi danh sách trả cho extension."""
     return [item for item in items if str(item.get("key") or "") not in TAM_AN_KEYS]
+
+
+# TẮT ĐÍNH KÈM THEO PHƯỜNG (người dùng yêu cầu 09/12/2026): tài khoản thuộc đúng (tỉnh, phường) KHÔNG dùng chức năng đính
+# kèm của thủ tục — Auto Fill nhận hasAttachmentStep False (popup ẩn nút "Đính kèm", API lập kế hoạch đính kèm từ chối);
+# trợ lý điền xong không tự đính, tới bước Thành phần hồ sơ thì nhắc cán bộ tự đính trên trang rồi đi tiếp. Khớp ĐÚNG tên
+# phường đã bỏ dấu + bỏ tiền tố (phường Nha Trang không kéo theo Bắc / Nam / Tây Nha Trang). Tài khoản khác giữ nguyên.
+ATTACH_OFF_BY_WARD: dict[str, tuple[tuple[str, str], ...]] = {
+    "cap-doi-gcn-khanh-hoa": (("khanh hoa", "nha trang"),),  # 1.012783
+    "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa": (("khanh hoa", "nha trang"),),  # 1.013831
+}
+_WARD_PREFIXES = ("phuong ", "xa ", "thi tran ", "dac khu ")
+
+
+def _fold_place(value) -> str:
+    text = unicodedata.normalize("NFD", str(value or "").replace("Đ", "D").replace("đ", "d"))
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
+    return " ".join(text.lower().split())
+
+
+def attach_off_for_account(key: str | None, user: dict | None) -> bool:
+    """Thủ tục `key` có bị tắt đính kèm cho tài khoản `user` (tinh / xa) theo ATTACH_OFF_BY_WARD không."""
+    wards = ATTACH_OFF_BY_WARD.get(str(key or ""))
+    if not wards or not user:
+        return False
+    tinh = _fold_place(user.get("tinh"))
+    xa = _fold_place(user.get("xa"))
+    for prefix in _WARD_PREFIXES:
+        if xa.startswith(prefix):
+            xa = xa[len(prefix):].strip()
+            break
+    return bool(xa) and any(tinh_key in tinh and xa == xa_key for tinh_key, xa_key in wards)
+
+
+def with_account_attach_off(items: list[dict], user: dict | None) -> list[dict]:
+    """Danh mục trả cho Auto Fill: thủ tục tắt đính kèm với tài khoản này mang hasAttachmentStep False."""
+    return [{**item, "hasAttachmentStep": False} if attach_off_for_account(item.get("key"), user) else item
+            for item in items]
 
 
 def public_list() -> list[dict]:
