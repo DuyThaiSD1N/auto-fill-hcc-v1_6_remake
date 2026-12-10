@@ -538,6 +538,19 @@
     </section>
   </div>
 
+  <!-- Sắp tự đăng xuất công dân sau nộp thành công: hiện ở 30 giây cuối, chữ do BE gửi kèm lệnh hẹn giờ. -->
+  <div class="dx-scrim" id="dx-scrim" hidden>
+    <section class="dx-hop" role="alertdialog" aria-modal="true" aria-labelledby="dx-chu" aria-live="polite">
+      <div class="dx-so" id="dx-so" aria-hidden="true"></div>
+      <p class="dx-chu" id="dx-chu"></p>
+      <p class="dx-chu-mong" id="dx-chu-mong" hidden></p>
+      <div class="dx-hang">
+        <button id="dx-da-hieu" type="button" class="dx-chinh"></button>
+        <button id="dx-o-lai" type="button" class="dx-phu"></button>
+      </div>
+    </section>
+  </div>
+
   <!-- Sheet "Tất cả thủ tục": trượt lên từ đáy, có ô tìm kiếm. Mở từ thanh "Xem tất cả" ở
        màn chào; danh sách .svc-slist dựng lại mỗi lần mở (không double-inject). -->
   <div class="svc-sheet-scrim" id="svc-sheet-scrim" hidden>

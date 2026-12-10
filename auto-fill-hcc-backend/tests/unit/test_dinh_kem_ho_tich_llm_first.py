@@ -140,3 +140,47 @@ def test_giam_ho_tep_dai_duoc_phan_du_va_giu_ca_cuoi_van_ban():
     sent = _truncate_text(texts[-1], budgets[-1])
     assert sent.startswith("TIÊU ĐỀ") and sent.endswith("PHẦN QUYẾT ĐỊNH CUỐI")
     assert sum(len(_truncate_text(t, b)) for t, b in zip(texts, budgets)) <= 24000 + 10
+
+
+async def test_dang_ky_lai_khai_sinh_trang_tiep_noi_cua_so_ho_khau_va_mat_sau_the_gop_mot_tai_lieu(monkeypatch):
+    text = _pages(
+        "SỔ HỘ KHẨU", "SỔ HỘ KHẨU\nHọ và tên chủ hộ: NGUYEN VAN A", "QUAN HỆ VỚI CHỦ HỘ: VỢ\nHọ và tên: TRAN THI B",
+        "GIẤY CHỨNG MINH NHÂN DÂN\nHọ tên TRAN THI B", "Dân tộc: Kinh\nNGÓN TRỎ TRÁI",
+        "GIẤY KHAI SINH\nHọ và tên: NGUYEN VAN C", "GIẤY KHAI SINH\nHọ và tên: NGUYEN VAN D",
+    )
+    _install(monkeypatch, khai_sinh_tach, text, [
+        {"fileIndex": 0, "pageFrom": 1, "pageTo": 1, "type": "personal_supporting_document", "documentName": "Sổ hộ khẩu"},
+        {"fileIndex": 0, "pageFrom": 2, "pageTo": 2, "type": "personal_supporting_document", "documentName": "Sổ hộ khẩu",
+         "continuesPrevious": True},
+        {"fileIndex": 0, "pageFrom": 3, "pageTo": 3, "type": "personal_supporting_document", "documentName": "Sổ hộ khẩu",
+         "continuesPrevious": True},
+        {"fileIndex": 0, "pageFrom": 4, "pageTo": 4, "type": "identity", "documentName": "Căn cước công dân"},
+        {"fileIndex": 0, "pageFrom": 5, "pageTo": 5, "type": "identity", "documentName": "Căn cước công dân",
+         "continuesPrevious": True},
+        {"fileIndex": 0, "pageFrom": 6, "pageTo": 6, "type": "birth_certificate_copy", "documentName": "Giấy khai sinh"},
+        # Giấy độc lập cùng loại: LLM không đặt cờ (hoặc đặt sai kiểu chuỗi) → giữ riêng.
+        {"fileIndex": 0, "pageFrom": 7, "pageTo": 7, "type": "birth_certificate_copy", "documentName": "Giấy khai sinh",
+         "continuesPrevious": "true"},
+    ])
+
+    result = await khai_sinh_tach.plan([_pdf("ho-so.pdf", 7)], {"splitDocuments": True}, {})
+
+    pages_by_doc = sorted(
+        [page for source in item["sourceSegments"] for page in source["pageIndexes"]]
+        for item in result["attachments"]
+    )
+    assert pages_by_doc == [[0, 1, 2], [3, 4], [5], [6]]
+    assert _covered_pages(result["attachments"]) == list(range(7))
+
+
+async def test_dang_ky_lai_khai_sinh_trang_tiep_noi_khong_nhap_vao_trang_trang(monkeypatch):
+    text = _pages("", "QUAN HỆ VỚI CHỦ HỘ: CON\nHọ và tên: NGUYEN VAN C")
+    _install(monkeypatch, khai_sinh_tach, text, [
+        {"fileIndex": 0, "pageFrom": 1, "pageTo": 1, "type": "blank_page", "documentName": "Trang trắng"},
+        {"fileIndex": 0, "pageFrom": 2, "pageTo": 2, "type": "personal_supporting_document", "documentName": "Sổ hộ khẩu",
+         "continuesPrevious": True},
+    ])
+
+    result = await khai_sinh_tach.plan([_pdf("ho-so.pdf", 2)], {"splitDocuments": True}, {})
+
+    assert _covered_pages(result["attachments"]) == [1]

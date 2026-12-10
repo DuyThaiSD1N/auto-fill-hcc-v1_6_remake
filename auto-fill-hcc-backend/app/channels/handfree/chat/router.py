@@ -837,7 +837,8 @@ async def record_submit_click(conv_id: str, body: SubmitClickBody, user: dict = 
     from app.db.mongo import get_db
 
     conv = await access.get_owned_conversation(conv_id, user)
-    if flow.submit_click_before_dossier(conv, body.clicked_at, body.sent_at):
+    if flow.submit_click_before_dossier(conv, body.clicked_at, body.sent_at) \
+            or await dossiers_repo.click_recorded_elsewhere(body.click_id, conv_id):
         # Cú bấm của hồ sơ trước trên cùng tab tới trễ — không ghi thành lần nộp của hồ sơ này.
         return {"ok": True}
     if (conv.get("submit_clicked_source") == "text" and conv.get("submit_clicked_at")

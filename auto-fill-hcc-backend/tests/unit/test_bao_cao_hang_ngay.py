@@ -220,3 +220,21 @@ def test_so_tren_tro_ly_lay_tu_he_thong_khong_theo_so_go(as_user):
     as_user.active.discard("ua")
     assert client.get("/api/v1/daily-reports/today").json()["systemAssistantCount"] == 0
     assert _send(client, tl=99, tt=4).json()["assistantCount"] == 0
+
+
+def test_sap_xep_theo_ty_le(as_user):
+    """Tỷ lệ = Trợ lý / thực tế; thực tế 0 (không có tỷ lệ) luôn cuối, cả hai chiều. Mặc định vẫn theo ngày."""
+    _seed(as_user.db, WARD_A, "2026-11-12", 9, 10)
+    _seed(as_user.db, WARD_B, "2026-11-12", 5, 10)
+    _seed(as_user.db, WARD_A, "2026-11-11", 3, 0)
+    _seed(as_user.db, WARD_B, "2026-11-13", 7, 7)
+    client = as_user(PROVINCE)
+
+    def order(sort=None):
+        items = client.get("/api/v1/daily-reports", params={"sort": sort} if sort else {}).json()["items"]
+        return [(i["assistantCount"], i["actualCount"]) for i in items]
+
+    assert order("rate_asc") == [(5, 10), (9, 10), (7, 7), (3, 0)]
+    assert order("rate_desc") == [(7, 7), (9, 10), (5, 10), (3, 0)]
+    assert order() == [(7, 7), (9, 10), (5, 10), (3, 0)]
+    assert client.get("/api/v1/daily-reports", params={"sort": "abc"}).status_code == 422

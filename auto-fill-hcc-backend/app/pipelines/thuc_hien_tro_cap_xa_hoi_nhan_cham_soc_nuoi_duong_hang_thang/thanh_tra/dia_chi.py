@@ -205,23 +205,23 @@ def lines_of(documents: list[dict], values: dict) -> dict[str, tuple[str, int]]:
     return out
 
 
-def _mapped(value) -> dict | None:
-    """Địa chỉ sau đúng bước quy đổi danh mục mà mapper dùng để điền biểu mẫu."""
-    area = mapper._area(value) if isinstance(value, dict) else None
+def _mapped(value, counter: tuple[str, str] | None = None) -> dict | None:
+    """Địa chỉ sau đúng bước quy đổi danh mục mà mapper dùng để điền biểu mẫu (kể cả ưu tiên xã quầy)."""
+    area = mapper.prefer_counter_ward(mapper._area(value), counter) if isinstance(value, dict) else None
     return (area_remap.remap_area(area) or area) if area else None
 
 
-def _form(value, ocr_text: str) -> dict:
-    return _mapped(value) or {}
+def _form(value, ocr_text: str, counter: tuple[str, str] | None = None) -> dict:
+    return _mapped(value, counter) or {}
 
 
 def _current_ward(area: dict) -> bool:
     return bool(area.get("xa")) and area_remap.is_current_area(str(area.get("tinh") or ""), str(area.get("xa") or ""))
 
 
-def faults(current: dict | None, proposed: dict, ocr_text: str) -> list[str]:
+def faults(current: dict | None, proposed: dict, ocr_text: str, counter: tuple[str, str] | None = None) -> list[str]:
     """Lỗi của địa chỉ lượt trích (sau mapper — đúng thứ form hiện) mà MÃ chỉ ra được (xem khuyet_tat dia_chi.faults)."""
-    ours, theirs = _form(current, ocr_text), _form(proposed, ocr_text)
+    ours, theirs = _form(current, ocr_text, counter), _form(proposed, ocr_text, counter)
     out = []
     if _current_ward(theirs) and not _current_ward(ours):
         out.append("ô xã của A sẽ TRỐNG trên cổng (tên xã không có trong danh mục hiện hành)")
@@ -266,13 +266,13 @@ async def find(inspector: Inspector, case: Case, title: str) -> list[Finding]:
             continue
         if value.get("diaChi"):
             value = {**value, "diaChi": " ".join(_DOTS.sub(" ", value["diaChi"]).split())}
-        ours = _form(current, ocr_text)
+        ours = _form(current, ocr_text, counter)
         # Chỉ thay phần dòng trên đơn ghi: dòng không ghi xã thì giữ tỉnh / xã lượt trích; chi tiết chỉ bổ sung khi lượt
         # trích bỏ trống (chi tiết lượt trích có thể lấy từ giấy in rõ hơn chữ viết tay trên đơn).
         if not value.get("xa"):
             value = {**value, "tinh": ours.get("tinh") or value.get("tinh") or "", "xa": ours.get("xa") or ""}
-        detail = str((current or {}).get("diaChi") or (current or {}).get("chiTietDuoiXa") or "") if isinstance(
-            current, dict) else ""
+        # Chi tiết theo giá trị form hiện (sau mapper): ưu tiên xã quầy đã chuyển tên ở ô xã về chi tiết.
+        detail = str(ours.get("diaChi") or "")
         cut = _cut_detail(detail, str(value.get("diaChi") or ""), str(value.get("xa") or ""))
         if cut:
             detail = str(value.get("diaChi"))
@@ -285,9 +285,9 @@ async def find(inspector: Inspector, case: Case, title: str) -> list[Finding]:
                          "fixed": bool(fix)}
     # Xã lượt tách không ra (giữ lại xã lượt trích) mà xã đó ngoài danh mục → vẫn cho khung tên xã chung sửa ô xã.
     slots = {name: slot for name, slot in _SLOTS.items()
-             if name not in pending or not _current_ward(_form(pending[name]["value"], ocr_text))}
+             if name not in pending or not _current_ward(_form(pending[name]["value"], ocr_text, counter))}
     wards = await ten_xa.fixes(case.values, slots, case.documents, case.options, title=TITLE,
-                               mapped=lambda field, value: _mapped(value))
+                               mapped=lambda field, value: _mapped(value, counter))
     out: list[Finding] = []
     for name, item in pending.items():
         value, current = item["value"], case.values.get(name)
@@ -295,9 +295,9 @@ async def find(inspector: Inspector, case: Case, title: str) -> list[Finding]:
         if ward:
             value = {**value, "tinh": ward["value"].get("tinh"), "xa": ward["value"].get("xa")}
             item["why"].append(_ward_evidence(name, ward, case.values))
-        if common._same(_form(current, ocr_text) or None, _form(value, ocr_text) or None):
+        if common._same(_form(current, ocr_text, counter) or None, _form(value, ocr_text, counter) or None):
             continue
-        reasons = faults(current, value, ocr_text) + item["why"]
+        reasons = faults(current, value, ocr_text, counter) + item["why"]
         out.append(Finding(INSPECTOR, _UNIT[name], {name: value}, item["line"], item["doc"], "dòng địa chỉ của ô trên đơn",
                            SOURCES[name][2], backed=bool(reasons),
                            evidence=tuple(f"địa chỉ của A: {reason}" for reason in reasons) + (

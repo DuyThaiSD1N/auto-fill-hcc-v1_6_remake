@@ -666,6 +666,24 @@ def test_cau_sua_o_co_chu_giay_to_van_mo_luot_sua():
         assert not field_review.route_edit(conv, proc, text), text
 
 
+SAY_FILL = "bổ sung cho tôi ngày tháng năm sinh của mẹ là 11/11/1911"
+
+
+def test_cau_bo_sung_mot_o_cu_the_la_luot_sua_cau_bo_sung_chung_la_vong_hoi():
+    """10/12: "bổ sung … ngày sinh của mẹ là …" không có chữ "sửa" từng rơi xuống bộ phân loại chung → nút Bổ sung các
+    thông tin còn thiếu, hỏi từ Số điện thoại. Nêu tên ô / giá trị thì là lượt sửa; lời chung vẫn là vòng hỏi."""
+    proc = flow.get_procedure(KEY)
+    conv = _edited_conv()
+    for text in (SAY_FILL, "điền số điện thoại của người nộp là 0912345678", "thêm email cho tôi",
+                 "nhập dân tộc của cha là Kinh", "bổ sung ô quê quán của con", "ghi giúp tôi nghề nghiệp của mẹ là nông",
+                 "bo sung ngay sinh cua me la 11/11/1911", "bổ sung các ô còn trống, ngày sinh của mẹ là 11/11/1911"):
+        assert field_review.route_edit(conv, proc, text), text
+    for text in ("bổ sung", "bổ sung thông tin", "Bổ sung các thông tin còn thiếu", "bổ sung các ô còn trống",
+                 "điền tiếp đi", "điền lại", "điền lại tờ khai", "thêm giấy tờ", "bổ sung giấy tờ khác",
+                 "tôi muốn bổ sung thêm tệp đính kèm", "điền các ô còn trống như địa chỉ"):
+        assert not field_review.route_edit(conv, proc, text), text
+
+
 async def _loop_asking_phone(conv):
     conv["field_review"]["stats"] = {"filled": 29, "optional": 0, "required": 1}
     start = await _turn(conv, "action", "field_review_start")
@@ -710,8 +728,12 @@ async def test_tra_loi_dung_o_dang_hoi_van_di_luong_cu(edit_llm, monkeypatch):
     conv = _edited_conv()
     await _loop_asking_phone(conv)
     st = conv["field_review"]
-    for text in ("số điện thoại là 0912345678", "0912345678", "sửa lại ô vừa điền"):
+    for text in ("số điện thoại là 0912345678", "0912345678", "sửa lại ô vừa điền",
+                 "điền số điện thoại là 0912345678", "bổ sung là 0912345678", "điền 0912345678"):
         assert not field_review._edit_in_loop(conv, proc, st, text), text
+    # Đang hỏi Số điện thoại mà nói bổ sung một ô khác → lượt sửa tìm ô theo tên, không hiểu thành số điện thoại.
+    for text in (SAY_FILL, "điền giúp ngày sinh của mẹ là 11/11/1911"):
+        assert field_review._edit_in_loop(conv, proc, st, text), text
     interpret = AsyncMock(return_value=_fr_agent.Answer("value", "0912345678"))
     monkeypatch.setattr(_fr_agent, "interpret", interpret)
     store.push_history(conv, "user", "số điện thoại là 0912345678")

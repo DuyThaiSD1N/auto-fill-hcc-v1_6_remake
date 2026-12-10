@@ -199,7 +199,9 @@ def lines_of(documents: list[dict], values: dict) -> dict[str, tuple[str, int]]:
 
 
 def _form(value, ocr_text: str) -> dict:
-    return (mapper._area(value) if isinstance(value, dict) else None) or {}
+    # Có OCR mapper mới đổi chỗ thôn bị đặt vào ô xã (_ward_after_detail) — đúng thứ form hiện. Thiếu OCR thì thanh tra
+    # tưởng ô xã sẽ trống, "sửa" lại và làm rơi tên thôn.
+    return (mapper._area(value, ocr_text) if isinstance(value, dict) else None) or {}
 
 
 def _current_ward(area: dict) -> bool:
@@ -256,8 +258,9 @@ async def find(inspector: Inspector, case: Case, title: str) -> list[Finding]:
         # trích bỏ trống (chi tiết lượt trích có thể lấy từ giấy in rõ hơn chữ viết tay trên đơn).
         if not value.get("xa"):
             value = {**value, "tinh": ours.get("tinh") or value.get("tinh") or "", "xa": ours.get("xa") or ""}
-        detail = str((current or {}).get("diaChi") or (current or {}).get("chiTietDuoiXa") or "") if isinstance(
-            current, dict) else ""
+        # Chi tiết theo giá trị form hiện (sau mapper), không theo giá trị thô: thôn bị đặt vào ô xã đã được mapper
+        # chuyển về chi tiết.
+        detail = str(ours.get("diaChi") or "")
         cut = _cut_detail(detail, str(value.get("diaChi") or ""), str(value.get("xa") or ""))
         if cut:
             detail = str(value.get("diaChi"))

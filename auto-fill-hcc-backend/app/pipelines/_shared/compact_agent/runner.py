@@ -27,6 +27,17 @@ _DOCX_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 # lượt sau dùng lại câu trả lời LLM của lượt trước. Khoá theo nội dung prompt nên đổi giấy/OCR/prompt là trượt;
 # câu trả lời chứa dữ liệu cá nhân nên chỉ giữ ngắn (TTL cùng hạn, app/db/indexes.py).
 _LLM_REUSE_MAX_AGE = timedelta(minutes=30)
+TO_KHAI_ONLY_RULE = """
+
+<CẤU HÌNH RIÊNG CỦA ĐƠN VỊ — CHỈ LẤY THEO TỜ KHAI (ĐÈ MỌI QUY TẮC Ở TRÊN)>
+- Chỉ lấy giá trị ghi trên TỜ KHAI của thủ tục: tờ khai / đơn đề nghị / phiếu đăng ký / bản khai theo mẫu do người
+  dân kê khai (kể cả phần xác nhận in trên chính tờ khai đó).
+- CCCD / CMND / thẻ căn cước, giấy khai sinh, giấy chứng tử, trích lục, quyết định, giấy xác nhận, giấy ủy quyền và mọi
+  giấy tờ khác CHỈ dùng để nhận diện loại giấy; TUYỆT ĐỐI không lấy giá trị từ các giấy đó, kể cả để bù ô tờ khai bỏ
+  trống, mờ hay ghi thiếu (số định danh, ngày sinh, giới tính, ngày cấp, nơi cấp, địa chỉ, số điện thoại...).
+- Quy tắc nào ở trên cho lấy / bù / ưu tiên giá trị từ CCCD hay giấy khác thì BỎ QUA quy tắc đó.
+- Ô tờ khai để trống hoặc không đọc được → KHÔNG trả field đó. Hồ sơ không có tờ khai → trả "fields": {}.
+</CẤU HÌNH RIÊNG CỦA ĐƠN VỊ — CHỈ LẤY THEO TỜ KHAI>"""
 
 logger = logging.getLogger(__name__)
 
@@ -340,6 +351,10 @@ async def run(
             errors.append(f"reason: {e}")
         mon.output("reasoning_context", reasoning_context)
 
+    # Cấu hình theo xã (app/procedures/registry.py TO_KHAI_ONLY_BY_WARD, server đặt): quy tắc nối CUỐI prompt để đè mọi
+    # quy tắc bù từ CCCD / giấy khác của thủ tục.
+    unit_rule = TO_KHAI_ONLY_RULE if (options or {}).get("chiTheoToKhai") is True else ""
+
     result_fields: list[dict] = []
     llm_output: dict | None = None  # JSON thô LLM parse được (lưu trace).
     t1 = time.monotonic()
@@ -349,7 +364,7 @@ async def run(
         user_content = (user_content_builder(llm_documents, options or {}) if user_content_builder
                         else compact_prompt.build_user_content(llm_documents))
         messages = [
-            {"role": "system", "content": build_system(fields, extra_rules + reasoning_context)},
+            {"role": "system", "content": build_system(fields, extra_rules + reasoning_context + unit_rule)},
             {"role": "user", "content": user_content},
         ]
         try:

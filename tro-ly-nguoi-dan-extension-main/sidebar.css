@@ -2430,3 +2430,18 @@ body.home-mode:not(.start-mode, .settings-mode) .lang-switch.on .ls-knob { backg
 .dvcr-pri { background: var(--brand-grad); border-color: transparent; color: #fff; }
 .dvcr-pill:disabled { opacity: .55; cursor: default; }
 .dvcr-card button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+/* Hộp sắp tự đăng xuất (30 giây cuối sau nộp): phủ cả khung, nằm trên card đánh giá. */
+.dx-scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,28,23,.45)}
+.dx-scrim[hidden]{display:none}
+.dx-hop{width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 18px 16px;border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 12px 32px rgba(0,0,0,.22);text-align:center}
+.dx-so{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:4px solid #d97706;color:#b45309;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.dx-chu{margin:0;font-size:15px;line-height:1.45;font-weight:650;text-wrap:balance}
+.dx-chu-mong{margin:-4px 0 0;font-size:13px;line-height:1.4;font-style:italic;color:var(--muted)}
+.dx-chu-mong[hidden]{display:none}
+.dx-hang{align-self:stretch;display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.dx-hang button{border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;line-height:1.3}
+.dx-hang button small{display:block;font-size:12px;font-weight:500;font-style:italic;opacity:.85}
+.dx-chinh{border:0;background:var(--teal);color:#fff}
+.dx-phu{border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+.dx-hang button:focus-visible{outline:3px solid #f4c04e;outline-offset:2px}

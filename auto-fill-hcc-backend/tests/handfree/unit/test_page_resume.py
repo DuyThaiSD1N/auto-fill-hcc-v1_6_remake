@@ -638,7 +638,9 @@ def _own_procs(host: str) -> list[dict]:
 def test_bvhttdl_moi_thu_tuc_nhan_ra_theo_ma_tren_url_khi_form_da_dung():
     conv = _conv(caps=CAPS_IGATE)
     procs = _own_procs(page_resume.BVHTTDL_HOST)
-    assert len(procs) == 17 and all(p.get("pageResume") for p in procs)
+    # 10/12/2026: +1 chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin (1.009386), +1 dang-cai-to-chuc-giai-thi-dau-
+    # vo-dich-tung-mon-the-thao-cap-tinh (1.001782).
+    assert len(procs) == 19 and all(p.get("pageResume") for p in procs)
     for proc in procs:
         (code,) = page_resume._tthc_codes(proc)
         url = BVH_URL.format(code=code)

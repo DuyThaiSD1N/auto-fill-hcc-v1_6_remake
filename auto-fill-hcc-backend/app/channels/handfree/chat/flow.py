@@ -1668,6 +1668,9 @@ async def _handle_turn_inner(
         bn_home = bac_ninh.account_home_reply(conv, current_proc, client_url)
         if bn_home is not None:
             return bn_home
+    kiosk_switch = _kiosk_page_switch(conv, current_proc, state)
+    if kiosk_switch is not None:
+        return kiosk_switch
     # Lời cổng nháy ở toast khi công dân tự bấm trên cổng: nói lại, không đổi bước.
     alert_reply = portal_alert.handle(conv, intent)
     if alert_reply is not None:
@@ -1867,7 +1870,8 @@ async def _handle_turn_inner(
     if intent.kind == "procedure_unclear":
         return _procedure_unclear(conv, intent.payload.get("candidates") or [])
     if intent.kind == "event" and intent.value == "submit_clicked":
-        if submit_click_before_dossier(conv, intent.payload.get("clicked_at"), intent.payload.get("sent_at")):
+        if submit_click_before_dossier(conv, intent.payload.get("clicked_at"), intent.payload.get("sent_at")) \
+                or await dossiers_repo.click_recorded_elsewhere(intent.payload.get("click_id"), str(conv.get("_id") or "")):
             return Reply()  # cú bấm của hồ sơ trước tới trễ: không chấm mốc, không đổi bước
         r = _record_submit_click(conv, intent.payload)
         if tpm.is_active(current_proc, conv) and tpm.auto_flow(conv):
@@ -2300,6 +2304,10 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
         # Đã mời đi tiếp hồ sơ này: công dân từ chối bằng nút, "không" hay "làm thủ tục khác" thì màn danh sách
         # (page_resume_probe) không mời lại đúng hồ sơ + bước đó.
         conv["page_resume_offered"] = f"{key}:{hit['step']}"
+        if _kiosk(conv):
+            # Kiosk: thủ tục đã chọn trên app kiosk, hồ sơ mở ra là của công dân đang đứng ở máy → đi tiếp luôn. Chờ bấm
+            # Đồng ý thì công dân/cán bộ hay làm tiếp trên trang trước khi thấy thẻ, trợ lý đứng yên cả hồ sơ.
+            return _start_guide_login(conv)
         # Hồ sơ đã mở sẵn trên cổng: cơ quan và đối tượng thực hiện đã chọn trên cổng, trợ lý không đổi được → không
         # hiện thẻ chọn nơi. Chế độ Mông chưa có bản dịch câu "đang mở sẵn" → hỏi xác nhận như cũ, không kèm thẻ.
         if _TURN_LANG.get() == "hmong":
@@ -2337,10 +2345,8 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
          "send": f"__action:{page_resume.DECLINE_ACTION}" if conv["page_resume"] else "__action:new_procedure"},
     ]
     if _kiosk(conv):
-        # Kiosk không có danh sách để chọn lại: hồ sơ mở sẵn mà không phải thủ tục công dân cần → "Không phải" về lời chào,
-        # nhắc bấm nút Trang chủ của app kiosk (page_resume_offered giữ cho nhịp dò trang không mời lại đúng hồ sơ đó).
-        r.chips = r.chips[:1] + ([{"label": "Không phải", "send": f"__action:{page_resume.DECLINE_ACTION}"}]
-                                 if conv["page_resume"] else [])
+        # Kiosk không có danh sách để chọn lại (hồ sơ mở sẵn đã đi tiếp luôn ở trên).
+        r.chips = r.chips[:1]
     return r
 
 
@@ -2401,6 +2407,29 @@ def _procedure_first(conv: dict) -> bool:
 def _list_reset_tpl(conv: dict) -> dict:
     """Câu khi về lại màn chọn thủ tục (bấm Không / đổi thủ tục). Kiosk không có danh sách bên dưới để chỉ xuống."""
     return vi.KIOSK_NOT_THIS if _kiosk(conv) else vi.CHANGED_PROCEDURE_RESET
+
+
+def _kiosk_page_switch(conv: dict, current_proc: dict, state: str) -> Reply | None:
+    """Kiosk: trang đang mở hồ sơ của thủ tục KHÁC thủ tục đang làm dở → công dân đã về màn chọn thủ tục của app kiosk
+    và chọn thủ tục mới (app không luôn báo được lúc rời hồ sơ cũ, kiosk chỉ có một tab nên sidebar khôi phục phiên cũ).
+    Một conversation = một hồ sơ: đóng phiên cũ, phiên mới tự nhận hồ sơ đang mở (first_greet → page_resume).
+    Không gửi procedure_key như _switch_procedure_mid_flow: kiosk chặn chọn thủ tục ở trợ lý (_kiosk_choose_on_app)."""
+    if not _kiosk(conv) or state == "greet" or not current_proc or current_proc.get("doiMaThuTuc"):
+        return None
+    hit = page_resume.target(conv, conv.get("page_seen"))
+    if not hit or hit["key"] == conv.get("procedure_key"):
+        return None
+    if page_resume.same_title(get_procedure(hit["key"]) or {}, current_proc):
+        return None
+    if not conv.get("dossier_started_at"):
+        _reset_for_new_procedure(conv)
+        return _to_confirm_procedure(conv, hit["key"])
+    _reset_for_new_procedure(conv)
+    # Sổ hồ sơ dùng mã phiên làm mã hồ sơ: bỏ mốc để lượt ghi sổ cuối lượt không đổi hồ sơ cũ sang thủ tục mới.
+    conv["dossier_started_at"] = None
+    r = Reply()
+    r.actions = [{"type": "new_conversation", "reason": "new_procedure"}]
+    return r
 
 
 def _kiosk_choose_on_app(conv: dict) -> Reply:
@@ -5590,6 +5619,14 @@ async def _handle_guided_action(conv: dict, proc: dict, intent: Intent) -> Reply
         r.chips = [guided.owner_cta_chip(proc)]
         return r
 
+    if intent.value == "drop_owner_identity":
+        if conv.get("submitted_completed"):
+            return Reply(*_fmt(vi.ATTACH_SUPPLEMENT_AFTER_SUBMIT))
+        # Thẻ đã chuyển sang ô giấy cần chứng thực lúc trả lời Có → planner bỏ theo số định danh chủ hồ sơ
+        # (ownerIdentityNumbers) và xếp giấy còn lại lên dòng STT 1; _reattach_now gỡ tệp cũ khỏi trang.
+        conv["certify_identity"] = False
+        return await _reattach_now(conv)
+
     if intent.value == "guided_submit":
         r = Reply(*_fmt(vi.GUIDED_SUBMIT_SENT, **guided.step_labels(proc)))
         r.actions = [guided.submit_action(proc)]
@@ -6789,6 +6826,11 @@ async def _handle_attaching(conv: dict, intent: Intent) -> Reply:
         # Thứ tự: sửa giấy tờ trước, nút chuyển bước xuống cuối — nó tràn ngang và nổi bật nên
         # đứng cuối mới không át nút còn lại.
         r.chips = [_supplement_documents_chip()]
+        # Đã chứng thực cả thẻ chủ hồ sơ: chừa đường đổi ý ngay tại chỗ. Cần số định danh chủ hồ sơ để planner chỉ bỏ
+        # đúng thẻ đó (thiếu thì nó bỏ mọi thẻ căn cước, kể cả thẻ đem chứng thực). Tách nhiều tab: đính lại mở lại cả loạt.
+        if (guided_step and conv.get("certify_identity") is True and conv.get("attach_mode") != "split"
+                and (conv.get("owner_context") or {}).get("identityNumber")):
+            r.chips.append(guided.drop_owner_identity_chip())
         if guided_step:
             r.chips.append(guided.attach_cta_chip())
         elif not errors:

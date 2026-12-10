@@ -909,3 +909,14 @@ def test_xa_hop_le_thi_khong_doi_cho_theo_dong_ocr():
     }, {"_ocr_text": _OCR_THON_DOC_THANH_PHUONG})
     assert data["data[ownerDistrict]"] == "Triệu Cơ"
     assert data["data[ownerAddress]"] == "Thôn Thượng An Phương"
+
+
+def test_so_cccd_lech_gioi_tinh_nam_sinh_thi_canh_bao_khong_sua_so():
+    """Chữ số 4 mã hoá giới tính + thế kỷ, 5–6 là năm sinh: số OCR chèn / mất một chữ số thì lệch cả hai → cảnh báo."""
+    base = {"ChuHoSo_HoTen": "NGUYEN THI A", "ChuHoSo_GioiTinh": "Nữ", "ChuHoSo_NgaySinh": "03/11/1951"}
+    data, warnings = _run_owner_mode({**base, "ChuHoSo_SoDinhDanh": "001015100001"})
+    assert data["data[identityNumber]"] == "001015100001"
+    assert any("không khớp giới tính và năm sinh" in w for w in warnings)
+
+    _, warnings = _run_owner_mode({**base, "ChuHoSo_SoDinhDanh": "001151000001"})
+    assert not any("Số CCCD" in w for w in warnings)

@@ -55,9 +55,10 @@ _ALLOWED = {_DON18, _GCN, _GIAY_TO_148, _SO_DO, _THIET_KE, _GIA_HAN, _TRICH_DO, 
 # của dòng 3 phải có "theo quy định" (dòng 4 viết "giấy tờ quy định", không có "theo").
 _ROWS: dict[str, dict[str, Any]] = {
     _DON18: {
-        "componentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất theo Mẫu số 18",
+        # Không kèm số mẫu: cổng đổi tên dòng (Mẫu số 18 → Mẫu số 25 theo QĐ thành phố), FE khớp chuỗi con.
+        "componentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất",
         "componentIndex": 1,
-        "documentName": "Đơn đăng ký biến động đất đai Mẫu số 18",
+        "documentName": "Đơn đăng ký biến động đất đai",
         "loaiBan": "Bản chính",
     },
     _GCN: {
@@ -439,7 +440,7 @@ def build_plan_items(
 
     found = {item["detectedType"] for item in attachments}
     if _DON18 not in found:
-        warnings.append("Không tìm thấy Đơn đăng ký biến động Mẫu số 18 (dòng 1, bắt buộc) — vui lòng đính tay.")
+        warnings.append("Không tìm thấy Đơn đăng ký biến động (dòng 1, bắt buộc) — vui lòng đính tay.")
     if _GCN not in found:
         warnings.append("Không tìm thấy Giấy chứng nhận đã cấp (dòng 2, bắt buộc) — vui lòng đính tay.")
     if not found & {_GIAY_TO_148, _SO_DO}:

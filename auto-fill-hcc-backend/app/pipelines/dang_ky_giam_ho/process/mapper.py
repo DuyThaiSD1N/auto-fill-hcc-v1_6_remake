@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from datetime import date, datetime
 
 from app.pipelines._shared.area_remap import remap_area
 from app.pipelines._shared.formatting import normalize_date
@@ -11,6 +12,57 @@ from app.pipelines.dang_ky_giam_ho.process.schema import UI_COMP_BY_NAME, UI_COM
 
 def _by_name(fields: list[dict]) -> dict:
     return {f["name"]: f["value"] for f in fields if f.get("value") not in (None, "", {}, [])}
+
+
+# Các khoá có ở cả hai vai Guardian_/Ward_; Ward_BirthCertificate* chỉ người được giám hộ có nên không đổi.
+_ROLE_SWAP_SUFFIXES = (
+    "FullName",
+    "BirthDate",
+    "Gender",
+    "Ethnicity",
+    "Nationality",
+    "IdNumber",
+    "IdIssueDate",
+    "IdIssuePlace",
+    "ResidenceDomestic",
+)
+
+
+def _parse_dmy(value) -> date | None:
+    try:
+        return datetime.strptime(normalize_date(value), "%d/%m/%Y").date()
+    except (TypeError, ValueError):
+        return None
+
+
+def _swap_roles_if_guardian_minor(values: dict, today: date | None = None) -> dict:
+    """Hồ sơ chỉ có CCCD, không có tờ khai ghi vai trò → AI có thể gán ngược trẻ làm người giám hộ.
+
+    Luật buộc người giám hộ đã thành niên, nên chỉ đổi khi người giám hộ chưa đủ 18 tuổi VÀ người
+    được giám hộ sinh trước. Giám hộ người lớn mất năng lực hành vi (hai bên đều thành niên) không bị đụng.
+    """
+    guardian_birth = _parse_dmy(values.get("Guardian_BirthDate"))
+    ward_birth = _parse_dmy(values.get("Ward_BirthDate"))
+    if not guardian_birth or not ward_birth or ward_birth >= guardian_birth:
+        return values
+    today = today or date.today()
+    guardian_age = today.year - guardian_birth.year - (
+        (today.month, today.day) < (guardian_birth.month, guardian_birth.day)
+    )
+    if guardian_age >= 18:
+        return values
+    swapped = dict(values)
+    for suffix in _ROLE_SWAP_SUFFIXES:
+        guardian_key, ward_key = f"Guardian_{suffix}", f"Ward_{suffix}"
+        guardian_value, ward_value = values.get(guardian_key), values.get(ward_key)
+        # Bên nào rỗng thì bên nhận cũng rỗng, không để sót giá trị cũ của người kia.
+        swapped.pop(guardian_key, None)
+        swapped.pop(ward_key, None)
+        if ward_value not in (None, "", {}, []):
+            swapped[guardian_key] = ward_value
+        if guardian_value not in (None, "", {}, []):
+            swapped[ward_key] = guardian_value
+    return swapped
 
 
 def _fold(value) -> str:
@@ -165,7 +217,7 @@ def _birth_certificate_from_info(value) -> dict:
 def enrich(fields: list[dict], options: dict | None = None) -> list[dict]:
     """Derive deterministic UI fields from compact source facts."""
     _ = options or {}
-    values = _by_name(fields)
+    values = _swap_roles_if_guardian_minor(_by_name(fields))
     out: list[dict] = []
     seen: set[str] = set()
 
@@ -273,7 +325,8 @@ def enrich_cham_dut(fields: list[dict], options: dict | None = None) -> list[dic
     nên người được giám hộ chưa có CCCD thì số giấy khai sinh không được ghi đè số định danh.
     """
     _ = options or {}
-    values = _by_name(fields)
+    # Hai biểu mẫu dùng chung bộ khoá Guardian_/Ward_ nên cùng một luật đổi vai.
+    values = _swap_roles_if_guardian_minor(_by_name(fields))
     out: list[dict] = []
     seen: set[str] = set()
 

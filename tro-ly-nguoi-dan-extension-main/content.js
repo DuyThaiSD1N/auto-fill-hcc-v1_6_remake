@@ -8,6 +8,21 @@
   window.__TLND_CONTENT__ = true;
   const H = window.__TLND__ || (window.__TLND__ = {});
 
+  // Kiosk tự phục vụ (proxy kiosk chạy bản này với runtime id "tlnd-kiosk"): trang của chính app kiosk
+  // (tên miền có "kiosk.", app VNPT cũng tự nhận trang mình như vậy) không dựng trợ lý. App mở trang chủ
+  // kèm isLogout=true khi bấm nút Home (đã xoá cookie) và mở /kiosk/callback?…&saved=true sau khi nộp:
+  // người đứng máy tiếp theo là công dân khác → bỏ phiên đang nhớ, hồ sơ sau không khôi phục cuộc cũ.
+  const KIOSK = (() => { try { return chrome.runtime.id === "tlnd-kiosk"; } catch (_) { return false; } })();
+  if (KIOSK && location.hostname.toLowerCase().includes("kiosk.")) {
+    const q = new URLSearchParams(location.search);
+    const hetLuot = q.get("isLogout") === "true"
+      || (location.pathname.toLowerCase().includes("/kiosk/callback") && q.get("saved") === "true");
+    if (hetLuot) {
+      try { chrome.storage.local.remove("tlnd_journey", () => void chrome.runtime.lastError); } catch (_) { }
+    }
+    return;
+  }
+
   const PANEL_ID = "tro-ly-nguoi-dan-panel";
   const BUBBLE_ID = "tro-ly-nguoi-dan-bubble";
   const IFRAME_ID = "tro-ly-nguoi-dan-iframe";
@@ -511,6 +526,9 @@
 
   function dungPreview() {
     if (previewBox) return previewBox;
+    // Khung của bản extension trước khi tự nạp lại: iframe chrome-extension:// đã bị Chrome giết (biểu tượng trang
+    // hỏng) mà vẫn nằm trên trang, che mất khung mới.
+    document.getElementById(PREVIEW_ID)?.remove();
     const box = document.createElement("div");
     box.id = PREVIEW_ID;
     Object.assign(box.style, {
@@ -947,6 +965,9 @@
     stopLegacyAutoFillProgressWatcher();
     clearBusinessProgressMirror();
     document.getElementById(BUSINESS_PROGRESS_ID)?.remove();
+    // Khung bên: trình duyệt giữ khung hội thoại và vẫn nhận tin của máy điền (runtime.sendMessage). Dựng thêm khung
+    // đẩy trang ở đây là hai bản sidebar cùng lái một hội thoại trên một tab.
+    if (laKhungBen()) { capNhatLauncherKhungBen(_khungBenMo); return; }
     const existing = document.getElementById(PANEL_ID);
     if (existing) {
       existing.style.display = "block";
@@ -1688,6 +1709,8 @@
         try {
           document.getElementById(PANEL_ID)?.remove();
           document.getElementById(BUBBLE_ID)?.remove();
+          // Nạp lại giết iframe xem trước; để lại thì khung chết che trang tới khi F5.
+          document.getElementById(PREVIEW_ID)?.remove();
           // Chỉ gỡ khung mà giữ lề đẩy trang thì còn lại một cột trắng 400px không có gì để bấm.
           restoreSidebarPushLayout();
           removeTranslateOverrideStyle();

@@ -468,9 +468,12 @@ def test_khanh_hoa_page_detects_only_this_procedure():
 
 def test_ke_khai_link_shares_registry_key_and_picks_ward_agency():
     (link,) = [link for link in KE_KHAI_LINKS if link["key"] == _KEY]
-    assert link["code"] == "1.012796"
+    # 10/12/2026: đổi mã 1.012796 → 1.117050 + link DVCQG mới (QĐ 4365/QĐ-UBND Khánh Hòa ngày 07/12/2026). Trang cũ
+    # in "1.012796-01" vẫn khớp chữ; trang mới in "1.117050-…" nhận qua codeOnPage (mã lấy từ ke_khai_links).
+    assert link["code"] == "1.117050"
     assert link["label"] == get_procedure(_KEY)["label"]
-    assert link["url"].endswith("019d2bfa-76cb-741b-996e-33d1ef50be50")
+    assert link["url"].endswith("01a115a3-ee35-71f8-a134-df4a44291163")
+    assert get_procedure(_KEY)["detect"]["codeOnPage"] is True
     # Quy trình "(Cấp Xã)": DVCQG chọn Tỉnh + Phường/Xã (UBND phường/xã), không thẻ Chi nhánh VPĐK.
     assert link["needsAgencySelect"] is True
     assert not link.get("provinceOnlyAgency") and not link.get("submitCardIncludesByWard") and not link.get("selectSo")
@@ -489,7 +492,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert "Khánh Hòa" not in procedure["shortLabel"]
     assert procedure["detect"] == core["detect"]
     assert procedure["keKhaiUrl"] == link["url"]
-    assert handfree.procedure_code(procedure) == "1.012796"
+    assert handfree.procedure_code(procedure) == "1.117050"
     assert procedure["supportsSplitDocuments"] is True
     assert procedure["flowProfile"] == "xay-dung" and procedure["maePortal"] is True
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"

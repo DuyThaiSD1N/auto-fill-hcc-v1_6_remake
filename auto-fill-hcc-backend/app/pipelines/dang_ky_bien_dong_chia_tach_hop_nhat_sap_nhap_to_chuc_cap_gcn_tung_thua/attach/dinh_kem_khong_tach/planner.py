@@ -231,7 +231,7 @@ def build_plan_items(
     if shared:
         warnings.append(shared_row_warning(_ROWS[_FALLBACK_ROW]["componentName"], shared))
     if types_by_file and _DON18 not in found:
-        warnings.append("Không tìm thấy Đơn đăng ký biến động Mẫu số 18 (dòng 1, bắt buộc) — vui lòng đính tay.")
+        warnings.append("Không tìm thấy Đơn đăng ký biến động (dòng 1, bắt buộc) — vui lòng đính tay.")
     if types_by_file and _GCN not in found:
         warnings.append("Không tìm thấy Giấy chứng nhận đã cấp (dòng 2, bắt buộc) — vui lòng đính tay.")
     return attachments, classified, warnings

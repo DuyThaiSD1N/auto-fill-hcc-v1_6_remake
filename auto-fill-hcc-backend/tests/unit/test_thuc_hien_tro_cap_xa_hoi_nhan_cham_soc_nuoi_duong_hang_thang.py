@@ -72,6 +72,22 @@ def test_nguoi_giam_ho_la_nguoi_nop_tre_la_chu_ho_so():
     assert ui["data[ghiChu]"] == "Người nộp là người giám hộ (Bố đẻ) của chủ hồ sơ"
 
 
+def test_chi_tiet_co_xa_cu_thuoc_xa_quay_thi_lay_xa_quay():
+    # Ô xã là tên thôn trùng tên một xã cũ của tỉnh cũ khác (đã gộp chung tỉnh mới); ô chi tiết có xã cũ thuộc xã quầy.
+    fields = {**_child(), "DoiTuong_NoiCuTru": {"quocGia": "Việt Nam", "tinh": "Khánh Hòa", "xa": "Lương Sơn",
+                                                "diaChi": "Tổ 3, Vĩnh Lương"}}
+
+    ui, _ = _mapped(fields, {**_DECLARATION_MODE, "counterWard": "HCC Bắc Nha Trang"})
+    assert ui["data[ownerDistrict]"] == "Bắc Nha Trang"
+    assert ui["data[ownerAddress]"] == "Tổ 3, Lương Sơn"
+
+    # Không có xã quầy / xã quầy khác thì giữ cách quy đổi cũ.
+    for options in (_DECLARATION_MODE, {**_DECLARATION_MODE, "counterWard": "HCC Nam Nha Trang"}):
+        ui, _ = _mapped(fields, options)
+        assert ui["data[ownerDistrict]"] == "Lâm Sơn"
+        assert ui["data[ownerAddress]"] == "Tổ 3, Vĩnh Lương"
+
+
 def test_doi_tuong_khong_co_sdt_thi_dung_sdt_nguoi_giam_ho():
     ui, _ = _mapped(_guardian(), _DECLARATION_MODE)
     assert ui["data[ownerPhoneNumber]"] == "0912345678"

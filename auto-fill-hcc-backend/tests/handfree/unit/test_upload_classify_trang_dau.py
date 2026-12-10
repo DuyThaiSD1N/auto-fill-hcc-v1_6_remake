@@ -1,4 +1,4 @@
-"""Phân loại lúc tải lên: OCR đọc hết tệp (vào cache cho bước điền), LLM chỉ xem 3 trang đầu."""
+"""Phân loại lúc tải lên: OCR đọc hết tệp (vào cache cho bước điền), LLM chỉ xem 2 trang đầu."""
 import pytest
 
 from app.pipelines._shared.documents import first_ocr_pages
@@ -28,7 +28,7 @@ def test_it_trang_hon_hoac_khong_co_vach_thi_giu_nguyen():
 
 
 @pytest.mark.asyncio
-async def test_llm_phan_loai_chi_nhan_ba_trang_dau(monkeypatch):
+async def test_llm_phan_loai_chi_nhan_hai_trang_dau(monkeypatch):
     seen: list[str] = []
 
     async def fake_chat(messages, **_kw):
@@ -40,4 +40,4 @@ async def test_llm_phan_loai_chi_nhan_ba_trang_dau(monkeypatch):
         system_prompt="x", allowed_keys=frozenset({"ban_ve"}), build_user_prompt=lambda _n, text: text)
     key = await llm_classifier._classify_one({"name": "ban-ve.pdf"}, {"text": _ocr(24)}, spec)
     assert key == "ban_ve"
-    assert "trang 3" in seen[0] and "trang 4" not in seen[0]
+    assert "trang 2" in seen[0] and "trang 3" not in seen[0]

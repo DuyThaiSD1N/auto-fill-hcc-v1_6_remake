@@ -82,7 +82,7 @@ def build_plan_items(
         warnings.append(shared_row_warning(_ROWS[_FALLBACK]["componentName"], shared))
     found = {item for doc_types in types_by_file.values() for item in doc_types}
     if types_by_file and _DON18 not in found:
-        warnings.append("Không tìm thấy Đơn đăng ký biến động Mẫu số 18 (dòng 1, bắt buộc) — vui lòng đính tay.")
+        warnings.append("Không tìm thấy Đơn đăng ký biến động (dòng 1, bắt buộc) — vui lòng đính tay.")
     if types_by_file and _GCN not in found:
         warnings.append("Không tìm thấy Giấy chứng nhận đã cấp (dòng 2, bắt buộc) — vui lòng đính tay.")
     if types_by_file and not found & {_GIAY_TO_148, _SO_DO}:

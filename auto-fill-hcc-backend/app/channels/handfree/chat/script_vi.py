@@ -2145,9 +2145,15 @@ GUIDED_OWNER_READY = {
 
 # Hỏi RIÊNG thẻ căn cước: nó được quét để lấy ngày cấp/nơi cấp điền form, nhưng chưa chắc
 # công dân muốn chứng thực chính thẻ đó. Các giấy còn lại mặc định là giấy đem đi chứng thực.
+# Phiên có thể có 2 thẻ (người đi làm hộ + người cần chứng thực): câu hỏi phải nói rõ là thẻ của CHỦ HỒ SƠ, thẻ
+# người khác vẫn là giấy cần chứng thực — không thì cán bộ hiểu "thẻ này" là thẻ đem chứng thực và trả lời Có.
 GUIDED_CERTIFY_ASK = {
-    "md": "Có **thẻ Căn cước công dân** trong giấy tờ. Công dân có **chứng thực bản sao** thẻ này không ạ?",
-    "tts": "Dạ, công dân có chứng thực luôn thẻ căn cước không ạ?",
+    "md": (
+        "Thẻ **Căn cước công dân của chủ hồ sơ** (người đăng nhập VNeID) tôi đã dùng để điền thông tin. "
+        "Công dân có **chứng thực bản sao** cả thẻ của chủ hồ sơ không ạ?\n\n"
+        "Thẻ Căn cước của người khác trong giấy tờ vẫn được chứng thực như thường."
+    ),
+    "tts": "Dạ, thẻ căn cước của chủ hồ sơ tôi đã dùng để điền thông tin. Công dân có chứng thực luôn thẻ của chủ hồ sơ không ạ?",
 }
 
 # Công dân tự điền xong rồi tự bấm sang bước Thành phần hồ sơ trong lúc trợ lý còn đang chờ
@@ -2198,6 +2204,8 @@ GUIDED_CERTIFY_NO = {
 # Nhãn nút trong khung chat: ngắn, đọc là hiểu bấm xong đi đâu.
 GUIDED_CERTIFY_YES_CTA = "✅ Có, chứng thực luôn"
 GUIDED_CERTIFY_NO_CTA = "❌ Không chứng thực thẻ này"
+# Đổi ý sau khi đã đính (đã trả lời Có): bỏ thẻ của chủ hồ sơ rồi đính lại, thẻ còn lại tự lên dòng STT 1.
+GUIDED_CERTIFY_DROP_CTA = "❌ Bỏ thẻ chủ hồ sơ, đính kèm lại"
 GUIDED_OWNER_CTA = "Xong, sang bước đính kèm →"
 # Trợ lý gạt sẵn công tắc "bản giấy" — cách đại đa số công dân ra quầy đang chọn. Vẫn nói rõ
 # đây là ĐỀ XUẤT và đổi được trong một chạm.

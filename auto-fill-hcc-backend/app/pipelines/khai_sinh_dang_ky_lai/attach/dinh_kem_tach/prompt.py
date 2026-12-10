@@ -89,6 +89,13 @@ nhận biết ranh giới tài liệu logic và trả các khoảng trang cần 
   của trang trước phải ghép với tài liệu trước.
 - Trang trắng/OCR rác là blank_page. Trang chỉ có dấu xác nhận nằm ngay sau một tài liệu có thể ghép với
   tài liệu trước khi quan hệ tiếp nối rõ ràng.
+- Sổ hoặc giấy nhiều trang là MỘT tài liệu: sổ hộ khẩu/sổ tạm trú gồm bìa, trang chủ hộ và các trang từng
+  nhân khẩu (trang nhân khẩu chỉ có quan hệ với chủ hộ, họ tên, ngày sinh… không có tiêu đề riêng); mặt
+  trước và mặt sau của cùng một thẻ/giấy. Trang lặp lại tiêu đề của chính cuốn sổ/tấm giấy đó vẫn thuộc
+  cùng tài liệu.
+- continuesPrevious=true khi khoảng trang là phần tiếp theo của CHÍNH tài liệu ở khoảng liền trước trong cùng
+  fileIndex (theo các quy tắc trên) mà bạn vẫn trả thành khoảng riêng. Khoảng mở đầu tài liệu mới, hoặc là
+  giấy độc lập khác dù cùng loại, cùng người → false.
 </page_boundary_rules>
 
 <evidence_priority>
@@ -109,7 +116,7 @@ Tiêu đề thực tế > cấu trúc đặc trưng của giấy tờ > nội du
 </allowed_types>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":1,"type":"other","documentName":"","subjectName":""}]}
+{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":1,"type":"other","documentName":"","subjectName":"","continuesPrevious":false}]}
 </output_contract>
 """.strip()
 

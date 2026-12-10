@@ -754,6 +754,32 @@ def _dmy(value) -> str:
     return f"{int(m.group(1)):02d}/{int(m.group(2)):02d}/{m.group(3)}" if m else ""
 
 
+_MARRIAGE_MIN_AGE = 16
+_BIRTH_DATE_FIELDS = ("GcnKetHon_Vo_NgaySinh", "GcnKetHon_Chong_NgaySinh", "ThongTinMe_NgaySinh", "ThongTinBo_NgaySinh",
+                      "Gcs_NgaySinhCon", "Tk_NgaySinhCon", "Ct01_NgaySinh")
+# Luật tuổi chỉ dùng ngày sinh in trên CHÍNH giấy kết hôn: ngày sinh cha / mẹ lấy từ giấy khác có thể đã trích nhầm.
+_SPOUSE_BIRTH_FIELDS = ("GcnKetHon_Vo_NgaySinh", "GcnKetHon_Chong_NgaySinh")
+
+
+def _impossible_marriage_date(value, values: dict) -> bool:
+    """Ngày đăng ký kết hôn không thể có: TRÙNG ngày sinh của vợ / chồng / trẻ (OCR chép lặp dòng ngày sinh vào chỗ
+    dòng ngày đăng ký viết tay, rồi lượt trích / thanh tra nhặt nhầm) hoặc trước khi vợ / chồng (theo ngày sinh in trên
+    giấy kết hôn) đủ 16 tuổi."""
+    text = _dmy(value)
+    if not text:
+        return False
+    if any(_dmy(values.get(name)) == text for name in _BIRTH_DATE_FIELDS):
+        return True
+    day, month, year = (int(part) for part in text.split("/"))
+    for name in _SPOUSE_BIRTH_FIELDS:
+        birth = _dmy(values.get(name))
+        if birth:
+            b_day, b_month, b_year = (int(part) for part in birth.split("/"))
+            if (year, month, day) < (b_year + _MARRIAGE_MIN_AGE, b_month, b_day):
+                return True
+    return False
+
+
 def _gender(value) -> str:
     folded = _fold(value)
     if folded.startswith("nam") or folded == "male":
@@ -1594,6 +1620,8 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
         for raw in (trich_luc.get(key), values.get(f"GcnKetHon_{key}"), values.get(f"Tk_GcnKetHon_{key}")):
             value = _blank_dots(raw)
             if key == "So" and (_is_birth_cert_serial(value) or _is_extract_serial(value)):
+                continue
+            if key == "NgayCap" and _impossible_marriage_date(value, values):
                 continue
             if value:
                 return value

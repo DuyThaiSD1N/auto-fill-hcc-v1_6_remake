@@ -138,6 +138,8 @@ _CLIENT_TIME_FUTURE = timedelta(minutes=5)
 # phát sự kiện click). Cửa sổ giữ hẹp để chỉ gộp các bản sao đó: chứng thực tách nhiều tab nộp mỗi tab một cú bấm thật,
 # phải chuyển tab rồi mới bấm — không làm kịp trong khoảng này.
 _SAME_CLICK_WINDOW = timedelta(milliseconds=500)
+# Cú bấm gửi lại sang hồ sơ kế tiếp tới trong vài chục giây; khoảng rộng hơn nhiều cho chắc, vẫn đủ hẹp cho index.
+_CLICK_ELSEWHERE_WINDOW = timedelta(hours=6)
 # Auto Fill tách N tab: mỗi tab nộp một lần nhưng tab nằm chờ lâu rồi mới nộp (hoặc cán bộ làm tay hồ sơ khác trên tab
 # đó) thì "thời gian làm" kéo theo cả quãng chờ. Lần nộp cách mốc nộp cuối quá khoảng này vẫn ghi (vẫn là một hồ sơ)
 # nhưng không dời mốc nộp cuối.
@@ -165,6 +167,26 @@ def client_clicked_at(epoch_ms: object, sent_ms: object = None) -> datetime:
     if at < now - _CLIENT_TIME_PAST or at > now + _CLIENT_TIME_FUTURE:
         return now
     return min(at, now)
+
+
+async def click_recorded_elsewhere(click_id: object, dossier_id: str) -> bool:
+    """Cú bấm (theo `click_id`) đã ghi vào sổ của một hồ sơ KHÁC.
+
+    Extension báo một cú bấm qua hai đường (background + sidebar); đường sidebar có thể xếp hàng tới trễ, lúc sidebar
+    đã sang hội thoại của hồ sơ kế tiếp → cùng cú bấm rơi vào hồ sơ mới. Giờ bấm không gác được vì quãng xếp hàng bị
+    hiểu thành lệch đồng hồ máy quầy. Lọc theo khoảng `submit_clicked_at` để truy vấn đi index.
+    """
+    if not click_id or not dossier_id:
+        return False
+    try:
+        found = await get_db().dossiers.find_one({
+            "submit_clicked_at": {"$gte": _now() - _CLICK_ELSEWHERE_WINDOW},
+            "submit_events.id": str(click_id)[:64],
+            "_id": {"$ne": dossier_id},
+        }, {"_id": 1})
+    except Exception:  # noqa: BLE001 — không tra được thì giữ hành vi cũ
+        return False
+    return found is not None
 
 
 async def settle_clicked_at(dossier_id: str, clicked_at: datetime) -> datetime:

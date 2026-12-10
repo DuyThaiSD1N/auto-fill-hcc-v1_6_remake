@@ -61,7 +61,7 @@ test("ghi và xóa journey được tuần tự để không hồi sinh phiên c
 });
 
 test("dừng micro khi hỏi đăng xuất không được đóng offscreen và cắt TTS", () => {
-  assert.match(sidebar, /a\.type === "await_logout_choice"[\s\S]*beginCompletionLogoutWait\(delayMs\)/);
+  assert.match(sidebar, /a\.type === "await_logout_choice"[\s\S]*beginCompletionLogoutWait\(delayMs, null, a\.warning/);
   assert.match(sidebar, /beginCompletionLogoutWait[\s\S]*stopVoice\?\.\(\)/);
   const asrStopBranch = background.match(
     /if \(msg\?\.type === "asr-stop"\) \{([\s\S]*?)\n  \}\n  \/\/ Lượt kết thúc/,
@@ -79,4 +79,16 @@ test("sang hồ sơ mới (returnToStart) xoá dấu toast nộp thành công c�
   const fn = src.slice(src.indexOf("async function returnToStart("), src.indexOf("async function returnToStart(") + 6000);
   assert.match(fn, /await sendToContent\(\{ action: "ackSubmitToast" \}\);/);
   assert.ok(fn.indexOf('action: "ackSubmitToast"') < fn.indexOf("await api.deleteConversation"), "xoá dấu trước khi mở hồ sơ mới");
+});
+
+// Hộp đếm ngược 30 giây cuối: hiện cả lúc card đánh giá còn mở (trước đây bỏ qua đánh giá là tự đăng xuất không báo).
+test("hộp sắp đăng xuất: hẹn theo warning.before_ms, Đã hiểu chỉ đóng hộp, nút còn lại = nộp thêm hồ sơ", () => {
+  const arm = sidebar.slice(sidebar.indexOf("function armCompletionLogout("), sidebar.indexOf("async function beginCompletionLogoutWait("));
+  assert.match(arm, /const warning = completionLogoutState\.warning;[\s\S]*Number\(warning\.before_ms\) \|\| 30000[\s\S]*hienHopDangXuat\(completionLogoutState, generation\)[\s\S]*remainingMs - truocMs/);
+  assert.match(sidebar, /warning: restored\?\.warning \|\| warning \|\| null,/);
+  const hop = sidebar.slice(sidebar.indexOf("function hienHopDangXuat("), sidebar.indexOf("async function completionContextChanged("));
+  assert.match(hop, /\$ok\.onclick = \(\) => \{\s*if \(completionLogoutState\) completionLogoutState\.hopDaDong = true;\s*anHopDangXuat\(\);\s*\};/);
+  assert.match(hop, /await claimCompletionChoice\(\);[\s\S]*ask\("__action:continue_dossiers", "chip", label\)[\s\S]*await resumeCompletionChoice\(\)/);
+  assert.match(hop, /replace\("\{s\}", String\(giay\)\)/);
+  assert.match(sidebar, /function stopCompletionLogoutRuntime\(\) \{[\s\S]*?anHopDangXuat\(\);\s*\}/);
 });

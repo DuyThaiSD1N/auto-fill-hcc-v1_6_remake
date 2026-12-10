@@ -154,3 +154,25 @@ def test_ten_doc_sai_han_nhan_the_theo_ngay_sinh_va_so_gan():
     # Ngày sinh khác → không phải thẻ của người này.
     other = {**values, "ChuHoSo_NgaySinh": "16/03/1950"}
     assert not dinh_danh.findings_from(Case(docs, "", other))
+
+
+def test_thon_bi_dat_vao_o_xa_mapper_da_doi_cho_thi_thanh_tra_khong_lam_roi_thon(monkeypatch):
+    don = ("VĂN BẢN ĐỀ NGHỊ\nI. Thông tin chung\n1.1. Họ và tên: Nguyễn Thị Mẫu\n"
+           "1.2. Nơi cư trú: 12/3 Đường Mẫu, Mẫu Lập 3, Đơn Dương\n"
+           "II. Thông tin đề nghị hưởng trợ cấp xã hội\n")
+    raw = {"quocGia": "Việt Nam", "tinh": "Lâm Đồng", "xa": "Mẫu Lập 3", "diaChi": "12/3 Đường Mẫu"}
+
+    async def fake_split(lines, counter, title):
+        return {"ChuHoSo_NoiCuTru": {"quocGia": "Việt Nam", "tinh": "Lâm Đồng", "xa": "Đơn Dương",
+                                     "chiTietDuoiXa": "12/3 Đường Mẫu, Mẫu Lập 3"}}
+
+    async def no_ward_fix(*_args, **_kwargs):
+        return {}
+
+    monkeypatch.setattr(dia_chi.common, "_split", fake_split)
+    monkeypatch.setattr(dia_chi.ten_xa, "fixes", no_ward_fix)
+    case = Case(documents=[{"text": don}], context="", values={"ChuHoSo_NoiCuTru": raw})
+
+    # Form hiện xã Đơn Dương + chi tiết đủ thôn (mapper đổi chỗ theo dòng OCR) → không có gì để sửa.
+    assert dia_chi._form(raw, don)["diaChi"] == "12/3 Đường Mẫu, Mẫu Lập 3"
+    assert asyncio.run(dia_chi.find(None, case, "")) == []

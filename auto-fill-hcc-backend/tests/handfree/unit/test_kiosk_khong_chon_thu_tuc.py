@@ -63,35 +63,34 @@ async def test_kiosk_go_ten_ma_thu_tuc_khong_chon_duoc():
         assert not r.cards, "câu nhắc là bong bóng chat thường, không vẽ lại lời chào"
 
 
-async def test_kiosk_ho_so_mo_tu_app_van_di_tiep_nut_khong_phai_thay_chon_thu_tuc_khac():
-    decline = {"label": "Không phải", "send": f"__action:{page_resume.DECLINE_ACTION}"}
+def _di_tiep_luon(conv: dict, r) -> None:
+    assert conv["state"] == "guide_login" and conv["procedure_key"] == CT
+    assert conv["dossier_started_at"], "hồ sơ vào sổ từ lúc trợ lý nhận ra"
+    assert any(a.get("type") == "verify_portal_state" for a in r.actions), "đi tiếp đúng bước đang mở, không mở lại trang"
+    assert not r.chips, "không chờ bấm Đồng ý"
+
+
+async def test_kiosk_ho_so_mo_tu_app_di_tiep_luon_khong_cho_dong_y():
     conv = _conv(KIOSK)
-    r = flow.first_greet(conv, _page(CT, 2))
-    assert conv["state"] == "confirm_procedure" and conv["procedure_key"] == CT
-    assert r.chips == [r.chips[0], decline] and r.chips[0]["send"] == "__action:goto_login"
+    _di_tiep_luon(conv, flow.first_greet(conv, _page(CT, 2)))
 
     conv = _conv(KIOSK)
     flow.first_greet(conv, {})
-    r = await flow.handle_turn(conv, Intent("event", page_resume.PROBE_EVENT), _page(CT, 3))
-    assert conv["state"] == "confirm_procedure" and r.chips[1] == decline
+    _di_tiep_luon(conv, await flow.handle_turn(conv, Intent("event", page_resume.PROBE_EVENT), _page(CT, 3)))
 
 
-async def test_kiosk_khong_phai_ve_loi_chao_nhac_trang_chu_va_khong_moi_lai():
-    for said in (Intent("deny"), Intent("action", page_resume.DECLINE_ACTION)):
-        conv = _conv(KIOSK)
-        flow.first_greet(conv, _page(CT, 1))
-        r = await flow.handle_turn(conv, said, _page(CT, 1))
-        assert conv["state"] == "greet" and not conv.get("procedure_key"), said
-        assert r.display_md == vi.KIOSK_NOT_THIS["md"], said
-        assert all(c.get("kiosk") for c in r.cards if c.get("kind") == "service_list"), said
-        r = await flow.handle_turn(conv, Intent("event", page_resume.PROBE_EVENT), _page(CT, 1))
-        assert conv["state"] == "greet" and not r.display_md, "cùng hồ sơ trên trang không mời lại"
+def test_may_can_bo_ho_so_mo_san_van_hoi_dong_y():
+    conv = _conv(MAY)
+    r = flow.first_greet(conv, _page(CT, 2))
+    assert conv["state"] == "confirm_procedure" and r.chips[0]["send"] == "__action:goto_login"
 
 
 async def test_kiosk_noi_lam_thu_tuc_khac_giua_chung_thi_nhac_chon_tren_kiosk():
     conv = _conv(KIOSK)
     flow.first_greet(conv, _page(CT, 1))
-    r = await flow.handle_turn(conv, Intent("action", "new_procedure", {"_voice": True}), _page(CT, 1))
+    # Hồ sơ mở từ app đã chạy luôn → nói "làm thủ tục khác" hỏi bỏ hồ sơ đang làm trước, đồng ý thì nhắc chọn trên kiosk.
+    await flow.handle_turn(conv, Intent("action", "new_procedure", {"_voice": True}), _page(CT, 1))
+    r = await flow.handle_turn(conv, Intent("action", "new_procedure", {"voiceConfirmed": True}), _page(CT, 1))
     assert r.display_md == vi.KIOSK_CHOOSE_ON_APP["md"]
     assert not any(a.get("type") == "new_conversation" for a in r.actions)
 
@@ -102,7 +101,7 @@ def test_tro_chuyen_moi_tren_kiosk_khong_moi_ho_so_vua_bo():
     assert conv["state"] == "greet" and r.display_md == vi.KIOSK_GREET["md"]
     # Tải lại trang: sidebar dựng mới, nhịp dò trang không mang skipResume → mời đi tiếp như thường.
     r = flow._page_resume_probe(conv, "greet")
-    assert conv["state"] == "confirm_procedure" and conv["procedure_key"] == CT
+    assert conv["state"] == "guide_login" and conv["procedure_key"] == CT
 
 
 def test_kiosk_co_ban_mong():

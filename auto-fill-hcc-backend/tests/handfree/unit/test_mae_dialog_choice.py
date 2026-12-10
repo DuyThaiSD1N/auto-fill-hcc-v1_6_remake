@@ -175,9 +175,10 @@ def test_tuyen_quang_hien_tren_man_chao_o_tim_kiem_va_bo_chon_loi_noi_dung_tinh(
 
 @pytest.mark.parametrize("slug, code, expect", [
     ("tuyenquang", "1.013978", TQ_DAT_DAI),
-    ("khanhhoa", "1.013978", "dang-ky-dat-dai-lan-dau-khanh-hoa"),
+    # 10/12/2026: bản Khánh Hòa đổi mã 1.013978 → 1.117048, 1.013949 → 1.117042 (QĐ 4365/QĐ-UBND ngày 07/12/2026).
+    ("khanhhoa", "1.117048", "dang-ky-dat-dai-lan-dau-khanh-hoa"),
     ("tuyenquang", "mã 1.013949", TQ_GIAO_DAT),
-    ("khanhhoa", "1.013949", "giao-thue-chuyen-muc-dich-dat-khanh-hoa"),
+    ("khanhhoa", "1.117042", "giao-thue-chuyen-muc-dich-dat-khanh-hoa"),
 ])
 async def test_go_ma_tthc_co_ban_nhieu_tinh_thi_chon_ban_cua_tinh_tai_khoan(slug, code, expect):
     """1.013978 / 1.013949 có cả bản Khánh Hòa lẫn Tuyên Quang (mỗi bản khóa tỉnh riêng): tài khoản Tuyên Quang gõ mã phải

@@ -39,3 +39,28 @@ Ví dụ output ĐÚNG:
 ```json
 {"fields":{"Cccd_HoTen":"NGUYỄN VĂN AN","Cccd_SoDinhDanh":"001090012345","Cccd_NgayCap":"10/01/2022","Cccd_NoiCap":"Cục Cảnh sát quản lý hành chính về trật tự xã hội","Don_KinhGui":"UBND phường Hòa Bình, tỉnh Bắc Ninh","Don_DiaChi":"Tổ dân phố Số 1, phường Hòa Bình, tỉnh Bắc Ninh","Don_DienThoai":"0900.000.111","Dat_ThuaSo":"125","Dat_ToBanDo":"7","Dat_DiaChi":"Tổ dân phố Số 1, phường Hòa Bình, tỉnh Bắc Ninh","Dat_DienTich":"150,0 m²","Dat_MucDich":"Đất ở","Dat_TuThoiDiem":"01/01/2005","Dat_ThoiHan":"Lâu dài","Dat_NguonGoc":"Giao đất ở"}}
 ```"""
+
+
+# purpose="authorized_person": chỉ nhân thân MỘT người = chủ hồ sơ (bên ủy quyền) → khối doiTuongKhac*.
+RULES_UYQUYEN = """Trích NHÂN THÂN của CHỦ HỒ SƠ (người sử dụng đất đứng Đơn đăng ký đất đai Mẫu số 15) để điền khối
+"Thông tin trong trường hợp được ủy quyền" — tài khoản đang nộp là người ĐƯỢC ủy quyền (nộp thay), cổng hỏi thông tin
+người đã ủy quyền cho họ. Đầu vào: Đơn Mẫu 15, CCCD, Danh sách đồng sử dụng (Mẫu 15a), giấy chứng nhận kết hôn, giấy tờ
+nguồn gốc đất, phiếu thu; có thể có Giấy/Hợp đồng/Văn bản ủy quyền.
+
+CHỌN ĐÚNG NGƯỜI:
+- Có Giấy ủy quyền ("BÊN ỦY QUYỀN (bên A)" / "BÊN ĐƯỢC ỦY QUYỀN (bên B)"): LẤY BÊN ỦY QUYỀN (bên A) — nhiều người thì
+  người đứng đầu.
+- ⚠ TUYỆT ĐỐI KHÔNG lấy bên ĐƯỢC ủy quyền (bên B, người đi nộp thay) — người đó KHÔNG lên field nào.
+- Không có giấy ủy quyền: lấy người THỨ NHẤT đứng Đơn Mẫu 15 (mục 1 "a) Họ và tên") và CCCD của chính người đó.
+- Người chuyển nhượng / tặng cho / để thừa kế ghi trong giấy tờ nguồn gốc đất, người trong Mẫu 15a không đứng đầu Đơn
+  KHÔNG phải chủ hồ sơ.
+
+Họ tên viết hoa chữ đầu, không kèm "Ông/Bà". Số CCCD chỉ chữ số. Ngày dd/mm/yyyy.
+ChuHoSo_ThuongTru là OBJECT {quocGia,tinh,xa,chiTietDuoiXa} theo TÊN HÀNH CHÍNH HIỆN HÀNH. Giấy tờ ghi địa giới cũ kèm
+"(nay thuộc phường Y, tỉnh Z)" / "(nay là …)" thì lấy tỉnh/phường "nay"; chiTietDuoiXa = thôn/tổ dân phố/khu dân cư
+cũ còn ghi (vd "Thôn X - huyện cũ (nay thuộc phường Y, tỉnh Bắc Ninh)" → tinh "Bắc Ninh", xa "Phường Y",
+chiTietDuoiXa "Thôn X"). Đơn ghi địa giới mới, CCCD ghi địa giới cũ → theo Đơn.
+ChuHoSo_GioiTinh chỉ điền khi giấy tờ ghi rõ giới tính hoặc danh xưng riêng "Ông"/"Bà"; dòng in sẵn "Ông, bà:" → BỎ.
+
+⚠ KHÔNG BỊA: chỉ trích field giấy tờ ghi RÕ; không có/không chắc → bỏ field.
+KHÔNG trả field UI ("doiTuongKhac...", "element_..."); chỉ trả field nguồn trong schema."""

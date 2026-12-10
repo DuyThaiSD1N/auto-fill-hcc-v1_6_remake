@@ -154,6 +154,14 @@ def _title_key(title: str) -> str:
     return re.sub(r"\s*\([^()]*\)$", "", key).strip()
 
 
+def same_title(a: dict, b: dict) -> bool:
+    """Hai thủ tục mang cùng tên trên cổng (bản theo tỉnh, cấp xã/cấp tỉnh…): target() trả thủ tục ĐẦU TIÊN khớp tên nên
+    trang của thủ tục này có thể nhận ra thành thủ tục kia."""
+    def keys(proc: dict) -> set[str]:
+        return {_title_key(t) for t in [proc.get("label") or "", *(proc.get("portalTitles") or [])]} - {""}
+    return bool(keys(a) & keys(b))
+
+
 def target(conv: dict, page: dict | None) -> dict | None:
     """{key, step} khi trang đang mở hồ sơ của một thủ tục pageResume (wizard bước 1–3, hoặc trang nộp một trang); không
     thì None."""

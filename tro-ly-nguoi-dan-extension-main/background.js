@@ -58,6 +58,7 @@ async function moPanelTheoIcon(tab) {
     func: () => {
       document.getElementById("tro-ly-nguoi-dan-panel")?.remove();
       document.getElementById("tro-ly-nguoi-dan-bubble")?.remove();
+      document.getElementById("tro-ly-nguoi-dan-preview")?.remove(); // khớp PREVIEW_ID; iframe của bản cũ đã chết
       // Style bù lệch còn sót = bản cũ đã đẩy trang rồi chết mà không trả lề (bản cũ gỡ panel trước
       // khi nạp lại không trả lề). Trả lề ở đây, không thì content.js mới lưu nhầm 400px làm lề gốc.
       const tw = document.getElementById("tro-ly-nguoi-dan-tw-translate-override");

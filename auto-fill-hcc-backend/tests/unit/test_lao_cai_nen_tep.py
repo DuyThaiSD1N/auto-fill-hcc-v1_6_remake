@@ -56,9 +56,11 @@ async def test_khong_tep_nao_vuot_thi_giu_nguyen_ket_qua():
 
 
 def test_chi_boc_thu_tuc_cong_lao_cai_va_nhan_ban_goc():
-    wrapped = {key for key, plan in registry._ATTACH_PIPELINE.items()
-               if "lao_cai_nen_tep" in plan.__code__.co_filename}
+    # Nhận theo cờ lớp bọc gắn (``reads_file_size``), không theo tệp mã: ATTP khai ``plan`` trong gói của nó rồi gọi
+    # sang lớp bọc (test tên cố định suy gói pipeline từ tệp nguồn của ``plan``).
+    wrapped = {key for key, plan in registry._ATTACH_PIPELINE.items() if getattr(plan, "reads_file_size", False)}
     lao_cai = {proc["key"] for proc in registry.PROCEDURES if proc["key"] in registry._ATTACH_PIPELINE
                and any("laocai.gov.vn" in str(s) for s in (proc.get("detect") or {}).get("urlScope") or [])}
-    assert wrapped == lao_cai and len(wrapped) >= 78
+    # Ngoài Lào Cai: cổng iGate Bộ Y tế của 1.013855 ATTP dùng lại lớp bọc (giấy khám scan 53 MB).
+    assert wrapped == lao_cai | {"cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham"} and len(lao_cai) >= 78
     assert not any(attach_compress.allows_compressed_upload(registry._ATTACH_PIPELINE[key]) for key in wrapped)

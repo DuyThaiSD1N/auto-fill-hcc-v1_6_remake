@@ -78,3 +78,43 @@ async def test_khong_doc_duoc_kho_van_goi_llm(setup, monkeypatch):
     monkeypatch.setattr(runner, "get_db", broken)
     result = await bien_phap_bao_dam.run(FILES, {"purpose": "authorized_person"})
     assert len(calls) == 1 and not [e for e in result.get("errors") or [] if e.startswith("agent")]
+
+
+# --- Chỉ điền theo tờ khai theo xã (TO_KHAI_ONLY_BY_WARD, Xã Tân Mỹ Quảng Trị, 10/12/2026) ---
+
+from app.procedures import registry  # noqa: E402
+
+_TAN_MY = {"tinh": "Tỉnh Quảng Trị", "xa": "Xã Tân Mỹ"}
+
+
+def test_xa_tan_my_quang_tri_bat_co_chi_theo_to_khai():
+    opts = registry.with_account_to_khai_only({"a": 1}, _TAN_MY, "dieu-chinh-huu-tri-xa-hoi")
+    assert opts == {"a": 1, "chiTheoToKhai": True}
+
+
+def test_tan_my_tinh_khac_xa_khac_thu_tuc_ngoai_bang_khong_bat_va_bo_co_client_gui():
+    client = {"chiTheoToKhai": True}
+    assert registry.with_account_to_khai_only(client, {"tinh": "Tuyên Quang", "xa": "Xã Tân Mỹ"},
+                                              "dieu-chinh-huu-tri-xa-hoi") == {}
+    assert registry.with_account_to_khai_only(client, {"tinh": "Quảng Trị", "xa": "Xã Tân Mỹ Đông"},
+                                              "dieu-chinh-huu-tri-xa-hoi") == {}
+    # Thủ tục riêng tỉnh khác (Bắc Ninh, Đà Nẵng) và thủ tục cấp Sở không khai.
+    for key in ("ho-tro-chi-phi-hoa-tang-bac-ninh", "ho-tro-chi-phi-van-chuyen-nguoi-tu-vong-den-co-so-hoa-tang",
+                "cap-chung-chi-hanh-nghe-duoc"):
+        assert registry.with_account_to_khai_only(client, _TAN_MY, key) == {}
+
+
+def test_bang_chi_theo_to_khai_du_25_thu_tuc_deu_co_pipeline():
+    assert len(registry.TO_KHAI_ONLY_BY_WARD) == 25
+    for key in registry.TO_KHAI_ONLY_BY_WARD:
+        assert registry.get_pipeline(key) is not None, key
+
+
+async def test_co_chi_theo_to_khai_noi_quy_tac_cuoi_prompt(setup):
+    _db, calls = setup
+    await bien_phap_bao_dam.run(FILES, {})
+    await bien_phap_bao_dam.run(FILES, {"chiTheoToKhai": True})
+    assert "CHỈ LẤY THEO TỜ KHAI" not in calls[0][0]["content"]
+    system = calls[1][0]["content"]
+    assert "CHỈ LẤY THEO TỜ KHAI" in system
+    assert system.index("CHỈ LẤY THEO TỜ KHAI") > system.index("QUY TẮC BÓC TÁCH CỦA THỦ TỤC NÀY")

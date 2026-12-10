@@ -212,6 +212,10 @@ from app.pipelines.cap_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop.proc
 from app.pipelines.cap_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop.attach import plan as gp_trang_ttdt_attach
 from app.pipelines.sua_doi_bo_sung_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop.process import run as sua_doi_gp_trang_ttdt_process
 from app.pipelines.sua_doi_bo_sung_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop.attach import plan as sua_doi_gp_trang_ttdt_attach
+from app.pipelines.chap_thuan_thay_doi_noi_dung_giay_phep_xuat_ban_ban_tin.process import run as thay_doi_gp_ban_tin_process
+from app.pipelines.chap_thuan_thay_doi_noi_dung_giay_phep_xuat_ban_ban_tin.attach import plan as thay_doi_gp_ban_tin_attach
+from app.pipelines.dang_cai_to_chuc_giai_thi_dau_vo_dich_tung_mon_the_thao_cap_tinh.process import run as dang_cai_giai_the_thao_process
+from app.pipelines.dang_cai_to_chuc_giai_thi_dau_vo_dich_tung_mon_the_thao_cap_tinh.attach import plan as dang_cai_giai_the_thao_attach
 from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.process import run as thong_bao_spqc_bang_ron_process
 from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.attach import plan as thong_bao_spqc_bang_ron_attach
 from app.pipelines.giao_thue_chuyen_muc_dich_dat_bac_ninh.process import run as giao_thue_chuyen_muc_dich_dat_bac_ninh_process
@@ -2895,6 +2899,63 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin",
+        "supportsSplitDocuments": True,
+        # Mốc tài khoản (khối người nộp liz) để biết người nộp có phải người chịu trách nhiệm xuất bản mới (mục 5 Văn bản
+        # đề nghị) và tài khoản có phải của chính tổ chức (MST) hay không.
+        "collectFormContext": True,
+        # Mã TTHC 1.009386 (QT-90, Sở VHTTDL). Cổng Bộ VHTTDL (liz-*, engine content/fill-liz.js), theo file mapping
+        # "Mapping QT-90 Thay doi giay phep ban tin - Lai Chau": Ghi chú (tóm tắt mục 3 Văn bản đề nghị), khối người nộp,
+        # khối người ủy quyền (= tổ chức đề nghị), biên lai. Form không có ô riêng cho giấy phép / nội dung thay đổi.
+        "detect": {"urlIncludes": ["matthc=1.009386"]},
+        "label": "Chấp thuận thay đổi nội dung ghi trong giấy phép xuất bản bản tin",
+        "mode": "agent",
+        # Bảng 3 dòng (<app-upload-flie-multi>) → fixed-slot 0 Văn bản đề nghị / 1 Mẫu trình bày tên gọi bản tin / 2 Tài
+        # liệu chứng minh điều kiện, cả 3 Bản chính, không có "Giấy tờ khác".
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Văn bản (công văn) đề nghị chấp thuận thay đổi nội dung ghi trong giấy phép xuất bản bản tin — nguồn chính.\n"
+            "2. Mẫu trình bày tên gọi bản tin (bản màu: thuyết minh, bìa một, bìa cuối) — khi đổi tên bản tin.\n"
+            "3. Tài liệu chứng minh điều kiện người chịu trách nhiệm xuất bản (danh mục, quyết định giao nhiệm vụ, bản sao "
+            "văn bằng) — khi đổi người chịu trách nhiệm.\n"
+            "4. CCCD của người đi nộp (nếu có) — để điền khối người nộp.\n"
+            "Mỗi thành phần một tệp; gộp một tệp thì bật cài đặt \"Tách giấy tờ\" để mỗi dòng chỉ nhận đúng trang của giấy "
+            "đó.\n"
+            "⚠ Sau khi điền phải tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh",
+        "supportsSplitDocuments": True,
+        # Mốc tài khoản (khối người nộp liz) để biết người nộp có phải người đại diện của đơn vị (mục I Đơn) và tài khoản
+        # có phải của chính đơn vị (MST) hay không.
+        "collectFormContext": True,
+        # Mã TTHC 1.001782 (QT-56, Sở VHTTDL, lĩnh vực Thể dục thể thao). Cùng trang liz-* với 1.009386, theo file mapping
+        # "Mapping_Dang_cai_giai_the_thao_S1_Nop_ho_so": Ghi chú (đơn vị + tên giải + thời gian + hồ sơ gồm), khối người
+        # nộp, khối người ủy quyền (= đơn vị đăng cai), biên lai, bảng phí "Số lượng" = 1.
+        "detect": {"urlIncludes": ["matthc=1.001782"]},
+        "label": "Đăng cai tổ chức giải thi đấu vô địch từng môn thể thao của tỉnh, thành phố trực thuộc trung ương",
+        "mode": "agent",
+        # Bảng 3 dòng (<app-upload-flie-multi>) → fixed-slot 0 Điều lệ giải / 1 Đơn xin đăng cai / 2 Chương trình thi đấu,
+        # cả 3 Bản chính, không có "Giấy tờ khác". Một tệp gộp cả 3 giấy → tắt tách thì đính chung vào cả 3 dòng.
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Đơn xin đăng cai tổ chức giải thi đấu — nguồn chính.\n"
+            "2. Điều lệ giải.\n"
+            "3. Chương trình thi đấu.\n"
+            "4. CCCD của người đi nộp (nếu có) — để điền khối người nộp.\n"
+            "Mỗi giấy một tệp; gộp một tệp thì bật cài đặt \"Tách giấy tờ\" để mỗi dòng chỉ nhận đúng trang của giấy đó "
+            "(tắt thì tệp gộp được đính chung vào cả 3 dòng).\n"
+            "⚠ Sau khi điền phải tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
         "key": "cap-the-huong-dan-vien-du-lich-noi-dia",
         "supportsSplitDocuments": True,
         "collectFormContext": True,
@@ -3274,12 +3335,17 @@ PROCEDURES: list[dict] = [
         # Cài đặt "Có tách hồ sơ khi đính kèm" (options.splitDocuments): BẬT → PDF gộp cắt theo trang, mỗi giấy vào
         # dòng của nó (planner.plan_theo_cai_dat_tach); TẮT → đính nguyên tệp như cũ.
         "supportsSplitDocuments": True,
-        # Mã TTHC 1.013978. Đi từ link kê khai DVCQG (ke_khai_links cùng key, chọn Tỉnh + Phường/Xã) sang cổng
+        # Mã TTHC 1.117048 (trước 1.013978; đổi mã + link DVCQG 10/12/2026 theo QĐ 4365/QĐ-UBND ngày 07/12/2026 của
+        # Chủ tịch UBND tỉnh Khánh Hòa, Phụ lục III mục VI). Tên mới "Đăng ký đất đai, … lần đầu" vẫn chứa cụm
+        # textIncludes dưới; vẫn bật codeOnPage (cổng in "Quy trình: 1.117048.xx") phòng cổng đổi chữ tiêu đề. Đi từ link
+        # kê khai DVCQG (ke_khai_links cùng key, chọn Tỉnh +
+        # Phường/Xã) sang cổng
         # tỉnh iGate Khánh Hòa. Tên thủ tục trùng các bản Quảng Ngãi/Ninh Bình/Đà Nẵng nên urlScope theo tên miền
         # tỉnh là chốt chặn duy nhất chống tráo; khớp mọi host con của khanhhoa.gov.vn. Form ba khối người nộp/chủ
         # hồ sơ/thửa đất, bảng đính kèm 20 dòng thứ tự riêng (xem pipeline dang_ky_dat_dai_lan_dau_khanh_hoa).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": [
                 "Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, "
                 "quyền sở hữu tài sản gắn liền với đất lần đầu"
@@ -3318,16 +3384,23 @@ PROCEDURES: list[dict] = [
         # Cài đặt "Có tách hồ sơ khi đính kèm" (options.splitDocuments): BẬT → PDF gộp cắt theo trang, mỗi giấy vào
         # dòng của nó (planner.plan_theo_cai_dat_tach); TẮT → đính nguyên tệp như cũ.
         "supportsSplitDocuments": True,
-        # Mã TTHC 1.013949. Đi từ link kê khai DVCQG (ke_khai_links cùng key, chọn Tỉnh + Phường/Xã) sang cổng tỉnh
+        # Mã TTHC 1.117042 (trước 1.013949; đổi mã + link DVCQG 10/12/2026 theo QĐ 4365/QĐ-UBND ngày 07/12/2026 của
+        # Chủ tịch UBND tỉnh Khánh Hòa, Phụ lục III mục II). Tên mới "Giao đất, cho thuê đất đối với trường hợp…; cho
+        # phép chuyển mục đích … để thực hiện dự án" bỏ "chuyển mục đích … đối với" và "gia hạn sử dụng đất…" (gia hạn
+        # tách sang 1.117045 / 1.117046) → textIncludes là hai cụm CHUNG của tên cũ lẫn tên mới, kèm codeOnPage (cổng
+        # in "Quy trình: 1.117042.01", content.js nhận mã có đuôi ".01").
+        # Đi từ link kê khai DVCQG (ke_khai_links cùng key, chọn Tỉnh + Phường/Xã) sang cổng tỉnh
         # iGate Khánh Hòa; form cùng template ba khối với dang-ky-dat-dai-lan-dau-khanh-hoa. Tên thủ tục trùng bản
-        # Quảng Ngãi/Ninh Bình nên chốt urlScope theo tên miền tỉnh; cụm "gia hạn sử dụng đất khi hết thời hạn" tách
-        # khỏi thủ tục giao đất 1.013823 (không có gia hạn).
+        # Quảng Ngãi/Ninh Bình nên chốt urlScope theo tên miền tỉnh.
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": [
-                "Giao đất, cho thuê đất, chuyển mục đích sử dụng đất đối với trường hợp giao đất, cho thuê đất không "
-                "đấu giá quyền sử dụng đất",
-                "gia hạn sử dụng đất khi hết thời hạn sử dụng đất",
+                # Hai cụm CHUNG của tên cũ 1.013949 và tên mới 1.117042 (10/12/2026: cổng in "Quy trình: 1.117042.01",
+                # tên mới bỏ "chuyển mục đích … đối với" và "gia hạn sử dụng đất…").
+                "cho thuê đất không đấu giá quyền sử dụng đất, không đấu thầu lựa chọn nhà đầu tư thực hiện dự án có "
+                "sử dụng đất",
+                "giao đất và giao rừng; cho thuê đất và cho thuê rừng",
             ],
             "headingDisabled": True,
             "textPriority": True,
@@ -3553,8 +3626,13 @@ PROCEDURES: list[dict] = [
         # (Cấp Xã)", cơ quan UBND phường/xã) sang cổng iGate Khánh Hòa; form ba khối như dinh-chinh-gcn-da-cap-khanh-hoa.
         # Tên thủ tục trùng bản Tuyên Quang/Quảng Ngãi/Ninh Bình và chứa tên bản 1.012790 → khóa urlScope theo tên miền
         # tỉnh + khớp MÃ in ở dòng "Quy trình: 1.012796-01".
+        # 10/12/2026: đổi mã 1.012796 → 1.117050 + link DVCQG mới theo QĐ 4365/QĐ-UBND ngày 07/12/2026 của Chủ tịch
+        # UBND tỉnh Khánh Hòa (Phụ lục III mục X, quy trình X.5; mã mới gộp cả thu hồi GCN cấp lần đầu không đúng quy
+        # định). textIncludes giữ "1.012796" cho trang cũ; trang mới in "1.117050-…" nhận qua codeOnPage (mã lấy từ
+        # ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": ["1.012796", "Đính chính Giấy chứng nhận đã cấp lần đầu có sai sót"],
             "headingDisabled": True,
             "textPriority": True,
@@ -7272,8 +7350,9 @@ PROCEDURES: list[dict] = [
             "Đính kèm theo mã thành phần: Đơn Mẫu 15→TP-H05.000018, Mẫu 15a→TP-H05.000159.S, tờ khai "
             "thuế/phiếu thu→TP-H05.000149.S, ủy quyền→TP-H05.000046, đo đạc/trích đo→TP-H05.000167.S, "
             "giấy tờ nguồn gốc→TP-H05.000168.S, GCN đã cấp→TP-H05.000151.S; CCCD/kết hôn→ô đính kèm bổ "
-            "sung. Cơ quan tiếp nhận, tỉnh/phường người nhận và khối ủy quyền là select/khối riêng theo "
-            "địa bàn — chọn/khai tay."
+            "sung. Cơ quan tiếp nhận, tỉnh/phường người nhận là select theo địa bàn — chọn tay.\n"
+            "Người khác nộp thay: bấm \"Điền thông tin người ủy quyền\" để điền khối \"Thông tin trong trường hợp "
+            "được ủy quyền\" bằng chủ hồ sơ (người đứng Đơn / bên ủy quyền trên Giấy ủy quyền)."
         ),
     },
     {
@@ -14889,6 +14968,8 @@ _PIPELINE = {
     "cong-nhan-diem-du-lich": cong_nhan_diem_du_lich_process,
     "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": gp_trang_ttdt_process,
     "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": sua_doi_gp_trang_ttdt_process,
+    "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin": thay_doi_gp_ban_tin_process,
+    "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": dang_cai_giai_the_thao_process,
     "thong-bao-san-pham-quang-cao-bang-ron": thong_bao_spqc_bang_ron_process,
     "giao-thue-chuyen-muc-dich-dat-bac-ninh": giao_thue_chuyen_muc_dich_dat_bac_ninh_process,
     "giao-thue-chuyen-muc-dich-dat-ninh-binh": giao_thue_chuyen_muc_dich_dat_ninh_binh_process,
@@ -15259,6 +15340,8 @@ _ATTACH_PIPELINE = {
     "cong-nhan-diem-du-lich": cong_nhan_diem_du_lich_attach,
     "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": gp_trang_ttdt_attach,
     "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": sua_doi_gp_trang_ttdt_attach,
+    "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin": thay_doi_gp_ban_tin_attach,
+    "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": dang_cai_giai_the_thao_attach,
     "thong-bao-san-pham-quang-cao-bang-ron": thong_bao_spqc_bang_ron_attach,
     "giao-thue-chuyen-muc-dich-dat-bac-ninh": giao_thue_chuyen_muc_dich_dat_bac_ninh_attach,
     "giao-thue-chuyen-muc-dich-dat-ninh-binh": giao_thue_chuyen_muc_dich_dat_ninh_binh_attach,
@@ -15686,10 +15769,9 @@ def _fold_place(value) -> str:
     return " ".join(text.lower().split())
 
 
-def attach_off_for_account(key: str | None, user: dict | None) -> bool:
-    """Thủ tục `key` có bị tắt đính kèm cho tài khoản `user` (tinh / xa) theo ATTACH_OFF_BY_WARD không."""
-    wards = ATTACH_OFF_BY_WARD.get(str(key or ""))
-    if not wards or not user:
+def _account_in_wards(wards, user: dict | None) -> bool:
+    """Tài khoản `user` (tinh / xa) thuộc một (tỉnh, phường) trong `wards` — khớp ĐÚNG tên phường đã bỏ dấu + tiền tố."""
+    if not wards or not isinstance(user, dict):
         return False
     tinh = _fold_place(user.get("tinh"))
     xa = _fold_place(user.get("xa"))
@@ -15698,6 +15780,62 @@ def attach_off_for_account(key: str | None, user: dict | None) -> bool:
             xa = xa[len(prefix):].strip()
             break
     return bool(xa) and any(tinh_key in tinh and xa == xa_key for tinh_key, xa_key in wards)
+
+
+def attach_off_for_account(key: str | None, user: dict | None) -> bool:
+    """Thủ tục `key` có bị tắt đính kèm cho tài khoản `user` (tinh / xa) theo ATTACH_OFF_BY_WARD không."""
+    return _account_in_wards(ATTACH_OFF_BY_WARD.get(str(key or "")), user)
+
+
+# CHỈ ĐIỀN THEO TỜ KHAI THEO XÃ (người dùng yêu cầu 10/12/2026): tài khoản thuộc đúng (tỉnh, xã) điền tờ khai CHỈ bằng thông
+# tin ghi trên tờ khai / đơn / phiếu đăng ký; CCCD và giấy khác không bù ô nào, ô tờ khai bỏ trống thì để trống. Áp cho 25
+# thủ tục cấp xã nhóm văn hóa - xã hội cũ (Sở Y tế / Nội vụ / GD&ĐT / VHTTDL) — thủ tục riêng tỉnh khác (Bắc Ninh, Lai
+# Châu, Đà Nẵng) không khai. Server đặt cờ `chiTheoToKhai` vào options (with_account_to_khai_only, gọi ở
+# app/process/router.py + handfree pipeline_runner); runner chung compact_agent đọc cờ để nối quy tắc vào prompt; đợt 2
+# (thanh tra soát với CCCD) tắt khi có cờ.
+_TAN_MY_QUANG_TRI = (("quang tri", "tan my"),)
+TO_KHAI_ONLY_BY_WARD: dict[str, tuple[tuple[str, str], ...]] = {
+    # Sở Y tế
+    "dieu-chinh-huu-tri-xa-hoi": _TAN_MY_QUANG_TRI,  # 1.014027
+    "ho-tro-mai-tang-huu-tri-xa-hoi": _TAN_MY_QUANG_TRI,  # 1.014028
+    "xac-dinh-muc-do-khuyet-tat": _TAN_MY_QUANG_TRI,  # 1.001699
+    "doi-cap-lai-giay-xac-nhan-khuyet-tat": _TAN_MY_QUANG_TRI,  # 1.001653
+    "ho-tro-mai-tang-1116910": _TAN_MY_QUANG_TRI,  # 1.116910
+    "tro-cap-xa-hoi-hang-thang": _TAN_MY_QUANG_TRI,  # 1.001776
+    "thuc-hien-tro-cap-xa-hoi-nhan-cham-soc-nuoi-duong-hang-thang": _TAN_MY_QUANG_TRI,  # 1.116909
+    "tiep-nhan-doi-tuong-can-bao-ve-khan-cap-vao-co-so-tro-giup-xa-hoi": _TAN_MY_QUANG_TRI,  # 1.116908
+    "tiep-nhan-doi-tuong-bao-tro-xa-hoi-co-hoan-canh-dac-biet-kho-khan-vao-co-so-tro-giup-xa-hoi":
+        _TAN_MY_QUANG_TRI,  # 1.116907
+    # Sở Nội vụ
+    "tro-cap-tho-cung-liet-si": _TAN_MY_QUANG_TRI,  # 1.010803
+    "cap-lai-to-quoc-ghi-cong": _TAN_MY_QUANG_TRI,  # 1.010778
+    "cap-bo-sung-cap-lai-giay-chung-nhan-nguoi-co-cong": _TAN_MY_QUANG_TRI,  # 1.010814
+    "bo-sung-than-nhan-liet-si": _TAN_MY_QUANG_TRI,  # 1.010825
+    "tham-vieng-mo-liet-si": _TAN_MY_QUANG_TRI,  # 1.013750
+    "giai-quyet-che-do-khang-chien": _TAN_MY_QUANG_TRI,  # 1.010819
+    "mai-tang-dan-cong-hoa-tuyen": _TAN_MY_QUANG_TRI,  # 1.014359
+    "uu-dai-ncc-tu-tran": _TAN_MY_QUANG_TRI,  # 1.010824
+    "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": _TAN_MY_QUANG_TRI,  # 2.002307
+    "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": _TAN_MY_QUANG_TRI,  # 1.010833
+    "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": _TAN_MY_QUANG_TRI,  # 1.010801
+    "xet-tuyen-vien-chuc": _TAN_MY_QUANG_TRI,  # 3.000601
+    "xet-tuyen-cong-chuc": _TAN_MY_QUANG_TRI,  # 1.014113
+    "thi-tuyen-cong-chuc": _TAN_MY_QUANG_TRI,  # 1.014111
+    # Sở Giáo dục và Đào tạo
+    "mien-giam-hoc-phi-gdnn-dai-hoc-tu-thuc": _TAN_MY_QUANG_TRI,  # 1.014335
+    # Sở Văn hóa, Thể thao và Du lịch
+    "cap-gcn-diem-tro-choi-dien-tu-cong-cong": _TAN_MY_QUANG_TRI,  # 1.013792
+}
+TO_KHAI_ONLY_OPTION = "chiTheoToKhai"
+
+
+def with_account_to_khai_only(options: dict | None, user: dict | None, procedure: str | None) -> dict:
+    """Options của lượt điền: LUÔN bỏ cờ client gửi lên, chỉ đặt lại khi thủ tục + (tỉnh, xã) tài khoản khớp bảng."""
+    out = dict(options or {})
+    out.pop(TO_KHAI_ONLY_OPTION, None)
+    if _account_in_wards(TO_KHAI_ONLY_BY_WARD.get(str(procedure or "")), user):
+        out[TO_KHAI_ONLY_OPTION] = True
+    return out
 
 
 def with_account_attach_off(items: list[dict], user: dict | None) -> list[dict]:

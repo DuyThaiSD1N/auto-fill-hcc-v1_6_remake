@@ -4,11 +4,12 @@ Mọi pipeline gọi module này để dùng chung cache theo nội dung file v�
 provider/fallback khác. Tiếng Nói tự tách trang PDF, xoay ảnh và OCR nhiều tệp multipart.
 """
 import asyncio
+import base64
 import contextvars
 import logging
 import re
 import weakref
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from contextvars import ContextVar
 
 from app.config import settings
@@ -207,6 +208,7 @@ async def _ocr_rest(item: dict, key: str, at, known: list[dict], total: int, nee
     """OCR nền các trang còn lại → ghép với trang đã có → ghi cache (chờ ghi xong) → xoá dấu."""
     beat = asyncio.create_task(ocr_inflight.keep_alive(key, at))
     try:
+        await ocr_inflight.yield_to_classify()
         rest = await ocr_tiengnoi.ocr_page_range(item, len(known), total - 1, need_tokens)
         pages = known + rest
         text = ocr_tiengnoi.join_pages(pages, total)
@@ -222,6 +224,51 @@ async def _ocr_rest(item: dict, key: str, at, known: list[dict], total: int, nee
     finally:
         beat.cancel()
         await ocr_inflight.release(key, at)
+
+
+# Khóa phụ trong cache giữ bản OCR TRANG ĐẦU (đọc lúc phân loại) khi lượt khác đang OCR cả tệp cùng lúc.
+_HEAD_KEY_SUFFIX = "#dau"
+
+
+def _with_head_pages(full_text: str, head_text: str) -> str:
+    """Bản OCR cả tệp với các trang đầu thay bằng bản đọc riêng lúc phân loại (cùng đầu trang "Trang i/N").
+
+    Mô hình OCR không ổn định giữa các lần chạy: cùng một trang lúc đọc đúng, lúc chép lặp dòng phía trên thay vì
+    đọc dòng viết tay. Bản trang đầu là bản cán bộ đã thấy và đã dùng để phân loại → các lượt sau dùng chung bản đó.
+    """
+    full = _split_ocr_pages(full_text)
+    head = _split_ocr_pages(head_text)
+    if len(full) < 2 or not head or not head[0][0].strip():
+        return full_text
+    out = list(full)
+    for index, (header, body) in enumerate(head):
+        if index >= len(out) or out[index][0].strip() != header.strip() or not _has_meaningful_ocr_text(body):
+            continue
+        out[index] = (out[index][0], "\n" + body.strip() + ("\n\n" if index < len(out) - 1 else ""))
+    return "".join(header + body for header, body in out)
+
+
+async def _merge_cached_head(key: str, need_tokens: int) -> None:
+    """Cache đã có CẢ bản cả tệp lẫn bản trang đầu → ghi lại bản cả tệp với các trang đầu theo bản trang đầu."""
+    from app.services import ocr_cache
+
+    found = await ocr_cache.get_many([key, key + _HEAD_KEY_SUFFIX])
+    full, head = found.get(key), found.get(key + _HEAD_KEY_SUFFIX)
+    if not full or not head:
+        return
+    merged = _with_head_pages(full.get("text") or "", head.get("text") or "")
+    if merged != full.get("text"):
+        await ocr_cache.put_many([(key, merged, "tiengnoi", full.get("max_tokens") or need_tokens)])
+
+
+def _in_memory(item: dict) -> dict:
+    """Tệp dạng path → bản ``dataUrl`` trong RAM (đọc được sau khi tệp gốc bị xoá)."""
+    if not str(item.get("path") or "").strip():
+        return item
+    with ExitStack() as stack:
+        name, data, mime = ocr_tiengnoi._open_input(item, stack)
+        raw = data if isinstance(data, (bytes, bytearray)) else data.read()
+    return {"name": name, "type": mime, "dataUrl": f"data:{mime};base64,{base64.b64encode(raw).decode()}"}
 
 
 async def _ocr_head(item: dict, key: str, total: int, head: int, need_tokens: int) -> dict:
@@ -240,9 +287,24 @@ async def _ocr_head(item: dict, key: str, total: int, head: int, need_tokens: in
     out["text"] = ocr_tiengnoi.join_pages(pages, total)
     if not _has_meaningful_ocr_text(out["text"]):
         out["error"] = "OCR Tiếng Nói không đọc được nội dung"
+    elif at is None and key and all(page["ok"] for page in pages):
+        # Lượt khác (OCR nền lúc nhận tệp) đang đọc cả tệp: giữ bản trang đầu để bản cả tệp ghép vào, khỏi để lượt điền
+        # dùng một bản đọc khác với bản vừa phân loại. Bên nào ghi xong sau thì ghép.
+        from app.services import ocr_cache
+
+        try:
+            await ocr_cache.put_many([(key + _HEAD_KEY_SUFFIX, out["text"], "tiengnoi", need_tokens)])
+            await _merge_cached_head(key, need_tokens)
+        except Exception as e:  # noqa: BLE001 — chỉ là bù chất lượng, lỗi thì giữ như cũ
+            logger.warning("OCR giữ bản trang đầu lỗi: %r", e)
     if at is not None:
         # Chạy ngoài ngữ cảnh lượt phân loại (lượt đó đã trả và ghi Monitor xong); trang đầu lỗi thì nền đọc lại cả tệp.
         known = pages if all(page["ok"] for page in pages) else []
+        # Nền nhường lượt phân loại xong mới đọc tệp, lúc đó request tải lên đã xoá tệp tạm → giữ bản trong RAM.
+        try:
+            item = await asyncio.to_thread(_in_memory, item)
+        except Exception as e:  # noqa: BLE001 — không đọc được thì nền tự báo lỗi như cũ
+            logger.warning("OCR nền không giữ được tệp: %r", e)
         task = asyncio.create_task(_ocr_rest(item, key, at, known, total, need_tokens), context=contextvars.Context())
         _bg_tasks.add(task)
         task.add_done_callback(_bg_tasks.discard)
@@ -275,6 +337,8 @@ async def _ocr_full_bg(files: list[dict]) -> None:
     beats: list[asyncio.Task] = []
     try:
         async with slots:
+            # Nhường TRƯỚC khi giữ dấu: lượt điền đến trong lúc nền đang nhường thì tự OCR, không phải chờ nền.
+            await ocr_inflight.yield_to_classify()
             keys = await asyncio.to_thread(lambda: [_cache_key(item) for item in files])
             cached = await ocr_cache.get_many([key for key in keys if key])
             todo: list[dict] = []
@@ -297,6 +361,9 @@ async def _ocr_full_bg(files: list[dict]) -> None:
                         if not result.get("error") and _has_meaningful_ocr_text(result.get("text"))]
             if to_cache:
                 await ocr_cache.put_many(to_cache)
+                # Lượt phân loại đọc riêng trang đầu trong lúc nền đang chạy → các trang đó theo bản phân loại.
+                for key, *_ in to_cache:
+                    await _merge_cached_head(key, need_tokens)
     except Exception as e:  # noqa: BLE001 — lượt sau tự OCR như cũ
         logger.warning("OCR nền lúc nhận tệp lỗi: %r", e)
     finally:
@@ -371,8 +438,10 @@ async def _ocr_per_file(files: list[dict], *, classify: bool, head_pages: int | 
             return await _run_uncached(miss_files, classify=False)
 
     heads_order = sorted(totals)
-    fresh, head_results = await asyncio.gather(full(), asyncio.gather(*(
-        _ocr_head(files[idx], keys[idx], totals[idx], head_pages, need_tokens) for idx in heads_order)))
+    # Lượt phân loại (có head_pages) giữ dấu để OCR nền nhường máy OCR — kể cả nền phần còn lại của chính lượt này.
+    async with (ocr_inflight.classifying() if head_pages and miss_idx else nullcontext()):
+        fresh, head_results = await asyncio.gather(full(), asyncio.gather(*(
+            _ocr_head(files[idx], keys[idx], totals[idx], head_pages, need_tokens) for idx in heads_order)))
     heads = dict(zip(heads_order, head_results))
     if heads:
         mon.flag("ocr_head")

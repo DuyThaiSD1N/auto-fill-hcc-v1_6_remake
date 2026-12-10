@@ -21,6 +21,11 @@ EXTRA_RULES = """<critical_rules>
 
 <don_de_nghi_extraction>
 1. Trích DonDeNghi_ChuCoSoHoTen từ dòng "Họ và tên chủ cơ sở", "Chủ cơ sở", hoặc người ký đại diện nếu đơn chỉ có một chủ cơ sở rõ ràng.
+1a. Đơn thường VIẾT TAY nên OCR hay đọc lệch dấu/chữ cái của họ tên (nhất là chữ cái đầu của họ). Trước khi trả
+   DonDeNghi_ChuCoSoHoTen, đối chiếu với họ tên chủ cơ sở/chủ hộ ghi trên giấy IN hoặc ĐÁNH MÁY trong cùng hồ sơ (CCCD,
+   Giấy chứng nhận đăng ký hộ kinh doanh, Giấy khám sức khỏe, Bản thuyết minh mục chủ cơ sở, Danh sách tập huấn). Tên
+   đệm + tên trùng khớp và họ chỉ lệch 1–2 chữ cái/dấu → cùng một người: trả họ tên theo cách viết trên giấy in (dạng
+   khớp ở nhiều giấy nhất). Họ tên khác hẳn (người khác) → giữ đúng như Đơn, không thay bằng tên trên giấy khác.
 2. DonDeNghi_TenCoSo lấy từ "Tên cơ sở", "Tên cơ sở kinh doanh", hoặc tên quán/cơ sở.
 3. DonDeNghi_DiaChiCoSo lấy từ "Địa chỉ cơ sở", "Địa chỉ cơ sở kinh doanh/sản xuất".
 4. DonDeNghi_DiaChiChuCoSo chỉ trả nếu đơn có địa chỉ cư trú/thường trú của chính chủ cơ sở; không dùng địa chỉ cơ sở kinh doanh để thay thế.

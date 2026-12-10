@@ -47,6 +47,14 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": [
         "sửa đổi giấy phép trang thông tin điện tử tổng hợp", "bổ sung giấy phép trang tin tổng hợp",
         "đổi địa chỉ trên giấy phép trang tin điện tử", "bổ sung ứng dụng vào giấy phép trang tin tổng hợp"],
+    # 1.009386: cơ quan ĐÃ CÓ giấy phép xuất bản bản tin xin đổi nội dung ghi trong giấy phép (tên bản tin, người chịu trách
+    # nhiệm xuất bản, kỳ hạn, khuôn khổ…). KHÁC xin cấp giấy phép bản tin lần đầu (1.009374).
+    "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin": [
+        "thay đổi nội dung giấy phép xuất bản bản tin", "đổi tên bản tin", "đổi người chịu trách nhiệm xuất bản bản tin",
+        "sửa giấy phép bản tin đã cấp"],
+    "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": [
+        "đăng cai giải thể thao", "xin tổ chức giải bóng đá của tỉnh", "đăng cai giải vô địch tỉnh",
+        "liên đoàn xin tổ chức giải thi đấu"],
     "ket-hon": ["đăng ký kết hôn trong nước", "làm giấy đăng ký kết hôn", "lấy giấy kết hôn", "cưới"],
     "khai-tu": ["làm giấy khai tử", "làm giấy chứng tử", "báo tử cho người nhà mới mất",
                 "người nhà mất cần đăng ký khai tử"],

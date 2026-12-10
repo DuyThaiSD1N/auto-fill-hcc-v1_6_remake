@@ -11,8 +11,10 @@ Lượt điền / đính kèm đến khi nền chưa xong (thường ở tiến 
 import asyncio
 import logging
 import time
+import uuid
 from collections.abc import Callable
-from datetime import datetime, timezone
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 
 from app.db.mongo import get_db
 from app.monitor import recorder as mon
@@ -129,3 +131,50 @@ async def wait_cached(keys: list[str], usable: Callable[[dict], bool]) -> dict[s
     if got:
         mon.flag("ocr_wait_bg")
     return got
+
+
+# Lượt phân loại lúc nhận tệp đang OCR (cán bộ chờ "Đã nhận" mới quét tờ tiếp) — collection `ocr_classifying`.
+# Máy OCR xếp hàng chung cho mọi request: OCR nền (phần còn lại của tệp, OCR cả tệp lúc nhận) gửi lúc đó làm lượt
+# phân loại chậm theo → nền chờ hết lượt phân loại rồi mới gửi. Dấu tự hết hạn sau trần OCR + biên (tiến trình chết
+# giữa chừng không giữ nền mãi); nền chờ tối đa _YIELD_MAX_S rồi vẫn chạy để lượt điền không chờ vô hạn.
+_CLASSIFY_MAX_S = 150
+_YIELD_MAX_S = 60
+
+
+@asynccontextmanager
+async def classifying():
+    mark = uuid.uuid4().hex
+    now = _now()
+    coll = None
+    try:
+        coll = get_db().ocr_classifying
+        await _q(coll.insert_one({"_id": mark, "at": now, "until": now + timedelta(seconds=_CLASSIFY_MAX_S)}))
+    except Exception as e:  # noqa: BLE001 — không có dấu thì nền chạy như cũ
+        logger.warning("ocr_classifying lỗi (nền không nhường): %s", e)
+        coll = None
+    try:
+        yield
+    finally:
+        if coll is not None:
+            try:
+                await _q(coll.delete_one({"_id": mark}))
+            except Exception as e:  # noqa: BLE001 — dấu tự hết hạn theo until
+                logger.warning("ocr_classifying xoá dấu lỗi: %s", e)
+
+
+async def yield_to_classify() -> None:
+    """Chờ tới khi không còn lượt phân loại nào đang OCR (tối đa ``_YIELD_MAX_S``); Mongo lỗi → không chờ."""
+    deadline = time.monotonic() + _YIELD_MAX_S
+    started = time.monotonic()
+    while True:
+        try:
+            busy = await _q(get_db().ocr_classifying.count_documents({"until": {"$gt": _now()}}, limit=1))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("ocr_classifying lỗi (nền không nhường): %s", e)
+            return
+        if not busy or time.monotonic() >= deadline:
+            break
+        await asyncio.sleep(_POLL_S)
+    waited = time.monotonic() - started
+    if waited >= 1:
+        logger.info("OCR nền nhường lượt phân loại %.0f s", waited)

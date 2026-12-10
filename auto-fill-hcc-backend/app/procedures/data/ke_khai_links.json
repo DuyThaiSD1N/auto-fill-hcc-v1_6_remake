@@ -1337,7 +1337,7 @@
       "selectSo": true,
       "submitCardIncludes": "Sở Nông nghiệp và Môi trường tỉnh Lào Cai",
       "agencyLevelByAccount": {
-        "so": {"submitCardIncludesByWard": {}},
+        "so": {"submitCardIncludesByWard": {}, "submitCardRequired": true},
         "xa": {
           "submitCardIncludesByWard": {
             "Phường Yên Bái": "khu vực Yên Bái",
@@ -1454,7 +1454,7 @@
       "selectSo": true,
       "submitCardIncludes": "Sở Nông nghiệp và Môi trường tỉnh Lào Cai",
       "agencyLevelByAccount": {
-        "so": {"submitCardIncludesByWard": {}},
+        "so": {"submitCardIncludesByWard": {}, "submitCardRequired": true},
         "xa": {
           "submitCardIncludesByWard": {
             "Phường Yên Bái": "khu vực Yên Bái",
@@ -1571,7 +1571,7 @@
       "selectSo": true,
       "submitCardIncludes": "Sở Nông nghiệp và Môi trường tỉnh Lào Cai",
       "agencyLevelByAccount": {
-        "so": {"submitCardIncludesByWard": {}},
+        "so": {"submitCardIncludesByWard": {}, "submitCardRequired": true},
         "xa": {
           "submitCardIncludesByWard": {
             "Phường Yên Bái": "khu vực Yên Bái",
@@ -2206,9 +2206,9 @@
     },
     {
       "key": "dang-ky-dat-dai-lan-dau-khanh-hoa",
-      "code": "1.013978",
+      "code": "1.117048",
       "label": "Khánh Hòa - Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất lần đầu đối với hộ gia đình, cá nhân, cộng đồng dân cư, người gốc Việt Nam định cư ở nước ngoài",
-      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-8678-770b-8917-1872078767cd",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1159c-0015-76bb-a067-c4de2d798cb5",
       "needsAgencySelect": true,
       "autoConfirm": true
     },
@@ -3336,9 +3336,9 @@
     },
     {
       "key": "dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa",
-      "code": "1.012796",
+      "code": "1.117050",
       "label": "Khánh Hòa - Đính chính Giấy chứng nhận đã cấp lần đầu có sai sót",
-      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-76cb-741b-996e-33d1ef50be50",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a115a3-ee35-71f8-a134-df4a44291163",
       "needsAgencySelect": true,
       "autoConfirm": true
     },
@@ -3775,9 +3775,9 @@
     },
     {
       "key": "giao-thue-chuyen-muc-dich-dat-khanh-hoa",
-      "code": "1.013949",
+      "code": "1.117042",
       "label": "Khánh Hòa - Giao đất, cho thuê đất, chuyển mục đích sử dụng đất đối với trường hợp giao đất, cho thuê đất không đấu giá quyền sử dụng đất, không đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; trường hợp giao đất, cho thuê đất thông qua đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; giao đất và giao rừng; cho thuê đất và cho thuê rừng, gia hạn sử dụng đất khi hết thời hạn sử dụng đất",
-      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-867b-703e-a311-18fc1df76fc8",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11589-9665-75ff-8aa9-084af22a0d9a",
       "needsAgencySelect": true,
       "autoConfirm": true
     },
@@ -4766,6 +4766,24 @@
       "code": "1.014100",
       "label": "Cấp lại Chứng chỉ hành nghề dược theo hình thức xét hồ sơ (trường hợp bị hư hỏng hoặc bị mất)",
       "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bff-3cdc-755a-a2a6-6e07fab78617",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin",
+      "code": "1.009386",
+      "label": "Thủ tục chấp thuận thay đổi nội dung ghi trong giấy phép xuất bản bản tin",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-e43d-7457-b6ee-dabe91da41ec",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh",
+      "code": "1.001782",
+      "label": "Thủ tục đăng cai tổ chức giải thi đấu vô địch từng môn thể thao của tỉnh, thành phố trực thuộc trung ương",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-b564-7720-bc80-14c097ab2f3b",
       "needsAgencySelect": true,
       "selectSo": true,
       "autoConfirm": true

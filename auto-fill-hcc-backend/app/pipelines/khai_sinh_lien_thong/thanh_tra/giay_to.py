@@ -22,7 +22,9 @@ Chỉ lấy trên GIẤY CHỨNG NHẬN KẾT HÔN hoặc TRÍCH LỤC KẾT HÔ
 của trẻ trên giấy chứng sinh, CCCD). Không lấy số / ngày của giấy chứng sinh, giấy khai sinh, CCCD hay số bản sao trích lục
 ("…/TLKH-BS" là số của bản trích lục, không phải số đăng ký kết hôn). Trích lục có dòng "Đã đăng ký kết hôn tại: … Số: …
 ngày …" thì lấy số / ngày / nơi theo dòng đó. Số và quyển số chép ĐỦ như giấy, kể cả phần năm sau dấu "/" ("Số: 12/2020",
-"Quyển số: 01/2020"). Nơi đăng ký chép đủ tên cơ quan như giấy. Không có giấy kết hôn của cha mẹ trẻ → mọi mục null.
+"Quyển số: 01/2020"). Ngày đăng ký CHỈ lấy ở dòng có nhãn "Ngày, tháng, năm đăng ký" (hoặc dòng "Số … ngày …" của
+trích lục); không lấy ngày sinh của vợ / chồng / trẻ, ngày ký giấy chứng sinh hay ngày làm văn bản khác — không đọc được
+dòng đăng ký thì null. Nơi đăng ký chép đủ tên cơ quan như giấy. Không có giấy kết hôn của cha mẹ trẻ → mọi mục null.
 Toà: B là giá trị trên giấy kết hôn của chính cha mẹ trẻ; A bỏ trống, chép thiếu phần năm, hoặc lấy nhầm số của giấy khác →
 chọn B. Dòng trích dẫn thuộc giấy khác (giấy chứng sinh, tờ khai...) → KHONG_DU_CAN_CU.
 </giay_ket_hon>

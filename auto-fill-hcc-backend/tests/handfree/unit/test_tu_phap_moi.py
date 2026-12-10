@@ -440,3 +440,27 @@ async def test_cu_bam_nop_cua_ho_so_truoc_toi_tre_thi_bo_qua(spawned):
     fresh = {**stale, "clicked_at": sent - 1_000, "click_id": "c2"}
     await _turn(conv, "event", "submit_clicked", fresh)
     assert conv.get("submit_clicked_at") and conv["submit_click_id"] == "c2"
+
+
+async def test_cu_bam_nop_da_ghi_cho_ho_so_khac_toi_lai_thi_bo_qua(spawned, monkeypatch):
+    # Cùng cú bấm (cùng click_id) đã ghi cho hồ sơ trước qua đường background, đường sidebar xếp hàng tới trễ sang hồ sơ
+    # mới. Quãng xếp hàng bị hiểu thành lệch đồng hồ nên so giờ không gác được — gác theo click_id.
+    from datetime import datetime, timedelta, timezone
+
+    seen: list = []
+
+    async def recorded_elsewhere(click_id, dossier_id):
+        seen.append((click_id, dossier_id))
+        return click_id == "c-old"
+
+    monkeypatch.setattr(flow.dossiers_repo, "click_recorded_elsewhere", recorded_elsewhere)
+    now = datetime.now(timezone.utc)
+    conv = _auto("guide_login", dossier_started_at=now - timedelta(seconds=20))
+    sent = int(now.timestamp() * 1000)
+    stale = {"host": "dichvucong.gov.vn", "clicked_at": sent - 17_000, "sent_at": sent, "click_id": "c-old"}
+    reply = await _turn(conv, "event", "submit_clicked", stale)
+    assert conv["state"] == "guide_login" and not conv.get("submit_clicked_at")
+    assert not reply.display_md and not reply.actions
+    assert seen and seen[0][0] == "c-old" and seen[0][1] == str(conv.get("_id") or "")
+    await _turn(conv, "event", "submit_clicked", {**stale, "click_id": "c-new"})
+    assert conv.get("submit_clicked_at") and conv["submit_click_id"] == "c-new"

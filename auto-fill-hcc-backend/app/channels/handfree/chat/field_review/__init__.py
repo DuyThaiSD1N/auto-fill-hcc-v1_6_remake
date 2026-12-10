@@ -243,6 +243,47 @@ _EDIT_BARE = re.compile(r"(toi muon |em muon |cho |hay )?(sua|sua lai|doi|doi la
                         r"dien lai tu dau|sai|sai roi|nham|nham roi)( di| a| nhe)?")
 
 
+# Lời điền một ô cụ thể ("bổ sung cho tôi ngày tháng năm sinh của mẹ là 11/11/1911", "điền số điện thoại 0912…") cũng
+# là lượt sửa tự do — 10/12: không có chữ "sửa" nên rơi xuống bộ phân loại chung, LLM hiểu chữ "bổ sung" là nút "Bổ
+# sung các thông tin còn thiếu" và mở vòng hỏi từ ô trống đầu tiên (Số điện thoại người nộp). Phân biệt với lời mở vòng
+# hỏi: phải nêu TÊN Ô (cụm tên ô quen dùng / nguyên tên một ô trên tờ khai) hoặc GIÁ TRỊ có chữ số sau "là / thành /
+# bằng". "Bổ sung các thông tin còn thiếu", "bổ sung thông tin", "điền tiếp các ô trống" vẫn là vòng hỏi.
+_FILL_VERB = re.compile(r"(?<!\w)(bổ sung|điền|thêm|nhập|ghi)(?!\w)")
+_FILL_VERB_PLAIN = re.compile(r"\b(bo sung|dien|them|nhap|ghi)\b")
+_FIELD_NOUN = re.compile(r"\b(ngay sinh|ngay thang nam sinh|nam sinh|ho ten|ho va ten|ho chu dem ten|ten|so dien thoai|"
+                         r"dien thoai|sdt|email|thu dien tu|dia chi|que quan|noi sinh|noi cu tru|noi o|thuong tru|tam tru|"
+                         r"dan toc|quoc tich|gioi tinh|ton giao|nghe nghiep|so dinh danh|dinh danh|can cuoc|cccd|cmnd|"
+                         r"ho chieu|ngay cap|noi cap|quan he|so dang ky|ngay dang ky|noi dang ky)\b")
+_FILL_VALUE = re.compile(r"\b(la|thanh|bang)\b\D{0,12}\d")
+# Lời mở vòng hỏi ô trống: "thông tin còn thiếu", "các ô còn trống"… (kể cả có nhắc tên ô: "điền các ô trống như địa
+# chỉ") — trừ khi đã nói kèm giá trị.
+_FILL_GAP = re.compile(r"\b(thong tin|o|truong|muc|cho)( con)? (thieu|trong)\b|\bcon (thieu|trong)\b")
+
+
+def _fill_nouns(folded: str) -> list[str]:
+    return [m.group(1) for m in _FIELD_NOUN.finditer(folded)]
+
+
+def _catalog_named(st: dict, folded: str) -> list[str]:
+    said = f" {_label_words(folded)} "
+    return [name for field in st.get("catalog") or []
+            if len(name := _label_words(field.get("label"))) >= 8 and f" {name} " in said]
+
+
+def _fill_words(text: str, st: dict | None = None) -> bool:
+    """Lời ĐIỀN một ô cụ thể (bổ sung / điền / thêm / nhập / ghi + tên ô hoặc giá trị) — không phải lời mở vòng hỏi."""
+    folded = fold(text)
+    lower = unicodedata.normalize("NFC", re.sub(r"\s+", " ", str(text or ""))).strip().lower()
+    verb = _FILL_VERB_PLAIN.search(folded) if lower == folded else _FILL_VERB.search(lower)
+    if not verb or _EDIT_NOT.search(_FIELD_WITH_DOCS_WORD.sub(" ", folded)):
+        return False
+    if _FILL_VALUE.search(folded):
+        return True
+    if _FILL_GAP.search(folded):
+        return False
+    return bool(_fill_nouns(folded) or _catalog_named(st or {}, folded))
+
+
 def free_edit(conv: dict, proc: dict | None) -> bool:
     caps = (conv or {}).get("client_capabilities") or {}
     return (bool((config(proc) or {}).get("freeEdit")) and single_page(proc) and not liz(proc)
@@ -286,9 +327,21 @@ def _edit_in_loop(conv: dict, proc: dict | None, st: dict, text: str) -> bool:
     if st.get("edit") or not free_edit(conv, proc):
         return False
     folded = fold(text)
-    if _names_other_field(st, text):
+    if _names_other_field(st, text) or _fill_other_field(st, text):
         return True
     return _edit_words(text) and not _EDIT_BARE.fullmatch(folded) and not _LOOP_BACK.search(folded)
+
+
+def _fill_other_field(st: dict, text: str) -> bool:
+    """Đang hỏi một ô mà công dân nói điền / bổ sung một Ô KHÁC ("bổ sung ngày sinh của mẹ là …" lúc đang hỏi Số điện
+    thoại). Nêu đúng ô đang hỏi ("điền số điện thoại là …") hay chỉ đọc giá trị thì vẫn là câu trả lời của ô đó."""
+    if not _fill_words(text, st):
+        return False
+    folded = fold(text)
+    own = _label_words((st.get("current") or {}).get("label"))
+    if own and f" {own} " in f" {_label_words(text)} ":
+        return False
+    return any(name not in own for name in _fill_nouns(folded) + _catalog_named(st, folded))
 
 
 def _submitted(conv: dict) -> bool:
@@ -312,11 +365,12 @@ def route_edit(conv: dict, proc: dict | None, text: str) -> bool:
     sửa: câu trả lời cho câu hỏi lại / lời xác nhận vẫn vào lượt sửa; câu khác hẳn thì đóng lượt sửa (False)."""
     st = (conv or {}).get("field_review") or {}
     if _edit_open(st):
-        if st.get("confirm") or st.get("thread") or st.get("ask_override") or _edit_words(text):
+        if (st.get("confirm") or st.get("thread") or st.get("ask_override") or _edit_words(text)
+                or _fill_words(text, st)):
             return True
         _close_edit(st)
         return False
-    if not text or not _edit_words(text) or _EDIT_BARE.fullmatch(fold(text)):
+    if not text or not (_edit_words(text) or _fill_words(text, st)) or _EDIT_BARE.fullmatch(fold(text)):
         return False
     return (free_edit(conv, proc) and bool(st.get("stats")) and not st.get("running")
             and conv.get("state") in {"reviewing", "done"} and not _submitted(conv))

@@ -317,3 +317,15 @@ def test_noi_sinh_bo_khoa_phong_va_ten_tat_theo_ten_day_du_trong_bang():
     out = _by_name({"Tk_HoTenCon": "VŨ AN", "Gcs_NoiSinh": {
         "tinh": "Lâm Đồng", "xa": "Phường Xuân Hương - Đà Lạt", "diaChi": "Phòng khám đa khoa An Phúc"}})
     assert out["NsDiaChi"]["diaChi"] == "Phòng khám đa khoa An Phúc"
+
+
+def test_ngay_dang_ky_ket_hon_trung_ngay_sinh_hoac_chua_du_tuoi_thi_bo_trong():
+    base = {"Tk_HoTenCon": "VŨ AN", "GcnKetHon_So": "12/2020", "GcnKetHon_Vo_NgaySinh": "05/06/1998",
+            "GcnKetHon_Chong_NgaySinh": "07/08/1995", "Gcs_NgaySinhCon": "09/10/2026"}
+    # OCR chép lặp dòng ngày sinh vào chỗ dòng ngày đăng ký → không điền ngày sinh làm ngày đăng ký.
+    for wrong in ("05/06/1998", "09/10/2026", "01/01/2010"):
+        assert not _by_name({**base, "GcnKetHon_NgayCap": wrong}).get("GiayCNKHNgayCap")
+    assert _by_name({**base, "GcnKetHon_NgayCap": "21/10/2025"})["GiayCNKHNgayCap"] == "21/10/2025"
+    # Nguồn trên sai thì dòng người dân chép trên tờ khai bù.
+    out = _by_name({**base, "GcnKetHon_NgayCap": "05/06/1998", "Tk_GcnKetHon_NgayCap": "21/10/2025"})
+    assert out["GiayCNKHNgayCap"] == "21/10/2025"

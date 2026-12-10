@@ -274,6 +274,7 @@ def _validated_segments(
             "llmTyped": doc_type != "other" or str(raw.get("type") or "").strip().lower() == "other",
             "documentName": str(raw.get("documentName") or raw.get("title") or "").strip(),
             "subjectName": str(raw.get("subjectName") or "").strip(),
+            "continuesPrevious": raw.get("continuesPrevious") is True,
         })
 
     validated: list[dict] = []
@@ -310,7 +311,18 @@ def _validated_segments(
                 if range_start is not None:
                     accepted.append(_fallback_segment(file_index, range_start, range_end))
                 range_start = range_end = page
-        validated.extend(sorted(accepted, key=lambda item: item["pageFrom"]))
+        merged: list[dict] = []
+        for item in sorted(accepted, key=lambda item: item["pageFrom"]):
+            previous = merged[-1] if merged else None
+            # Qwen hay trả mỗi trang của sổ nhiều trang/mặt sau thẻ thành khoảng riêng dù đã có quy tắc gộp;
+            # cờ tiếp nối do LLM đặt → nối vào khoảng liền trước, giữ loại/tên của khoảng mở đầu.
+            # Không nối vào trang trắng: khoảng đó bị bỏ khi đính → mất luôn trang có chữ.
+            if (item.get("continuesPrevious") and previous and previous["type"] != "blank_page"
+                    and previous["pageTo"] + 1 == item["pageFrom"]):
+                previous["pageTo"] = item["pageTo"]
+                continue
+            merged.append(item)
+        validated.extend(merged)
     return sorted(validated, key=lambda item: (item["fileIndex"], item["pageFrom"]))
 
 

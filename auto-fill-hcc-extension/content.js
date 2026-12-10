@@ -2740,8 +2740,10 @@
     const bodyText = fullText.slice(0, 6000);
     // Mã TTHC in trên trang (vd cổng Bộ Công an: "1.001456 - Cấp hộ chiếu phổ thông…") — quét CẢ trang, không cắt
     // 6000 ký tự. Popup chỉ dùng cho thủ tục BE khai detect.codeOnPage (xem pageCodeMatches ở popup.js).
+    // Nhận cả mã kèm số quy trình sau dấu chấm: iGate Khánh Hòa in "Quy trình: 1.117042.01" (10/12/2026); đuôi từ 3 chữ
+    // số trở lên (vd mã đầy đủ "1.013949.000.00.00.H18") vẫn bỏ như trước.
     const pageProcedureCodes = Array.from(new Set(
-      Array.from(fullText.matchAll(/(?:^|[^\d.])([123]\.\d{6})(?![\d.])/g), (m) => m[1])
+      Array.from(fullText.matchAll(/(?:^|[^\d.])([123]\.\d{6})(?!\d)(?!\.\d{3})/g), (m) => m[1])
     )).slice(0, 30);
     // HkdOnline có cùng URL/domain cho nhiều loại hồ sơ. Hint dựa vào marker của ACTIVE wizard step
     // và loại hồ sơ đang hiển thị, tránh suy thủ tục chỉ vì tên option xuất hiện trong body.
@@ -5511,19 +5513,32 @@
       const input = attpRowUploadInput(row);
       if (!input) { errors.push(`Dòng "${first.documentName}" không có ô upload.`); continue; }
       const files = [];
-      const names = [];
+      const sent = [];
       for (const item of pending) {
         const payload = payloadForPlanItem(payloadFiles, item);
         if (!payload) { errors.push(`Thiếu file cho "${item.fileName}".`); continue; }
-        try { files.push(dataUrlToFile(payload, item.documentName)); names.push(item.fileName); }
+        try { files.push(dataUrlToFile(payload, item.documentName)); sent.push({ item, payload }); }
         catch (e) { console.warn("[AutoFill-Attach] Đọc file lỗi:", item.fileName, e); errors.push(`Không đọc được tệp "${item.fileName}".`); }
       }
       if (!files.length) continue;
       const ok = setFilesOnInput(input, files, { assumeConsumed: true });
-      markAttachmentResult(row, ok);
-      if (ok) fileNames.push(...names);
-      else errors.push(`Đính file thất bại cho "${first.documentName}".`);
-      await sleep(500);
+      if (!ok) {
+        markAttachmentResult(row, false);
+        errors.push(`Đính file thất bại cho "${first.documentName}".`);
+        await sleep(500);
+        continue;
+      }
+      // Gắn được tệp vào ô chưa có nghĩa cổng đã nhận (cổng MAE từng không tải lên mà dòng vẫn tích): chỉ tính tệp
+      // có tên hiện trong ô đính kèm của dòng. Dòng vừa dựng lại thì tìm lại theo tên thành phần.
+      const currentRow = () => (row.isConnected ? row : findAttachmentRowByComponent(first.componentName, first.componentIndex));
+      const shown = ({ item, payload }) => { const r = currentRow(); return !!r && attpRowHasDoc(r, item, payload); };
+      await waitFor(() => sent.every(shown), 8000, 300);
+      const landed = sent.filter(shown);
+      markAttachmentResult(currentRow() || row, landed.length === sent.length);
+      fileNames.push(...landed.map(({ item }) => item.fileName));
+      for (const { item } of sent.filter((entry) => !landed.includes(entry))) {
+        errors.push(`Cổng chưa nhận tệp "${item.documentName || item.fileName}" vào dòng — chọn tệp lại bằng tay.`);
+      }
     }
     return {
       ok: !errors.length,

@@ -105,6 +105,8 @@ def test_link_ke_khai_cap_so_chi_nhanh_theo_xa():
     assert link["selectSo"] is True and link["provinceOnlyAgency"] is True
     ban_dang_ky = next(x for x in KE_KHAI_LINKS if x["key"] == "dang-ky-bien-phap-bao-dam-lao-cai")
     assert link["agencyLevelByAccount"] == ban_dang_ky["agencyLevelByAccount"]
+    # HCC tỉnh: tích "Sở", thẻ Sở NN&MT Lào Cai nằm ở trang 2 (19 thẻ, 10 thẻ/trang) → bắt buộc dò thẻ, lật "Sau".
+    assert link["agencyLevelByAccount"]["so"] == {"submitCardIncludesByWard": {}, "submitCardRequired": True}
 
 
 def test_nhan_dien_cong_test_chinh_thuc_va_cong_cu():

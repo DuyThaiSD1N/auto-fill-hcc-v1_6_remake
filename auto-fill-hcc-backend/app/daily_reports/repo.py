@@ -40,13 +40,29 @@ async def upsert_day(user_id: str, day: str, values: dict, on_insert: dict, entr
     )
 
 
-async def list_page(query: dict, *, skip: int, limit: int) -> tuple[list[dict], int]:
+async def list_page(query: dict, *, skip: int, limit: int, sort: str = "date") -> tuple[list[dict], int]:
+    """`sort`: "date" (mới nhất trước) | "rate_asc" / "rate_desc" (tỷ lệ Trợ lý / thực tế; thực tế = 0 thì
+    không có tỷ lệ, luôn xếp cuối)."""
     db = get_db()
     total = await db.daily_reports.count_documents(query)
-    docs = await (
-        db.daily_reports.find(query, {"log": 0})
-        .sort([("date", -1), ("unit_name", 1)]).skip(skip).limit(limit).to_list(length=limit)
-    )
+    if sort not in ("rate_asc", "rate_desc"):
+        docs = await (
+            db.daily_reports.find(query, {"log": 0})
+            .sort([("date", -1), ("unit_name", 1)]).skip(skip).limit(limit).to_list(length=limit)
+        )
+        return docs, total
+    has_rate = {"$gt": ["$actual_count", 0]}
+    docs = await db.daily_reports.aggregate([
+        {"$match": query},
+        {"$project": {"log": 0}},
+        {"$addFields": {
+            "_no_rate": {"$cond": [has_rate, 0, 1]},
+            "_rate": {"$cond": [has_rate, {"$divide": ["$assistant_count", "$actual_count"]}, 0]},
+        }},
+        {"$sort": {"_no_rate": 1, "_rate": 1 if sort == "rate_asc" else -1, "date": -1, "unit_name": 1}},
+        {"$skip": skip},
+        {"$limit": limit},
+    ]).to_list(length=limit)
     return docs, total
 
 

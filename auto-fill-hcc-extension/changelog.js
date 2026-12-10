@@ -3,6 +3,20 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.31.8",
+    date: "10/12/2026",
+    items: [
+      "Đăng ký hộ kinh doanh: cổng đưa ra khỏi hồ sơ, về màn \"Chọn loại đăng ký trực tuyến\" hoặc \"Tìm kiếm Hộ kinh doanh\" giữa chừng (kể cả lúc đang đính kèm) thì cũng tự làm lại hồ sơ mới từ đầu như khi bị đưa về Trang chủ, không còn đứng im ở \"Đang khai loại tài liệu…\".",
+    ],
+  },
+  {
+    version: "1.31.7",
+    date: "10/12/2026",
+    items: [
+      "Đính kèm: cổng chưa nhận tệp (vd cổng Nông nghiệp và Môi trường) thì báo rõ tệp nào chưa đính kèm được, không còn báo đã đính đủ trong khi trên cổng chưa có tệp.",
+    ],
+  },
+  {
     version: "1.31.6",
     date: "10/12/2026",
     items: [

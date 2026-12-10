@@ -191,7 +191,26 @@ def _identity_candidates(values: dict[str, Any]) -> list[dict[str, Any]]:
         if item.get("diaChi") not in (None, "", {}, []):
             normalized["diaChi"] = creation_mapper._addr(item["diaChi"])
         out.append(normalized)
-    return out
+    # Bản không có số định danh (người ký đọc từ đơn) mà cùng họ tên với bản có số (thẻ căn cước) là CÙNG một
+    # người: gộp vào bản có số, không thì đếm thành 2 nhân thân và bị coi là có người nộp thay.
+    # Hai thẻ khác số mà trùng tên thì không biết gộp vào ai → giữ nguyên.
+    numbered: dict[str, list[dict[str, Any]]] = {}
+    for item in out:
+        name, number = _person_identity(item)
+        if number:
+            numbered.setdefault(name, []).append(item)
+    merged: list[dict[str, Any]] = []
+    for item in out:
+        name, number = _person_identity(item)
+        same = numbered.get(name, []) if not number and name else []
+        target = same[0] if len(same) == 1 else None
+        if target is None:
+            merged.append(item)
+            continue
+        for field, value in item.items():
+            if target.get(field) in (None, "", {}, []) and value not in (None, "", {}, []):
+                target[field] = value
+    return merged
 
 
 def build(fields: list[dict], line_mode: str = "") -> tuple[dict[str, list[dict]], dict[str, Any]]:

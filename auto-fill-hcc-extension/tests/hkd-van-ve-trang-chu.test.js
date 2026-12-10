@@ -13,7 +13,9 @@ const ATTACH_KEY = "autofill_attachall_state";
 const SEED_KEY = "autofill_fillall_restart_seed";
 const MENU_HREF = "javascript:__doPostBack('ctl00$LV3$mCon','bĐăng ký Hộ kinh doanh')";
 
-function load({ pathname = "/HkdOnline/Default.aspx", store = {} } = {}) {
+// `ids`: control WebForms có trên trang (vd màn đầu wizard "Tìm kiếm Hộ kinh doanh…").
+function load({ pathname = "/HkdOnline/Default.aspx", store = {}, ids = [] } = {}) {
+  const present = new Map(ids.map((id) => [id, { id, textContent: "", getAttribute: () => null }]));
   const data = JSON.parse(JSON.stringify(store));
   const timers = [];
   const ui = { progress: [], ended: [], restarted: [] };
@@ -43,7 +45,7 @@ function load({ pathname = "/HkdOnline/Default.aspx", store = {} } = {}) {
     getComputedStyle: () => ({ display: "block", visibility: "visible" }),
     chrome: { storage: { local }, runtime: {} },
     document: {
-      getElementById: (id) => (id === "__EVENTTARGET" ? eventTarget : null),
+      getElementById: (id) => (id === "__EVENTTARGET" ? eventTarget : (present.get(id) || null)),
       querySelector: () => null,
       querySelectorAll: (sel) => (sel === "a.AspNet-Menu-Link, .PrettyMenu a" && onHome() ? [menuLink] : []),
       forms: { namedItem: () => null },
@@ -250,3 +252,67 @@ for (const [workflow, wizardType] of [["change", "change"], ["dissolution", "cha
     assert.deepEqual(posted, ["ctl00$LV3$mCon"]);
   });
 }
+
+// Cổng còn đá về MÀN ĐẦU wizard (URL vẫn Registration.aspx): "Tìm kiếm Hộ kinh doanh để tiến hành đăng ký thay đổi" /
+// "Chọn loại đăng ký trực tuyến". Trước đây máy đính kèm rơi vào nhánh "Đang khai loại tài liệu…" và đứng im.
+const WIZARD_PATH = "/HkdOnline/Forms/APP/Registration.aspx";
+const SEARCH_IDS = ["ctl00_C_myWizard_GDT_CODEFld", "ctl00_C_myWizard_PERS_DOC_NOFbl"];
+const SELECT_IDS = ["ctl00_C_myWizard_CtlType"];
+const changeSeed = () => {
+  const search = { method: "businessNumber", value: "0000000000" };
+  return { workflow: "change", businessFlow: { wizardType: "change", search }, businessSearch: search,
+    order: ["nguoi-nop-ho-so"], pages: {}, step: 0, phase: "fill", filledStep: -1, bootstrapDone: false,
+    attachPayload: PAYLOAD, __runId: "run-1" };
+};
+
+test("đang đính kèm bị đưa về màn Tìm kiếm Hộ kinh doanh → làm lại cả lượt, đi tiếp wizard từ chính màn đó", async () => {
+  const attach = { files: PAYLOAD.files, plan: [], declareTypes: ["BUSREGFRM"], declareCounts: {}, declared: [],
+    phase: "declare", thenFill: false, restartRunId: "run-1", homeRestarts: 0 };
+  const { H, data, ui, posted, settle, runTimer } = load({ pathname: WIZARD_PATH, ids: SEARCH_IDS,
+    store: { [ATTACH_KEY]: attach, [SEED_KEY]: { runId: "run-1", state: changeSeed() } } });
+  H.stepAttachAll();
+  await settle();
+  assert.equal(data[ATTACH_KEY], undefined);
+  assert.equal(data[FILLALL_KEY].bootstrapDone, false);
+  assert.equal(data[FILLALL_KEY].homeRestarts, 1);
+  assert.deepEqual(ui.restarted, [1]);
+  assert.ok(!ui.progress.some((t) => t === "Đang khai loại tài liệu…"), "không rơi vào nhánh đứng im");
+  assert.match(ui.progress.at(-1), /^Cổng vừa đưa ra khỏi hồ sơ, về bước đầu Đăng ký hộ kinh doanh — làm lại từ đầu \(lần 1\/3\)/);
+  assert.equal(H.detectBusinessChangeStage().stage, "search-business");
+  await runTimer(300);
+  assert.deepEqual(posted, [], "không cần về Trang chủ bấm menu");
+});
+
+test("đang điền bị đưa về màn Chọn loại đăng ký trực tuyến → làm lại, wizard Thành lập mới đi tiếp từ màn đó", async () => {
+  const kicked = { ...seedState(), bootstrapDone: true, step: 1, phase: "saving" };
+  const { H, data, ui, posted, settle, runTimer } = load({ pathname: WIZARD_PATH, ids: SELECT_IDS,
+    store: { [FILLALL_KEY]: kicked, [SEED_KEY]: { runId: "run-1", state: seedState() } } });
+  H.stepFillAll();
+  await settle();
+  assert.equal(data[FILLALL_KEY].step, 0);
+  assert.equal(data[FILLALL_KEY].bootstrapDone, false);
+  assert.equal(data[FILLALL_KEY].createBootstrap, true);
+  assert.deepEqual(ui.restarted, [1]);
+  await runTimer(300);
+  assert.deepEqual(posted, []);
+});
+
+test("luồng thay đổi cán bộ tự đứng ở màn Tìm kiếm Hộ kinh doanh (chưa vào hồ sơ) → không tính là bị văng", async () => {
+  const change = { ...changeSeed(), attachPayload: null };
+  delete change.__runId;
+  const { H, ui, posted, settle } = load({ pathname: WIZARD_PATH, ids: SEARCH_IDS, store: { [FILLALL_KEY]: change } });
+  H.stepFillAll();
+  await settle();
+  assert.deepEqual(ui.restarted, []);
+  assert.ok(!ui.ended.some((t) => /ra khỏi hồ sơ/.test(t)));
+  assert.deepEqual(posted, []);
+});
+
+test("chỉ đính kèm bị đưa về màn đầu wizard → báo dừng thay vì đứng im", async () => {
+  const attach = { files: PAYLOAD.files, plan: [], declareTypes: ["BUSREGFRM"], declared: [], phase: "declare", thenFill: false };
+  const { H, data, ui, settle } = load({ pathname: WIZARD_PATH, ids: SELECT_IDS, store: { [ATTACH_KEY]: attach } });
+  H.stepAttachAll();
+  await settle();
+  assert.equal(data[ATTACH_KEY], undefined);
+  assert.match(ui.ended[0], /^⚠ Cổng đã đưa ra khỏi hồ sơ, về bước đầu Đăng ký hộ kinh doanh khi đang đính kèm/);
+});

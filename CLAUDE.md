@@ -511,7 +511,38 @@ ngày): `24 failed, 9538 passed, 42 skipped, 14 errors`; cùng ngày tắt đín
 19 file) + trợ lý 1.21.7 thai_dev 4cff6789 (kiosk tự phục vụ, package-extension.sh): `24 failed, 9549 passed, 42 skipped, 14
 errors`; cùng ngày sửa tự do: ô cổng khoá (SurveyJS `isReadOnly`, extension gửi kèm catalog cờ `locked`) → trợ lý báo
 `FR_EDIT_LOCKED` không sửa, không sửa ô khác thay; ngày nói liền / đọc từng chữ số (`validator.spoken_dates`, mơ hồ thì hỏi
-`FR2_DATE_WHICH`) — test ở `tests/handfree/unit` nên không đổi số.
+`FR2_DATE_WHICH`) — test ở `tests/handfree/unit` nên không đổi số; tối cùng ngày kéo BE main 9232768af (thiet003: thanh tra
+hưu trí không làm rơi thôn, trợ cấp xã hội ưu tiên xã quầy; 7 file) + trợ lý main 693176d2 (1.21.11): `24 failed, 9553
+passed, 42 skipped, 14 errors`; cùng ngày thêm 2 link ke_khai Bộ VHTTDL (1.009386 thay đổi giấy phép bản tin, 1.001782 đăng
+cai giải thể thao cấp tỉnh) và pipeline 1.009386 (`chap_thuan_thay_doi_noi_dung_giay_phep_xuat_ban_ban_tin`, cổng liz Bộ
+VHTTDL: Ghi chú = câu đề nghị + số / ngày giấy phép, người nộp = người chịu trách nhiệm mục 5, khối ủy quyền = tổ chức, biên
+lai đủ 5 ô; bảng đính kèm 3 dòng, có tách giấy tờ — dòng 3 mỗi giấy mang tên giấy; kèm trợ lý toàn quốc): `24 failed, 9576
+passed, 42 skipped, 14 errors`; cùng ngày nén tệp trên 6 MB cho 1.013855 ATTP Bộ Y tế (`an_toan_thuc_pham/attach/planner.py`
+bọc `nen_tep_qua_6mb` của Lào Cai, bản nén ở `replaceFiles`; req_244e39ad1141: giấy khám sức khỏe scan 53 MB cổng iGate Bộ Y
+tế không nhận ở dòng d)): `24 failed, 9577 passed, 42 skipped, 14 errors`; cùng ngày thêm pipeline 1.001782 đăng cai giải thể
+thao cấp tỉnh (`dang_cai_to_chuc_giai_thi_dau_vo_dich_tung_mon_the_thao_cap_tinh`, cùng trang liz với 1.009386: Ghi chú = đơn vị
++ tên giải + thời gian + hồ sơ gồm, người nộp = người đại diện, ủy quyền = đơn vị đăng cai, bảng phí "Số lượng" = 1; bảng đính
+kèm 3 dòng Điều lệ / Đơn / Chương trình — Đơn ở dòng 2, một tệp gộp cả 3 giấy tắt tách thì đính chung cả 3 dòng, tiêu đề IN HOA
+dò trên toàn bộ chữ OCR vì LLM chỉ đọc 14.000 ký tự đầu; kèm trợ lý toàn quốc; cả hai thủ tục DVCQG tích "Sở" — `selectSo` /
+`agencySoFirst`; chạy trên cây làm việc lúc đó): `24 failed, 9601 passed, 42 skipped, 14 errors`; cùng ngày sửa tự do nhận
+cả lời "bổ sung / điền / thêm / nhập / ghi" + tên ô hoặc giá trị có số (`field_review._fill_words`; "bổ sung các thông tin còn
+thiếu" vẫn mở vòng hỏi; test ở `tests/handfree/unit`): không đổi số; cùng ngày thêm khối "Thông tin trong trường hợp
+được ủy quyền" cho 1.115443 đăng ký đất đai lần đầu Bắc Ninh (`dang_ky_dat_dai_lan_dau_bac_ninh`: lượt
+`purpose="authorized_person"` = chủ hồ sơ đứng Đơn Mẫu 15 / bên A Giấy ủy quyền, dùng chung `enrich_authorized` /
+`authorized_subject` của 1.115460; trợ lý `bacNinhAuthorizedPerson`, Auto Fill nút "Điền thông tin người ủy quyền"
+trong `popup.js`): `24 failed, 9605 passed, 42 skipped, 14 errors`; cùng ngày đổi mã 3 thủ tục đất đai Khánh Hòa theo QĐ
+4365/QĐ-UBND ngày 07/12/2026 (Phụ lục III cấp xã): 1.013978 → 1.117048, 1.012796 → 1.117050 (gộp thu hồi GCN cấp sai),
+1.013949 → 1.117042, kèm link DVCQG mới (chỉ entry Khánh Hòa, bản tỉnh khác giữ mã cũ); 1.117042 / 1.117050 thêm
+`codeOnPage` vì tên / mã mới không còn khớp `textIncludes` cũ; trợ lý gõ mã cũ không còn ra bản Khánh Hòa: `24 failed,
+9608 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ); cùng ngày sửa nhận diện trên iGate Khánh Hòa (trang in "Quy trình:
+1.117042.01"): `content.js` quét cả mã có đuôi ".01" (đuôi từ 3 chữ số như "1.013949.000.00.00.H18" vẫn bỏ), 1.117048 thêm
+`codeOnPage`, `textIncludes` 1.117042 đổi sang hai cụm chung tên cũ / tên mới; 1.117050 chưa sửa: không đổi số; cùng ngày cấu
+hình Xã Tân Mỹ (Quảng Trị) chỉ điền theo tờ khai cho 25 thủ tục cấp xã văn hóa - xã hội cũ (`TO_KHAI_ONLY_BY_WARD` +
+`with_account_to_khai_only` trong `app/procedures/registry.py`, cờ `chiTheoToKhai` → runner chung compact_agent nối quy
+tắc cuối prompt, tắt đợt 2; gọi ở router Auto Fill + pipeline_runner trợ lý): `24 failed, 9612 passed, 42 skipped, 14
+errors`; tối cùng ngày kéo BE main 7af3289fd (15 commit thiet003 / auto-fix: OCR nền nhường phân loại, kiosk,
+giám hộ đổi vai, đất đai Ninh Bình / Đà Nẵng, HKD thay đổi; 44 file) rồi đẩy thai_dev c87e3f6b1: `24 failed, 9640 passed, 42
+skipped, 14 errors`.
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

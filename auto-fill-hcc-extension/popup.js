@@ -233,6 +233,13 @@ const BAC_NINH_AUTHORIZED_PERSON_CONFIG = new Map([
     sourceLabel: "người ủy quyền (chủ hồ sơ)",
     missingFilesMessage: "Chưa có Giấy ủy quyền, Đơn Mẫu 09 hoặc CCCD để đọc thông tin chủ hồ sơ.",
   }],
+  // 1.115443 — Đăng ký đất đai, cấp GCN lần đầu: khối điền = chủ hồ sơ (người đứng Đơn Mẫu 15 / bên A Giấy ủy quyền);
+  // BE trả authorizedSubject "Người cao tuổi" khi chủ hồ sơ từ 60 tuổi.
+  ["dang-ky-dat-dai-lan-dau-bac-ninh", {
+    subjectOption: "Cá nhân khác là Công dân Việt Nam",
+    sourceLabel: "người ủy quyền (chủ hồ sơ)",
+    missingFilesMessage: "Chưa có Giấy ủy quyền, Đơn Mẫu 15 hoặc CCCD để đọc thông tin chủ hồ sơ.",
+  }],
   // 1.011442 — Đăng ký thay đổi BPBĐ: khối điền = bên cấp Giấy giới thiệu (thường ngân hàng → "Doanh nghiệp");
   // BE đọc ra loại khác (Tổ chức / Cá nhân) thì trả authorizedSubject và nút dùng loại đó.
   ["dang-ky-thay-doi-bien-phap-bao-dam-bac-ninh", {

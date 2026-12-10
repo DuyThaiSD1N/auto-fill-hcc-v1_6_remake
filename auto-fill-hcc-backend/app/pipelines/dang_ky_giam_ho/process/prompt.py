@@ -26,6 +26,9 @@ giấy khai sinh/người được giám hộ, và có thể có trích xuất C
 - Người giám hộ nằm ở phần "II. Thông tin về người giám hộ" hoặc nhãn "người giám hộ".
 - Người được giám hộ nằm ở phần "III. Thông tin về người được giám hộ" hoặc nhãn
   "người được giám hộ".
+- Nếu không có tờ khai hoặc giấy tờ không ghi rõ vai trò: người giám hộ phải là người đã thành niên
+  (đủ 18 tuổi), không bao giờ gán trẻ chưa thành niên vào Guardian_*. Khi có hai giấy tờ tùy thân mà
+  một người chưa thành niên thì người đó là Ward_*, người thành niên là Guardian_*.
 - Trong ví dụ thực tế: Nguyễn Thị Phương Thảo là người yêu cầu; Hà Thị Kiều là người giám hộ;
   Bùi Gia Hoàng Thịnh là người được giám hộ. Đây là ví dụ vai trò, không hard-code tên nếu hồ sơ khác.
 </role_split_rules>
@@ -142,6 +145,9 @@ làm căn cứ chấm dứt giám hộ (quyết định của Tòa án, giấy c
   "Họ, chữ đệm, tên người yêu cầu".
 - Người giám hộ nằm ở phần "II. Thông tin về người giám hộ" hoặc nhãn "người giám hộ".
 - Người được giám hộ nằm ở phần "III. Thông tin về người được giám hộ" hoặc nhãn "người được giám hộ".
+- Nếu không có tờ khai/trích lục hoặc giấy tờ không ghi rõ vai trò: người giám hộ phải là người đã thành
+  niên (đủ 18 tuổi), không bao giờ gán trẻ chưa thành niên vào Guardian_*. Khi có hai giấy tờ tùy thân mà
+  một người chưa thành niên thì người đó là Ward_*, người thành niên là Guardian_*.
 - Người yêu cầu có thể chính là người giám hộ; khi đó vẫn trả đủ cả Requester_* và Guardian_*.
 </role_split_rules>
 

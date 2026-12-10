@@ -555,9 +555,11 @@
   //   1.009397: tổ chức biểu diễn nghệ thuật (cổng Bộ VHTTDL).
   //   1.004605: cấp GCN khóa cập nhật kiến thức cho hướng dẫn viên du lịch (cổng Bộ VHTTDL).
   //   1.004628: cấp thẻ hướng dẫn viên du lịch quốc tế (cổng Bộ VHTTDL).
+  //   1.009386: chấp thuận thay đổi nội dung ghi trong giấy phép xuất bản bản tin (cổng Bộ VHTTDL).
+  //   1.001782: đăng cai tổ chức giải thi đấu vô địch từng môn thể thao cấp tỉnh (cổng Bộ VHTTDL).
   const NO_FLOW_MA_TTHC = new Set([
     "1.004623", "1.001440", "1.001432", "1.004614", "1.004650", "1.001822", "1.002003", "1.009397",
-    "1.004605", "1.004628",
+    "1.004605", "1.004628", "1.009386", "1.001782",
   ]);
 
   /** Đúng trang nộp hồ sơ của một mã TTHC — chỗ cán bộ TRÔNG ĐỢI trợ lý làm việc. */

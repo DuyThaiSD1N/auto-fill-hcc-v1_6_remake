@@ -76,6 +76,28 @@ def test_identity_candidates_are_deduplicated_for_runtime_account_match():
     ]
 
 
+def test_nguoi_ky_don_thieu_so_trung_ten_chu_ho_la_mot_nguoi_tu_nop():
+    # Người ký đơn đọc ra không có số định danh, tên viết khác hoa/thường so với thẻ căn cước của chủ hộ.
+    owner = {"hoTen": "NGUYỄN VĂN A", "soDinhDanh": "001090012345", "ngaySinh": "01/02/1990", "diaChi": "Thôn 1"}
+    pages, flow = mapper.build([
+        _field("NguoiNop", {"hoTen": "Nguyễn Văn A", "soDinhDanh": "", "diaChi": "Thôn 1"}),
+        _field("HienTai_ChuHo", owner),
+        _field("Cccd_DanhSach", [owner]),
+    ])
+
+    assert [(item["hoTen"], item["soDinhDanh"]) for item in flow["identityCandidates"]] == [
+        ("NGUYỄN VĂN A", "001090012345")]
+    role = next(f["value"] for f in pages["nguoi-nop-ho-so"] if f["name"] == "ctl00$C$PERS_SUBGroup")
+    assert role == "Người có thẩm quyền ký Giấy đề nghị đăng ký Hộ kinh doanh"
+
+    # Hai thẻ khác số cùng tên: không biết người ký là ai → không gộp.
+    _, flow = mapper.build([
+        _field("NguoiNop", {"hoTen": "Nguyễn Văn A", "soDinhDanh": ""}),
+        _field("Cccd_DanhSach", [owner, {**owner, "soDinhDanh": "001090054321"}]),
+    ])
+    assert len(flow["identityCandidates"]) == 3
+
+
 def test_attachment_detection_routes_notice_and_identity():
     assert _detect_type("THÔNG BÁO THAY ĐỔI NỘI DUNG ĐĂNG KÝ HỘ KINH DOANH") == "change_notice"
     assert _detect_type("CĂN CƯỚC CÔNG DÂN Citizen Identity Card") == "personal_legal"

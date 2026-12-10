@@ -54,3 +54,45 @@ test("Trò chuyện mới trên kiosk không mời lại hồ sơ vừa bỏ; t�
   // Chữ ký trang dùng chung một hàm với nhịp dò (cùng cách nhận hồ sơ).
   assert.match(sidebar, /const sig = resumeSig\(c\);\s*if \(sig === resumeProbeSig/);
 });
+
+// Trang của chính app kiosk (WEB2 kiosk.<tỉnh>.gov.vn): nút Home mở trang chủ kèm isLogout=true sau khi xoá cookie,
+// nộp xong app mở /vi/kiosk/callback?…&saved=true → hết lượt công dân, bỏ phiên đang nhớ; không dựng khung trợ lý.
+const vm = require("node:vm");
+const contentSrc = fs.readFileSync(path.join(root, "content.js"), "utf8");
+const chayContentTrenKiosk = (url, runtimeId = "tlnd-kiosk") => {
+  const removed = [];
+  const diTiep = [];
+  const u = new URL(url);
+  const window = {};
+  const chrome = {
+    runtime: { id: runtimeId, lastError: undefined, getURL: (p) => p, sendMessage(m) { diTiep.push(m); } },
+    storage: { local: { remove: (k, cb) => { removed.push(k); cb && cb(); } } },
+  };
+  window.top = window;
+  // Ngoài nhánh kiosk, content.js đi tiếp tới phần dựng trợ lý (cần DOM, môi trường test không có) → dừng ở đó.
+  try { vm.runInNewContext(contentSrc, { window, chrome, location: u, URLSearchParams, console }); } catch (_) { }
+  return { removed, diTiep };
+};
+
+test("kiosk: nút Home (isLogout=true) và callback nộp xong bỏ phiên đang nhớ, không dựng trợ lý", () => {
+  const home = chayContentTrenKiosk("https://kiosk.quangtri.gov.vn/vi/batso?isLogout=true");
+  assert.deepEqual(home.removed, ["tlnd_journey"]);
+  assert.deepEqual(home.diTiep, []);
+  assert.deepEqual(
+    chayContentTrenKiosk("https://kiosk.quangtri.gov.vn/vi/kiosk/callback?maSoHoSo=X&ministryCode=Y&saved=true").removed,
+    ["tlnd_journey"],
+  );
+});
+
+test("kiosk: trang app kiosk thường (chưa hết lượt) không xoá phiên, cũng không dựng trợ lý", () => {
+  const trang = chayContentTrenKiosk("https://kiosk.quangtri.gov.vn/vi/batso");
+  assert.deepEqual(trang.removed, []);
+  assert.deepEqual(trang.diTiep, []);
+  assert.deepEqual(chayContentTrenKiosk("https://kiosk.quangtri.gov.vn/vi/kiosk/callback?maSoHoSo=X").removed, []);
+});
+
+test("Chrome thật (runtime.id khác) trên tên miền kiosk vẫn đi luồng cũ", () => {
+  const r = chayContentTrenKiosk("https://kiosk.quangtri.gov.vn/vi/batso?isLogout=true", "abcdefghijklmnop");
+  assert.deepEqual(r.removed, []);
+  assert.ok(r.diTiep.length > 0);
+});

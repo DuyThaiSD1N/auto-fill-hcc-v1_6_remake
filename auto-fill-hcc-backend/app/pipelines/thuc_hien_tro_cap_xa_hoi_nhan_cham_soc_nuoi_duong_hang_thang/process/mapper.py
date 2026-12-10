@@ -26,7 +26,7 @@ import re
 import unicodedata
 from typing import Any
 
-from app.pipelines._shared.area_remap import remap_area
+from app.pipelines._shared.area_remap import canonical_province, province_for_ward, remap_area
 from app.pipelines._shared.compact_agent.issuer import ISSUER_BO_CONG_AN, ISSUER_CUC, normalize_issuer
 from app.pipelines._shared.formatting import normalize_date
 from app.pipelines.thuc_hien_tro_cap_xa_hoi_nhan_cham_soc_nuoi_duong_hang_thang.process.schema import UI_COMP_BY_NAME
@@ -179,6 +179,37 @@ def _area(value: Any) -> dict | None:
         "diaChi": value.get("diaChi") or value.get("dia_chi") or value.get("diachi") or value.get("chiTiet") or "",
     }
     return out if any(out.values()) else None
+
+
+def counter_ward(options: dict | None) -> tuple[str, str] | None:
+    """(tỉnh, tên xã đầy đủ) của tài khoản quầy nhận hồ sơ; không tra được thì None."""
+    raw = re.sub(r"^\s*(hcc|tt\s*hcc|ubnd)\s+", "", str((options or {}).get("counterWard") or "").strip(), flags=re.I)
+    return province_for_ward(re.split(r"\s*[-–,]\s*|\s+tỉnh\s+", raw)[0].strip()) if raw else None
+
+
+def prefer_counter_ward(area: dict | None, counter: tuple[str, str] | None) -> dict | None:
+    """Một cụm của ô chi tiết đúng là tên xã (cũ / mới) quy về XÃ QUẦY mà ô xã quy về xã khác → lấy xã quầy, tên ở ô xã
+    chuyển về chi tiết. Ô xã lúc đó thường là tên thôn trùng tên một xã cũ của tỉnh khác đã gộp chung tỉnh mới, bảng
+    sáp nhập khớp nhầm sang xã đó."""
+    if not area or not counter or canonical_province(area.get("tinh")) != counter[0]:
+        return area
+    province, ward = counter
+
+    def to_ward(name: Any) -> str:
+        found = remap_area({"quocGia": "Việt Nam", "tinh": province, "xa": str(name or ""), "diaChi": ""},
+                           correct_spelling=False)
+        return str((found or {}).get("xa") or "")
+
+    if to_ward(area.get("xa")) == ward:
+        return area
+    parts = [part.strip() for part in str(area.get("diaChi") or "").split(",") if part.strip()]
+    hits = {index for index, part in enumerate(parts) if to_ward(part) == ward}
+    if not hits:
+        return area
+    rest = [part for index, part in enumerate(parts) if index not in hits]
+    if str(area.get("xa") or "").strip():
+        rest.append(str(area["xa"]).strip())
+    return {**area, "xa": ward, "diaChi": ", ".join(rest)}
 
 
 def _identity(value: Any) -> str | None:
@@ -403,8 +434,9 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     _complete_missing_provinces(residence, nop_residence, declarant["residence"])
 
     # Remap phường/xã theo bảng sáp nhập; chạy SAU _complete_missing_provinces vì lookup cần có tỉnh.
-    residence = remap_area(residence)
-    nop_residence = remap_area(nop_residence)
+    counter = counter_ward(options)
+    residence = remap_area(prefer_counter_ward(residence, counter))
+    nop_residence = remap_area(prefer_counter_ward(nop_residence, counter))
 
     add("data[chonDoiTuong]", "Cá nhân")
     # Họ tên theo tài khoản giữ đúng cách viết của tài khoản; lấy từ giấy tờ thì in hoa như trên thẻ.

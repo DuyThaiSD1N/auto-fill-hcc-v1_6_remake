@@ -95,8 +95,21 @@ def _full_address(area: dict | None) -> str | None:
     return ", ".join(part for part in parts if part) or None
 
 
+def _account_is_owner(options: dict | None, values: dict[str, Any]) -> bool:
+    """Tài khoản đăng nhập (formContext) chính là chủ hồ sơ: cổng đổ khối người nộp theo tài khoản nên người nộp
+    phải là chủ hồ sơ — điền tên người khác vào khối đó là ghép hai người. So số định danh; tài khoản không có số
+    thì so họ tên."""
+    context = (options or {}).get("formContext") or {}
+    account_id = _identity(context.get("applicantIdentityNumber") or context.get("identityNumber"))
+    owner_id = _identity(values.get("ChuHoSo_SoDinhDanh"))
+    if account_id and owner_id:
+        return account_id == owner_id
+    account_name = _text(context.get("applicantFullname") or context.get("fullname"))
+    owner_name = _text(values.get("ChuHoSo_HoTen"))
+    return bool(not account_id and account_name and owner_name and _fold(account_name) == _fold(owner_name))
+
+
 def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict], list[str]]:
-    del options
     values = _by_name(fields)
     out: list[dict] = []
     seen: set[str] = set()
@@ -116,6 +129,9 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     owner_name = _text(values.get("ChuHoSo_HoTen"))
     applicant_name = _text(values.get("NguoiNop_HoTen")) or owner_name
     authorized = bool(owner_name and applicant_name and _fold(owner_name) != _fold(applicant_name))
+    if authorized and _account_is_owner(options, values):
+        authorized = False
+        applicant_name = owner_name
 
     # Không có ủy quyền: dùng toàn bộ fact chủ hồ sơ cho người nộp, không chỉ sao chép họ tên.
     source_prefix = "NguoiNop" if authorized else "ChuHoSo"

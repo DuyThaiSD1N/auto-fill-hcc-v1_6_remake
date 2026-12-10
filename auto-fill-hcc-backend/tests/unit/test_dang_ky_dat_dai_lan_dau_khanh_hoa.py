@@ -507,8 +507,14 @@ def test_registry_wires_both_pipelines_and_locks_khanh_hoa():
 def test_ke_khai_link_shares_registry_key():
     links = [link for link in KE_KHAI_LINKS if link["key"] == _KEY]
     assert len(links) == 1
-    assert links[0]["code"] == "1.013978"
+    # 10/12/2026: đổi mã 1.013978 → 1.117048 + link DVCQG mới (QĐ 4365/QĐ-UBND Khánh Hòa ngày 07/12/2026).
+    assert links[0]["code"] == "1.117048"
+    assert links[0]["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1159c-0015-76bb-a067-c4de2d798cb5"
     assert links[0]["label"].startswith("Khánh Hòa - ")
+    # Tên mới trên DVCQG vẫn chứa cụm textIncludes → nhận diện chữ như cũ.
+    page = fold("Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài "
+                "sản gắn liền với đất lần đầu")
+    assert all(fold(text) in page for text in get_procedure(_KEY)["detect"]["textIncludes"])
 
 
 def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
@@ -522,7 +528,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert "Khánh Hòa" not in procedure["shortLabel"]
     assert procedure["detect"] == core["detect"]
     assert procedure["keKhaiUrl"] == link["url"]
-    assert handfree.procedure_code(procedure) == "1.013978"
+    assert handfree.procedure_code(procedure) == "1.117048"
     # Luồng chung "xay-dung" + bxdFlow như Tuyên Quang (09/11/2026): đọc trang "Chọn trường hợp giải quyết", bổ sung ô,
     # nút sang Thành phần hồ sơ / Hình thức nhận kết quả, nộp hồ sơ.
     from app.channels.handfree.chat.field_review import registry as field_review_registry

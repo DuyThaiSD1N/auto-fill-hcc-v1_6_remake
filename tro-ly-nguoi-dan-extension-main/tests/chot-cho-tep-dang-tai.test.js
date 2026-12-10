@@ -10,8 +10,10 @@ const sidebar = fs.readFileSync(path.resolve(__dirname, "..", "sidebar.js"), "ut
 
 test("submitDocsComplete chờ uploadsInFlight về 0 trước khi gửi lệnh chốt", () => {
   const start = sidebar.indexOf("async function submitDocsComplete");
-  const block = sidebar.slice(start, start + 900);
-  const wait = block.indexOf("while (uploadsInFlight > 0");
+  const block = sidebar.slice(start, start + 1200);
+  assert.match(block, /const pending = \(\) => uploadsInFlight > 0 \|\| scanUploadingRel\.size > 0;/,
+    "tệp máy quét đang lấy từ agent cũng tính là đang tải");
+  const wait = block.indexOf("while (pending()");
   const send = block.indexOf("return ask(");
   assert.ok(wait > 0, "phải chờ đợt tệp đang tải");
   assert.ok(send > wait, "chỉ gửi lệnh chốt sau khi chờ");

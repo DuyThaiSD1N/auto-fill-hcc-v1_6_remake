@@ -15,6 +15,9 @@ EXTRA_RULES = """
    các đồng sử dụng.
 3. Nếu Đơn Mẫu số 15 do người được ủy quyền ký/viết, không vì chữ ký đó mà đổi người được ủy quyền
    thành chủ hồ sơ.
+3b. Chỉ áp cho NguoiNop_*: người đứng tên trên chứng từ thu tiền (Giấy nộp tiền vào ngân sách nhà nước,
+   biên lai thu thuế/phí/lệ phí, chứng từ ngân hàng — mục 'Người nộp tiền', 'Người nộp thuế') KHÔNG phải người
+   nộp hồ sơ. Người nộp chỉ khác chủ hồ sơ khi có văn bản ủy quyền; không có thì NguoiNop_* = ChuHoSo_*.
 4. Số giấy tờ, ngày cấp, nơi cấp, ngày sinh, địa chỉ và điện thoại phải theo đúng từng người. Có CCCD
    riêng của đúng người thì ưu tiên CCCD cho định danh; địa chỉ áp dụng thứ tự nguồn ở mục 8.
 </source_and_role_rules>

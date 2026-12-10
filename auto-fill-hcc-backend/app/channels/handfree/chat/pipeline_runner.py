@@ -25,6 +25,7 @@ from app.db.mongo import get_db
 from app.traces import repo as traces_repo
 from app.monitor import persist as monitor_persist
 from app.monitor import recorder as mon
+from app.procedures.registry import TO_KHAI_ONLY_OPTION, with_account_to_khai_only
 from app.procedures.registry import get_procedure as core_procedure
 from app.second_pass import service as second_pass
 from app.channels.handfree.procedure_registry import (
@@ -491,6 +492,8 @@ async def run_process(conv_id: str, sid: str, procedure_key: str) -> None:
             options = with_xoa_tam_tru_account_process_options(options, owner_user, procedure_key)
             options = with_xoa_thuong_tru_account_process_options(options, owner_user, procedure_key)
             options = with_tthn_account_process_options(options, owner_user, procedure_key)
+            # Xã Tân Mỹ (Quảng Trị): 25 thủ tục cấp xã văn hóa - xã hội chỉ điền theo tờ khai (TO_KHAI_ONLY_BY_WARD).
+            options = with_account_to_khai_only(options, owner_user, procedure_key)
             # Cài đặt theo tài khoản "Lấy người nộp theo tờ khai" — pipeline chưa hỗ trợ thì bỏ qua khoá này.
             if isinstance(owner_user, dict) and account_settings.resolve(owner_user)["submitterFromDeclaration"]:
                 options["submitterMode"] = "owner_as_submitter"
@@ -503,9 +506,10 @@ async def run_process(conv_id: str, sid: str, procedure_key: str) -> None:
                 options["pagePhotosAtAttach"] = True
             # Thủ tục trên form cũ cần bản extension biết ghi lại ô trên form cũ (cờ riêng, xem second_pass.capability).
             needed = second_pass.capability(core_procedure(procedure_key))
+            # Chỉ điền theo tờ khai thì tắt đợt 2 (thanh tra soát lại với CCCD / giấy khác).
             options["_secondPass"] = second_pass.wanted(
                 owner_user, ((conv or {}).get("client_capabilities") or {}).get(
-                    "supports" + needed[0].upper() + needed[1:]) is True)
+                    "supports" + needed[0].upper() + needed[1:]) is True) and not options.get(TO_KHAI_ONLY_OPTION)
             # Bản biết ghi lại ô địa chỉ gộp ở đợt 2; thiếu cờ → bản vá bỏ ô địa chỉ.
             options["_secondPassArea"] = ((conv or {}).get("client_capabilities") or {}).get(
                 "supportsSecondPassArea") is True

@@ -104,9 +104,10 @@ def current_block(ctx: Context, st: dict | None = None) -> str:
     f = ctx.current
     if not f and (st or {}).get("edit"):
         # Lượt sửa tự do (FREE_EDIT): tờ khai đã điền xong, công dân tự nói muốn sửa ô nào — không có ô đang hỏi.
-        return ("(không có — tờ khai đã điền xong, công dân TỰ yêu cầu sửa ô trên tờ khai: tìm ô theo tên ô và phần công "
-                "dân nêu trong <to_khai>; ô đã có giá trị thì \"sua\". Câu không nêu được ô nào → \"hoi_ro\" hỏi công dân "
-                "muốn sửa ô nào.)")
+        return ("(không có — tờ khai đã điền xong, công dân TỰ yêu cầu sửa ô trên tờ khai (nói \"bổ sung / điền / thêm "
+                "ô X là …\" cũng là yêu cầu này): tìm ô theo tên ô và phần công dân nêu trong <to_khai>; ô đã có giá trị "
+                "thì \"sua\", ô còn trống thì \"tra_loi\". Câu không nêu được ô nào → \"hoi_ro\" hỏi công dân muốn sửa ô "
+                "nào.)")
     if not f:
         return "(không có)"
     options = list(f.get("options") or [])

@@ -167,6 +167,8 @@ async def ensure_indexes() -> None:
     await _ensure_ttl(db, "llm_inflight", "at", 15 * 60)
     # Dấu "tệp đang OCR nền" (services/ocr_inflight.py): lượt nền xoá khi xong; TTL dọn dấu sót khi tiến trình chết.
     await _ensure_ttl(db, "ocr_inflight", "at", 15 * 60)
+    # Dấu "lượt phân loại đang OCR" (services/ocr_inflight.py::classifying): xoá khi xong; TTL dọn dấu sót.
+    await _ensure_ttl(db, "ocr_classifying", "at", 15 * 60)
     # Kết quả điền đợt 2 chờ extension lấy: mang giá trị trường của người dân nên chỉ giữ ngắn.
     await _ensure_ttl(db, "second_pass", "at", 30 * 60)
     # Hồ sơ handfree đang làm dở chờ khôi phục (chat/resume/store.py): bản ghi tự mang expires_at.

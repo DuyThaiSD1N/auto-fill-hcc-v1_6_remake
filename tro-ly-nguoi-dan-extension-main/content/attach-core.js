@@ -1742,11 +1742,11 @@ async function attachFilesByAttpRow(payloadFiles, attachments) {
     const input = row.querySelector('input[type="file"]');
     if (!input) { errors.push(`Dòng "${first.documentName}" không có ô upload.`); continue; }
     const files = [];
-    const names = [];
+    const sent = [];
     for (const item of pending) {
       const payload = payloadForPlanItem(payloadFiles, item);
       if (!payload) { errors.push(`Thiếu file cho "${item.fileName}".`); continue; }
-      try { files.push(dataUrlToFile(payload, item.documentName)); names.push(item.fileName); }
+      try { files.push(dataUrlToFile(payload, item.documentName)); sent.push({ item, payload }); }
       catch (e) {
         console.warn("[TLND-Attach] Đọc file lỗi:", item.fileName, e);
         errors.push(`Không đọc được tệp "${item.fileName}".`);
@@ -1754,10 +1754,23 @@ async function attachFilesByAttpRow(payloadFiles, attachments) {
     }
     if (!files.length) continue;
     const ok = setFilesOnInput(input, files, { assumeConsumed: true });
-    markAttachmentResult(row, ok);
-    if (ok) fileNames.push(...names);
-    else errors.push(`Đính file thất bại cho "${first.documentName}".`);
-    await sleep(500);
+    if (!ok) {
+      markAttachmentResult(row, false);
+      errors.push(`Đính file thất bại cho "${first.documentName}".`);
+      await sleep(500);
+      continue;
+    }
+    // Gắn được tệp vào ô chưa có nghĩa cổng đã nhận (cổng MAE từng không tải lên mà dòng vẫn tích): chỉ tính tệp
+    // có tên hiện trong ô đính kèm của dòng. Dòng vừa dựng lại thì tìm lại theo tên thành phần.
+    const currentRow = () => (row.isConnected ? row : findAttachmentRowByComponent(first.componentName, first.componentIndex));
+    const shown = ({ item, payload }) => { const r = currentRow(); return !!r && attpRowHasDoc(r, item, payload); };
+    await waitFor(() => sent.every(shown), 8000, 300);
+    const landed = sent.filter(shown);
+    markAttachmentResult(currentRow() || row, landed.length === sent.length);
+    fileNames.push(...landed.map(({ item }) => item.fileName));
+    for (const { item } of sent.filter((entry) => !landed.includes(entry))) {
+      errors.push(`Cổng chưa nhận tệp "${item.documentName || item.fileName}" vào dòng — chọn tệp lại bằng tay.`);
+    }
   }
   return {
     ok: !errors.length,

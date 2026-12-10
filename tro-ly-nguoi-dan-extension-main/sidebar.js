@@ -1102,6 +1102,76 @@
     completionLogoutGeneration += 1;
     if (completionReturnTimer) { clearTimeout(completionReturnTimer); completionReturnTimer = null; }
     if (completionLogoutMonitor) { clearInterval(completionLogoutMonitor); completionLogoutMonitor = null; }
+    anHopDangXuat();
+  }
+
+  // Hộp đếm ngược 30 giây cuối trước khi tự đăng xuất (chữ do BE gửi trong action await_logout_choice.warning).
+  // Hiện cả lúc card đánh giá còn mở: câu hỏi đăng xuất chỉ ra sau khi đánh giá xong, bỏ qua đánh giá thì
+  // cán bộ không hề biết đồng hồ đang chạy. "Đã hiểu" chỉ đóng hộp, đồng hồ chạy tiếp.
+  let hopDangXuatHen = null;
+  let hopDangXuatDem = null;
+  function anHopDangXuat() {
+    if (hopDangXuatHen) { clearTimeout(hopDangXuatHen); hopDangXuatHen = null; }
+    if (hopDangXuatDem) { clearInterval(hopDangXuatDem); hopDangXuatDem = null; }
+    const scrim = document.getElementById("dx-scrim");
+    if (scrim) scrim.hidden = true;
+  }
+  function nutHaiDong(button, vi, hm) {
+    button.textContent = vi;
+    if (hm) { const sm = document.createElement("small"); sm.textContent = hm; button.appendChild(sm); }
+  }
+  function hienHopDangXuat(state, generation) {
+    const w = state?.warning;
+    const scrim = document.getElementById("dx-scrim");
+    if (!w || !scrim || state.hopDaDong) return;
+    const $so = document.getElementById("dx-so");
+    const $chu = document.getElementById("dx-chu");
+    const $mong = document.getElementById("dx-chu-mong");
+    const conLai = () => Math.max(0, Math.ceil((Number(state.deadline) - Date.now()) / 1000));
+    const ve = () => {
+      const giay = conLai();
+      $so.textContent = String(giay);
+      $chu.textContent = String(w.text || "").replace("{s}", String(giay));
+    };
+    ve();
+    $mong.textContent = String(w.textHmong || "");
+    $mong.hidden = !w.textHmong;
+    const $ok = document.getElementById("dx-da-hieu");
+    const $stay = document.getElementById("dx-o-lai");
+    nutHaiDong($ok, w.ok || "Đã hiểu", w.okHmong);
+    nutHaiDong($stay, w.stay || "Không đăng xuất, nộp thêm hồ sơ", w.stayHmong);
+    $ok.disabled = false;
+    $stay.disabled = false;
+    $ok.onclick = () => {
+      if (completionLogoutState) completionLogoutState.hopDaDong = true;
+      anHopDangXuat();
+    };
+    $stay.onclick = () => {
+      $ok.disabled = true;
+      $stay.disabled = true;
+      const label = w.stay || "Không đăng xuất, nộp thêm hồ sơ";
+      void (async () => {
+        await claimCompletionChoice();
+        setCompletionChoiceDisabled(true);
+        addUserText(label, w.stayHmong);
+        const data = await ask("__action:continue_dossiers", "chip", label);
+        if (!(data?.actions || []).some((action) => action.type === "continue_dossiers")) {
+          await resumeCompletionChoice();
+        }
+      })();
+    };
+    scrim.hidden = false;
+    hopDangXuatDem = setInterval(() => {
+      if (generation !== completionLogoutGeneration) { anHopDangXuat(); return; }
+      ve();
+    }, 1000);
+    const hm = !!w.textHmong;
+    const speech = String((hm ? w.ttsHmong : w.tts) || "");
+    if (voiceCfg.tts && !ttsMuted && speech && conLai() >= 20) {
+      stopReplyTts();
+      window.__hccTTS?.speak?.(speech, hm ? "hmong" : "vi", () => {});
+    }
+    $ok.focus();
   }
 
   // Lý do kết thúc chờ đăng xuất → loại sự kiện ghi vào nhật ký hồ sơ (chọn qua nút/giọng nói đã ghi ở BE).
@@ -1159,6 +1229,16 @@
       await returnToStart("completed");
     }, remainingMs);
 
+    const warning = completionLogoutState.warning;
+    if (warning) {
+      const truocMs = Math.max(0, Number(warning.before_ms) || 30000);
+      hopDangXuatHen = setTimeout(() => {
+        hopDangXuatHen = null;
+        if (generation !== completionLogoutGeneration || completionLogoutState?.phase !== "pending") return;
+        hienHopDangXuat(completionLogoutState, generation);
+      }, Math.max(0, remainingMs - truocMs));
+    }
+
     completionLogoutMonitor = setInterval(async () => {
       if (generation !== completionLogoutGeneration || completionLogoutState?.phase !== "pending") return;
       const ctx = await readPageContext();
@@ -1169,7 +1249,7 @@
     }, 2500);
   }
 
-  async function beginCompletionLogoutWait(delayMs, restored = null) {
+  async function beginCompletionLogoutWait(delayMs, restored = null, warning = null) {
     const ctx = restored ? null : await readPageContext();
     const deadline = Number(restored?.deadline) || (Date.now() + delayMs);
     const state = {
@@ -1178,6 +1258,7 @@
       principal: restored?.principal || await completionPrincipalFingerprint(ctx?.principal),
       startedLoggedIn: restored ? restored.startedLoggedIn === true : ctx?.loggedIn === true,
       phase: "pending",
+      warning: restored?.warning || warning || null,
     };
     submittedReported = true;
     if (watcherTimer) { clearInterval(watcherTimer); watcherTimer = null; }
@@ -1639,10 +1720,12 @@
   async function submitDocsComplete(command, source = "system", displayText = "") {
     // Chốt khi đợt tệp vừa chọn còn đang tải / phân loại → BE khoá phiên giữa chừng, đợt đó bị từ chối và bị bỏ
     // sót khi điền / đính. Chờ hết đợt đang tải (tối đa bằng thời gian chờ một lượt tải) rồi mới gửi lệnh chốt.
-    if (uploadsInFlight > 0) {
-      setStatus(`⏳ Chờ tải xong ${uploadsInFlight} đợt tệp rồi tôi xử lý ạ…`);
+    // Tệp máy quét còn đang lấy từ agent / băm (chưa vào uploadFilesToSession) cũng tính là đang tải.
+    const pending = () => uploadsInFlight > 0 || scanUploadingRel.size > 0;
+    if (pending()) {
+      setStatus("⏳ Chờ tải và phân loại xong giấy tờ vừa đưa rồi tôi xử lý ạ…");
       const deadline = Date.now() + UPLOAD_TIMEOUT_MS;
-      while (uploadsInFlight > 0 && Date.now() < deadline) {
+      while (pending() && Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 300));
       }
       setStatus("");
@@ -7598,7 +7681,7 @@
         // Event submitted trùng chỉ dùng để nối lại runtime đã mất; không được cộng lại
         // hai phút hoặc ghi đè fingerprint của đúng công dân đang chờ lựa chọn.
         if (["pending", "deciding"].includes(completionLogoutState?.phase)) continue;
-        await beginCompletionLogoutWait(delayMs);
+        await beginCompletionLogoutWait(delayMs, null, a.warning && typeof a.warning === "object" ? a.warning : null);
       } else if (a.type === "logout_citizen") {
         await resolveCompletionLogout("chosen_logout");
         returnToStart("completed");

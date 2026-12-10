@@ -65,8 +65,9 @@ _ALLOWED = {
 # dùng "phê duyệt điều chỉnh quy hoạch". `types` = loại giấy tờ vào dòng, theo THỨ TỰ đính trên dòng.
 _ROWS: dict[int, dict[str, Any]] = {
     1: {
-        "componentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất theo Mẫu số 18",
-        "documentName": "Đơn đăng ký biến động đất đai Mẫu số 18",
+        # Không kèm số mẫu: cổng đổi tên dòng (Mẫu số 18 → Mẫu số 25 theo QĐ thành phố), FE khớp chuỗi con.
+        "componentName": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất",
+        "documentName": "Đơn đăng ký biến động đất đai",
         "loaiBan": "Bản chính",
         "types": [_DON18, _TO_KHAI_THUE, _NGHIA_VU_TC],
     },
@@ -515,7 +516,7 @@ def build_plan_items(
         warnings.append("Đã bỏ trang trắng không đính kèm: " + "; ".join(blank_pages) + ".")
 
     if _DON18 not in found:
-        warnings.append("Không tìm thấy Đơn đăng ký biến động Mẫu số 18 (dòng 1, bắt buộc) — vui lòng đính tay.")
+        warnings.append("Không tìm thấy Đơn đăng ký biến động (dòng 1, bắt buộc) — vui lòng đính tay.")
     if _GCN not in found:
         warnings.append("Không tìm thấy Giấy chứng nhận đã cấp (dòng 2, bắt buộc) — vui lòng đính tay.")
     if not found & {_DKDN, _TO_CHUC_LAI, _QH_CHI_TIET, _DIEU_CHINH_QH}:

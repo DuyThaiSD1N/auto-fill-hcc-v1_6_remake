@@ -64,6 +64,37 @@ ALIASES: dict[str, list[str]] = {}
 COMPACT_COMP_BY_NAME = {name: "x-input" for name in ALLOWED}
 COMPACT_COMP_BY_NAME["Cccd_NgayCap"] = "x-date"
 
+# ---- purpose="authorized_person": khối "Thông tin trong trường hợp được ủy quyền" (doiTuongKhac*) ----
+# Tài khoản đang nộp là người ĐƯỢC ủy quyền (nộp thay); khối này hỏi NGƯỜI ỦY QUYỀN = CHỦ HỒ SƠ = người sử dụng đất đứng
+# Đơn Mẫu 15. Cùng bộ field nguồn với 1.115460 / 1.115465 → dùng chung enrich_authorized / authorized_subject của 1.115460.
+FIELDS_UYQUYEN: list[dict] = [
+    {"name": "ChuHoSo_HoTen",
+     "desc": 'Họ tên CHỦ HỒ SƠ = người sử dụng đất THỨ NHẤT đứng Đơn Mẫu 15 (mục 1 "a) Họ và tên"); có Giấy ủy quyền '
+             'thì là BÊN ỦY QUYỀN (bên A). Chỉ họ tên, không kèm Ông/Bà, năm sinh. TUYỆT ĐỐI KHÔNG lấy bên ĐƯỢC ủy quyền '
+             '(bên B).'},
+    {"name": "ChuHoSo_GioiTinh", "desc": '"Nam"/"Nữ" của chủ hồ sơ, CHỈ khi giấy tờ ghi rõ (CCCD, giấy chứng nhận kết '
+             'hôn, giấy ủy quyền) hoặc ghi "Ông"/"Bà" riêng (không phải "Ông, bà:" in sẵn). Không rõ → bỏ.'},
+    {"name": "ChuHoSo_SoDinhDanh", "desc": "Số CCCD/định danh của chủ hồ sơ (CCCD, mục 1.b của Đơn), chỉ chữ số."},
+    {"name": "ChuHoSo_NgaySinh", "desc": "Ngày sinh chủ hồ sơ, dd/mm/yyyy (CCCD / giấy ủy quyền ghi 'sinh ngày' cho "
+        "đúng người đó). Chỉ có năm → bỏ."},
+    {"name": "ChuHoSo_NgayCap", "desc": "Ngày cấp CCCD của chủ hồ sơ, dd/mm/yyyy (mặt sau CCCD, mục 1.b của Đơn hoặc "
+        "giấy ủy quyền ghi 'cấp ngày …' cho đúng người đó). Bỏ nếu không có."},
+    {"name": "ChuHoSo_NoiCap",
+     "desc": 'Nơi cấp CCCD của chủ hồ sơ ("Cục Cảnh sát QLHC về TTXH" → "Cục Cảnh sát quản lý hành chính về trật tự xã '
+             'hội"; thẻ căn cước mới "BỘ CÔNG AN" → "Bộ Công an"). Bỏ nếu không có.'},
+    {"name": "ChuHoSo_ThuongTru",
+     "desc": "Nơi ở hiện tại của chủ hồ sơ (mục 1 'c) Địa chỉ' của Đơn), object {quocGia,tinh,xa,chiTietDuoiXa} theo "
+             "TÊN HÀNH CHÍNH HIỆN HÀNH: tinh=tỉnh/thành, xa=phường/xã, chiTietDuoiXa=thôn/tổ dân phố/số nhà. Giấy tờ ghi "
+             "địa giới cũ kèm 'nay thuộc/nay là …' thì lấy phần 'nay'."},
+    {"name": "ChuHoSo_DienThoai", "desc": "SĐT chủ hồ sơ (mục 1 'd) Điện thoại liên hệ' của Đơn). Chỉ chữ số."},
+    {"name": "ChuHoSo_Email", "desc": "Email chủ hồ sơ (hộp thư điện tử mục 1 của Đơn) nếu ghi rõ; trống → bỏ."},
+]
+ALLOWED_UYQUYEN = {f["name"] for f in FIELDS_UYQUYEN}
+COMPACT_COMP_UYQUYEN = {name: "x-input" for name in ALLOWED_UYQUYEN}
+for _name in ("ChuHoSo_NgaySinh", "ChuHoSo_NgayCap"):
+    COMPACT_COMP_UYQUYEN[_name] = "x-date"
+COMPACT_COMP_UYQUYEN["ChuHoSo_ThuongTru"] = "x-select-area"
+
 # ---- UI: ô thân đơn (Phần II) — khớp theo NHÃN ----
 L_KINHGUI = "Kính gửi"
 L_HOTEN = "a) Họ và tên"

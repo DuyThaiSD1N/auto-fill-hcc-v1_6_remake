@@ -56,6 +56,11 @@ LAO_CAI_KEYS = (
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-lao-cai", "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-dvcqg-lao-cai",
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-lao-cai", "dinh-chinh-gcn-da-cap-dvcqg-lao-cai",
 )
+# Biện pháp bảo đảm Lào Cai cấp Sở (1.011441 / 1.011442 / 1.011443): nhánh "so" bắt buộc dò thẻ Sở qua các trang.
+LAO_CAI_BPBD_KEYS = (
+    "dang-ky-bien-phap-bao-dam-lao-cai", "dang-ky-thay-doi-bien-phap-bao-dam-lao-cai",
+    "xoa-dang-ky-bien-phap-bao-dam-lao-cai",
+)
 
 
 # Tư pháp: chỉ "Cấp bản sao Trích lục hộ tịch, bản sao Giấy khai sinh" phân luồng theo tài khoản (người dùng chốt
@@ -195,7 +200,11 @@ def test_lao_cai_bang_chi_nhanh_phu_du_99_xa_va_giong_nhau_o_10_thu_tuc():
         link = by_key[key]
         assert link["selectSo"] is True and link["provinceOnlyAgency"] is True, key
         assert link["submitCardIncludes"] == LAO_CAI_SO, key
-        assert link["agencyLevelByAccount"]["so"] == {"submitCardIncludesByWard": {}}, key
+        so = {"submitCardIncludesByWard": {}}
+        if key in LAO_CAI_BPBD_KEYS:
+            # Biện pháp bảo đảm (10/12/2026): HCC tỉnh tích "Sở", thẻ Sở NN&MT ở trang 2 → dò thẻ bắt buộc, lật "Sau".
+            so["submitCardRequired"] = True
+        assert link["agencyLevelByAccount"]["so"] == so, key
 
 
 def _lao_cai_wards():
@@ -223,6 +232,17 @@ def test_lao_cai_tinh_vao_so_xa_vao_chi_nhanh_vpdkdd(user, card):
         # Cùng cách popup.js:submitCardIncludesFor chọn: xã có trong bảng thì lấy bảng, không thì submitCardIncludes.
         chosen = (link.get("submitCardIncludesByWard") or {}).get(user["xa"]) or link["submitCardIncludes"]
         assert chosen == card, key
+
+
+@pytest.mark.parametrize("key", LAO_CAI_BPBD_KEYS)
+def test_bpbd_lao_cai_hcc_tinh_do_the_so_qua_cac_trang(key):
+    """1.011441 / 1.011442 / 1.011443 Lào Cai: HCC tỉnh tích "Sở" rồi dò thẻ Sở NN&MT, trang đầu không có thì lật "Sau"
+    (submitCardRequired), không lùi về thẻ đầu (chi nhánh khu vực). Tài khoản xã giữ luồng chi nhánh cũ."""
+    tinh = _link({"role": "province", "tinh": "Tỉnh Lào Cai", "xa": ""}, key)
+    assert tinh["selectSo"] is True and tinh["submitCardRequired"] is True
+    assert tinh["submitCardIncludes"] == LAO_CAI_SO and not tinh["submitCardIncludesByWard"]
+    xa = _link({"role": "commune", "tinh": "Tỉnh Lào Cai", "xa": "Xã Văn Bàn"}, key)
+    assert not xa.get("submitCardRequired")
 
 
 def test_lao_cai_chuoi_the_khop_ten_chi_nhanh_tren_cong():

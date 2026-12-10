@@ -535,3 +535,117 @@ def test_dang_ky_giam_ho_tinh_viet_tat_tp_ra_nhan_danh_muc():
         assert _province_label(raw) == "Thành phố Đà Nẵng", raw
     assert _province_label("Quảng Ngãi") == "Tỉnh Quảng Ngãi"
     assert _province_label("Tây Ninh") == "Tỉnh Tây Ninh"
+
+
+# Dữ liệu bịa: hồ sơ chỉ có thẻ căn cước của một trẻ và CCCD của một người lớn, AI gán ngược vai trò.
+_CHILD_AS_GUARDIAN = [
+    {"name": "Guardian_FullName", "value": "Trần Minh An"},
+    {"name": "Guardian_BirthDate", "value": "3/2/2024"},
+    {"name": "Guardian_Gender", "value": "Nam"},
+    {"name": "Guardian_Nationality", "value": "Việt Nam"},
+    {"name": "Guardian_IdNumber", "value": "001224000111"},
+    {"name": "Guardian_IdIssueDate", "value": "05/03/2026"},
+    {"name": "Guardian_IdIssuePlace", "value": "Bộ Công an"},
+    {"name": "Guardian_ResidenceDomestic", "value": {"tinh": "Tỉnh Lai Châu", "xa": "Phường Tân Phong", "diaChi": "Tổ 9"}},
+    {"name": "Ward_FullName", "value": "Phạm Thị Bình"},
+    {"name": "Ward_BirthDate", "value": "12/06/1980"},
+    {"name": "Ward_Gender", "value": "Nữ"},
+    {"name": "Ward_Ethnicity", "value": "Kinh"},
+    {"name": "Ward_IdNumber", "value": "001180000222"},
+    {"name": "Ward_IdIssueDate", "value": "20/04/2021"},
+    {"name": "Ward_IdIssuePlace", "value": "Cục Cảnh sát quản lý hành chính về trật tự xã hội"},
+    {"name": "Ward_ResidenceDomestic", "value": {"tinh": "Tỉnh Lai Châu", "xa": "Phường Tân Phong", "diaChi": "Tổ 5"}},
+]
+
+
+def test_dang_ky_giam_ho_doi_vai_khi_nguoi_giam_ho_la_tre_em():
+    from app.pipelines.dang_ky_giam_ho.process import mapper
+
+    d = {f["name"]: f["value"] for f in mapper.enrich(_CHILD_AS_GUARDIAN)}
+
+    # Người giám hộ phải là người đã thành niên → nhóm A nhận người sinh 1980.
+    assert d["hotenA"] == "PHẠM THỊ BÌNH"
+    assert d["ngaysinhA"] == "12/06/1980"
+    assert d["gioitinhA"] == "Nữ"
+    assert d["dantocA"] == "Kinh"
+    assert d["sodinhdanhA"] == "001180000222"
+    assert d["sodinhdanhA1"] == "001180000222"
+    assert d["loaigiaytoA"] == "Căn cước công dân"
+    assert d["ngaycapA"] == "20/04/2021"
+    assert d["noicapA"] == "Cục Cảnh sát quản lý hành chính về trật tự xã hội"
+    assert d["noicutruA"] == "Tổ 5"
+
+    assert d["hotenB"] == "TRẦN MINH AN"
+    assert d["ngaysinhB"] == "03/02/2024"
+    assert d["gioitinhB"] == "Nam"
+    assert "dantocB" not in d  # bên trẻ không có dân tộc → không mang dân tộc người lớn sang
+    assert d["sodinhdanhB"] == "001224000111"
+    assert d["sodinhdanhB1"] == "001224000111"
+    assert d["loaigiaytoB"] == "Thẻ căn cước"
+    assert d["ngaycapB"] == "05/03/2026"
+    assert d["noicapB"] == "Bộ Công an"
+    assert d["noicutruB"] == "Tổ 9"
+
+
+def test_dang_ky_giam_ho_khong_doi_vai_khi_ca_hai_da_thanh_nien():
+    from app.pipelines.dang_ky_giam_ho.process import mapper
+
+    # Giám hộ người lớn mất năng lực hành vi: người được giám hộ có thể lớn tuổi hơn.
+    fields = [
+        {"name": "Guardian_FullName", "value": "Lê Văn Cường"},
+        {"name": "Guardian_BirthDate", "value": "01/01/1960"},
+        {"name": "Ward_FullName", "value": "Lê Văn Dũng"},
+        {"name": "Ward_BirthDate", "value": "01/01/1955"},
+    ]
+    d = {f["name"]: f["value"] for f in mapper.enrich(fields)}
+
+    assert d["hotenA"] == "LÊ VĂN CƯỜNG"
+    assert d["hotenB"] == "LÊ VĂN DŨNG"
+
+
+def test_dang_ky_giam_ho_khong_doi_vai_khi_thieu_ngay_sinh_nguoi_giam_ho():
+    from app.pipelines.dang_ky_giam_ho.process import mapper
+
+    fields = [f for f in _CHILD_AS_GUARDIAN if f["name"] != "Guardian_BirthDate"]
+    d = {f["name"]: f["value"] for f in mapper.enrich(fields)}
+
+    assert d["hotenA"] == "TRẦN MINH AN"
+    assert d["hotenB"] == "PHẠM THỊ BÌNH"
+
+
+def test_dang_ky_giam_ho_doi_vai_tinh_tuoi_theo_ngay_hom_nay():
+    from datetime import date
+
+    from app.pipelines.dang_ky_giam_ho.process.mapper import _swap_roles_if_guardian_minor
+
+    values = {"Guardian_BirthDate": "10/05/2008", "Ward_BirthDate": "01/01/1970", "Guardian_FullName": "X"}
+    # Còn một ngày nữa mới đủ 18 tuổi → đổi; bên Ward không có tên nên Guardian_FullName bị xoá.
+    swapped = _swap_roles_if_guardian_minor(values, today=date(2026, 5, 9))
+    assert swapped["Guardian_BirthDate"] == "01/01/1970"
+    assert swapped["Ward_BirthDate"] == "10/05/2008"
+    assert swapped["Ward_FullName"] == "X"
+    assert "Guardian_FullName" not in swapped
+    # Đúng ngày sinh nhật 18 tuổi → đã thành niên, giữ nguyên.
+    assert _swap_roles_if_guardian_minor(values, today=date(2026, 5, 10)) == values
+
+
+def test_dang_ky_cham_dut_giam_ho_doi_vai_khi_nguoi_giam_ho_la_tre_em():
+    from app.pipelines.dang_ky_giam_ho.process import mapper
+
+    d = {f["name"]: f["value"] for f in mapper.enrich_cham_dut(_CHILD_AS_GUARDIAN)}
+
+    assert d["HoVaTenM"] == "PHẠM THỊ BÌNH"
+    assert d["NgaySinhM"] == "12/06/1980"
+    assert d["SoDinhDanhM"] == "001180000222"
+    assert d["HoVaTenCha"] == "TRẦN MINH AN"
+    assert d["NgaySinhCha"] == "03/02/2024"
+    assert d["SoDinhDanhCha"] == "001224000111"
+    assert d["LoaiGiayToDinhDanhCha"] == "Thẻ căn cước"
+
+
+def test_dang_ky_giam_ho_prompt_co_quy_tac_vai_theo_tuoi_khi_thieu_to_khai():
+    from app.pipelines.dang_ky_giam_ho.process.prompt import EXTRA_RULES_CHAM_DUT
+
+    for rules in (EXTRA_RULES, EXTRA_RULES_CHAM_DUT):
+        assert "người giám hộ phải là người đã thành" in rules
+        assert "không bao giờ gán trẻ chưa thành niên vào Guardian_*" in rules

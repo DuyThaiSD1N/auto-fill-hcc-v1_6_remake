@@ -66,6 +66,55 @@ def test_mapper_authorized_applicant_does_not_replace_owner():
     assert values["data[address]"] == "Thôn Nam Phú"
 
 
+def _payer_source() -> list[dict]:
+    return [
+        {"name": "ChuHoSo_HoTen", "value": "NGUYỄN VĂN A"},
+        {"name": "ChuHoSo_SoDinhDanh", "value": "001111111111"},
+        {"name": "ChuHoSo_NgaySinh", "value": "01/02/1980"},
+        {
+            "name": "ChuHoSo_NoiCuTru",
+            "value": {"quocGia": "Việt Nam", "tinh": "Ninh Bình", "xa": "Xã Nghĩa Hưng", "diaChi": "Thôn Một"},
+        },
+        # LLM lấy nhầm người đứng tên trên giấy nộp tiền làm người nộp.
+        {"name": "NguoiNop_HoTen", "value": "TRẦN VĂN B"},
+        {
+            "name": "NguoiNop_NoiCuTru",
+            "value": {"quocGia": "Việt Nam", "tinh": "Ninh Bình", "xa": "Xã Yên Khánh", "diaChi": "Thôn Hai"},
+        },
+    ]
+
+
+def test_tai_khoan_la_chu_ho_so_thi_nguoi_nop_la_chu_ho_so():
+    options = {"formContext": {"applicantFullname": "Nguyễn Văn A", "applicantIdentityNumber": "001111111111"}}
+    values = _values(mapper.enrich(_payer_source(), options)[0])
+
+    assert values["data[isOwnerDossier]"] is True
+    assert values["data[fullname]"] == "NGUYỄN VĂN A"
+    assert values["data[identityNumber]"] == "001111111111"
+    assert values["data[address]"] == "Thôn Một"
+    assert values["data[hoTen]"] == "NGUYỄN VĂN A"
+
+
+def test_tai_khoan_khong_so_thi_so_ho_ten_chu_ho_so():
+    options = {"formContext": {"applicantFullname": "nguyen van a"}}
+    values = _values(mapper.enrich(_payer_source(), options)[0])
+
+    assert values["data[isOwnerDossier]"] is True
+    assert values["data[fullname]"] == "NGUYỄN VĂN A"
+
+
+def test_tai_khoan_la_nguoi_khac_thi_giu_nguoi_nop_rieng():
+    options = {"formContext": {"applicantFullname": "Trần Văn B", "applicantIdentityNumber": "002222222222"}}
+    values = _values(mapper.enrich(_payer_source(), options)[0])
+
+    assert values["data[isOwnerDossier]"] is False
+    assert values["data[fullname]"] == "TRẦN VĂN B"
+
+
+def test_prompt_giay_nop_tien_khong_phai_nguoi_nop():
+    assert "Giấy nộp tiền vào ngân sách nhà nước" in EXTRA_RULES
+
+
 def test_attachment_routes_match_real_html_row_indexes():
     files = [
         {"name": "don.pdf", "type": "application/pdf"},

@@ -15,7 +15,7 @@ from app.services.llm import client
 
 logger = logging.getLogger(__name__)
 
-CLASSIFY_PAGES = 3
+CLASSIFY_PAGES = 2
 
 
 @dataclass(frozen=True)

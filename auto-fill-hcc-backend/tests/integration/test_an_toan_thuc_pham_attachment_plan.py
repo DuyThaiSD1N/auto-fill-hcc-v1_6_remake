@@ -348,6 +348,52 @@ async def test_an_toan_thuc_pham_tach_giay_vao_dung_dong(monkeypatch):
         "A": "attp_byt_don", "B": "attp_byt_dkkd", "C": "attp_byt_suc_khoe"}
 
 
+async def test_an_toan_thuc_pham_giay_kham_qua_6mb_duoc_nen_va_van_vao_dong_d(monkeypatch):
+    """Giấy khám sức khỏe scan 53 MB, cổng không nhận → bản nén ở replaceFiles, vẫn dòng d)."""
+    import base64
+    import os
+
+    import fitz
+
+    from app.pipelines.an_toan_thuc_pham.attach import plan
+    from app.procedures import attach_compress, registry
+
+    doc = fitz.open()
+    for _ in range(3):
+        noise = fitz.Pixmap(fitz.csRGB, 1400, 1400, os.urandom(1400 * 1400 * 3), 0)
+        doc.new_page().insert_image(fitz.Rect(0, 0, 595, 842), pixmap=noise)
+    raw = doc.tobytes()
+    assert len(raw) > 6 * 1024 * 1024
+    goc = "data:application/pdf;base64," + base64.b64encode(raw).decode()
+    files = [_file("don.pdf"), FileItem(name="III. KHAM CAN LAM SANG.pdf", type="application/pdf", dataUrl=goc,
+                                        role="doc")]
+    seen = []
+
+    async def fake_ocr(files):
+        seen.extend(files)
+        return [{"name": f["name"], "text": "nội dung OCR", "provider": "tiengnoi"} for f in files]
+
+    async def fake_chat(messages, max_tokens, enable_thinking):
+        return json.dumps({"documents": [{"index": 0, "docType": "don_de_nghi", "title": ""},
+                                         {"index": 1, "docType": "suc_khoe", "title": ""}]})
+
+    monkeypatch.setattr(attp_attach.ocr, "ocr_per_file", fake_ocr)
+    monkeypatch.setattr(attp_attach.client, "chat", fake_chat)
+
+    res = await plan(files, {"splitDocuments": False}, None)
+
+    replaced = res["replaceFiles"]
+    assert list(replaced) == ["1"] and replaced["1"]["bytes"] <= 6 * 1024 * 1024
+    assert replaced["1"]["name"] == "III. KHAM CAN LAM SANG.pdf"
+    assert seen[1]["dataUrl"] != goc  # planner chạy trên bản nén, không bị loại vì quá nặng
+    kham = next(i for i in res["attachments"] if i["fileIndex"] == 1)
+    assert kham["slotKey"] == "attp_byt_suc_khoe" and kham["componentIndex"] == 4
+    assert _fe_row_for(kham, [text + _ROW_TAIL for text in _ROW_TEXTS]) == 3
+    # Phải nhận bản gốc ở bước đính (bản nén của extension làm BE không thấy tệp vượt trần cổng).
+    assert not attach_compress.allows_compressed_upload(
+        registry.get_attach_pipeline("cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham"))
+
+
 def test_an_toan_thuc_pham_tach_khong_bo_trang_anh_ocr_rong():
     """Trang LLM gọi là trắng (ảnh chân dung OCR rỗng) không bị bỏ: gộp vào giấy liền trước."""
     from app.pipelines.an_toan_thuc_pham.attach.dinh_kem_tach.planner import giu_moi_trang

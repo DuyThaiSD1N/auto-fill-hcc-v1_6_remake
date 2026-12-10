@@ -366,14 +366,37 @@
   // Cổng thỉnh thoảng đá phiên về Trang chủ (Default.aspx) khi máy đang điền / đính kèm. Hồ sơ dở dang không mở lại được
   // từ đó → bấm lại menu "Đăng ký Hộ kinh doanh", đi lại wizard và làm lại cả lượt từ đầu (hồ sơ mới). State đầu lượt
   // chụp MỘT lần vào khoá riêng (state có tệp đính kèm, chép vào mỗi lần lưu state là nhân đôi dung lượng).
+  // Cổng còn đá về MÀN ĐẦU wizard ("Chọn loại đăng ký trực tuyến" / "Tìm kiếm Hộ kinh doanh để tiến hành đăng ký thay đổi")
+  // thay vì Trang chủ — URL vẫn là Registration.aspx nên phải nhận bằng control của WizardStep. Đã vào hồ sơ mà đứng ở
+  // màn này thì xử lý y như bị đưa về Trang chủ (bootstrap đi tiếp được ngay từ màn đó).
   const RESTART_SEED_KEY = "autofill_fillall_restart_seed";
   const HOME_RESTART_MAX = 3;
   const HOME_RESTART_TEXT = "Cổng vừa đưa về Trang chủ giữa chừng — vào lại Đăng ký hộ kinh doanh và làm lại từ đầu";
+  const WIZARD_RESTART_TEXT = "Cổng vừa đưa ra khỏi hồ sơ, về bước đầu Đăng ký hộ kinh doanh — làm lại từ đầu";
+  const KICKED_WHERE = { home: "về Trang chủ", wizard: "ra khỏi hồ sơ, về bước đầu Đăng ký hộ kinh doanh" };
 
   function isBusinessHomePage() {
     if (!String(window.location?.hostname || "").toLowerCase().includes("hokinhdoanh.dkkd.gov.vn")) return false;
     const path = String(window.location?.pathname || "").toLowerCase().replace(/\/+$/, "");
     return ["", "/hkdonline", "/hkdonline/default.aspx", "/default.aspx"].includes(path);
+  }
+
+  /** Màn "Chọn loại đăng ký trực tuyến" hoặc "Tìm kiếm Hộ kinh doanh để tiến hành đăng ký thay đổi" của wizard. */
+  function isBusinessWizardStartPage() {
+    if (!String(window.location?.hostname || "").toLowerCase().includes("hokinhdoanh.dkkd.gov.vn")) return false;
+    if (document.getElementById("ctl00_C_myWizard_CtlType")
+      || document.getElementById("ctl00_C_myWizard_CtlType_1")
+      || document.querySelector('input[name="ctl00$C$myWizard$CtlType"]')) return true;
+    return ["ctl00_C_myWizard_GDT_CODEFld", "ctl00_C_myWizard_AmenHOUSEHOLDUIDFld",
+      "ctl00_C_myWizard_IMP_BUSINESS_REG_NUMBERFbl", "ctl00_C_myWizard_PERS_DOC_NOFbl"]
+      .some((id) => !!document.getElementById(id));
+  }
+
+  /** Cổng đá ra khỏi hồ sơ: "home" (Trang chủ), "wizard" (màn đầu wizard) hoặc "" (đang ở trang khác). */
+  function businessKickedPage() {
+    if (isBusinessHomePage()) return "home";
+    if (isBusinessWizardStartPage()) return "wizard";
+    return "";
   }
 
   function findBusinessHomeMenuLink() {
@@ -423,9 +446,10 @@
 
   /**
    * Dựng lại state đầu lượt rồi chạy lại từ Trang chủ. `current` = state đang chạy (hoặc {__runId, homeRestarts} của máy
-   * đính kèm). FALSE = không có bản chụp của đúng lượt này (người gọi tự báo dừng).
+   * đính kèm). `where` = "home" | "wizard" (nơi bị đá về). FALSE = không có bản chụp của đúng lượt này (người gọi tự
+   * báo dừng).
    */
-  async function restartBusinessFromHome(current) {
+  async function restartBusinessFromHome(current, where = "home") {
     const runId = current && current.__runId;
     const seed = runId ? await getRestartSeed() : null;
     if (!seed || seed.runId !== runId || !seed.state) return false;
@@ -433,8 +457,8 @@
     await clearAttachAllState();
     if (count > HOME_RESTART_MAX) {
       await clearFillAllState();
-      H.endFillAllUI(`⚠ Cổng đã ${HOME_RESTART_MAX} lần đưa về Trang chủ khi đang làm hồ sơ nên tôi dừng. `
-        + "Vui lòng đăng nhập lại cổng rồi chạy lại.");
+      H.endFillAllUI(`⚠ Cổng đã ${HOME_RESTART_MAX} lần đưa ${KICKED_WHERE[where] || KICKED_WHERE.home} khi đang làm `
+        + "hồ sơ nên tôi dừng. Vui lòng đăng nhập lại cổng rồi chạy lại.");
       return true;
     }
     const st = JSON.parse(JSON.stringify(seed.state));
@@ -450,8 +474,9 @@
     st.homeTries = 0;
     st.bootstrapTries = 0;
     await setFillAllState(st);
-    console.warn("[FillAll] bị đưa về Trang chủ → làm lại từ đầu, lần", count);
-    H.setRunProgressText(`${HOME_RESTART_TEXT} (lần ${count}/${HOME_RESTART_MAX})…\n(đừng thao tác tới khi xong)`);
+    console.warn("[FillAll] bị đưa", where === "wizard" ? "về màn đầu wizard" : "về Trang chủ", "→ làm lại từ đầu, lần", count);
+    const restartText = where === "wizard" ? WIZARD_RESTART_TEXT : HOME_RESTART_TEXT;
+    H.setRunProgressText(`${restartText} (lần ${count}/${HOME_RESTART_MAX})…\n(đừng thao tác tới khi xong)`);
     H.businessRunRestarted?.(count);
     setTimeout(stepFillAll, 300);
     return true;
@@ -3542,11 +3567,12 @@
     const st = await getFillAllState();
     if (!st || !Array.isArray(st.order)) return;
     if (!st.__runId && st.order.length) await rememberRestartSeed(st);
-    // Đã vào hồ sơ mà đang đứng ở Trang chủ = cổng đá về giữa chừng → làm lại cả lượt từ đầu.
-    if (isBusinessHomePage() && !inBusinessBootstrap(st)) {
-      if (await restartBusinessFromHome(st)) return;
+    // Đã vào hồ sơ mà đang đứng ở Trang chủ / màn đầu wizard = cổng đá ra giữa chừng → làm lại cả lượt từ đầu.
+    const kickedTo = inBusinessBootstrap(st) ? "" : businessKickedPage();
+    if (kickedTo) {
+      if (await restartBusinessFromHome(st, kickedTo)) return;
       await clearFillAllState();
-      return void H.endFillAllUI("⚠ Cổng đã đưa về Trang chủ khi đang làm hồ sơ. Vui lòng mở lại hồ sơ rồi chạy lại.");
+      return void H.endFillAllUI(`⚠ Cổng đã đưa ${KICKED_WHERE[kickedTo]} khi đang làm hồ sơ. Vui lòng mở lại hồ sơ rồi chạy lại.`);
     }
     if (isChangeLikeRun(st) && !st.bootstrapDone) {
       return void stepChangeBootstrap(st);
@@ -4102,10 +4128,12 @@
     if (!st) return;
     // Cổng đá về Trang chủ lúc đang đính: đính trước khi điền thì máy điền (pha attaching-first) tự làm lại từ đầu;
     // đính sau khi điền thì dựng lại cả lượt từ bản chụp đầu lượt. Không có bản chụp (chỉ đính kèm) → báo dừng.
-    if (isBusinessHomePage()) {
+    // Màn đầu wizard xử lý như Trang chủ: không bắt thì máy rơi vào nhánh "Đang khai loại tài liệu…" và đứng im.
+    const kickedTo = businessKickedPage();
+    if (kickedTo) {
       if (st.thenFill && await getFillAllState()) return;
-      if (await restartBusinessFromHome({ __runId: st.restartRunId, homeRestarts: st.homeRestarts })) return;
-      return void failAttachAll("Cổng đã đưa về Trang chủ khi đang đính kèm. Vui lòng mở lại hồ sơ rồi đính kèm lại.");
+      if (await restartBusinessFromHome({ __runId: st.restartRunId, homeRestarts: st.homeRestarts }, kickedTo)) return;
+      return void failAttachAll(`Cổng đã đưa ${KICKED_WHERE[kickedTo]} khi đang đính kèm. Vui lòng mở lại hồ sơ rồi đính kèm lại.`);
     }
     H.setRunProgressText(attachProgressText(st));
     ensureConfirmOverride();

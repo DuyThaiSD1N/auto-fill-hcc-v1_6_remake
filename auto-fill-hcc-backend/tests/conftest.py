@@ -54,6 +54,18 @@ def _khong_co_to_dan_pho(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _cu_bam_chua_ghi_o_ho_so_khac(monkeypatch):
+    """Mỗi cú bấm nộp handfree tra Mongo xem click_id đã ghi cho hồ sơ khác chưa; không chặn ở đây là test gửi
+    submit_clicked chờ Mongo thật tới hết hạn (30 s). Test cần trường hợp đã ghi tự monkeypatch lại."""
+    from app.dossiers import repo as dossiers_repo
+
+    async def _chua(*_args, **_kwargs) -> bool:
+        return False
+
+    monkeypatch.setattr(dossiers_repo, "click_recorded_elsewhere", _chua)
+
+
+@pytest.fixture(autouse=True)
 def _ocr_khong_nho_may_loi_giua_cac_test():
     """Bộ chọn máy OCR / LLM nhớ máy vừa lỗi và tốc độ đo được; không xoá thì test sau thấy thứ tự máy lệch. Tắt tự
     chia máy chính / phụ để test cũ giữ thứ tự cố định (chính trước) — test tự chia bật lại trong chính test đó."""

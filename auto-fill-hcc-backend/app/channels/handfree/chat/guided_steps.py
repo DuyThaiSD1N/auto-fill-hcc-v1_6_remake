@@ -254,6 +254,11 @@ def certify_identity_chips() -> list[dict]:
     ]
 
 
+def drop_owner_identity_chip() -> dict:
+    """Đã trả lời Có rồi mới thấy thẻ chủ hồ sơ không cần chứng thực (người đi làm hộ): bỏ thẻ đó, đính lại."""
+    return {"label": vi.GUIDED_CERTIFY_DROP_CTA, "send": "__action:drop_owner_identity"}
+
+
 def cta_chip_for(proc: dict | None, phase: str) -> dict | None:
     """Dựng lại đúng nút vừa bấm để công dân thử lại sau khi cổng chặn."""
     if phase == OWNER:

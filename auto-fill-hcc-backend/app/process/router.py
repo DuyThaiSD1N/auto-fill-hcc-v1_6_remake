@@ -90,7 +90,7 @@ from app.pipelines.xac_nhan_tthn_dvc_moi.process.mapper import (
 from app.process import requests_repo
 from app.process.schemas import ProcessReq, ProcessResp
 from app.process.service import execute_process, prepare_process
-from app.procedures.registry import get_pipeline, get_procedure
+from app.procedures.registry import TO_KHAI_ONLY_OPTION, get_pipeline, get_procedure, with_account_to_khai_only
 from app.review.access import create_review_capability
 from app.second_pass import service as second_pass
 from app.storage.files import save_request_files
@@ -218,11 +218,14 @@ async def process(body: ProcessReq, background: BackgroundTasks,
         prepared.pipeline_options = with_tthn_account_process_options(
             prepared.pipeline_options, user, body.procedure
         )
+        # Xã Tân Mỹ (Quảng Trị): 25 thủ tục cấp xã văn hóa - xã hội chỉ điền theo tờ khai (TO_KHAI_ONLY_BY_WARD).
+        prepared.pipeline_options = with_account_to_khai_only(prepared.pipeline_options, user, body.procedure)
     # Điền đợt 2: chỉ bản extension khai `fillSupports: ["secondPass"]` mới chạy. Luôn gán lại để client không tự
-    # bật được bằng cách gửi sẵn khoá nội bộ này trong options.
+    # bật được bằng cách gửi sẵn khoá nội bộ này trong options. Chỉ điền theo tờ khai thì tắt (thanh tra soát với CCCD).
     fill_supports = (body.options or {}).get("fillSupports")
     prepared.pipeline_options["_secondPass"] = second_pass.wanted(
-        user, isinstance(fill_supports, list) and second_pass.capability(proc) in fill_supports)
+        user, isinstance(fill_supports, list) and second_pass.capability(proc) in fill_supports
+    ) and not prepared.pipeline_options.get(TO_KHAI_ONLY_OPTION)
     # Bản biết ghi lại ô địa chỉ gộp ở đợt 2 (fillSupports có "secondPassArea"); thiếu → bản vá bỏ ô địa chỉ.
     prepared.pipeline_options["_secondPassArea"] = isinstance(fill_supports, list) and "secondPassArea" in fill_supports
     # Xã / phường của tài khoản quầy: gợi ý cho lớp soát khi tên xã trên giấy viết tắt hoặc đọc lệch.

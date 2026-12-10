@@ -11,6 +11,7 @@ Quyền LUÔN phân giải từ token qua phạm vi thống kê (app/dashboard/s
 import io
 import urllib.parse
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
@@ -224,11 +225,12 @@ async def list_reports(
     unit: str | None = Query(None, max_length=4000),
     page: int = Query(1, ge=1),
     pageSize: int = Query(50, ge=1, le=200),
+    sort: Literal["date", "rate_asc", "rate_desc"] = Query("date"),
 ):
     ctx = await _context(user)
     query, units = _filters(ctx, dateFrom, dateTo, province, unit)
     today = rules.today_vn()
-    docs, total = await repo.list_page(query, skip=(page - 1) * pageSize, limit=pageSize)
+    docs, total = await repo.list_page(query, skip=(page - 1) * pageSize, limit=pageSize, sort=sort)
     out = {
         "access": ctx.access,
         "today": today,

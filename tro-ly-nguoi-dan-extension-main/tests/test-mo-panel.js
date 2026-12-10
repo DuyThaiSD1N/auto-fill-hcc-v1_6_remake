@@ -103,7 +103,7 @@ const MO_COI = "Could not establish connection. Receiving end does not exist.";
   ok("mo coi: thu tu goi", b.goi.map((g) => g.ham).join(",") === "sendMessage,executeScript,insertCSS,executeScript,sendMessage");
   const don = b.goi[1];
   ok("mo coi: buoc don chay o khung tren cung", don && typeof don.func === "function" && !don.files && don.target.tabId === 9 && !don.target.allFrames);
-  ok("mo coi: go dung panel + launcher + style bu lech mo coi", JSON.stringify(b.daGo) === JSON.stringify(["tro-ly-nguoi-dan-panel", "tro-ly-nguoi-dan-bubble", "tro-ly-nguoi-dan-tw-translate-override"]));
+  ok("mo coi: go dung panel + launcher + khung xem truoc + style bu lech mo coi", JSON.stringify(b.daGo) === JSON.stringify(["tro-ly-nguoi-dan-panel", "tro-ly-nguoi-dan-bubble", "tro-ly-nguoi-dan-preview", "tro-ly-nguoi-dan-tw-translate-override"]));
   // Bản mồ côi đã đẩy trang mà không trả lề → trả lề trước khi content.js mới lưu lề gốc.
   const deB = b.sandbox.document.documentElement.style;
   ok("mo coi: tra le day trang", deB.marginRight === "" && deB.overflowX === "" && deB.transition === "");

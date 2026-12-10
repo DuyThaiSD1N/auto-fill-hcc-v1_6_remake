@@ -609,12 +609,43 @@ def enrich(
     options: dict | None = None,
 ) -> tuple[list[dict], list[str]]:
     out, warnings = _enrich(fields, options)
+    warnings += _identity_warnings(out)
     by_paper = str((options or {}).get("submitterMode") or "") == "owner_as_submitter"
     upper = _UPPER_NAMES | ({"data[fullname]"} if by_paper else set())
     for item in out:
         if item["name"] in upper and isinstance(item.get("value"), str):
             item["value"] = item["value"].upper()
     return out, warnings
+
+
+_ID_CHECKS = (
+    ("data[identityNumber]", "data[gender]", "data[birthday]", "người nộp"),
+    ("data[ownerIdentityNumber]", "data[ownerGender]", "data[ownerBirthday]", "chủ hồ sơ"),
+)
+
+
+def _identity_warnings(out: list[dict]) -> list[str]:
+    """Số định danh 12 số mã hoá giới tính + thế kỷ (chữ số 4) và hai số cuối năm sinh (chữ số 5–6, TT 59/2021/TT-BCA).
+    Lệch giới tính / năm sinh điền cùng người thì một trong hai bị đọc sai (số viết tay hay bị OCR chèn / mất một chữ
+    số) → chỉ cảnh báo, không tự sửa số."""
+    values = {item["name"]: item.get("value") for item in out}
+    warned: set[str] = set()
+    warnings = []
+    for id_key, gender_key, birth_key, who in _ID_CHECKS:
+        digits = _norm_identity(values.get(id_key))
+        if len(digits) != 12 or digits[3] not in "012345" or digits in warned:
+            continue
+        gender = _norm_text(values.get(gender_key))
+        birth = str(values.get(birth_key) or "")
+        year = 1900 + 100 * (int(digits[3]) // 2) + int(digits[4:6])
+        wrong_gender = gender in {"nam", "nu"} and gender != ("nu" if int(digits[3]) % 2 else "nam")
+        wrong_year = bool(re.fullmatch(r"\d{2}/\d{2}/\d{4}", birth)) and not birth.endswith(f"/{year}")
+        if wrong_gender or wrong_year:
+            warned.add(digits)
+            warnings.append(f"Số CCCD của {who} không khớp "
+                            f"{'giới tính' if wrong_gender else ''}{' và ' if wrong_gender and wrong_year else ''}"
+                            f"{'năm sinh' if wrong_year else ''} trên giấy — có thể đọc sai số, cán bộ đối chiếu lại.")
+    return warnings
 
 
 def _enrich(

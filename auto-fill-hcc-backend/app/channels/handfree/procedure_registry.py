@@ -7222,6 +7222,9 @@ PROCEDURES: list[dict] = [
         "review": False,
         "roles": [],
         "useDangKyBy": False,
+        # Khối "Thông tin trong trường hợp được ủy quyền" = chủ hồ sơ (người đứng Đơn Mẫu 15 / bên A của Giấy ủy quyền),
+        # loại "Cá nhân khác là Công dân Việt Nam" — pipeline lượt purpose="authorized_person" (khuôn 1.115460).
+        "bacNinhAuthorizedPerson": _BN_AUTHORIZED_PERSON,
         "uploadHint": (
             "Giấy tờ cần tải lên:\n"
             "1. Đơn đăng ký đất đai, tài sản gắn liền với đất (Mẫu số 15) người sử dụng đất đã kê khai, "
@@ -9807,9 +9810,11 @@ PROCEDURES: list[dict] = [
         # dòng của nó (planner.plan_theo_cai_dat_tach); TẮT → đính nguyên tệp như cũ.
         "supportsSplitDocuments": True,
         "provinceOnly": ["khanhhoa"],  # đặc thù Khánh Hòa: chỉ account tỉnh này thấy + gọi được
-        # Mã TTHC 1.013978. Bảng đính kèm 20 dòng, mỗi file đính nguyên khối vào dòng của giấy chính trong file.
+        # Mã TTHC 1.117048 (trước 1.013978, đổi mã + link DVCQG 10/12/2026 theo QĐ 4365/QĐ-UBND Khánh Hòa ngày
+        # 07/12/2026). Bảng đính kèm 20 dòng, mỗi file đính nguyên khối vào dòng của giấy chính trong file.
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,  # cờ của Auto Fill (khớp mã TTHC in trên trang); giữ detect y hệt lõi
             "textIncludes": [
                 "Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, "
                 "quyền sở hữu tài sản gắn liền với đất lần đầu"
@@ -9825,7 +9830,7 @@ PROCEDURES: list[dict] = [
         "shortLabel": "Đăng ký đất đai, cấp Giấy chứng nhận quyền sử dụng đất lần đầu",
         "subtitle": "Kê khai đăng ký đất đai và xin cấp Giấy chứng nhận quyền sử dụng đất lần đầu tại Khánh Hòa",
         "icon": "📜",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-8678-770b-8917-1872078767cd",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1159c-0015-76bb-a067-c4de2d798cb5",
         "flowProfile": "xay-dung",
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
@@ -9861,14 +9866,18 @@ PROCEDURES: list[dict] = [
         # dòng của nó (planner.plan_theo_cai_dat_tach); TẮT → đính nguyên tệp như cũ.
         "supportsSplitDocuments": True,
         "provinceOnly": ["khanhhoa"],  # đặc thù Khánh Hòa: chỉ account tỉnh này thấy + gọi được
-        # Mã TTHC 1.013949, cùng template ba khối với đăng ký đất đai lần đầu ngay trên. Bảng đính kèm 15 dòng; giấy ủy
+        # Mã TTHC 1.117042 (trước 1.013949, đổi mã + link DVCQG 10/12/2026 theo QĐ 4365/QĐ-UBND Khánh Hòa ngày
+        # 07/12/2026), cùng template ba khối với đăng ký đất đai lần đầu ngay trên. Bảng đính kèm 15 dòng; giấy ủy
         # quyền / giấy giới thiệu thêm dòng qua "Thêm giấy tờ".
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,  # cờ của Auto Fill (khớp mã TTHC in trên trang); giữ detect y hệt lõi
             "textIncludes": [
-                "Giao đất, cho thuê đất, chuyển mục đích sử dụng đất đối với trường hợp giao đất, cho thuê đất không "
-                "đấu giá quyền sử dụng đất",
-                "gia hạn sử dụng đất khi hết thời hạn sử dụng đất",
+                # Hai cụm CHUNG của tên cũ 1.013949 và tên mới 1.117042 (10/12/2026: cổng in "Quy trình: 1.117042.01",
+                # tên mới bỏ "chuyển mục đích … đối với" và "gia hạn sử dụng đất…").
+                "cho thuê đất không đấu giá quyền sử dụng đất, không đấu thầu lựa chọn nhà đầu tư thực hiện dự án có "
+                "sử dụng đất",
+                "giao đất và giao rừng; cho thuê đất và cho thuê rừng",
             ],
             "headingDisabled": True,
             "textPriority": True,
@@ -9882,7 +9891,7 @@ PROCEDURES: list[dict] = [
         "shortLabel": "Giao đất, cho thuê đất, chuyển mục đích sử dụng đất",
         "subtitle": "Xin giao đất, thuê đất, chuyển mục đích hoặc gia hạn sử dụng đất tại Khánh Hòa",
         "icon": "🏞️",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-867b-703e-a311-18fc1df76fc8",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11589-9665-75ff-8aa9-084af22a0d9a",
         "flowProfile": "xay-dung",
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
@@ -10406,9 +10415,11 @@ PROCEDURES: list[dict] = [
         # luồng iGate Khánh Hòa) nhưng thủ tục CẤP XÃ như bản Tuyên Quang: ke_khai_links không khai provinceOnlyAgency →
         # DVCQG chọn đủ Tỉnh + Phường/Xã của tài khoản, không có thẻ chi nhánh. Một form (quy trình 1.012796-01) nên
         # không cần caseOptions. Bảng đính kèm 4 dòng: dòng 1 bỏ tích, GCN + giấy chứng minh → 2, ủy quyền → 3, Đơn +
-        # CCCD → 4.
+        # CCCD → 4. 10/12/2026: đổi mã 1.012796 → 1.117050 + link DVCQG mới theo QĐ 4365/QĐ-UBND Khánh Hòa ngày
+        # 07/12/2026 (mã mới gộp cả thu hồi GCN cấp lần đầu không đúng quy định).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,  # cờ của Auto Fill (khớp mã TTHC in trên trang); giữ detect y hệt lõi
             "textIncludes": ["1.012796", "Đính chính Giấy chứng nhận đã cấp lần đầu có sai sót"],
             "headingDisabled": True,
             "textPriority": True,
@@ -10418,7 +10429,7 @@ PROCEDURES: list[dict] = [
         "subtitle": "Sửa thông tin ghi sai ngay từ khi cấp (năm sinh, tên, số giấy tờ, thửa đất) trên Giấy chứng nhận "
         "tại Khánh Hòa",
         "icon": "✏️",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-76cb-741b-996e-33d1ef50be50",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a115a3-ee35-71f8-a134-df4a44291163",
         "flowProfile": "xay-dung",
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
@@ -13090,6 +13101,96 @@ PROCEDURES: list[dict] = [
             "2. Tài liệu chứng minh: bản sao Giấy chứng nhận đăng ký doanh nghiệp, bản sao giấy phép đã cấp, tài liệu mô tả "
             "ứng dụng… (gộp một tệp cũng được).\n"
             "3. Căn cước của người đi nộp (nếu có).\n"
+            "Tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.009386 (QT-90), cổng Bộ VHTTDL (liz-*), nộp về Sở VHTTDL tỉnh. Chép theo thẻ sửa đổi, bổ sung giấy phép
+        # trang TTĐT tổng hợp (1.005452, cùng cổng, cùng cấp Sở). Bảng đính kèm 3 dòng. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bvhttdl.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "matthc=1.009386",
+                "019d2bfd-e43d-7457-b6ee-dabe91da41ec",
+            ],
+        },
+        "label": "Thủ tục chấp thuận thay đổi nội dung ghi trong giấy phép xuất bản bản tin",
+        "shortLabel": "Thay đổi giấy phép bản tin",
+        "subtitle": "Cơ quan, tổ chức đổi tên bản tin, người chịu trách nhiệm… ghi trong giấy phép",
+        "icon": "📰",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-e43d-7457-b6ee-dabe91da41ec",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Văn hóa, Thể thao và Du lịch",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "van_ban", "name": "Văn bản đề nghị thay đổi nội dung giấy phép xuất bản bản tin", "icon": "📄",
+             "sides": 1, "repeatable": True},
+            {"key": "mau_trinh_bay", "name": "Mẫu trình bày tên gọi bản tin (bản màu)", "icon": "🎨", "sides": 1,
+             "repeatable": True, "optional": True},
+            {"key": "chung_minh", "name": "Tài liệu chứng minh điều kiện người chịu trách nhiệm xuất bản", "icon": "📑",
+             "sides": 1, "repeatable": True, "optional": True},
+            {"key": "cccd", "name": "Căn cước của người đi nộp (nếu có)", "icon": "🪪", "sides": 2, "optional": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Văn bản đề nghị chấp thuận thay đổi nội dung ghi trong giấy phép xuất bản bản tin — nguồn chính để điền.\n"
+            "2. Mẫu trình bày tên gọi bản tin bản màu (khi đổi tên bản tin).\n"
+            "3. Tài liệu chứng minh điều kiện người chịu trách nhiệm xuất bản: danh mục, quyết định giao nhiệm vụ, bản sao "
+            "văn bằng (khi đổi người chịu trách nhiệm).\n"
+            "4. Căn cước của người đi nộp (nếu có).\n"
+            "Tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.001782 (QT-56), cổng Bộ VHTTDL (liz-*), nộp về Sở VHTTDL tỉnh (ke_khai_links: selectSo → DVCQG chọn
+        # Tỉnh, tích "Sở", "Nộp trực tuyến" kết quả ĐẦU TIÊN — agencyProvinceOnly + agencySoFirst). Chép theo thẻ 1.009386
+        # (cùng trang, cùng cấp Sở). Bảng đính kèm 3 dòng. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bvhttdl.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "matthc=1.001782",
+                "019d2bfd-b564-7720-bc80-14c097ab2f3b",
+            ],
+        },
+        "label": "Thủ tục đăng cai tổ chức giải thi đấu vô địch từng môn thể thao của tỉnh, thành phố trực thuộc trung ương",
+        "shortLabel": "Đăng cai giải thể thao cấp tỉnh",
+        "subtitle": "Liên đoàn, hội, đơn vị xin đăng cai giải vô địch một môn thể thao của tỉnh",
+        "icon": "🏆",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-b564-7720-bc80-14c097ab2f3b",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Văn hóa, Thể thao và Du lịch",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn xin đăng cai tổ chức giải thi đấu", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "dieu_le", "name": "Điều lệ giải", "icon": "📜", "sides": 1, "repeatable": True},
+            {"key": "chuong_trinh", "name": "Chương trình thi đấu", "icon": "🗓️", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của người đi nộp (nếu có)", "icon": "🪪", "sides": 2, "optional": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Đơn xin đăng cai tổ chức giải thi đấu — nguồn chính để điền.\n"
+            "2. Điều lệ giải.\n"
+            "3. Chương trình thi đấu.\n"
+            "4. Căn cước của người đi nộp (nếu có).\n"
+            "Mỗi giấy một tệp; gộp một tệp thì bật cài đặt \"Tách giấy tờ\" để mỗi dòng chỉ nhận đúng trang của giấy đó.\n"
             "Tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
         ),
     },
@@ -15818,6 +15919,9 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": _TAT_CA,
     # 1.005452 (08/12/2026): cấp Sở, người dùng không giới hạn tỉnh (mapping mẫu Lai Châu) → toàn quốc.
     "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": _TAT_CA,
+    # 1.009386 (10/12/2026): cấp Sở, người dùng không giới hạn tỉnh (mapping mẫu Lai Châu) → toàn quốc.
+    "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin": _TAT_CA,
+    "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": _TAT_CA,
     "cap-the-huong-dan-vien-du-lich-noi-dia": _TAT_CA,
     "cap-the-huong-dan-vien-du-lich-quoc-te": _TAT_CA,  # 1.004628 vắng bảng 11/11; 12/11/2026 người dùng mở lại toàn quốc
     "cap-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich": _TAT_CA,

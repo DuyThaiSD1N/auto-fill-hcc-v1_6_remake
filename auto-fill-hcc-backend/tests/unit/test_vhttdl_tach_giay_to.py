@@ -1,6 +1,7 @@
 """Cài đặt "Tách giấy tờ" cho 11 thủ tục Bộ VHTTDL (quảng cáo băng rôn, biểu diễn nghệ thuật, thẻ hướng dẫn viên du lịch
 ×5, chứng chỉ hành nghề tu bổ di tích ×2, điểm trò chơi điện tử, xuất bản tài liệu không kinh doanh, giấy phép bản tin 1.009374, công nhận hạng
-cơ sở lưu trú du lịch 1.004594, công nhận điểm du lịch 1.004528) — dùng chung
+cơ sở lưu trú du lịch 1.004594, công nhận điểm du lịch 1.004528, thay đổi nội dung giấy phép bản tin 1.009386, đăng cai giải thể thao cấp tỉnh
+1.001782) — dùng chung
 ``plan_tach_theo_trang``.
 
 Hợp đồng như test_bo_y_te_tach_giay_to.py (dùng lại các hàm ``kiem_*`` ở đó): BẬT tách thì PDF gộp chia theo trang, mỗi
@@ -115,6 +116,18 @@ CASES = {
          "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP", "GIẤY PHÉP THIẾT LẬP TRANG THÔNG TIN ĐIỆN TỬ TỔNG HỢP số 01/GP"],
         (0, 1),
     ),
+    "chap_thuan_thay_doi_noi_dung_giay_phep_xuat_ban_ban_tin": (
+        ("chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin",),
+        ["V/v đề nghị chấp thuận thay đổi nội dung ghi trong giấy phép xuất bản bản tin",
+         "MẪU TRÌNH BÀY TÊN GỌI BẢN TIN", "DANH MỤC TÀI LIỆU CHỨNG MINH ĐÁP ỨNG ĐIỀU KIỆN"],
+        (0, 1),
+    ),
+    "dang_cai_to_chuc_giai_thi_dau_vo_dich_tung_mon_the_thao_cap_tinh": (
+        ("dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh",),
+        ["ĐƠN XIN ĐĂNG CAI TỔ CHỨC GIẢI THI ĐẤU Giải vô địch Mẫu", "ĐIỀU LỆ Giải vô địch Mẫu (Ban hành kèm theo Quyết định)",
+         "CHƯƠNG TRÌNH THI ĐẤU Giải vô địch Mẫu"],
+        (0, 1),
+    ),
     "cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh": (
         ("cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh",),
         ["ĐƠN ĐỀ NGHỊ CẤP GIẤY PHÉP XUẤT BẢN TÀI LIỆU KHÔNG KINH DOANH (Mẫu số 04)", "BẢN THẢO TÀI LIỆU",
@@ -163,6 +176,12 @@ LLM_GIA: dict[str, tuple[str, dict[str, object]]] = {
     "sua_doi_bo_sung_giay_phep_thiet_lap_trang_thong_tin_dien_tu_tong_hop": ("_classify_with_llm", {
         "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "GIẤY CHỨNG NHẬN ĐĂNG KÝ": ("gcn_dkdn", []),
         "GIẤY PHÉP THIẾT LẬP": ("giay_phep", [])}),
+    "chap_thuan_thay_doi_noi_dung_giay_phep_xuat_ban_ban_tin": ("_classify_with_llm", {
+        "đề nghị chấp thuận": ("van_ban_de_nghi", []), "MẪU TRÌNH BÀY": ("mau_trinh_bay", []),
+        "DANH MỤC TÀI LIỆU": ("chung_minh_dieu_kien", [])}),
+    "dang_cai_to_chuc_giai_thi_dau_vo_dich_tung_mon_the_thao_cap_tinh": ("_classify_with_llm", {
+        "ĐƠN XIN ĐĂNG CAI": ("don_dang_cai", []), "ĐIỀU LỆ": ("dieu_le", []),
+        "CHƯƠNG TRÌNH THI ĐẤU": ("chuong_trinh_thi_dau", [])}),
     "cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh": ("_classify_with_llm", {
         "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "BẢN THẢO": ("ban_thao", [])}),
 }

@@ -124,5 +124,18 @@ assert.equal(thuHoi.detect(thuHoiText), "thu-hoi-tai-cuc");
 // Mã in trên trang thắng lựa chọn đang có.
 assert.equal(thuHoi.detect({ ...thuHoiText, pageProcedureCodes: ["1.010919"] }), "thu-hoi-cap-xa");
 
+// content.js quét mã TTHC: iGate Khánh Hòa in "Quy trình: 1.117042.01" (mã + số quy trình sau dấu chấm) — phải ra
+// 1.117042; mã đầy đủ DVCQG "1.013949.000.00.00.H18" và số thập phân dài vẫn bỏ như cũ.
+const contentSource = fs.readFileSync(path.join(__dirname, "..", "content.js"), "utf8");
+const codeLine = contentSource.split("\n").find((line) => line.includes("fullText.matchAll("));
+assert.ok(codeLine, "Không tìm thấy dòng quét mã TTHC trong content.js");
+const codeRe = new Function(`return ${codeLine.match(/matchAll\((\/.*\/g)\)/)[1]};`)();
+const scanCodes = (text) => Array.from(String(text).matchAll(codeRe), (m) => m[1]);
+assert.deepEqual(scanCodes("Quy trình: 1.117042.01 - Trường hợp không thuộc vùng"), ["1.117042"]);
+assert.deepEqual(scanCodes("Quy trình: 1.012796-01 - (Cấp Xã)"), ["1.012796"]);
+assert.deepEqual(scanCodes("1.001456 - Cấp hộ chiếu phổ thông"), ["1.001456"]);
+assert.deepEqual(scanCodes("Mã 1.013949.000.00.00.H18"), []);
+assert.deepEqual(scanCodes("11.117042 hoặc 1.1170421"), []);
+
 console.log("popup Lai Châu detection: scoped URL + exact procedure text passed");
 console.log("popup BCA detection: procedure code on page passed");

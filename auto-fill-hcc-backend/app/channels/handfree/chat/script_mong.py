@@ -518,6 +518,11 @@ PROCEDURE_HMONG = {
     "cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": "Daim ntawv tso cai teeb tsa nplooj xov xwm hauv online",
     # BẢN NHÁP chờ anh Dư soát — "kho thiab ntxiv" (sửa đổi, bổ sung) + giấy phép lập trang tin như dòng trên.
     "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": "Kho thiab ntxiv daim ntawv tso cai teeb tsa nplooj xov xwm hauv online",
+    # BẢN NHÁP chờ anh Dư soát — "hloov" (thay đổi) + "ntawv tso cai luam ntawv xov xwm" (giấy phép bản tin, như dòng 1.009374).
+    "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin": "Hloov cov ntsiab lus hauv ntawv tso cai luam ntawv xov xwm",
+    # BẢN NHÁP chờ anh Dư soát — "thov ua tus tuav" (xin đăng cai) + "kev sib tw ua si" (giải thi đấu) + "hauv xeev"
+    # (của tỉnh); TỪ MỚI cần soát.
+    "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": "Thov ua tus tuav kev sib tw ua si hauv xeev",
     "cap-the-huong-dan-vien-du-lich-noi-dia": "Daim npav neeg coj kev mus ncig (hauv teb chaws)",
     # BẢN NHÁP chờ anh Dư soát (Bộ VHTTDL 1.004628) — ghép từ bản nội địa ngay trên; TỪ MỚI "thoob ntiaj teb" (quốc tế).
     "cap-the-huong-dan-vien-du-lich-quoc-te": "Daim npav neeg coj kev mus ncig (thoob ntiaj teb)",
@@ -664,6 +669,8 @@ CHIP_HMONG = {
     "Xong, sang bước đính kèm →": "Tiav lawm, mus muab tso",
     "✅ Có, chứng thực luôn": "Yog, ua pov thawj",
     "❌ Không chứng thực thẻ này": "Tsis ua pov thawj daim no",
+    # BẢN NHÁP chờ anh Dư soát — ghép "Tsis ua pov thawj" + "ntawm tus tswv ntaub ntawv" + "muab tso dua".
+    "❌ Bỏ thẻ chủ hồ sơ, đính kèm lại": "Tsis ua pov thawj daim ntawm tus tswv ntaub ntawv, muab tso dua",
     "Xong, sang bước nhận kết quả →": "Tiav lawm, mus txais",
     "📨 Gửi hồ sơ": "Xa ntaub ntawv",
     # Nút của luồng tư pháp mới (trang nộp một trang).
@@ -2114,13 +2121,15 @@ GUIDED_OWNER_READY = {
     ),
 }
 
+# BẢN NHÁP chờ anh Dư soát — ghép "daim Căn cước công dân" + "ntawm tus tswv ntaub ntawv" (của chủ hồ sơ) +
+# "kuv siv los sau ntaub ntawv" (GUIDED_CERTIFY_NO) + câu hỏi cũ.
 GUIDED_CERTIFY_ASK = {
     "md": (
-        "Hauv cov ntaub ntawv pej xeem tab tom muab muaj daim Căn cước công dân. Pej xeem puas "
+        "Daim Căn cước công dân ntawm tus tswv ntaub ntawv kuv siv los sau ntaub ntawv lawm. Pej xeem puas "
         "xav ua ntawv pov thawj daim no thiab?"
     ),
     "tts": (
-        "Hauv cov ntaub ntawv pej xeem tab tom muab muaj daim npav. Pej xeem puas "
+        "Daim npav ntawm tus tswv ntaub ntawv kuv siv los sau ntaub ntawv lawm. Pej xeem puas "
         "xav ua ntawv pov thawj daim no thiab?"
     ),
 }
