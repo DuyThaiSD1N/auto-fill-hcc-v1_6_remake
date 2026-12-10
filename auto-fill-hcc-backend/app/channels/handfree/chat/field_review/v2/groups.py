@@ -30,7 +30,8 @@ def title(field: dict, groups: tuple) -> str:
 
 
 def _open(catalog: list[dict], skip: set) -> list[dict]:
-    return [f for f in catalog if not f.get("value") and f.get("key") not in skip]
+    # Ô cổng khoá (locked) không hỏi được, kể cả khi còn trống.
+    return [f for f in catalog if not f.get("value") and not f.get("locked") and f.get("key") not in skip]
 
 
 def next_key(catalog: list[dict], proc_config: dict | None, st: dict, done: tuple = ()) -> str:

@@ -50,10 +50,14 @@
   const questionEl = (name) => Array.from(document.querySelectorAll(`[data-name="${CSS.escape(name)}"]`))
     .find((el) => el.getClientRects().length > 0) || null;
 
+  // Ô cổng khoá của lần đọc gần nhất: chỉ đi kèm bản đồ tờ khai (catalogOf) với cờ locked, không tô / đếm / hỏi.
+  let lockedList = [];
+
   async function questions(msg) {
     const res = await H.callSurveyJs({ op: "reviewList" }, 10000);
     const skip = new Set(msg.noAsk || []);
     const textDates = new Set(msg.textDates || []);
+    lockedList = (res?.ok && Array.isArray(res.locked) ? res.locked : []).filter((q) => !skip.has(baseName(q.name)));
     const list = (res?.ok && Array.isArray(res.questions) ? res.questions : []).filter((q) => !skip.has(baseName(q.name)));
     for (const q of list) {
       if (q.kind === "text" && textDates.has(baseName(q.name))) { q.kind = "date"; q.textDate = true; }
@@ -126,9 +130,15 @@
 
   // BE vòng bổ sung bản 2 xin cả danh sách ô (msg.catalog) để hiểu "sửa ô X", "sửa nhiều ô": nhãn, phần, giá trị hiện
   // có. Chỉ lựa chọn đã có sẵn (không mở dropdown) — BE đưa con trỏ tới ô chọn khi cần đọc danh sách.
+  // Ô cổng khoá đi kèm cờ locked: BE biết công dân nói ô khoá thì báo không sửa được, không sửa nhầm ô khác.
   function catalogOf(msg, list) {
     if (!msg?.catalog) return {};
-    return { catalog: list.map((q) => publicField(q, q.kind === "radio" ? q.options || [] : [], "")) };
+    const rows = [
+      ...list.map((q) => ({ at: q.at, field: publicField(q, q.kind === "radio" ? q.options || [] : [], "") })),
+      ...lockedList.map((q) => ({ at: q.at, field: { ...publicField(q, [], ""), locked: true } })),
+    ];
+    rows.sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+    return { catalog: rows.map((r) => r.field) };
   }
 
   async function next(msg) {

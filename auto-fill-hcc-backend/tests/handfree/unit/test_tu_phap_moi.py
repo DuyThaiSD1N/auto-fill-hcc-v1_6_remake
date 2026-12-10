@@ -383,7 +383,7 @@ async def test_auto_danh_gia_xong_thi_dong_ho_dang_xuat_chay_ngay(monkeypatch):
     monkeypatch.setattr(flow.dossiers_repo, "save_rating", AsyncMock())
     conv = _auto("done", awaiting_rating=True, submit_clicked_at="x")
     reply = await _turn(conv, "action", "rate_skip")
-    assert {"type": "await_logout_choice", "delay_ms": 120_000} in reply.actions
+    assert {"type": "await_logout_choice", "delay_ms": 120_000} in [{k: v for k, v in a.items() if k != "warning"} for a in reply.actions]
 
 
 async def test_extension_cu_danh_gia_xong_van_cho_cong_xac_nhan(monkeypatch):
@@ -423,3 +423,20 @@ async def test_auto_toast_con_sot_cua_ho_so_truoc_khong_nhay_sang_hoan_thanh(spa
     assert conv["state"] == "guide_login"
     assert not conv.get("submitted_completed") and not conv.get("submit_clicked_at")
     assert not reply.display_md and not reply.cards and not reply.actions
+
+
+async def test_cu_bam_nop_cua_ho_so_truoc_toi_tre_thi_bo_qua(spawned):
+    # Vừa chọn thủ tục mới, cú bấm nộp của hồ sơ trước trên cùng tab mới tới: không coi hồ sơ mới đã nộp.
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    conv = _auto("guide_login", dossier_started_at=now - timedelta(seconds=4))
+    sent = int(now.timestamp() * 1000)
+    stale = {"host": "dichvucong.gov.vn", "clicked_at": sent - 40_000, "sent_at": sent, "click_id": "c1"}
+    reply = await _turn(conv, "event", "submit_clicked", stale)
+    assert conv["state"] == "guide_login" and not conv.get("submit_clicked_at")
+    assert not reply.display_md and not reply.actions
+    # Cú bấm SAU mốc bắt đầu hồ sơ vẫn ghi như cũ.
+    fresh = {**stale, "clicked_at": sent - 1_000, "click_id": "c2"}
+    await _turn(conv, "event", "submit_clicked", fresh)
+    assert conv.get("submit_clicked_at") and conv["submit_click_id"] == "c2"

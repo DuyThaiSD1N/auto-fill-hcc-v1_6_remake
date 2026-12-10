@@ -365,6 +365,42 @@ async def answer(conv: dict, proc: dict | None, st: dict, text: str):
     except Exception as e:  # noqa: BLE001 — LLM best-effort, vòng hỏi phải sống tiếp
         logger.warning("[field_review.v2] điều phối lỗi, dùng luồng cũ: %s", e)
         return None
+    # Ô cổng khoá (locked): không giao chuyên môn, không đưa con trỏ tới — báo công dân là không sửa được. Câu chỉ nhắm ô
+    # khoá thì dừng ở đó (không để agent / code sửa ô khác thay); câu nhắm thêm ô sửa được thì vẫn sửa các ô kia.
+    decision.suggest = [f for f in decision.suggest if not f.get("locked")]
+    if decision.kind == "bo_qua":
+        decision.targets = [t for t in decision.targets if not t[0].get("locked")]
+    locked = ([t[0] for t in decision.targets if t[0].get("locked")] if decision.kind == "chuyen_mon"
+              else [decision.goal] if decision.kind == "di_toi" and (decision.goal or {}).get("locked") else [])
+    lead = ("", "")
+    if locked:
+        decision.targets = [t for t in decision.targets if not t[0].get("locked")]
+        lead = _locked_lead(locked)
+        if decision.kind == "di_toi" or not decision.targets:
+            st.pop("thread", None)
+            return _locked_reply(conv, proc, st, lead)
+    r = await _act(conv, proc, st, text, decision)
+    return fr._with_lead(r, lead) if r is not None and (lead[0] or lead[1]) else r
+
+
+def _locked_lead(fields: list[dict]) -> tuple[str, str]:
+    fr = _fr()
+    return _join([fr._say(vi.FR_EDIT_LOCKED, label=f.get("label") or "", where_md=_where_md(f),
+                          label_tts=fr._tts(f.get("label") or "")) for f in fields])
+
+
+def _locked_reply(conv: dict, proc: dict | None, st: dict, lead: tuple[str, str]):
+    """Công dân chỉ nhắm ô cổng khoá: lượt sửa tự do thì kết thúc lượt sửa (nút đi tiếp như trước); đang hỏi một ô thì
+    báo rồi hỏi lại ô đó."""
+    fr = _fr()
+    st.pop("held", None)
+    if _edit_free(st) or not st.get("current"):
+        return fr._finish_reply(conv, proc, stopped=False, lead=lead)
+    return fr._with_lead(fr._ask_reply(st), lead)
+
+
+async def _act(conv: dict, proc: dict | None, st: dict, text: str, decision):
+    fr = _fr()
     kind = decision.kind
     # Mạch làm rõ: trợ lý đang hỏi lại → giữ câu vừa nói để lượt sau ghép (công dân trả lời từng mẩu). Ra việc thì xoá.
     thread = list(st.get("thread") or [])

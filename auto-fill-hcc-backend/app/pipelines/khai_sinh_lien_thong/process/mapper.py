@@ -548,6 +548,28 @@ def _province_name_key(value) -> str:
     return re.sub(r"^(tinh|thanh pho|tp|t p)\s+", "", text).strip()
 
 
+def _thon_read_as_ward(tinh, xa, dia, huyen):
+    """Dòng "Thôn - Xã - Tỉnh" sau sáp nhập (bỏ cấp huyện) bị LLM đếm từ cuối thành xa=thôn, huyen=xã.
+
+    Tra bảng 3 khoá với cặp đó trượt (thôn không phải xã cũ của "huyện") rồi rơi xuống bảng 2 khoá, lấy nhầm
+    một xã cũ trùng tên thôn ở nơi khác. Chỉ đảo lại khi đủ căn cứ tất định: tên xã KHÔNG phải xã cũ của huyện
+    đó, tên huyện LÀ xã hiện hành cùng tỉnh, và tên xã LÀ thôn của xã hiện hành đó trong danh mục thôn.
+    Thiếu một điều kiện thì giữ nguyên (địa chỉ 3 cấp thật như "Phường 2 - Bảo Lộc" không bị đụng)."""
+    if not (tinh and xa and huyen) or area_remap.ward_in_old_district(tinh, xa, huyen):
+        return xa, dia, huyen
+    if not is_current_area(tinh, huyen):
+        return xa, dia, huyen
+    ward_full = area_remap.canonical_ward(tinh, huyen)
+    if not ward_full or not area_remap.thon_in_ward(tinh, ward_full, xa):
+        return xa, dia, huyen
+    # Thôn vào ô chi tiết, đứng trước phần chi tiết sẵn có (số nhà, xóm...); đã có trong đó thì không chép lại.
+    if not dia:
+        dia = xa
+    elif _fold(xa) not in _fold(dia):
+        dia = f"{xa}, {dia}"
+    return ward_full, dia, ""
+
+
 def _area(value):
     if not isinstance(value, dict):
         return None
@@ -561,11 +583,12 @@ def _area(value):
     # Dòng chỉ ghi tỉnh/thành ("T.P Hải Phòng") bị chép nguyên vào diaChi → trùng tỉnh, bỏ.
     if dia and tinh and _province_name_key(dia) == _province_name_key(tinh):
         dia = None
-    out = {"tinh": tinh, "xa": xa, "diaChi": dia}
-    out = {k: v for k, v in out.items() if v not in (None, "", {}, [])}
     # Cấp huyện cũ (khoá "huyen" LLM trả theo mục F) gỡ tên xã trùng ở nhiều huyện: "Phường 1" của Bảo Lộc và của
     # Đà Lạt cùng tỉnh Lâm Đồng — thiếu nó remap không chọn được và để trống xã. remap_area bỏ khoá này khỏi kết quả.
     huyen = str(value.get("huyen") or value.get("quanHuyen") or "").strip()
+    xa, dia, huyen = _thon_read_as_ward(tinh, xa, dia, huyen)
+    out = {"tinh": tinh, "xa": xa, "diaChi": dia}
+    out = {k: v for k, v in out.items() if v not in (None, "", {}, [])}
     # Áp dụng remap địa chỉ để chuẩn hóa xã/phường theo sáp nhập đơn vị hành chính
     return city_province_area(remap_area(out, huyen_hint=huyen or None)) if out else None
 

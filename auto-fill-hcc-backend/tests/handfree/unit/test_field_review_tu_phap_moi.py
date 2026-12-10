@@ -424,6 +424,7 @@ from app.channels.handfree.chat.field_review import agent as _fr_agent
 from app.channels.handfree.chat.field_review.v2 import context as _ctx
 from app.channels.handfree.chat.field_review.v2 import coordinator as _coordinator
 from app.channels.handfree.chat.field_review.v2 import specialist as _specialist
+from app.channels.handfree.chat.field_review import v2 as _v2
 
 FREE_EDIT_KEYS = ("khai-sinh-dang-ky-thuong", "trich-luc-ks", "khai-tu", "thay-doi-cai-chinh-ho-tich",
                   "xac-nhan-tinh-trang-hon-nhan")
@@ -717,3 +718,73 @@ async def test_tra_loi_dung_o_dang_hoi_van_di_luong_cu(edit_llm, monkeypatch):
     reply = await _turn(conv, "action", "field_review_answer", {"text": "số điện thoại là 0912345678"})
     assert interpret.await_count == 1 and "edit" not in conv["field_review"]
     assert _next_of(reply)["apply"]["key"] == PHONE["key"]
+
+
+# ── Ô cổng khoá (thông tin người nộp theo tài khoản…): nói sửa ô khoá thì báo không sửa được, không sửa ô khác thay ──
+
+SUBMITTER_NAME = {**_field("citizenHoTenNguoiNop", "Họ, chữ đệm, tên", value="NGUYỄN VĂN C"),
+                  "section": "Thông tin người nộp", "locked": True}
+SUBMITTER_ID = {**_field("citizenSoDinhDanhNguoiNop", "Số định danh cá nhân", value=""),
+                "section": "Thông tin người nộp", "locked": True}
+OTHER_RELATION = {**_field("citizenQuanHeKhac", "Quan hệ khác", value="Cô"), "section": "Thông tin người nộp"}
+LOCKED_CATALOG = [SUBMITTER_NAME, SUBMITTER_ID, OTHER_RELATION, *CATALOG]
+SAY_SUBMITTER = "sửa thông tin người nộp là Phạm Văn Tỷ"
+
+
+async def _open_locked_edit(conv, text=SAY_SUBMITTER):
+    store.push_history(conv, "user", text)
+    await _turn(conv, "action", "field_review_edit", {"text": text})
+    return await _turn(conv, "event", "field_review_focus",
+                       {"field": None, "stats": dict(EDIT_STATS), "catalog": [dict(f) for f in LOCKED_CATALOG]})
+
+
+def test_o_khoa_giu_co_trong_ban_do_to_khai_va_khong_bao_gio_duoc_hoi():
+    proc = flow.get_procedure(KEY)
+    assert field_review._field(SUBMITTER_NAME)["locked"] is True
+    assert "locked" not in field_review._field(OTHER_RELATION)
+    st = {"catalog": [field_review._field(f) for f in LOCKED_CATALOG], "required_first": True}
+    # Ô khoá còn trống (Số định danh) không phải ô kế tiếp để hỏi.
+    assert _v2.planned_focus(proc, st) == ""
+    block = _ctx.form_block(_ctx.build(st))
+    assert "Họ, chữ đệm, tên · chữ · NGUYỄN VĂN C · KHÓA" in block
+    assert "Số định danh cá nhân · chữ · trống · KHÓA" in block and "bắt buộc · KHÓA" not in block
+
+
+async def test_sua_o_bi_khoa_thi_bao_khong_sua_duoc_khong_sua_o_khac(edit_llm):
+    conv = _edited_conv()
+    edit_llm.plan("chuyen_mon", ten_o_duoc_neu="thông tin người nộp", co_loi_sua=True, co_gia_tri=True,
+                  o=[{"ma": "o1", "viec": "sua"}])
+    reply = await _open_locked_edit(conv)
+    assert _code(conv, SUBMITTER_NAME["key"]) == "o1"
+    assert "KHÓA" in edit_llm.calls[0][1][-1]["content"]
+    assert [p for p, _ in edit_llm.calls] == ["field_review_coordinator"]  # không giao chuyên môn
+    assert not any(a.get("type") == "field_review_next" for a in reply.actions)  # không điền ô nào
+    lead = _lead_mds(reply)[0]
+    assert lead.startswith("🔒 Ô **Họ, chữ đệm, tên** · *Người nộp*") and "không sửa được" in lead
+    assert reply.tts_text.startswith("Ô Họ chữ đệm tên đã bị cổng khoá nên tôi không sửa được")
+    assert reply.display_md == vi.FR_EDIT_MORE["md"] and {"type": "field_review_stop"} in reply.actions
+    assert _sends(reply) == ["__action:tpm_result_method", "__action:tpm_submit"]
+    st = conv["field_review"]
+    assert not st["running"] and "edit" not in st and not st.get("log")
+
+
+async def test_noi_sua_o_khoa_chua_noi_gia_tri_cung_bao_khong_sua_duoc(edit_llm):
+    conv = _edited_conv()
+    edit_llm.plan("di_toi", toi="o2", cau_hoi="Công dân nói số định danh đúng giúp tôi ạ.")
+    reply = await _open_locked_edit(conv, "sửa số định danh của người nộp")
+    assert "Số định danh cá nhân" in _lead_mds(reply)[0] and "không sửa được" in _lead_mds(reply)[0]
+    assert not any(a.get("type") == "field_review_next" for a in reply.actions)
+    assert not conv["field_review"]["running"]
+
+
+async def test_cau_sua_ca_o_khoa_lan_o_sua_duoc_thi_van_sua_o_kia(edit_llm):
+    conv = _edited_conv()
+    edit_llm.plan("chuyen_mon", ten_o_duoc_neu="họ tên người nộp, họ tên chồng", co_loi_sua=True, co_gia_tri=True,
+                  o=[{"ma": "o1", "viec": "sua"}, {"ma": "o5", "viec": "sua"}])
+    edit_llm.value({"ma": "o5", "ket_qua": "gia_tri", "gia_tri": "NGUYỄN VĂN B"})
+    reply = await _open_locked_edit(conv, "sửa họ tên người nộp và họ tên chồng là Nguyễn Văn B")
+    assert _code(conv, SPOUSE_NAME["key"]) == "o5"
+    assert _next_of(reply)["apply"] == {"key": SPOUSE_NAME["key"], "value": "NGUYỄN VĂN B"}
+    assert "không sửa được" in _lead_mds(reply)[0]
+    specialist_prompt = next(m for p, m in edit_llm.calls if p == "field_review_specialist")[-1]["content"]
+    assert "NGUYỄN VĂN C" not in specialist_prompt  # ô khoá không được giao chuyên môn

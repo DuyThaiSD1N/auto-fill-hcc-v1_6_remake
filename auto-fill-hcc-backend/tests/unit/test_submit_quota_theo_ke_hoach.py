@@ -30,6 +30,15 @@ class _AsyncColl:
     async def find_one(self, *a, **kw):
         return self._c.find_one(*a, **kw)
 
+    def find(self, *a, **kw):
+        rows = list(self._c.find(*a, **kw))
+
+        class _Cursor:
+            async def to_list(self, _n):
+                return rows
+
+        return _Cursor()
+
 
 class _AsyncDb:
     def __init__(self):
@@ -58,9 +67,11 @@ def _dossier(db):
     db.dossiers._c.insert_one({"_id": "d1", "user_id": "u1", "experience": "autofill", "started_at": _T0})
 
 
-def _attach_trace(db, n, at=_T0):
-    db.traces._c.insert_one({"dossier_id": "d1", "kind": "attach", "created_at": at,
-                             "dossier_ids": [f"r:{i}" for i in range(1, n + 1)]})
+def _attach_trace(db, n, at=_T0, split=None):
+    doc = {"dossier_id": "d1", "kind": "attach", "created_at": at, "dossier_ids": [f"r:{i}" for i in range(1, n + 1)]}
+    if split is not None:
+        doc["split"] = split
+    db.traces._c.insert_one(doc)
 
 
 def _click(client, i, minutes):
@@ -137,3 +148,23 @@ def test_cac_tab_nop_lien_mach_thi_moc_cuoi_theo_lan_nop_cuoi(db, client):
     doc = _doc(db)
     assert doc["submit_count"] == 4
     assert repo._utc(doc["submit_clicked_at"]) == _T0 + timedelta(minutes=29)
+
+
+def test_nhieu_luot_tach_tab_cung_khoa_cong_don_so_ho_so(db, client):
+    # Tab gốc giữ khóa qua 3 lượt tách 5 tab: 15 hồ sơ trên cổng → 15 lần nộp đều ghi.
+    _dossier(db)
+    # Mọi lượt trước cú bấm đầu: cú bấm sớm hơn lượt đính cuối bị settle_clicked_at đổi sang giờ server.
+    for lot in range(3):
+        _attach_trace(db, 5, at=_T0 - timedelta(minutes=30 - lot * 5), split=True)
+    for i in range(16):  # cú thứ 16: vượt tổng số hồ sơ đã tách
+        _click(client, i, i + 1)
+    assert _doc(db)["submit_count"] == 15
+
+
+def test_luot_dinh_lai_khong_tach_khong_cong(db, client):
+    _dossier(db)
+    _attach_trace(db, 1, at=_T0, split=False)
+    _attach_trace(db, 1, at=_T0 + timedelta(minutes=1), split=False)
+    for i in range(3):
+        _click(client, i, i + 2)
+    assert _doc(db)["submit_count"] == 1

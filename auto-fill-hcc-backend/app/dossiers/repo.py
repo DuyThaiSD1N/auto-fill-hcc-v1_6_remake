@@ -121,9 +121,10 @@ async def upsert_started(
         return
 
 
-# Trần số sự kiện giữ lại. Chứng thực tách nhiều tab mới sinh nhiều lần nộp; 50 là thừa sức,
-# đủ để mảng không phình vô hạn nếu ai đó bấm loạn.
-_MAX_SUBMIT_EVENTS = 50
+# Trần số sự kiện giữ lại, để mảng không phình vô hạn nếu ai đó bấm loạn. Chứng thực một bộ giấy làm nhiều bản lặp lượt
+# tách tab trên cùng khóa hồ sơ (đã gặp 88 lần nộp trong một buổi) và thống kê đếm từng sự kiện là một hồ sơ → trần
+# phải trên mức đó xa, không thì sự kiện cũ bị cắt khỏi số đếm.
+_MAX_SUBMIT_EVENTS = 500
 
 # Mốc dò chữ "nộp thành công" nói về CHÍNH lần bấm vừa rồi: màn kết quả hiện ngay sau cú bấm.
 # Hồ sơ đã có mốc nộp trong khoảng này thì mốc dò chữ là trùng, không phải lần nộp thứ hai.
@@ -192,12 +193,20 @@ async def autofill_submit_quota(dossier_id: str) -> int:
     Khóa sống theo tab tới lượt điền/đính kèm sau, nên tab còn giữ khóa mà cán bộ làm tay hồ sơ khác
     (không qua trợ lý) thì cú bấm nộp vẫn báo về khóa cũ. `dossier_ids` của trace đính kèm có đúng
     một mã cho mỗi hồ sơ (tách N tab → N); không có lượt đính kèm (chỉ điền) → 1 hồ sơ.
+
+    Cộng thêm các lượt đính TÁCH TAB trước đó: tab gốc giữ nguyên khóa qua nhiều lượt tách (chứng thực một
+    bộ giấy làm nhiều bản — mỗi lượt mở N tab mới = N hồ sơ mới trên cổng), chỉ lấy lượt cuối thì mọi cú bấm
+    của lượt thứ hai trở đi bị bỏ. Lượt không tách đính lại vào chính hồ sơ đang mở nên không cộng.
     """
-    trace = await get_db().traces.find_one(
+    traces = await get_db().traces.find(
         {"dossier_id": dossier_id, "kind": "attach"},
-        {"dossier_ids": 1}, sort=[("created_at", -1)],
-    )
-    return max(len((trace or {}).get("dossier_ids") or []), 1)
+        {"dossier_ids": 1, "split": 1}, sort=[("created_at", -1)],
+    ).to_list(None)
+    if not traces:
+        return 1
+    last, earlier = traces[0], traces[1:]
+    return max(len(last.get("dossier_ids") or []), 1) + sum(
+        len(t.get("dossier_ids") or []) for t in earlier if t.get("split") is True)
 
 
 async def add_submit_event(

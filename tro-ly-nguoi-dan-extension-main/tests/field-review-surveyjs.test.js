@@ -38,9 +38,20 @@ test("chỉ form SurveyJS trả lời; tờ khai eForm vẫn do field-review.js"
 
 test("chỉ hỏi câu đang hiện, sửa được; câu ẩn của model (visible:false) và ô khoá không tính", () => {
   assert.match(main, /if \(!node\.getClientRects\(\)\.length\) continue;/);
-  assert.match(main, /if \(!q \|\| seen\.has\(q\.name\) \|\| !q\.isVisible \|\| q\.isReadOnly\) continue;/);
+  assert.match(main, /if \(!q \|\| seen\.has\(q\.name\) \|\| !q\.isVisible\) continue;/);
+  // Ô khoá tách sang danh sách riêng: không tô / đếm / hỏi, chỉ đi kèm bản đồ tờ khai với cờ locked.
+  assert.match(main, /\(q\.isReadOnly \? locked : questions\)\.push\(\{/);
+  assert.match(main, /return \{ ok: true, questions, locked \};/);
   assert.match(main, /required: !!q\.isRequired \|\| labelMarksRequired\(q\),/);
   assert.match(adapter, /filter\(\(q\) => !skip\.has\(baseName\(q\.name\)\)\)/);
+});
+
+test("bản đồ tờ khai (catalog) gửi kèm ô khoá với cờ locked, đúng thứ tự trên trang", () => {
+  assert.match(adapter, /lockedList = \(res\?\.ok && Array\.isArray\(res\.locked\) \? res\.locked : \[\]\)/);
+  assert.match(adapter, /\.\.\.lockedList\.map\(\(q\) => \(\{ at: q\.at, field: \{ \.\.\.publicField\(q, \[\], ""\), locked: true \} \}\)\)/);
+  assert.match(adapter, /rows\.sort\(/);
+  // markAll / next chỉ dùng danh sách sửa được: ô khoá không bao giờ được tô, đếm hay hỏi.
+  assert.doesNotMatch(adapter, /markAll[\s\S]{0,400}lockedList/);
 });
 
 test("ba lệnh MAIN world của vòng bổ sung có trong bộ điều phối", () => {

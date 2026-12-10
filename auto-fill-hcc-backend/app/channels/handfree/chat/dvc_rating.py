@@ -150,7 +150,8 @@ def _finish(conv: dict, md: str, tts: str):
     ask_md, ask_tts = _say(vi.DVC_RATING_ASK_LOGOUT_TIMER if arm else vi.DVC_RATING_ASK_LOGOUT)
     conv["submitted_logout_decision"] = "pending"
     r = _reply(f"{md}\n\n{ask_md}", f"{tts} {ask_tts}")
-    r.actions = [end, *([{"type": "await_logout_choice", "delay_ms": 120_000}] if arm else [])]
+    from app.channels.handfree.chat.flow import _logout_wait_action  # nạp muộn: flow import module này
+    r.actions = [end, *([_logout_wait_action(120_000)] if arm else [])]
     r.chips = [
         {"label": "Có, hãy đăng xuất", "send": "__action:logout_citizen", "solid": True},
         {"label": "Không, nộp thêm hồ sơ", "send": "__action:continue_dossiers"},

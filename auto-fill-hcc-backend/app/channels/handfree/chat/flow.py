@@ -288,6 +288,13 @@ def _account_procedures(conv: dict | None) -> list[dict]:
     return for_role(public_list_for(_account_province_slug(conv)), _account_role(conv))
 
 
+def _kiosk(conv: dict | None) -> bool:
+    """Trợ lý chạy trên kiosk tự phục vụ (proxy của agent). App kiosk tự có màn chọn thủ tục và chỉ tính hồ sơ đi qua
+    màn đó, nên trợ lý không đưa danh sách / tìm thủ tục: công dân chọn trên kiosk, trợ lý đi tiếp khi hồ sơ mở ra
+    (page_resume)."""
+    return ((conv or {}).get("client_capabilities") or {}).get("kioskRuntime") is True
+
+
 def _service_list_card(conv: dict | None = None) -> dict:
     # hiddenFromList: thủ tục ẩn khỏi card nhưng VẪN chạy khi người dân gọi tên
     # hoặc extension detect đúng trang.
@@ -295,6 +302,13 @@ def _service_list_card(conv: dict | None = None) -> dict:
     # public_list_for). frequent/frequentOrder: FE tách 8 ô "hay dùng" vs sheet "Xem tất cả".
     # Chế độ tiếng Mông: thẻ thêm titleHmong (FE hiện dòng nghiêng dưới tên Việt như mockup).
     hmong = _TURN_LANG.get() == "hmong"
+    if _kiosk(conv):
+        # Chỉ lời chào cạnh robot, không thẻ thủ tục / danh sách / giấy tờ quầy / đánh giá. kioskHint: dòng nhắc
+        # extension hiện sau khi cán bộ bấm "Trò chuyện mới" (trang cổng giữ nguyên, không về trang chủ DVC).
+        card = {"kind": "service_list", "items": [], "kiosk": True, "kioskHint": _fmt(vi.KIOSK_HOME_HINT)[0]}
+        if hmong:
+            card["greetingHmong"] = mong.GREET_HELLO
+        return card
     caps = (conv or {}).get("client_capabilities") or {}
     figma_home = caps.get("supportsHomeFigma") is True
     items = []
@@ -948,7 +962,26 @@ def _preset_attach_mode(conv: dict) -> str:
     if not _has_attach_mode(conv):
         return ""
     mode = (conv.get("attachment_preferences") or {}).get("attachMode")
+    if mode == "split" and _kiosk(conv):
+        return ""  # kiosk không mở được nhiều tab: cài đặt tách chỉ dẫn tới câu cảnh báo (_kiosk_split_warning)
     return mode if mode in ("merge", "split") else ""
+
+
+def _kiosk_split_preset(conv: dict) -> bool:
+    return (_kiosk(conv) and _has_attach_mode(conv)
+            and (conv.get("attachment_preferences") or {}).get("attachMode") == "split")
+
+
+def _kiosk_split_warning(conv: dict, tpl: dict | None = None) -> Reply:
+    """Kiosk chỉ một khung web, app kiosk xoá đăng nhập ngay khi một hồ sơ nộp xong → không tách nhiều hồ sơ trên
+    nhiều tab được. Hỏi đính trên 1 tab (gộp) hay tạm chưa đính; đứng ở choosing_attach_mode tới khi chọn."""
+    conv["state"] = "choosing_attach_mode"
+    conv["pipeline_status"] = "waiting_attach_mode"
+    r = Reply(*_fmt(tpl or vi.KIOSK_SPLIT_WARN))
+    one_tab = {"label": "Trên 1 tab", "send": '__action:attach_mode:{"value":"merge"}', "solid": True}
+    r.chips = [one_tab] if tpl is vi.KIOSK_ATTACH_LATER else [
+        one_tab, {"label": "Tạm thời chưa đính kèm", "send": "__action:kiosk_attach_later"}]
+    return r
 
 
 def _attach_mode_options(conv: dict) -> dict:
@@ -1014,6 +1047,8 @@ def _attach_mode_gate(conv: dict, proc: dict, files_count: int = 0):
             or not _has_attach_mode(conv)):
         return None, False
     preset = _preset_attach_mode(conv)
+    if not conv.get("attach_mode") and _kiosk_split_preset(conv):
+        return _kiosk_split_warning(conv), False
     # Cài đặt máy quầy luôn thắng lựa chọn cũ của hội thoại: lượt "Điều chỉnh giấy tờ" sau khi
     # cán bộ đổi gộp ↔ tách phải đính theo cài đặt mới, không bắt mở luồng mới từ đầu.
     if conv.get("attach_mode"):
@@ -1273,7 +1308,8 @@ def first_greet(conv: dict, page_context: dict | None = None, url: str = "") -> 
     _TURN_LANG.set(conv.get("lang") or "vi")
     _TURN_HMONG_TTS.set(False)
     conv["page_seen"] = page_resume.read(page_context, url)
-    hit = page_resume.target(conv, conv["page_seen"])
+    # skipResume: kiosk vừa bấm "Trò chuyện mới" — hồ sơ trên trang là hồ sơ vừa bỏ, chào thường (tải lại trang mới mời).
+    hit = None if (page_context or {}).get("skipResume") else page_resume.target(conv, conv["page_seen"])
     reply = _to_confirm_procedure(conv, hit["key"]) if hit else _handle_greet(conv, Intent("unknown"))
     if _TURN_HMONG_TTS.get() and reply.tts_text:
         reply.tts_lang = "hmong"
@@ -1812,6 +1848,9 @@ async def _handle_turn_inner(
         return _apply_execution_subject(conv, intent.payload)
     if intent.kind == "action" and intent.value == "set_agency_level":
         return _apply_agency_level(conv, intent.payload)
+    if _kiosk(conv) and (intent.kind in ("pick_procedure", "procedure_unclear")
+                         or (intent.kind == "action" and intent.value == "pick_procedure")):
+        return _kiosk_choose_on_app(conv)
     if intent.kind == "action" and intent.value == "pick_procedure":
         # Bấm thẻ trong card service_list — key tường minh, không qua khớp text.
         return _to_confirm_procedure(conv, str(intent.payload.get("key") or intent.payload.get("value", "")))
@@ -1828,6 +1867,8 @@ async def _handle_turn_inner(
     if intent.kind == "procedure_unclear":
         return _procedure_unclear(conv, intent.payload.get("candidates") or [])
     if intent.kind == "event" and intent.value == "submit_clicked":
+        if submit_click_before_dossier(conv, intent.payload.get("clicked_at"), intent.payload.get("sent_at")):
+            return Reply()  # cú bấm của hồ sơ trước tới trễ: không chấm mốc, không đổi bước
         r = _record_submit_click(conv, intent.payload)
         if tpm.is_active(current_proc, conv) and tpm.auto_flow(conv):
             conv["state"] = "done"  # bấm nộp = đã nộp, ở bước nào cũng vậy
@@ -1887,7 +1928,7 @@ async def _handle_turn_inner(
         # cú BẤM nút — lúc đó cổng còn có thể báo thiếu giấy tờ và công dân phải sửa tiếp; khởi
         # động đồng hồ ở đây là đăng xuất họ giữa chừng.
         if conv.get("submitted_completed"):
-            r.actions = [{"type": "await_logout_choice", "delay_ms": 120_000}]
+            r.actions = [_logout_wait_action(120_000)]
         return r
 
     # Gửi/bỏ qua đánh giá → lưu (bền, ẩn danh) rồi mới hiện 2 nút đăng xuất.
@@ -1974,6 +2015,8 @@ async def _handle_turn_inner(
 
     if intent.kind == "action" and intent.value == "repeat":
         return _repeat_last_reply(conv)
+    if intent.kind == "action" and intent.value == "new_procedure" and _kiosk(conv):
+        return _kiosk_choose_on_app(conv)
     if intent.kind == "action" and intent.value == page_resume.DECLINE_ACTION:
         return _page_resume_decline(conv)
     if intent.kind == "action" and intent.value == "new_procedure":
@@ -2104,6 +2147,8 @@ def _confirm_procedure_refresh(conv: dict) -> Reply:
 
 def _procedure_not_recognized(conv: dict) -> Reply:
     conv["procedure_candidates"] = []
+    if _kiosk(conv):
+        return _kiosk_choose_on_app(conv)
     r = Reply(*_fmt(vi.PROCEDURE_NOT_RECOGNIZED,
                     count=len(_account_procedures(conv))))
     r.cards = [_service_list_card(conv)]
@@ -2291,6 +2336,11 @@ def _to_confirm_procedure(conv: dict, key: str) -> Reply:
         {"label": "Chọn thủ tục khác",
          "send": f"__action:{page_resume.DECLINE_ACTION}" if conv["page_resume"] else "__action:new_procedure"},
     ]
+    if _kiosk(conv):
+        # Kiosk không có danh sách để chọn lại: hồ sơ mở sẵn mà không phải thủ tục công dân cần → "Không phải" về lời chào,
+        # nhắc bấm nút Trang chủ của app kiosk (page_resume_offered giữ cho nhịp dò trang không mời lại đúng hồ sơ đó).
+        r.chips = r.chips[:1] + ([{"label": "Không phải", "send": f"__action:{page_resume.DECLINE_ACTION}"}]
+                                 if conv["page_resume"] else [])
     return r
 
 
@@ -2348,7 +2398,24 @@ def _procedure_first(conv: dict) -> bool:
     return (conv.get("client_capabilities") or {}).get("supportsProcedureFirst") is True
 
 
+def _list_reset_tpl(conv: dict) -> dict:
+    """Câu khi về lại màn chọn thủ tục (bấm Không / đổi thủ tục). Kiosk không có danh sách bên dưới để chỉ xuống."""
+    return vi.KIOSK_NOT_THIS if _kiosk(conv) else vi.CHANGED_PROCEDURE_RESET
+
+
+def _kiosk_choose_on_app(conv: dict) -> Reply:
+    """Kiosk: gõ/nói tên, mã thủ tục hay "làm thủ tục khác" đều không chọn thủ tục ở trợ lý — chọn trên app kiosk."""
+    return Reply(*_fmt(vi.KIOSK_CHOOSE_ON_APP))
+
+
 def _handle_greet(conv: dict, intent: Intent) -> Reply:
+    if _kiosk(conv):
+        if intent.kind == "unknown" and intent.payload.get("free_text"):
+            return _kiosk_choose_on_app(conv)
+        # Không mở mic sau câu chào: trên kiosk không có thủ tục nào để nói tên.
+        r = Reply(*_fmt(vi.KIOSK_GREET))
+        r.cards = [_greeting_card(conv)]
+        return r
     # Công dân đã gõ/nói mà không nhận ra thủ tục → nói thẳng là chưa nhận ra; chào lại từ đầu
     # khiến công dân tưởng trợ lý không nghe thấy gì.
     if intent.kind == "unknown" and intent.payload.get("free_text"):
@@ -2632,7 +2699,7 @@ def _page_resume_decline(conv: dict) -> Reply:
     sách không mời lại đúng hồ sơ đó)."""
     conv["page_resume"] = None
     _reset_for_new_procedure(conv)
-    r = Reply(*_fmt(vi.CHANGED_PROCEDURE_RESET))
+    r = Reply(*_fmt(_list_reset_tpl(conv)))
     r.cards = [_service_list_card(conv)]
     return r
 
@@ -2671,6 +2738,23 @@ def dossier_has_real_work(conv: dict) -> bool:
     """
     return bool(conv.get("dossier_has_activity") or conv.get("trace_request_id")
                 or conv.get("attach_trace_request_id") or conv.get("attach_done"))
+
+
+def submit_click_before_dossier(conv: dict, clicked_at_ms: object, sent_at_ms: object = None) -> bool:
+    """Cú bấm nộp (giờ bấm thật, đã bù lệch đồng hồ máy quầy) xảy ra TRƯỚC mốc bắt đầu hồ sơ này?
+
+    Cú bấm của hồ sơ trước trên cùng tab có thể tới trễ sau khi công dân đã chọn thủ tục mới — nhận nó là hồ
+    sơ mới bị coi đã nộp ngay khi vừa mở trang (luồng tự động chuyển thẳng sang xong, không điền gì). Không có
+    giờ bấm (extension cũ) hoặc chưa có mốc bắt đầu → không kết luận được, giữ cách nhận như cũ.
+    """
+    started = conv.get("dossier_started_at")
+    if clicked_at_ms is None or not isinstance(started, datetime):
+        return False
+    from app.dossiers import repo as dossiers_repo
+    clicked = dossiers_repo.client_clicked_at(clicked_at_ms, sent_at_ms)
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    return clicked < started
 
 
 def submit_click_is_after_text(conv: dict, clicked_at_ms: object, sent_at_ms: object = None) -> bool:
@@ -2951,7 +3035,7 @@ def _handle_choose_variant(conv: dict, intent: Intent) -> Reply:
         conv["state"] = "greet"
         conv["procedure_key"] = None
         conv["procedure_variant"] = ""
-        r = Reply(*_fmt(vi.CHANGED_PROCEDURE_RESET))
+        r = Reply(*_fmt(_list_reset_tpl(conv)))
         r.cards = [_service_list_card(conv)]
         return r
     options_md, options_tts = _variant_lists(proc)
@@ -3482,7 +3566,7 @@ def _handle_choose_mae_dialog(conv: dict, intent: Intent) -> Reply:
         conv["mae_dialog_options"] = {}
         conv["mae_dialog_choice"] = {}
         conv["mae_dialog_choice_labels"] = {}
-        r = Reply(*_fmt(vi.CHANGED_PROCEDURE_RESET))
+        r = Reply(*_fmt(_list_reset_tpl(conv)))
         r.cards = [_service_list_card(conv)]
         return r
     options = conv.get("mae_dialog_options") or {}
@@ -3549,7 +3633,7 @@ def _handle_confirm_procedure(conv: dict, intent: Intent) -> Reply:
     if intent.kind == "deny":
         conv["state"] = "greet"
         conv["procedure_key"] = None
-        r = Reply(*_fmt(vi.CHANGED_PROCEDURE_RESET))
+        r = Reply(*_fmt(_list_reset_tpl(conv)))
         r.cards = [_service_list_card(conv)]
         return r
     return _to_confirm_procedure(conv, conv["procedure_key"])  # nhắc lại câu xác nhận
@@ -4809,6 +4893,11 @@ async def _handle_choosing_attach_mode(conv: dict, intent: Intent) -> Reply:
         mode = "merge"
     elif intent.kind == "action" and intent.value == "attach_mode_split":
         mode = "split"
+    if _kiosk(conv):
+        if intent.kind == "action" and intent.value == "kiosk_attach_later":
+            return _kiosk_split_warning(conv, vi.KIOSK_ATTACH_LATER)
+        if mode == "split":
+            return _kiosk_split_warning(conv)
     if mode in ("merge", "split"):
         conv["attach_mode"] = mode
         conv["state"] = "attaching"
@@ -4825,6 +4914,8 @@ async def _handle_choosing_attach_mode(conv: dict, intent: Intent) -> Reply:
             "mỗi tài liệu một hồ sơ riêng" if mode == "split" else "tất cả tài liệu trong một hồ sơ"
         )))
 
+    if _kiosk(conv):
+        return _kiosk_split_warning(conv)  # kiosk không có lựa chọn nhiều hồ sơ: hỏi lại đúng câu cảnh báo
     r = Reply(*_fmt(vi.ATTACH_MODE_ASK, files_count=0))
     r.chips = _attach_mode_chips()
     return r
@@ -6797,6 +6888,18 @@ def _rating_logout_delay_ms(conv: dict | None = None) -> int:
     return survey_form.LOGOUT_DELAY_MS if survey_form.applies(conv) else 120_000
 
 
+def _logout_wait_action(delay_ms: int) -> dict:
+    """Hẹn tự đăng xuất công dân + chữ hộp đếm ngược 30 giây cuối. Hộp hiện cả khi card đánh giá còn mở (câu hỏi đăng
+    xuất chỉ ra sau khi đánh giá xong — bỏ qua đánh giá thì trước đây tự đăng xuất không báo). Extension cũ bỏ qua
+    khoá "warning"."""
+    w = vi.LOGOUT_WARNING
+    warning = {"before_ms": 30_000, "text": w["md"], "tts": w["tts"], "ok": w["ok"], "stay": w["stay"]}
+    if _TURN_LANG.get() == "hmong":
+        hm = mong.LOGOUT_WARNING
+        warning.update(textHmong=hm["md"], ttsHmong=hm["tts"], okHmong=hm["ok"], stayHmong=hm["stay"])
+    return {"type": "await_logout_choice", "delay_ms": delay_ms, "warning": warning}
+
+
 def _rating_invite_tts(conv: dict | None = None) -> str:
     _, tts = _fmt(vi.SURVEY_MAU01_INVITE if survey_form.applies(conv) else vi.RATE_INVITE)
     return tts
@@ -6826,7 +6929,7 @@ def _rating_card_reply(conv: dict | None = None) -> Reply:
     Card tự morph (mời→chọn mức→lý do→cảm ơn) ở FE nên không đẻ thêm bong bóng nào."""
     r = Reply("", _rating_invite_tts(conv))
     r.cards = [_rating_card(conv)]
-    r.actions = [{"type": "await_logout_choice", "delay_ms": _rating_logout_delay_ms(conv)}]
+    r.actions = [_logout_wait_action(_rating_logout_delay_ms(conv))]
     return r
 
 
@@ -6855,7 +6958,7 @@ def _logout_choice_reply(arm_timer: bool = True, conv: dict | None = None) -> Re
         # Tài khoản Bắc Ninh: thêm lựa chọn đánh giá hồ sơ trên Cổng DVC quốc gia (chat/dvc_rating.py).
         r.chips.append(dvc_rating.offer_chip())
     if arm_timer:
-        r.actions = [{"type": "await_logout_choice", "delay_ms": 120_000}]
+        r.actions = [_logout_wait_action(120_000)]
     return r
 
 
@@ -6950,7 +7053,7 @@ async def _handle_done(conv: dict, intent: Intent) -> Reply:
                 return _rating_card_reply(conv)
             if conv.get("submitted_logout_decision") == "pending":
                 r = Reply()
-                r.actions = [{"type": "await_logout_choice", "delay_ms": 120_000}]
+                r.actions = [_logout_wait_action(120_000)]
                 return r
             return Reply()
         # Cổng Form.io: panel "Nộp hồ sơ thành công" nằm sẵn (ẩn) trong DOM từ bước đầu, bản 1.10.1+ dò
@@ -6979,7 +7082,7 @@ async def _handle_done(conv: dict, intent: Intent) -> Reply:
         # đẻ khối nút thứ hai (nút đã có sẵn trên màn).
         if conv.get("submitted_logout_decision") == "pending" and conv.get("rating"):
             r = Reply()
-            r.actions = [{"type": "await_logout_choice", "delay_ms": 120_000}]
+            r.actions = [_logout_wait_action(120_000)]
             return r
         conv["submitted_logout_decision"] = "pending"
         # Bản extension mới (supportsRating): chèn bước ĐÁNH GIÁ trải nghiệm TRƯỚC 2 nút đăng
@@ -6991,7 +7094,7 @@ async def _handle_done(conv: dict, intent: Intent) -> Reply:
                 # Dựng thêm card thứ hai là hai khối chồng nhau; chỉ khởi động đồng hồ tự đăng xuất
                 # (giờ mới đúng lúc, vì cổng đã xác nhận nộp xong).
                 r = Reply()
-                r.actions = [{"type": "await_logout_choice", "delay_ms": _rating_logout_delay_ms(conv)}]
+                r.actions = [_logout_wait_action(_rating_logout_delay_ms(conv))]
                 return r
             conv["awaiting_rating"] = True
             return _rating_card_reply(conv)

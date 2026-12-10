@@ -103,6 +103,30 @@ const SPLIT_ATTACH_QUEUE_KEY = "autofill_split_attach_queue";
 const SPLIT_ATTACH_QUEUE_STAGE_KEY = "autofill_split_attach_queue_stage";
 const SPLIT_ATTACH_PROGRESS_KEY = "autofill_split_attach_progress";
 const SPLIT_ATTACH_PROGRESS_TTL_MS = 24 * 60 * 60 * 1000;
+// Khoá tạm chở tệp >45MB từ popup sang content ("__af_attach_files_<Date.now()>"): content đọc ngay rồi xoá, popup xoá
+// lần nữa khi xong. Panel đóng/tải lại giữa chừng thì cả hai lần xoá đều không chạy → khối vài chục MB nằm lại mãi trong
+// storage (unlimitedStorage) và tích dần tới khi ổ đĩa máy quầy đầy.
+const ATTACH_FILES_KEY_PREFIX = "__af_attach_files_";
+const ATTACH_FILES_KEY_MAX_AGE_MS = 10 * 60 * 1000;
+// Lý do lần ghi storage gần nhất bị từ chối (vd FILE_ERROR_NO_SPACE khi ổ đĩa đầy) — đưa vào câu lỗi gửi popup để
+// popup nói đúng nguyên nhân cho cán bộ.
+let lastStorageWriteError = "";
+
+async function sweepStaleAttachFileKeys() {
+  try {
+    const keys = typeof chrome.storage.local.getKeys === "function"
+      ? await chrome.storage.local.getKeys()
+      : Object.keys(await chrome.storage.local.get(null));
+    const now = Date.now();
+    const stale = keys.filter((key) => key.startsWith(ATTACH_FILES_KEY_PREFIX)
+      && now - Number(key.slice(ATTACH_FILES_KEY_PREFIX.length)) > ATTACH_FILES_KEY_MAX_AGE_MS);
+    if (stale.length) await chrome.storage.local.remove(stale);
+    return stale.length;
+  } catch (e) {
+    console.warn("[BG] Dọn khoá tệp đính kèm tạm lỗi:", e?.message || e);
+    return 0;
+  }
+}
 
 async function getPendingMap() {
   try {
@@ -129,7 +153,10 @@ async function setSplitAttachQueue(state) {
   try {
     await chrome.storage.local.set({ [SPLIT_ATTACH_QUEUE_KEY]: state });
     return true;
-  } catch (e) { return false; }
+  } catch (e) {
+    lastStorageWriteError = e?.message || String(e);
+    return false;
+  }
 }
 async function clearSplitAttachQueue() {
   try { await chrome.storage.local.remove(SPLIT_ATTACH_QUEUE_KEY); }
@@ -153,7 +180,10 @@ async function setSplitAttachProgress(progress) {
       },
     });
     return true;
-  } catch (e) { return false; }
+  } catch (e) {
+    lastStorageWriteError = e?.message || String(e);
+    return false;
+  }
 }
 
 async function updateSplitAttachProgress(state, patch = {}) {
@@ -800,6 +830,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     })();
     return true;
   }
+  if (msg?.action === "sweepStaleAttachFileKeys") {
+    sweepStaleAttachFileKeys().then((removed) => sendResponse({ ok: true, removed }));
+    return true;
+  }
   if (msg?.action === "startSplitAttachQueue") {
     (async () => {
       let itemsStorageKey = "";
@@ -854,9 +888,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             paused: null,
             lastResult: null,
           })) {
-            throw new Error("Không lưu được tiến độ hàng đợi tách hồ sơ.");
+            throw new Error(`Không lưu được tiến độ hàng đợi tách hồ sơ: ${lastStorageWriteError}`);
           }
-          if (!await setSplitAttachQueue(state)) throw new Error("Không lưu được hàng đợi tách hồ sơ tuần tự.");
+          if (!await setSplitAttachQueue(state)) {
+            throw new Error(`Không lưu được hàng đợi tách hồ sơ tuần tự: ${lastStorageWriteError}`);
+          }
           return waitForTabId
             ? { ok: true, waiting: true, tabId: waitForTabId, remaining: items.length }
             : await openNextSplitQueueItemUnlocked();
@@ -1034,6 +1070,8 @@ function datLichKiemBanMoi() {
 }
 chrome.runtime.onInstalled.addListener(datLichKiemBanMoi);
 chrome.runtime.onStartup.addListener(datLichKiemBanMoi);
+chrome.runtime.onStartup.addListener(() => { void sweepStaleAttachFileKeys(); });
+chrome.runtime.onInstalled.addListener(() => { void sweepStaleAttachFileKeys(); });
 datLichKiemBanMoi(); // và ngay khi service worker vừa dậy
 
 chrome.alarms.onAlarm.addListener((a) => {

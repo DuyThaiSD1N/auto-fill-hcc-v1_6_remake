@@ -700,6 +700,72 @@ def test_ngay_lech_day_chu_so_doc_lien_thi_bao_loi_cho_agent_doc_lai():
     assert "03/05/2003" in checked.error
 
 
+@pytest.mark.parametrize("text, dates", [
+    # Ngày, tháng đọc từng chữ số, có / không có chữ "tháng", "năm".
+    ("hai không tháng một không năm hai không không hai", ["20/10/2002"]),
+    ("hai không một không hai không không hai", ["20/10/2002"]),
+    ("hai mươi tháng mười năm hai không không hai", ["20/10/2002"]),
+    ("sửa ngày sinh của cha là ngày hai mươi mốt tháng một năm hai nghìn linh hai", ["21/01/2002"]),
+    ("mười lăm tháng năm năm hai không mười tám", ["15/05/2018"]),   # "tháng năm" = tháng 5, năm đọc hai nửa
+    ("mười bảy không sáu năm hai không hai lăm", ["17/06/2025"]),    # "năm" trước năm 4 chữ số là chữ "năm"
+    ("ờ ngày không ba không năm hai không không ba liên tục kinh", ["03/05/2003"]),  # "năm" là số 5
+    ("ngày cấp mùng hai tháng bảy năm hai không hai mốt, dân tộc mông", ["02/07/2021"]),
+    ("20/10/2002", ["20/10/2002"]),
+    ("20102002", ["20/10/2002"]),
+    # Đọc liền chia được hai cách → mơ hồ.
+    ("hai mươi một một hai không không hai", ["21/01/2002", "20/11/2002"]),
+    # Không phải ngày đủ / nhiều ngày trong một câu / dãy số giấy tờ.
+    ("hai mươi tháng mười", []),
+    ("năm 2004", []),
+    ("ngày 1/1/1990 và ngày cấp 2/2/2020", []),
+    ("căn cước số không bốn không hai không ba không một năm tám bốn bốn", []),
+    ("001204018566", []),
+])
+def test_doc_ngay_moi_cach_noi(text, dates):
+    from app.channels.handfree.chat.field_review.v2 import validator
+    assert validator.spoken_dates(text) == dates
+
+
+def test_ngay_doc_tung_chu_so_ma_agent_doc_nham_thi_bao_loi():
+    from app.channels.handfree.chat.field_review.v2 import validator
+    field = {"label": "Ngày, tháng, năm sinh", "kind": "date"}
+    text = "hai không tháng một không năm hai không không hai"
+    assert "20/10/2002" in validator.check(field, {"gia_tri": "02/01/2002"}, text).error
+    assert not validator.check(field, {"gia_tri": "20/10/2002"}, text).error
+    # Mơ hồ: agent tự chọn một cách thì bị trả lại, phải hỏi công dân.
+    error = validator.check(field, {"gia_tri": "21/01/2002"}, "hai mươi một một hai không không hai").error
+    assert "21/01/2002 hoặc 20/11/2002" in error and "mo_ho" in error
+
+
+def _date_field(**extra):
+    return {"key": "NgaySinhCha", "label": "Ngày, tháng, năm sinh", "kind": "date", "where": "Cha", "code": "o1",
+            "value": "07/03/1989", **extra}
+
+
+async def test_ngay_doc_lien_hai_lan_agent_van_sai_thi_doc_lai_ngay_he_thong_doc_cho_xac_nhan(llm):
+    text = "hai không một không hai không không hai"
+    llm.value({"ma": "o1", "ket_qua": "thieu"})
+    llm.value({"ma": "o1", "ket_qua": "thieu"})
+    [out] = await specialist.solve([(_date_field(), "sua")], text, _conv(), {})
+    assert "ngày hệ thống đọc được từ câu nói (để đối chiếu): 20/10/2002" in llm.user_prompts(
+        "field_review_specialist")[0]
+    assert out.kind == "ok" and out.checked.value == "20/10/2002" and out.confirm is True
+
+
+async def test_ngay_doc_lien_mo_ho_thi_hoi_cong_dan_chon_ngay(llm):
+    text = "hai mươi một một hai không không hai"
+    llm.value({"ma": "o1", "ket_qua": "gia_tri", "gia_tri": "21/01/2002"})
+    llm.value({"ma": "o1", "ket_qua": "gia_tri", "gia_tri": "21/01/2002"})
+    [out] = await specialist.solve([(_date_field(), "sua")], text, _conv(), {})
+    assert "21/01/2002 hoặc 20/11/2002" in llm.user_prompts("field_review_specialist")[0]
+    assert out.kind == "ask"
+    assert out.question == "Công dân nói ngày 21 tháng 1 năm 2002 hay ngày 20 tháng 11 năm 2002 ạ?"
+    # Agent hỏi đúng là mơ hồ (kèm câu hỏi của nó) thì giữ câu của agent.
+    llm.value({"ma": "o1", "ket_qua": "mo_ho", "cau_hoi": "Ngày 21 tháng 1 hay ngày 20 tháng 11 ạ?"})
+    [out] = await specialist.solve([(_date_field(), "sua")], text, _conv(), {})
+    assert out.kind == "ask" and out.question == "Ngày 21 tháng 1 hay ngày 20 tháng 11 ạ?"
+
+
 async def test_o_danh_sach_khop_lai_qua_agent_van_chi_doc_da_dien_xong(llm):
     conv = _conv()
     await _start(conv, field=ISSUE, catalog=[NAME, ETHNIC, ISSUE])

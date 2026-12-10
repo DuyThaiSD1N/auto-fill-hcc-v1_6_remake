@@ -3861,14 +3861,18 @@ def _parent_birth_from_context(fields: list[dict], context: str) -> list[dict]:
             full = _labeled_value(_section(context, tag), "Ngày sinh")
             if re.fullmatch(r"\d{4}", str(values.get(name) or "").strip()) and _year_of(full) == year and \
                     re.search(r"\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{4}", full):
-                fixes[name] = full
+                # Dòng khối vai có thể chép nguyên dấu cách quanh "/" ("11 / 10 / 19xx") → chuẩn về dd/mm/yyyy liền,
+                # bằng không ô ngày sinh cha/mẹ trên form không nhận giá trị.
+                fixes[name] = _declared_date(full)
             continue
         section = _section(context, tag)
         # Vai giữ theo tờ khai với năm sinh đúng như OCR (xem _flag_generation_mismatch_births) → không bỏ.
         if _labeled_value(section, _GENERATION_MISMATCH_LABEL):
             continue
         context_year = _role_year(section)
-        fixes[name] = _labeled_value(section, "Ngày sinh") if context_year and any(
+        # Chuẩn ngày về dd/mm/yyyy như trên; giá trị không phải ngày/năm (vd "Không rõ") thì giữ nguyên dòng gốc.
+        raw = _labeled_value(section, "Ngày sinh")
+        fixes[name] = (_declared_date(raw) or raw) if context_year and any(
             child_year - context_year >= 15 for child_year in child_years) else None
     out = []
     for field in fields:

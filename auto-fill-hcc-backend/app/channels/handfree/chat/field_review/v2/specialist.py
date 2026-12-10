@@ -4,6 +4,7 @@ import logging
 import re
 from dataclasses import dataclass
 
+from app.channels.handfree.chat import script_vi as vi
 from app.channels.handfree.chat.field_review.v2 import specialist_prompt as prompt
 from app.channels.handfree.chat.field_review import agent as v1
 from app.channels.handfree.chat.field_review.v2 import validator, context
@@ -63,10 +64,35 @@ def _spoken_hint(field: dict, said: str) -> str:
     if lengths:
         digits = v1.spoken_digits(said)
         return f"{' '.join(digits)} ({len(digits)} số)" if v1._digits_ok(digits, lengths) else ""
-    if validator.module_of(field) == "ngay":
-        digits = validator.spoken_date_digits(said)
-        return f"{' '.join(digits)} (8 chữ số đọc liền: ngày-tháng-năm)" if digits else ""
     return ""
+
+
+def _date_hint(field: dict, said: str) -> str:
+    """Ngày hệ thống đọc tất định từ câu nói (mọi cách chia NGÀY | THÁNG | NĂM hợp lệ) — agent đối chiếu, mơ hồ thì hỏi."""
+    if validator.module_of(field) != "ngay" or field.get("year_only"):
+        return ""
+    dates = validator.spoken_dates(said)
+    if len(dates) == 1:
+        return f"   ngày hệ thống đọc được từ câu nói (để đối chiếu): {dates[0]}"
+    if len(dates) > 1:
+        return (f"   câu nói chia được nhiều cách, có thể là {' hoặc '.join(dates)} → \"mo_ho\", cau_hoi hỏi công dân "
+                f"chọn một trong các ngày đó")
+    return ""
+
+
+def _date_fallback(field: dict, job: str, text: str) -> Outcome | None:
+    """Agent đọc ngày hai lần vẫn không qua kiểm tra (hay báo thiếu mà không có câu hỏi): câu nói đọc tất định ra đúng
+    MỘT ngày → đọc lại ngày đó chờ công dân xác nhận; ra nhiều ngày → hỏi công dân chọn. Không đọc ra thì None."""
+    if validator.module_of(field) != "ngay" or field.get("year_only"):
+        return None
+    dates = validator.spoken_dates(text)
+    if len(dates) == 1:
+        checked = validator.check(field, {"gia_tri": dates[0]}, text)
+        return Outcome(field, job, "ok", checked, confirm=True) if not checked.error else None
+    if len(dates) > 1:
+        return Outcome(field, job, "ask", question=vi.FR2_DATE_WHICH.format(
+            dates=" hay ".join(validator.date_words(d) for d in dates)))
+    return None
 
 
 def _field_block(field: dict, job: str, partial: str, said: str = "") -> str:
@@ -88,6 +114,9 @@ def _field_block(field: dict, job: str, partial: str, said: str = "") -> str:
     hint = _spoken_hint(field, said)
     if hint:
         lines.append(f"   dãy chữ số công dân đọc từng con (hệ thống tách sẵn để đối chiếu): {hint}")
+    date_hint = _date_hint(field, said)
+    if date_hint:
+        lines.append(date_hint)
     options = list(field.get("options") or [])[:_MAX_OPTIONS_SHOWN]
     if options:
         lines.append("   danh sách lựa chọn:")
@@ -178,7 +207,14 @@ async def solve(assigned: list[tuple[dict, str]], text: str, conv: dict, st: dic
         second = await _call(again_assigned, text, conv, st, retry)
         for field, job in again_assigned:
             outcome, error = _judge(field, job, second.get(field["code"]) or {"ket_qua": "khong_co"}, text)
-            outcomes[field["code"]] = outcome or Outcome(field, job, "ask", question="")
+            outcomes[field["code"]] = outcome or _date_fallback(field, job, text) or Outcome(field, job, "ask",
+                                                                                             question="")
+    for field, job in assigned:
+        # Agent hỏi lại ô ngày mà không viết câu hỏi (trợ lý chỉ còn "nói lại giúp tôi"): câu nói có ngày đọc được thì
+        # đọc lại / hỏi chọn ngày cụ thể.
+        outcome = outcomes[field["code"]]
+        if outcome.kind == "ask" and not outcome.question:
+            outcomes[field["code"]] = _date_fallback(field, job, text) or outcome
     result = [outcomes[f["code"]] for f, _ in assigned]
     logger.info("[field_review.v2] chuyên môn: %s", [(o.field.get("code"), o.kind, o.confirm) for o in result])
     return result

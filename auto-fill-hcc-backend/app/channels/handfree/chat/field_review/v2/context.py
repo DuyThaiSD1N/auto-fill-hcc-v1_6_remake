@@ -93,9 +93,10 @@ def form_block(ctx: Context) -> str:
             current_part = part
             lines.append(f"## {part}")
         value = _cut(item.get("value")) or "trống"
-        need = " · bắt buộc" if item.get("required") and not item.get("value") else ""
+        need = " · bắt buộc" if item.get("required") and not item.get("value") and not item.get("locked") else ""
         kind = kind_vi(item)
-        lines.append(f"{item['code']} · {label_of(item)}{' · ' + kind if kind else ''} · {value}{need}")
+        lock = " · KHÓA (cổng khoá, không sửa được)" if item.get("locked") else ""
+        lines.append(f"{item['code']} · {label_of(item)}{' · ' + kind if kind else ''} · {value}{need}{lock}")
     return "\n".join(lines) or "(không có)"
 
 

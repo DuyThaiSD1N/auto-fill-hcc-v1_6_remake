@@ -32,21 +32,29 @@ if [[ "$OUTPUT" != *.zip ]]; then
   exit 1
 fi
 
-# Các entrypoint không nằm hết trong manifest: background tạo offscreen document,
-# content.js nhúng sidebar, sidebar mở permission page. Thiếu một file là extension lỗi runtime.
-ROOT_FILES=(
-  manifest.json
-  background.js
-  content.js
-  sidebar.html
-  sidebar.css
-  sidebar.js
-  offscreen.html
-  offscreen.js
-  permission.html
-  permission.js
-  README.md
-)
+# Các entrypoint không nằm hết trong manifest: background tạo offscreen document, content.js nhúng sidebar / khung
+# hồ sơ phụ (companion) / khung xem trước, sidebar mở permission page và trang giấy ủy quyền. Thiếu một file là extension
+# lỗi runtime → lấy MỌI tệp gốc git đang theo dõi (trừ tệp dev), không liệt kê tay: danh sách cứng từng bỏ sót
+# companion.html, preview.html, authorization-letter.html, uy-quyen-linh-luong.html.
+ROOT_FILES=()
+while IFS= read -r path; do
+  case "$path" in
+    */*|.gitignore|build-zip.sh|package-extension.sh) continue ;;
+    README.md) ;;
+    *.md) continue ;;
+  esac
+  ROOT_FILES+=("$path")
+done < <(git ls-files)
+if [[ ${#ROOT_FILES[@]} -eq 0 ]]; then
+  echo "Lỗi: không đọc được danh sách tệp từ git (chạy trong repo extension)." >&2
+  exit 1
+fi
+for path in manifest.json background.js content.js sidebar.html sidebar.js companion.html companion.js; do
+  if [[ " ${ROOT_FILES[*]} " != *" $path "* ]]; then
+    echo "Lỗi: tệp bắt buộc chưa được git theo dõi: $path" >&2
+    exit 1
+  fi
+done
 
 # Copy nguyên thư mục runtime để không bỏ sót helper, vendor hoặc asset được gọi động.
 RUNTIME_DIRS=(
@@ -133,6 +141,28 @@ for html in stage.rglob("*.html"):
 if missing:
     raise SystemExit("HTML tham chiếu file không có trong gói: " + ", ".join(missing))
 print("✓ HTML references: đầy đủ")
+
+# Kiểm trên GÓI đã dựng (không phải repo): mọi tệp manifest nhắc tới + mọi trang .html mà code JS mở / nhúng.
+import glob
+import json
+manifest = json.loads((stage / "manifest.json").read_text(encoding="utf-8"))
+refs = set()
+for block in manifest.get("web_accessible_resources") or []:
+    refs.update(block.get("resources") or [])
+for block in manifest.get("content_scripts") or []:
+    refs.update(block.get("js") or [])
+    refs.update(block.get("css") or [])
+refs.add((manifest.get("background") or {}).get("service_worker") or "manifest.json")
+lost = [r for r in sorted(refs)
+        if not (glob.glob(str(stage / r)) if any(c in r for c in "*?[") else (stage / r).exists())]
+page = re.compile(r'''["'`]([A-Za-z0-9_./-]+\.html)''')
+for js in stage.rglob("*.js"):
+    for ref in page.findall(js.read_text(encoding="utf-8", errors="ignore")):
+        if "/" not in ref and not (stage / ref).exists() and (Path.cwd() / ref).exists():
+            lost.append(f"{js.relative_to(stage)} -> {ref}")
+if lost:
+    raise SystemExit("Gói thiếu tệp đang được dùng: " + ", ".join(sorted(set(lost))))
+print("✓ Gói có đủ tệp manifest + trang .html mà code gọi tới")
 PY
 
 mkdir -p -- "$(dirname -- "$OUTPUT")"

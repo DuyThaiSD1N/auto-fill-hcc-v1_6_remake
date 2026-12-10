@@ -105,6 +105,10 @@ Chọn đúng MỘT:
   ô trống mà câu không nhắc tới thì KHÔNG ghi (nói kèm "phường Đoàn Kết" → chỉ ô Xã/Phường, không ghi ô Tỉnh hay Số
   nhà). Ô danh sách (chọn trong danh sách) cũng gợi ý được. Không có thì để [].
 - Không trả lời thay agent chuyên môn: không ghi giá trị vào output.
+- Ô ghi "KHÓA" trong <to_khai> là ô cổng khoá (vd thông tin người nộp lấy theo tài khoản đăng nhập), không sửa được.
+  Công dân muốn sửa / điền ô khoá → VẪN chọn ĐÚNG ô khoá đó ("chuyen_mon" với "viec": "sua", hoặc "di_toi" khi chưa nói
+  giá trị); trợ lý sẽ tự báo công dân là không sửa được. TUYỆT ĐỐI KHÔNG chọn một ô khác không khoá để thay (vd sửa họ
+  tên người nộp → KHÔNG giao ô "Quan hệ khác" hay họ tên ở phần khác).
 </nguyen_tac>
 
 <output>

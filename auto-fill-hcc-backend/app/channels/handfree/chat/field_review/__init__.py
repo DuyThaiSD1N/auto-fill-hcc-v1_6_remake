@@ -915,6 +915,9 @@ def _field(raw, no_section: set[str] = frozenset(), copy_pair: tuple[str, ...] =
         "options": options,
         # Tỉnh đã có mà cổng không nạp danh sách xã → không hỏi gõ tự do (gõ cũng không chọn được).
         "province": _clean(raw.get("province"), 120) if raw.get("optionsFailed") is True and not options else "",
+        # Ô cổng khoá (thông tin người nộp theo tài khoản, ô cổng tự tra CSDL): chỉ có trong bản đồ tờ khai để agent
+        # biết công dân đang nói ô nào — không hỏi, không điền; sửa tự do nêu ô này thì trợ lý báo không sửa được.
+        **({"locked": True} if raw.get("locked") is True else {}),
     }
 
 

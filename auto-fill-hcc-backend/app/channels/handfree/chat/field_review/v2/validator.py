@@ -132,6 +132,109 @@ def spoken_date_digits(text: str) -> str:
     return eight[0] if len(eight) == 1 else ""
 
 
+# ── Ngày đọc theo đủ kiểu nói (tất định, làm BẰNG CHỨNG cho agent / hỏi lại khi mơ hồ) ──
+# "hai mươi tháng mười năm hai không không hai", "hai không tháng một không năm hai không không hai" (ngày, tháng đọc
+# từng chữ số), "hai không một không hai không không hai" (đọc liền không chữ "tháng"), "20/10/2002"… → mọi cách chia
+# câu nói thành NGÀY | THÁNG | NĂM ra ngày hợp lệ. "hai mươi một một hai không không hai" ra hai cách (21/01/2002 và
+# 20/11/2002) → mơ hồ, trợ lý hỏi công dân chọn. Chữ "năm" vừa là số 5 vừa là chữ đứng trước năm → thử cả hai.
+_DATE_FILLER = {"ngay", "mung", "mong"}
+_DATE_TENS = {"muoi", "tram", "nghin", "ngan", "linh", "le"}
+_DIGIT_WORD = {"0": "khong", "1": "mot", "2": "hai", "3": "ba", "4": "bon", "5": "lam", "6": "sau", "7": "bay",
+               "8": "tam", "9": "chin"}  # "5" → "lăm" (không phải "năm", kẻo bị thử làm chữ "năm" đứng trước năm)
+
+
+def _date_runs(text: str) -> list[list[str]]:
+    """Các đoạn liền của câu chỉ gồm chữ số / chữ đọc số / "ngày" "mùng" "tháng" "năm" — mỗi đoạn là một ngày tiềm năng."""
+    runs, run = [], []
+    for token in [*re.findall(r"\d+|[^\W\d_]+", fold(text)), ""]:
+        if token.isdigit():
+            # Gõ liền "20102002": tách từng chữ số như đọc từng con; "2002", "20" giữ nguyên một nhóm.
+            run.extend([_DIGIT_WORD[c] for c in token] if len(token) > 4 else [token])
+        elif token in _NUM_WORDS or token in _DATE_FILLER or token == "thang":
+            run.append(token)
+        else:
+            if run:
+                runs.append(run)
+            run = []
+    return runs
+
+
+def _group_values(tokens: list[str], part: str) -> set[int]:
+    """Giá trị một nhóm (ngày / tháng: 1–2 chữ số; năm: 4 chữ số) theo cách đọc từng chữ số hoặc đọc theo hàng."""
+    if not tokens:
+        return set()
+    if any(t.isdigit() for t in tokens):
+        return {int(tokens[0])} if len(tokens) == 1 and len(tokens[0]) <= (4 if part == "y" else 2) else set()
+    out = set()
+    if not any(t in _DATE_TENS for t in tokens):
+        if len(tokens) == (4 if part == "y" else 1) or (part != "y" and len(tokens) == 2):
+            out.add(int("".join(str(_NUM_DIGITS[t]) for t in tokens)))
+    else:
+        value = _read_number(tokens)
+        if value is not None:
+            out.add(value)
+    if part == "y" and not out:
+        # "hai không mười tám" → 20 | 18 → 2018: năm đọc thành hai nửa.
+        for cut in range(1, len(tokens)):
+            for hi in _group_values(tokens[:cut], "d"):
+                for lo in _group_values(tokens[cut:], "d"):
+                    if hi in (19, 20) and lo < 100 and (len(tokens[cut:]) == 2 or lo >= 10):
+                        out.add(hi * 100 + lo)
+    return out
+
+
+def _run_dates(run: list[str]) -> set[str]:
+    out = set()
+    fives = [i for i, t in enumerate(run) if t == "nam"]
+    for mask in range(1 << len(fives)):
+        seps = {fives[k] for k in range(len(fives)) if mask >> k & 1}  # chữ "năm" đứng trước năm, không phải số 5
+        tokens, marks = [], []   # marks[i]: dấu ngăn đứng ngay trước số thứ i
+        mark, ok = "", True
+        for i, t in enumerate(run):
+            if t in _DATE_FILLER:
+                if tokens:
+                    ok = False  # "ngày" / "mùng" chỉ đứng đầu
+                continue
+            if t == "thang" or i in seps:
+                if mark or not tokens:
+                    ok = False
+                mark = "m" if t == "thang" else "y"
+                continue
+            tokens.append(t)
+            marks.append(mark)
+            mark = ""
+        if not ok or mark or len(tokens) < 3:
+            continue
+        for a in range(1, len(tokens) - 1):
+            for b in range(a + 1, len(tokens)):
+                # Dấu "tháng" phải đúng chỗ chia ngày | tháng, chữ "năm" đúng chỗ chia tháng | năm; không dấu nào lạc chỗ.
+                if any(m and not ((m == "m" and i == a) or (m == "y" and i == b)) for i, m in enumerate(marks)):
+                    continue
+                for d in _group_values(tokens[:a], "d"):
+                    for mo in _group_values(tokens[a:b], "m"):
+                        for y in _group_values(tokens[b:], "y"):
+                            if 1900 <= y <= 2100 and 1 <= mo <= 12:
+                                try:
+                                    date(y, mo, d)
+                                except ValueError:
+                                    continue
+                                out.add(f"{d:02d}/{mo:02d}/{y}")
+    return out
+
+
+def spoken_dates(text: str) -> list[str]:
+    """Các ngày dd/mm/yyyy câu nói có thể là (đủ ngày-tháng-năm). [] khi không đọc ra ngày đủ, hoặc câu có ngày ở NHIỀU
+    đoạn (một câu nói cho nhiều ô ngày — không biết đoạn nào của ô nào). Một phần tử = chắc; nhiều = mơ hồ."""
+    found = [dates for dates in (_run_dates(run) for run in _date_runs(text)) if dates]
+    return sorted(found[0], key=lambda d: (d[6:], d[3:5], d[:2])) if len(found) == 1 else []
+
+
+def date_words(value: str) -> str:
+    """"21/01/2002" → "ngày 21 tháng 1 năm 2002" (câu hỏi chọn ngày, đọc được thành tiếng)."""
+    d, m, y = value.split("/")
+    return f"ngày {int(d)} tháng {int(m)} năm {y}"
+
+
 def _date_error(value: str, field: dict, text: str = "") -> str:
     year = int(value[-4:])
     if year < 1900:
@@ -140,11 +243,12 @@ def _date_error(value: str, field: dict, text: str = "") -> str:
     if heard and year not in heard:
         said = ", ".join(str(y) for y in sorted(heard))
         return f'năm {year} không khớp năm công dân nói sau chữ "năm" trong câu (đọc ra {said})'
-    digits = spoken_date_digits(text)
-    if digits and re.fullmatch(r"\d{2}/\d{2}/\d{4}", value) and value.replace("/", "") != digits:
-        heard = f"{digits[:2]}/{digits[2:4]}/{digits[4:]}"
-        if v1._valid_date(heard, False, False):
-            return f"{value} khác dãy chữ số công dân đọc liền ({' '.join(digits)} → {heard})"
+    spoken = spoken_dates(text) if re.fullmatch(r"\d{2}/\d{2}/\d{4}", value) else []
+    if len(spoken) == 1 and value != spoken[0]:
+        return f"{value} khác ngày đọc được từ câu nói ({spoken[0]})"
+    if len(spoken) > 1:
+        return (f"câu nói chưa rõ, có thể là {' hoặc '.join(spoken)} — trả \"mo_ho\" và hỏi công dân chọn, không tự "
+                f"chọn một")
     label = fold(field.get("label") or "")
     m = re.match(r"^(\d{2})/(\d{2})/(\d{4})$", value)
     if m and any(w in label for w in _PAST_DATE_WORDS):
@@ -165,11 +269,10 @@ def evidence_error(field: dict, text: str) -> str:
             return (f"câu nói có ĐỦ dãy {len(spoken)} chữ số đọc từng con: {' '.join(spoken)} — đếm lại từng tiếng, "
                     f"trả đủ dãy đó")
         return ""
-    if module_of(field) == "ngay":
-        digits = spoken_date_digits(text)
-        heard = f"{digits[:2]}/{digits[2:4]}/{digits[4:]}" if digits else ""
-        if heard and v1._valid_date(heard, False, False):
-            return f"câu nói có đủ ngày đọc liền 8 chữ số: {' '.join(digits)} → {heard}"
+    if module_of(field) == "ngay" and not field.get("year_only"):
+        spoken = spoken_dates(text)
+        if len(spoken) == 1:
+            return f"câu nói có đủ ngày-tháng-năm: {spoken[0]}"
     return ""
 
 

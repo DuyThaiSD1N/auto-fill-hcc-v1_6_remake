@@ -117,6 +117,24 @@ def test_commune_name_starting_like_village_is_kept():
     assert _ha_noi("Tổ 3", dia_chi="") == {"quocGia": "Việt Nam", "tinh": "Hà Nội", "xa": "", "diaChi": "Tổ 3"}
 
 
+def test_ward_in_old_district_tra_bang_3_khoa():
+    assert area_remap.ward_in_old_district("Lâm Đồng", "Phường 2", "Bảo Lộc")
+    assert area_remap.ward_in_old_district("Lâm Đồng", "2", "TP Bảo Lộc")
+    assert not area_remap.ward_in_old_district("Bắc Ninh", "Vân Sơn", "Lục Nam")
+    assert not area_remap.ward_in_old_district("Lâm Đồng", "Phường 2", "")
+
+
+def test_thon_in_ward_tra_danh_muc_thon_cua_xa_hien_hanh():
+    assert area_remap.thon_in_ward("Bắc Ninh", "Phường Lục Nam", "Vân Sơn")
+    assert area_remap.thon_in_ward("Bắc Ninh", "Phường Lục Nam", "Thôn Vân Sơn")
+    # Tên thôn cũ đã gộp cũng tính.
+    assert area_remap.thon_in_ward("Bắc Ninh", "Phường Lục Nam", "Kẻn")
+    # Trùng tên xã cũ nhập vào xã đó, hoặc chính tên xã: không tính là thôn.
+    assert not area_remap.thon_in_ward("Bắc Ninh", "Phường Lục Nam", "Cương Sơn")
+    assert not area_remap.thon_in_ward("Bắc Ninh", "Phường Lục Nam", "Lục Nam")
+    assert not area_remap.thon_in_ward("Bắc Ninh", "Phường Lục Nam", "Không Có Thôn")
+
+
 def test_bac_ninh_old_village_renamed_to_to_dan_pho_in_detail():
     def dia_chi(xa, chi_tiet):
         return area_remap.remap_area({"tinh": "Bắc Ninh", "xa": xa, "diaChi": chi_tiet})["diaChi"]
@@ -631,3 +649,23 @@ def test_lam_dong_xa_lac_duong_moi_khong_doi_sang_lang_biang():
     assert _xa("Lạc Dương", "Lạc Dương") == "Phường Lang Biang - Đà Lạt"
     assert _xa("Lạc Dương", "huyện Lạc Dương") == "Phường Lang Biang - Đà Lạt"
     assert _xa("Lát") == "Phường Lang Biang - Đà Lạt"
+
+
+def test_quang_tri_xa_ai_tu_moi_khong_doi_sang_trieu_phong():
+    """Xã Ái Tử (mới: Triệu Ái, Triệu Giang, Triệu Long) trùng tên thị trấn Ái Tử cũ. Đơn khuyết tật ghi "Xã Ái
+    Tử", LLM cắt nhãn còn "Ái Tử" → trước đây ra Xã Triệu Phong theo dòng "Thị trấn Ái Tử". Người dùng chốt
+    (10/12/2026) bỏ dòng thị trấn: mọi cách viết "Ái Tử" đều giữ Xã Ái Tử."""
+
+    def _xa(xa, huyen=None):
+        return area_remap.remap_area({"tinh": "Quảng Trị", "xa": xa}, huyen_hint=huyen)["xa"]
+
+    assert _xa("Xã Ái Tử") == "Xã Ái Tử"
+    assert _xa("Ái Tử") == "Xã Ái Tử"
+    assert _xa("Ái Tử", "Triệu Phong") == "Xã Ái Tử"
+    assert _xa("Xã Ái Tử", "huyện Triệu Phong") == "Xã Ái Tử"
+    assert _xa("Thị trấn Ái Tử") == "Xã Ái Tử"
+    assert _xa("Triệu Long") == "Xã Ái Tử"
+    assert _xa("Xã Triệu Ái") == "Xã Ái Tử"
+    assert _xa("Xã Triệu Thành") == "Xã Triệu Phong"
+    full = area_remap.remap_area({"tinh": "Quảng Trị", "xa": "Ái Tử", "diaChi": "Thôn Phú Mỹ Kiên"})
+    assert (full["xa"], full["diaChi"]) == ("Xã Ái Tử", "Thôn Phú Mỹ Kiên")

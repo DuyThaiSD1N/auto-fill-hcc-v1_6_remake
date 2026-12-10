@@ -1943,6 +1943,49 @@ def _bo_to_trung(pattern: re.Pattern, bang: dict[str, tuple[str, str]], dia_chi:
 _build_thon_index()  # chay 1 lan luc import
 
 
+def ward_in_old_district(tinh: object, xa: object, huyen: object) -> bool:
+    """Bang 3 khoa co ghi xa cu `xa` thuoc huyen cu `huyen` (tinh nay hoac tinh cu da nhap vao) khong.
+
+    Chi doc. Ten xa so khong dau (_fold) va chiu lech MOT ky tu voi ten du dai: OCR doc sai mot chu
+    cua xa cu that van phai tinh la xa cu cua huyen, de nguoi goi khong hieu nham sang thon.
+    Bang 3 khoa chi co cac entry ghi huyen_cu, nen False KHONG co nghia xa do khong thuoc huyen.
+    """
+    xa_key, huyen_key, tinh_key = _fold(str(xa or "")), _fold_district(str(huyen or "")), _fold_province(str(tinh or ""))
+    if not xa_key or not huyen_key or not tinh_key:
+        return False
+    provinces = {tinh_key, *_other_old_provinces(tinh_key)}
+    for p, x, h in _REMAP_BY_DISTRICT:
+        if h != huyen_key or p not in provinces:
+            continue
+        if x == xa_key or (len(xa_key) >= _NEAR_MATCH_MIN_LEN and _off_by_one(xa_key, x)):
+            return True
+    return False
+
+
+def thon_in_ward(tinh: object, xa_hien_hanh: object, ten: object) -> bool:
+    """`ten` la thon/to dan pho (ten cu hoac ten moi) cua xa HIEN HANH nay trong data/thon_*.json khong.
+
+    Chi doc. Ten trung chinh ten xa hoac ten mot xa cu nhap vao xa do thi KHONG tinh (giong _remap_thon):
+    ten vua la xa cu vua la ten thon thi khong du can cu de coi la thon.
+    """
+    if not tinh or not xa_hien_hanh or not ten:
+        return False
+    entry = _TO_DAN_PHO_INDEX.get((_fold_province(str(tinh)), _fold(str(xa_hien_hanh))))
+    if not entry:
+        return False
+    _, bang, ten_xa = entry
+    # "Thôn X" / "TDP.X" -> chi lay ten X de tra bang.
+    goc = re.sub(
+        r"^(?:" + _TO_DAN_PHO_PREFIX + r")(?:\s*\.\s*|\s+)",
+        "",
+        " ".join(unicodedata.normalize("NFC", str(ten)).split()),
+        flags=re.IGNORECASE,
+    ).strip()
+    if not goc or _fold(goc) in ten_xa:
+        return False
+    return _thon_key(goc) in bang
+
+
 # ---------------------------------------------------------------------------
 # VIET TAT TEN TINH nguoi dan ghi tay tren don: "KH" = Khanh Hoa, "Q.Ngai", "TT-Hue", "BR-VT".
 # Truoc day tinh <= 2 ky tu bi chan het (giu nguyen "KH", xoa xa) -> mapper ghep ra "Tinh KH", o Tinh

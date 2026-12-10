@@ -872,6 +872,12 @@ body.settings-mode .bot-f { display: none; }
 }
 .svc-hero-say b { color: #e5484d; font-weight: 600; }
 .svc-hero-hm { font-style: italic; font-weight: 500; }
+/* Kiosk: dòng nhắc bấm nút Trang chủ của app kiosk, dưới lời chào sau "Trò chuyện mới". */
+.svc-kiosk-hint {
+  margin: 4px 4px 0; padding: 10px 12px; border-radius: 12px;
+  background: #fff5f5; color: var(--ink); font-size: 13px; line-height: 20px;
+}
+.svc-kiosk-hint p { margin: 0; }
 .svc-hero-bot {
   width: 76px; height: auto; flex: none; margin-left: auto;
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .18));

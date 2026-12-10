@@ -49,6 +49,29 @@ def test_nam_sinh_cha_me_giu_khi_khoi_con_hop_ly_du_field_con_doc_lech():
     assert out.get("Father_BirthDateOrYear") == "1928"
 
 
+def test_ngay_sinh_cha_me_lay_tu_khoi_vai_co_dau_cach_ra_dd_mm_yyyy_lien():
+    # Agent chỉ trả năm, khối vai ghi ngày đủ có dấu cách quanh "/" → ô phải ra dd/mm/yyyy liền để form nhận.
+    fields = [{"name": "Subject_BirthDate", "comp": "x", "value": "02/03/1980"},
+              {"name": "Mother_BirthDateOrYear", "comp": "x", "value": "1955"},
+              {"name": "Father_BirthDateOrYear", "comp": "x", "value": "1952"}]
+    context = ("<con>\n" + _role("Đỗ Văn Con", birth="02/03/1980") + "\n</con>\n"
+               "<me>\n" + _role("Vũ Thị Mẹ", birth="4 / 9 / 1955") + "\n</me>\n"
+               "<cha>\n" + _role("Đỗ Văn Cha", birth="17 / 12 / 1952") + "\n</cha>")
+    out = {f["name"]: f["value"] for f in reason._parent_birth_from_context(fields, context)}
+    assert out.get("Mother_BirthDateOrYear") == "04/09/1955"
+    assert out.get("Father_BirthDateOrYear") == "17/12/1952"
+
+
+def test_nam_sinh_cha_me_phi_ly_lay_ngay_khoi_vai_chuan_dd_mm_yyyy():
+    # Năm agent trích trẻ hơn con < 15 năm → lấy theo khối vai, ngày có dấu cách cũng chuẩn về dd/mm/yyyy.
+    fields = [{"name": "Subject_BirthDate", "comp": "x", "value": "02/03/1980"},
+              {"name": "Mother_BirthDateOrYear", "comp": "x", "value": "1975"}]
+    context = ("<con>\n" + _role("Đỗ Văn Con", birth="02/03/1980") + "\n</con>\n"
+               "<me>\n" + _role("Vũ Thị Mẹ", birth="4 / 9 / 1955") + "\n</me>")
+    out = {f["name"]: f["value"] for f in reason._parent_birth_from_context(fields, context)}
+    assert out.get("Mother_BirthDateOrYear") == "04/09/1955"
+
+
 def test_tai_khoan_khong_de_dia_chi_giay_to():
     options = {"formContext": {"applicantFullname": "PHẠM VĂN A", "applicantIdentityNumber": "001080000005",
                                "applicantAddress": {"diaChi": "SỐ NHÀ 1 ĐƯỜNG X", "tinh": "56", "xa": "22366"}}}

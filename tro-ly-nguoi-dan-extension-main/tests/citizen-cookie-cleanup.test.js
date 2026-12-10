@@ -370,7 +370,9 @@ test("sidebar thử dọn phiên nhiều lần, hết lượt vẫn đưa trang 
   const loopEnd = body.indexOf("if (!cookieCleanup?.ok) {\n      setStatus");
   const nav = body.indexOf('sendToContent({ action: "navigate", url: DVC_HOME_URL })');
   assert.ok(loopEnd > 0 && nav > loopEnd, "điều hướng phải chạy sau khi hết lượt thử");
-  assert.doesNotMatch(body.slice(loopEnd, nav), /return;/, "dọn hỏng không được bỏ qua điều hướng");
+  // Ngoại lệ duy nhất: kiosk không điều hướng (app kiosk tự đưa màn hình về trang của nó) — xem kiosk-runtime.test.js.
+  assert.doesNotMatch(body.slice(loopEnd, nav).replace("if (KIOSK) return;", ""), /return;/,
+    "dọn hỏng không được bỏ qua điều hướng");
   assert.match(body.slice(nav), /chrome\.tabs\.update\(Number\(TAB_ID\), \{ url: DVC_HOME_URL \}\)/,
     "trang không trả lời lệnh navigate thì đổi URL tab từ phía extension");
 });

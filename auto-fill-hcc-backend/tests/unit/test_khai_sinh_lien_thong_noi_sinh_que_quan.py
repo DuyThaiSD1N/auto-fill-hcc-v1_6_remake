@@ -46,6 +46,34 @@ def test_que_quan_khong_lay_noi_cu_tru_cha():
     assert out["QqDiaChi"]["xa"] == "Xã Tam Đa"
 
 
+def test_que_quan_thon_xa_tinh_bi_tach_thanh_xa_huyen_thi_dao_lai():
+    # Dòng "Vân Sơn - Lục Nam - Bắc Ninh" (thôn - xã hiện hành - tỉnh) bị LLM đếm từ cuối ra huyen=Lục Nam,
+    # xa=Vân Sơn → trước đây trượt bảng 3 khoá và lấy nhầm xã cũ Vân Sơn ở huyện khác.
+    out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_QueQuanCon": {
+        "tinh": "Bắc Ninh", "huyen": "Lục Nam", "xa": "Vân Sơn", "diaChi": ""}})
+    assert out["QqDiaChi"]["xa"] == "Phường Lục Nam"
+    assert out["QqDiaChi"]["diaChi"] in ("Vân Sơn", "Thôn Vân Sơn")
+    # Chi tiết sẵn có giữ lại, thôn đứng trước.
+    out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_QueQuanCon": {
+        "tinh": "Bắc Ninh", "huyen": "Lục Nam", "xa": "Vân Sơn", "diaChi": "Số 5"}})
+    assert out["QqDiaChi"]["xa"] == "Phường Lục Nam"
+    assert out["QqDiaChi"]["diaChi"].endswith("Vân Sơn, Số 5")
+
+
+def test_que_quan_xa_cu_that_cua_huyen_khong_bi_dao():
+    from app.pipelines.khai_sinh_lien_thong.process.mapper import _area, _thon_read_as_ward
+    from app.pipelines._shared.area_remap import city_province_area, remap_area
+    # Xã cũ đã nhập vào chính xã mang tên huyện: không coi là thôn.
+    assert _thon_read_as_ward("Bắc Ninh", "Cương Sơn", "Số 5", "Lục Nam") == ("Cương Sơn", "Số 5", "Lục Nam")
+    # Tên xã không phải thôn của xã mang tên huyện: giữ nguyên.
+    assert _thon_read_as_ward("Bắc Ninh", "Không Có Thôn", "", "Lục Nam") == ("Không Có Thôn", "", "Lục Nam")
+    # Địa chỉ 3 cấp thật (phường cũ của thành phố cũ) đi đúng đường cũ.
+    value = {"tinh": "Lâm Đồng", "huyen": "Bảo Lộc", "xa": "Phường 2", "diaChi": "Tổ 5"}
+    before = city_province_area(remap_area({"tinh": "Lâm Đồng", "xa": "2", "diaChi": "Tổ 5"}, huyen_hint="Bảo Lộc"))
+    assert _area(value) == before
+    assert _area(value)["diaChi"] == "Tổ 5"
+
+
 def test_thanh_tra_que_quan_khong_nhan_dong_noi_cu_tru_bi_trich_cat_nhan():
     slot = ten_xa.Slot(ten_xa.HOMETOWN_RE, "QUÊ QUÁN của MẸ")
     value = {"tinh": "Bắc Ninh", "xa": "", "diaChi": ""}

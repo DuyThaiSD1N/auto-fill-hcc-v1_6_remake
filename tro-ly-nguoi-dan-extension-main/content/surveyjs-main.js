@@ -1027,16 +1027,20 @@
     const survey = findSurvey();
     if (!survey) return { ok: false, error: "no-survey" };
     const questions = [];
+    // Ô cổng khoá (thông tin người nộp theo tài khoản…): không tô, không hỏi; chỉ gửi BE trong bản đồ tờ khai để lượt
+    // sửa tự do biết công dân nói ô khoá mà báo "không sửa được", không sửa nhầm sang ô khác.
+    const locked = [];
     const seen = new Set();
     for (const node of document.querySelectorAll(".sd-question[data-name]")) {
       if (!node.getClientRects().length) continue;
       const q = survey.getQuestionByName(node.getAttribute("data-name"));
-      if (!q || seen.has(q.name) || !q.isVisible || q.isReadOnly) continue;
+      if (!q || seen.has(q.name) || !q.isVisible) continue;
       const kind = reviewKind(q);
       if (!kind) continue;
       seen.add(q.name);
-      questions.push({
+      (q.isReadOnly ? locked : questions).push({
         name: q.name, kind,
+        at: questions.length + locked.length, // thứ tự trên trang, để ghép lại ô khoá vào đúng chỗ
         // "Số lượng bản sao * (điền 0 nếu không cần)": dấu "*" có thể nằm giữa nhãn.
         label: questionLabel(q).replace(/\s*\*\s*/g, " ").trim(),
         required: !!q.isRequired || labelMarksRequired(q),
@@ -1045,7 +1049,7 @@
         options: kind === "radio" ? choicesOf(q).map((c) => c.text.trim()) : [],
       });
     }
-    return { ok: true, questions };
+    return { ok: true, questions, locked };
   }
 
   // Ô Xã/Phường: ô Tỉnh/Thành phố đứng trước nó trong cùng khối.

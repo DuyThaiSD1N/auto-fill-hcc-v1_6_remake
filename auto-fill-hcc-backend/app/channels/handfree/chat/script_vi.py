@@ -31,6 +31,33 @@ GREET_PROCEDURE_FIRST = {
     "tts": "Xin chào công dân, tôi là Trợ lý nhân dân. Công dân bấm chọn, hoặc nói tên thủ tục cần làm ạ.",
 }
 
+# Kiosk tự phục vụ: thủ tục chọn trên app kiosk (app chỉ ghi nhận hồ sơ đi qua màn chọn của nó), trợ lý đi tiếp khi hồ
+# sơ mở ra. Màn chào chỉ có lời chào cạnh robot nên câu đọc gánh luôn lời dặn đổi thủ tục bằng nút Trang chủ của kiosk.
+KIOSK_GREET = {
+    "md": (
+        "**Xin chào công dân!** Tôi là Trợ lý nhân dân.\n\n"
+        "Công dân **chọn thủ tục trên màn hình kiosk**, khi hồ sơ mở ra tôi sẽ hỗ trợ tiếp ạ."
+    ),
+    "tts": (
+        "Xin chào công dân, tôi là Trợ lý nhân dân. Công dân chọn thủ tục trên màn hình kiosk, khi hồ sơ mở ra tôi sẽ "
+        "hỗ trợ tiếp ạ. Muốn làm thủ tục khác, công dân bấm nút Trang chủ của kiosk."
+    ),
+}
+KIOSK_CHOOSE_ON_APP = {
+    "md": "Dạ, công dân **chọn thủ tục trên màn hình kiosk** ạ. Khi hồ sơ mở ra, tôi sẽ hỗ trợ tiếp.",
+    "tts": "Dạ, công dân chọn thủ tục trên màn hình kiosk ạ. Khi hồ sơ mở ra, tôi sẽ hỗ trợ tiếp.",
+}
+# Kiosk: bấm "Không phải" / nói không ở thẻ xác nhận thủ tục (hồ sơ mở từ app kiosk không đúng thủ tục cần làm).
+KIOSK_NOT_THIS = {
+    "md": "Dạ, công dân bấm nút **Trang chủ** của kiosk để chọn lại thủ tục ạ.",
+    "tts": "Dạ, công dân bấm nút Trang chủ của kiosk để chọn lại thủ tục ạ.",
+}
+# Dòng nhắc dưới lời chào sau khi bấm "Trò chuyện mới" trên kiosk (trang cổng giữ nguyên, không về trang chủ DVC).
+KIOSK_HOME_HINT = {
+    "md": "Muốn làm thủ tục khác, công dân bấm nút **Trang chủ** của kiosk.",
+    "tts": "Muốn làm thủ tục khác, công dân bấm nút Trang chủ của kiosk.",
+}
+
 # Nơi làm thủ tục giờ hiện NGAY TRONG lượt xác nhận → mời công dân soát nó trước khi đồng ý.
 # Hỏi thẳng cả ba thứ trong MỘT câu (thủ tục + nơi làm + đối tượng) thay vì bảo "kiểm tra bên
 # dưới": người lớn tuổi đọc câu hỏi có/không nhanh hơn là tự đối chiếu ba dòng trong card.
@@ -1554,6 +1581,24 @@ ATTACH_MODE_ASK = {
     "tts": "Dạ, công dân muốn gộp một hồ sơ, hay mỗi tài liệu một hồ sơ ạ?",
 }
 
+# Kiosk: chỉ một khung web, app kiosk kết thúc lượt (xoá đăng nhập) ngay khi một hồ sơ nộp xong → không đính
+# chứng thực nhiều hồ sơ trên nhiều tab được. Hiện khi cài đặt máy đang để tách, hoặc công dân chọn nhiều hồ sơ.
+KIOSK_SPLIT_WARN = {
+    "md": (
+        "⚠️ Trên kiosk **không thực hiện được chứng thực nhiều bộ hồ sơ trên nhiều tab**. "
+        "Công dân có muốn **đính kèm trên 1 tab** không ạ?"
+    ),
+    "tts": (
+        "Trên kiosk không thực hiện được chứng thực nhiều bộ hồ sơ trên nhiều tab. "
+        "Công dân có muốn đính kèm trên một tab không ạ?"
+    ),
+}
+
+KIOSK_ATTACH_LATER = {
+    "md": "Dạ, tôi **tạm chưa đính kèm**. Khi sẵn sàng, công dân bấm **Trên 1 tab** để tôi đính kèm ạ.",
+    "tts": "Dạ, tôi tạm chưa đính kèm. Khi sẵn sàng, công dân bấm trên một tab để tôi đính kèm ạ.",
+}
+
 ATTACH_MODE_SELECTED = {
     "md": "✓ **{mode}**. Tôi đang chuẩn bị, công dân chờ chút ạ…",
     "tts": "Dạ, đã chọn {mode}. Công dân chờ tôi chút ạ.",
@@ -1820,6 +1865,15 @@ DONE_SUBMITTED = {
         "Dạ, công dân đã nộp xong. Có đăng xuất vi en ai đi luôn không ạ? "
         "Sau hai phút tôi sẽ tự đăng xuất."
     ),
+}
+
+# Hộp đếm ngược hiện khi đồng hồ tự đăng xuất còn 30 giây (kể cả lúc card đánh giá đang mở). {s} = số giây còn
+# lại, extension tự thay mỗi giây; lời đọc không có con số (đọc một lần lúc hộp hiện).
+LOGOUT_WARNING = {
+    "md": "Hồ sơ đã nộp thành công, trợ lý sẽ đăng xuất sau {s} giây",
+    "tts": "Hồ sơ đã nộp thành công, trợ lý sẽ đăng xuất sau ba mươi giây ạ.",
+    "ok": "Đã hiểu",
+    "stay": "Không đăng xuất, nộp thêm hồ sơ",
 }
 
 # Lời mời đánh giá (đọc khi hiện card đánh giá NGAY sau nộp thành công, trước 2 nút đăng xuất).
@@ -3664,6 +3718,8 @@ FR2_UNCLEAR = {
     "md": "Tôi chưa rõ ý công dân ạ. Công dân nói lại giúp tôi, hoặc bấm nút bên dưới.",
     "tts": "Dạ tôi chưa rõ ý. Công dân nói lại giúp tôi ạ.",
 }
+# Ngày đọc liền chia được nhiều cách ("hai mươi một một hai không không hai" → 21/01/2002 hay 20/11/2002).
+FR2_DATE_WHICH = "Công dân nói {dates} ạ?"
 FR2_RESTORE_EMPTY = {
     "md": "Ô **{label}** trước đó còn trống. Công dân nói giá trị đúng, hoặc sửa thẳng trên tờ khai giúp tôi ạ.",
     "tts": "Ô {label_tts} trước đó còn trống. Công dân nói giá trị đúng giúp tôi ạ.",
@@ -3700,6 +3756,14 @@ FR_EDIT_HINT = {
     "tts": "Thấy ô nào chưa đúng, công dân cứ nói tên ô và thông tin đúng để tôi sửa ạ.",
 }
 FR_EDIT_STOP_CHIP = "⏹️ Thôi, không sửa nữa"
+# Ô cổng khoá (thông tin người nộp lấy theo tài khoản VNeID, ô cổng tự tra CSDL…): trợ lý không sửa được, không sửa ô
+# khác thay.
+FR_EDIT_LOCKED = {
+    "md": ("🔒 Ô **{label}**{where_md} đã bị cổng khoá (cổng tự lấy thông tin này), tôi không sửa được ạ. Nếu thông tin "
+           "chưa đúng, công dân kiểm tra lại tài khoản đăng nhập hoặc liên hệ cán bộ tiếp nhận ạ."),
+    "tts": ("Ô {label_tts} đã bị cổng khoá nên tôi không sửa được ạ. Nếu thông tin chưa đúng, công dân kiểm tra lại tài "
+            "khoản đăng nhập hoặc liên hệ cán bộ tiếp nhận ạ. "),
+}
 # Ô số (điện thoại, số định danh, số giấy tờ): nghe được dãy số nhưng thiếu / thừa chữ số.
 FR_DIGITS_SHORT = {
     "md": "Tôi nghe được **{count} số** ({heard}), ô **{label}** cần đủ **{need} số** ạ. Công dân đọc lại chậm "

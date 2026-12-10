@@ -623,6 +623,8 @@ CHIP_HMONG = {
     "Đúng rồi": "Yog lawm",
     "Đồng ý": "Pom zoo",
     "Chọn thủ tục khác": "Xaiv lwm yam",
+    # Kiosk: thẻ hồ sơ mở sẵn không đúng thủ tục cần làm. "tsis yog" (không phải) đã dùng ở tên thủ tục.
+    "Không phải": "Tsis yog",
     "🆕 Làm thủ tục khác": "Ua lwm yam",
     "Có, hãy đăng xuất": "Yog, tawm mus",
     "Không, nộp thêm hồ sơ": "Tsis, xa ntxiv",
@@ -631,6 +633,8 @@ CHIP_HMONG = {
     "📎 Đính kèm giấy tờ ▶": "Muab ntaub ntawv tso",
     "📎 Đính kèm trong 1 hồ sơ": "Tso rau ib phau",
     "🗂️ Đính kèm nhiều hồ sơ": "Tso rau ntau phau",
+    "Trên 1 tab": "Tso rau ib phau",
+    "Tạm thời chưa đính kèm": "Tseem tsis tau tso",
     "📱 Chụp lại giấy tờ": "Thaij dua",
     "📱 Gửi lại giấy tờ": "Xa ntaub ntawv dua",  # BẢN NHÁP chờ anh Dư soát ("xa" = gửi, như "xa ntxiv")
     "📱 Mở lại màn hình điện thoại": "Qhib dua xov tooj",
@@ -842,6 +846,33 @@ GREET_PROCEDURE_FIRST = {
         "Nyob zoo pej xeem, kuv yog tus pab pej xeem. "
         "Pej xeem xaiv cov ntaub ntawv xav ua, nias rau daim ntawv los yog hais lub npe."
     ),
+}
+
+# BẢN NHÁP tự dịch, chờ anh Dư soát — ghép từ GREET ("Nyob zoo pej xeem", "xaiv cov ntaub ntawv xav ua"), "lub pob"
+# (nút), "lwm yam" (khác) đã có; "qhib" (mở), "mam pab ntxiv" (sẽ giúp tiếp), "xaiv dua" (chọn lại) là từ mới. Lời đọc không được có chữ Việt
+# nên nút Trang chủ của app (biểu tượng ngôi nhà) đọc là "lub pob duab tsev" (nút hình ngôi nhà); md giữ "Trang chủ".
+KIOSK_GREET = {
+    "md": (
+        "Nyob zoo pej xeem! Kuv yog Tus pab pej xeem. "
+        "Pej xeem xaiv cov ntaub ntawv xav ua ntawm lub kiosk, thaum daim foos qhib lawm kuv mam pab ntxiv."
+    ),
+    "tts": (
+        "Nyob zoo pej xeem, kuv yog tus pab pej xeem. "
+        "Pej xeem xaiv cov ntaub ntawv xav ua ntawm lub kiosk, thaum daim foos qhib lawm kuv mam pab ntxiv. "
+        "Xav ua lwm yam, pej xeem nias lub pob duab tsev ntawm lub kiosk."
+    ),
+}
+KIOSK_CHOOSE_ON_APP = {
+    "md": "Pej xeem xaiv cov ntaub ntawv xav ua ntawm lub kiosk. Thaum daim foos qhib lawm, kuv mam pab ntxiv.",
+    "tts": "Pej xeem xaiv cov ntaub ntawv xav ua ntawm lub kiosk. Thaum daim foos qhib lawm, kuv mam pab ntxiv.",
+}
+KIOSK_NOT_THIS = {
+    "md": "Pej xeem nias lub pob Trang chủ ntawm lub kiosk los xaiv dua cov ntaub ntawv xav ua.",
+    "tts": "Pej xeem nias lub pob duab tsev ntawm lub kiosk los xaiv dua cov ntaub ntawv xav ua.",
+}
+KIOSK_HOME_HINT = {
+    "md": "Xav ua lwm yam, pej xeem nias lub pob Trang chủ ntawm lub kiosk.",
+    "tts": "Xav ua lwm yam, pej xeem nias lub pob duab tsev ntawm lub kiosk.",
 }
 
 CONFIRM_PROCEDURE_WITH_LOCATION = {
@@ -1445,6 +1476,18 @@ ATTACH_MODE_ASK = {
     "tts": "Pej xeem xav muab tag nrho rau ib phau, los yog ib daim ib phau?",
 }
 
+# BẢN NHÁP chờ anh Dư soát — ghép từ ATTACH_MODE_ASK ("muab tag nrho rau ib phau"), nút "Tso rau ntau phau",
+# KIOSK_* ("ntawm lub kiosk"); "tsis tau ua" / "tseem tsis tau tso" là bản tự dịch.
+KIOSK_SPLIT_WARN = {
+    "md": "Ntawm lub kiosk tsis tau ua ntau phau ntaub ntawv. Pej xeem puas xav muab tag nrho rau ib phau?",
+    "tts": "Ntawm lub kiosk tsis tau ua ntau phau ntaub ntawv. Pej xeem puas xav muab tag nrho rau ib phau?",
+}
+
+KIOSK_ATTACH_LATER = {
+    "md": "Kuv tseem tsis tau tso. Thaum npaj tau, pej xeem nias Trên 1 tab.",
+    "tts": "Kuv tseem tsis tau tso. Thaum npaj tau, pej xeem nias lub pob tso rau ib phau.",
+}
+
 ATTACH_MODE_SELECTED = {
     "md": "Pej xeem xaiv lawm. Kuv tab tom nyeem thiab npaj, tos ib pliag…",
     "tts": "Kuv tab tom nyeem thiab npaj, tos ib pliag.",
@@ -1611,6 +1654,15 @@ SCAN_PICK_OWNER = {
         "daim npav tus tswv ntaub ntawv thiab cov ntaub ntawv yuav theej. Kuv txais "
         "thiab faib raws hom pab pej xeem."
     ),
+}
+
+# BẢN NHÁP chờ anh Dư soát — ghép từ DONE_SUBMITTED ("Xa tiav lawm", "thoob khiav VNeID") + nút "Tsis, xa ntxiv";
+# "Paub lawm" (đã hiểu) là bản tự dịch. Con số giây hiện to trên hộp nên câu Mông không nhắc số.
+LOGOUT_WARNING = {
+    "md": "Xa tiav lawm. Kuv yuav thoob khiav (đăng xuất) VNeID.",
+    "tts": "Xa tiav lawm. Kuv yuav thoob khiav VNeID.",
+    "ok": "Paub lawm",
+    "stay": "Tsis, xa ntxiv",
 }
 
 DONE_SUBMITTED = {

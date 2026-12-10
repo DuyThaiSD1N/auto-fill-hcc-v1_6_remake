@@ -99,6 +99,10 @@ MODULES = {
 - Chữ "năm" có thể là SỐ 5 hoặc chữ "năm" đứng trước năm: "mười bảy không sáu năm hai không hai lăm" → "năm" đứng
   trước "hai không hai lăm" (một năm 4 chữ số hợp lệ) nên là chữ "năm" → "17/06/2025". Chỉ khi cả hai cách đều ra ngày
   hợp lệ mới là "mo_ho".
+- Ngày, tháng cũng hay đọc TỪNG CHỮ SỐ: "hai không tháng một không năm hai không không hai" → ngày "hai không" = 20,
+  tháng "một không" = 10 → "20/10/2002" (KHÔNG phải 02/01); "hai không một không hai không không hai" → 20 | 10 | 2002.
+- Chia được nhiều cách đều ra ngày hợp lệ ("hai mươi một một hai không không hai" = 21 | 1 | 2002 hoặc 20 | 11 | 2002)
+  → "mo_ho", hỏi công dân chọn giữa các ngày đó. Dòng "ngày hệ thống đọc được" của ô (nếu có) là cách chia duy nhất.
 - "tháng hai hai không không ba": sau "tháng" là tháng 2, dãy còn lại "hai không không ba" là năm 2003.
 - Năm chỉ có 2 chữ số mà không rõ thế kỷ ("năm 78") → "mo_ho", hỏi lại năm đầy đủ.
 - {date_rule}

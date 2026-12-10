@@ -388,7 +388,8 @@
     });
   }
 
-  function clearFillAllState() {
+  // keepSeed: điền xong chuyển sang đính kèm — còn giữ bản chụp đầu lượt để bị văng về Trang chủ lúc đính vẫn làm lại được.
+  function clearFillAllState({ keepSeed = false } = {}) {
     return new Promise((resolve) => {
       try { window.sessionStorage.removeItem(FILLALL_SESSION_MIRROR_KEY); } catch (e) { /* ignore */ }
       let done = false;
@@ -398,7 +399,7 @@
         finish();
       }, 1500);
       try {
-        chrome.storage.local.remove(FILLALL_KEY, () => {
+        chrome.storage.local.remove(keepSeed ? FILLALL_KEY : [FILLALL_KEY, RESTART_SEED_KEY], () => {
           if (chrome.runtime.lastError) {
             console.warn("[FillAll] storage.remove lỗi:", chrome.runtime.lastError.message);
           }
@@ -409,6 +410,100 @@
         finish();
       }
     });
+  }
+
+  // ===================== BỊ VĂNG VỀ TRANG CHỦ GIỮA CHỪNG =====================
+  // Cổng thỉnh thoảng đá phiên về Trang chủ (Default.aspx) khi máy đang điền / đính kèm. Hồ sơ dở dang không mở lại được
+  // từ đó → bấm lại menu "Đăng ký Hộ kinh doanh", đi lại wizard và làm lại cả lượt từ đầu (hồ sơ mới). State đầu lượt
+  // chụp MỘT lần vào khoá riêng (state có tệp đính kèm, chép vào mỗi lần lưu state là nhân đôi dung lượng).
+  // Lượt lưu MỘT khối của vòng hỏi đáp (singleBlock) không chụp: mở hồ sơ mới chỉ với một khối là sai — báo dừng để
+  // BE xử lý như lượt lưu lỗi.
+  const RESTART_SEED_KEY = "autofill_fillall_restart_seed";
+  const HOME_RESTART_MAX = 3;
+  const HOME_RESTART_TEXT = "Cổng vừa đưa về Trang chủ giữa chừng — tôi vào lại Đăng ký hộ kinh doanh và làm lại từ đầu";
+
+  function isBusinessHomePage() {
+    if (!String(window.location?.hostname || "").toLowerCase().includes("hokinhdoanh.dkkd.gov.vn")) return false;
+    const path = String(window.location?.pathname || "").toLowerCase().replace(/\/+$/, "");
+    return ["", "/hkdonline", "/hkdonline/default.aspx", "/default.aspx"].includes(path);
+  }
+
+  function isChangeLikeRun(st) {
+    return ["change", "reissue"].includes(st.businessFlow?.wizardType)
+      || ["change", "reissue", "dissolution", "suspension"].includes(st.workflow);
+  }
+
+  /** Lượt đang tự mở hồ sơ (wizard) — Trang chủ là điểm xuất phát hợp lệ, không phải bị văng. */
+  function inBusinessBootstrap(st) {
+    return (st.workflow === "create" || isChangeLikeRun(st)) && !st.bootstrapDone;
+  }
+
+  /** Lượt có thể làm lại từ đầu: lượt điền đủ (không phải pha chuẩn bị / lưu một khối của vòng hỏi đáp). */
+  function restartableRun(st) {
+    return Array.isArray(st.order) && st.order.length > 0
+      && !st.bootstrapOnly && !st.stopAtStage && !st.singleBlock;
+  }
+
+  function storageLocal(method, arg) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (value) => { if (!done) { done = true; clearTimeout(timer); resolve(value); } };
+      const timer = setTimeout(() => finish(null), 1500);
+      try {
+        chrome.storage.local[method](arg, (res) => {
+          if (chrome.runtime.lastError) return finish(null);
+          finish(res || null);
+        });
+      } catch (e) { finish(null); }
+    });
+  }
+
+  async function rememberRestartSeed(st) {
+    st.__runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const seed = JSON.parse(JSON.stringify(st));
+    await storageLocal("set", { [RESTART_SEED_KEY]: { runId: st.__runId, state: seed } });
+    await setFillAllState(st);
+  }
+
+  async function getRestartSeed() {
+    const res = await storageLocal("get", RESTART_SEED_KEY);
+    return (res && res[RESTART_SEED_KEY]) || null;
+  }
+
+  function clearRestartSeed() {
+    return storageLocal("remove", RESTART_SEED_KEY);
+  }
+
+  /**
+   * Dựng lại state đầu lượt rồi chạy lại từ Trang chủ. `current` = state đang chạy (hoặc {__runId, homeRestarts} của máy
+   * đính kèm). FALSE = không có bản chụp của đúng lượt này (người gọi tự báo dừng).
+   */
+  async function restartBusinessFromHome(current) {
+    if (H.isBusinessRunCancelled?.()) return true;
+    const runId = current && current.__runId;
+    const seed = runId ? await getRestartSeed() : null;
+    if (!seed || seed.runId !== runId || !seed.state) return false;
+    const count = Number(current.homeRestarts || 0) + 1;
+    await clearAttachAllState();
+    if (count > HOME_RESTART_MAX) {
+      await clearFillAllState();
+      H.endFillAllUI(`⚠ Cổng đã ${HOME_RESTART_MAX} lần đưa về Trang chủ khi đang làm hồ sơ nên tôi dừng. `
+        + "Cán bộ đăng nhập lại cổng rồi chạy lại giúp tôi ạ.");
+      return true;
+    }
+    const st = JSON.parse(JSON.stringify(seed.state));
+    st.homeRestarts = count;
+    st.bootstrapDone = false;
+    st.bootstrapOnly = false;
+    st.stopAtStage = null;
+    st.homeTries = 0;
+    st.bootstrapTries = 0;
+    await setFillAllState(st);
+    console.warn("[FillAll] bị đưa về Trang chủ → làm lại từ đầu, lần", count);
+    H.businessRunRestarted?.(count);
+    H.setRunProgressText(`${HOME_RESTART_TEXT} (lần ${count}/${HOME_RESTART_MAX})…\nCông dân chưa thao tác trên trang giúp tôi ạ.`);
+    setTimeout(stepFillAll, 300);
+    return true;
   }
 
   function findBusinessSaveButton() {
@@ -2915,14 +3010,17 @@
   // thì TỰ CHẠY TIẾP state machine đính kèm; không thì kết thúc.
   async function finishFillAllThenAttach(st) {
     const payload = st && st.attachPayload;
-    await clearFillAllState();
-    const warn = unverifiedPagesText(st && st.unverifiedPages);
-    if (payload && Array.isArray(payload.files) && payload.files.length
+    const willAttach = !!(payload && Array.isArray(payload.files) && payload.files.length
       && Array.isArray(payload.attachments) && payload.attachments.length
-      && typeof H.startAttachAllBusiness === "function") {
+      && typeof H.startAttachAllBusiness === "function");
+    await clearFillAllState({ keepSeed: willAttach });
+    const warn = unverifiedPagesText(st && st.unverifiedPages);
+    if (willAttach) {
       if (warn) H.showPageToast?.(warn.trim(), "warn");
       H.setRunProgressText(`✓ Đã điền xong ${businessPageCount(st)} trang. Bắt đầu đính kèm hồ sơ…\n(đừng thao tác tới khi xong)`);
-      await H.startAttachAllBusiness(payload.files, payload.attachments);
+      // Máy đính kèm giữ mã lượt: bị đưa về Trang chủ lúc đính thì dựng lại lượt từ bản chụp đầu lượt.
+      await H.startAttachAllBusiness(payload.files, payload.attachments,
+        { restartRunId: st.__runId || "", homeRestarts: st.homeRestarts || 0 });
       setTimeout(H.stepAttachAll, 400);
       return;
     }
@@ -2976,6 +3074,13 @@
     const st = await getFillAllState();
     if (!st || !Array.isArray(st.order)) return;
     if (H.isBusinessRunCancelled?.()) return;
+    if (!st.__runId && restartableRun(st)) await rememberRestartSeed(st);
+    // Đã vào hồ sơ mà đang đứng ở Trang chủ = cổng đá về giữa chừng → làm lại cả lượt từ đầu.
+    if (isBusinessHomePage() && !inBusinessBootstrap(st)) {
+      if (await restartBusinessFromHome(st)) return;
+      await clearFillAllState();
+      return void H.endFillAllUI("⚠ Cổng đã đưa về Trang chủ khi đang làm hồ sơ nên tôi chưa làm tiếp được.");
+    }
     if (st.workflow === "create" && !st.bootstrapDone) {
       return void stepCreateBootstrap(st);
     }
@@ -3232,6 +3337,11 @@
     }
     const st = { files, plan, declareTypes, declareCounts, declared: [], phase: "declare", uploadTries: 0 };
     if (opts && opts.supplement) st.supplement = true;
+    // Mã lượt điền (bản chụp đầu lượt) — bị đưa về Trang chủ lúc đính thì làm lại cả lượt.
+    if (opts && opts.restartRunId) {
+      st.restartRunId = String(opts.restartRunId);
+      st.homeRestarts = Number(opts.homeRestarts || 0);
+    }
     await setAttachAllState(st);
     return { ok: true, started: true };
   }
@@ -3524,11 +3634,13 @@
   async function finishAttachAll() {
     if (H.isBusinessRunCancelled?.()) return;
     await clearAttachAllState();
+    await clearRestartSeed();
     H.endFillAllUI("✓ Đã đính kèm xong hồ sơ. Vui lòng rà soát rồi bấm Nộp.");
   }
   async function failAttachAll(msg) {
     if (H.isBusinessRunCancelled?.()) return;
     await clearAttachAllState();
+    await clearRestartSeed();
     H.endFillAllUI("⚠ " + msg);
   }
 
@@ -3536,6 +3648,12 @@
     if (H.isBusinessRunCancelled?.()) return;
     const st = await getAttachAllState();
     if (!st) return;
+    // Cổng đá về Trang chủ lúc đang đính sau khi điền → dựng lại cả lượt từ bản chụp đầu lượt. Không có bản chụp
+    // (đính kèm bổ sung trên hồ sơ đang mở) → báo dừng.
+    if (isBusinessHomePage()) {
+      if (await restartBusinessFromHome({ __runId: st.restartRunId, homeRestarts: st.homeRestarts })) return;
+      return void failAttachAll("Cổng đã đưa về Trang chủ khi đang đính kèm. Công dân mở lại hồ sơ rồi đính kèm lại giúp tôi ạ.");
+    }
     H.setRunProgressText(attachProgressText(st));
     ensureConfirmOverride();
 

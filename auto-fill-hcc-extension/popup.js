@@ -430,6 +430,18 @@ function sendToBackground(payload) {
   });
 }
 
+// Lỗi bước lưu hàng đợi tách hồ sơ là chuỗi kỹ thuật (đĩa đầy: "FILE_ERROR_NO_SPACE", hạn mức: "QUOTA_BYTES", cổng
+// message đóng…) → đổi sang câu cán bộ làm theo được; chuỗi gốc chỉ ghi console để tra lỗi.
+function friendlySplitQueueError(raw) {
+  const text = String(raw || "");
+  console.warn("[AutoFill] Lưu hàng đợi tách hồ sơ lỗi:", text);
+  if (/NO_SPACE|QUOTA|disk|space/i.test(text)) {
+    return "Ổ đĩa máy tính đã đầy nên chưa lưu được giấy tờ để mở các hồ sơ tách. "
+      + "Cán bộ xoá bớt tệp không dùng (thư mục máy quét, Tải về, Thùng rác) rồi bấm “Đính kèm giấy tờ” lại.";
+  }
+  return "Chưa mở được các hồ sơ tách. Cán bộ tải lại trang (F5) rồi bấm “Đính kèm giấy tờ” lại.";
+}
+
 function setStatusDetails(details = []) {
   if (!statusDetailsToggle || !statusDetailsEl) return;
   const safeDetails = [...new Set((Array.isArray(details) ? details : [])
@@ -4521,6 +4533,7 @@ async function sendAttachPlan(procedure, files, attachments, mode) {
   let attachMsg = { action: "attachFilesByPlan", procedure, files, attachments, mode };
   let attachFilesKey = "";
   if (approxBytes > 45 * 1024 * 1024) {
+    await sendToBackground({ action: "sweepStaleAttachFileKeys" });
     attachFilesKey = "__af_attach_files_" + Date.now();
     try {
       await chrome.storage.local.set({ [attachFilesKey]: { files } });
@@ -4842,6 +4855,7 @@ function buildClientLocalSplitPlan(payloadFiles, config, { merge = false } = {})
 async function buildLocalMergeAttachMessage(procedure, files, attachments) {
   const approxBytes = files.reduce((sum, file) => sum + String(file?.dataUrl || "").length, 0);
   if (approxBytes > 45 * 1024 * 1024) {
+    await sendToBackground({ action: "sweepStaleAttachFileKeys" });
     const storageKey = "__af_attach_files_" + Date.now();
     try {
       await chrome.storage.local.set({ [storageKey]: { files } });
@@ -5091,6 +5105,7 @@ async function attachSplitAcrossTabs(payloadFiles, attachments, procedure, planR
       dossierId,
     }));
     try {
+      await sendToBackground({ action: "sweepStaleAttachFileKeys" });
       await chrome.storage.local.set({
         [SPLIT_ATTACH_QUEUE_STAGE_KEY]: { items: queueItems, stagedAt: Date.now() },
         [SPLIT_ATTACH_FILES_KEY]: { runId: splitRunId, dossierFiles },
@@ -5108,7 +5123,7 @@ async function attachSplitAcrossTabs(payloadFiles, attachments, procedure, planR
         initialSucceeded: currentTabRecovery ? 0 : 1,
       });
     } catch (e) {
-      queueRes = { error: `Không lưu được hàng đợi tách hồ sơ: ${e?.message || String(e)}` };
+      queueRes = { error: e?.message || String(e) };
     } finally {
       // Background cũng xóa sau khi nhận; popup xóa lần nữa để dọn khi message thất bại giữa chừng.
       try { await chrome.storage.local.remove(SPLIT_ATTACH_QUEUE_STAGE_KEY); } catch (_) { /* ignore */ }
@@ -5116,7 +5131,7 @@ async function attachSplitAcrossTabs(payloadFiles, attachments, procedure, planR
     if (queueRes?.error) {
       activeSplitRunId = null;
       await sendToBackground({ action: "clearAllPendingAttach" });
-      return { error: queueRes.error };
+      return { error: friendlySplitQueueError(queueRes.error) };
     }
   }
 

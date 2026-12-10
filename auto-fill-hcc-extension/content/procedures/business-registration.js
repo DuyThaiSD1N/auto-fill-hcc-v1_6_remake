@@ -110,6 +110,8 @@
   // Wizard thay đổi dùng chung Registration.aspx nhưng mỗi bước có một marker riêng. Không dựa URL
   // vì URL không đổi qua bốn postback và các trang nội dung lại dùng chung với luồng thành lập mới.
   function detectBusinessChangeStage() {
+    // Trang chủ HkdOnline: điểm xuất phát khi lượt bị cổng đá về giữa chừng (làm lại từ đầu qua menu).
+    if (isBusinessHomePage() && findBusinessHomeMenuLink()) return { stage: "home", pageKey: null };
     const markers = [
       ["select-registration", "ctl00_C_myWizard_LblQuestion1", "chon loai dang ky truc tuyen"],
       ["search-business", "ctl00_C_myWizard_Label2", "tim kiem ho kinh doanh de tien hanh dang ky thay doi"],
@@ -336,7 +338,8 @@
     });
   }
 
-  function clearFillAllState() {
+  // keepSeed: điền xong chuyển sang đính kèm — còn giữ bản chụp đầu lượt để bị văng về Trang chủ lúc đính vẫn làm lại được.
+  function clearFillAllState({ keepSeed = false } = {}) {
     return new Promise((resolve) => {
       try { window.sessionStorage.removeItem(FILLALL_SESSION_MIRROR_KEY); } catch (e) { /* ignore */ }
       let done = false;
@@ -346,7 +349,7 @@
         finish();
       }, 1500);
       try {
-        chrome.storage.local.remove(FILLALL_KEY, () => {
+        chrome.storage.local.remove(keepSeed ? FILLALL_KEY : [FILLALL_KEY, RESTART_SEED_KEY], () => {
           if (chrome.runtime.lastError) {
             console.warn("[FillAll] storage.remove lỗi:", chrome.runtime.lastError.message);
           }
@@ -357,6 +360,122 @@
         finish();
       }
     });
+  }
+
+  // ===================== BỊ VĂNG VỀ TRANG CHỦ GIỮA CHỪNG =====================
+  // Cổng thỉnh thoảng đá phiên về Trang chủ (Default.aspx) khi máy đang điền / đính kèm. Hồ sơ dở dang không mở lại được
+  // từ đó → bấm lại menu "Đăng ký Hộ kinh doanh", đi lại wizard và làm lại cả lượt từ đầu (hồ sơ mới). State đầu lượt
+  // chụp MỘT lần vào khoá riêng (state có tệp đính kèm, chép vào mỗi lần lưu state là nhân đôi dung lượng).
+  const RESTART_SEED_KEY = "autofill_fillall_restart_seed";
+  const HOME_RESTART_MAX = 3;
+  const HOME_RESTART_TEXT = "Cổng vừa đưa về Trang chủ giữa chừng — vào lại Đăng ký hộ kinh doanh và làm lại từ đầu";
+
+  function isBusinessHomePage() {
+    if (!String(window.location?.hostname || "").toLowerCase().includes("hokinhdoanh.dkkd.gov.vn")) return false;
+    const path = String(window.location?.pathname || "").toLowerCase().replace(/\/+$/, "");
+    return ["", "/hkdonline", "/hkdonline/default.aspx", "/default.aspx"].includes(path);
+  }
+
+  function findBusinessHomeMenuLink() {
+    return Array.from(document.querySelectorAll("a.AspNet-Menu-Link, .PrettyMenu a"))
+      .find((node) => foldBusinessPageText(node.textContent) === "dang ky ho kinh doanh") || null;
+  }
+
+  function isChangeLikeRun(st) {
+    return ["change", "reissue"].includes(st.businessFlow?.wizardType)
+      || ["change", "reissue", "dissolution", "suspension"].includes(st.workflow);
+  }
+
+  /** Lượt đang tự mở hồ sơ (wizard) — Trang chủ là điểm xuất phát hợp lệ, không phải bị văng. */
+  function inBusinessBootstrap(st) {
+    return (isChangeLikeRun(st) || !!st.createBootstrap) && !st.bootstrapDone;
+  }
+
+  function storageLocal(method, arg) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (value) => { if (!done) { done = true; clearTimeout(timer); resolve(value); } };
+      const timer = setTimeout(() => finish(null), 1500);
+      try {
+        chrome.storage.local[method](arg, (res) => {
+          if (chrome.runtime.lastError) return finish(null);
+          finish(res || null);
+        });
+      } catch (e) { finish(null); }
+    });
+  }
+
+  async function rememberRestartSeed(st) {
+    st.__runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const seed = JSON.parse(JSON.stringify(st));
+    await storageLocal("set", { [RESTART_SEED_KEY]: { runId: st.__runId, state: seed } });
+    await setFillAllState(st);
+  }
+
+  async function getRestartSeed() {
+    const res = await storageLocal("get", RESTART_SEED_KEY);
+    return (res && res[RESTART_SEED_KEY]) || null;
+  }
+
+  function clearRestartSeed() {
+    return storageLocal("remove", RESTART_SEED_KEY);
+  }
+
+  /**
+   * Dựng lại state đầu lượt rồi chạy lại từ Trang chủ. `current` = state đang chạy (hoặc {__runId, homeRestarts} của máy
+   * đính kèm). FALSE = không có bản chụp của đúng lượt này (người gọi tự báo dừng).
+   */
+  async function restartBusinessFromHome(current) {
+    const runId = current && current.__runId;
+    const seed = runId ? await getRestartSeed() : null;
+    if (!seed || seed.runId !== runId || !seed.state) return false;
+    const count = Number(current.homeRestarts || 0) + 1;
+    await clearAttachAllState();
+    if (count > HOME_RESTART_MAX) {
+      await clearFillAllState();
+      H.endFillAllUI(`⚠ Cổng đã ${HOME_RESTART_MAX} lần đưa về Trang chủ khi đang làm hồ sơ nên tôi dừng. `
+        + "Vui lòng đăng nhập lại cổng rồi chạy lại.");
+      return true;
+    }
+    const st = JSON.parse(JSON.stringify(seed.state));
+    // Các trang đã soát lại (điền đợt 2) đúng hơn bản đầu lượt → giữ, khỏi chờ BE soát lần nữa.
+    if (current.secondPassDone && current.pages && Array.isArray(current.order)) {
+      st.pages = current.pages;
+      st.order = current.order;
+      st.secondPassDone = true;
+    }
+    st.homeRestarts = count;
+    st.bootstrapDone = false;
+    if (!isChangeLikeRun(st)) st.createBootstrap = true;
+    st.homeTries = 0;
+    st.bootstrapTries = 0;
+    await setFillAllState(st);
+    console.warn("[FillAll] bị đưa về Trang chủ → làm lại từ đầu, lần", count);
+    H.setRunProgressText(`${HOME_RESTART_TEXT} (lần ${count}/${HOME_RESTART_MAX})…\n(đừng thao tác tới khi xong)`);
+    H.businessRunRestarted?.(count);
+    setTimeout(stepFillAll, 300);
+    return true;
+  }
+
+  /** Trang chủ: bấm menu "Đăng ký Hộ kinh doanh" (javascript:__doPostBack) → màn Chọn loại đăng ký. */
+  async function openBusinessRegistrationFromHome(st, fail) {
+    const link = findBusinessHomeMenuLink();
+    if (!link) return void fail("Không tìm thấy menu Đăng ký Hộ kinh doanh trên Trang chủ.");
+    st.homeTries = Number(st.homeTries || 0) + 1;
+    if (st.homeTries > 3) {
+      return void fail("Đã chọn Đăng ký Hộ kinh doanh nhưng cổng vẫn chưa mở trang chọn loại đăng ký.");
+    }
+    await setFillAllState(st);
+    // Menu là javascript:__doPostBack của ASP.NET → bóc target/argument rồi submit form, không chạy javascript URL
+    // từ isolated world của content script.
+    const href = link.getAttribute("href") || "";
+    const postback = href.match(/__doPostBack\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]*)['"]\s*\)/);
+    const submitted = postback
+      ? doAspPostback(postback[1], postback[2])
+      : doAspPostback("ctl00$LV3$mCon", "bĐăng ký Hộ kinh doanh");
+    if (!submitted) return void fail("Không gửi được lệnh mở Đăng ký Hộ kinh doanh.");
+    // Postback thành công thì trang tải lại, hẹn giờ này mất; cổng nuốt lệnh thì thử lại (có trần homeTries).
+    setTimeout(stepFillAll, 3000);
   }
 
   function findBusinessSaveButton() {
@@ -836,6 +955,7 @@
     }
 
     ensureConfirmOverride();
+    if (detected.stage === "home") return void openBusinessRegistrationFromHome(st, failChangeWorkflow);
     if (detected.stage === "select-registration") {
       const registrationOption = flow.registrationOption || (flow.wizardType === "reissue" ? "REI" : "CHN");
       const radio = document.querySelector(
@@ -927,6 +1047,12 @@
   async function stepCreateBootstrap(st) {
     const detected = detectBusinessChangeStage();
     H.setRunProgressText(`Đăng ký thành lập HKD — đang mở hồ sơ\n(đừng thao tác tới khi xong)`);
+
+    // Bị cổng đưa về Trang chủ (làm lại từ đầu) → bấm menu Đăng ký Hộ kinh doanh, lượt sau tới màn Chọn loại đăng ký.
+    if (detected.stage === "home") {
+      ensureConfirmOverride();
+      return void openBusinessRegistrationFromHome(st, failChangeWorkflow);
+    }
 
     // Wizard phải xét TRƯỚC: breadcrumb "Đăng ký Hộ kinh doanh" của Registration.aspx trùng từ với
     // nhãn trang "Tên hộ kinh doanh" nên detectBusinessPageKey() có thể nhận nhầm là đã vào hồ sơ.
@@ -3262,16 +3388,19 @@
 
   async function finishFillAllThenAttach(st) {
     const payload = st && st.attachPayload;
-    await clearFillAllState();
-    const warn = unverifiedPagesText(st && st.unverifiedPages) + nameWarningText(st);
-    if (payload && Array.isArray(payload.files) && payload.files.length
+    const willAttach = !!(payload && Array.isArray(payload.files) && payload.files.length
       && Array.isArray(payload.attachments) && payload.attachments.length
-      && typeof H.startAttachAllBusiness === "function") {
+      && typeof H.startAttachAllBusiness === "function");
+    await clearFillAllState({ keepSeed: willAttach });
+    const warn = unverifiedPagesText(st && st.unverifiedPages) + nameWarningText(st);
+    if (willAttach) {
       if (warn) H.showPageToast?.(warn.trim(), "warn");
       H.setRunProgressText(`✓ Đã điền xong ${businessPageCount(st)} trang. Bắt đầu đính kèm hồ sơ…\n(đừng thao tác tới khi xong)`);
       // Ngoại lệ địa bàn ở bước đính kèm chỉ áp cho "Đăng ký hộ kinh doanh" (workflow create).
       const attachDefaults = (st.workflow || "create") === "create" ? st.businessDefaults : null;
-      await H.startAttachAllBusiness(payload.files, payload.attachments, attachDefaults);
+      // Máy đính kèm giữ mã lượt: bị đưa về Trang chủ lúc đính thì dựng lại lượt từ bản chụp đầu lượt.
+      await H.startAttachAllBusiness(payload.files, payload.attachments, attachDefaults,
+        { restartRunId: st.__runId || "", homeRestarts: st.homeRestarts || 0 });
       setTimeout(H.stepAttachAll, 400);
       return;
     }
@@ -3412,7 +3541,14 @@
   async function stepFillAll() {
     const st = await getFillAllState();
     if (!st || !Array.isArray(st.order)) return;
-    if ((["change", "reissue"].includes(st.businessFlow?.wizardType) || ["change", "reissue", "dissolution", "suspension"].includes(st.workflow)) && !st.bootstrapDone) {
+    if (!st.__runId && st.order.length) await rememberRestartSeed(st);
+    // Đã vào hồ sơ mà đang đứng ở Trang chủ = cổng đá về giữa chừng → làm lại cả lượt từ đầu.
+    if (isBusinessHomePage() && !inBusinessBootstrap(st)) {
+      if (await restartBusinessFromHome(st)) return;
+      await clearFillAllState();
+      return void H.endFillAllUI("⚠ Cổng đã đưa về Trang chủ khi đang làm hồ sơ. Vui lòng mở lại hồ sơ rồi chạy lại.");
+    }
+    if (isChangeLikeRun(st) && !st.bootstrapDone) {
       return void stepChangeBootstrap(st);
     }
     if (st.createBootstrap && !st.bootstrapDone) {
@@ -3678,6 +3814,9 @@
       asciiFileNames: !!(defaults && defaults.asciiAttachmentFileNames),
       // Đính kèm trước khi điền (điền đợt 2): xong / lỗi thì quay về máy điền 8 trang thay vì kết thúc.
       thenFill: !!(opts && opts.thenFill),
+      // Mã lượt điền (bản chụp đầu lượt) — bị đưa về Trang chủ lúc đính thì làm lại cả lượt.
+      restartRunId: String((opts && opts.restartRunId) || ""),
+      homeRestarts: Number((opts && opts.homeRestarts) || 0),
     };
     await setAttachAllState(st);
     return { ok: true, started: true };
@@ -3947,18 +4086,27 @@
     const st = await getAttachAllState();
     await clearAttachAllState();
     if (st && st.thenFill) return void resumeFillAfterAttach(true, "");
+    await clearRestartSeed();
     H.endFillAllUI("✓ Đã đính kèm xong hồ sơ. Vui lòng rà soát rồi bấm Nộp.");
   }
   async function failAttachAll(msg) {
     const st = await getAttachAllState();
     await clearAttachAllState();
     if (st && st.thenFill) return void resumeFillAfterAttach(false, msg);
+    await clearRestartSeed();
     H.endFillAllUI("⚠ " + msg);
   }
 
   async function stepAttachAll() {
     const st = await getAttachAllState();
     if (!st) return;
+    // Cổng đá về Trang chủ lúc đang đính: đính trước khi điền thì máy điền (pha attaching-first) tự làm lại từ đầu;
+    // đính sau khi điền thì dựng lại cả lượt từ bản chụp đầu lượt. Không có bản chụp (chỉ đính kèm) → báo dừng.
+    if (isBusinessHomePage()) {
+      if (st.thenFill && await getFillAllState()) return;
+      if (await restartBusinessFromHome({ __runId: st.restartRunId, homeRestarts: st.homeRestarts })) return;
+      return void failAttachAll("Cổng đã đưa về Trang chủ khi đang đính kèm. Vui lòng mở lại hồ sơ rồi đính kèm lại.");
+    }
     H.setRunProgressText(attachProgressText(st));
     ensureConfirmOverride();
 

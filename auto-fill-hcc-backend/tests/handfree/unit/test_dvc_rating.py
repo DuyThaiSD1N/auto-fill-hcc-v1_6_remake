@@ -121,7 +121,7 @@ async def test_cong_da_xac_nhan_nop_thi_chay_lai_dong_ho():
     conv["submitted_completed"] = True
     await _turn(conv, "action", dvc_rating.OPEN)
     r = await _turn(conv, "action", "dvc_rating_later")
-    assert {"type": "await_logout_choice", "delay_ms": 120_000} in r.actions
+    assert {"type": "await_logout_choice", "delay_ms": 120_000} in [{k: v for k, v in a.items() if k != "warning"} for a in r.actions]
     assert "2 phút" in r.display_md
 
 

@@ -12,6 +12,11 @@
   const EMBEDDED = params.get("embedded") !== "0";
   const START_FRESH_ON_DVC_HOME = params.get("fresh") === "dvc-home";
   const DVC_HOME_URL = "https://dichvucong.gov.vn/";
+  // Kiosk tự phục vụ: app kiosk (WebView) không cài được extension, agent chèn nguyên văn extension qua proxy cục bộ kèm
+  // lớp giả chrome.* mang runtime.id cố định "tlnd-kiosk" (scan-bridge kioskproxy/web/runtime.js). Theo cách code ĐANG
+  // chạy chứ không theo chế độ cán bộ chọn trên agent: máy để chế độ kiosk mà Chrome có extension thật thì proxy không
+  // chèn, extension thật chạy → vẫn là máy cán bộ.
+  const KIOSK = (() => { try { return chrome.runtime.id === "tlnd-kiosk"; } catch (_) { return false; } })();
 
   const $messages = document.getElementById("messages");
   // Nhãn phiên bản đọc từ manifest (bản cũ ghi cứng "v1.2 · 01/09/2026").
@@ -178,6 +183,8 @@
   // TỰ chọn Scan khi là lượt thật, khôi phục phiên thì không tự bấm lại.
   let renderingLiveReply = true;
   const CLIENT_CAPABILITIES = Object.freeze({
+    // Đang chạy trên kiosk (xem KIOSK): BE chỉ chào, không đưa danh sách / tìm thủ tục — thủ tục chọn trên app kiosk.
+    kioskRuntime: KIOSK,
     attachmentEngineVersion: 2,
     supportsSourceSegments: true,
     supportsAttachmentContext: true,
@@ -999,6 +1006,7 @@
           // Nhận ra hồ sơ mở sẵn (BE chat/page_resume.py): tên thủ tục trên trang + bước theo nút đi tiếp đang hiện.
           procedureTitle: String(effectivePageResult?.procedureTitle || "").slice(0, 400),
           wizardButtonStep: Number(effectivePageResult?.wizardButtonStep) || 0,
+          ...(kioskBoQuaHoSoMoSan ? { skipResume: true } : {}),
         },
         form_context: formResult?.formContext || {},
         attachment_context: attachmentResult?.attachmentContext || {},
@@ -1007,6 +1015,7 @@
         attachment_preferences: { splitDocuments: attachSplitDocuments, attachMode },
         capabilities: CLIENT_CAPABILITIES,
       };
+      kioskBoQuaHoSoMoSan = false;
       if (clientContext.page_context.attachmentTarget
           || clientContext.page_context.attachmentComponentCount > 0) {
         // Các chip sửa Kê khai thuộc bubble cũ nhưng chat là append-only. Khi DOM xác nhận
@@ -1299,7 +1308,9 @@
     }
     // Lượt chào (BE gắn greeting vào thẻ chọn thủ tục): câu chào ngắn đã nằm ở bong bóng cạnh robot → không vẽ thêm
     // bong bóng chat; câu đầy đủ vẫn đọc qua tts_text. Lượt khác kèm thẻ (chưa nhận ra thủ tục…) vẫn có bong bóng.
-    const greetCard = (d.cards || []).some((c) => c.kind === "service_list" && c.greeting && (c.items || []).length);
+    // Kiosk: thẻ chào không có danh sách thủ tục nhưng vẫn là lượt chào.
+    const greetCard = (d.cards || []).some((c) => c.kind === "service_list" && c.greeting
+      && ((c.items || []).length || c.kiosk));
     // Bong bóng phụ đứng TRƯỚC câu chính (vd "✓ Đã điền…" rồi mới tới câu hỏi ô kế tiếp) — hai việc khác nhau
     // nên tách hai bong bóng; lời đọc vẫn nằm chung trong d.tts_text.
     if (!duplicateLogoutChoice) {
@@ -2883,38 +2894,44 @@
       if (lastState !== "greet") { clearInterval(resumeProbeTimer); resumeProbeTimer = null; return; }
       if (busy) return;
       const c = await sendToContent({ action: "getPageContext" });
-      const step = Number(c?.wizardStep) || 0;
-      const wizard = c?.procedureTitle && step && Number(c.wizardButtonStep) === step ? `${c.procedureTitle}|${step}` : "";
-      // Trang nộp một trang (tư pháp mới): URL nop-ho-so mang formalityId + form SurveyJS đã dựng.
-      const onePage = c?.formKind === "surveyjs" && /[?&]formalityId=/.test(String(c?.url || "")) ? String(c.url) : "";
-      // Cổng iGate (Bộ Y tế): trang kê khai (tên ở h2 + thanh bước) hoặc trang chọn trường hợp (URL mang MaTTHC).
-      const url = String(c?.url || "");
-      const igate = c?.procedureTitle && step && /\/padsvc\/apply-online\//.test(url) ? `${c.procedureTitle}|${step}`
-        : (/\/nps\/apply\?(?:.*&)?MaTTHC=/.test(url) ? url : "");
-      // Cổng Bộ VHTTDL: trang nộp một trang mang MaTTHC + form liz đã dựng. Cổng Lai Châu: bước 2–3 có tiêu đề mang mã TTHC.
-      const ownPortal = c?.formKind === "liz" && /^https:\/\/dichvucong\.bvhttdl\.gov\.vn\/nop-ho-so\?(?:.*&)?MaTTHC=/.test(url)
-        ? url : (c?.procedureTitle && Number(c?.lcStep) >= 2 ? `${c.procedureTitle}|lc${c.lcStep}` : "");
-      const lienThong = /^https:\/\/lienthong\.dichvucong\.gov\.vn\/#\/ke-khai\/[0-9.]+/.test(url) && Number(c?.lienThongStep) > 0
-        ? `${url}|${c.lienThongStep}` : "";
-      // Cổng DVC Bộ Công an: trang chọn trường hợp (URL mang mã nội bộ) hoặc trang nhập thông tin (tiêu đề mang mã TTHC).
-      const bca = /^https:\/\/dichvucong\.bocongan\.gov\.vn\//.test(url)
-        ? (/\/chon-truong-hop-ho-so\?(?:.*&)?ma-thu-tuc-public=/.test(url) ? url
-          : (c?.bcaKeKhaiForm && c?.procedureTitle ? `${c.procedureTitle}|bca` : ""))
-        : "";
-      // Cổng cư trú / căn cước Bộ Công an: hồ sơ một trang /portal/p/home/<trang>.html (tham số TT phân biệt thủ tục).
-      const cuTru = c?.bcaAgencyBlock && /^https:\/\/dichvucong\.dancuquocgia\.gov\.vn\/portal\/p\/home\/[\w-]+\.html/.test(url)
-        ? url : "";
-      // Cổng Bắc Ninh: trang nộp 4 tab cùng trang, URL mang maThuTucHanhChinh + tab đang mở.
-      const bacNinh = Number(c?.bnTab) > 0 && /[?&]_org_bn_hoso_noptructuyen_maThuTucHanhChinh=/.test(url)
-        ? `${url}|${c.bnTab}` : "";
-      // Hộ kinh doanh HkdOnline: đang trong hồ sơ (trang Khối dữ liệu) và đọc được loại hồ sơ.
-      const hkd = c?.businessHost && ["main", "main-root"].includes(c?.businessStage) && c?.businessProcedureHint
-        ? `${c.businessProcedureHint}|${c.businessStage}|${url}` : "";
-      const sig = wizard || onePage || igate || ownPortal || lienThong || bca || cuTru || bacNinh || hkd;
+      const sig = resumeSig(c);
       if (sig === resumeProbeSig || lastState !== "greet" || busy) return;
       resumeProbeSig = sig;
       if (sig) void ask("__event:page_resume_probe", "system");
     }, 3000);
+  }
+  // Chữ ký hồ sơ đang mở trên trang (rỗng = không phải hồ sơ đi tiếp được). Kiosk bấm "Trò chuyện mới" ghi chữ ký trang
+  // hiện tại để lời chào kế tiếp không mời lại đúng hồ sơ vừa bỏ (tải lại trang thì sidebar dựng mới, mời lại như thường).
+  function resumeSig(c) {
+    const step = Number(c?.wizardStep) || 0;
+    const wizard = c?.procedureTitle && step && Number(c.wizardButtonStep) === step ? `${c.procedureTitle}|${step}` : "";
+    // Trang nộp một trang (tư pháp mới): URL nop-ho-so mang formalityId + form SurveyJS đã dựng.
+    const onePage = c?.formKind === "surveyjs" && /[?&]formalityId=/.test(String(c?.url || "")) ? String(c.url) : "";
+    // Cổng iGate (Bộ Y tế): trang kê khai (tên ở h2 + thanh bước) hoặc trang chọn trường hợp (URL mang MaTTHC).
+    const url = String(c?.url || "");
+    const igate = c?.procedureTitle && step && /\/padsvc\/apply-online\//.test(url) ? `${c.procedureTitle}|${step}`
+      : (/\/nps\/apply\?(?:.*&)?MaTTHC=/.test(url) ? url : "");
+    // Cổng Bộ VHTTDL: trang nộp một trang mang MaTTHC + form liz đã dựng. Cổng Lai Châu: bước 2–3 có tiêu đề mang mã TTHC.
+    const ownPortal = c?.formKind === "liz" && /^https:\/\/dichvucong\.bvhttdl\.gov\.vn\/nop-ho-so\?(?:.*&)?MaTTHC=/.test(url)
+      ? url : (c?.procedureTitle && Number(c?.lcStep) >= 2 ? `${c.procedureTitle}|lc${c.lcStep}` : "");
+    const lienThong = /^https:\/\/lienthong\.dichvucong\.gov\.vn\/#\/ke-khai\/[0-9.]+/.test(url) && Number(c?.lienThongStep) > 0
+      ? `${url}|${c.lienThongStep}` : "";
+    // Cổng DVC Bộ Công an: trang chọn trường hợp (URL mang mã nội bộ) hoặc trang nhập thông tin (tiêu đề mang mã TTHC).
+    const bca = /^https:\/\/dichvucong\.bocongan\.gov\.vn\//.test(url)
+      ? (/\/chon-truong-hop-ho-so\?(?:.*&)?ma-thu-tuc-public=/.test(url) ? url
+        : (c?.bcaKeKhaiForm && c?.procedureTitle ? `${c.procedureTitle}|bca` : ""))
+      : "";
+    // Cổng cư trú / căn cước Bộ Công an: hồ sơ một trang /portal/p/home/<trang>.html (tham số TT phân biệt thủ tục).
+    const cuTru = c?.bcaAgencyBlock && /^https:\/\/dichvucong\.dancuquocgia\.gov\.vn\/portal\/p\/home\/[\w-]+\.html/.test(url)
+      ? url : "";
+    // Cổng Bắc Ninh: trang nộp 4 tab cùng trang, URL mang maThuTucHanhChinh + tab đang mở.
+    const bacNinh = Number(c?.bnTab) > 0 && /[?&]_org_bn_hoso_noptructuyen_maThuTucHanhChinh=/.test(url)
+      ? `${url}|${c.bnTab}` : "";
+    // Hộ kinh doanh HkdOnline: đang trong hồ sơ (trang Khối dữ liệu) và đọc được loại hồ sơ.
+    const hkd = c?.businessHost && ["main", "main-root"].includes(c?.businessStage) && c?.businessProcedureHint
+      ? `${c.businessProcedureHint}|${c.businessStage}|${url}` : "";
+    const sig = wizard || onePage || igate || ownPortal || lienThong || bca || cuTru || bacNinh || hkd;
+    return sig;
   }
   function schedulePageWatcher() {
     scheduleResumeProbe();
@@ -3756,7 +3773,35 @@
   // frequent/frequentOrder; phần cấu hình (số ô, khóa tỉnh) nằm ở registry BE nên đổi về sau KHÔNG phải phát hành
   // lại extension.
   let openListAfterPicker = false;
+  // Kiosk: dòng nhắc bấm nút Trang chủ của app kiosk chỉ hiện ở lời chào ngay sau "Trò chuyện mới".
+  let kioskNhacTrangChu = false;
+  // Kiosk: lượt chào ngay sau "Trò chuyện mới" báo BE bỏ qua hồ sơ đang mở trên trang (page_context.skipResume).
+  let kioskBoQuaHoSoMoSan = false;
+  function renderKioskGreeting(card) {
+    openListAfterPicker = false;
+    const el = document.createElement("div");
+    el.className = "svc-block";
+    const hero = document.createElement("div");
+    hero.className = "svc-hero";
+    const hmongMode = voiceLang === "hmong" && _hmongAllowed();
+    const say = !hmongMode
+      ? `<div class="svc-hero-say"><b>Xin chào công dân!</b>
+      <span>Hôm nay tôi có thể giúp gì cho bạn?</span></div>`
+      : (card.greetingHmong ? `<div class="svc-hero-say"><b>Xin chào công dân!</b>
+      <span class="svc-hero-hm">${window.escapeHtml(card.greetingHmong)}</span></div>` : "");
+    hero.innerHTML = `${say}${UI_IMG("robot.png", 76, 100, "svc-hero-bot")}`;
+    el.appendChild(hero);
+    if (kioskNhacTrangChu && card.kioskHint) {
+      const hint = document.createElement("div");
+      hint.className = "svc-kiosk-hint";
+      hint.innerHTML = window.renderMarkdown(String(card.kioskHint));
+      el.appendChild(hint);
+    }
+    kioskNhacTrangChu = false;
+    addNode(el);
+  }
   function renderServiceList(card) {
+    if (card.kiosk) { renderKioskGreeting(card); return; }
     const all = card.items || [];
     if (!all.length) return;
     rememberPinCatalog(all, card.categories);
@@ -7155,6 +7200,8 @@
             // pageOrder động) — thiếu là nó bootstrap nhầm CREATE rồi đứng im ở màn tra cứu.
             workflow: a.workflow || "",
             businessFlow: a.businessFlow || null,
+            // Lưu một khối của vòng hỏi đáp: máy điền không tự làm lại từ đầu khi bị đưa về Trang chủ.
+            hkdBlock: !!a.hkd,
           });
           if (res?.error || !res?.ok) {
             setStatus("");
@@ -7710,6 +7757,9 @@
         + `${Number(cookieCleanup.clearedTabs) || 0} tab công dân.`,
       );
     }
+    // Kiosk: app kiosk tự bắt trang nộp thành công (ghi nhận hồ sơ cho kiosk), tự xoá phiên công dân rồi đưa màn hình về
+    // trang của nó. Điều hướng sang trang chủ DVC ở đây là kéo kiosk ra khỏi luồng của app.
+    if (KIOSK) return;
     // Dọn xong (hoặc đã hết lượt thử) mới điều hướng CHÍNH tab đang làm thủ tục — dọn hỏng vẫn
     // phải rời trang cổng đang hiện thông tin công dân. Action navigate đã phản hồi trước khi
     // location.assign nên không làm đóng message channel.
@@ -7804,7 +7854,15 @@
       // (không chỉ màn bắt đầu của sidebar). Đang ở trang chủ rồi thì thôi (navigate = reload
       // thừa); hết 20 phút (idle) giữ nguyên trang; "completed" điều hướng ở finally bên dưới.
       const alreadyOnDvcHome = START_FRESH_ON_DVC_HOME;
-      if (reason === "manual" && !alreadyOnDvcHome) {
+      // Kiosk: trang chủ là màn chọn thủ tục của app kiosk (khác nhau theo tỉnh, trợ lý không biết địa chỉ) — giữ nguyên
+      // trang, lời chào kế tiếp nhắc công dân bấm nút Trang chủ của kiosk.
+      if (reason === "manual" && KIOSK) {
+        kioskNhacTrangChu = true;
+        // Hồ sơ vừa bỏ vẫn nằm trên trang: lời chào kế tiếp và nhịp dò trang không mời đi tiếp đúng hồ sơ đó. Tải lại
+        // trang (sidebar dựng mới) thì mời lại như thường.
+        kioskBoQuaHoSoMoSan = true;
+        resumeProbeSig = resumeSig(await sendToContent({ action: "getPageContext" }));
+      } else if (reason === "manual" && !alreadyOnDvcHome) {
         const homeNav = await sendToContent({ action: "navigate", url: DVC_HOME_URL });
         if (!homeNav?.ok) {
           console.warn("[TLND] Không thể tự trở về trang chủ DVCQG", homeNav);
@@ -7855,7 +7913,8 @@
     await returnToStart("manual");
     // Khung đẩy trang ngoài trang chủ sẽ bị dựng lại do điều hướng → lần dựng lại (bootChat) mở tiếp. Còn lại (đã ở
     // trang chủ, hoặc khung bên sống xuyên điều hướng) thì mở ngay.
-    if (!(EMBEDDED && !START_FRESH_ON_DVC_HOME) && document.body.classList.contains("start-mode")) {
+    // Kiosk không điều hướng nên khung không dựng lại → mở ngay.
+    if ((KIOSK || !(EMBEDDED && !START_FRESH_ON_DVC_HOME)) && document.body.classList.contains("start-mode")) {
       if (await docCoMoChonThuTuc()) void beginConversation("", { boQuaThongBao: true });
     }
   }

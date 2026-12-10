@@ -1587,7 +1587,7 @@ async def test_done_flow_waits_for_logout_choice_and_supports_both_branches():
         {"label": "Có, hãy đăng xuất", "send": "__action:logout_citizen", "solid": True},
         {"label": "Không, nộp thêm hồ sơ", "send": "__action:continue_dossiers"},
     ]
-    assert r.actions == [{"type": "await_logout_choice", "delay_ms": 120_000}]
+    assert [{k: v for k, v in a.items() if k != "warning"} for a in r.actions] == [{"type": "await_logout_choice", "delay_ms": 120_000}]
     assert conv["submitted_completed"] is True
     assert conv["submitted_logout_decision"] == "pending"
 
@@ -1597,7 +1597,7 @@ async def test_done_flow_waits_for_logout_choice_and_supports_both_branches():
     assert duplicate.tts_text == ""
     assert duplicate.chips == []
     assert duplicate.cards == []
-    assert duplicate.actions == [{"type": "await_logout_choice", "delay_ms": 120_000}]
+    assert [{k: v for k, v in a.items() if k != "warning"} for a in duplicate.actions] == [{"type": "await_logout_choice", "delay_ms": 120_000}]
 
     logout = await _turn(conv, "__action:logout_citizen")
     assert logout.display_md == ""

@@ -3,6 +3,21 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.31.6",
+    date: "10/12/2026",
+    items: [
+      "Đăng ký hộ kinh doanh: cổng đưa về Trang chủ giữa chừng thì tự vào lại \"Đăng ký Hộ kinh doanh\" và làm lại hồ sơ mới từ đầu (tối đa 3 lần), không còn đứng im.",
+    ],
+  },
+  {
+    version: "1.31.5",
+    date: "10/12/2026",
+    items: [
+      "Đính kèm tách nhiều tab: tự dọn các tệp tạm còn sót lại sau những lần đính kèm dở dang, tránh làm đầy ổ đĩa máy tính.",
+      "Khi ổ đĩa máy tính đầy, trợ lý báo rõ bằng tiếng Việt và hướng dẫn cán bộ dọn bớt tệp rồi đính kèm lại.",
+    ],
+  },
+  {
     version: "1.31.4",
     date: "9/12/2026",
     items: [

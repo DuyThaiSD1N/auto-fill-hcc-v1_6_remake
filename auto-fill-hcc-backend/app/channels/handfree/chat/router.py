@@ -189,6 +189,9 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         # Bản extension mới hiểu card "rating" (đánh giá trước đăng xuất). Client cũ không khai
         # → BE giữ nguyên luồng cũ (hiện thẳng 2 nút đăng xuất/nộp thêm), không vỡ.
         "supportsRating": raw.get("supportsRating") is True,
+        # Trợ lý đang chạy qua proxy kiosk của agent (app kiosk VNPT nhúng WebView, chrome.runtime.id giả "tlnd-kiosk"):
+        # thủ tục chọn trên app kiosk, trợ lý không đưa danh sách / tìm thủ tục. Client cũ không khai → luồng thường.
+        "kioskRuntime": raw.get("kioskRuntime") is True,
         # Bản extension dựng được card phiếu đánh giá Mẫu 01 (Ninh Bình). Client cũ không khai → vẫn phiếu nhanh 5 mức.
         "supportsSurveyMau01": raw.get("supportsSurveyMau01") is True,
         # Biết quét / bấm đánh giá trên trang "Dịch vụ công của tôi" của Cổng DVC quốc gia (chat/dvc_rating.py). Client cũ
@@ -834,6 +837,9 @@ async def record_submit_click(conv_id: str, body: SubmitClickBody, user: dict = 
     from app.db.mongo import get_db
 
     conv = await access.get_owned_conversation(conv_id, user)
+    if flow.submit_click_before_dossier(conv, body.clicked_at, body.sent_at):
+        # Cú bấm của hồ sơ trước trên cùng tab tới trễ — không ghi thành lần nộp của hồ sơ này.
+        return {"ok": True}
     if (conv.get("submit_clicked_source") == "text" and conv.get("submit_clicked_at")
             and not conv.get("submit_click_id")
             and not flow.submit_click_is_after_text(conv, body.clicked_at, body.sent_at)):

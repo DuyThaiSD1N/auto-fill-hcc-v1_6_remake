@@ -169,6 +169,28 @@
     }
   };
 
+  // Cổng đá về Trang chủ, máy điền làm lại cả lượt từ đầu (hồ sơ mới): tiến độ về lại bước mở hồ sơ, bỏ mốc đã điền /
+  // đã đính của lượt hỏng để báo cáo cuối không tính khối của hồ sơ bỏ dở.
+  H.businessRunRestarted = function businessRunRestarted(count) {
+    if (businessRunCancelled || businessRunFinalizing) return;
+    touchBusinessActivity();
+    businessProgressPhaseHint = "bootstrap";
+    progressWrite = progressWrite.then(async () => {
+      if (businessRunCancelled || businessRunFinalizing) return;
+      const run = await storageGet(RUN_KEY);
+      if (!run) return;
+      run.progressPhase = "bootstrap";
+      run.progressLabel = "";
+      run.currentPage = 0;
+      run.filledPages = 0;
+      run.attachmentStarted = false;
+      run.uploadedAttachments = 0;
+      run.homeRestarts = Number(count || 0);
+      run.updatedAt = Date.now();
+      if (!businessRunCancelled && !businessRunFinalizing) await storageSet(RUN_KEY, run);
+    });
+  };
+
   H.businessDraftReady = async function businessDraftReady() {
     if (businessRunCancelled) return;
     businessRunFinalizing = true;
@@ -300,6 +322,8 @@
       filledStep: -1,
       bootstrapDone: ["main", "main-root"].includes(detected.stage),
       bootstrapOnly: false,
+      // Lượt lưu MỘT khối của vòng hỏi đáp hộ kinh doanh: bị đưa về Trang chủ thì không tự mở hồ sơ mới.
+      singleBlock: !!msg?.hkdBlock,
       businessDefaults: msg?.businessDefaults || null,
       attachPayload: files.length && attachments.length ? { files, attachments } : null,
     });

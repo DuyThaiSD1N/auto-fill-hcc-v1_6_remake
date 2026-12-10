@@ -74,7 +74,7 @@ async def test_ninh_binh_bat_cai_dat_nop_xong_hien_phieu_mau01(saves):
     assert r.chips == [] and r.display_md == "" and r.tts_text
     assert conv["awaiting_rating"] is True
     # Phiếu dài hơn phiếu nhanh → hẹn tự đăng xuất 5 phút, không phải 2.
-    assert r.actions == [{"type": "await_logout_choice", "delay_ms": form.LOGOUT_DELAY_MS}]
+    assert [{k: v for k, v in a.items() if k != "warning"} for a in r.actions] == [{"type": "await_logout_choice", "delay_ms": form.LOGOUT_DELAY_MS}]
 
 
 @pytest.mark.parametrize("survey,caps", [(False, True), (True, False)])
@@ -82,7 +82,7 @@ async def test_tat_cai_dat_hoac_extension_cu_van_phieu_nhanh(saves, survey, caps
     conv = _conv(survey=survey, caps=caps)
     r = await flow._handle_done(conv, Intent("event", "submitted"))
     assert [c.get("kind") for c in r.cards] == ["rating"]
-    assert r.actions == [{"type": "await_logout_choice", "delay_ms": 120_000}]
+    assert [{k: v for k, v in a.items() if k != "warning"} for a in r.actions] == [{"type": "await_logout_choice", "delay_ms": 120_000}]
 
 
 async def test_reload_khi_dang_dien_dung_lai_phieu_mau01(saves):
