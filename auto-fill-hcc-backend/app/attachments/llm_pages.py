@@ -107,6 +107,7 @@ FULL_PAGE_PACKAGES = frozenset({
     "dk_giay_cn_thua_dat_dien_tich_tang_them",
     "gia_han_luu_hanh_phuong_tien_lao",
     "giai_quyet_che_do_mai_tang_cuu_chien_binh_2002307",
+    "giai_quyet_che_do_mai_tang_thanh_nien_xung_phong_thoi_ky_chong_phap",
     "giai_quyet_che_do_tro_cap_uu_dai_than_nhan_liet_si",
     "giao_dat_o_khong_dau_gia_quang_tri",
     "giao_thue_chuyen_muc_dich_dat_giao_rung_gia_han_tuyen_quang",

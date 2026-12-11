@@ -9,17 +9,13 @@
   const H = window.__TLND__ || (window.__TLND__ = {});
 
   // Kiosk tự phục vụ (proxy kiosk chạy bản này với runtime id "tlnd-kiosk"): trang của chính app kiosk
-  // (tên miền có "kiosk.", app VNPT cũng tự nhận trang mình như vậy) không dựng trợ lý. App mở trang chủ
-  // kèm isLogout=true khi bấm nút Home (đã xoá cookie) và mở /kiosk/callback?…&saved=true sau khi nộp:
-  // người đứng máy tiếp theo là công dân khác → bỏ phiên đang nhớ, hồ sơ sau không khôi phục cuộc cũ.
+  // (tên miền có "kiosk.", app VNPT cũng tự nhận trang mình như vậy) không dựng trợ lý. Đã về trang của app
+  // (nút Home, màn chọn thủ tục, /kiosk/callback sau khi nộp) là đã rời hồ sơ đang làm: hồ sơ mở ra sau đó là
+  // hồ sơ mới, kể cả cùng thủ tục → bỏ phiên đang nhớ để sidebar không khôi phục cuộc cũ. Không chỉ dựa vào
+  // isLogout=true / saved=true: bấm Home khi đang làm dở không mang hai dấu hiệu đó.
   const KIOSK = (() => { try { return chrome.runtime.id === "tlnd-kiosk"; } catch (_) { return false; } })();
   if (KIOSK && location.hostname.toLowerCase().includes("kiosk.")) {
-    const q = new URLSearchParams(location.search);
-    const hetLuot = q.get("isLogout") === "true"
-      || (location.pathname.toLowerCase().includes("/kiosk/callback") && q.get("saved") === "true");
-    if (hetLuot) {
-      try { chrome.storage.local.remove("tlnd_journey", () => void chrome.runtime.lastError); } catch (_) { }
-    }
+    try { chrome.storage.local.remove("tlnd_journey", () => void chrome.runtime.lastError); } catch (_) { }
     return;
   }
 

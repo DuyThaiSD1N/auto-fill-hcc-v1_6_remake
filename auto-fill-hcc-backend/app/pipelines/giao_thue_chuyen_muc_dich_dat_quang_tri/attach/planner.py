@@ -1,4 +1,4 @@
-"""Điều phối hai chế độ đính kèm theo cài đặt "Có tách hồ sơ khi đính kèm" (cổng iGate Quảng Trị, 1.013949)."""
+"""Điều phối hai chế độ đính kèm theo cài đặt "Có tách hồ sơ khi đính kèm" (cổng iGate Quảng Trị, 1.117088, trước 1.013949)."""
 
 from app.pipelines.di_chuyen_ho_so_nguoi_huong_tro_cap.attach.planner import split_requested
 from app.process.schemas import FileItem

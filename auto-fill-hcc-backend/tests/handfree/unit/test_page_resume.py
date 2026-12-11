@@ -461,6 +461,7 @@ MOHA_TITLES = {
     "Giải quyết chế độ người hoạt động kháng chiến giải phóng dân tộc, bảo vệ tổ quốc và làm nghĩa vụ quốc tế":
         "giai-quyet-che-do-khang-chien",
     "Giải quyết chế độ mai táng phí đối với cựu chiến binh": "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307",
+    "Giải quyết chế độ mai táng phí đối với thanh niên xung phong thời kỳ chống Pháp": "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap",
     "Đăng ký nội quy lao động của doanh nghiệp": "dang-ky-noi-quy-lao-dong",
     "Di chuyển hồ sơ khi người hưởng trợ cấp ưu đãi thay đổi nơi thường trú": "di-chuyen-ho-so-nguoi-huong-tro-cap",
 }
@@ -574,6 +575,47 @@ def test_igate_cong_tinh_ninh_binh_lam_dong_tuyen_quang():
         assert page_resume.target(conv, page) == {"key": key, "step": "igate-2"}, title
 
 
+# Cổng iGate Quảng Trị (urlScope tên miền gốc). Sidebar cắt tên ở 400 ký tự, nhiều tên thủ tục đất đai dài hơn; cổng ghi
+# "(Quảng Trị)" ở đầu một số tên.
+QT_HOST = "dichvucong.quangtri.gov.vn"
+QT_BIEN_DONG = "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri"
+QT_GIAO_THUE = "giao-thue-chuyen-muc-dich-dat-quang-tri"
+
+
+def test_igate_quang_tri_ten_dai_bi_cat_va_ten_tinh_trong_ngoac():
+    procs = [p for p in PROCEDURES if p.get("pageResume") and page_resume.on_host(p, QT_HOST)]
+    assert len(procs) >= 25
+    conv = _conv(caps=CAPS_IGATE)
+    apply = f"https://{QT_HOST}/vi/padsvc/apply-online/000000000000000000000009?agency=a"
+    cut = page_resume.TITLE_SENT_MAX
+    assert len(get_procedure(QT_BIEN_DONG)["label"]) > cut
+    for title, key in {
+        "Tách thửa hoặc hợp thửa đất": "tach-thua-hop-thua-dat-quang-tri",
+        get_procedure(QT_BIEN_DONG)["label"][:cut]: QT_BIEN_DONG,
+        ("(Quảng Trị) " + get_procedure(QT_GIAO_THUE)["label"])[:cut]: QT_GIAO_THUE,
+    }.items():
+        for step, label in ((1, "igate-1"), (2, "igate-2")):
+            page = page_resume.read({"procedureTitle": title, "wizardStep": step}, apply)
+            assert page_resume.target(conv, page) == {"key": key, "step": label}, title[:60]
+    # Tên ngắn hơn mức cắt là tên đủ: không khớp theo phần đầu.
+    page = page_resume.read({"procedureTitle": get_procedure(QT_BIEN_DONG)["label"][:120], "wizardStep": 1}, apply)
+    assert page_resume.target(conv, page) is None
+    # Bước 3 trở đi gần nộp xong: không mời.
+    page = page_resume.read({"procedureTitle": "Tách thửa hoặc hợp thửa đất", "wizardStep": 3}, apply)
+    assert page_resume.target(conv, page) is None
+
+
+async def test_igate_quang_tri_dong_y_di_tiep_khong_mo_lai_trang():
+    conv = _conv(caps=CAPS_IGATE)
+    apply = f"https://{QT_HOST}/vi/padsvc/apply-online/000000000000000000000009?agency=a"
+    ctx = {"procedureTitle": get_procedure(QT_BIEN_DONG)["label"][:page_resume.TITLE_SENT_MAX], "wizardStep": 1}
+    flow.first_greet(conv, ctx, apply)
+    assert conv["state"] == "confirm_procedure" and conv["procedure_key"] == QT_BIEN_DONG
+    r = await flow.handle_turn(conv, Intent("action", "goto_login"), ctx, client_url=apply)
+    assert conv["state"] == "guide_login" and not _navigates(r)
+    assert any(a.get("type") == "verify_portal_state" for a in r.actions)
+
+
 # Cổng Bộ GD&ĐT: thủ tục không maePortal (DVCQG vào thẳng trang kê khai) → chỉ đi tiếp ở trang kê khai.
 MOET_HOST = "dvc.moet.gov.vn"
 
@@ -639,8 +681,9 @@ def test_bvhttdl_moi_thu_tuc_nhan_ra_theo_ma_tren_url_khi_form_da_dung():
     conv = _conv(caps=CAPS_IGATE)
     procs = _own_procs(page_resume.BVHTTDL_HOST)
     # 10/12/2026: +1 chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin (1.009386), +1 dang-cai-to-chuc-giai-thi-dau-
-    # vo-dich-tung-mon-the-thao-cap-tinh (1.001782).
-    assert len(procs) == 19 and all(p.get("pageResume") for p in procs)
+    # vo-dich-tung-mon-the-thao-cap-tinh (1.001782). 11/12/2026: +1 cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-
+    # the-thao (1.002396).
+    assert len(procs) == 20 and all(p.get("pageResume") for p in procs)
     for proc in procs:
         (code,) = page_resume._tthc_codes(proc)
         url = BVH_URL.format(code=code)

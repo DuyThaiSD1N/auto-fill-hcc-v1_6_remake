@@ -25,6 +25,7 @@ WARD_KEYS = ["uu-dai-ncc-tu-tran", "tro-cap-tho-cung-liet-si", "cap-gcn-attp-non
              "mai-tang-dan-cong-hoa-tuyen", "ho-tro-co-so-san-xuat-thiet-hai-dich-benh-dong-vat",
              "hoa-giai-tranh-chap-dat-dai", "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc",
              "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307", "cap-giay-xac-nhan-than-nhan-nguoi-co-cong",
+             "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap",
              "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si", "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc"]
 # Host cổng bộ + mã nhận diện trên cổng bộ + uuid DVCQG của từng thủ tục: uuid CHỈ có trên
 # dichvucong.gov.vn, mã/id SPA chỉ có trên cổng bộ → urlScope thiếu một host là nửa số urlIncludes
@@ -58,6 +59,8 @@ WARD_URL_IDS = {
                                                             "019d2bfa-fc29-7229-b30a-9311da45f3ca"),
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": ("dichvucongbnv.moha.gov.vn", "MaTTHC=2.002307",
                                                           "019d2bfb-4a4e-7368-a306-f665291850ca"),
+    "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap": ("dichvucongbnv.moha.gov.vn", "MaTTHC=2.002308",
+                                                                             "019d2bfb-4a52-722d-90e3-4cafef5d497c"),
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": ("dichvucongbnv.moha.gov.vn", "MaTTHC=1.010833",
                                                   "019d2bfb-03d5-700b-9bb5-d92070224137"),
     "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": ("dichvucongbnv.moha.gov.vn", "MaTTHC=1.010801",

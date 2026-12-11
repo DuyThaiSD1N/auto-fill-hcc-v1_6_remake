@@ -1023,6 +1023,14 @@
       "autoConfirm": true
     },
     {
+      "key": "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap",
+      "code": "2.002308",
+      "label": "Giải quyết chế độ mai táng phí đối với thanh niên xung phong thời kỳ chống Pháp",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfb-4a52-722d-90e3-4cafef5d497c",
+      "needsAgencySelect": true,
+      "autoConfirm": true
+    },
+    {
       "key": "giai-quyet-che-do-mai-tang-dan-cong-hoa-tuyen",
       "code": "1.014359",
       "label": "Giải quyết chế độ mai táng phí đối với dân công hỏa tuyến tham gia kháng chiến chống Pháp, chống Mỹ, chiến tranh bảo vệ Tổ quốc và làm nhiệm vụ quốc tế",
@@ -4784,6 +4792,15 @@
       "code": "1.001782",
       "label": "Thủ tục đăng cai tổ chức giải thi đấu vô địch từng môn thể thao của tỉnh, thành phố trực thuộc trung ương",
       "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-b564-7720-bc80-14c097ab2f3b",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao",
+      "code": "1.002396",
+      "label": "Thủ tục cấp Giấy chứng nhận đủ điều kiện kinh doanh hoạt động thể thao",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-bcfe-74ef-8f3e-4452be366188",
       "needsAgencySelect": true,
       "selectSo": true,
       "autoConfirm": true

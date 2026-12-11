@@ -1148,6 +1148,14 @@ function foldLegacyChoice(value) {
     .toLowerCase();
 }
 
+// Dân tộc Bru - Vân Kiều: mỗi cổng ghi một kiểu ("Bru Vân Kiều", "Bru-Vân Kiều", "Bru - Vân Kiều"), giấy tờ có khi chỉ
+// ghi "Bru" / "Vân Kiều" → coi là một; ô có gõ lọc thì gõ "Bru" rồi chọn option tên chính (không chọn nhóm địa phương
+// "Bru Vân Kiều (Bru)").
+function laBruVanKieu(value) {
+  const key = foldLegacyChoice(value).replace(/[^a-z0-9]/g, "");
+  return key === "bru" || key === "bruvankieu" || key === "vankieu";
+}
+
 // Khớp "lỏng" phải theo RANH GIỚI TỪ, không phải includes() thô: dân tộc "Hán" nằm lọt trong
 // "Kháng" ("k|hán|g") nên includes() chọn nhầm "Kháng" cho người Trung Quốc (lỗi đã gặp ở thủ tục
 // kết hôn có yếu tố nước ngoài). Chỉ chấp nhận khi chuỗi cần tìm đứng trọn vẹn giữa hai ranh giới
@@ -1174,10 +1182,12 @@ async function pickInWidget(root, value, { markMissing = true } = {}) {
   };
   const realOpts = () => getOpts().filter((o) => !isPlaceholderOpt(norm(o.textContent)));
   // Khớp CHÍNH XÁC (nguyên văn hoặc chỉ khác dấu/hoa-thường) — luôn được ưu tiên tuyệt đối.
+  const bru = laBruVanKieu(value);
   const exactMatch = () => {
     const opts = realOpts();
     return opts.find((o) => norm(o.textContent) === want) ||
            opts.find((o) => foldLegacyChoice(o.textContent) === foldedWant) ||
+           (bru ? opts.find((o) => laBruVanKieu(o.textContent)) : null) ||
            null;
   };
   // Khớp lỏng theo ranh giới từ (option chứa trọn cụm cần tìm hoặc ngược lại).
@@ -1217,7 +1227,7 @@ async function pickInWidget(root, value, { markMissing = true } = {}) {
   if (!target) {
     const search = root.querySelector('input[placeholder="Tìm kiếm..."]');
     if (search) {
-      setNativeValue(search, value);
+      setNativeValue(search, bru ? "Bru" : value);
       await waitFor(() => exactMatch() ||
         getOpts().some((o) => norm(o.textContent).includes("không tìm thấy")), 2000);
       target = exactMatch();

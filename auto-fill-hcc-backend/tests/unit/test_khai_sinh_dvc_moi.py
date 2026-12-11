@@ -162,6 +162,22 @@ def test_loai_khai_sinh_fallback_when_reason_missing():
     assert _by(out)["citizenLoaikhaisinh_NgdcKS"]["value"] == "Chưa xác định được cha"
 
 
+@pytest.mark.parametrize("ghi", ["Hán", "Hán (Hoa)", "Hán/Hoa", "Hoa", "HÁN"])
+def test_dan_toc_han_quy_ve_hoa_theo_danh_muc_cong(ghi):
+    # Danh mục cổng chỉ có "Hoa"; gửi "Hán" thì cổng khớp nhầm sang "Kháng".
+    out, _ = _enrich({**BASE, "Cha_DanToc": ghi, "Me_DanToc": "Kinh", "Con_DanToc": ghi}, _context("Mẹ"))
+    by = _by(out)
+    assert by["citizenDanToc_cha"]["value"] == "Hoa"
+    assert by["citizenDanToc_NgdcKS"]["value"] == "Hoa"
+    assert by["citizenDanToc_me"]["value"] == "Kinh"
+
+
+@pytest.mark.parametrize("ghi, mong", [("K'Ho", "Cơ Ho"), ("Kháng", "Kháng"), ("Hà Nhì", "Hà Nhì"), ("Tày", "Tày")])
+def test_dan_toc_khac_giu_nhu_cu(ghi, mong):
+    by = _by(_enrich({**BASE, "Con_DanToc": ghi, "Me_DanToc": ghi}, _context("Mẹ"))[0])
+    assert by["citizenDanToc_NgdcKS"]["value"] == mong and by["citizenDanToc_me"]["value"] == mong
+
+
 def test_reason_parsing():
     raw = "<con>\nHọ tên: B\n</con>\n<quan_he>\nKết luận: Mẹ\n</quan_he>\n<loai_khai_sinh>\nKết luận: Trẻ bị bỏ rơi"
     ctx = reason._render_context(raw, {"formContext": MOTHER})

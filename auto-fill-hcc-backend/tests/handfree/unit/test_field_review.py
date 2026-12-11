@@ -772,6 +772,7 @@ def test_cau_hinh_bo_sung_o_moi_thu_tuc_mot_file_rieng_va_key_co_trong_registry(
                                      "bo-sung-than-nhan-liet-si", "tham-vieng-mo-liet-si", "giai-quyet-che-do-khang-chien",
                                      "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc",
                                      "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307",
+                                     "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap",
                                      "cap-giay-xac-nhan-than-nhan-nguoi-co-cong",
                                      "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si",
                                      "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc",

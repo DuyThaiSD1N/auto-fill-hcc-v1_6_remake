@@ -27,6 +27,9 @@ Nhiệm vụ của bạn là đọc OCR_TEXT của từng file và trả về đ
    CHỨNG THỰC trong tệp, không theo trang đầu: có BẤT KỲ trang nào là hợp đồng / văn bản giao dịch (mục 4, 5) hoặc
    lời chứng chứng thực hợp đồng / giao dịch → cả tài liệu là transaction_draft, title theo tên hợp đồng đó. Trang
    giấy chứng nhận, giấy tùy thân trong cùng tệp chỉ là giấy kèm theo.
+   Ngược lại, tệp KHÔNG có trang hợp đồng / văn bản giao dịch / lời chứng nào nhưng có trang giấy chứng nhận quyền
+   sử dụng đất / quyền sở hữu (mục 3) → cả tài liệu là asset_ownership_proof, title theo giấy chứng nhận đó; đơn,
+   giấy xác nhận, trích lục, giấy tùy thân scan kèm trong cùng tệp chỉ là giấy kèm theo, không làm cả tệp thành other.
 8. Mỗi tài liệu trả thêm certificationTarget (true/false) theo certification_target_rules.
 9. Trả về JSON object duy nhất, không giải thích, không markdown.
 </critical_rules>

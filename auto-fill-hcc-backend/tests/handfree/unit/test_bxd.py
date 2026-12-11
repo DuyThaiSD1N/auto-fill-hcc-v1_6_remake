@@ -102,6 +102,7 @@ def test_cau_hinh_bo_sung_o_doc_dau_bat_buoc_cua_form_io():
     ("giai-quyet-che-do-khang-chien", ("ghiChu",)), ("sua-doi-thong-tin-ho-so-nguoi-co-cong", ("ghiChu",)),
     ("cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc", ("ghiChu",)),
     ("giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307", ("ghiChu",)),
+    ("giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap", ("ghiChu",)),
     ("cap-giay-xac-nhan-than-nhan-nguoi-co-cong", ("ghiChu",)),
     ("giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si", ("ghiChu",)),
     ("giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc", ("ghiChu",)),

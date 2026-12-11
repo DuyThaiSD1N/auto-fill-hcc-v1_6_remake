@@ -88,6 +88,7 @@
     const w = fold(want);
     if (!t || !w) return 0;
     if (t === w) return 3;
+    if (laBruVanKieu(text) && laBruVanKieu(want)) return 3;
     if (` ${t} `.includes(` ${w} `)) return 2;
     return 0;
   }
@@ -120,8 +121,16 @@
 
   // Server tìm theo chuỗi con hay tiền tố thì chưa biết → thử giá trị đầy đủ, cụm đầu ngắn dần, cuối cùng
   // danh sách mặc định (không từ khoá) cho danh mục nhỏ mà server tìm phân biệt hoa/thường hoặc dấu.
+  // Dân tộc Bru - Vân Kiều: mỗi cổng ghi một kiểu ("Bru Vân Kiều", "Bru-Vân Kiều", "Bru - Vân Kiều"), giấy tờ có khi
+  // chỉ ghi "Bru" / "Vân Kiều" → coi là một; gõ lọc "Bru". Không gồm nhóm địa phương "Bru Vân Kiều (Bru)".
+  function laBruVanKieu(value) {
+    const key = fold(value).replace(/ /g, "");
+    return key === "bru" || key === "bruvankieu" || key === "vankieu";
+  }
+
   function searchTerms(value) {
     const raw = String(value ?? "").replace(/\s+/g, " ").trim();
+    if (laBruVanKieu(raw)) return ["Bru", ""];
     const terms = [raw];
     const words = raw.split(" ");
     if (words.length > 3) terms.push(words.slice(0, 3).join(" "));

@@ -3,6 +3,16 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.31.9",
+    date: "11/12/2026",
+    items: [
+      "Dân tộc Bru - Vân Kiều: giấy tờ ghi \"Bru\", \"Bru Vân Kiều\", \"Bru-Vân Kiều\" hay \"Vân Kiều\" đều chọn đúng dân tộc trên mọi cổng, không còn rơi vào \"Khác\".",
+      "Cổng Bộ Văn hóa, Thể thao và Du lịch: điền được ô có nhãn lặp trong cùng một khối và ô có nhãn in khác bản mẫu (cấp Giấy chứng nhận đủ điều kiện kinh doanh hoạt động thể thao).",
+      "Nhận đúng thủ tục trên iGate Khánh Hòa khi trang ghi mã kèm số quy trình (vd \"Quy trình: 1.117042.01\").",
+      "Đăng ký đất đai lần đầu Bắc Ninh (1.115443): thêm nút điền khối \"Thông tin trong trường hợp được ủy quyền\" theo chủ hồ sơ.",
+    ],
+  },
+  {
     version: "1.31.8",
     date: "10/12/2026",
     items: [

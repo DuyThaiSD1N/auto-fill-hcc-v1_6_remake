@@ -1055,11 +1055,20 @@ function foldLegacyChoice(value) {
     .toLowerCase();
 }
 
+// Dân tộc Bru - Vân Kiều: mỗi cổng ghi một kiểu ("Bru Vân Kiều", "Bru-Vân Kiều", "Bru - Vân Kiều"), giấy tờ có khi chỉ
+// ghi "Bru" / "Vân Kiều" → coi là một; ô có gõ lọc thì gõ "Bru" rồi chọn option tên chính (không chọn nhóm địa phương
+// "Bru Vân Kiều (Bru)").
+function laBruVanKieu(value) {
+  const key = foldLegacyChoice(value).replace(/[^a-z0-9]/g, "");
+  return key === "bru" || key === "bruvankieu" || key === "vankieu";
+}
+
 async function pickInWidget(root, value, { markMissing = true } = {}) {
   const header = root.querySelector(".input-field-select");
   if (!header) return false;
   header.click();
   const want = norm(value);
+  const bru = laBruVanKieu(value);
   const getOpts = () => {
     const box = root.querySelector(".input-field-select-options");
     return box ? Array.from(box.querySelectorAll("div")) : [];
@@ -1067,6 +1076,7 @@ async function pickInWidget(root, value, { markMissing = true } = {}) {
   const match = () => {
     const opts = getOpts().filter((o) => !isPlaceholderOpt(norm(o.textContent)));
     return opts.find((o) => norm(o.textContent) === want) ||
+           (bru ? opts.find((o) => laBruVanKieu(o.textContent)) : null) ||
            opts.find((o) => norm(o.textContent).includes(want));
   };
 
@@ -1081,7 +1091,7 @@ async function pickInWidget(root, value, { markMissing = true } = {}) {
   if (!target) {
     const search = root.querySelector('input[placeholder="Tìm kiếm..."]');
     if (search) {
-      setNativeValue(search, value);
+      setNativeValue(search, bru ? "Bru" : value);
       await waitFor(() => match() ||
         getOpts().some((o) => norm(o.textContent).includes("không tìm thấy")), 2000);
       target = match();

@@ -18,6 +18,9 @@
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   // Tiền tố hành chính khác nhau giữa nguồn ("Nghệ An") và option ("Tỉnh Nghệ An").
   const stripAdmin = (s) => fold(s).replace(/^(tinh|thanh pho|tp|xa|phuong|thi tran|dac khu)\s+/, "");
+  // Dân tộc Bru - Vân Kiều: mỗi cổng ghi một kiểu ("Bru Vân Kiều", "Bru-Vân Kiều", "Bru - Vân Kiều"), giấy tờ có khi
+  // chỉ ghi "Bru" / "Vân Kiều" → coi là một. Không gồm nhóm địa phương "Bru Vân Kiều (Bru)".
+  const laBruVanKieu = (s) => ["bru", "bruvankieu", "vankieu"].includes(fold(s).replace(/ /g, ""));
 
   // ---- Tìm model survey qua fiber React ----
   const isSurvey = (o) => !!o && typeof o.getQuestionByName === "function" && typeof o.getAllQuestions === "function";
@@ -91,6 +94,7 @@
     if (!w) return 0;
     const t = fold(text);
     if (t === w || fold(value) === w) return 100;
+    if (laBruVanKieu(want) && laBruVanKieu(text)) return 100;
     if (stripAdmin(t) === stripAdmin(w)) return 95;
     if (t && (t.includes(w) || w.includes(t))) return 80 - Math.min(20, Math.abs(t.length - w.length) / 4);
     const wt = new Set(w.split(" ")), tt = new Set(t.split(" "));
@@ -375,7 +379,8 @@
     let opened = false;
     let typed = false;
     if (!ok) { opened = true; ok = await openCell(cq, found); }
-    const queries = strict ? [code] : (nameOnly ? nameQueries(value) : [value, code]);
+    // Dân tộc Bru - Vân Kiều: gõ lọc "Bru" — danh mục cổng ghi kiểu nào cũng hiện.
+    const queries = strict ? [code] : (laBruVanKieu(value) ? ["Bru"] : (nameOnly ? nameQueries(value) : [value, code]));
     for (const text of queries) {
       if (ok) break;
       typed = true;

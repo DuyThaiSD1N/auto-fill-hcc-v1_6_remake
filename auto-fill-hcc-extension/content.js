@@ -50,7 +50,7 @@
   // header hiện "1.17 · 8/9" trong khi manifest đã là 1.17.0.6. Đúng lúc cần trả
   // lời "bản vá đã tới máy này chưa?" thì nhãn lại nói sai.
   // NGÀY vẫn ghi tay (để hỗ trợ), đổi cùng mục đầu changelog.js — tests/release-version.test.js kiểm.
-  const APP_RELEASE_DATE = "10/12";
+  const APP_RELEASE_DATE = "11/12";
   const APP_VERSION_LABEL = (() => {
     let v = "?";
     try { v = chrome.runtime.getManifest().version; } catch (e) { /* context đã mất */ }
@@ -7291,6 +7291,13 @@
       .replace(/\s*[-–—‐‑]+\s*/g, " "));
   }
 
+  // Dân tộc Bru - Vân Kiều: mỗi cổng ghi một kiểu ("Bru Vân Kiều", "Bru-Vân Kiều", "Bru - Vân Kiều"), giấy tờ có khi
+  // chỉ ghi "Bru" / "Vân Kiều" → coi là một; ô có gõ lọc thì gõ "Bru". Không gồm nhóm địa phương "Bru Vân Kiều (Bru)".
+  function laBruVanKieu(value) {
+    const key = foldChoiceText(value).replace(/[^a-z0-9]/g, "");
+    return key === "bru" || key === "bruvankieu" || key === "vankieu";
+  }
+
   function stripAdminPrefix(value) {
     let text = String(value || "");
     let prev = "";
@@ -7317,6 +7324,7 @@
     const foldedWant = foldChoiceText(raw);
     const genderValue = foldedWant === "nam" ? "1" : (foldedWant === "nu" ? "2" : "");
     return (
+      (laBruVanKieu(raw) && laBruVanKieu(choiceDisplayText(el))) ||
       dataValues.some((v) => wants.includes(v)) ||
       (!!genderValue && dataValues.includes(genderValue)) ||
       texts.some((text) => wants.some((want) => text === want || text.includes(want) || want.includes(text)))
@@ -7334,6 +7342,7 @@
     const genderValue = foldedWant === "nam" ? "1" : (foldedWant === "nu" ? "2" : "");
     if (dataValues.some((v) => wants.includes(v))) return 4;
     if (genderValue && dataValues.includes(genderValue)) return 4;
+    if (laBruVanKieu(value) && laBruVanKieu(optText)) return 3;            // "Bru" ≡ "Bru-Vân Kiều" ≡ "Bru Vân Kiều"
     if (texts.some((t) => wants.includes(t))) return 3;                    // text == want (chính xác)
     if (texts.some((t) => wants.some((w) => w && t.includes(w)))) return 2; // option CHỨA want
     if (texts.some((t) => wants.some((w) => t && w.includes(t)))) return 1; // want CHỨA option (lỏng)
@@ -7525,7 +7534,7 @@
 
   async function writeChoicesSearch(search, raw, choices, deadline = 0, select = null) {
     if (!search || search.disabled) return false;
-    const text = String(raw ?? "");
+    const text = laBruVanKieu(raw) ? "Bru" : String(raw ?? "");
     if (typeof search.focus === "function") search.focus();
     dispatchChoiceMouse(search, "pointerdown");
     dispatchChoiceMouse(search, "mousedown");

@@ -1,0 +1,722 @@
+[
+    {
+        "ten": "Bệnh viện Hữu nghị Việt Tiệp",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Việt Tiệp",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Hữu nghị Việt Tiệp Hải Phòng",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Việt Tiệp Hải Phòng",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Lê Chân",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế quận Lê Chân",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lê Chân",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Hải Phòng",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Sản Nhi Hải Phòng",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Sản Nhi Hải Phòng",
+        "xa": "Phường Lê Chân",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Hữu nghị Việt Tiệp cơ sở 2",
+        "xa": "Phường An Hải",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Việt Tiệp cơ sở 2",
+        "xa": "Phường An Hải",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Hữu nghị Việt Tiệp cơ sở An Đồng",
+        "xa": "Phường An Hải",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản Hải Phòng",
+        "xa": "Phường Hồng Bàng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản thành phố Hải Phòng",
+        "xa": "Phường Hồng Bàng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Hồng Bàng",
+        "xa": "Phường Hồng Bàng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế quận Hồng Bàng",
+        "xa": "Phường Hồng Bàng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hồng Bàng",
+        "xa": "Phường Hồng Bàng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hồng Phúc Hải Phòng",
+        "xa": "Phường Hồng Bàng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Gold Star",
+        "xa": "Phường Hồng Bàng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Gold Star Hải Phòng",
+        "xa": "Phường Hồng Bàng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Nhi Hải Phòng",
+        "xa": "Phường Kiến An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Trẻ em Hải Phòng",
+        "xa": "Phường Kiến An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Trẻ em thành phố Hải Phòng",
+        "xa": "Phường Kiến An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Kiến An",
+        "xa": "Phường Kiến An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế quận Kiến An",
+        "xa": "Phường Kiến An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Kiến An",
+        "xa": "Phường Kiến An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Kiến An",
+        "xa": "Phường Phù Liễn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Kiến An Hải Phòng",
+        "xa": "Phường Phù Liễn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Hải Phòng",
+        "xa": "Phường Gia Viên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Ngô Quyền",
+        "xa": "Phường Gia Viên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa quận Ngô Quyền",
+        "xa": "Phường Gia Viên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Ngô Quyền",
+        "xa": "Phường Gia Viên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế quận Ngô Quyền",
+        "xa": "Phường Gia Viên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Ngô Quyền",
+        "xa": "Phường Gia Viên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Green",
+        "xa": "Phường An Biên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Green Hải Phòng",
+        "xa": "Phường An Biên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Vinmec Hải Phòng",
+        "xa": "Phường An Biên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Vinmec Hải Phòng",
+        "xa": "Phường An Biên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Hải An",
+        "xa": "Phường Hải An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế quận Hải An",
+        "xa": "Phường Hải An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hải An",
+        "xa": "Phường Hải An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Đồ Sơn",
+        "xa": "Phường Đồ Sơn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế quận Đồ Sơn",
+        "xa": "Phường Đồ Sơn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Đồ Sơn",
+        "xa": "Phường Đồ Sơn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Dương Kinh",
+        "xa": "Phường Hưng Đạo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế quận Dương Kinh",
+        "xa": "Phường Hưng Đạo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Dương Kinh",
+        "xa": "Phường Hưng Đạo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế An Dương",
+        "xa": "Phường An Dương",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện An Dương",
+        "xa": "Phường An Dương",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế quận An Dương",
+        "xa": "Phường An Dương",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực An Dương",
+        "xa": "Phường An Dương",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thủy Nguyên",
+        "xa": "Phường Thủy Nguyên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Thủy Nguyên",
+        "xa": "Phường Thủy Nguyên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thành phố Thủy Nguyên",
+        "xa": "Phường Thủy Nguyên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Thủy Nguyên",
+        "xa": "Phường Thủy Nguyên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Thủy Nguyên",
+        "xa": "Phường Thủy Nguyên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "TTYT TP Thủy Nguyên",
+        "xa": "Phường Thủy Nguyên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thủy Nguyên",
+        "xa": "Phường Thủy Nguyên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Thủy Nguyên",
+        "xa": "Phường Thủy Nguyên",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa An Lão",
+        "xa": "Xã An Lão",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện An Lão",
+        "xa": "Xã An Lão",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế An Lão",
+        "xa": "Xã An Lão",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện An Lão",
+        "xa": "Xã An Lão",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực An Lão",
+        "xa": "Xã An Lão",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Vĩnh Bảo",
+        "xa": "Xã Vĩnh Bảo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Vĩnh Bảo",
+        "xa": "Xã Vĩnh Bảo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Vĩnh Bảo",
+        "xa": "Xã Vĩnh Bảo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Vĩnh Bảo",
+        "xa": "Xã Vĩnh Bảo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Vĩnh Bảo",
+        "xa": "Xã Vĩnh Bảo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Hải Phòng - Vĩnh Bảo",
+        "xa": "Xã Vĩnh Bảo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Hải Phòng Vĩnh Bảo",
+        "xa": "Xã Vĩnh Bảo",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Kiến Thụy",
+        "xa": "Xã Kiến Thụy",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Kiến Thụy",
+        "xa": "Xã Kiến Thụy",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Kiến Thụy",
+        "xa": "Xã Kiến Thụy",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Tiên Lãng",
+        "xa": "Xã Tiên Lãng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tiên Lãng",
+        "xa": "Xã Tiên Lãng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tiên Lãng",
+        "xa": "Xã Tiên Lãng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Cát Hải",
+        "xa": "Đặc khu Cát Hải",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Cát Hải",
+        "xa": "Đặc khu Cát Hải",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Cát Hải",
+        "xa": "Đặc khu Cát Hải",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Đôn Lương",
+        "xa": "Đặc khu Cát Hải",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Đôn Lương",
+        "xa": "Đặc khu Cát Hải",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế quân dân y Bạch Long Vĩ",
+        "xa": "Đặc khu Bạch Long Vĩ",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Bạch Long Vĩ",
+        "xa": "Đặc khu Bạch Long Vĩ",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bạch Long Vĩ",
+        "xa": "Đặc khu Bạch Long Vĩ",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bạch Long Vĩ",
+        "xa": "Đặc khu Bạch Long Vĩ",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản tỉnh Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Đại học Kỹ thuật Y tế Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Đại học Kỹ thuật Y tế Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "TTYT TP Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hải Dương",
+        "xa": "Phường Lê Thanh Nghị",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Nhi Hải Dương",
+        "xa": "Phường Thạch Khôi",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Nhi tỉnh Hải Dương",
+        "xa": "Phường Thạch Khôi",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Quân y 7",
+        "xa": "Phường Thành Đông",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Quân y 7 Quân khu 3",
+        "xa": "Phường Thành Đông",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Quân y 7/Quân khu 3",
+        "xa": "Phường Thành Đông",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện Quân y 7 Hải Dương",
+        "xa": "Phường Thành Đông",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Bệnh viện VPMED Tân Hưng",
+        "xa": "Phường Tân Hưng",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Chí Linh",
+        "xa": "Phường Chu Văn An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Chí Linh",
+        "xa": "Phường Chu Văn An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "TTYT TP Chí Linh",
+        "xa": "Phường Chu Văn An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Chí Linh",
+        "xa": "Phường Chu Văn An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "TTYT TX Chí Linh",
+        "xa": "Phường Chu Văn An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Chí Linh",
+        "xa": "Phường Chu Văn An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Kinh Môn",
+        "xa": "Phường Kinh Môn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Kinh Môn",
+        "xa": "Phường Kinh Môn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "TTYT TX Kinh Môn",
+        "xa": "Phường Kinh Môn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Kinh Môn",
+        "xa": "Phường Kinh Môn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Kinh Môn",
+        "xa": "Phường Kinh Môn",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Kinh Môn cơ sở 2",
+        "xa": "Phường Nhị Chiểu",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Kinh Môn cơ sở 2",
+        "xa": "Phường Nhị Chiểu",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Bình Giang",
+        "xa": "Xã Đường An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bình Giang",
+        "xa": "Xã Đường An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bình Giang",
+        "xa": "Xã Đường An",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Cẩm Giàng",
+        "xa": "Xã Mao Điền",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Cẩm Giàng",
+        "xa": "Xã Mao Điền",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Cẩm Giàng",
+        "xa": "Xã Mao Điền",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Gia Lộc",
+        "xa": "Xã Gia Lộc",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Gia Lộc",
+        "xa": "Xã Gia Lộc",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Gia Lộc",
+        "xa": "Xã Gia Lộc",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Kim Thành",
+        "xa": "Xã Phú Thái",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Kim Thành",
+        "xa": "Xã Phú Thái",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Kim Thành",
+        "xa": "Xã Phú Thái",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Nam Sách",
+        "xa": "Xã Nam Sách",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Nam Sách",
+        "xa": "Xã Nam Sách",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Nam Sách",
+        "xa": "Xã Nam Sách",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Ninh Giang",
+        "xa": "Xã Ninh Giang",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Ninh Giang",
+        "xa": "Xã Ninh Giang",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Ninh Giang",
+        "xa": "Xã Ninh Giang",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Thanh Hà",
+        "xa": "Xã Thanh Hà",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thanh Hà",
+        "xa": "Xã Thanh Hà",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Thanh Hà",
+        "xa": "Xã Thanh Hà",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Thanh Miện",
+        "xa": "Xã Thanh Miện",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thanh Miện",
+        "xa": "Xã Thanh Miện",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Thanh Miện",
+        "xa": "Xã Thanh Miện",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế Tứ Kỳ",
+        "xa": "Xã Tứ Kỳ",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tứ Kỳ",
+        "xa": "Xã Tứ Kỳ",
+        "tinh": "Thành phố Hải Phòng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tứ Kỳ",
+        "xa": "Xã Tứ Kỳ",
+        "tinh": "Thành phố Hải Phòng"
+    }
+]

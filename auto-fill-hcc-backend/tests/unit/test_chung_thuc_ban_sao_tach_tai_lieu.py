@@ -384,3 +384,58 @@ def test_response_model_giu_certification_type():
     dumped = AttachmentPlanResp.model_validate(plan).model_dump(mode="json")
     assert dumped["attachments"][1]["certificationType"] == "Chứng thực điện tử"
     assert dumped["attachments"][0]["certificationType"] is None
+
+
+# Văn bản + phần "kèm theo" có tiêu đề riêng: LLM hay trả hai mục khác loại giấy nhưng cùng logicalKey.
+_KEM_THEO_PAGES = (
+    "QUYẾT ĐỊNH Về việc giải thể đơn vị (có danh sách kèm theo)",
+    "Điều 3. Quyết định có hiệu lực kể từ ngày ký. Nơi nhận",
+    "DANH SÁCH ĐƠN VỊ CHUYỂN GIAO (Kèm theo Quyết định số 12/QĐ)",
+    "| STT | Tên đơn vị |",
+    "CHỨNG CHỈ TIN HỌC Cấp cho: Nguyễn Văn A",
+)
+
+
+def _kem_theo_segments(key_list: str, key_next: str) -> list[dict]:
+    return [
+        {"fileIndex": 0, "pageFrom": 1, "pageTo": 2, "detectedType": "Quyết định",
+         "documentName": "QĐ 12 giải thể đơn vị", "logicalKey": "qd-12"},
+        {"fileIndex": 0, "pageFrom": 3, "pageTo": 4, "detectedType": "Danh sách",
+         "documentName": "Danh sách đơn vị chuyển giao", "logicalKey": key_list},
+        {"fileIndex": 0, "pageFrom": 5, "pageTo": 5, "detectedType": "Chứng chỉ",
+         "documentName": "Chứng chỉ tin học", "subjectName": "Nguyễn Văn A", "logicalKey": key_next},
+    ]
+
+
+async def test_phan_kem_theo_cung_logicalkey_lien_trang_thi_chung_mot_tai_lieu(monkeypatch):
+    _patch(monkeypatch, _KEM_THEO_PAGES, _kem_theo_segments("qd-12", "chung-chi-tin-hoc"))
+
+    items = (await planner.plan(_files(), options={"splitDocuments": True}))["attachments"]
+
+    assert [_pages_of(item, 5) for item in items] == [[0, 1, 2, 3], [4]]
+    assert items[0]["documentName"].startswith("QĐ 12")
+
+
+async def test_khac_logicalkey_thi_van_tach_rieng(monkeypatch):
+    _patch(monkeypatch, _KEM_THEO_PAGES, _kem_theo_segments("danh-sach-12", "chung-chi-tin-hoc"))
+
+    items = (await planner.plan(_files(), options={"splitDocuments": True}))["attachments"]
+
+    assert [_pages_of(item, 5) for item in items] == [[0, 1], [2, 3], [4]]
+
+
+async def test_cung_logicalkey_nhung_khong_lien_trang_thi_khong_gop_theo_luat_lien_trang(monkeypatch):
+    """Luật mới chỉ nối đoạn LIỀN TRANG; giấy khác loại chen giữa thì vẫn theo khoá nhóm cũ (có loại giấy)."""
+    segments = [
+        {"fileIndex": 0, "pageFrom": 1, "pageTo": 2, "detectedType": "Quyết định",
+         "documentName": "QĐ 12 giải thể đơn vị", "logicalKey": "qd-12"},
+        {"fileIndex": 0, "pageFrom": 3, "pageTo": 3, "detectedType": "Chứng chỉ",
+         "documentName": "Chứng chỉ tin học", "subjectName": "Nguyễn Văn A", "logicalKey": "chung-chi-tin-hoc"},
+        {"fileIndex": 0, "pageFrom": 4, "pageTo": 5, "detectedType": "Danh sách",
+         "documentName": "Danh sách đơn vị chuyển giao", "logicalKey": "qd-12"},
+    ]
+    _patch(monkeypatch, _KEM_THEO_PAGES, segments)
+
+    items = (await planner.plan(_files(), options={"splitDocuments": True}))["attachments"]
+
+    assert [_pages_of(item, 5) for item in items] == [[0, 1], [2], [3, 4]]

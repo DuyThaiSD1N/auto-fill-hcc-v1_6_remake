@@ -483,6 +483,28 @@ async def test_chua_co_tep_nao_thi_hoi_lai_voi_checklist_cua_buoc_dinh_kem(monke
     assert "Căn cước công dân của chủ hồ sơ" not in r.display_md, "ô này hết nghĩa ở bước đây"
 
 
+async def test_dien_thoai_da_noi_qr_chua_gui_tep_thi_giu_phien_khong_hoi_lai(monkeypatch):
+    """Điện thoại đã quét QR ở bước chủ hồ sơ, chưa gửi tệp nào thì cán bộ bấm sang Thành phần hồ sơ.
+    Hỏi lại cách gửi thì tệp điện thoại gửi sau đó rơi vào phiên bị bỏ, bấm "Đã đưa đủ" chỉ ra lại câu hỏi."""
+    _, synced = _switch_env(monkeypatch, [])
+    conv = _conv(state="collecting_docs", doc_method="qr", docs_target="owner", owner_phase=True)
+    r = await _jump_to_attach(conv)
+    assert conv["state"] == "collecting_docs"
+    assert conv["upload_session_id"] == "sid"
+    assert conv["owner_phase"] is False
+    assert synced == ["attachment"], "checklist trên điện thoại phải đổi sang giấy cần chứng thực"
+    assert not r.cards
+    assert r.chips and r.chips[0]["send"] == "__action:docs_done"
+
+
+async def test_ma_qr_dang_hien_chua_quet_thi_cung_giu_phien(monkeypatch):
+    _switch_env(monkeypatch, [])
+    conv = _conv(state="qr_waiting", doc_method="qr", docs_target="owner", owner_phase=True)
+    await _jump_to_attach(conv)
+    assert conv["state"] == "qr_waiting"
+    assert conv["upload_session_id"] == "sid"
+
+
 async def test_hoi_lai_thi_xoa_han_loi_hoi_cua_buoc_truoc(monkeypatch):
     """Hai thẻ QR/Scan giống hệt nhau chồng lên nhau, thẻ cũ vẫn bấm được mà checklist của nó
     còn ô căn cước — lời hỏi cũ phải biến mất khỏi CẢ lịch sử lẫn màn hình đang mở."""

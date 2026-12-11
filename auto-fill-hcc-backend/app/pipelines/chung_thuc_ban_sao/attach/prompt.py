@@ -50,6 +50,11 @@ Một file có thể chứa nhiều giấy tờ; một giấy tờ cũng có th�
 2. Mỗi trang đầu vào phải xuất hiện ĐÚNG MỘT LẦN trong kết quả của file đó; không bỏ trang, không chồng trang.
 3. Chỉ tách khi nội dung thể hiện rõ tài liệu mới bắt đầu. Các trang liên tiếp của cùng giấy tờ phải nằm
    trong cùng pageFrom-pageTo.
+   Phần KÈM THEO một văn bản không phải giấy mới, dù có tiêu đề riêng (DANH SÁCH…, PHỤ LỤC…, BẢNG KÊ…): trang
+   ghi nó đi kèm văn bản nào ("Kèm theo Quyết định số …", "Phụ lục của Hợp đồng …") và đứng liền sau văn bản đó
+   thì cả văn bản lẫn phần kèm theo là MỘT mục duy nhất — pageFrom là trang đầu văn bản chính, pageTo là trang
+   cuối phần kèm theo, detectedType/documentName/logicalKey của văn bản chính. Không trả mục riêng cho phần
+   kèm theo, không đặt detectedType "Phụ lục"/"Danh sách" cho nó.
 4. CCCD/CMND/Thẻ căn cước: nhận cả mặt trước và mặt sau. Mặt sau có thể chỉ có "Đặc điểm nhận dạng",
    "CỤC TRƯỞNG CỤC CẢNH SÁT", MRZ "IDVNM..." mà không có tiêu đề Căn cước công dân.
 5. Với giấy tờ cá nhân, điền subjectName là họ tên chủ thể và identityNumber là số định danh nếu đọc được.

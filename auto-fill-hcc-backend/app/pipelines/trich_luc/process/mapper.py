@@ -11,6 +11,7 @@ _MARRIAGE_LOAI_YEU_CAU = "Trích lục kết hôn (bản sao)/ Trích lục ghi 
 _DEATH_LOAI_YEU_CAU = "Trích lục khai tử (bản sao)"
 from app.pipelines._shared.compact_agent.issuer import default_issuer, id_doc_type, normalize_issuer
 from app.pipelines._shared.area_remap import remap_area
+from app.pipelines._shared.ethnic_normalize import is_bru_van_kieu
 from app.pipelines._shared.formatting import prefer_printed_street, upper_person_name
 
 # Luật Căn cước: dưới 14 tuổi chưa bắt buộc có thẻ căn cước. Số 12 chữ số của các em là
@@ -1187,6 +1188,9 @@ def _ethnicity_for_form(value: str) -> tuple[str, str]:
     text = _ethnicity(value)
     if not text:
         return "", ""
+    # "Bru", "Bru Vân Kiều", "Bru - Vân Kiều", "Vân Kiều" → option "Bru-Vân Kiều", không chọn "Khác".
+    if is_bru_van_kieu(text):
+        return "Bru-Vân Kiều", ""
     if _fold(text) in _FORM_ETHNICITIES:
         return text, ""
     return "Khác", text

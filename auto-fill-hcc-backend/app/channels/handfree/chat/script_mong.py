@@ -424,6 +424,10 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — ghép "Nyiaj pab faus" (mai táng phí) của "mai-tang-dan-cong-hoa-tuyen" với "tub rog
     # qub" (cựu chiến binh = lính cũ) là TỪ MỚI.
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": "Nyiaj pab faus tub rog qub",
+    # BẢN NHÁP chờ anh Dư soát — "Nyiaj pab faus" (mai táng phí) + "tub ntxhais hluas pab teb chaws" (thanh niên xung
+    # phong, TỪ MỚI) + "thaum tawm tsam Fab Kis" (thời chống Pháp, TỪ MỚI), 2.002308 (11/12/2026).
+    "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap":
+        "Nyiaj pab faus tub ntxhais hluas pab teb chaws thaum tawm tsam Fab Kis",
     # BẢN NHÁP chờ anh Dư soát — "Daim ntawv lees paub" (giấy xác nhận) + "tsev neeg ntawm neeg muaj nuj nqi rau teb
     # chaws" (thân nhân người có công, chữ của "uu-dai-ncc-tu-tran"), 1.010833 (29/11/2026).
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": "Daim ntawv lees paub tsev neeg ntawm neeg muaj nuj nqi rau teb chaws",
@@ -523,6 +527,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — "thov ua tus tuav" (xin đăng cai) + "kev sib tw ua si" (giải thi đấu) + "hauv xeev"
     # (của tỉnh); TỪ MỚI cần soát.
     "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": "Thov ua tus tuav kev sib tw ua si hauv xeev",
+    # BẢN NHÁP chờ anh Dư soát — "daim ntawv pov thawj" (giấy chứng nhận) + "txaus cai" (đủ điều kiện) + "ua lag luam"
+    # (kinh doanh) + "kev ua si" (thể thao, như dòng 1.001782); TỪ MỚI cần soát.
+    "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao": "Daim ntawv pov thawj txaus cai ua lag luam kev ua si",
     "cap-the-huong-dan-vien-du-lich-noi-dia": "Daim npav neeg coj kev mus ncig (hauv teb chaws)",
     # BẢN NHÁP chờ anh Dư soát (Bộ VHTTDL 1.004628) — ghép từ bản nội địa ngay trên; TỪ MỚI "thoob ntiaj teb" (quốc tế).
     "cap-the-huong-dan-vien-du-lich-quoc-te": "Daim npav neeg coj kev mus ncig (thoob ntiaj teb)",

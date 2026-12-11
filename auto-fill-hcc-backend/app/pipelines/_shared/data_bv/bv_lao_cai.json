@@ -1,0 +1,457 @@
+[
+    {
+        "ten": "Bệnh viện Đa khoa số 2 tỉnh Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa số 2 Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa số II tỉnh Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi tỉnh Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Nội tiết tỉnh Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng tỉnh Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Lão khoa - Phục hồi chức năng tỉnh Lào Cai",
+        "xa": "Phường Cam Đường",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lào Cai - Cam Đường",
+        "xa": "Phường Lào Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Lào Cai - Cam Đường",
+        "xa": "Phường Lào Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "BVĐKKV Lào Cai - Cam Đường",
+        "xa": "Phường Lào Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thành phố Lào Cai",
+        "xa": "Phường Lào Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa TP Lào Cai",
+        "xa": "Phường Lào Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hưng Thịnh",
+        "xa": "Phường Lào Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hưng Thịnh Lào Cai",
+        "xa": "Phường Lào Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa số 4 tỉnh Lào Cai",
+        "xa": "Phường Sa Pa",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa số 4 Lào Cai",
+        "xa": "Phường Sa Pa",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thị xã Sa Pa",
+        "xa": "Phường Sa Pa",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa TX Sa Pa",
+        "xa": "Phường Sa Pa",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Sa Pa",
+        "xa": "Phường Sa Pa",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Sa Pa",
+        "xa": "Phường Sa Pa",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Sapa",
+        "xa": "Phường Sa Pa",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bát Xát",
+        "xa": "Xã Bát Xát",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bát Xát",
+        "xa": "Xã Bát Xát",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "BVĐKKV Bát Xát",
+        "xa": "Xã Bát Xát",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Bát Xát",
+        "xa": "Xã Bát Xát",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Mường Khương",
+        "xa": "Xã Mường Khương",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mường Khương",
+        "xa": "Xã Mường Khương",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "BVĐKKV Mường Khương",
+        "xa": "Xã Mường Khương",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Mường Khương",
+        "xa": "Xã Mường Khương",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Si Ma Cai",
+        "xa": "Xã Si Ma Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Si Ma Cai",
+        "xa": "Xã Si Ma Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "BVĐKKV Si Ma Cai",
+        "xa": "Xã Si Ma Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Si Ma Cai",
+        "xa": "Xã Si Ma Cai",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bắc Hà",
+        "xa": "Xã Bắc Hà",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bắc Hà",
+        "xa": "Xã Bắc Hà",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "BVĐKKV Bắc Hà",
+        "xa": "Xã Bắc Hà",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Bắc Hà",
+        "xa": "Xã Bắc Hà",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bảo Thắng",
+        "xa": "Xã Bảo Thắng",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bảo Thắng",
+        "xa": "Xã Bảo Thắng",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "BVĐKKV Bảo Thắng",
+        "xa": "Xã Bảo Thắng",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Bảo Thắng",
+        "xa": "Xã Bảo Thắng",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bảo Yên",
+        "xa": "Xã Bảo Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bảo Yên",
+        "xa": "Xã Bảo Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "BVĐKKV Bảo Yên",
+        "xa": "Xã Bảo Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Bảo Yên",
+        "xa": "Xã Bảo Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Văn Bàn",
+        "xa": "Xã Văn Bàn",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Văn Bàn",
+        "xa": "Xã Văn Bàn",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "BVĐKKV Văn Bàn",
+        "xa": "Xã Văn Bàn",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Văn Bàn",
+        "xa": "Xã Văn Bàn",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa số 1 tỉnh Lào Cai",
+        "xa": "Phường Âu Lâu",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa số 1 Lào Cai",
+        "xa": "Phường Âu Lâu",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Yên Bái",
+        "xa": "Phường Âu Lâu",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Yên Bái",
+        "xa": "Phường Âu Lâu",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa số 1 tỉnh Lào Cai cơ sở 2",
+        "xa": "Phường Yên Bái",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Yên Bái cơ sở 2",
+        "xa": "Phường Yên Bái",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Yên Bái cơ sở II",
+        "xa": "Phường Yên Bái",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi tỉnh Yên Bái",
+        "xa": "Phường Yên Bái",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Yên Bái",
+        "xa": "Phường Yên Bái",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Yên Bái",
+        "xa": "Phường Yên Bái",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "TTYT TP Yên Bái",
+        "xa": "Phường Yên Bái",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thành phố Yên Bái",
+        "xa": "Phường Yên Bái",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa số 3 tỉnh Lào Cai",
+        "xa": "Phường Nghĩa Lộ",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa số 3 Lào Cai",
+        "xa": "Phường Nghĩa Lộ",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Nghĩa Lộ",
+        "xa": "Phường Nghĩa Lộ",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "BVĐKKV Nghĩa Lộ",
+        "xa": "Phường Nghĩa Lộ",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Trường Đức",
+        "xa": "Phường Nghĩa Lộ",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Trường Đức Nghĩa Lộ",
+        "xa": "Phường Nghĩa Lộ",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lục Yên",
+        "xa": "Xã Lục Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lục Yên",
+        "xa": "Xã Lục Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "TTYTKV Lục Yên",
+        "xa": "Xã Lục Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Văn Yên",
+        "xa": "Xã Mậu A",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Yên",
+        "xa": "Xã Mậu A",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "TTYTKV Văn Yên",
+        "xa": "Xã Mậu A",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Yên Bình",
+        "xa": "Phường Văn Phú",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Yên Bình",
+        "xa": "Phường Văn Phú",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "TTYTKV Yên Bình",
+        "xa": "Phường Văn Phú",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Trấn Yên",
+        "xa": "Xã Trấn Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Trấn Yên",
+        "xa": "Xã Trấn Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "TTYTKV Trấn Yên",
+        "xa": "Xã Trấn Yên",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Văn Chấn",
+        "xa": "Xã Thượng Bằng La",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Chấn",
+        "xa": "Xã Thượng Bằng La",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "TTYTKV Văn Chấn",
+        "xa": "Xã Thượng Bằng La",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Trạm Tấu",
+        "xa": "Xã Hạnh Phúc",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Trạm Tấu",
+        "xa": "Xã Hạnh Phúc",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "TTYTKV Trạm Tấu",
+        "xa": "Xã Hạnh Phúc",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Mù Cang Chải",
+        "xa": "Xã Mù Cang Chải",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Mù Cang Chải",
+        "xa": "Xã Mù Cang Chải",
+        "tinh": "Tỉnh Lào Cai"
+    },
+    {
+        "ten": "TTYTKV Mù Cang Chải",
+        "xa": "Xã Mù Cang Chải",
+        "tinh": "Tỉnh Lào Cai"
+    }
+]

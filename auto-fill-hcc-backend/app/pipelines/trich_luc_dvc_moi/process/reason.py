@@ -32,6 +32,12 @@ Bạn là agent PHÂN VAI hồ sơ CẤP BẢN SAO TRÍCH LỤC HỘ TỊCH / B�
 Theo thứ tự:
 a. TỜ KHAI cấp bản sao: người ở khối sau câu "cho người có tên dưới đây".
 b. GIẤY ỦY QUYỀN xin cấp bản sao: BÊN ỦY QUYỀN là người được cấp (trừ khi giấy ghi rõ xin cho người khác).
+   Nội dung ủy quyền nêu tên người được cấp bản sao ("cấp bản sao khai sinh / khai tử ... của ông/bà X", giấy ủy
+   quyền chung liệt kê nhiều thủ tục / nhiều người) → đó là xin cho người khác: BÊN ỦY QUYỀN KHÔNG phải người được
+   cấp, kể cả khi giấy có thêm thủ tục khác của chính bên ủy quyền (vd xác nhận tình trạng hôn nhân). Người được
+   cấp = người được đăng ký trên giấy hộ tịch có trong hồ sơ (mục c: người được khai sinh, người đã chết…), kể cả
+   khi họ tên viết tay trên giấy hộ tịch OCR đọc lệch, không khớp tên nào trong danh sách của giấy ủy quyền; giấy
+   ủy quyền chỉ để chứng minh quyền nộp, KHÔNG lấy họ tên / số / ngày sinh của bên ủy quyền.
 c. Giấy hộ tịch trong hồ sơ: giấy khai sinh → người được khai sinh (CON, không phải cha/mẹ/người đi khai);
    trích lục khai tử → người đã chết; giấy chứng nhận kết hôn có hai chủ thể và là giấy CHUNG của hai vợ chồng
    → không có tờ khai / giấy ủy quyền nêu tên (mục a, b) thì người nộp là vợ hoặc chồng trên giấy → chọn người

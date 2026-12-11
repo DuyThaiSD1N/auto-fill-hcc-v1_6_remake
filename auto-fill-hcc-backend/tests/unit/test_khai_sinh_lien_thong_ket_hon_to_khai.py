@@ -675,9 +675,10 @@ def test_bang_benh_vien_lam_dong_chi_dung_xa_hien_hanh():
 
 
 def test_benh_vien_khong_co_trong_bang_giu_xa_cua_giay():
+    # Thanh Hóa chưa có bảng (Hải Phòng có bảng từ 11/12/2026).
     out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": {
-        "tinh": "Hải Phòng", "xa": "Phường Lê Chân", "diaChi": "Bệnh viện Phụ sản Hải Phòng"}})
-    assert out["NsDiaChi"]["xa"] == "Phường Lê Chân"
+        "tinh": "Thanh Hóa", "xa": "Phường Hạc Thành", "diaChi": "Bệnh viện Phụ sản Thanh Hóa"}})
+    assert out["NsDiaChi"]["xa"] == "Phường Hạc Thành"
 
 
 def test_benh_vien_ha_noi_lay_phuong_theo_dia_chi_moi():
@@ -714,4 +715,77 @@ def test_ten_benh_vien_trung_tinh_khac_lay_theo_tinh_cua_giay():
     assert lookup_hospital("Bệnh viện Xây dựng Việt Trì", "Tỉnh Phú Thọ") is None
     # Từ 07/12/2026 có bảng TP.HCM: Bưu điện cơ sở TP.HCM, không kéo Bưu điện Hà Nội về.
     assert lookup_hospital("Bệnh viện Bưu điện", "Thành phố Hồ Chí Minh")["xa"] == "Phường Hòa Hưng"
-    assert lookup_hospital("Bệnh viện Phụ sản", "Thành phố Hải Phòng") is None
+    assert lookup_hospital("Bệnh viện Phụ sản", "Tỉnh Thanh Hóa") is None
+
+
+def test_benh_vien_hai_phong_ca_hai_tinh_cu():
+    from app.pipelines._shared.hospital_lookup import lookup_hospital
+    out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": {
+        "tinh": "Hải Phòng", "xa": "Phường Lê Chân", "diaChi": "Bệnh viện Phụ sản Hải Phòng"}})
+    assert out["NsDiaChi"]["xa"] == "Phường Hồng Bàng"
+    assert lookup_hospital("Bệnh viện Phụ sản", "Thành phố Hải Phòng")["xa"] == "Phường Hồng Bàng"
+    # Bệnh viện Trẻ em nay là Bệnh viện Nhi Hải Phòng (Kiến An); Bệnh viện Kiến An ở Phù Liễn.
+    assert lookup_hospital("Bệnh viện Trẻ em Hải Phòng")["xa"] == "Phường Kiến An"
+    assert lookup_hospital("Bệnh viện Kiến An")["xa"] == "Phường Phù Liễn"
+    assert lookup_hospital("TTYT quận Kiến An")["xa"] == "Phường Kiến An"
+    assert lookup_hospital("BV Hữu nghị Việt Tiệp cơ sở 2")["xa"] == "Phường An Hải"
+    assert lookup_hospital("Trung tâm Y tế Dương Kinh")["xa"] == "Phường Hưng Đạo"
+    assert lookup_hospital("BVĐK huyện Vĩnh Bảo")["xa"] == "Xã Vĩnh Bảo"
+    # Hải Dương cũ: tỉnh cũ quy về Hải Phòng; TTYT huyện không nằm ở xã cùng tên huyện.
+    assert lookup_hospital("BVĐK tỉnh Hải Dương", "Tỉnh Hải Dương")["xa"] == "Phường Lê Thanh Nghị"
+    assert lookup_hospital("Bệnh viện Phụ sản Hải Dương")["xa"] == "Phường Lê Thanh Nghị"
+    assert lookup_hospital("TTYT huyện Cẩm Giàng")["xa"] == "Xã Mao Điền"
+    assert lookup_hospital("Trung tâm Y tế huyện Bình Giang")["xa"] == "Xã Đường An"
+    assert lookup_hospital("TTYT TX Kinh Môn")["xa"] == "Phường Kinh Môn"
+    # Huyện An Lão cũng có ở Bình Định cũ (nay Gia Lai).
+    assert lookup_hospital("Trung tâm Y tế huyện An Lão", "Bình Định") is None
+
+
+def test_benh_vien_lao_cai_ca_hai_tinh_cu_va_ten_so():
+    from app.pipelines._shared.hospital_lookup import lookup_hospital
+    # Từ 1/7/2025: BVĐK tỉnh Yên Bái = số 1, tỉnh Lào Cai = số 2, KV Nghĩa Lộ = số 3, Sa Pa = số 4.
+    assert lookup_hospital("Bệnh viện Đa khoa tỉnh Yên Bái")["xa"] == "Phường Âu Lâu"
+    assert lookup_hospital("Bệnh viện Đa khoa tỉnh Yên Bái cơ sở 2")["xa"] == "Phường Yên Bái"
+    assert lookup_hospital("Bệnh viện đa khoa tỉnh Lào Cai")["xa"] == "Phường Cam Đường"
+    assert lookup_hospital("BVĐKKV Nghĩa Lộ")["xa"] == "Phường Nghĩa Lộ"
+    assert lookup_hospital("BVĐK thị xã Sa Pa")["xa"] == "Phường Sa Pa"
+    assert lookup_hospital("BV Sản Nhi Yên Bái")["xa"] == "Phường Yên Bái"
+    # Tên có "Cam Đường" nhưng trụ sở ở 393A Điện Biên.
+    assert lookup_hospital("Bệnh viện Đa khoa khu vực Lào Cai")["xa"] == "Phường Lào Cai"
+    # TTYT huyện không nằm ở xã cùng tên huyện.
+    assert lookup_hospital("TTYT huyện Văn Chấn", "Yên Bái")["xa"] == "Xã Thượng Bằng La"
+    assert lookup_hospital("Trung tâm Y tế huyện Yên Bình")["xa"] == "Phường Văn Phú"
+    assert lookup_hospital("TTYTKV Trạm Tấu")["xa"] == "Xã Hạnh Phúc"
+    assert lookup_hospital("Bệnh viện đa khoa huyện Văn Bàn", "Lào Cai")["xa"] == "Xã Văn Bàn"
+    # BVĐK Quốc tế Bắc Hà ở Hà Nội: tên trơn không đoán.
+    assert lookup_hospital("BV Bắc Hà") is None
+
+
+def test_benh_vien_quang_ninh_ten_cu_va_sap_xep_2025():
+    from app.pipelines._shared.hospital_lookup import lookup_hospital
+    assert lookup_hospital("Bệnh viện đa khoa tỉnh Quảng Ninh, phố Tuệ Tĩnh", "Quảng Ninh")["xa"] == "Phường Hồng Gai"
+    # BVĐK Hạ Long (cơ sở 2 BVĐK tỉnh từ 11/2025) ở Hoành Bồ; BV Bãi Cháy ở Giếng Đáy cũ.
+    assert lookup_hospital("BVĐK Hạ Long")["xa"] == "Phường Hoành Bồ"
+    assert lookup_hospital("Bệnh viện Đa khoa tỉnh Quảng Ninh - Cơ sở 2")["xa"] == "Phường Hoành Bồ"
+    assert lookup_hospital("BV Bãi Cháy")["xa"] == "Phường Việt Hưng"
+    assert lookup_hospital("Bệnh viện Sản Nhi", "Quảng Ninh")["xa"] == "Phường Tuần Châu"
+    assert lookup_hospital("BV Lao và Phổi Quảng Ninh")["xa"] == "Phường Cao Xanh"
+    assert lookup_hospital("BVĐK KV Cẩm Phả")["xa"] == "Phường Cửa Ông"
+    assert lookup_hospital("BVĐK Cẩm Phả")["xa"] == "Phường Cẩm Phả"
+    assert lookup_hospital("BV Thụy Điển Uông Bí")["xa"] == "Phường Uông Bí"
+    # 13 TTYT gộp thành 5 BVĐKKV (01/11/2025): TTYT cũ thành cơ sở của BVĐKKV.
+    assert lookup_hospital("TTYT huyện Hải Hà")["xa"] == "Xã Quảng Hà"
+    assert lookup_hospital("TTYT TP Móng Cái")["xa"] == "Phường Móng Cái 2"
+    assert lookup_hospital("BVĐKKV Tiên Yên cơ sở 2")["xa"] == "Xã Ba Chẽ"
+    assert lookup_hospital("TTYT huyện Cô Tô")["xa"] == "Đặc khu Cô Tô"
+
+
+def test_bang_benh_vien_hai_phong_lao_cai_quang_ninh_chi_dung_xa_hien_hanh():
+    import json
+    from pathlib import Path
+
+    from app.pipelines._shared.area_remap import is_current_area
+    import app.pipelines._shared.hospital_lookup as hl
+    for name in ("bv_hai_phong.json", "bv_lao_cai.json", "bv_quang_ninh.json"):
+        rows = json.loads((Path(hl.__file__).parent / "data_bv" / name).read_text(encoding="utf-8"))
+        assert [r["ten"] for r in rows if not is_current_area(r["tinh"], r["xa"])] == []

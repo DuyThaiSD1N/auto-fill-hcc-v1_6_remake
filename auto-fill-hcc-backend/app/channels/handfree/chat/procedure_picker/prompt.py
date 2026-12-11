@@ -55,6 +55,11 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": [
         "đăng cai giải thể thao", "xin tổ chức giải bóng đá của tỉnh", "đăng cai giải vô địch tỉnh",
         "liên đoàn xin tổ chức giải thi đấu"],
+    # 1.002396: DOANH NGHIỆP xin giấy chứng nhận đủ điều kiện để KINH DOANH hoạt động thể thao (câu lạc bộ chuyên nghiệp,
+    # phòng tập, bể bơi…). KHÁC xin đăng cai một giải thi đấu (1.001782).
+    "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao": [
+        "giấy chứng nhận đủ điều kiện kinh doanh thể thao", "xin phép kinh doanh hoạt động thể thao",
+        "mở câu lạc bộ thể thao chuyên nghiệp", "doanh nghiệp kinh doanh phòng tập, bể bơi"],
     "ket-hon": ["đăng ký kết hôn trong nước", "làm giấy đăng ký kết hôn", "lấy giấy kết hôn", "cưới"],
     "khai-tu": ["làm giấy khai tử", "làm giấy chứng tử", "báo tử cho người nhà mới mất",
                 "người nhà mất cần đăng ký khai tử"],
@@ -456,6 +461,13 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": [
         "mai táng phí cựu chiến binh", "ông tôi là cựu chiến binh vừa mất xin tiền mai táng",
         "bố tôi là bộ đội phục viên đã qua đời xin chế độ mai táng", "trợ cấp mai táng cho cựu chiến binh",
+    ],
+    # Thanh niên xung phong THỜI KỲ CHỐNG PHÁP (2.002308) — khác cựu chiến binh (bộ đội) ngay trên và mai táng dân công
+    # hỏa tuyến; "thanh niên xung phong" trơn không kèm mai táng / qua đời thì chưa đủ.
+    "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap": [
+        "mai táng phí thanh niên xung phong", "bố tôi là thanh niên xung phong chống Pháp vừa mất xin tiền mai táng",
+        "trợ cấp mai táng cho thanh niên xung phong đã chết", "ông tôi đi thanh niên xung phong thời kháng chiến chống "
+        "Pháp đã qua đời", "bản khai mẫu 03 mẫu 04 thanh niên xung phong",
     ],
     # CÙNG cụm "trợ cấp ưu đãi" với thủ tục di chuyển hồ sơ người có công, chỉ khác ở chỗ NGƯỜI CÓ
     # CÔNG ĐÃ MẤT và thân nhân đứng ra hưởng chế độ → hint chỉ nhận cụm có người có công qua

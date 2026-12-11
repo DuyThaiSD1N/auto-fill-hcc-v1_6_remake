@@ -542,7 +542,30 @@ hình Xã Tân Mỹ (Quảng Trị) chỉ điền theo tờ khai cho 25 thủ t�
 tắc cuối prompt, tắt đợt 2; gọi ở router Auto Fill + pipeline_runner trợ lý): `24 failed, 9612 passed, 42 skipped, 14
 errors`; tối cùng ngày kéo BE main 7af3289fd (15 commit thiet003 / auto-fix: OCR nền nhường phân loại, kiosk,
 giám hộ đổi vai, đất đai Ninh Bình / Đà Nẵng, HKD thay đổi; 44 file) rồi đẩy thai_dev c87e3f6b1: `24 failed, 9640 passed, 42
-skipped, 14 errors`.
+skipped, 14 errors`; ngày 2026-12-11 thêm bảng bệnh viện Hải Phòng (gồm Hải Dương cũ), Lào Cai (gồm Yên Bái cũ), Quảng
+Ninh (`_shared/data_bv/bv_hai_phong.json` / `bv_lao_cai.json` / `bv_quang_ninh.json`, 144 / 91 / 92 dòng): `24 failed, 9644
+passed, 42 skipped, 14 errors`; cùng ngày thêm link 2.002308 mai táng phí thanh niên xung phong thời kỳ chống Pháp (cấp xã) và
+link + pipeline 1.002396 cấp GCN đủ điều kiện kinh doanh hoạt động thể thao
+(`cap_giay_chung_nhan_du_dieu_kien_kinh_doanh_hoat_dong_the_thao`, trang liz Bộ VHTTDL, `selectSo`; người được giải quyết =
+doanh nghiệp; khối Tóm tắt / Đề nghị nhãn đoán vì HTML mapping bị Google Dịch — `fill-liz.js` thêm `labelHas` / `labelNot` /
+`occurrence`; bảng đính kèm 3 dòng GCN ĐKDN / Đơn Mẫu 02 / Bản tóm tắt Mẫu 3; kèm trợ lý toàn quốc; chạy trên cây làm việc
+lúc đó): `24 failed, 9669 passed, 42 skipped, 14 errors`; cùng ngày dân tộc Bru - Vân Kiều chọn được mọi cách viết, kể cả
+giấy chỉ ghi "Bru" (`ethnic_normalize.is_bru_van_kieu`; eForm hộ tịch / trích lục trước đây rơi vào "Khác" vì nhãn "Bru - Vân
+Kiều" không trùng khóa "bru-van kieu"; cả hai extension: bộ khớp option SurveyJS / ng-select / mat-select / eForm cũ / Choices /
+Form.io coi "Bru", "Bru Vân Kiều", "Bru-Vân Kiều", "Vân Kiều" là một, ô có gõ lọc thì gõ "Bru"; không gộp nhóm địa phương
+"Bru Vân Kiều (Bru)"): `25 failed, 9688 passed, 42 skipped, 14 errors` — đỏ thứ 25
+`test_attach_audit_clean.py::test_moi_loai_giay_da_hoc_khong_bo_tep_va_ten_dat_luat[Bộ Nội vụ]` chập chờn khi chạy cả cây,
+chạy riêng 26/26 pass; thực chất vẫn 24 đỏ; cùng ngày thêm pipeline 2.002308 mai táng phí thanh niên xung phong thời
+kỳ chống Pháp (`giai_quyet_che_do_mai_tang_thanh_nien_xung_phong_thoi_ky_chong_phap`, cổng Bộ Nội vụ cấp xã, Form.io như
+2.002307: eForm ô TNXP riêng, người nhận trợ cấp dùng lại key khối Người nộp occurrence 1, tỉnh BHYT = `data[province]`
+occurrence 1, chỉ Mẫu 03; bảng đính kèm 4 dòng hai trường hợp: Mẫu 03 → dòng 1 + 4 bỏ tích 2, 3; Mẫu 04 → dòng 2, 3, 4 bỏ
+tích 1; tắt tách thì tệp gộp đính nguyên vào mọi dòng của giấy nó chứa; giấy tiếp nhận hồ sơ không đính, chỉ có giấy đó
+thì `nothingToAttach`; kèm trợ lý toàn quốc): `24 failed, 9690 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ; đỏ
+`test_attach_audit_clean[Bộ Nội vụ]` ở lượt chạy trước là code 2.002308 đang làm dở — thủ tục mới vào `CLEAN` mà tệp chỉ
+có giấy tiếp nhận chưa khai `nothingToAttach` — đã sửa, không phải chập chờn); cùng ngày kéo BE main d30d7f274 (5 commit
+thiet003 / auto-fix: đi tiếp hồ sơ mở sẵn iGate Quảng Trị, chứng thực bản sao / giao dịch, trích lục giấy ủy quyền chung,
+khai sinh dân tộc Hán → "Hoa"; 12 file) rồi đẩy BE thai_dev 177dd589a + Auto Fill 1.31.9 + trợ lý 1.21.16: `24 failed, 9702
+passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

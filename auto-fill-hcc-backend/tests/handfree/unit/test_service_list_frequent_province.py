@@ -143,7 +143,9 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 08/12: +1 mọi tỉnh Bộ Y tế cap-lai-chung-chi-hanh-nghe-duoc (1.014100) (_TAT_CA, mặc định toàn quốc).
         # 10/12: +1 mọi tỉnh Bộ VHTTDL chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin (1.009386) (_TAT_CA, mặc định toàn quốc).
         # 10/12: +1 mọi tỉnh Bộ VHTTDL dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh (1.001782) (_TAT_CA).
-        "laichau": 176, "bacninh": 179, "lamdong": 165, "danang": 168, "quangninh": 172, "ninhbinh": 168,
+        # 11/12: +1 mọi tỉnh Bộ VHTTDL cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao (1.002396) (_TAT_CA).
+        # 11/12: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap (2.002308) (_TAT_CA).
+        "laichau": 178, "bacninh": 181, "lamdong": 167, "danang": 170, "quangninh": 174, "ninhbinh": 170,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
@@ -196,7 +198,9 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 08/12: +1 mọi tỉnh Bộ Y tế cap-lai-chung-chi-hanh-nghe-duoc (1.014100) (_TAT_CA, mặc định toàn quốc).
         # 10/12: +1 mọi tỉnh Bộ VHTTDL chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin (1.009386) (_TAT_CA, mặc định toàn quốc).
         # 10/12: +1 mọi tỉnh Bộ VHTTDL dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh (1.001782) (_TAT_CA).
-        "quangngai": 162, "laocai": 160, "quangtri": 192, "khanhhoa": 174, "tuyenquang": 162,
+        # 11/12: +1 mọi tỉnh Bộ VHTTDL cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao (1.002396) (_TAT_CA).
+        # 11/12: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap (2.002308) (_TAT_CA).
+        "quangngai": 164, "laocai": 162, "quangtri": 194, "khanhhoa": 176, "tuyenquang": 164,
     }
 
 

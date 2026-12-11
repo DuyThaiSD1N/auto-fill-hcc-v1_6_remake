@@ -1,4 +1,4 @@
-"""Đính kèm KHÔNG TÁCH cho thủ tục giao đất, cho thuê đất, chuyển mục đích (iGate Quảng Trị, 1.013949) — cài đặt tách tắt.
+"""Đính kèm KHÔNG TÁCH cho thủ tục giao đất, cho thuê đất, chuyển mục đích (iGate Quảng Trị, 1.117088, trước 1.013949) — cài đặt tách tắt.
 
 Bảng 15 dòng (mat-checkbox + radio Bản chính/Bản sao + "Chọn tệp tin", engine FE `attp-row`; cổng tick sẵn cả 15 dòng nên
 FE bỏ tick hết rồi chỉ tick lại dòng có tệp). componentIndex là STT (đếm từ 1): FE thử `rows[componentIndex - 1]` trước

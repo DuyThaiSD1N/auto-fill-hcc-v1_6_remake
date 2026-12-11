@@ -361,8 +361,18 @@ const panelOptions = () => {
 };
 
 // Khớp 2 chiều: option == want, hoặc chứa nhau (vd "Việt Nam" vs "Cộng hòa ... Việt Nam").
+// Dân tộc Bru - Vân Kiều: mỗi cổng ghi một kiểu ("Bru Vân Kiều", "Bru-Vân Kiều", "Bru - Vân Kiều"), giấy tờ có khi chỉ
+// ghi "Bru" / "Vân Kiều" → coi là một; ô có gõ lọc thì gõ "Bru" rồi chọn option tên chính (không chọn nhóm địa phương
+// "Bru Vân Kiều (Bru)").
+function laBruVanKieu(value) {
+  const key = String(value ?? "").replace(/Đ/g, "D").replace(/đ/g, "d").normalize("NFD")
+    .replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return key === "bru" || key === "bruvankieu" || key === "vankieu";
+}
+
 function ngOptMatch(text, want) {
   const t = norm(text);
+  if (laBruVanKieu(want) && laBruVanKieu(t)) return true;
   return !!t && (t === want || t.includes(want) || want.includes(t));
 }
 
@@ -758,7 +768,9 @@ async function fillMatSelect(ms, value, wrapper) {
   const opts = () => Array.from(document.querySelectorAll(".mat-select-panel mat-option, .cdk-overlay-pane mat-option, mat-option"));
   await waitFor(() => opts().length > 0, 2500);
   const list = opts();
-  let target = list.find((o) => norm(o.textContent) === want) || list.find((o) => ngOptMatch(o.textContent, want));
+  let target = list.find((o) => norm(o.textContent) === want)
+    || (laBruVanKieu(want) ? list.find((o) => laBruVanKieu(o.textContent)) : null)
+    || list.find((o) => ngOptMatch(o.textContent, want));
   if (!target) {
     console.warn(`[AutoFill-NG] mat-select [${fcn}] không khớp "${value}". Option:`,
       list.map((o) => o.textContent.trim()).filter(Boolean).slice(0, 25));
@@ -809,7 +821,7 @@ async function fillNgSelect(el, value, { lechTienTo = "" } = {}) {
     const search = ng.querySelector("input[type=text]");
     if (search) {
       search.focus();
-      setNativeValue(search, String(value));
+      setNativeValue(search, laBruVanKieu(value) ? "Bru" : String(value));
       search.dispatchEvent(new Event("input", { bubbles: true }));
     }
 
@@ -827,6 +839,7 @@ async function fillNgSelect(el, value, { lechTienTo = "" } = {}) {
     const target = lechTienTo
       ? options[chonXaLechTienTo(options.map((option) => option.textContent), lechTienTo)]
       : options.find((option) => norm(option.textContent) === want)
+        || (laBruVanKieu(want) ? options.find((option) => laBruVanKieu(option.textContent)) : null)
         || options.find((option) => ngOptMatch(option.textContent, want));
     if (!target) break;
 

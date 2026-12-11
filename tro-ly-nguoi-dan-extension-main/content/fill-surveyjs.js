@@ -21,6 +21,9 @@
     .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const stripAdmin = (s) => fold(s).replace(/^(tinh|thanh pho|tp|xa|phuong|thi tran|dac khu)\s+/, "");
+  // Dân tộc Bru - Vân Kiều: "Bru", "Bru Vân Kiều", "Bru-Vân Kiều", "Bru - Vân Kiều", "Vân Kiều" là một
+  // (không gồm nhóm địa phương "Bru Vân Kiều (Bru)").
+  const laBruVanKieu = (s) => ["bru", "bruvankieu", "vankieu"].includes(fold(s).replace(/ /g, ""));
 
   // Trang nộp một trang: có form SurveyJS VÀ bảng thành phần hồ sơ với nút "Tải lên file".
   function isSurveyDossierPage() {
@@ -103,7 +106,7 @@
     const w = fold(want);
     const t = fold(text);
     if (!w || !t) return 0;
-    if (t === w) return 100;
+    if (t === w || (laBruVanKieu(want) && laBruVanKieu(text))) return 100;
     if (stripAdmin(t) === stripAdmin(w)) return 95;
     if (t.includes(w) || w.includes(t)) return 80 - Math.min(20, Math.abs(t.length - w.length) / 4);
     const wt = new Set(w.split(" ")), tt = new Set(t.split(" "));

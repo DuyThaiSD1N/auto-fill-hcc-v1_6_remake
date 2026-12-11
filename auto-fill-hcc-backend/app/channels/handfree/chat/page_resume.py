@@ -15,12 +15,13 @@ Tư pháp mới (trang nộp MỘT TRANG dichvucong.gov.vn/nop-ho-so, profile tu
 phần hồ sơ cùng trang. Nhận ra bằng URL `formalityId=<id>` (trùng id cuối `keKhaiUrl` của thủ tục) + form SurveyJS đã dựng
 (`formKind` = surveyjs) — URL đúng mà form chưa hiện thì chưa kết luận.
 
-Cổng iGate các bộ (Bộ Y tế, Bộ Xây dựng, Bộ NN&MT, Bộ Nội vụ, Bộ Công Thương) Bộ GD&ĐT chỉ trang kê khai) và cổng tỉnh Khánh Hòa, Ninh Bình, Lâm Đồng, Tuyên Quang (thủ tục maePortal khai `pageResume`), hai trang:
+Cổng iGate các bộ (Bộ Y tế, Bộ Xây dựng, Bộ NN&MT, Bộ Nội vụ, Bộ Công Thương) Bộ GD&ĐT chỉ trang kê khai) và cổng tỉnh Khánh Hòa, Ninh Bình, Lâm Đồng, Tuyên Quang, Quảng Trị (thủ tục maePortal khai `pageResume`), hai trang:
   - Trang "Chọn trường hợp giải quyết" (`/vi/nps/apply?MaTTHC=<mã>`): mã TTHC trên URL trùng mã của thủ tục (`code` trong
     ke_khai_links, hoặc `MaTTHC=`/`maThuTuc=` trong `detect`). Hồ sơ chưa tạo, đi tiếp = dùng trang đang mở thay vì mở lại
     thủ tục từ DVCQG.
   - Trang kê khai (`/vi/padsvc/apply-online/<id cổng>`, URL không có mã TTHC): tên thủ tục ở `h2.title` khớp nhãn
     registry hoặc một tên khai ở `portalTitles` (cổng ghi tên đầy đủ / bớt chữ) + thanh bước mat-stepper (bước đang chọn).
+    Extension chỉ gửi TITLE_SENT_MAX ký tự đầu của tên: tên dài hơn (thủ tục đất đai) khớp theo phần đầu.
     Chỉ bước 1–2; bước 3–4 gần nộp xong, chào như thường.
 
 Cổng riêng (không phải iGate), cùng cờ `supportsPageResumeIgate`:
@@ -72,7 +73,10 @@ IGATE_CAPABILITY = "supportsPageResumeIgate"
 # Cổng iGate đã kiểm trên trang thật: trang chọn trường hợp + trang kê khai cùng khuôn đọc ở trên.
 IGATE_HOSTS = ("dichvucongbyt.moh.gov.vn", "dvc.moc.gov.vn", "dichvucongnnmt.mae.gov.vn", "dichvucongbnv.moha.gov.vn",
                "dichvucong-tthc.moit.gov.vn", "dichvucong.khanhhoa.gov.vn", "dichvucong.ninhbinh.gov.vn",
-               "dichvucong.lamdong.gov.vn", "dichvucong.tuyenquang.gov.vn", "dvc.moet.gov.vn")
+               "dichvucong.lamdong.gov.vn", "dichvucong.tuyenquang.gov.vn", "dvc.moet.gov.vn",
+               "dichvucong.quangtri.gov.vn")
+# Sidebar cắt tên thủ tục ở 400 ký tự trước khi gửi (page_context.procedureTitle) → tên dài đúng bằng mức này là tên đã cắt.
+TITLE_SENT_MAX = 400
 IGATE_CASE = "igate-truong-hop"
 # Nhãn bước nguyên văn trên thanh bước iGate. Bước số trùng bước wizard tư pháp nhưng khác tên → khoá riêng.
 IGATE_STEPS = {1: "igate-1", 2: "igate-2"}
@@ -149,6 +153,8 @@ def read(page_context: dict | None, url: str = "") -> dict:
 def _title_key(title: str) -> str:
     key = fold(title or "")
     key = re.sub(r"^thu tuc\s+", "", key)
+    # Cổng Quảng Trị ghi tên tỉnh trong ngoặc ở đầu một số thủ tục ("(Quảng Trị) Giao đất, …").
+    key = re.sub(r"^\([^()]*\)\s*", "", key)
     # Cổng iGate có tiêu đề kết thúc bằng dấu câu ("… bất động sản.", "… nhà ở riêng lẻ:").
     key = re.sub(r"[\s.:;]+$", "", key)
     return re.sub(r"\s*\([^()]*\)$", "", key).strip()
@@ -214,11 +220,18 @@ def _igate_target(caps: dict, page: dict) -> dict | None:
         # Thủ tục không maePortal (DVCQG vào thẳng trang kê khai) thì luồng không tự chọn trang này → không mời.
         hits = [p for p in procs if p.get("maePortal") and case.group(2) in _tthc_codes(p)]
         return {"key": hits[0]["key"], "step": IGATE_CASE} if len(hits) == 1 else {}
-    title = _title_key(page.get("title") or "")
+    raw = page.get("title") or ""
+    title = _title_key(raw)
     step = IGATE_STEPS.get(page.get("step") or 0)
     if not title or not step:
         return {}
-    hits = [p for p in procs if title in {_title_key(t) for t in [p.get("label") or "", *(p.get("portalTitles") or [])]}]
+    cut = len(raw) >= TITLE_SENT_MAX
+
+    def same(proc: dict) -> bool:
+        names = {_title_key(t) for t in [proc.get("label") or "", *(proc.get("portalTitles") or [])]}
+        return title in names or (cut and any(name.startswith(title) for name in names))
+
+    hits = [p for p in procs if same(p)]
     return {"key": hits[0]["key"], "step": step} if len(hits) == 1 else {}
 
 

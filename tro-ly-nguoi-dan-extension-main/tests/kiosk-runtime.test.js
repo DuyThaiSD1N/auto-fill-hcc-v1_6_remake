@@ -84,11 +84,13 @@ test("kiosk: nút Home (isLogout=true) và callback nộp xong bỏ phiên đang
   );
 });
 
-test("kiosk: trang app kiosk thường (chưa hết lượt) không xoá phiên, cũng không dựng trợ lý", () => {
+// Bấm Home khi đang làm dở không mang isLogout=true: về bất kỳ trang nào của app là đã rời hồ sơ, hồ sơ mở ra sau đó
+// (kể cả cùng thủ tục) phải là phiên mới.
+test("kiosk: về trang app kiosk bất kỳ cũng bỏ phiên đang nhớ, không dựng trợ lý", () => {
   const trang = chayContentTrenKiosk("https://kiosk.quangtri.gov.vn/vi/batso");
-  assert.deepEqual(trang.removed, []);
+  assert.deepEqual(trang.removed, ["tlnd_journey"]);
   assert.deepEqual(trang.diTiep, []);
-  assert.deepEqual(chayContentTrenKiosk("https://kiosk.quangtri.gov.vn/vi/kiosk/callback?maSoHoSo=X").removed, []);
+  assert.deepEqual(chayContentTrenKiosk("https://kiosk.quangtri.gov.vn/vi/kiosk/callback?maSoHoSo=X").removed, ["tlnd_journey"]);
 });
 
 test("Chrome thật (runtime.id khác) trên tên miền kiosk vẫn đi luồng cũ", () => {

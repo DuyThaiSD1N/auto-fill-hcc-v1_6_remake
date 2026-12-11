@@ -1,7 +1,7 @@
 """Cài đặt "Tách giấy tờ" cho 11 thủ tục Bộ VHTTDL (quảng cáo băng rôn, biểu diễn nghệ thuật, thẻ hướng dẫn viên du lịch
 ×5, chứng chỉ hành nghề tu bổ di tích ×2, điểm trò chơi điện tử, xuất bản tài liệu không kinh doanh, giấy phép bản tin 1.009374, công nhận hạng
 cơ sở lưu trú du lịch 1.004594, công nhận điểm du lịch 1.004528, thay đổi nội dung giấy phép bản tin 1.009386, đăng cai giải thể thao cấp tỉnh
-1.001782) — dùng chung
+1.001782, GCN đủ điều kiện kinh doanh hoạt động thể thao 1.002396) — dùng chung
 ``plan_tach_theo_trang``.
 
 Hợp đồng như test_bo_y_te_tach_giay_to.py (dùng lại các hàm ``kiem_*`` ở đó): BẬT tách thì PDF gộp chia theo trang, mỗi
@@ -128,6 +128,13 @@ CASES = {
          "CHƯƠNG TRÌNH THI ĐẤU Giải vô địch Mẫu"],
         (0, 1),
     ),
+    "cap_giay_chung_nhan_du_dieu_kien_kinh_doanh_hoat_dong_the_thao": (
+        ("cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao",),
+        ["THÔNG TIN GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP Mã số doanh nghiệp 0100000009",
+         "ĐƠN ĐỀ NGHỊ CẤP GIẤY CHỨNG NHẬN ĐỦ ĐIỀU KIỆN KINH DOANH HOẠT ĐỘNG THỂ THAO",
+         "TÌNH HÌNH CHUẨN BỊ CÁC ĐIỀU KIỆN KINH DOANH HOẠT ĐỘNG THỂ THAO"],
+        (0, 1),
+    ),
     "cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh": (
         ("cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh",),
         ["ĐƠN ĐỀ NGHỊ CẤP GIẤY PHÉP XUẤT BẢN TÀI LIỆU KHÔNG KINH DOANH (Mẫu số 04)", "BẢN THẢO TÀI LIỆU",
@@ -182,6 +189,9 @@ LLM_GIA: dict[str, tuple[str, dict[str, object]]] = {
     "dang_cai_to_chuc_giai_thi_dau_vo_dich_tung_mon_the_thao_cap_tinh": ("_classify_with_llm", {
         "ĐƠN XIN ĐĂNG CAI": ("don_dang_cai", []), "ĐIỀU LỆ": ("dieu_le", []),
         "CHƯƠNG TRÌNH THI ĐẤU": ("chuong_trinh_thi_dau", [])}),
+    "cap_giay_chung_nhan_du_dieu_kien_kinh_doanh_hoat_dong_the_thao": ("_classify_with_llm", {
+        "THÔNG TIN GIẤY CHỨNG NHẬN": ("gcn_dkdn", []), "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []),
+        "TÌNH HÌNH CHUẨN BỊ": ("ban_tom_tat", [])}),
     "cap_giay_phep_xuat_ban_tai_lieu_khong_kinh_doanh": ("_classify_with_llm", {
         "ĐƠN ĐỀ NGHỊ": ("don_de_nghi", []), "BẢN THẢO": ("ban_thao", [])}),
 }

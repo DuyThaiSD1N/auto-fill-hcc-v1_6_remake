@@ -265,13 +265,47 @@
     return "ok";
   }
 
+  // Section của ô khớp section BE cần: rỗng = mọi khối; còn lại bằng nhau hoặc chứa nhau (như findField bước 2)
+  // nhưng ô KHÔNG thuộc khối nào thì không nhận — tránh trượt sang ô ngoài khối.
+  const sectionMatches = (mf, sec) => {
+    if (!sec) return true;
+    const s = sectionOf(mf);
+    return !!s && (s === sec || s.includes(sec) || sec.includes(s));
+  };
+
+  // Ô thứ `nth` (đếm từ 0, theo thứ tự DOM) có ĐÚNG nhãn trong khối — nhãn lặp NGAY TRONG một khối (2 dòng phí
+  // "Số lượng", "Ngày cấp" của GCN ĐKDN rồi "Ngày cấp" hộ chiếu…) mà buildIndex chỉ giữ ô đầu.
+  function findNth(section, label, nth) {
+    const sec = fold(section), lab = foldLabel(label);
+    const hits = Array.from(document.querySelectorAll("mat-form-field")).filter(isVisible)
+      .filter((mf) => labelOf(mf) === lab && (!sec || sectionOf(mf) === sec || sectionMatches(mf, sec)));
+    return hits[nth] || null;
+  }
+
+  // Dự phòng cuối khi BE chưa chắc nhãn gốc (bản HTML mapping bị Google Dịch): ô trong khối có nhãn CHỨA đủ mọi cụm
+  // `labelHas` và không chứa cụm nào của `labelNot`; lấy ô thứ `occurrence` (mặc định ô đầu) theo thứ tự DOM.
+  function findByWords(f) {
+    const has = [].concat(f.labelHas || []).map(fold).filter(Boolean);
+    if (!has.length) return null;
+    const not = [].concat(f.labelNot || []).map(fold).filter(Boolean);
+    const sec = fold(f.section || "");
+    const hits = Array.from(document.querySelectorAll("mat-form-field")).filter(isVisible).filter((mf) => {
+      if (!sectionMatches(mf, sec)) return false;
+      const l = labelOf(mf);
+      return has.every((w) => l.includes(w)) && !not.some((w) => l.includes(w));
+    });
+    return hits[f.occurrence > 0 ? f.occurrence : 0] || null;
+  }
+
   // Nhãn chính trước, rồi từng alias — vẫn trong đúng section (nhãn cổng in khác bản mapping 1–2 chữ).
   function locateField(index, f) {
+    const nth = Number.isInteger(f.occurrence) && f.occurrence > 0 ? f.occurrence : 0;
     for (const label of [f.name, ...(Array.isArray(f.aliases) ? f.aliases : [])]) {
-      const mf = findField(index, f.section || "", label);
+      const mf = nth ? findNth(f.section || "", label, nth) : findField(index, f.section || "", label);
       if (mf) return mf;
     }
-    return f.after ? findFieldAfter(index, f) : null;
+    const after = f.after ? findFieldAfter(index, f) : null;
+    return after || findByWords(f);
   }
 
   // Ảnh chụp form (content/form-snapshot): đọc lại ô theo đúng cách tìm ô lúc điền.

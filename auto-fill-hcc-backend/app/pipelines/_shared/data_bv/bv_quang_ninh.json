@@ -1,0 +1,462 @@
+[
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Quảng Ninh",
+        "xa": "Phường Hồng Gai",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Quảng Ninh cơ sở 1",
+        "xa": "Phường Hồng Gai",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện tỉnh Quảng Ninh",
+        "xa": "Phường Hồng Gai",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Quảng Ninh cơ sở 2",
+        "xa": "Phường Hoành Bồ",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hạ Long",
+        "xa": "Phường Hoành Bồ",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hoành Bồ",
+        "xa": "Phường Hoành Bồ",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Hoành Bồ",
+        "xa": "Phường Hoành Bồ",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Bãi Cháy",
+        "xa": "Phường Việt Hưng",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bãi Cháy",
+        "xa": "Phường Việt Hưng",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Bãi Cháy Quảng Ninh",
+        "xa": "Phường Việt Hưng",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi Quảng Ninh",
+        "xa": "Phường Tuần Châu",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi tỉnh Quảng Ninh",
+        "xa": "Phường Tuần Châu",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Lão khoa - Phục hồi chức năng Quảng Ninh",
+        "xa": "Phường Tuần Châu",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Lão khoa - Phục hồi chức năng tỉnh Quảng Ninh",
+        "xa": "Phường Tuần Châu",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Lão khoa Quảng Ninh",
+        "xa": "Phường Tuần Châu",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Phổi Quảng Ninh",
+        "xa": "Phường Cao Xanh",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Quảng Ninh",
+        "xa": "Phường Cao Xanh",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Lao và Phổi Quảng Ninh",
+        "xa": "Phường Cao Xanh",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Lao và Bệnh phổi Quảng Ninh",
+        "xa": "Phường Cao Xanh",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền Quảng Ninh",
+        "xa": "Phường Hạ Long",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền tỉnh Quảng Ninh",
+        "xa": "Phường Hạ Long",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền Quảng Ninh",
+        "xa": "Phường Hạ Long",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Vinmec Hạ Long",
+        "xa": "Phường Hồng Gai",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Vinmec Hạ Long",
+        "xa": "Phường Hồng Gai",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Vinmec Hạ Long",
+        "xa": "Phường Hồng Gai",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Cẩm Phả",
+        "xa": "Phường Cửa Ông",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Cẩm Phả",
+        "xa": "Phường Cửa Ông",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Cẩm Phả",
+        "xa": "Phường Cửa Ông",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Cẩm Phả",
+        "xa": "Phường Cẩm Phả",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Việt Nam - Thụy Điển Uông Bí",
+        "xa": "Phường Uông Bí",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Việt Nam - Thụy Điển",
+        "xa": "Phường Uông Bí",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Uông Bí",
+        "xa": "Phường Uông Bí",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Uông Bí",
+        "xa": "Phường Uông Bí",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "TTYT TP Uông Bí",
+        "xa": "Phường Uông Bí",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Hà Nội - Quảng Ninh",
+        "xa": "Phường Uông Bí",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Quảng Yên",
+        "xa": "Phường Quảng Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Quảng Yên",
+        "xa": "Phường Quảng Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Quảng Yên",
+        "xa": "Phường Quảng Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Quảng Yên",
+        "xa": "Phường Quảng Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Quảng Yên",
+        "xa": "Phường Quảng Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "TTYT TX Quảng Yên",
+        "xa": "Phường Quảng Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Đông Triều",
+        "xa": "Phường Đông Triều",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Đông Triều",
+        "xa": "Phường Đông Triều",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Đông Triều",
+        "xa": "Phường Đông Triều",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Đông Triều",
+        "xa": "Phường Đông Triều",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Đông Triều",
+        "xa": "Phường Đông Triều",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Đông Triều",
+        "xa": "Phường Đông Triều",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Đông Triều",
+        "xa": "Phường Đông Triều",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "TTYT TX Đông Triều",
+        "xa": "Phường Đông Triều",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "TTYT TP Đông Triều",
+        "xa": "Phường Đông Triều",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Than khu vực Mạo Khê",
+        "xa": "Phường Mạo Khê",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Than khu vực Mạo Khê cơ sở 1",
+        "xa": "Phường Mạo Khê",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Than khu vực Mạo Khê cơ sở 2",
+        "xa": "Phường Vàng Danh",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Than khu vực Vàng Danh",
+        "xa": "Phường Vàng Danh",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Móng Cái",
+        "xa": "Phường Móng Cái 2",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Móng Cái",
+        "xa": "Phường Móng Cái 2",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Móng Cái",
+        "xa": "Phường Móng Cái 2",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Móng Cái",
+        "xa": "Phường Móng Cái 2",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Móng Cái",
+        "xa": "Phường Móng Cái 2",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "TTYT TP Móng Cái",
+        "xa": "Phường Móng Cái 2",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Móng Cái cơ sở 2",
+        "xa": "Xã Quảng Hà",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Móng Cái cơ sở 2",
+        "xa": "Xã Quảng Hà",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hải Hà",
+        "xa": "Xã Quảng Hà",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Hải Hà",
+        "xa": "Xã Quảng Hà",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Móng Cái cơ sở 3",
+        "xa": "Xã Đầm Hà",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Móng Cái cơ sở 3",
+        "xa": "Xã Đầm Hà",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Đầm Hà",
+        "xa": "Xã Đầm Hà",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Đầm Hà",
+        "xa": "Xã Đầm Hà",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Tiên Yên",
+        "xa": "Xã Tiên Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Tiên Yên",
+        "xa": "Xã Tiên Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Tiên Yên",
+        "xa": "Xã Tiên Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tiên Yên",
+        "xa": "Xã Tiên Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Tiên Yên",
+        "xa": "Xã Tiên Yên",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Tiên Yên cơ sở 2",
+        "xa": "Xã Ba Chẽ",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Tiên Yên cơ sở 2",
+        "xa": "Xã Ba Chẽ",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Ba Chẽ",
+        "xa": "Xã Ba Chẽ",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Ba Chẽ",
+        "xa": "Xã Ba Chẽ",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Tiên Yên cơ sở 3",
+        "xa": "Xã Bình Liêu",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Tiên Yên cơ sở 3",
+        "xa": "Xã Bình Liêu",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bình Liêu",
+        "xa": "Xã Bình Liêu",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Bình Liêu",
+        "xa": "Xã Bình Liêu",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Vân Đồn",
+        "xa": "Đặc khu Vân Đồn",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Vân Đồn",
+        "xa": "Đặc khu Vân Đồn",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Vân Đồn",
+        "xa": "Đặc khu Vân Đồn",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế đặc khu Vân Đồn",
+        "xa": "Đặc khu Vân Đồn",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Vân Đồn",
+        "xa": "Đặc khu Vân Đồn",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Vân Đồn",
+        "xa": "Đặc khu Vân Đồn",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Vân Đồn cơ sở 2",
+        "xa": "Đặc khu Cô Tô",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "BVĐKKV Vân Đồn cơ sở 2",
+        "xa": "Đặc khu Cô Tô",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế đặc khu Cô Tô",
+        "xa": "Đặc khu Cô Tô",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Cô Tô",
+        "xa": "Đặc khu Cô Tô",
+        "tinh": "Thành phố Quảng Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Cô Tô",
+        "xa": "Đặc khu Cô Tô",
+        "tinh": "Thành phố Quảng Ninh"
+    }
+]

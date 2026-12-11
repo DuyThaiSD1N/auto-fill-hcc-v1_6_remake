@@ -1,4 +1,4 @@
-"""Map facts nguồn sang Form.io bước 1 cổng iGate Quảng Trị (giao đất, cho thuê đất, chuyển mục đích sử dụng đất, 1.013949).
+"""Map facts nguồn sang Form.io bước 1 cổng iGate Quảng Trị (giao đất, cho thuê đất, chuyển mục đích sử dụng đất, 1.117088, trước 1.013949).
 
 - Phần I   người nộp  -> data[identityNumber/identityDate/identityAgency/fullname/birthday/gender/email/phoneNumber/
                           address/province/district]. Có giấy ủy quyền: bên được ủy quyền; không thì chủ hồ sơ.

@@ -921,6 +921,16 @@ def build_segment_plan_items(
         root = continuation_roots.get(record["fileIndex"])
         if root is not None:
             record["groupKey"] = f"cont:{root}"
+    if not require_part_flag:
+        # Phần kèm theo một văn bản (danh sách/phụ lục có tiêu đề riêng) LLM hay trả thành mục riêng với loại giấy
+        # khác nhưng vẫn cùng logicalKey với văn bản chính. Khoá nhóm có loại giấy nên tách đôi một văn bản: đoạn
+        # LIỀN TRANG ngay sau, cùng tệp, cùng logicalKey thì theo nhóm của đoạn trước.
+        for previous, record in zip(records, records[1:]):
+            same_key = _fold(record["logicalKey"]) and _fold(record["logicalKey"]) == _fold(previous["logicalKey"])
+            if (same_key and previous.get("groupKey") and not record["isIdentity"] and not previous["isIdentity"]
+                    and record["fileIndex"] == previous["fileIndex"]
+                    and record["segment"].get("pageFrom") == (previous["segment"].get("pageTo") or 0) + 1):
+                record["groupKey"] = previous["groupKey"]
 
     groups: list[list[dict]] = []
     group_position: dict[str, int] = {}

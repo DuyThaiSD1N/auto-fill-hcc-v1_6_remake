@@ -256,6 +256,17 @@ _ETHNIC_MAP: dict[str, str] = {
 }
 
 
+# Dân tộc Bru - Vân Kiều: mỗi cổng ghi một kiểu ("Bru Vân Kiều" liên thông, "Bru-Vân Kiều" Cổng DVC quốc gia mới /
+# eForm, "Bru - Vân Kiều"), giấy tờ có khi chỉ ghi "Bru" hoặc "Vân Kiều" → coi là một dân tộc. Extension cũng khớp
+# option theo đúng quy tắc này (gõ lọc "Bru" rồi chọn option tên chính), không phụ thuộc cách viết BE gửi. Khóa đã bỏ
+# dấu, bỏ mọi ký tự không phải chữ/số; nhóm địa phương liên thông "Bru Vân Kiều (Bru)" không thuộc nhóm này.
+_BRU_VAN_KIEU_KEYS = frozenset({"bru", "bruvankieu", "vankieu"})
+
+
+def is_bru_van_kieu(value: str | None) -> bool:
+    return re.sub(r"[^a-z0-9]", "", _fold(value or "")) in _BRU_VAN_KIEU_KEYS
+
+
 def normalize_ethnic(value: str | None) -> str:
     """Chuan hoa ten dan toc ve dung nhan option dropdown.
 
@@ -267,6 +278,8 @@ def normalize_ethnic(value: str | None) -> str:
     raw = str(value).strip()
     if not raw:
         return raw
+    if is_bru_van_kieu(raw):
+        return "Bru - Vân Kiều"
     key = _fold(raw)
     return _ETHNIC_MAP.get(key, raw)
 
@@ -338,6 +351,9 @@ def ethnicity_for_form(value: str | None) -> tuple[str, str]:
         return "", ""
     if _fold(raw) in OTHER_ETHNICITY_NAMES:
         return "Khác", raw
+    # Nhãn chuẩn "Bru - Vân Kiều" không trùng khóa "bru-van kieu" của danh sách → trước đây rơi vào "Khác".
+    if is_bru_van_kieu(raw):
+        return "Bru-Vân Kiều", ""
     normalized = normalize_ethnic(raw)
     if _fold_option(normalized) in FORM_ETHNICITIES:
         return normalized, ""

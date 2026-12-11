@@ -385,6 +385,28 @@ def test_lien_thong_ethnic_khop_dung_chu_option_cua_cong():
     assert lien_thong_ethnic("Khmer") == "Khơ Me"
 
 
+def test_bru_van_kieu_moi_cach_viet_va_chi_ghi_bru_deu_chon_duoc():
+    """Giấy ghi "Bru", "Bru Vân Kiều", "Bru-Vân Kiều", "Bru - Vân Kiều" hay "Vân Kiều" đều là một dân tộc.
+
+    eForm hộ tịch (option "Bru-Vân Kiều") trước đây rơi vào "Khác" + ghi tay vì nhãn chuẩn "Bru - Vân Kiều" không trùng
+    khóa danh sách; liên thông giữ chữ option "Bru Vân Kiều". Nhóm địa phương "Bru Vân Kiều (Bru)" không bị gộp.
+    """
+    from app.pipelines._shared.ethnic_normalize import (
+        ethnicity_for_form, is_bru_van_kieu, lien_thong_ethnic, normalize_ethnic,
+    )
+    from app.pipelines.trich_luc.process.mapper import _ethnicity_for_form as trich_luc_ethnicity
+
+    for viet in ("Bru", "BRU", "Bru Vân Kiều", "Bru-Vân Kiều", "Bru - Vân Kiều", "Vân Kiều", "bru vân kiều"):
+        assert is_bru_van_kieu(viet), viet
+        assert normalize_ethnic(viet) == "Bru - Vân Kiều", viet
+        assert ethnicity_for_form(viet) == ("Bru-Vân Kiều", ""), viet
+        assert trich_luc_ethnicity(viet) == ("Bru-Vân Kiều", ""), viet
+        assert lien_thong_ethnic(viet) == "Bru Vân Kiều", viet
+    for khac in ("Brâu", "Bru Vân Kiều (Bru)", "Kinh", ""):
+        assert not is_bru_van_kieu(khac), khac
+    assert ethnicity_for_form("Brâu") == ("Brâu", "")
+
+
 def test_mapper_bru_van_kieu_dung_chu_cong_lien_thong_ca_con_suy_luan():
     """req_fc7786a871a7: giấy chứng sinh + giấy kết hôn ghi "Bru Vân Kiều", tờ khai không có.
 

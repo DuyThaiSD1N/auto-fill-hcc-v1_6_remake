@@ -43,6 +43,19 @@ def _fold(value) -> str:
     return re.sub(r"\s+", " ", text.replace("Đ", "D").replace("đ", "d")).strip().lower()
 
 
+def _ethnic(value) -> str:
+    """Tên dân tộc theo danh mục của Cổng DVC quốc gia mới.
+
+    Danh mục cổng không có "Khác": nhóm địa phương Cill/K'Ho/Lạch quy về Cơ Ho. Danh mục cũng chỉ có "Hoa", không
+    có "Hán" / "Hán (Hoa)": giấy tờ ghi "Hán", "Hán (Hoa)", "Hán/Hoa" mà gửi nguyên văn thì cổng khớp nhầm sang
+    "Kháng" → quy về "Hoa". Không thêm vào bảng chung vì eForm cũ có option "Hán (Hoa)" riêng."""
+    raw = co_ho_local_group(value)
+    words = set(re.findall(r"[a-z]+", _fold(raw)))
+    if words and words <= {"han", "hoa"} and "han" in words:
+        return "Hoa"
+    return raw
+
+
 def _digits(value) -> str:
     return re.sub(r"\D", "", str(value or ""))
 
@@ -276,8 +289,8 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     add("citizenGioitinh_NgdcKS", values.get("Con_GioiTinh"))
     quoc_tich = values.get("Con_QuocTich")
     add("citizenQuoctich_NgdcKS", quoc_tich or "Việt Nam", default=not quoc_tich)
-    # Danh mục dân tộc của cổng không có "Khác": nhóm địa phương Cill/K'Ho/Lạch quy về Cơ Ho.
-    add("citizenDanToc_NgdcKS", co_ho_local_group(values.get("Con_DanToc")))
+    # Danh mục dân tộc của cổng không có "Khác" / "Hán": quy về option có trong danh mục (Cơ Ho, Hoa).
+    add("citizenDanToc_NgdcKS", _ethnic(values.get("Con_DanToc")))
     add_area("citizenNoisinhnks", _birth_place(values.get("Con_NoiSinh")))
     add_area("citizenQuequannks", _area(values.get("Con_QueQuan")))
 
@@ -305,7 +318,7 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
         add(ui["id"], personal_id if len(personal_id) == 12 else "")
         add(ui["birth"], _full_date(values.get(f"{prefix}_NgaySinh")))
         add(ui["nation"], values.get(f"{prefix}_QuocTich"))
-        add(ui["ethnic"], co_ho_local_group(values.get(f"{prefix}_DanToc")))
+        add(ui["ethnic"], _ethnic(values.get(f"{prefix}_DanToc")))
         hint = values.get(f"{prefix}_LoaiGiayTo")
         number = str(values.get(f"{prefix}_SoGiayTo") or "").strip() or personal_id
         if number:

@@ -216,6 +216,8 @@ from app.pipelines.chap_thuan_thay_doi_noi_dung_giay_phep_xuat_ban_ban_tin.proce
 from app.pipelines.chap_thuan_thay_doi_noi_dung_giay_phep_xuat_ban_ban_tin.attach import plan as thay_doi_gp_ban_tin_attach
 from app.pipelines.dang_cai_to_chuc_giai_thi_dau_vo_dich_tung_mon_the_thao_cap_tinh.process import run as dang_cai_giai_the_thao_process
 from app.pipelines.dang_cai_to_chuc_giai_thi_dau_vo_dich_tung_mon_the_thao_cap_tinh.attach import plan as dang_cai_giai_the_thao_attach
+from app.pipelines.cap_giay_chung_nhan_du_dieu_kien_kinh_doanh_hoat_dong_the_thao.process import run as gcn_kd_the_thao_process
+from app.pipelines.cap_giay_chung_nhan_du_dieu_kien_kinh_doanh_hoat_dong_the_thao.attach import plan as gcn_kd_the_thao_attach
 from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.process import run as thong_bao_spqc_bang_ron_process
 from app.pipelines.thong_bao_san_pham_quang_cao_bang_ron.attach import plan as thong_bao_spqc_bang_ron_attach
 from app.pipelines.giao_thue_chuyen_muc_dich_dat_bac_ninh.process import run as giao_thue_chuyen_muc_dich_dat_bac_ninh_process
@@ -736,6 +738,8 @@ from app.pipelines.cong_nhan_che_do_khang_chien_nhiem_chat_doc_hoa_hoc.attach im
 from app.pipelines.cong_nhan_che_do_khang_chien_nhiem_chat_doc_hoa_hoc.process import run as cong_nhan_cdhh_process
 from app.pipelines.giai_quyet_che_do_mai_tang_cuu_chien_binh_2002307.attach import plan as mai_tang_ccb_attach
 from app.pipelines.giai_quyet_che_do_mai_tang_cuu_chien_binh_2002307.process import run as mai_tang_ccb_process
+from app.pipelines.giai_quyet_che_do_mai_tang_thanh_nien_xung_phong_thoi_ky_chong_phap.attach import plan as mai_tang_tnxp_attach
+from app.pipelines.giai_quyet_che_do_mai_tang_thanh_nien_xung_phong_thoi_ky_chong_phap.process import run as mai_tang_tnxp_process
 from app.pipelines.cap_giay_xac_nhan_than_nhan_nguoi_co_cong.attach import plan as xac_nhan_than_nhan_ncc_attach
 from app.pipelines.cap_giay_xac_nhan_than_nhan_nguoi_co_cong.process import run as xac_nhan_than_nhan_ncc_process
 from app.pipelines.giai_quyet_che_do_tro_cap_uu_dai_than_nhan_liet_si.attach import plan as than_nhan_liet_si_1010801_attach
@@ -2953,6 +2957,35 @@ PROCEDURES: list[dict] = [
             "Mỗi giấy một tệp; gộp một tệp thì bật cài đặt \"Tách giấy tờ\" để mỗi dòng chỉ nhận đúng trang của giấy đó "
             "(tắt thì tệp gộp được đính chung vào cả 3 dòng).\n"
             "⚠ Sau khi điền phải tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
+        "key": "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao",
+        "supportsSplitDocuments": True,
+        # Mốc tài khoản (khối người nộp liz) để biết người nộp có phải người đại diện theo pháp luật của doanh nghiệp.
+        "collectFormContext": True,
+        # Mã TTHC 1.002396 (QT-58, Sở VHTTDL, lĩnh vực G16-VH14 Thể dục thể thao). Trang liz-* như 1.001782, theo file
+        # mapping "Mapping QT-58 Cap GCN du dieu kien KD the thao - Lai Chau": Ghi chú, người nộp (= người đại diện), người
+        # được giải quyết (= doanh nghiệp), Thông tin doanh nghiệp, khối Tóm tắt (Bản tóm tắt Mẫu 3), khối Đề nghị (Đơn
+        # Mẫu 02), biên lai, bảng phí hai dòng "Số lượng" = 1. Nhãn khối Tóm tắt / Đề nghị đoán (HTML mapping bị Google
+        # Dịch) — engine dò thêm theo cụm chữ trong nhãn (`labelHas`).
+        "detect": {"urlIncludes": ["matthc=1.002396"]},
+        "label": "Cấp Giấy chứng nhận đủ điều kiện kinh doanh hoạt động thể thao",
+        "mode": "agent",
+        # Bảng 3 dòng (<app-upload-flie-multi>) → fixed-slot 0 Thông tin GCN ĐKDN / 1 Đơn đề nghị Mẫu 02 / 2 Bản tóm tắt
+        # Mẫu 3 (Bản sao, không tách 3 nội dung), không có "Giấy tờ khác".
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Thông tin Giấy chứng nhận đăng ký doanh nghiệp — nguồn chính của khối doanh nghiệp.\n"
+            "2. Đơn đề nghị cấp Giấy chứng nhận đủ điều kiện kinh doanh hoạt động thể thao (Mẫu số 02).\n"
+            "3. Bản tóm tắt tình hình chuẩn bị các điều kiện kinh doanh (Mẫu số 3).\n"
+            "4. CCCD của người đại diện theo pháp luật / người đi nộp (nếu có) — để điền khối người nộp.\n"
+            "Mỗi giấy một tệp; gộp một tệp thì bật cài đặt \"Tách giấy tờ\" để mỗi dòng chỉ nhận đúng trang của giấy đó.\n"
+            "⚠ Số điện thoại / email cá nhân của người nộp cán bộ nhập tay. Sau khi điền phải tự tích ô cam kết thì nút "
+            "'Lưu và nộp hồ sơ' mới mở."
         ),
     },
     {
@@ -10892,6 +10925,43 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap",
+        "collectFormContext": True,
+        # attach/planner.py: bật "Tách giấy tờ" → dinh_kem_tach (mỗi giấy một tệp đúng dòng), tắt → dinh_kem_khong_tach.
+        "supportsSplitDocuments": True,
+        # Mã TTHC 2.002308 — cổng Bộ Nội vụ (vào từ DVCQG), cấp xã, Form.io (engine fillFormStandard dom-*) theo "Mapping -
+        # Tro cap mai tang TNXP - Bo Noi vu.xlsx". Chủ hồ sơ = cá nhân nhận trợ cấp mai táng (bản khai Mẫu 03 / 04 TT
+        # 21/2026/TT-BNV); eForm dùng lại key khối Người nộp (occurrence 1) cho người nhận trợ cấp và tỉnh cấp thẻ BHYT.
+        # Đính kèm attp-row 4 dòng: TH a Mẫu 03 → dòng 1 + 4 (bỏ tích 2, 3), TH b Mẫu 04 → dòng 2, 3, 4 (bỏ tích 1).
+        # Hỗ trợ cài đặt "Lấy người nộp theo tờ khai" (options.submitterMode, xem process/mapper.py).
+        "detect": {
+            "textIncludes": ["mai táng phí đối với thanh niên xung phong"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Giải quyết chế độ mai táng phí đối với thanh niên xung phong thời kỳ chống Pháp",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp chung một PDF scan):\n"
+            "1. Bản khai đề nghị giải quyết chế độ trợ cấp mai táng đối với thanh niên xung phong đã chết, có xác nhận "
+            "của UBND cấp xã: Mẫu số 03 Thông tư 21/2026/TT-BNV nếu thanh niên xung phong đang hưởng BHYT theo Quyết định "
+            "170/2008/QĐ-TTg, Mẫu số 04 nếu không hưởng — nguồn chính để điền.\n"
+            "2. Bản sao chứng thực trích lục khai tử / giấy chứng tử.\n"
+            "3. Chỉ trường hợp Mẫu số 04: bản sao chứng thực giấy tờ xác nhận là thanh niên xung phong (giấy chứng nhận "
+            "của Tỉnh đoàn Mẫu số 05, thẻ đội viên, giấy khen…).\n"
+            "4. Nên có: CCCD của người nhận trợ cấp mai táng (để điền nơi cư trú, ngày cấp, nơi cấp).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân loại (và tách trang nếu bật 'Tách giấy tờ').\n"
+            "Form điền: chủ hồ sơ = người nhận trợ cấp, thông tin thanh niên xung phong đã chết (giấy chứng tử, thẻ BHYT "
+            "với Mẫu 03), cá nhân nhận trợ cấp, bảng 'Hồ sơ kèm theo gồm'; người nộp chỉ bổ sung ô cổng không khoá.\n"
+            "Bước đính kèm: Mẫu 03 → dòng 1, trích lục → dòng 4, bỏ tích dòng 2, 3; Mẫu 04 → dòng 2, giấy xác nhận "
+            "thanh niên xung phong → dòng 3, trích lục → dòng 4, bỏ tích dòng 1. Tệp gộp đính nguyên tệp vào mọi dòng "
+            "của các giấy nó chứa; giấy tiếp nhận hồ sơ và hẹn trả kết quả không đính."
+        ),
+    },
+    {
         "key": "cap-giay-xac-nhan-than-nhan-nguoi-co-cong",
         "collectFormContext": True,
         # attach/planner.py: bật "Tách giấy tờ" → dinh_kem_tach (mỗi giấy một tệp đúng dòng), tắt → dinh_kem_khong_tach.
@@ -14970,6 +15040,7 @@ _PIPELINE = {
     "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": sua_doi_gp_trang_ttdt_process,
     "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin": thay_doi_gp_ban_tin_process,
     "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": dang_cai_giai_the_thao_process,
+    "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao": gcn_kd_the_thao_process,
     "thong-bao-san-pham-quang-cao-bang-ron": thong_bao_spqc_bang_ron_process,
     "giao-thue-chuyen-muc-dich-dat-bac-ninh": giao_thue_chuyen_muc_dich_dat_bac_ninh_process,
     "giao-thue-chuyen-muc-dich-dat-ninh-binh": giao_thue_chuyen_muc_dich_dat_ninh_binh_process,
@@ -15187,6 +15258,7 @@ _PIPELINE = {
     "giai-quyet-che-do-khang-chien": giai_quyet_che_do_khang_chien_process,
     "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc": cong_nhan_cdhh_process,
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": mai_tang_ccb_process,
+    "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap": mai_tang_tnxp_process,
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": xac_nhan_than_nhan_ncc_process,
     "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": than_nhan_liet_si_1010801_process,
     "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc": ho_tro_theo_hoc_1010821_process,
@@ -15342,6 +15414,7 @@ _ATTACH_PIPELINE = {
     "sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop": sua_doi_gp_trang_ttdt_attach,
     "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin": thay_doi_gp_ban_tin_attach,
     "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": dang_cai_giai_the_thao_attach,
+    "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao": gcn_kd_the_thao_attach,
     "thong-bao-san-pham-quang-cao-bang-ron": thong_bao_spqc_bang_ron_attach,
     "giao-thue-chuyen-muc-dich-dat-bac-ninh": giao_thue_chuyen_muc_dich_dat_bac_ninh_attach,
     "giao-thue-chuyen-muc-dich-dat-ninh-binh": giao_thue_chuyen_muc_dich_dat_ninh_binh_attach,
@@ -15598,6 +15671,7 @@ _ATTACH_PIPELINE = {
     "giai-quyet-che-do-khang-chien": giai_quyet_che_do_khang_chien_attach,
     "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc": cong_nhan_cdhh_attach,
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": mai_tang_ccb_attach,
+    "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap": mai_tang_tnxp_attach,
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": xac_nhan_than_nhan_ncc_attach,
     "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": than_nhan_liet_si_1010801_attach,
     "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc": ho_tro_theo_hoc_1010821_attach,

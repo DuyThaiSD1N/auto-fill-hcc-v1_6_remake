@@ -71,7 +71,7 @@ _QT_BXD_FLOW = {
     "capability": "supportsBxdFlowQuangTri",
 }
 
-# 1.013949 Quảng Trị: ô "Trường hợp giải quyết" có ~44 nhãn dài "2043/QĐ-UBND ngày 15/10/2025 -[05-ĐĐ-CX]-Trường hợp <loại hồ
+# 1.117088 (trước 1.013949) Quảng Trị: ô "Trường hợp giải quyết" có ~44 nhãn dài "2043/QĐ-UBND ngày 15/10/2025 -[05-ĐĐ-CX]-Trường hợp <loại hồ
 # sơ> - Trường hợp người sử dụng đất <cách nộp tiền>[(Miền núi)][-SNNMT2043(Nui).05-ĐĐ-CX.1x]" (đọc từ cổng 01/12/2026). Trợ lý
 # hỏi ba ý ngắn rồi ghép lại đúng nhãn cổng (flow._mae_process_facets). Mã "SNNMT2043Nui" cũng là miền núi dù nhãn thiếu
 # "(Miền núi)".
@@ -4711,6 +4711,68 @@ PROCEDURES: list[dict] = [
             "LƯU Ý: người nhận trợ cấp (còn sống, là chủ hồ sơ) và cựu chiến binh đã chết là HAI người khác nhau.\n"
             "Bước Thành phần hồ sơ: Bản khai vào dòng 1, trích lục khai tử vào dòng 2, giấy xác nhận cựu chiến binh "
             "vào dòng 3; căn cước đính chung dòng 1."
+        ),
+    },
+    {
+        "key": "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap",
+        # Mã TTHC 2.002308 (11/12/2026), cổng Bộ Nội vụ cấp xã — CÙNG cách chọn cơ quan với mai táng phí cựu chiến binh
+        # ngay trên: DVCQG chọn đủ Tỉnh + Phường/Xã (needsAgencySelect, không agencySoFirst), cổng bộ gạt radio "Phường/Xã"
+        # (maeAgencyLevel "ward"). Key TRÙNG lõi → process/attach (attp-row 4 dòng theo Mẫu 03 / 04, có tách giấy) tự nối.
+        # Toàn quốc (người dùng không giới hạn tỉnh).
+        "detect": {
+            "urlScope": ["dichvucongbnv.moha.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": ["MaTTHC=2.002308", "019d2bfb-4a52-722d-90e3-4cafef5d497c"],
+            "textIncludes": ["mai táng phí đối với thanh niên xung phong"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Giải quyết chế độ mai táng phí đối với thanh niên xung phong thời kỳ chống Pháp",
+        "shortLabel": "Mai táng phí thanh niên xung phong chống Pháp",
+        "subtitle": "Trợ cấp mai táng khi thanh niên xung phong thời kỳ chống Pháp qua đời",
+        "icon": "🕯️",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfb-4a52-722d-90e3-4cafef5d497c",
+        "needsAgencySelect": True,
+        "maePortal": True,
+        "maeAgencyLevel": "ward",
+        "supportsSplitDocuments": True,
+        "wizard": {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4},
+        # Cổng Bộ Nội vụ cùng nền iGate với cổng Bộ Xây dựng → dẫn đủ 4 bước bằng luồng chung chat/bxd.
+        "bxdFlow": {
+            "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
+        },
+        "hasAttachmentStep": True,
+        # Bước "Thành phần hồ sơ" có 4 dòng attp-row (planner core): Mẫu 03 / Mẫu 04 / giấy xác nhận thanh niên xung
+        # phong / trích lục khai tử; dòng không dùng của trường hợp a / b tự bỏ tích.
+        "requiredDocs": [
+            {"key": "ban_khai", "name": "Bản khai đề nghị giải quyết chế độ trợ cấp mai táng (Mẫu số 03 nếu đang hưởng "
+             "BHYT, Mẫu số 04 nếu không hưởng — Thông tư 21/2026/TT-BNV), có xác nhận của UBND cấp xã", "icon": "📄",
+             "sides": 1, "repeatable": True},
+            {"key": "trich_luc_khai_tu", "name": "Bản sao chứng thực trích lục khai tử / giấy chứng tử của thanh niên "
+             "xung phong", "icon": "🕯️", "sides": 1, "repeatable": True},
+            {"key": "xac_nhan_tnxp", "name": "Giấy tờ xác nhận là thanh niên xung phong (chỉ khi dùng Mẫu số 04: giấy "
+             "chứng nhận của Tỉnh đoàn, thẻ đội viên, giấy khen…)", "icon": "🎖️", "sides": 1, "optional": True,
+             "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của người nhận trợ cấp mai táng", "icon": "🪪", "sides": 1,
+             "optional": True, "repeatable": True},
+            {"key": "khac", "name": "Giấy tờ liên quan khác", "icon": "📎", "sides": 1, "optional": True,
+             "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Bản khai đề nghị giải quyết chế độ trợ cấp mai táng đối với thanh niên xung phong đã chết, có xác nhận "
+            "của UBND cấp xã: Mẫu số 03 nếu thanh niên xung phong đang hưởng BHYT theo Quyết định 170/2008/QĐ-TTg, Mẫu "
+            "số 04 nếu không hưởng — nguồn chính để điền form.\n"
+            "2. Bản sao chứng thực trích lục khai tử hoặc giấy chứng tử.\n"
+            "3. Chỉ khi dùng Mẫu số 04: bản sao chứng thực giấy tờ xác nhận là thanh niên xung phong.\n"
+            "4. Nên có: căn cước công dân của người nhận trợ cấp (để điền nơi cư trú, nơi cấp).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "LƯU Ý: người nhận trợ cấp (còn sống, là chủ hồ sơ) và thanh niên xung phong đã chết là HAI người khác nhau.\n"
+            "Bước Thành phần hồ sơ: Mẫu 03 vào dòng 1, Mẫu 04 vào dòng 2, giấy xác nhận thanh niên xung phong vào dòng "
+            "3, trích lục khai tử vào dòng 4; dòng không dùng tự bỏ tích."
         ),
     },
     {
@@ -13195,6 +13257,54 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.002396 (QT-58), cổng Bộ VHTTDL (liz-*), nộp về Sở VHTTDL tỉnh (ke_khai_links: selectSo → DVCQG chọn
+        # Tỉnh, tích "Sở", "Nộp trực tuyến" kết quả ĐẦU TIÊN — agencyProvinceOnly + agencySoFirst). Chép theo thẻ 1.001782
+        # (cùng trang, cùng cấp Sở). Bảng đính kèm 3 dòng. Chưa chạy thử trên cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bvhttdl.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "matthc=1.002396",
+                "019d2bfd-bcfe-74ef-8f3e-4452be366188",
+            ],
+        },
+        "label": "Thủ tục cấp Giấy chứng nhận đủ điều kiện kinh doanh hoạt động thể thao",
+        "shortLabel": "GCN đủ điều kiện kinh doanh thể thao",
+        "subtitle": "Doanh nghiệp xin giấy chứng nhận đủ điều kiện kinh doanh hoạt động thể thao",
+        "icon": "🏅",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-bcfe-74ef-8f3e-4452be366188",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Văn hóa, Thể thao và Du lịch",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "gcn_dkdn", "name": "Thông tin Giấy chứng nhận đăng ký doanh nghiệp", "icon": "🏢", "sides": 1,
+             "repeatable": True},
+            {"key": "don", "name": "Đơn đề nghị cấp Giấy chứng nhận (Mẫu số 02)", "icon": "📄", "sides": 1,
+             "repeatable": True},
+            {"key": "tom_tat", "name": "Bản tóm tắt tình hình chuẩn bị điều kiện kinh doanh (Mẫu số 3)", "icon": "📋",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của người đại diện / người đi nộp (nếu có)", "icon": "🪪", "sides": 2,
+             "optional": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Thông tin Giấy chứng nhận đăng ký doanh nghiệp — nguồn chính để điền khối doanh nghiệp.\n"
+            "2. Đơn đề nghị cấp Giấy chứng nhận đủ điều kiện kinh doanh hoạt động thể thao (Mẫu số 02).\n"
+            "3. Bản tóm tắt tình hình chuẩn bị các điều kiện kinh doanh (Mẫu số 3).\n"
+            "4. Căn cước của người đại diện / người đi nộp (nếu có).\n"
+            "Mỗi giấy một tệp; gộp một tệp thì bật cài đặt \"Tách giấy tờ\" để mỗi dòng chỉ nhận đúng trang của giấy đó.\n"
+            "Số điện thoại / email cá nhân của người nộp cần nhập tay. Tự tích ô cam kết thì nút 'Lưu và nộp hồ sơ' mới mở."
+        ),
+    },
+    {
         "key": "cap-the-huong-dan-vien-du-lich-noi-dia",
         "supportsSplitDocuments": True,
         # Mã TTHC 1.004623, cổng Bộ VHTTDL (liz-*). Auto Fill chạy điền + đính kèm một lượt (fillWithAttach); trợ lý
@@ -15478,11 +15588,11 @@ for _procedure in PROCEDURES:
 # the same resolved procedure contract; they never need procedure-specific profile logic.
 PROCEDURES = [resolve_flow_profile(procedure) for procedure in PROCEDURES]
 # maePortal đến từ flow profile → gán SAU khi gộp profile. Đi tiếp hồ sơ mở sẵn trên cổng iGate Bộ Y tế, Bộ Xây dựng,
-# Bộ Nông nghiệp và Môi trường, Bộ Nội vụ, Bộ Công Thương, Bộ GD&ĐT, cổng tỉnh Khánh Hòa, Ninh Bình, Lâm Đồng, Tuyên Quang (chat/page_resume.py): trang chọn trường hợp nhận theo MaTTHC, trang kê khai theo tên ở h2.
-# Cổng tỉnh: khai đúng chữ urlScope của thủ tục (Khánh Hòa, Lâm Đồng, Tuyên Quang ghi tên miền gốc, Ninh Bình ghi host).
+# Bộ Nông nghiệp và Môi trường, Bộ Nội vụ, Bộ Công Thương, Bộ GD&ĐT, cổng tỉnh Khánh Hòa, Ninh Bình, Lâm Đồng, Tuyên Quang, Quảng Trị (chat/page_resume.py): trang chọn trường hợp nhận theo MaTTHC, trang kê khai theo tên ở h2.
+# Cổng tỉnh: khai đúng chữ urlScope của thủ tục (Khánh Hòa, Lâm Đồng, Tuyên Quang, Quảng Trị ghi tên miền gốc, Ninh Bình ghi host).
 _PAGE_RESUME_IGATE_HOSTS = (_BYT_HOST, "dvc.moc.gov.vn", "dichvucongnnmt.mae.gov.vn", "dichvucongbnv.moha.gov.vn",
                             "dichvucong-tthc.moit.gov.vn", "khanhhoa.gov.vn", "dichvucong.ninhbinh.gov.vn",
-                            "lamdong.gov.vn", "tuyenquang.gov.vn")
+                            "lamdong.gov.vn", "tuyenquang.gov.vn", "quangtri.gov.vn")
 # Tên ở h2 trang kê khai khác nhãn registry (đọc trên cổng thật 05/12/2026): cổng ghi tên đầy đủ hoặc bớt chữ.
 _IGATE_PORTAL_TITLES = {
     "cap-giay-phep-xay-dung-moi-nha-o-rieng-le": [
@@ -15566,6 +15676,9 @@ for _procedure in PROCEDURES:
         # Trang "chọn nơi và loại" của cổng Bộ NN&MT: số trường hợp giải quyết đổi theo tỉnh (Hà Nội: đăng ký tàu cá 7,
         # xóa đăng ký 6) → đọc ô trường hợp trên trang rồi hỏi (flow._mae_ask_process).
         _procedure.setdefault("maeAskProcess", True)
+    # Hai thủ tục cấp đổi GCN của Quảng Trị (khác mã TTHC) mang cùng một tên ở h2 trang kê khai → không phân biệt được.
+    if _procedure.get("key") in ("cap-doi-gcn-quyen-su-dung-dat-quang-tri", "cap-doi-gcn-do-dac-lai-quang-tri"):
+        _procedure["pageResume"] = False
 
 
 # Map procedure key → hàm pipeline.run
@@ -15730,6 +15843,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "mai-tang-dan-cong-hoa-tuyen": _TAT_CA,
     "uu-dai-ncc-tu-tran": _TAT_CA,
     "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307": _TAT_CA,
+    "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap": _TAT_CA,
     "cap-giay-xac-nhan-than-nhan-nguoi-co-cong": _TAT_CA,  # 1.010833 (29/11/2026), mặc định toàn quốc
     "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si": _TAT_CA,  # 1.010801 (30/11/2026), mặc định toàn quốc
     "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc": _TAT_CA,  # 1.010821 (08/12/2026), mặc định toàn quốc
@@ -15922,6 +16036,8 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     # 1.009386 (10/12/2026): cấp Sở, người dùng không giới hạn tỉnh (mapping mẫu Lai Châu) → toàn quốc.
     "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin": _TAT_CA,
     "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh": _TAT_CA,
+    # 1.002396 (11/12/2026): cấp Sở, người dùng không giới hạn tỉnh (mapping mẫu Lai Châu) → toàn quốc.
+    "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao": _TAT_CA,
     "cap-the-huong-dan-vien-du-lich-noi-dia": _TAT_CA,
     "cap-the-huong-dan-vien-du-lich-quoc-te": _TAT_CA,  # 1.004628 vắng bảng 11/11; 12/11/2026 người dùng mở lại toàn quốc
     "cap-chung-chi-hanh-nghe-bao-quan-tu-bo-phuc-hoi-di-tich": _TAT_CA,
@@ -15975,7 +16091,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
 # danh sách thủ tục, câu xác nhận, nút gợi ý, câu khóa tỉnh (extension gọn tên dài 2 dòng + "Xem thêm"; giọng đọc đọc đủ
 # tên). Tỉnh khác giữ tên ngắn như cũ. Thêm thủ tục đất đai Quảng Trị mới thì thêm key vào đây.
 _DAT_DAI_QUANG_TRI = frozenset({
-    "giao-thue-chuyen-muc-dich-dat-quang-tri",  # 1.013949
+    "giao-thue-chuyen-muc-dich-dat-quang-tri",  # 1.117088 (trước 1.013949)
     "dang-ky-dat-dai-lan-dau-quang-tri",  # 1.013978
     "dang-ky-dat-dai-lan-dau-to-chuc-quang-tri",  # 1.012753
     "thu-hoi-gcn-cap-lan-dau-khong-dung-quy-dinh-quang-tri",  # 1.012818

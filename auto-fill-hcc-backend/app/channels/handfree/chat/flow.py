@@ -5692,8 +5692,11 @@ async def _guided_docs_target_switch(
     await upload_service.sync_for_conversation(conv, sess)
     conv["owner_phase"] = False
 
-    if not (sess.get("files") or []):
+    if not (sess.get("files") or []) and conv.get("doc_method") != "qr":
         # Chưa đưa tệp nào → hỏi lại cách cung cấp, lần này checklist chỉ còn giấy cần chứng thực.
+        # Trừ QR: điện thoại đã bám vào phiên này (đã quét hoặc mã còn trên màn hình), checklist trên điện thoại vừa
+        # được đồng bộ ở trên. Hỏi lại là sang trạng thái chọn cách gửi, tệp điện thoại gửi sau đó vào phiên bị bỏ
+        # và nút chốt chỉ đưa về câu hỏi chọn cách gửi.
         return _reask_doc_method_after_step_switch(conv)
     # Đã có tệp thì KHÔNG hỏi lại cách cung cấp — hỏi lại là bắt làm lại việc vừa làm.
     r = Reply(*_fmt(vi.GUIDED_DOCS_STEP_SWITCHED,

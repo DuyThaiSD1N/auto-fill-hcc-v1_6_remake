@@ -8,6 +8,9 @@ const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "content", "surveyjs-main.js"), "utf8")
   .replace(/\/\/[^\n]*/g, "");
+// Helper dân tộc Bru - Vân Kiều của surveyjs-main.js (setCellChoice gõ lọc "Bru").
+const laBruVanKieu = (s) => ["bru", "bruvankieu", "vankieu"].includes(String(s ?? "").normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""));
 
 test("setOne: ô onlyIfEmpty đã có giá trị được giữ nguyên trước khi chặn ô chỉ đọc", () => {
   const start = src.indexOf("async function setOne(");
@@ -36,8 +39,8 @@ function loadSetMatrix(extra = {}) {
   const clock = { t: 0 };
   const sleep = async (ms) => { clock.t += ms; };
   const FakeDate = { now: () => clock.t };
-  return new Function("fold", "sleep", "choicesOf", "bestChoice", "document", "MouseEvent", "KeyboardEvent", "Event",
-    "Date", `${fnSrc}; return setMatrix;`)(fold, sleep, choicesOf, bestChoice, document, class {}, class {}, class {},
+  return new Function("fold", "laBruVanKieu", "sleep", "choicesOf", "bestChoice", "document", "MouseEvent", "KeyboardEvent", "Event",
+    "Date", `${fnSrc}; return setMatrix;`)(fold, laBruVanKieu, sleep, choicesOf, bestChoice, document, class {}, class {}, class {},
     FakeDate);
 }
 
@@ -237,10 +240,10 @@ function loadMembers(questions = {}) {
   };
   const clock = { t: 0 };
   const sleep = async (ms) => { clock.t += ms; };
-  return new Function("fold", "sleep", "choicesOf", "bestChoice", "document", "MouseEvent", "KeyboardEvent", "Event",
+  return new Function("fold", "laBruVanKieu", "sleep", "choicesOf", "bestChoice", "document", "MouseEvent", "KeyboardEvent", "Event",
     "Date", "findQuestion", "toIsoDate",
     `${fnSrc}; return { setMemberMatrix, findMemberMatrix, isMemberMatrix };`)(
-    fold, sleep, choicesOf, bestChoice, { getElementById: () => null, activeElement: null }, class {}, class {},
+    fold, laBruVanKieu, sleep, choicesOf, bestChoice, { getElementById: () => null, activeElement: null }, class {}, class {},
     class {}, { now: () => clock.t }, findQuestion, toIsoDate);
 }
 

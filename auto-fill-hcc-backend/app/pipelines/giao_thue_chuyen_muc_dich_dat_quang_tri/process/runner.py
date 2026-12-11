@@ -1,4 +1,4 @@
-"""Compact-agent process pipeline cho "Quảng Trị - Giao đất, cho thuê đất, chuyển mục đích sử dụng đất …" (1.013949)."""
+"""Compact-agent process pipeline cho "Quảng Trị - Giao đất, cho thuê đất, chuyển mục đích sử dụng đất …" (1.117088, trước 1.013949)."""
 
 from app.pipelines._shared.compact_agent import runner
 

@@ -403,6 +403,7 @@ def test_registered_procedures_use_their_declared_flow_family():
                           "mai-tang-dan-cong-hoa-tuyen", "ho-tro-co-so-san-xuat-thiet-hai-dich-benh-dong-vat",
                           "hoa-giai-tranh-chap-dat-dai", "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc",
                           "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307", "cap-giay-xac-nhan-than-nhan-nguoi-co-cong",
+                          "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap",
                           "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si",
                           "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc"):
         moha_ward = procedures.pop(moha_ward_key)
@@ -993,6 +994,7 @@ def test_registered_procedures_use_their_declared_flow_family():
         ("sua-doi-bo-sung-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop", "Sở Văn hóa, Thể thao và Du lịch"),
         ("chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin", "Sở Văn hóa, Thể thao và Du lịch"),
         ("dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh", "Sở Văn hóa, Thể thao và Du lịch"),
+        ("cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao", "Sở Văn hóa, Thể thao và Du lịch"),
         ("cap-giay-phep-thiet-lap-trang-thong-tin-dien-tu-tong-hop", "Sở Văn hóa, Thể thao và Du lịch"),
         ("cong-nhan-diem-du-lich", "Sở Văn hóa, Thể thao và Du lịch"),
         ("cong-nhan-hang-co-so-luu-tru-du-lich", "Sở Văn hóa, Thể thao và Du lịch"),
@@ -1313,7 +1315,9 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     # +1 cổng Bộ Y tế cấp Sở (08/12) "cap-lai-chung-chi-hanh-nghe-duoc" (1.014100), luồng "xay-dung".
     # +1 cổng Bộ VHTTDL (10/12) "chap-thuan-thay-doi-noi-dung-giay-phep-xuat-ban-ban-tin" (1.009386), DVCQG chọn Tỉnh + gạt Sở.
     # +1 cổng Bộ VHTTDL (10/12) "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh" (1.001782), DVCQG chọn Tỉnh + gạt Sở.
-    assert len(procedures) == 264
+    # +1 cổng Bộ VHTTDL (11/12) "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao" (1.002396), DVCQG chọn Tỉnh + gạt Sở.
+    # +1 cổng Bộ Nội vụ (11/12) "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap" (2.002308), cấp xã.
+    assert len(procedures) == 266
 
     for procedure in procedures:
         key = procedure["key"]
