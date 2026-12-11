@@ -286,6 +286,8 @@ def check(field: dict, result: dict, text: str) -> Checked:
         except ValueError:
             n = 0
         picked = options[n - 1] if 1 <= n <= len(options) else ""
+        # "Vân Kiều" / "Văn Kiều" / "Bru" → dòng tên chính "Bru Vân Kiều", kể cả khi agent đánh số nhóm địa phương.
+        picked = v1.bru_van_kieu_option(raw, options) or picked
         if not picked and raw:
             # Agent ghi tên thay số thứ tự: chỉ nhận khi trùng đúng một dòng (bỏ dấu / hoa thường).
             same = [o for o in options if fold(o) == fold(raw)]

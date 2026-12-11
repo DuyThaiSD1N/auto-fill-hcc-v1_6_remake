@@ -159,6 +159,12 @@ _ADMIN_PREFIX = r"^(tinh|thanh pho|xa|phuong|dac khu|thi tran|quan|huyen|thi xa)
 def _match_option(value: str, options: list[str]) -> str:
     """Giá trị agent đọc khi CHƯA mở danh sách → đúng một dòng của danh sách thật: chỉ nhận khi trùng hẳn (bỏ dấu, hoa
     thường, tiền tố cấp hành chính). Không trùng thì để agent chọn từ danh sách — code không đoán gần đúng."""
+    from app.channels.handfree.chat.field_review.agent import bru_van_kieu_option
+
+    bru = bru_van_kieu_option(value, options)
+    if bru:
+        return bru  # "Vân Kiều" / "Văn Kiều" / "Bru" → dòng "Bru Vân Kiều" (tên chính)
+
     def norm(text: str) -> str:
         return re.sub(_ADMIN_PREFIX, "", re.sub(r"\s+", " ", fold(text)).strip())
     want = norm(value)

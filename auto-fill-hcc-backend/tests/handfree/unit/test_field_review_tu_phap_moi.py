@@ -498,7 +498,7 @@ def test_sua_tu_do_bat_cho_5_thu_tuc_tu_phap_trang_moi():
         cfg = field_review.registry.get(key)
         assert cfg["freeEdit"] is True and cfg["vocabulary"], key
         assert not cfg.get("v2"), key  # vòng "Bổ sung ô còn thiếu" vẫn là bản 1, chỉ lượt sửa dùng agent bản 2
-    assert not field_review.registry.get("ket-hon").get("freeEdit")  # eForm cũ chưa bật (bộ đọc chưa có noAutoFocus)
+    assert not field_review.registry.get("dang-ky-giam-ho").get("freeEdit")  # thủ tục chưa khai FREE_EDIT
 
 
 def test_router_nhan_co_sua_tu_do():
@@ -526,8 +526,8 @@ def test_chi_cau_sua_o_sau_khi_dien_moi_mo_luot_sua():
     assert not field_review.route_edit({**_edited_conv(), "state": "filling"}, proc, SAY_EDIT)
     assert not field_review.route_edit(_edited_conv(lang="hmong"), proc, SAY_EDIT)
     # Thủ tục chưa khai FREE_EDIT.
-    assert not field_review.route_edit({**_edited_conv(), "procedure_key": "ket-hon"}, flow.get_procedure("ket-hon"),
-                                       SAY_EDIT)
+    assert not field_review.route_edit({**_edited_conv(), "procedure_key": "dang-ky-giam-ho"},
+                                       flow.get_procedure("dang-ky-giam-ho"), SAY_EDIT)
 
 
 async def test_noi_sua_ngay_sinh_nguoi_chong_thi_sua_dung_o_do_va_doc_lai(edit_llm):

@@ -16,3 +16,12 @@ NO_SECTION = ("loaiDangKy", "CapBanSao", "ThongTin")
 # Ô "Đề nghị cấp bản sao" (Có/Không) và ô số lượng cổng chỉ dựng sau khi chọn Có: công dân nói "có, ba bản" hoặc chỉ
 # "ba bản" thì chọn Có rồi điền luôn số lượng, không hỏi lại.
 COPY_QUANTITY = ("CapBanSao", "ThongTin")
+
+# Sửa tự do trên eForm cũ (người dùng yêu cầu 11/12/2026, khai sinh / kết hôn / khai tử eForm): điền xong, còn ở bước Kê
+# khai (chưa Xem trước), công dân nói / gõ "sửa ô X là …" → trợ lý sửa đúng ô bằng agent điều phối + chuyên môn của vòng
+# bản 2 (extension cờ supportsFieldFreeEdit + supportsFieldFreeEditEform).
+FREE_EDIT = True
+
+# Sửa tự do: cách người dân gọi các phần của tờ khai (agent điều phối tìm đúng phần khi công dân sửa ô).
+VOCABULARY = """- "người mất", "người chết", "người đã mất", "người quá cố", "người được khai tử" = phần thông tin người được đăng ký khai tử.
+- "người đi khai", "người đi nộp", "người yêu cầu", "tôi" = phần thông tin người yêu cầu."""

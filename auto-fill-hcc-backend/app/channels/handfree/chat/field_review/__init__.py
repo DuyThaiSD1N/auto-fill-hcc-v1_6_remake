@@ -59,6 +59,9 @@ BCA_CAPABILITY = "supportsBcaFlow"
 BCA_NTH_CAPABILITY = "supportsBcaNthReview"
 # Sửa tự do (FREE_EDIT): bộ đọc SurveyJS nhận noAutoFocus — điền / đọc tờ khai mà không tự đưa con trỏ tới ô trống kế tiếp.
 FREE_EDIT_CAPABILITY = "supportsFieldFreeEdit"
+# Sửa tự do trên tờ khai eForm cũ (tư pháp "tu-phap": khai sinh / kết hôn / khai tử…): bộ đọc content/field-review.js
+# nhận noAutoFocus. Bản extension chỉ có supportsFieldFreeEdit thì bộ đọc eForm còn tự đưa con trỏ tới ô trống kế tiếp.
+FREE_EDIT_EFORM_CAPABILITY = "supportsFieldFreeEditEform"
 _BCA_NTH_HOST = "dichvucong.bocongan.gov.vn"
 # Cổng Bộ Công an: bộ đọc tự nhận ô bắt buộc theo dấu * của cổng → thủ tục không cần khai REQUIRED riêng.
 _BCA_CONFIG = {"required": (), "noSection": (), "noAsk": (), "zeroIsEmpty": (), "textDates": (), "lookup": ()}
@@ -224,7 +227,8 @@ def asking(conv: dict) -> bool:
 #       → v2.on_focus: agent điều phối chọn ô theo nhãn + phần → agent chuyên môn đọc giá trị → extension điền đúng ô
 #       → hết hàng đợi: "Đã sửa …" + nút đi tiếp như trước khi sửa (_edit_finish).
 # Agent hỏi lại / đọc lại chờ xác nhận thì câu sau của công dân vẫn vào lượt sửa (route_edit); câu khác hẳn thì lượt sửa
-# đóng và câu đi đường thường. Chỉ form SurveyJS trang một trang (bộ đọc biết noAutoFocus), chỉ tiếng Việt. Vòng hỏi ô
+# đóng và câu đi đường thường. Form SurveyJS trang một trang và tờ khai eForm cũ khi còn ở Kê khai (bộ đọc biết
+# noAutoFocus — eForm cần thêm cờ supportsFieldFreeEditEform), chỉ tiếng Việt. Vòng hỏi ô
 # trống của thủ tục giữ nguyên bản đang khai (bản 1 nếu không có FIELD_REVIEW_V2) — chỉ lượt sửa dùng agent bản 2.
 # Động từ sửa khớp trên chữ CÓ dấu (giọng nói luôn ra chữ có dấu): bỏ dấu thì "thấy" = "thay", "đợi" = "doi", "Sài Gòn"
 # = "sai". Công dân gõ không dấu cả câu mới khớp bản bỏ dấu.
@@ -286,8 +290,21 @@ def _fill_words(text: str, st: dict | None = None) -> bool:
 
 def free_edit(conv: dict, proc: dict | None) -> bool:
     caps = (conv or {}).get("client_capabilities") or {}
-    return (bool((config(proc) or {}).get("freeEdit")) and single_page(proc) and not liz(proc)
+    # Trang một trang SurveyJS (bộ đọc field-review-surveyjs.js) hoặc tờ khai eForm cũ (field-review.js, cờ riêng).
+    page = ((single_page(proc) and not liz(proc))
+            or (legacy_wizard(proc) and caps.get(FREE_EDIT_EFORM_CAPABILITY) is True))
+    return (bool((config(proc) or {}).get("freeEdit")) and page
             and caps.get(FREE_EDIT_CAPABILITY) is True and active(conv, proc) and ((conv or {}).get("lang") or "vi") == "vi")
+
+
+def _edit_page(conv: dict, proc: dict | None, st: dict) -> bool:
+    """Tờ khai đang mở trên trang để sửa: trang một trang sau điền (rà / đính xong); eForm cũ chỉ khi còn ở Kê khai —
+    đã mở Xem trước hay sang Thành phần hồ sơ thì tờ khai không còn trên trang. Điền xong mà bật tự đính kèm thì trạng
+    thái là "attaching" dù vẫn ở Kê khai (chờ Xem trước / Xác nhận) — như _waiting_ready."""
+    if legacy_wizard(proc):
+        return (conv.get("state") in {"reviewing", "attaching"} and conv.get("docs_target") == "declaration"
+                and not st.get("preview_open") and not conv.get("attachment_plan_started"))
+    return conv.get("state") in {"reviewing", "done"}
 
 
 def _edit_words(text: str) -> bool:
@@ -373,7 +390,7 @@ def route_edit(conv: dict, proc: dict | None, text: str) -> bool:
     if not text or not (_edit_words(text) or _fill_words(text, st)) or _EDIT_BARE.fullmatch(fold(text)):
         return False
     return (free_edit(conv, proc) and bool(st.get("stats")) and not st.get("running")
-            and conv.get("state") in {"reviewing", "done"} and not _submitted(conv))
+            and _edit_page(conv, proc, st) and not _submitted(conv))
 
 
 def _edit_start(proc: dict | None, st: dict, text: str):

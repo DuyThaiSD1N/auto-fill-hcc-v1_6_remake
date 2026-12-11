@@ -47,7 +47,7 @@ test("điền một ô bằng engine cũ; đổi Tỉnh thì bỏ Xã cũ", () =
 });
 
 test("ô trống kế tiếp: từ trên xuống, bỏ ô đã bỏ qua, đưa con trỏ tới rồi mới báo", () => {
-  assert.match(review, /\|\| list\.find\(\(s\) => !s\.value\(\) && !skip\.has\(s\.key\)\);/);
+  assert.match(review, /\|\| \(!msg\.noAutoFocus && list\.find\(\(s\) => !s\.value\(\) && !skip\.has\(s\.key\)\)\);/);
   assert.match(review, /let options = await readOptions\(slot\);[\s\S]*?await focusSlot\(slot\);\s*return \{/);
 });
 
@@ -81,8 +81,16 @@ test("khối x-select-area không có dropdown (vd Số lượng bản sao) là 
 });
 
 test("sửa ô vừa điền: về đúng ô đó dù đã có giá trị", () => {
-  assert.match(review, /let slot = \(msg\.focus && list\.find\(\(s\) => s\.key === msg\.focus\)\)\s*\|\| \(msg\.requiredFirst && list\.find/);
+  assert.match(review, /let slot = \(msg\.focus && list\.find\(\(s\) => s\.key === msg\.focus\)\)\s*\|\| \(!msg\.noAutoFocus && msg\.requiredFirst && list\.find/);
   assert.match(sidebar, /sendToContent\(\{ \.\.\.a, action: "fieldReviewNext" \}\)/);
+});
+
+test("sửa tự do trên eForm (BE noAutoFocus): chỉ tới ô BE nêu trong focus, không tự tìm ô trống; sidebar khai cờ eForm", () => {
+  assert.match(sidebar, /supportsFieldFreeEditEform: true,/);
+  assert.match(review, /\|\| \(!msg\.noAutoFocus && msg\.requiredFirst && list\.find/);
+  assert.match(review, /\|\| \(!msg\.noAutoFocus && list\.find\(\(s\) => !s\.value\(\) && !skip\.has\(s\.key\)\)\);/);
+  // Không có ô → field null kèm cả tờ khai (catalog) để BE tìm ô công dân muốn sửa.
+  assert.match(review, /if \(!slot\) \{ unfocus\(\); return \{ ok: true, applied, field: null, stats, \.\.\.catalogOf\(msg, list\) \}; \}/);
 });
 
 test("bong bóng kết quả ô trước hiện riêng, phía trên câu hỏi", () => {

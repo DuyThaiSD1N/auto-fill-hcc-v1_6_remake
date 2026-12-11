@@ -173,8 +173,23 @@ def _bare(text: str) -> str:
     return _UNIT_PREFIX.sub("", fold(text)).strip()
 
 
+def bru_van_kieu_option(value: str, options: list[str]) -> str:
+    """Dân tộc Bru - Vân Kiều: công dân nói / gõ "Vân Kiều", "Văn Kiều", "Bru", "Bru Vân Kiều" → dòng tên chính của
+    danh sách ("Bru Vân Kiều", "Bru-Vân Kiều"…), không chọn nhóm địa phương "Bru Vân Kiều (Vân Kiều)" / "(Bru)" và không
+    hỏi lại vì "nhiều dòng cùng hợp" (người dùng yêu cầu 11/12/2026). "" khi không phải dân tộc này."""
+    from app.pipelines._shared.ethnic_normalize import is_bru_van_kieu
+
+    if not is_bru_van_kieu(value):
+        return ""
+    hits = [o for o in options if is_bru_van_kieu(o)]
+    return hits[0] if len(hits) == 1 else ""
+
+
 def _match_option(value: str, options: list[str]) -> str:
     """Tên công dân nói → đúng một option trên cổng. Chỉ nhận khi khớp DUY NHẤT một dòng."""
+    bru = bru_van_kieu_option(value, options)
+    if bru:
+        return bru
     wanted, wanted_bare = fold(value), _bare(value)
     if not wanted_bare:
         return ""
@@ -192,6 +207,10 @@ def _match_option(value: str, options: list[str]) -> str:
 
 
 def _pick_option(data: dict, options: list[str]) -> str:
+    # "Vân Kiều" → dòng tên chính "Bru Vân Kiều" kể cả khi LLM đánh số nhầm sang nhóm địa phương "(Vân Kiều)".
+    bru = bru_van_kieu_option(str(data.get("value") or ""), options)
+    if bru:
+        return bru
     try:
         n = int(str(data.get("option")).strip())
     except (TypeError, ValueError):

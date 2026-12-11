@@ -348,6 +348,8 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         "supportsFlowV2": raw.get("supportsFlowV2") is True,
         # Sửa tự do ô bất kỳ trên form SurveyJS bằng lời / gõ (field_review FREE_EDIT): bộ đọc nhận noAutoFocus.
         "supportsFieldFreeEdit": raw.get("supportsFieldFreeEdit") is True,
+        # Cùng việc đó trên tờ khai eForm cũ (tư pháp form cũ): bộ đọc content/field-review.js nhận noAutoFocus.
+        "supportsFieldFreeEditEform": raw.get("supportsFieldFreeEditEform") is True,
         # Dẫn đủ 6 bước cổng liên thông (chat/lien_thong.py): báo bước đang mở (lienThongStep), bổ sung ô
         # trên form Angular, bấm chuyển bước / quay lại, chọn cách nhận kết quả từng giấy tờ, bấm Hoàn thành.
         "supportsLienThongFlow": raw.get("supportsLienThongFlow") is True,

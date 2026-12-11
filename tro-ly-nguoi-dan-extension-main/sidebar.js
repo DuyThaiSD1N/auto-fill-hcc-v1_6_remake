@@ -112,7 +112,9 @@
   const ACTIVE_SPLIT_KEY = "tlnd_active_split_by_tab";
   const SPLIT_STAGE_KEY = "tro_ly_split_attach_queue_stage";
   // phiên tự kết thúc giữa chừng là mất cả hồ sơ đang làm dở.
-  const IDLE_TIMEOUT_MS = 20 * 60 * 1000;
+  // Mốc tự kết thúc phiên khi không thao tác: BE gửi idleTimeoutMinutes qua /voice/config để đổi không phải phát hành
+  // extension; chưa nhận được (chưa đăng nhập, BE cũ) thì dùng mặc định này.
+  let IDLE_TIMEOUT_MS = 40 * 60 * 1000;
   const IDLE_WARNING_MS = 30 * 1000;
   const IDLE_WARNING_TEXT = "⏳ Phiên sẽ tự kết thúc sau 30 giây nếu công dân không thao tác.";
   const ATTACH_SPLIT_DOCUMENTS_KEY = "tlnd_attach_split_documents";
@@ -359,6 +361,9 @@
     // content/field-review-surveyjs.js nhận noAutoFocus (đọc / điền tờ khai mà không tự đưa con trỏ tới ô trống kế tiếp).
     // Thiếu cờ → BE không mở lượt sửa tự do.
     supportsFieldFreeEdit: true,
+    // Cùng việc đó trên tờ khai eForm cũ (tư pháp form cũ: khai sinh / kết hôn / khai tử…): content/field-review.js nhận
+    // noAutoFocus. Thiếu cờ → BE không mở lượt sửa tự do trên eForm (bản cũ tự nhảy con trỏ sang ô trống kế tiếp).
+    supportsFieldFreeEditEform: true,
     // Cổng liên thông: dẫn đủ 6 bước (báo lienThongStep, bổ sung ô trên form Angular — content/field-review-angular.js,
     // bấm chuyển bước / quay lại, chọn cách nhận kết quả từng giấy tờ, bấm Hoàn thành — content/lien-thong.js).
     // Thiếu cờ → BE giữ luồng cũ (công dân tự bấm "Chuyển bước tiếp theo").
@@ -8753,6 +8758,8 @@
       try {
         const res = await window.tlndAuth.authFetch(`${BASE_URL}/api/v1/voice/config`);
         if (res.ok) voiceCfg = await res.json();
+        const idlePhut = Number(voiceCfg.idleTimeoutMinutes);
+        if (Number.isFinite(idlePhut) && idlePhut >= 5 && idlePhut <= 240) IDLE_TIMEOUT_MS = idlePhut * 60 * 1000;
       } catch (_) { /* BE chưa chạy → giữ tắt */ }
       voiceCfgLoaded = true; // từ giờ updateLangBar mới được phép reset switch tiếng Mông
       // Hiện/ẩn 2 CHIỀU: lần trước ẩn (server tắt/chưa login) mà giờ bật thì phải hiện lại.
@@ -8842,7 +8849,7 @@
           await clearJourney();
           await writeCompletionLogoutState(null);
           showStartScreen();
-          console.log(`[TLND] phiên ${j.conversation_id} đã quá 20 phút → màn bắt đầu`);
+          console.log(`[TLND] phiên ${j.conversation_id} đã quá ${Math.round(IDLE_TIMEOUT_MS / 60000)} phút → màn bắt đầu`);
           return;
         }
         const conv = await api.getConversation(j.conversation_id).catch(() => null);

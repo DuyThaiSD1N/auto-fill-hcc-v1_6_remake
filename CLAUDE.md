@@ -581,7 +581,22 @@ cho tài khoản phường Hạp Lĩnh, Bắc Ninh ở mọi thủ tục có cá
 tỉnh Bắc Ninh dạng tab không có cách trực tuyến nên giữ nguyên; Auto Fill không chạm bước này): `24 failed, 9717 passed,
 42 skipped, 14 errors` (đúng 24 đỏ cũ); cùng ngày kéo BE main 71199ebc1 (4 commit thiet003 / auto-fix: liên thông khai sinh
 số định danh cha/mẹ theo tờ khai, OCR LB quá trần chờ, khai tử nơi cư trú cuối theo tờ khai, nén trang scan lúc chụp; 13 file)
-+ bản Mông `TPM_ATTACH_OFF_NOTE` rồi đẩy BE thai_dev 3d812e389: `24 failed, 9723 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ).
++ bản Mông `TPM_ATTACH_OFF_NOTE` rồi đẩy BE thai_dev 3d812e389: `24 failed, 9723 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ);
+cùng ngày "Bệnh viện Đa khoa tỉnh Khánh Hòa" nay là "Bệnh viện Đa khoa Khánh Hòa" (dòng bảng `bv_*.json` khai
+`ten_hien_hanh`: giấy ghi tên cũ vẫn tra được xã, chi tiết nơi sinh điền tên hiện hành qua `hospital_area` / `hospital_name`;
+`full_hospital_name` không còn đổi tên mới về tên cũ): `24 failed, 9724 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ);
+cùng ngày bật sửa tự do ô bằng lời / gõ cho 9 thủ tục tư pháp eForm cũ (khai sinh nước ngoài / đăng ký lại / đã có hồ sơ,
+kết hôn / kết hôn nước ngoài / đăng ký lại kết hôn, khai tử đăng ký lại / nước ngoài / lưu động: `FREE_EDIT` + `VOCABULARY`;
+chỉ khi còn ở Kê khai, chưa Xem trước; extension trợ lý cờ riêng `supportsFieldFreeEditEform`, `content/field-review.js`
+nhận `noAutoFocus`; test ở `tests/handfree/unit` nên không đổi số): `24 failed, 9724 passed, 42 skipped, 14 errors`; cùng
+ngày trợ lý chọn ô dân tộc: người dân nói / gõ "Vân Kiều", "Văn Kiều", "Bru" → dòng tên chính "Bru Vân Kiều" / "Bru-Vân
+Kiều", không chọn nhóm địa phương "(Vân Kiều)" / "(Bru)" kể cả khi LLM đánh số nhầm (`field_review/agent.py::
+bru_van_kieu_option`, dùng ở `_match_option` / `_pick_option` bản 1, `v2._match_option`, `v2/validator.check`;
+req_3740dbc42b8e — BE + Auto Fill đã nhận "Văn Kiều" từ trước, thêm test hồi quy `test_ket_hon_lai_dot_hai.py`):
+`24 failed, 9725 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ); tối cùng ngày kéo BE main 3d82d3b9c (thiet003: cấp bản
+sao sổ gốc tệp dư lấp dòng trống, `idleTimeoutMinutes` 40 phút qua voice/config) + trợ lý main 81dfc285 rồi đẩy BE thai_dev
+2881df97f + trợ lý 1.21.17 thai_dev 2d7ce333 (commit 2 cha thai_dev + main): `24 failed, 9728 passed, 42 skipped, 14
+errors` (đúng 24 đỏ cũ).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

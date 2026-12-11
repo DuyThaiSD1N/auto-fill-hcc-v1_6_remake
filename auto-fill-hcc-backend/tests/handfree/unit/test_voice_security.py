@@ -39,6 +39,10 @@ def test_voice_config_bat_buoc_dang_nhap(monkeypatch):
     data = client.get("/api/v1/voice/config").json()
     assert data["asr"] is False
     assert data["tts"] is True
+    # Mốc tự kết thúc phiên do BE giữ: mặc định 40 phút, đổi qua env không phải phát hành extension.
+    assert data["idleTimeoutMinutes"] == 40
+    monkeypatch.setattr(router.settings, "handfree_idle_timeout_minutes", 30)
+    assert client.get("/api/v1/voice/config").json()["idleTimeoutMinutes"] == 30
 
 
 async def test_voice_ws_thieu_jwt_bi_dong_truoc_khi_truy_db(monkeypatch):

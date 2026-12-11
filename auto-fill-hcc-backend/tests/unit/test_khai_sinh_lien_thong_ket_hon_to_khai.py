@@ -525,6 +525,26 @@ def test_benh_vien_ninh_thuan_cu_ra_xa_moi_cua_khanh_hoa():
     assert out["NsDiaChi"]["tinh"] == "Khánh Hòa"
 
 
+def test_benh_vien_da_khoa_tinh_khanh_hoa_dien_ten_hien_hanh():
+    # Bệnh viện Đa khoa tỉnh Khánh Hòa nay là Bệnh viện Đa khoa Khánh Hòa: giấy ghi tên cũ → điền tên mới.
+    from app.pipelines._shared.hospital_lookup import full_hospital_name, hospital_area, hospital_name
+    for written in ("Bệnh viện Đa khoa tỉnh Khánh Hòa", "BVĐK tỉnh Khánh Hòa", "BỆNH VIỆN ĐA KHOA TỈNH KHÁNH HÒA"):
+        out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": {"tinh": "Khánh Hòa", "xa": "", "diaChi": written}})
+        assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Đa khoa Khánh Hòa"
+        assert out["NsDiaChi"]["xa"] == "Phường Nha Trang"
+    out = _by_name({"Tk_HoTenCon": "VŨ AN", "Tk_NoiSinh": {
+        "tinh": "Khánh Hòa", "xa": "", "diaChi": "Bệnh viện Đa khoa Khánh Hòa"}})
+    assert out["NsDiaChi"]["diaChi"] == "Bệnh viện Đa khoa Khánh Hòa"
+    assert full_hospital_name("Bệnh viện Đa khoa Khánh Hòa", "Khánh Hòa") is None
+    assert hospital_name("Bệnh viện đa khoa tỉnh Khánh Hòa", "Khánh Hòa") == "Bệnh viện Đa khoa Khánh Hòa"
+    # Các pipeline khai sinh khác qua hospital_area: đổi tên, giữ số nhà / đường.
+    area = hospital_area({"tinh": "Khánh Hòa", "xa": "", "diaChi": "Bệnh viện đa khoa tỉnh Khánh Hòa, 19 Yersin"})
+    assert area["diaChi"] == "Bệnh viện Đa khoa Khánh Hòa, 19 Yersin"
+    # Tên cơ sở khác không đổi.
+    assert hospital_area({"tinh": "Khánh Hòa", "xa": "", "diaChi": "Bệnh viện Da liễu tỉnh Khánh Hòa"})[
+        "diaChi"] == "Bệnh viện Da liễu tỉnh Khánh Hòa"
+
+
 def test_benh_vien_khanh_hoa_ten_cu_ten_moi_va_viet_tat():
     from app.pipelines._shared.hospital_lookup import lookup_hospital
     assert lookup_hospital("Bệnh viện đa khoa tỉnh Khánh Hòa, 19 Yersin")["xa"] == "Phường Nha Trang"

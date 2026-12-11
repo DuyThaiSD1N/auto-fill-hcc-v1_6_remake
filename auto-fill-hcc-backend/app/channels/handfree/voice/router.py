@@ -80,4 +80,6 @@ async def voice_config(user: dict = Depends(require_auth)):
         "finishSentenceBeforeNext": _finish_sentence_before_next(user),
         # Thông báo bảo vệ dữ liệu cá nhân hiện trước khi mở phiên; extension cũ không đọc khoá này.
         "privacyNotice": privacy_notice.NOTICE,
+        # Không thao tác quá chừng này phút thì sidebar tự kết thúc phiên; extension cũ không đọc khoá này.
+        "idleTimeoutMinutes": settings.handfree_idle_timeout_minutes,
     }

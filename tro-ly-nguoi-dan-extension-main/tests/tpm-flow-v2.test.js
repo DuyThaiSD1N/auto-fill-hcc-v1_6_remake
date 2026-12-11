@@ -71,7 +71,8 @@ test("tờ khai form cũ (eForm): công dân tự gõ thì tô lại màu, đế
 
 test("requiredFirst: tìm ô kế tiếp lấy ô bắt buộc trống trước, rồi mới tới ô không bắt buộc (cả eForm lẫn SurveyJS)", () => {
   const legacy = read("content/field-review.js");
-  assert.match(legacy, /\|\| \(msg\.requiredFirst && list\.find\(\(s\) => !s\.value\(\) && s\.required && !skip\.has\(s\.key\)\)\)\s*\|\| list\.find\(\(s\) => !s\.value\(\) && !skip\.has\(s\.key\)\);/);
-  // noAutoFocus (lượt sửa tự do của BE): không tự tìm ô trống — xem field-review-surveyjs.test.js.
+  assert.match(legacy, /\|\| \(!msg\.noAutoFocus && msg\.requiredFirst && list\.find\(\(s\) => !s\.value\(\) && s\.required && !skip\.has\(s\.key\)\)\)\s*\|\| \(!msg\.noAutoFocus && list\.find\(\(s\) => !s\.value\(\) && !skip\.has\(s\.key\)\)\);/);
+  // noAutoFocus (lượt sửa tự do của BE): không tự tìm ô trống, cả eForm (field-review.test.js) lẫn SurveyJS
+  // (field-review-surveyjs.test.js).
   assert.match(adapter, /\|\| \(!msg\.noAutoFocus && \(msg\.requiredFirst \|\| msg\.requiredOnly\)\s*&& list\.find\(\(x\) => !x\.value && x\.required && !skip\.has\(x\.name\)\)\)\s*\|\| \(!msg\.noAutoFocus && !msg\.requiredOnly && list\.find\(\(x\) => !x\.value && !skip\.has\(x\.name\)\)\);/);
 });

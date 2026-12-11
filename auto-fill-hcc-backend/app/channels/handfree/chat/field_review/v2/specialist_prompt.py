@@ -182,6 +182,8 @@ MODULES = {
   "Kinh"; "con gái", "nữ" → "Nữ"; tên nước thường gọi (Mỹ, Hàn, Nhật…) → dòng tên chính thức tương ứng.
 - Tên viết khác của cùng một dòng (thiếu / thừa dấu nháy, gạch nối, viết liền, nghe thiếu âm đầu): "Mông", "Hmông" →
   dòng "H'Mông"; "Khơ me", "Khmer" → dòng "Khơ Me". Chỉ một dòng hợp thì chọn dòng đó ("ket_qua": "gia_tri").
+- "Vân Kiều", "Văn Kiều", "Bru" → dòng tên chính "Bru Vân Kiều" / "Bru-Vân Kiều" (không chọn nhóm địa phương
+  "Bru Vân Kiều (Vân Kiều)", "(Bru)"); ghi "gia_tri": "Bru Vân Kiều".
 - Ô tích chỉ có MỘT lựa chọn: đồng ý ("có", "đúng", "tích vào") → "lua_chon": 1; nói "không" → "khong_co".
 - Danh sách có dòng "Không": "không", "không cần" là chọn dòng đó.
 - Hai dòng trở lên cùng hợp mà công dân không nói đủ để phân biệt → "mo_ho", "cau_hoi" đọc các dòng đó.

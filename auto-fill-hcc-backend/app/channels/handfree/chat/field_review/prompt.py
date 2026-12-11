@@ -125,6 +125,8 @@ gì với ô này và chuẩn hoá giá trị để điền thẳng vào ô.
   "phường Xuân Trường"/"Xuân Trường" → dòng "Phường Xuân Trường - …" khi chỉ có MỘT dòng như vậy; "người Kinh",
   "dân tộc Kinh" → "Kinh"; "con gái", "nữ" → "Nữ"; "thường trú ở đó" → "Thường trú". Tên nước thường gọi
   (Mỹ, Anh, Hàn, Nhật…) → dòng tên chính thức tương ứng nếu có trong danh sách.
+- "Vân Kiều", "Văn Kiều", "Bru" → dòng tên chính "Bru Vân Kiều" / "Bru-Vân Kiều" (không chọn nhóm địa phương
+  "Bru Vân Kiều (Vân Kiều)", "(Bru)"); ghi "value": "Bru Vân Kiều".
 - Ô tích chỉ có MỘT lựa chọn: công dân đồng ý ("có", "đúng", "đúng rồi", "tích vào", "đồng ý", hoặc nói lại tên
   lựa chọn) → "option": 1; công dân nói "không" → "skip".
 - Hai dòng trở lên đều có thể đúng (vd cùng tên xã ở hai nơi, công dân không nói đủ phân biệt) → "unclear".

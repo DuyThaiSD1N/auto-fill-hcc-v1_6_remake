@@ -133,7 +133,8 @@ async def test_bam_bo_sung_thi_nho_extension_tim_o_trong_dau_tien():
     conv = _conv()
     start, _ = await _start_and_focus(conv)
     nxt = start.actions[0]
-    assert nxt == {"type": "field_review_next", "required": ["LoaiDangKy"], "skip": []}
+    # Thủ tục bật sửa tự do (FREE_EDIT): vòng Bổ sung bản 1 cũng xin cả danh sách ô (biết câu trả lời nêu ô khác).
+    assert nxt == {"type": "field_review_next", "required": ["LoaiDangKy"], "skip": [], "catalog": True}
 
 
 async def test_hoi_o_dau_tien_kem_loi_mo_dau_va_tu_mo_mic():
@@ -159,7 +160,7 @@ async def test_tra_loi_thi_dien_dung_o_roi_hoi_o_ke(monkeypatch):
     _answer(monkeypatch, "value", "Kinh")
     reply = await _turn(conv, "action", "field_review_answer", {"text": "dân tộc kinh"})
     assert reply.actions == [{"type": "field_review_next", "required": ["LoaiDangKy"], "skip": [],
-                              "apply": {"key": "DanTocMeKS", "value": "Kinh"}}]
+                              "apply": {"key": "DanTocMeKS", "value": "Kinh"}, "catalog": True}]
     nxt_field = {**FIELD, "key": "SoDinhDanhMe", "name": "SoDinhDanhMe", "kind": "text",
                  "label": "Số định danh cá nhân:", "options": []}
     asked = await _turn(conv, "event", "field_review_focus",
@@ -880,15 +881,20 @@ def test_cau_hinh_bo_sung_o_moi_thu_tuc_mot_file_rieng_va_key_co_trong_registry(
     assert {"noiDangKyTruocDay", "ngayDangKyTruocDay", "soDangKyTruocDay", "quyenDangKyTruocDay"} <= set(
         registry.get("dang-ky-lai-ket-hon")["noSection"])
     assert registry.get("ket-hon")["noSection"] == ("loaiDangKy", "CapBanSao", "ThongTin")
-    assert registry.get("khai-sinh-dang-ky-lai") == {"required": ("LoaiDangKy",), "noSection": (), "noAsk": (),
-                                                          "zeroIsEmpty": (), "textDates": (), "lookup": (),
-                                                          "copyQuantity": ("CapBanSao", "ThongTin")}
+    # Sửa tự do trên eForm (11/12/2026): FREE_EDIT + từ vựng các phần của tờ khai.
+    ks_lai = registry.get("khai-sinh-dang-ky-lai")
+    assert ks_lai == {"required": ("LoaiDangKy",), "noSection": (), "noAsk": (),
+                      "zeroIsEmpty": (), "textDates": (), "lookup": (),
+                      "copyQuantity": ("CapBanSao", "ThongTin"), "freeEdit": True, "vocabulary": ks_lai["vocabulary"]}
+    assert "người mẹ" in ks_lai["vocabulary"]
     # Đăng ký lại khai tử: cùng khuôn eForm với đăng ký lại khai sinh, chỉ ô tick "Đăng ký lại" là bắt buộc; đề nghị
     # cấp bản sao nằm dưới tiêu đề người được khai tử nhưng là yêu cầu của người đi đăng ký → hỏi không kèm tên phần.
-    assert registry.get("khai-tu-dang-ky-lai") == {"required": ("loaiDangKy",),
-                                                    "noSection": ("loaiDangKy", "CapBanSao", "ThongTin"), "noAsk": (),
-                                                    "zeroIsEmpty": (), "textDates": (), "lookup": (),
-                                                    "copyQuantity": ("CapBanSao", "ThongTin")}
+    kt_lai = registry.get("khai-tu-dang-ky-lai")
+    assert kt_lai == {"required": ("loaiDangKy",),
+                      "noSection": ("loaiDangKy", "CapBanSao", "ThongTin"), "noAsk": (),
+                      "zeroIsEmpty": (), "textDates": (), "lookup": (),
+                      "copyQuantity": ("CapBanSao", "ThongTin"), "freeEdit": True, "vocabulary": kt_lai["vocabulary"]}
+    assert "người được đăng ký khai tử" in kt_lai["vocabulary"]
 
 
 # ── Ô Xã: cổng không nạp danh sách xã ──
@@ -1260,3 +1266,15 @@ async def test_nut_cua_vong_toi_khi_vong_da_dung_thi_moi_bo_sung_lai():
     # Sự kiện về muộn của vòng đã dừng vẫn im lặng.
     late = await _turn(conv, "event", "field_review_focus", {"field": FIELD, "stats": STATS})
     assert not late.display_md
+
+
+def test_van_kieu_chon_dong_bru_van_kieu_ten_chinh():
+    """Dân tộc "Vân Kiều" / "Văn Kiều" / "Bru" → dòng tên chính "Bru Vân Kiều" (không chọn nhóm địa phương
+    "Bru Vân Kiều (Vân Kiều)"), cả khi LLM đánh số nhầm sang nhóm địa phương."""
+    eform = ["Kinh", "Bru Vân Kiều", "Bru Vân Kiều (Bru)", "Bru Vân Kiều (Vân Kiều)", "Tày"]
+    for said in ("Vân Kiều", "Văn Kiều", "Bru", "Bru-Vân Kiều"):
+        assert agent._match_option(said, eform) == "Bru Vân Kiều"
+        assert agent._match_option(said, ["Kinh", "Bru-Vân Kiều"]) == "Bru-Vân Kiều"
+    assert agent._pick_option({"option": 0, "value": "Vân Kiều"}, eform) == "Bru Vân Kiều"
+    assert agent._pick_option({"option": 4, "value": "Vân Kiều"}, eform) == "Bru Vân Kiều"
+    assert agent._pick_option({"option": 1}, eform) == "Kinh"

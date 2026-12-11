@@ -124,6 +124,12 @@ def test_dan_toc_ngoai_danh_muc_thi_xet_nguon_ke_tiep():
     assert "DanTocBenNu" not in _ui({**VALUES, "ToKhaiNu_DanToc": "Khinh"})
 
 
+def test_dan_toc_van_kieu_chi_tren_to_khai_dien_bru_van_kieu():
+    # tờ khai ghi "Văn Kiều" (sai dấu) / "Vân Kiều", không có giấy nào khác ghi dân tộc.
+    out = _ui({**VALUES, "ToKhaiNu_DanToc": "Văn Kiều", "ToKhaiNam_DanToc": "Vân Kiều"})
+    assert out["DanTocBenNu"]["value"] == "Bru-Vân Kiều" and out["DanTocBenNam"]["value"] == "Bru-Vân Kiều"
+
+
 def test_noi_cap_in_san_hai_co_quan_thi_theo_ngay_cap_khong_co_ngay_thi_de_trong():
     values = {"ToKhaiNu_HoTen": "Lê Thị Hanh", "ToKhaiNu_SoDinhDanh": "001185000007",
               "ToKhaiNu_NoiCap": "Cục CSQLHC về TTXH/Bộ Công an", "ToKhaiNu_NgayCap": "10/05/2021"}

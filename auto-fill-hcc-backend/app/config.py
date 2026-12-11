@@ -142,6 +142,9 @@ class Settings(BaseSettings):
 
     # Bật dần channel Handfree sau khi staging đã qua test; Auto Fill không phụ thuộc cờ này.
     handfree_enabled: bool = False
+    # Sidebar handfree không thao tác quá chừng này phút thì tự kết thúc phiên, về màn bắt đầu. Gửi qua /voice/config
+    # để đổi không phải phát hành extension; extension cũ trên chợ không đọc, vẫn 20 phút viết cứng.
+    handfree_idle_timeout_minutes: int = 40
 
     # Rate-limit endpoint chat handfree — theo TÀI KHOẢN (endpoint đã đăng nhập), KHÔNG theo IP để
     # tránh proxy gộp mọi người dùng về 1 IP rồi chặn tập thể. 0 = TẮT hẳn (cao điểm/demo có thể set 0).

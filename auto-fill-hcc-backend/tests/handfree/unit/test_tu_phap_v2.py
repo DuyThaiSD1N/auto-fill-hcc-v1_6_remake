@@ -419,3 +419,128 @@ async def test_extension_cu_sang_ke_khai_giu_cau_cu():
     conv = _conv("owner_waiting_next", caps={"supportsFieldReview": True}, docs_target="", flow2_card=None)
     reply = await _turn(conv, "event", "page_status", PAGE)
     assert reply.display_md == vi.MAIN_FORM_PROCESSING["md"] and not _steps(reply)
+
+
+# ── Sửa tự do ô bất kỳ trên eForm cũ (khai sinh / kết hôn / khai tử eForm, 11/12/2026) ──
+
+import json as _json
+
+from app.channels.handfree.chat import router as _router
+from app.channels.handfree.chat.field_review import agent as _fr_agent
+from app.channels.handfree.chat.field_review.v2 import coordinator as _coordinator
+from app.channels.handfree.chat.field_review.v2 import specialist as _specialist
+
+EFORM_EDIT_KEYS = ("khai-sinh-nuoc-ngoai", "khai-sinh-dang-ky-lai", "khai-sinh-da-co-ho-so", "ket-hon",
+                   "ket-hon-nuoc-ngoai", "dang-ky-lai-ket-hon", "khai-tu-dang-ky-lai", "khai-tu-nuoc-ngoai",
+                   "khai-tu-luu-dong")
+EDIT_CAPS = {**CAPS, "supportsFieldFreeEdit": True, "supportsFieldFreeEditEform": True}
+SAY_EDIT = "tôi muốn sửa ngày sinh của người chồng là ngày 11 tháng 12 năm 1999"
+HUSBAND_BIRTH = {"key": "NgaySinhBenNam", "name": "NgaySinhBenNam", "role": "", "kind": "date",
+                 "label": "Ngày, tháng, năm sinh:", "group": "", "section": "II. Thông tin bên nam", "required": True,
+                 "options": [], "value": "11/12/1990"}
+WIFE_BIRTH = {**HUSBAND_BIRTH, "key": "NgaySinhBenNu", "name": "NgaySinhBenNu", "section": "I. Thông tin bên nữ",
+              "value": "01/02/1995"}
+CATALOG = [WIFE_BIRTH, HUSBAND_BIRTH]
+
+
+class _FakeLLM:
+    def __init__(self):
+        self.replies = {"field_review_coordinator": [], "field_review_specialist": []}
+        self.calls = []
+
+    def plan(self, kind, **data):
+        self.replies["field_review_coordinator"].append(_json.dumps({"quyet_dinh": kind, **data}, ensure_ascii=False))
+
+    def value(self, *items):
+        self.replies["field_review_specialist"].append(_json.dumps({"o": list(items)}, ensure_ascii=False))
+
+    async def __call__(self, messages, temperature=None, max_tokens=None, enable_thinking=False, *, purpose=None):
+        self.calls.append((purpose, messages))
+        return self.replies[purpose].pop(0)
+
+
+@pytest.fixture
+def edit_llm(monkeypatch):
+    fake = _FakeLLM()
+    monkeypatch.setattr(_coordinator, "llm_chat", fake)
+    monkeypatch.setattr(_specialist, "llm_chat", fake)
+    monkeypatch.setattr(_fr_agent, "interpret", AsyncMock(side_effect=AssertionError("không được rơi về luồng cũ")))
+    return fake
+
+
+def _edit_conv(key="ket-hon", caps=EDIT_CAPS, state="reviewing", **extra):
+    """Điền xong tờ khai eForm, còn ở Kê khai (chưa Xem trước), đủ ô bắt buộc."""
+    keep = [{"label": "🔁 Điền lại thông tin", "send": "__action:refill"}]
+    return _conv(state, key=key, caps=caps,
+                 field_review={"stats": {**FULL, "empty": 0}, "chips": keep, "ready_said": True}, **extra)
+
+
+def _next_of(reply):
+    return next(a for a in reply.actions if a.get("type") == "field_review_next")
+
+
+def test_sua_tu_do_bat_cho_khai_sinh_ket_hon_khai_tu_eform():
+    for key in EFORM_EDIT_KEYS:
+        cfg = field_review.registry.get(key)
+        assert cfg["freeEdit"] is True and cfg["vocabulary"], key
+        assert field_review.legacy_wizard(flow.get_procedure(key)), key
+    caps = _router._clean_client_capabilities({"supportsFieldFreeEditEform": True})
+    assert caps["supportsFieldFreeEditEform"] is True
+    assert _router._clean_client_capabilities({})["supportsFieldFreeEditEform"] is False
+
+
+def test_eform_chi_mo_luot_sua_khi_con_o_ke_khai_va_extension_co_co_eform():
+    for key in EFORM_EDIT_KEYS:
+        assert field_review.route_edit(_edit_conv(key), flow.get_procedure(key), SAY_EDIT), key
+    proc = flow.get_procedure("ket-hon")
+    # Extension chỉ có cờ sửa tự do SurveyJS: bộ đọc eForm cũ còn tự nhảy con trỏ → không mở.
+    caps = {k: v for k, v in EDIT_CAPS.items() if k != "supportsFieldFreeEditEform"}
+    assert not field_review.route_edit(_edit_conv(caps=caps), proc, SAY_EDIT)
+    # Đã mở Xem trước / sang Thành phần hồ sơ / đã nộp: tờ khai không còn trên trang để sửa.
+    conv = _edit_conv()
+    conv["field_review"]["preview_open"] = True
+    assert not field_review.route_edit(conv, proc, SAY_EDIT)
+    # Điền xong, bật tự đính kèm: "attaching" nhưng vẫn ở Kê khai chờ Xem trước → sửa được; planner đính đã chạy → không.
+    assert field_review.route_edit(_edit_conv(state="attaching"), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(state="attaching", attachment_plan_started=True), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(state="done"), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(docs_target="attachment"), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(submit_clicked_at="x"), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(lang="hmong"), proc, SAY_EDIT)
+    # Thủ tục eForm chưa khai FREE_EDIT.
+    assert not field_review.route_edit(_edit_conv("dang-ky-giam-ho"), flow.get_procedure("dang-ky-giam-ho"), SAY_EDIT)
+
+
+async def test_ket_qua_dien_eform_nhac_sua_duoc_bang_loi():
+    conv = _conv("filling")
+    conv["client_capabilities"] = dict(EDIT_CAPS)
+    reply = await _turn(conv, "action", "fill_report", {"filled": 36, "review": FULL})
+    assert any(vi.FR_EDIT_HINT["md"] in md for md in _trails(reply))
+    assert field_review.route_edit(conv, flow.get_procedure("ket-hon"), SAY_EDIT)
+
+
+@pytest.mark.parametrize("key", ["ket-hon", "khai-tu-nuoc-ngoai"])
+async def test_noi_sua_o_tren_eform_thi_sua_dung_o_roi_hien_lai_nut_xem_truoc(edit_llm, key):
+    conv = _edit_conv(key)
+    store.push_history(conv, "user", SAY_EDIT)
+    start = await _turn(conv, "action", "field_review_edit", {"text": SAY_EDIT})
+    first = _next_of(start)
+    assert first["catalog"] is True and first["noAutoFocus"] is True and "focus" not in first
+    assert not edit_llm.calls
+
+    edit_llm.plan("chuyen_mon", ten_o_duoc_neu="ngày sinh của người chồng", co_loi_sua=True, co_gia_tri=True,
+                  o=[{"ma": "o2", "viec": "sua"}])
+    edit_llm.value({"ma": "o2", "ket_qua": "gia_tri", "gia_tri": "11/12/1999"})
+    arrived = await _turn(conv, "event", "field_review_focus",
+                          {"field": None, "stats": dict(FULL), "catalog": [dict(f) for f in CATALOG]})
+    apply = _next_of(arrived)
+    assert apply["apply"] == {"key": "NgaySinhBenNam", "value": "11/12/1999"} and apply["noAutoFocus"] is True
+
+    done = await _turn(conv, "event", "field_review_focus",
+                       {"applied": {"key": "NgaySinhBenNam", "ok": True}, "field": None, "stats": dict(FULL)})
+    leads = [a["md"] for a in done.actions if a.get("type") == "lead_message"]
+    assert leads[0].startswith("✏️ Đã sửa **Ngày, tháng, năm sinh**") and "11/12/1999" in leads[0]
+    assert {"type": "field_review_stop"} in done.actions
+    # Hết lượt sửa: nút đi tiếp của eForm (Xem trước) như trước khi sửa; lượt sửa đóng.
+    assert "__action:field_review_preview" in _sends(done)
+    assert not conv["field_review"].get("running") and not conv["field_review"].get("edit")

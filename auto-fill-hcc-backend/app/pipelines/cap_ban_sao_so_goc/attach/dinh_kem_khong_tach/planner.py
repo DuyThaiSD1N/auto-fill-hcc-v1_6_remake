@@ -174,6 +174,34 @@ def _build_item(file: dict, idx: int, doc_type: str, document_name: str) -> dict
     }
 
 
+def _fill_empty_rows_first(attachments: list[dict]) -> list[dict]:
+    """Mỗi dòng có sẵn trên cổng chỉ nhận 1 tệp (chọn xong thì nút chọn tệp biến thành chip tên tệp), tệp
+    thứ hai cùng dòng bị extension đẩy sang thành phần thêm mới. Cả 2 dòng đều bắt buộc, cổng không nhận
+    hồ sơ có dòng trống → tệp dư lấp dòng có sẵn còn trống trước; chỉ khi cả 2 dòng đã có tệp mới để
+    thêm thành phần (không bỏ tệp)."""
+    rows = {1: _ROW_1_COMPONENT, 2: _ROW_2_COMPONENT}
+    occupied: set[int] = set()
+    overflow: list[dict] = []
+    for item in attachments:
+        index = item.get("componentIndex")
+        if item.get("target") == "existing" and index in rows and index not in occupied:
+            occupied.add(index)
+        else:
+            overflow.append(item)
+    for item in overflow:
+        free = next((index for index in rows if index not in occupied), None)
+        if free is None:
+            break
+        occupied.add(free)
+        item.update({
+            "componentName": rows[free],
+            "target": "existing",
+            "componentIndex": free,
+            "needsAddComponent": False,
+        })
+    return attachments
+
+
 async def plan(
     files: list[FileItem],
     options: dict | None = None,
@@ -242,6 +270,7 @@ async def plan(
         },
         {item["fileIndex"] for item in attachments if item["componentIndex"] == 2},
     )
+    attachments = _fill_empty_rows_first(attachments)
 
     return {
         "attachments": attachments,

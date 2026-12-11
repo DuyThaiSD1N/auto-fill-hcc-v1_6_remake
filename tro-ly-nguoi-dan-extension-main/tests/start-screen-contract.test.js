@@ -54,11 +54,13 @@ test("cổng báo nộp thành công hỏi giữ phiên và mặc định logout
   assert.match(sidebar, /chips\.filter\(\(c\) => c\.send !== "__action:finish_procedure"\)/);
 });
 
-test("timeout là 20 phút và nhận hoạt động từ cả sidebar lẫn trang cổng", () => {
-  // 20 phút: công dân lớn tuổi soạn/chụp giấy tờ tại quầy hay lâu hơn 10 phút, phiên tự kết
-  // thúc giữa chừng là mất hồ sơ đang làm dở. Ghim số ở đây CÓ chủ đích — đổi mốc này ảnh
-  // hưởng trực tiếp tới công dân đang ngồi trước máy, phải là quyết định cố ý.
-  assert.match(sidebar, /IDLE_TIMEOUT_MS = 20 \* 60 \* 1000/);
+test("timeout mặc định 40 phút, BE đổi được qua voice/config, nhận hoạt động từ cả sidebar lẫn trang cổng", () => {
+  // Công dân lớn tuổi soạn/chụp giấy tờ tại quầy hay lâu, phiên tự kết thúc giữa chừng là mất hồ sơ đang làm dở.
+  // Ghim số ở đây CÓ chủ đích — đổi mốc mặc định ảnh hưởng trực tiếp tới công dân đang ngồi trước máy. Mốc thật do
+  // BE gửi (idleTimeoutMinutes) để đổi không phải phát hành extension; giá trị lạ thì giữ mặc định.
+  assert.match(sidebar, /let IDLE_TIMEOUT_MS = 40 \* 60 \* 1000/);
+  assert.match(sidebar, /Number\(voiceCfg\.idleTimeoutMinutes\)/);
+  assert.match(sidebar, /idlePhut >= 5 && idlePhut <= 240\) IDLE_TIMEOUT_MS = idlePhut \* 60 \* 1000/);
   assert.match(sidebar, /last_activity_at/);
   assert.match(content, /persistPageActivity/);
   assert.match(content, /\["pointerdown", "keydown", "input", "change", "scroll"\]/);

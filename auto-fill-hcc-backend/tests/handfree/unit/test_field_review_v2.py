@@ -115,7 +115,9 @@ async def test_bat_ban_2_thi_xin_extension_ca_danh_sach_o(llm):
 
 
 async def test_thu_tuc_chua_bat_ban_2_thi_y_luong_cu(monkeypatch):
-    conv = _conv(procedure_key="khai-sinh-dang-ky-lai")
+    # Thủ tục chưa khai FIELD_REVIEW_V2 lẫn FREE_EDIT (khai sinh đăng ký lại bật sửa tự do 11/12 nên vòng Bổ sung bản 1
+    # cũng xin catalog để biết câu trả lời nêu ô khác).
+    conv = _conv(procedure_key="dang-ky-giam-ho")
     start, _ = await _start(conv)
     assert "catalog" not in _next(start)
 
@@ -374,6 +376,23 @@ def test_kiem_tra_chi_bao_loi_khong_tu_sua_gia_tri():
     choice = {"label": "Dân tộc", "kind": "select", "options": ["Kinh", "Tày"]}
     assert validator.check(choice, {"lua_chon": 2}, "").value == "Tày"
     assert validator.check(choice, {"lua_chon": 0, "gia_tri": "Mường"}, "").error
+
+
+def test_van_kieu_chon_dong_bru_van_kieu_ten_chinh():
+    """người dân ghi / nói "Vân Kiều" (hay "Văn Kiều") → dòng tên chính "Bru Vân Kiều", không chọn
+    nhóm địa phương "Bru Vân Kiều (Vân Kiều)" và không hỏi lại vì ba dòng cùng chứa chữ đó."""
+    from app.channels.handfree.chat.field_review.v2 import validator
+    eform = ["Kinh", "Bru Vân Kiều", "Bru Vân Kiều (Bru)", "Bru Vân Kiều (Vân Kiều)", "Tày"]
+    dvcqg = ["Kinh", "Bru-Vân Kiều", "Tày"]
+    choice = {"label": "Dân tộc", "kind": "select", "options": eform}
+    for said in ("Vân Kiều", "Văn Kiều", "vân kiều", "Bru", "Bru Vân Kiều"):
+        assert validator.check(choice, {"lua_chon": 0, "gia_tri": said}, "").value == "Bru Vân Kiều"
+        assert v2._match_option(said, eform) == "Bru Vân Kiều"
+        assert v2._match_option(said, dvcqg) == "Bru-Vân Kiều"
+    # Agent đánh số nhầm sang nhóm địa phương mà giá trị là "Vân Kiều" → vẫn về tên chính.
+    assert validator.check(choice, {"lua_chon": 4, "gia_tri": "Vân Kiều"}, "").value == "Bru Vân Kiều"
+    assert validator.check(choice, {"lua_chon": 1, "gia_tri": "Kinh"}, "").value == "Kinh"
+    assert v2._match_option("Kiều", eform) == ""
 
 
 @pytest.mark.parametrize("text,years", [

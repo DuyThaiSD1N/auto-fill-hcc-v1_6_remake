@@ -19,6 +19,8 @@ Cau truc moi entry JSON:
         "xa":   "Phường Cam Ly - Đà Lạt",
         "tinh": "Tỉnh Lâm Đồng"
     }
+    Ten cu da doi (vd "Benh vien Da khoa tinh Khanh Hoa" -> "Benh vien Da khoa Khanh Hoa") khai them
+    "ten_hien_hanh": giay ghi ten cu van tra duoc xa, nhung chi tiet noi sinh dien ten hien hanh.
 
 Co che so khop:
     - Buoc 1 (chinh xac): fold(ten_lookup) == fold(ten_trong_bang) → khop 100%.
@@ -157,12 +159,15 @@ def _load_hospital_files() -> None:
             tinh = entry.get("tinh") or ""
             if not ten or not xa or not tinh:
                 continue
-            _HOSPITALS.append({
+            row = {
                 "ten": ten,
                 "ten_folded": _normalize(ten),
                 "xa": xa,
                 "tinh": tinh,
-            })
+            }
+            if entry.get("ten_hien_hanh"):
+                row["ten_hien_hanh"] = entry["ten_hien_hanh"]
+            _HOSPITALS.append(row)
 
 
 _load_hospital_files()  # chay 1 lan luc import
@@ -172,10 +177,18 @@ _load_hospital_files()  # chay 1 lan luc import
 # Public API
 # ---------------------------------------------------------------------------
 
+def _found(h: dict) -> dict:
+    out = {"xa": h["xa"], "tinh": h["tinh"], "ten": h["ten"]}
+    if h.get("ten_hien_hanh"):
+        out["ten_hien_hanh"] = h["ten_hien_hanh"]
+    return out
+
+
 def lookup_hospital(name: Optional[str], tinh: Optional[str] = None) -> Optional[dict]:
     """Tra cuu xa + tinh tu ten co so y te.
 
-    Tra ve {"xa": ..., "tinh": ..., "ten": <ten trong bang>} neu tim thay, None neu khong.
+    Tra ve {"xa": ..., "tinh": ..., "ten": <ten trong bang>} neu tim thay, None neu khong; dong ten cu kem
+    "ten_hien_hanh".
 
     So khop theo thu tu uu tien:
       1. Khop chinh xac (fold bang nhau).
@@ -199,7 +212,7 @@ def lookup_hospital(name: Optional[str], tinh: Optional[str] = None) -> Optional
     # Buoc 1: chinh xac
     for h in hospitals:
         if h["ten_folded"] == needle:
-            return {"xa": h["xa"], "tinh": h["tinh"], "ten": h["ten"]}
+            return _found(h)
 
     # Buoc 2: ten_bang nam tron trong needle (giay ghi them so nha/duong/tinh sau ten benh vien,
     # vd "Benh vien da khoa tinh Lam Dong So 01 Pham Ngoc Thach"). Lay ten DAI nhat = cu the nhat
@@ -208,7 +221,7 @@ def lookup_hospital(name: Optional[str], tinh: Optional[str] = None) -> Optional
     contained = [h for h in hospitals if f" {h['ten_folded']} " in padded]
     if contained:
         best = max(contained, key=lambda h: len(h["ten_folded"]))
-        return {"xa": best["xa"], "tinh": best["tinh"], "ten": best["ten"]}
+        return _found(best)
 
     # Buoc 3: needle nam trong ten_bang (OCR lay thieu chu). Needle chi gom tu chung chung
     # ("benh vien da khoa tinh") khop qua nhieu noi → bo. Lay entry ngan nhat (it nham nhat).
@@ -217,7 +230,7 @@ def lookup_hospital(name: Optional[str], tinh: Optional[str] = None) -> Optional
     candidates = [h for h in hospitals if f" {needle} " in f" {h['ten_folded']} "]
     if candidates:
         best = min(candidates, key=lambda h: len(h["ten_folded"]))
-        return {"xa": best["xa"], "tinh": best["tinh"], "ten": best["ten"]}
+        return _found(best)
 
     # Buoc 4: giay ghi tat ten benh vien ("Benh vien Hoan My", "BV Hoan My - TP Da Lat" cho "Benh vien
     # Da khoa Hoan My Da Lat"): moi tu rieng cua needle deu co trong ten bang. Ten tat de trung chuoi
@@ -230,7 +243,7 @@ def lookup_hospital(name: Optional[str], tinh: Optional[str] = None) -> Optional
         if words <= set(h["ten_folded"].split()) and (not province or _province_key(h["tinh"]) == province)
     ]
     if len(matches) == 1:
-        return {"xa": matches[0]["xa"], "tinh": matches[0]["tinh"], "ten": matches[0]["ten"]}
+        return _found(matches[0])
 
     # Buoc 5: OCR sai 1-2 ky tu ten co so. Chi chap nhan khi moi tu rieng cua ten OCR co the doi voi
     # mot ten bang duy nhat cung tinh (le 1 chu cai/bo dau da fold), tranh chon nham giua hai co so.
@@ -245,7 +258,7 @@ def lookup_hospital(name: Optional[str], tinh: Optional[str] = None) -> Optional
         if _fuzzy_significant_match(significant, candidate):
             fuzzy.append(h)
     if len(fuzzy) == 1:
-        return {"xa": fuzzy[0]["xa"], "tinh": fuzzy[0]["tinh"], "ten": fuzzy[0]["ten"]}
+        return _found(fuzzy[0])
     return None
 
 
@@ -260,6 +273,9 @@ def hospital_name(name: Optional[str], tinh: Optional[str] = None) -> Optional[s
     hospital = lookup_hospital(name, tinh)
     if not hospital:
         return None
+    current = _current_name(name, hospital)
+    if current:
+        return current
     if _normalize(name) == _normalize(hospital["ten"]):
         return " ".join(str(name).split())
     words = set(_GENERIC_WORDS.sub(" ", _normalize(name)).split())
@@ -267,6 +283,16 @@ def hospital_name(name: Optional[str], tinh: Optional[str] = None) -> Optional[s
     if words <= candidate or _fuzzy_significant_match(words, candidate):
         return hospital["ten"]
     return None
+
+
+def _current_name(name: Optional[str], hospital: dict) -> Optional[str]:
+    """`name` chi la ten cu cua co so (khong kem so nha / chu la) → ten hien hanh; khong thi None."""
+    current = hospital.get("ten_hien_hanh")
+    if not current:
+        return None
+    words = set(_GENERIC_WORDS.sub(" ", _normalize(name or "")).split())
+    old = set(_GENERIC_WORDS.sub(" ", _normalize(hospital["ten"])).split())
+    return current if words and words <= old else None
 
 
 _ADMIN_WORDS = ("tinh", "thanh", "pho")
@@ -286,7 +312,8 @@ def full_hospital_name(name: Optional[str], tinh: Optional[str] = None) -> Optio
         return None
     core = [word for word in needle.split() if word not in _ADMIN_WORDS]
     for h in hospitals:
-        if h is exact or h["xa"] != exact["xa"] or h["tinh"] != exact["tinh"]:
+        # Dong ten cu ("... tinh Khanh Hoa" da doi thanh "... Khanh Hoa") khong phai ten day du.
+        if h is exact or h.get("ten_hien_hanh") or h["xa"] != exact["xa"] or h["tinh"] != exact["tinh"]:
             continue
         words = h["ten_folded"].split()
         if len(words) > len(needle.split()) and [word for word in words if word not in _ADMIN_WORDS] == core:
@@ -308,7 +335,18 @@ def hospital_area(area: Optional[dict]) -> Optional[dict]:
     )
     if not hospital:
         return area
-    return {**area, "xa": hospital["xa"], "tinh": area.get("tinh") or hospital["tinh"]}
+    out = {**area, "xa": hospital["xa"], "tinh": area.get("tinh") or hospital["tinh"]}
+    # Giay ghi ten cu cua co so (truoc dau phay dau) → ten hien hanh, giu phan so nha / duong phia sau.
+    for key in ("diaChi", "dia_chi", "diachi"):
+        text = area.get(key)
+        if not text:
+            continue
+        head, comma, rest = str(text).partition(",")
+        current = _current_name(head, hospital)
+        if current:
+            out[key] = current + comma + rest
+        break
+    return out
 
 
 def reload() -> None:

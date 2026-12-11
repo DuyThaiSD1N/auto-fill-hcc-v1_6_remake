@@ -664,9 +664,11 @@
     let { list, stats } = markAll(msg.required);
     // focus: công dân xin sửa ô vừa điền → về đúng ô đó dù đã có giá trị; không thì ô trống kế tiếp.
     // requiredFirst (BE luồng bản 2): hỏi hết ô bắt buộc trống trước rồi mới tới ô không bắt buộc.
+    // noAutoFocus (BE lượt sửa tự do "sửa ô X là …"): chỉ tới ô BE nêu trong focus; không nêu thì điền xong / đọc tờ khai
+    // xong là thôi, không tự đưa con trỏ tới ô trống kế tiếp.
     let slot = (msg.focus && list.find((s) => s.key === msg.focus))
-      || (msg.requiredFirst && list.find((s) => !s.value() && s.required && !skip.has(s.key)))
-      || list.find((s) => !s.value() && !skip.has(s.key));
+      || (!msg.noAutoFocus && msg.requiredFirst && list.find((s) => !s.value() && s.required && !skip.has(s.key)))
+      || (!msg.noAutoFocus && list.find((s) => !s.value() && !skip.has(s.key)));
     if (!slot) { unfocus(); return { ok: true, applied, field: null, stats, ...catalogOf(msg, list) }; }
     let options = await readOptions(slot);
     if (!options.length && (slot.role === "tinh" || slot.role === "quocGia") && slot.area) {
