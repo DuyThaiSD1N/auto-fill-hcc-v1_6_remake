@@ -68,6 +68,7 @@ from app.pipelines.chung_thuc_tu_choi_di_san.attach import plan as chung_thuc_tu
 from app.pipelines.cap_ban_sao_chung_thuc_tu_ban_chinh_hop_dong_giao_dich.attach import (
     plan as cap_ban_sao_hop_dong_giao_dich_attach,
 )
+from app.pipelines.nhap_quoc_tich_viet_nam_o_trong_nuoc.attach import plan as nhap_quoc_tich_attach
 from app.pipelines.cap_nuoc_sach.process import run as cap_nuoc_sach_process
 from app.pipelines.dang_ky_tam_tru.process import run as dang_ky_tam_tru_process
 from app.pipelines.dang_ky_tam_tru.attach import plan as dang_ky_tam_tru_attach
@@ -1166,6 +1167,33 @@ PROCEDURES: list[dict] = [
             "1. CCCD/thẻ căn cước/hộ chiếu của người yêu cầu chứng thực (đính vào dòng STT 1).\n"
             "2. Nếu có: bản chụp hợp đồng, giao dịch đã được chứng thực hoặc giấy tờ khác; hệ thống thêm "
             "thành phần hồ sơ mới.\n"
+            "Bật \"Tách giấy tờ\" trong Cài đặt để tách tệp gộp nhiều giấy thành từng tài liệu riêng."
+        ),
+    },
+    {
+        "key": "nhap-quoc-tich-viet-nam-o-trong-nuoc",
+        # Mã 2.002039 (Sở Tư pháp). DVCQG tích "Sở" (ke_khai selectSo) rồi chuyển sang cổng Bộ Tư pháp
+        # /nop-ho-so/<id>?maThuTuc=2.002039 (wizard 4 bước như 2.000528). Chỉ đính kèm: Đơn xin nhập quốc tịch (STT 1) và
+        # Bản khai lý lịch (STT 6) là nút "Khai tờ khai" (eForm) — không có ô chọn tệp, bản giấy thêm thành phần mới.
+        "detect": {"urlIncludes": ["maThuTuc=2.002039"]},
+        "label": "Nhập quốc tịch Việt Nam ở trong nước",
+        "mode": "attach",
+        "roles": [],
+        "useDangKyBy": False,
+        # Thủ tục mode=attach không điền ô nào: đi thẳng vào luồng đính kèm như nhóm chứng thực, không mở màn consent.
+        "skipConsent": True,
+        # Cài đặt "Tách giấy tờ" (options.splitDocuments): BẬT → tệp gộp nhiều giấy chia theo trang, mỗi giấy vào đúng
+        # dòng; TẮT/bản cũ → mỗi tệp đính nguyên vào dòng của giấy ở trang đầu.
+        "supportsSplitDocuments": True,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Giấy khai sinh, hộ chiếu (kèm bản dịch) → dòng 2; Thẻ thường trú, hợp đồng thuê nhà, phiếu khai báo tạm "
+            "trú → dòng 3.\n"
+            "2. Giấy của cơ quan nước ngoài về việc giữ quốc tịch / đơn xin giữ quốc tịch → dòng 4; Bản cam kết → dòng 5.\n"
+            "3. Văn bằng, chứng chỉ tiếng Việt → dòng 7; Phiếu lý lịch tư pháp nước ngoài (kèm bản dịch) → dòng 8; giấy "
+            "chứng nhận quyền sử dụng đất, xác nhận thu nhập, giấy bảo lãnh → dòng 9.\n"
+            "4. Đơn xin nhập quốc tịch, Bản khai lý lịch khai trên nút \"Khai tờ khai\" của cổng (dòng 1, 6); bản giấy, "
+            "CCCD / giấy khai sinh của vợ, chồng, con, giấy chứng nhận kết hôn → thêm thành phần hồ sơ mới.\n"
             "Bật \"Tách giấy tờ\" trong Cài đặt để tách tệp gộp nhiều giấy thành từng tài liệu riêng."
         ),
     },
@@ -15601,6 +15629,7 @@ _ATTACH_PIPELINE = {
     "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich": chung_thuc_sua_doi_giao_dich_attach,
     "chung-thuc-tu-choi-nhan-di-san": chung_thuc_tu_choi_di_san_attach,
     "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich": cap_ban_sao_hop_dong_giao_dich_attach,
+    "nhap-quoc-tich-viet-nam-o-trong-nuoc": nhap_quoc_tich_attach,
     "ho-tro-mai-tang-1116910": ho_tro_mai_tang_attach,
     "ho-tro-mai-tang-huu-tri-xa-hoi": ho_tro_mai_tang_huu_tri_xa_hoi_attach,
     "ho-tro-mai-tang-dan-toc-thieu-so-lai-chau": ho_tro_mai_tang_dan_toc_thieu_so_lai_chau_attach,
@@ -15859,6 +15888,41 @@ def _account_in_wards(wards, user: dict | None) -> bool:
 def attach_off_for_account(key: str | None, user: dict | None) -> bool:
     """Thủ tục `key` có bị tắt đính kèm cho tài khoản `user` (tinh / xa) theo ATTACH_OFF_BY_WARD không."""
     return _account_in_wards(ATTACH_OFF_BY_WARD.get(str(key or "")), user)
+
+
+# TRỢ LÝ KHÔNG TỰ ĐÍNH KÈM — MỌI THỦ TỤC — THEO PHƯỜNG (người dùng yêu cầu 11/12/2026): tài khoản thuộc đúng (tỉnh, phường)
+# làm thủ tục nào trên trợ lý người dân thì trợ lý cũng không đính kèm (y như ATTACH_OFF_BY_WARD: điền xong không tự đính,
+# tới bước Thành phần hồ sơ / công dân bấm đính kèm thì nhắc cán bộ tự đính trên trang). CHỈ trợ lý: Auto Fill giữ nguyên
+# nút "Đính kèm" (không đổi hasAttachmentStep, API đính kèm không từ chối).
+# - phường Nghĩa Lộ, Quảng Ngãi (cùng phường đã có cấu hình khai sinh liên thông omitBirthDeclaration; Lào Cai cũng có
+#   Phường Nghĩa Lộ nên khớp cả tỉnh).
+ASSISTANT_ATTACH_OFF_WARDS: tuple[tuple[str, str], ...] = (
+    ("quang ngai", "nghia lo"),
+)
+
+
+def assistant_attach_off_for_account(key: str | None, user: dict | None) -> bool:
+    """Trợ lý người dân có tắt đính kèm thủ tục `key` cho tài khoản `user` không: tắt theo thủ tục (ATTACH_OFF_BY_WARD)
+    hoặc phường tắt cho mọi thủ tục (ASSISTANT_ATTACH_OFF_WARDS)."""
+    if not key:
+        return False
+    return attach_off_for_account(key, user) or _account_in_wards(ASSISTANT_ATTACH_OFF_WARDS, user)
+
+
+# TRỢ LÝ CHỌN SẴN "NHẬN KẾT QUẢ TRỰC TUYẾN" THEO PHƯỜNG (người dùng yêu cầu 11/12/2026): tài khoản thuộc đúng (tỉnh, phường)
+# làm thủ tục nào có bước chọn hình thức nhận kết quả mà cổng có cách nhận trực tuyến (công tắc tư pháp, ô "Hình thức
+# nhận kết quả" trang một trang DVCQG, receivingKind iGate các bộ, từng giấy của cổng liên thông) thì trợ lý chọn sẵn cách
+# trực tuyến; thẻ vẫn hiện đủ các cách để công dân đổi. Cổng không có cách trực tuyến (cổng tỉnh Bắc Ninh dạng tab: chỉ
+# "Tại nơi nộp hồ sơ" / bưu chính) thì giữ như cũ. CHỈ trợ lý (Auto Fill không chạm bước nhận kết quả).
+# - phường Hạp Lĩnh, Bắc Ninh.
+ASSISTANT_RESULT_ONLINE_WARDS: tuple[tuple[str, str], ...] = (
+    ("bac ninh", "hap linh"),
+)
+
+
+def assistant_result_online_for_account(user: dict | None) -> bool:
+    """Trợ lý có chọn sẵn cách nhận kết quả trực tuyến cho tài khoản `user` (ASSISTANT_RESULT_ONLINE_WARDS) không."""
+    return _account_in_wards(ASSISTANT_RESULT_ONLINE_WARDS, user)
 
 
 # CHỈ ĐIỀN THEO TỜ KHAI THEO XÃ (người dùng yêu cầu 10/12/2026): tài khoản thuộc đúng (tỉnh, xã) điền tờ khai CHỈ bằng thông

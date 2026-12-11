@@ -2309,6 +2309,15 @@ TPM_DONE_REMIND = {
     "tts": "Pej xeem nias lub pob hauv qab no mus ntxiv.",
 }
 
+# Trang một trang, tài khoản phường tắt đính kèm (script_vi.TPM_ATTACH_OFF_NOTE). BẢN NHÁP chờ anh Dư soát — ghép từ
+# chữ đã có trong file (muab ntaub ntawv tso = đính kèm, neeg ua haujlwm = cán bộ, xyuas = kiểm tra).
+TPM_ATTACH_OFF_NOTE = {
+    "md": ("\n\n📎 Txoj haujlwm no, neeg ua haujlwm muab ntaub ntawv tso nws tus kheej rau **Thành phần hồ sơ** hauv "
+           "nplooj ntawv, xyuas tiav lawm ces nias **Lưu và nộp hồ sơ**."),
+    "tts": (" Txoj haujlwm no, neeg ua haujlwm muab ntaub ntawv tso nws tus kheej hauv nplooj ntawv, xyuas tiav lawm ces "
+            "nias lub pob xa ntaub ntawv."),
+}
+
 
 # ── Cổng DVC Bộ Công an (đăng ký tạm trú) ──
 # BẢN NHÁP ghép từ chữ đã có trong file (xaiv = chọn, xeev = tỉnh, zos = xã/phường, qhov chaw ua = nơi làm thủ tục /

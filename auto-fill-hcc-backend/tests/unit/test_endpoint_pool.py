@@ -117,3 +117,26 @@ async def test_ocr_lb_loi_thi_sang_may_chinh_ghi_may_vao_trace(monkeypatch):
     assert data["results"][0]["text"] == "A"
     n = rec.summary()["n"]
     assert n["ocr_chinh"] == 1 and "ocr_lb" not in n and rec.flags.get("ocr_fallback") is True
+
+
+@respx.mock
+async def test_ocr_lb_qua_tran_van_giu_lb_dau_hang(monkeypatch):
+    monkeypatch.setattr(settings, "ocr_tiengnoi_lb_base_url", "https://ocr-lb.test")
+    lb = respx.post("https://ocr-lb.test/v1/ocr").mock(side_effect=httpx.ReadTimeout("treo"))
+    chinh = respx.post(settings.ocr_tiengnoi_base_url.rstrip("/") + "/v1/ocr").mock(
+        return_value=httpx.Response(200, json={"results": [{"ok": True, "text": "A"}]}))
+    with pytest.raises(httpx.ReadTimeout):
+        await ocr_tiengnoi._post([("a.png", b"x", "image/png")])
+    assert lb.call_count == 1 and chinh.call_count == 0
+    assert ocr_tiengnoi.POOL.order(ocr_tiengnoi._ocr_targets())[0].kind == "lb"
+
+
+@respx.mock
+async def test_ocr_may_chinh_qua_tran_thi_xuong_cuoi(monkeypatch):
+    monkeypatch.setattr(settings, "ocr_tiengnoi_lb_base_url", "")
+    monkeypatch.setattr(settings, "fallback_ocr_tiengnoi_base_url", "https://ocr-phu.test")
+    monkeypatch.setattr(ocr_tiengnoi.POOL, "balance", False)
+    respx.post(settings.ocr_tiengnoi_base_url.rstrip("/") + "/v1/ocr").mock(side_effect=httpx.ReadTimeout("treo"))
+    with pytest.raises(httpx.ReadTimeout):
+        await ocr_tiengnoi._post([("a.png", b"x", "image/png")])
+    assert ocr_tiengnoi.POOL.order(ocr_tiengnoi._ocr_targets())[-1].kind == "chinh"

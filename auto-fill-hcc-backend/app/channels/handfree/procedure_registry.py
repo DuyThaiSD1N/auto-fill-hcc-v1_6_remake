@@ -16166,9 +16166,26 @@ def display_label(proc: dict, province_slug: str | None = None) -> str:
 
 def attach_off(conv: dict | None) -> bool:
     """Thủ tục của phiên bị tắt đính kèm cho tài khoản đăng nhập (core registry.ATTACH_OFF_BY_WARD theo tỉnh / phường
-    của tài khoản, vd phường Nha Trang 1.012783 / 1.013831): điền xong không tự đính, cán bộ tự đính trên trang."""
+    của tài khoản, vd phường Nha Trang 1.012783 / 1.013831; hoặc phường tắt mọi thủ tục trên trợ lý —
+    ASSISTANT_ATTACH_OFF_WARDS, vd phường Nghĩa Lộ Quảng Ngãi): điền xong không tự đính, cán bộ tự đính trên trang."""
     conv = conv or {}
-    return core_registry.attach_off_for_account(conv.get("procedure_key"), conv.get("auth_user") or {})
+    return core_registry.assistant_attach_off_for_account(conv.get("procedure_key"), conv.get("auth_user") or {})
+
+
+def result_online_default(conv: dict | None) -> bool:
+    """Tài khoản đăng nhập thuộc phường chọn sẵn cách nhận kết quả trực tuyến (core registry.ASSISTANT_RESULT_ONLINE_WARDS,
+    vd phường Hạp Lĩnh Bắc Ninh): bước chọn hình thức nhận kết quả để sẵn cách trực tuyến, công dân vẫn đổi được."""
+    return core_registry.assistant_result_online_for_account((conv or {}).get("auth_user") or {})
+
+
+# Nhãn cách nhận kết quả trực tuyến trên các cổng: "Nhận trực tuyến" (iGate), "Nhận kết quả trực tuyến" (tư pháp),
+# "Trả kết quả trên môi trường mạng (kết quả có ký số)" (DVCQG trang một trang), "bản điện tử".
+_ONLINE_RESULT_WORDS = ("truc tuyen", "moi truong mang", "ban dien tu")
+
+
+def is_online_result_label(label) -> bool:
+    text = core_registry._fold_place(label)
+    return any(word in text for word in _ONLINE_RESULT_WORDS)
 
 
 def get_procedure(key: str) -> dict | None:

@@ -2356,6 +2356,14 @@ TPM_SUBMIT_HINT = {
     "md": "\n\nKiểm tra xong → bấm **Lưu và nộp hồ sơ** ạ.",
     "tts": " Kiểm tra xong, công dân bấm Lưu và nộp hồ sơ ạ.",
 }
+# Trang một trang, tài khoản phường tắt đính kèm (registry.ATTACH_OFF_BY_WARD / ASSISTANT_ATTACH_OFF_WARDS): điền xong
+# không tự đính — cán bộ tự đính ở bảng Thành phần hồ sơ trên trang.
+TPM_ATTACH_OFF_NOTE = {
+    "md": ("\n\n📎 Thủ tục này đơn vị **tự đính kèm giấy tờ**: cán bộ đính kèm ở bảng **Thành phần hồ sơ** trên trang, "
+           "kiểm tra xong bấm **Lưu và nộp hồ sơ** ạ."),
+    "tts": (" Thủ tục này đơn vị tự đính kèm giấy tờ, cán bộ đính kèm ở bảng thành phần hồ sơ trên trang, kiểm tra xong "
+            "bấm Lưu và nộp hồ sơ ạ."),
+}
 
 # Bưu điện trên trang một trang: FE điền khối người nhận theo NGƯỜI YÊU CẦU trên tờ khai.
 TPM_RESULT_RECIPIENT_FILLED = {

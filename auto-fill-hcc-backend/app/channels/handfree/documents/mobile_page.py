@@ -326,7 +326,7 @@ function render(p, {{ source = "unknown" }} = {{}}) {{
 // Nén trước khi gửi bằng /static/nen-tep.js (dùng chung với 2 extension): ảnh về ~300 KB (dò chất lượng JPEG, cắt
 // viền khi chắc chắn không mất nội dung), PDF thay ảnh quét bên trong (bỏ qua PDF ký số). Lỗi/không nhỏ hơn → bản gốc.
 async function nenTruocKhiGui(f, isPdf) {{
-  if (typeof NenTep === "undefined") return f;
+  if (typeof NenTep === "undefined" || pdfDaNen.has(f)) return f;
   if (isPdf) {{ try {{ await loadPdfLib(); }} catch (_) {{ return f; }} }}
   return NenTep.forUpload(f);
 }}
@@ -334,8 +334,24 @@ async function nenTruocKhiGui(f, isPdf) {{
 function tenSauNen(name, blob, fallback) {{
   return typeof NenTep === "undefined" ? (name || fallback) : (NenTep.tenTep(name || fallback, blob) || fallback);
 }}
+// Trang scan nén NGAY khi có ảnh, trong lúc công dân còn chụp trang sau — dồn cả lô tới lúc bấm Xong thì giấy nhiều
+// trang phải chờ nén lần lượt từng trang (mỗi trang vài lượt mã hóa JPEG). Xếp hàng một trang một lúc: camera đang
+// chạy, điện thoại ít RAM. Cùng một ảnh chỉ nén một lần.
+const nenSan = new WeakMap();   // Blob ảnh trang → Promise<Blob đã nén>
+let hangNen = Promise.resolve();
+function nenTrang(blob) {{
+  if (!blob || typeof NenTep === "undefined") return Promise.resolve(blob);
+  if (!nenSan.has(blob)) {{
+    const p = hangNen.then(() => NenTep.forUpload(blob, {{ giayTo: false }})).catch(() => blob);
+    hangNen = p;
+    nenSan.set(blob, p);
+  }}
+  return nenSan.get(blob);
+}}
+// PDF do chính trang này ghép từ ảnh đã nén → gửi thẳng, không cho bộ nén mở PDF ra xét lại từng ảnh.
+const pdfDaNen = new WeakSet();
 
-async function upload(files, hint) {{
+async function upload(files, hint, scanTiming = null) {{
   if (!files.length) return false;
   activeUploads += 1;
   inFlightFileCount += files.length;
@@ -350,6 +366,7 @@ async function upload(files, hint) {{
       fd.append("files", out, isPdf ? (f.name || "tai-lieu.pdf") : tenSauNen(f.name, out, "anh.jpg"));
     }}
     if (hint) fd.append("doc_key", hint);
+    if (scanTiming) fd.append("scan_timing", JSON.stringify(scanTiming));
     // THỬ LẠI khi lỗi MẠNG hoặc lỗi máy chủ (5xx). Trước đây hỏng một lần là tệp mất luôn —
     // trang này gửi ngay lúc chụp nên không có khay để công dân bấm gửi lại. 4G ở quầy hay
     // chớp, và cổng cũng có lúc 5xx nhất thời.
@@ -592,17 +609,15 @@ function deleteViewShot() {{
 }}
 
 function useShot() {{
+  const image = scanImages().find((item) => item.id === pendingImageId);
+  if (image) nenTrang(image.blob);
   closePreview(false);
 }}
 
 async function imagesToPdf(blobs) {{
-  await loadPdfLib();
-  // Ảnh quét nén từng trang trước khi gộp (đã cắt/khử nền ở bộ quét → không cắt viền lại).
-  if (typeof NenTep !== "undefined") {{
-    const nen = [];
-    for (const b of blobs) nen.push(await NenTep.forUpload(b, {{ giayTo: false }}));
-    blobs = nen;
-  }}
+  // Ảnh quét nén từng trang trước khi gộp (đã cắt/khử nền ở bộ quét → không cắt viền lại). Trang đã nén sẵn lúc
+  // chụp thì lấy ngay; trang chưa kịp thì vào hàng nén. Nạp pdf-lib song song.
+  [blobs] = await Promise.all([Promise.all(blobs.map(nenTrang)), loadPdfLib()]);
   const {{ PDFDocument }} = window.PDFLib;
   const doc = await PDFDocument.create();
   for (const b of blobs) {{
@@ -636,9 +651,11 @@ async function finishScan() {{
   $("scanShot").disabled = true;
   $("scanHint").textContent = "Đang tạo và gửi PDF…";
   try {{
+    const t0 = Date.now();
     const pdfBlob = await imagesToPdf(images.map((image) => image.blob));
     const pdf = new File([pdfBlob], `scan-${{Date.now()}}.pdf`, {{ type: "application/pdf" }});
-    const job = upload([pdf], "");
+    pdfDaNen.add(pdf);
+    const job = upload([pdf], "", {{ bo_quet: "local", so_trang: images.length, nen_ghep_ms: Date.now() - t0 }});
     track(job);
     const ok = await job;
     if (!ok) {{
@@ -685,7 +702,11 @@ function loadScanic(i = 0) {{
     // Đăng ký TRƯỚC open(): enhanced thường tới SAU khi bấm Xong. Gom theo id ảnh, giữ thứ tự trang.
     try {{
       scanicCam.listener({{
-        enhanced: (e) => {{ if (scanicCollecting && e && e.blob && e.id) scanicEnh.set(e.id, e.blob); }},
+        enhanced: (e) => {{
+          if (!(scanicCollecting && e && e.blob && e.id)) return;
+          scanicEnh.set(e.id, e.blob);
+          nenTrang(e.blob);   // nén luôn trong lúc công dân còn chụp trang sau
+        }},
       }});
     }} catch (_) {{}}
   }};
@@ -700,6 +721,7 @@ async function openScanicWidget() {{
   const ref = SID + "-" + scanicSeq;   // phiên scanic riêng cho lượt quét này
   scanicEnh.clear();
   scanicCollecting = true;
+  loadPdfLib().catch((e) => console.warn("[TLND scan] pdf-lib:", e));
   // Widget nạp từ gốc chính mà mở lỗi → thử API gốc dự phòng một lần; hết gốc mới về bộ quét local.
   const bases = scanicBase === SCANIC_BASES[0] ? SCANIC_BASES : [scanicBase];
   let images = null;
@@ -730,9 +752,12 @@ async function openScanicWidget() {{
   const blobs = images.map((im) => (im && im.id && scanicEnh.get(im.id)) || (im && im.blob)).filter(Boolean);
   if (!blobs.length) {{ $("stat").textContent = "⚠️ Chưa lấy được ảnh scan, công dân thử lại nhé."; return; }}
   try {{
+    const t1 = Date.now();
     const pdfBlob = await imagesToPdf(blobs);
     const pdf = new File([pdfBlob], `scan-${{Date.now()}}.pdf`, {{ type: "application/pdf" }});
-    const ok = await track(upload([pdf], ""));   // upload NGAY như finishScan handfree
+    pdfDaNen.add(pdf);
+    const timing = {{ bo_quet: "scanic", so_trang: blobs.length, cho_lam_net_ms: t1 - t0, nen_ghep_ms: Date.now() - t1 }};
+    const ok = await track(upload([pdf], "", timing));   // upload NGAY như finishScan handfree
     if (!ok) $("stat").textContent = "⚠️ Chưa gửi được PDF — kiểm tra mạng rồi thử lại nhé.";
   }} catch (e) {{
     console.warn("[TLND scan] gộp PDF lỗi", e);

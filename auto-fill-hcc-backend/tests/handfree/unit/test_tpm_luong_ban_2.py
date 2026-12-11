@@ -316,3 +316,99 @@ async def test_trang_mot_trang_hoi_o_khong_bat_buoc_kem_nut_chon_hinh_thuc_va_no
     assert _sends(reply)[-2:] == NEXT
     assert not any(c.get("cta") for c in reply.chips)  # cỡ thường như các nút của câu hỏi
     assert "__action:field_review_preview" not in _sends(reply)
+
+
+# ── Tài khoản phường Nghĩa Lộ (Quảng Ngãi) — trợ lý không tự đính kèm mọi thủ tục (registry.ASSISTANT_ATTACH_OFF_WARDS,
+# người dùng yêu cầu 11/12/2026): điền xong kết luận luôn, nhắc cán bộ tự đính ở bảng Thành phần hồ sơ trên trang ──
+NGHIA_LO = {"id": "u-nl", "tinh": "Tỉnh Quảng Ngãi", "xa": "Phường Nghĩa Lộ"}
+
+
+def _ran_attach(spawned) -> bool:
+    return any(isinstance(c, tuple) and c and c[0] == "run_attach" for c in spawned)
+
+
+async def test_nghia_lo_luong_ban_2_dien_xong_khong_dinh_ma_ket_luan(spawned):
+    conv = _conv("filling", auth_user=dict(NGHIA_LO))
+    assert tpm.attach_off(conv)
+    tpm.on_fields_ready(conv)
+    reply = await _turn(conv, "action", "fill_report", {"filled": 20, "notFound": [], "review": FULL})
+    assert not _ran_attach(spawned)
+    assert conv["state"] == "done"
+    assert vi.TPM_ATTACH_OFF_NOTE["md"].strip() in _trails(reply)
+    assert "__action:tpm_attach" not in _sends(reply)
+    assert set(NEXT) <= set(_sends(reply))
+
+
+async def test_nghia_lo_luong_tu_dong_cu_dien_xong_khong_dinh(spawned):
+    caps = {k: v for k, v in CAPS.items() if k != "supportsFlowV2"}
+    conv = _conv("filling", caps, auth_user=dict(NGHIA_LO))
+    reply = await _turn(conv, "action", "fill_report", {"filled": 20, "notFound": [], "review": FULL})
+    assert not _ran_attach(spawned)
+    assert conv["state"] == "done"
+    assert vi.TPM_ATTACH_OFF_NOTE["md"] in reply.display_md
+    assert "__action:tpm_attach" not in _sends(reply)
+
+
+async def test_nghia_lo_luong_bam_tung_chang_khong_co_nut_dinh_kem(spawned):
+    conv = _conv("filling", {"supportsTuPhapMoi": True, "supportsPageBoundDocsComplete": True},
+                 auth_user=dict(NGHIA_LO))
+    reply = await tpm.fill_report_reply(conv, {"filled": 20, "notFound": []})
+    assert not _ran_attach(spawned)
+    assert conv["state"] == "done"
+    assert vi.TPM_ATTACH_OFF_NOTE["md"] in reply.display_md
+    assert "__action:tpm_attach" not in _sends(reply) and "__action:tpm_result_method" in _sends(reply)
+
+
+async def test_nghia_lo_bam_dinh_kem_thi_chi_nhac_can_bo_tu_dinh(spawned):
+    conv = _conv("done", auth_user=dict(NGHIA_LO))
+    reply = await _turn(conv, "action", "tpm_attach")
+    assert not _ran_attach(spawned)
+    assert conv["state"] == "done"
+    assert vi.ATTACH_OFF_ACCOUNT["md"] in reply.display_md
+    assert "__action:tpm_attach" not in _sends(reply)
+    # Nút cũ "Đã đủ giấy tờ - Đính kèm lại" còn trên màn hình: chỉ điền lại, không đính.
+    assert tpm.adjust_choice_chips(conv) == []
+    assert tpm.adjust_both_label(conv) == tpm.ADJUST_REFILL_ONLY_LABEL
+
+
+async def test_nghia_lo_lao_cai_va_phuong_khac_van_tu_dinh(spawned):
+    for user in ({"tinh": "Tỉnh Lào Cai", "xa": "Phường Nghĩa Lộ"}, {"tinh": "Tỉnh Quảng Ngãi", "xa": "Phường Trương Quang Trọng"}):
+        conv = _conv("filling", auth_user=dict(user))
+        assert not tpm.attach_off(conv)
+        spawned.clear()
+        await _turn(conv, "action", "fill_report", {"filled": 20, "notFound": [], "review": FULL})
+        assert _ran_attach(spawned), user
+        assert conv["state"] == "attaching"
+
+
+# ── Tài khoản phường Hạp Lĩnh (Bắc Ninh) — trợ lý chọn sẵn "Trả kết quả trên môi trường mạng" (registry.
+# ASSISTANT_RESULT_ONLINE_WARDS, người dùng yêu cầu 11/12/2026); công dân vẫn đổi được ──
+HAP_LINH = {"id": "u-hl", "tinh": "Tỉnh Bắc Ninh", "xa": "Phường Hạp Lĩnh"}
+ONLINE_LABEL = "Trả kết quả trên môi trường mạng (kết quả có ký số)"
+
+
+async def test_hap_linh_dinh_xong_gat_san_truc_tuyen_bao_cao_im_lang():
+    conv = _conv("filling", pipeline_status="running", attachment_plan_started=True, auth_user=dict(HAP_LINH))
+    await _turn(conv, "action", "fill_report", {"filled": 20, "notFound": [], "review": FULL})
+    conv.update(attach_plan=PLAN, attach_action_in_progress=True)
+    reply = await _turn(conv, "action", "attach_report", {"attached": 1, "skipped": 0, "errors": []})
+    (trail,) = _trails(reply)
+    assert f"đang để **{ONLINE_LABEL}**" in trail
+    (select,) = [a for a in reply.actions if a.get("type") == "select_result_method"]
+    assert select["method"] == "online" and conv["result_method"] == "online"
+    assert _sends(reply) == [*SMALL, *NEXT]
+    quiet = await _turn(conv, "action", "result_method_report", {"ok": True, "method": "online"})
+    assert quiet.display_md == "" and not quiet.chips
+    # Bấm "Chọn hình thức nhận kết quả": thẻ đang chọn trực tuyến, đổi sang quầy thì gạt quầy.
+    card = await _turn(conv, "action", "tpm_result_method")
+    assert card.cards[0]["selected"] == "online"
+    picked = await _turn(conv, "action", "pick_result_method", {"method": "counter"})
+    assert picked.actions[0]["method"] == "counter" and conv["result_method"] == "counter"
+    said = await _turn(conv, "action", "result_method_report", {"ok": True, "method": "counter"})
+    assert said.display_md
+
+
+async def test_phuong_khac_dinh_xong_khong_gat_cach_nhan():
+    conv, reply = await _filled_and_attached(FULL)
+    assert not [a for a in reply.actions if a.get("type") == "select_result_method"]
+    assert f"đang để **{_default_label()}**" in _trails(reply)[0]

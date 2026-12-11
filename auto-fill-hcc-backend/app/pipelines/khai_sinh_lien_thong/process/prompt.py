@@ -77,6 +77,7 @@ Trích cả hai nguồn (Gcs_* và Tk_*) khi có; hệ thống tự chọn ưu t
   (3) **GIẤY KHAI SINH** (bản sao/trích lục của con khác trong hồ sơ, có khối "người cha") — lấy khi không có nguồn (1)(2)
   (4) CCCD/CMND được đối chiếu là của đúng người bố — chỉ dùng khi các nguồn trên không có
 - ThongTinBo_HoTen, ThongTinBo_NgaySinh, ThongTinBo_SoDinhDanh, ThongTinBo_QuocTich: ưu tiên giấy chứng sinh/kết hôn/khai sinh, sau đó mới xét CCCD/CMND đúng người bố
+- ThongTinBo_SoDinhDanh: các nguồn trên đều không có thì lấy dòng "Giấy tờ tùy thân" NGAY TRONG KHỐI NGƯỜI CHA của tờ khai đăng ký khai sinh — hồ sơ chỉ có tờ khai vẫn PHẢI trả. Dòng giấy tờ của người yêu cầu ở đầu tờ khai không phải của cha, trừ khi người yêu cầu chính là cha.
 - ThongTinBo_DanToc: áp dụng rule riêng tại mục E; hai nguồn chính bắt buộc soát là tờ khai đăng ký khai sinh (khối bố đẻ/cha) > giấy chứng nhận kết hôn (khối chồng/bên nam).
 - ThongTinBo_QueQuan: BẮT BUỘC trích từ dòng "Quê quán / Place of origin:" trên thẻ CCCD của cha (giá trị hay nằm ở dòng sau nhãn), dù giống quê quán mẹ; không giấy nào có dòng "Quê quán" của cha → bỏ riêng field này (không chép dòng nơi cư trú vào đây; Tk_NoiCuTruCha/ThongTinBo_NoiCuTru vẫn trích bình thường)
 - ThongTinBo_NoiDangKyKhaiSinh: lấy từ thẻ CĂN CƯỚC mới (dòng "Nơi đăng ký khai sinh") nếu có
@@ -92,7 +93,7 @@ Trích cả hai nguồn (Gcs_* và Tk_*) khi có; hệ thống tự chọn ưu t
   (3) GIẤY CHỨNG NHẬN KẾT HÔN (block "vợ"/"bên nữ") — bổ sung khi các nguồn trên thiếu
   (4) CCCD/CMND được đối chiếu là của đúng người mẹ — chỉ dùng khi các nguồn trên không đủ
 - ThongTinMe_HoTen: lấy từ giấy chứng sinh (khối mẹ), sau đó giấy khai sinh, giấy kết hôn, cuối cùng CCCD/CMND đúng người mẹ
-- ThongTinMe_SoDinhDanh: lấy từ giấy chứng sinh (Số ĐDCN/Hộ chiếu), sau đó giấy khai sinh, giấy kết hôn, cuối cùng CCCD/CMND đúng người mẹ
+- ThongTinMe_SoDinhDanh: lấy từ giấy chứng sinh (Số ĐDCN/Hộ chiếu), sau đó giấy khai sinh, giấy kết hôn, CCCD/CMND đúng người mẹ; các giấy đó đều không có thì lấy dòng "Giấy tờ tùy thân" NGAY TRONG KHỐI NGƯỜI MẸ của tờ khai đăng ký khai sinh — hồ sơ chỉ có tờ khai vẫn PHẢI trả. Dòng giấy tờ của người yêu cầu ở đầu tờ khai không phải của mẹ, trừ khi người yêu cầu chính là mẹ.
 - ThongTinMe_NgaySinh: ưu tiên giấy chứng sinh (có thể chỉ năm sinh), sau đó giấy khai sinh, giấy kết hôn, cuối cùng CCCD/CMND đúng người mẹ
 - ThongTinMe_DanToc: BẮT BUỘC lấy theo đúng thứ tự: giấy chứng sinh (dòng "Dân tộc" trong khối mẹ) > giấy chứng nhận kết hôn (khối vợ/bên nữ) > tờ khai đăng ký khai sinh (khối người mẹ). Có nguồn ưu tiên cao hơn thì không thay bằng nguồn thấp hơn.
 - ThongTinMe_QueQuan: BẮT BUỘC trích độc lập từ dòng "Quê quán / Place of origin:" trên CCCD mẹ, dù giống quê quán bố. Nếu chỉ có huyện và tỉnh thì không được gán tên huyện vào `xa`, nhưng vẫn phải trả field với tối thiểu `tinh`; không được bỏ field. Không giấy nào có dòng "Quê quán" của mẹ (vd hồ sơ không có CCCD cũ của mẹ) → bỏ riêng field này (không chép dòng nơi cư trú vào đây; Tk_NoiCuTruMe/ThongTinMe_NoiCuTru vẫn trích bình thường).

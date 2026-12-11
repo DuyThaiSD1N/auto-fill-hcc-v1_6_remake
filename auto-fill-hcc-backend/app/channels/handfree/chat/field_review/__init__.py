@@ -678,7 +678,7 @@ def _ready(proc: dict | None, st: dict, conv: dict | None = None) -> tuple[str, 
         return _say(vi.BCA_FILL_READY, next_md=next_md, next_tts=next_tts,
                     optional_md=vi.FLOW2_OPTIONAL_LEFT.format(optional=optional) if optional else "",
                     optional_tts=vi.FLOW2_OPTIONAL_LEFT_TTS.format(optional=optional) if optional else "")
-    label = str((guided_steps.default_result_method(proc) or {}).get("label") or "")
+    label = str((guided_steps.preferred_result_method(conv, proc) or {}).get("label") or "")
     done = _word("FLOW2_DONE_FILLED" if st.get("attach_failed") else "FLOW2_DONE_ATTACHED")
     if liz(proc) and liz_commit_self(conv, proc):
         if st.get("liz_commit_ok"):

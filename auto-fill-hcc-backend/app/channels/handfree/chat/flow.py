@@ -762,9 +762,6 @@ def _resolve_docs_target(proc: dict, page_context: dict | None, conv: dict | Non
     Marker bước sau được ưu tiên vì SPA có thể còn giữ DOM/iframe của bước trước.
     """
     target = _resolve_page_docs_target(proc, page_context)
-    if target == "attachment" and conv is not None and attach_off(conv):
-        # Tài khoản phường tắt đính kèm thủ tục này: trang Thành phần hồ sơ không phải chỗ nhận giấy tờ để đính.
-        return ""
     if target == "attachment" and _bca_form_before_attach(conv, proc, page_context):
         # Trang kê khai eForm Nth Bộ Công an có bảng đính kèm ẩn sẵn: điền trước, điền xong mới chờ trang đính kèm.
         return "declaration"
@@ -776,6 +773,11 @@ def _resolve_docs_target(proc: dict, page_context: dict | None, conv: dict | Non
         # Cổng Bộ VHTTDL (liz): form và bảng Thành phần hồ sơ CHUNG một trang nên trang luôn báo attachmentTarget.
         # Giấy tờ chốt ở đây phải điền trước — luồng trang một trang tự đính kèm ngay sau khi điền xong.
         return "declaration"
+    if target == "attachment" and conv is not None and attach_off(conv):
+        # Tài khoản phường tắt đính kèm thủ tục này: trang Thành phần hồ sơ không phải chỗ nhận giấy tờ để đính. Xét SAU
+        # các nhánh trang chung form + bảng đính kèm ở trên (vẫn là kê khai), không thì phường tắt mọi thủ tục
+        # (ASSISTANT_ATTACH_OFF_WARDS) mất luôn chỗ nhận giấy để điền tờ khai ở những trang đó.
+        return ""
     if not target and conv is not None and proc.get("bcaPortal") and conv.get("agency_done"):
         # Cổng Bộ Công an: chỉ sang bước giấy tờ khi đã thấy khối cơ quan trên trang kê khai (_bca_portal_on_page), form
         # + cơ quan + đính kèm cùng một trang → trang không báo được bước (extension cũ) thì vẫn là kê khai.
@@ -862,7 +864,7 @@ def _docs_done_label_for_conv(conv: dict) -> str:
     if adjustment_target:
         if (tpm.is_active(get_procedure(conv.get("procedure_key") or ""), conv)
                 and tpm.auto_flow(conv)):
-            return tpm.ADJUST_BOTH_LABEL
+            return tpm.adjust_both_label(conv)
         return _DOCUMENT_ADJUSTMENT_LABELS[adjustment_target]
     # Nhánh ủy quyền: xong lượt này trợ lý điền HAI khối rồi đính luôn giấy ủy quyền, nên
     # nhãn "điền chủ hồ sơ đi" vừa sai vai vừa thiếu việc.
@@ -1156,7 +1158,7 @@ def _attach_plan_action(conv: dict, plan: list) -> dict:
     # không bao giờ nhận lệnh select_result_method của hồ sơ chính. Gửi sẵn lệnh gạt mặc định
     # theo đây để khung phụ tự gạt trên chính trang của nó khi tới bước nhận kết quả.
     if action["mode"] == "split" and guided.result_methods_enabled(conv, proc):
-        default = guided.default_result_method(proc) or {}
+        default = guided.preferred_result_method(conv, proc) or {}
         result_action = guided.select_result_method_action(proc, str(default.get("key") or ""))
         if result_action:
             # Kèm cả danh sách để khung phụ vẽ card 3 lựa chọn như hồ sơ chính — công dân ở tab
@@ -2194,6 +2196,11 @@ def _reset_for_new_procedure(conv: dict) -> None:
     conv["doc_method"] = None
     conv["attach_mode"] = None
     conv["attach_has_files"] = False
+    # Cách nhận kết quả đã chọn gắn với trang của thủ tục cũ (thủ tục mới chọn sẵn lại theo tài khoản / registry).
+    conv["result_method"] = ""
+    conv.pop("result_method_autopick", None)
+    for flow_state in ("bxd", "lien_thong"):  # lượt tự chọn trực tuyến (lien_thong.online_auto_pick) của thủ tục cũ
+        (conv.get(flow_state) or {}).pop("online_auto", None)
     split_submit.clear(conv)
     conv["docs_target"] = ""
     conv["docs_page_context"] = {}
@@ -5419,6 +5426,8 @@ def _guided_result_step_reply(conv: dict, proc: dict) -> Reply:
     đổi. Thủ tục khác: hiện thẻ các cách nhận nhưng KHÔNG gạt sẵn công tắc nào. Công dân bấm/nói một cách thì trợ
     lý CHỈ gạt đúng công tắc đó (_pick_result_method_reply) — địa chỉ, người nhận thì công dân tự điền, điền hộ mà
     sai là kết quả đi lạc chỗ. `default` của registry còn dùng cho khung tách hồ sơ (tab phụ không hỏi được BE).
+    Tài khoản phường chọn sẵn trực tuyến (procedure_registry.result_online_default) thì gạt sẵn cách trực tuyến ở mọi
+    thủ tục có cách đó (khung tách hồ sơ cũng vậy).
 
     Client chưa có engine gạt công tắc → giữ nguyên câu hướng dẫn cũ (ba cách, tự bấm).
     """
@@ -5426,9 +5435,11 @@ def _guided_result_step_reply(conv: dict, proc: dict) -> Reply:
         r = Reply(*_fmt(vi.GUIDED_RESULT_STEP, **guided.step_labels(proc)))
         r.chips = [guided.submit_cta_chip()]
         return r
-    default = guided.default_result_method(proc) or {}
+    default = guided.preferred_result_method(conv, proc) or {}
     # Cổng Bộ Y tế (selfSubmit) cũng chọn sẵn: chính cổng đã để sẵn cách mặc định, trợ lý chỉ chốt lại cho thẻ khớp trang.
-    if (field_review.legacy_wizard(proc) or guided.self_submit(proc)) and default.get("key"):
+    # Tài khoản phường chọn sẵn trực tuyến (vd Hạp Lĩnh Bắc Ninh): mọi thủ tục có cách trực tuyến đều chọn sẵn cách đó.
+    online = guided.online_result_method(conv, proc)
+    if (field_review.legacy_wizard(proc) or guided.self_submit(proc) or online) and default.get("key"):
         key = str(default["key"])
         conv["result_method"] = key
         conv["result_method_autopick"] = key  # báo cáo gạt xong của lượt chọn sẵn này không nói lại "Đã chọn…"

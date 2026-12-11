@@ -336,6 +336,37 @@ def result_summary(rows: list[dict]) -> tuple[str, str]:
     return _say(vi.LT_RESULT_SUMMARY, lines_md="\n".join(lines_md), lines_tts="; ".join(lines_tts))
 
 
+def online_auto_pick(conv: dict, st: dict, rows: list[dict], changed: dict | None) -> dict | None:
+    """Tài khoản phường chọn sẵn cách nhận trực tuyến (procedure_registry.result_online_default, vd Hạp Lĩnh Bắc Ninh):
+    dòng kế tiếp (chưa thử) có lựa chọn trực tuyến mà trang đang để cách khác → {name, value} để gạt. Chỉ chạy ở lần đọc
+    đầu của bước và nối tiếp sau mỗi lần trợ lý tự gạt; công dân tự bấm một cách (online_auto.stop) thì thôi hẳn.
+    Dùng chung cho luồng iGate các bộ (chat/bxd). Trạng thái `online_auto` xoá khi đổi thủ tục."""
+    from app.channels.handfree.procedure_registry import is_online_result_label, result_online_default
+
+    if not result_online_default(conv):
+        return None
+    auto = st.setdefault("online_auto", {"tried": [], "stop": False})
+    if auto.get("stop"):
+        return None
+    tried = auto.setdefault("tried", [])
+    if changed and (changed.get("name") not in tried or not changed.get("ok")):
+        return None  # báo cáo của lượt công dân tự đổi, hoặc trợ lý gạt không được → không thử tiếp
+    for row in rows:
+        if row.get("fixed") or row.get("multi") or row["name"] in tried:
+            continue
+        online = next((o for o in row.get("options") or [] if is_online_result_label(o)), None)
+        if not online or is_online_result_label(row.get("value")):
+            continue
+        tried.append(row["name"])
+        return {"name": row["name"], "value": online}
+    return None
+
+
+def online_auto_stop(st: dict) -> None:
+    """Công dân tự bấm một cách nhận → trợ lý không tự gạt sang trực tuyến nữa."""
+    st.setdefault("online_auto", {"tried": [], "stop": False})["stop"] = True
+
+
 def _result_report(conv: dict, proc: dict | None, payload: dict):
     rows = result_rows(_result_groups(proc), payload.get("groups"))
     _st(conv)["result_rows"] = rows
@@ -344,6 +375,12 @@ def _result_report(conv: dict, proc: dict | None, payload: dict):
         r.chips = [_submit_chip()]
         return r
     changed = payload.get("changed") if isinstance(payload.get("changed"), dict) else None
+    pick = online_auto_pick(conv, _st(conv), rows, changed)
+    if pick and not changed:
+        # Lần đọc đầu: gạt luôn sang cách trực tuyến, câu "Đã đổi …" + thẻ nói khi trang báo lại.
+        r = _reply()
+        r.actions = [{"type": "lien_thong_result_set", **pick, "groups": _result_groups(proc)}]
+        return r
     if changed:
         label = next((row["label"] for row in rows if row["name"] == changed.get("name")), "")
         value = _clean(changed.get("value"), 80)
@@ -358,6 +395,8 @@ def _result_report(conv: dict, proc: dict | None, payload: dict):
         r = _reply((md, tts))
         r.cards = [result_card(rows)]
         r.chips = [_submit_chip()]
+        if pick:  # còn giấy khác chưa để trực tuyến → gạt tiếp
+            r.actions = [{"type": "lien_thong_result_set", **pick, "groups": _result_groups(proc)}]
         return r
     r = _reply(result_summary(rows))
     guide_md, guide_tts = _say(vi.LT_SUBMIT_GUIDE)
@@ -373,6 +412,7 @@ def _result_pick(conv: dict, proc: dict | None, payload: dict):
     row = next((row for row in _st(conv).get("result_rows") or [] if row["name"] == name), None)
     if not row or value not in row["options"]:
         return _reply()
+    online_auto_stop(_st(conv))
     r = _reply()
     r.actions = [{"type": "lien_thong_result_set", "name": name, "value": value, "groups": _result_groups(proc)}]
     return r

@@ -38,6 +38,9 @@ trích người nộp, trừ số điện thoại (ô cổng để trống, xem 
    căn cước mới "BỘ CÔNG AN" → "Bộ Công an".
 4. NguoiMat_NoiCuTru = NƠI CƯ TRÚ CUỐI CÙNG: tờ khai → giấy báo tử → văn bản xác nhận cư trú gần thời điểm chết →
    nơi thường trú trên CCCD người mất (cuối cùng). Không dùng địa chỉ người yêu cầu / vợ chồng / chủ hộ.
+   Tờ khai có dòng "Nơi cư trú cuối cùng" ghi bất kỳ nội dung nào → tinh/xa/chiTietDuoiXa đều lấy từ dòng đó (và
+   dòng tỉnh ngay dưới). KHÔNG thay hay ghép chi tiết bằng "Nơi thường trú" trên CCCD, kể cả khi CCCD ghi đầy đủ hơn
+   (có chữ Thôn/Xóm) — người mất có thể đã chuyển chỗ ở. CCCD chỉ dùng khi tờ khai không có hoặc bỏ trống dòng này.
 5. Ngày chết, giờ chết, nơi chết, nguyên nhân: giấy báo tử / giấy tờ thay thế → tờ khai. Nơi chết chỉ từ nhãn
    "Nơi chết"/"Nơi tử vong"; cơ quan cấp giấy báo tử không mặc nhiên là nơi chết; nơi an táng không phải nơi chết.
 6. NguoiMat_DanToc: dòng "Dân tộc" trong khối người mất của tờ khai (thường chung dòng "Giới tính ... Dân tộc ...
@@ -66,6 +69,9 @@ trích người nộp, trừ số điện thoại (ô cổng để trống, xem 
     Địa chỉ theo địa giới mới chỉ hai cấp "[chi tiết], [xã], [tỉnh]": cụm đầu là số nhà / đường / thôn / tổ thì cụm áp
     cuối là XÃ, không có huyện. Mỗi cụm giữa hai dấu phẩy là MỘT đơn vị: chép nguyên cả cụm vào xa, không cắt đôi một
     cụm thành xã + huyện (tên xã mới hay chứa tên huyện / thành phố cũ kèm chữ chỉ hướng).
+    Dạng gạch ngang "[chi tiết] - [xã]" (dấu "-" ngăn cách, có thể không có chữ Thôn/Xã): phần trước dấu "-" là
+    chiTietDuoiXa, chép nguyên văn, không tự thêm "Thôn"; phần sau là xa. Bỏ số chú thích "(2)" đứng đầu dòng.
+    Vd "(2) Đồng Xá - Xã A" / dòng dưới "Tỉnh B" → chiTietDuoiXa="Đồng Xá", xa="Xã A", tinh="Tỉnh B".
 </dia_chi>
 
 <khong_bia>

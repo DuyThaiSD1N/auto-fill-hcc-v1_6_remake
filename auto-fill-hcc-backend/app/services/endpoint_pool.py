@@ -11,6 +11,7 @@ Số liệu giữ trong bộ nhớ từng worker: mỗi worker tự đo, không 
 """
 import random
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 
@@ -68,17 +69,19 @@ class Pool:
         return [first] + sorted((t for t in pool if t is not first), key=weight, reverse=True)
 
     @contextmanager
-    def track(self, url: str):
+    def track(self, url: str, *, keep_on: Callable[[Exception], bool] | None = None):
         """Bọc một request tới ``url``: đếm đang chạy, xong thì cập nhật thời gian / lỗi thì xếp máy xuống cuối.
-        Nơi gọi ghi ``m["units"]`` (số token, số trang…) để thời gian so được giữa lượt to và lượt nhỏ."""
+        Nơi gọi ghi ``m["units"]`` (số token, số trang…) để thời gian so được giữa lượt to và lượt nhỏ.
+        ``keep_on(lỗi)`` True → lỗi đó không xếp máy xuống cuối."""
         s = self._stat(url)
         s.inflight += 1
         t0 = time.monotonic()
         m = {"units": 1}
         try:
             yield m
-        except Exception:
-            s.down_until = time.monotonic() + self.down_s
+        except Exception as e:
+            if keep_on is None or not keep_on(e):
+                s.down_until = time.monotonic() + self.down_s
             raise
         else:
             s.down_until = 0.0

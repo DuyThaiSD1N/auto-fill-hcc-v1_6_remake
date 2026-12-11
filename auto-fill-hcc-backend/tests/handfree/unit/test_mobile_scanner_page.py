@@ -11,8 +11,8 @@ def test_mobile_page_scans_many_pages_into_one_pdf_before_upload():
     assert 'import("/static/mobile/handfree/scanner/index.js")' in html
     assert 's.src = "/static/mobile/handfree/vendor/pdf-lib.min.js"' in html
     assert "const pdfBlob = await imagesToPdf" in html
-    assert 'const job = upload([pdf], "")' in html
-    assert html.index("imagesToPdf(images.map") < html.index('upload([pdf], "")')
+    assert 'const job = upload([pdf], ""' in html
+    assert html.index("imagesToPdf(images.map") < html.index('upload([pdf], ""')
     # Nếu ghép/gửi lỗi phải giữ các trang để thử lại, không âm thầm gửi từng ảnh rời.
     assert html.index("scanner.clearImages();") > html.index("if (!ok)")
     assert "đính từng ảnh" not in html
@@ -117,7 +117,7 @@ def test_hai_trang_mobile_nen_bang_nen_tep_truoc_khi_gui():
         html = render("HS-TEST-NEN")
         assert '<script src="/static/nen-tep.js"></script>' in html
         assert "async function nenTruocKhiGui(f, isPdf)" in html and "return NenTep.forUpload(f);" in html
-        assert "NenTep.forUpload(b, { giayTo: false })" in html
+        assert "NenTep.forUpload(blob, { giayTo: false })" in html
         assert "function compress(" not in html and "shrinkPdf" not in html
     hf = render_mobile_page("HS-TEST-NEN")
     assert 'fd.append("files", out, isPdf ? (f.name || "tai-lieu.pdf") : tenSauNen(f.name, out, "anh.jpg"));' in hf
@@ -156,3 +156,64 @@ def test_hai_trang_mobile_thu_scanic_goc_chinh_roi_du_phong_roi_moi_ve_local(mon
     monkeypatch.setattr(settings, "scanic_base_url", "")
     for render in (render_mobile_page, render_autofill):
         assert "const SCANIC_ON = false;" in render("HS-TEST-SCANIC")
+
+
+def _chay_hang_nen(html: str) -> dict:
+    """Chạy đúng đoạn hàng nén của trang trong node với NenTep giả (ghi lại thứ tự bắt đầu/kết thúc)."""
+    import json
+    import subprocess
+
+    start = html.index("const nenSan = new WeakMap();")
+    end = html.index("const pdfDaNen = new WeakSet();")
+    script = """
+const log = [];
+const NenTep = { forUpload: async (b) => {
+  log.push("bat-dau:" + b.ten);
+  await new Promise((r) => setTimeout(r, 20));
+  log.push("xong:" + b.ten);
+  if (b.ten === "loi") throw new Error("hong");
+  return { ten: b.ten + "-nen" };
+} };
+""" + html[start:end] + """
+(async () => {
+  const a = { ten: "a" }, b = { ten: "b" }, loi = { ten: "loi" };
+  nenTrang(a); nenTrang(b); nenTrang(loi);
+  const kq = await Promise.all([nenTrang(a), nenTrang(b), nenTrang(loi)]);
+  console.log(JSON.stringify({ log, kq: kq.map((x) => x.ten) }));
+})();
+"""
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=20)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_hai_trang_mobile_nen_tung_trang_ngay_luc_chup_xep_hang_mot_trang_mot_luc():
+    """Trang scan nén ngay lúc có ảnh (không dồn tới lúc bấm Xong), một trang một lúc, mỗi ảnh một lần; nén lỗi thì
+    dùng ảnh gốc. PDF trang tự ghép từ ảnh đã nén thì không nén lại."""
+    from app.upload_session.mobile_page import render_mobile_page as render_autofill
+
+    for render in (render_mobile_page, render_autofill):
+        html = render("HS-TEST-HANG-NEN")
+        kq = _chay_hang_nen(html)
+        assert kq["log"] == ["bat-dau:a", "xong:a", "bat-dau:b", "xong:b", "bat-dau:loi", "xong:loi"]
+        assert kq["kq"] == ["a-nen", "b-nen", "loi"]
+        assert "nenTrang(e.blob)" in html, "ảnh làm nét của Scanic về là nén luôn"
+        assert "[blobs] = await Promise.all([Promise.all(blobs.map(nenTrang)), loadPdfLib()]);" in html
+        assert 'if (typeof NenTep === "undefined" || pdfDaNen.has(f)) return f;' in html
+        assert html.count("pdfDaNen.add(pdf);") == 2
+
+
+def test_handfree_gui_kem_thoi_gian_xu_ly_anh_cua_luot_scan():
+    html = render_mobile_page("HS-TEST-TIMING")
+    assert 'fd.append("scan_timing", JSON.stringify(scanTiming));' in html
+    assert 'bo_quet: "scanic"' in html and 'bo_quet: "local"' in html
+
+
+def test_router_chi_giu_so_do_thoi_gian():
+    from app.channels.handfree.documents.router import _scan_timing
+
+    assert _scan_timing('{"bo_quet":"scanic","so_trang":15,"cho_lam_net_ms":800,"nen_ghep_ms":1200.7,"x":"y"}') == {
+        "bo_quet": "scanic", "so_trang": 15, "cho_lam_net_ms": 800, "nen_ghep_ms": 1200,
+    }
+    for raw in ("", "khong-phai-json", "[1]", '{"so_trang": -1, "bo_quet": "khac"}', '{"so_trang": true}', None):
+        assert _scan_timing(raw) is None

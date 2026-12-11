@@ -313,3 +313,19 @@ def test_ngay_chet_llm_chi_tra_nam_thi_lay_ngay_du_tren_giay():
 def test_dan_toc_kem_so_chu_thich_van_snap_danh_muc():
     out, _ = _enrich({**BASE, "NguoiMat_DanToc": "(2) Kinh"})
     assert _by(out)["citizenDantoc_NgdcKT"]["code"] == "01"
+
+
+def test_noi_cu_tru_cuoi_cung_lay_tu_to_khai_khong_thay_bang_cccd():
+    # Tờ khai ghi "[thôn] - [xã]" không có chữ Thôn, CCCD ghi thôn khác đầy đủ hơn → LLM từng lấy thôn của CCCD.
+    from app.pipelines.khai_tu_dvcqg.process.prompt import EXTRA_RULES
+
+    rules = _fold(EXTRA_RULES)
+    assert _fold('KHÔNG thay hay ghép chi tiết bằng "Nơi thường trú" trên CCCD') in rules
+    assert _fold("CCCD chỉ dùng khi tờ khai không có hoặc bỏ trống dòng này") in rules
+    assert _fold('Dạng gạch ngang "[chi tiết] - [xã]"') in rules
+    assert _fold('không tự thêm "Thôn"') in rules
+    # Bước ghép giữ nguyên chi tiết không có chữ Thôn (client LLM đã đổi chiTietDuoiXa → diaChi trước khi tới mapper).
+    noi_cu_tru = {"quocGia": "Việt Nam", "tinh": "Tỉnh B", "xa": "Xã A", "diaChi": "Đồng Xá"}
+    by = _by(_enrich({**BASE, "NguoiMat_NoiCuTru": noi_cu_tru}, _context("Con"))[0])
+    assert by["citizenNDKDiaChi_Thtru"]["value"] == "Đồng Xá"
+    assert by["citizenNDKXa_Thtru"]["value"] == "Xã A"

@@ -51,6 +51,21 @@ CAPABILITY = "supportsTuPhapMoi"
 AUTO_CAPABILITY = "supportsTpmAutoFlow"
 LIZ_CAPABILITY = "supportsLizFlow"
 ADJUST_BOTH_LABEL = "✅ Đủ giấy tờ — điền & đính kèm lại"
+ADJUST_REFILL_ONLY_LABEL = "✅ Đủ giấy tờ — điền lại tờ khai"
+
+
+def attach_off(conv: dict | None) -> bool:
+    """Tài khoản phường tắt đính kèm thủ tục của phiên trên trợ lý (registry.ATTACH_OFF_BY_WARD theo thủ tục, hoặc
+    ASSISTANT_ATTACH_OFF_WARDS cho mọi thủ tục — vd phường Nghĩa Lộ, Quảng Ngãi): trang một trang điền xong KHÔNG tự
+    đính, cán bộ tự đính ở bảng Thành phần hồ sơ trên trang; nút đính kèm trong khung chat ẩn / chỉ nhắc."""
+    from app.channels.handfree.procedure_registry import attach_off as _off
+
+    return _off(conv)
+
+
+def adjust_both_label(conv: dict | None) -> str:
+    """Nút chốt to khi điều chỉnh giấy tờ ở luồng tự động: tắt đính kèm thì chỉ điền lại."""
+    return ADJUST_REFILL_ONLY_LABEL if attach_off(conv) else ADJUST_BOTH_LABEL
 
 
 def _v2(conv: dict, proc: dict | None) -> bool:
@@ -221,15 +236,19 @@ def _final_chips(proc: dict | None = None, conv: dict | None = None) -> list[dic
     chips = [
         flow._supplement_documents_chip(),
         {"label": "🔁 Điền lại", "send": "__action:refill"},
-        {"label": "📎 Đính kèm lại", "send": "__action:tpm_attach"},
+        # Tài khoản phường tắt đính kèm: không có nút đính kèm lại (cán bộ tự đính trên trang).
+        *([] if attach_off(conv) else [{"label": "📎 Đính kèm lại", "send": "__action:tpm_attach"}]),
         *(_liz_go_chips(proc, conv) if liz(proc) else [_result_cta(), _submit_cta()]),
     ]
     # Hộ kinh doanh khai bằng lời (không giấy tờ): chưa có phiên giấy tờ → nút đính giấy tờ riêng + tải tờ khai bản giấy.
     return hkd_tro_ly.final_chips(conv, chips)
 
 
-def adjust_choice_chips() -> list[dict]:
-    """Hai nút nhỏ cạnh nút chốt "điền & đính kèm lại" khi công dân điều chỉnh giấy tờ."""
+def adjust_choice_chips(conv: dict | None = None) -> list[dict]:
+    """Hai nút nhỏ cạnh nút chốt "điền & đính kèm lại" khi công dân điều chỉnh giấy tờ. Tắt đính kèm thì nút chốt chỉ
+    điền lại — không cần nút nhỏ nào."""
+    if attach_off(conv):
+        return []
     return [
         {"label": "🔁 Đã đủ giấy tờ - Điền lại tờ khai",
          "send": '__action:tpm_adjust_done:{"then":"declaration"}'},
@@ -238,11 +257,28 @@ def adjust_choice_chips() -> list[dict]:
     ]
 
 
-def _default_result_note(proc: dict) -> tuple[dict, str]:
-    """Câu báo cách nhận kết quả đang để mặc định (cổng chọn sẵn) — tên lấy theo registry."""
-    method = guided.default_result_method(proc) or {}
+def _default_result_note(proc: dict, conv: dict | None = None) -> tuple[dict, str]:
+    """Câu báo cách nhận kết quả đang để mặc định (cổng chọn sẵn) — tên lấy theo registry. Tài khoản phường chọn sẵn
+    trực tuyến: tên cách trực tuyến (trợ lý gạt cùng lượt — _online_autopick)."""
+    method = guided.preferred_result_method(conv, proc) or {}
     label = str(method.get("label") or "")
     return (vi.TPM_AUTO_RESULT_DEFAULT if label else vi.TPM_SUBMIT_HINT), label
+
+
+def _online_autopick(conv: dict, proc: dict, r) -> None:
+    """Tài khoản phường chọn sẵn trực tuyến (vd Hạp Lĩnh Bắc Ninh): điền + đính xong thì gạt luôn ô "Hình thức nhận kết
+    quả" sang cách trực tuyến (cổng để sẵn cách đầu). Báo cáo gạt xong của lượt này im lặng — câu đính kèm xong đã nói
+    "đang để mặc định …"; công dân đổi qua nút Chọn hình thức nhận kết quả như thường. Đã chọn cách khác thì không gạt lại."""
+    online = guided.online_result_method(conv, proc)
+    if not online or conv.get("result_method"):
+        return
+    key = str(online.get("key") or "")
+    action = _liz_page_action(proc, guided.select_result_method_action(proc, key), key, conv)
+    if not action:
+        return
+    conv["result_method"] = key
+    conv["result_method_autopick"] = key
+    r.actions = [*r.actions, action]
 
 
 def update_required_reply(conv: dict):
@@ -256,6 +292,8 @@ def update_required_reply(conv: dict):
 def _spawn_attach_planner(conv: dict) -> None:
     from app.channels.handfree.chat import flow, pipeline_runner
 
+    if attach_off(conv):
+        return  # tài khoản phường tắt đính kèm: không lập kế hoạch (run_attach cũng chặn ở chốt cuối)
     conv["attach_plan"] = []
     conv["attach_errors"] = []
     conv["attachment_plan_started"] = True
@@ -271,7 +309,7 @@ def on_fields_ready(conv: dict) -> None:
     """Luồng tự động: dữ liệu điền vừa về (extension bắt đầu điền form) → lập kế hoạch đính kèm
     NGAY lúc này. OCR đã vào cache từ lượt bóc dữ liệu nên planner đọc lại cache, không OCR lần
     hai; chạy song song từ đầu thì hai lượt cùng OCR mà chưa lượt nào kịp ghi cache."""
-    if conv.get("tpm_auto_attach") is False:
+    if conv.get("tpm_auto_attach") is False or attach_off(conv):
         return
     _spawn_attach_planner(conv)
 
@@ -286,12 +324,14 @@ async def _auto_fill_report_reply(conv: dict, rep: dict, proc: dict, review=None
     missing = rep["notFound"]
     missing_note = f"\n\n⚠️ **{len(missing)} ô chưa khớp được**: {', '.join(missing[:8])}" if missing else ""
     flow._clear_documents_adjustment(conv)
-    if conv.get("tpm_auto_attach") is False:
-        # "Điền lại" / "Đã đủ giấy tờ - Điền lại tờ khai": giấy tờ trên trang giữ nguyên.
+    off = attach_off(conv)
+    if conv.get("tpm_auto_attach") is False or off:
+        # "Điền lại" / "Đã đủ giấy tờ - Điền lại tờ khai": giấy tờ trên trang giữ nguyên. Tài khoản phường tắt đính kèm:
+        # điền xong là kết luận luôn, cán bộ tự đính ở bảng Thành phần hồ sơ trên trang.
         conv["tpm_auto_attach"] = True
         conv["state"] = "done"
-        r = flow.Reply(*flow._fmt(vi.FILL_REPORT_REVIEW, filled=rep["filled"],
-                                  missing_note=missing_note, note=vi.TPM_SUBMIT_HINT))
+        r = flow.Reply(*flow._fmt(vi.FILL_REPORT_REVIEW, filled=rep["filled"], missing_note=missing_note,
+                                  note=vi.TPM_ATTACH_OFF_NOTE if off else vi.TPM_SUBMIT_HINT))
         r.chips = _final_chips(proc, conv)
         field_review.decorate_single_page_fill(conv, proc, r, review, offer=True)
         return r
@@ -337,12 +377,19 @@ async def _v2_fill_report_reply(conv: dict, rep: dict, proc: dict, review: dict)
 
     stats = field_review.begin(conv, review)
     r = flow.Reply(*fill_result(conv, rep, stats))
-    if conv.get("tpm_auto_attach") is False:
-        # "Điền lại": giấy tờ trên trang giữ nguyên → thẻ 2 bước xong, kết luận ngay.
+    off = attach_off(conv)
+    if conv.get("tpm_auto_attach") is False or off:
+        # "Điền lại": giấy tờ trên trang giữ nguyên → thẻ 2 bước xong, kết luận ngay. Tài khoản phường tắt đính kèm:
+        # không đính, nhắc cán bộ tự đính ở bảng Thành phần hồ sơ rồi kết luận.
         conv["tpm_auto_attach"] = True
         conv["state"] = "done"
         md, tts, chips = field_review.conclusion(conv, proc, _final_chips(proc, conv))
-        r.actions = [steps_action(active=2, done=True), {"type": "trail_message", "md": md}]
+        r.actions = [steps_action(active=2, done=True)]
+        if off:
+            off_md, off_tts = flow._fmt(vi.TPM_ATTACH_OFF_NOTE)
+            r.actions.append({"type": "trail_message", "md": off_md.strip()})
+            r.tts_text = f"{r.tts_text.rstrip()} {off_tts.strip()}"
+        r.actions.append({"type": "trail_message", "md": md})
         r.tts_text += tts
         r.chips = chips
         return r
@@ -370,6 +417,21 @@ async def fill_report_reply(conv: dict, rep: dict, review=None):
         proc = flow.get_procedure(conv.get("procedure_key") or "") or {}
         return await _auto_fill_report_reply(conv, rep, proc, review)
 
+    if attach_off(conv):
+        # Tài khoản phường tắt đính kèm: không lập kế hoạch, không nút đính kèm — đi thẳng chặng cách nhận kết quả.
+        conv["state"] = "done"
+        await tracing.set_report(conv.get("trace_request_id"), "autofill", rep)
+        missing = rep["notFound"]
+        note = f"\n\n⚠️ **{len(missing)} ô chưa khớp được**: {', '.join(missing[:8])}" if missing else ""
+        r = flow.Reply(*flow._fmt(vi.FILL_REPORT_REVIEW, filled=rep["filled"], missing_note=note,
+                                  note=vi.TPM_ATTACH_OFF_NOTE))
+        flow._clear_documents_adjustment(conv)
+        r.chips = [
+            {"label": "🔁 Điền lại thông tin", "send": "__action:refill"},
+            flow._supplement_documents_chip(),
+            _result_cta(),
+        ]
+        return r
     conv["state"] = "attaching"
     conv["attach_done"] = False
     conv["tpm_attach_requested"] = False
@@ -385,6 +447,18 @@ async def fill_report_reply(conv: dict, rep: dict, review=None):
         flow._supplement_documents_chip(),
         _attach_cta(),
     ]
+    return r
+
+
+def _attach_off_reply(conv: dict, proc: dict):
+    """Công dân bấm / nói "đính kèm" khi tài khoản phường tắt đính kèm: không đính, nhắc cán bộ tự đính trên trang; giữ
+    chặng hiện tại (điền xong là "done") cùng bộ nút đi tiếp."""
+    from app.channels.handfree.chat import flow
+
+    if conv.get("state") == "attaching":
+        conv["state"] = "done"
+    r = flow.Reply(*flow._fmt(vi.ATTACH_OFF_ACCOUNT))
+    r.chips = _final_chips(proc, conv)
     return r
 
 
@@ -425,6 +499,7 @@ def _v2_attach_done_reply(conv: dict, proc: dict, attached: int, skipped: int, e
     r.actions = [steps_action(active=2, done=not errors, failed=bool(errors)), {"type": "trail_message", "md": md}]
     r.tts_text += tts
     r.chips = chips
+    _online_autopick(conv, proc, r)
     return r
 
 
@@ -454,7 +529,7 @@ def _auto_attach_done_reply(conv: dict, proc: dict, attached: int, skipped: int,
 
     if _v2(conv, proc) and (conv.get("field_review") or {}).get("stats"):
         return _v2_attach_done_reply(conv, proc, attached, skipped, errors)
-    note, label = _default_result_note(proc)
+    note, label = _default_result_note(proc, conv)
     if errors:
         error_list = "\n".join(f"- {e}" for e in errors[:5])
         r = flow.Reply(*flow._fmt(vi.TPM_ATTACH_DONE_WITH_ERRORS, attached=attached,
@@ -464,6 +539,7 @@ def _auto_attach_done_reply(conv: dict, proc: dict, attached: int, skipped: int,
         r = flow.Reply(*flow._fmt(template, attached=attached, note=note, label=label))
     r.chips = _final_chips(proc, conv)
     field_review.offer_after_attach(conv, proc, r)
+    _online_autopick(conv, proc, r)
     return r
 
 
@@ -819,7 +895,7 @@ def _liz_result_step_reply(conv: dict, proc: dict):
     bưu điện không. Bấm lại sau khi đã chọn bưu điện thì không được bỏ tích ô VNPost."""
     from app.channels.handfree.chat import flow
 
-    key = conv.get("result_method") or str((guided.default_result_method(proc) or {}).get("key") or "")
+    key = conv.get("result_method") or str((guided.preferred_result_method(conv, proc) or {}).get("key") or "")
     card, actions = _result_card_action(conv, proc, key)
     conv.setdefault("field_review", {})["liz_result_step"] = True
     r = flow.Reply(*_v2_say(vi.LIZ_RESULT_ASK))
@@ -835,7 +911,7 @@ def _result_step_reply(conv: dict, proc: dict):
 
     if liz(proc):
         return _liz_result_step_reply(conv, proc)
-    method = guided.default_result_method(proc) or {}
+    method = guided.preferred_result_method(conv, proc) or {}
     card, actions = _result_card_action(conv, proc, str(method.get("key") or ""))
     r = flow.Reply(*flow._fmt(vi.TPM_RESULT_PICK, label=str(method.get("label") or ""),
                               note=vi.TPM_SUBMIT_HINT))
@@ -851,6 +927,7 @@ def _pick_result_method_reply(conv: dict, proc: dict, payload: dict):
     key = str(payload.get("method") or "")
     if not guided.result_method(proc, key):
         return flow.Reply()
+    conv.pop("result_method_autopick", None)  # công dân tự chọn → báo cáo gạt xong nói như thường
     card, actions = _result_card_action(conv, proc, key)
     r = flow.Reply()
     r.cards = [card]
@@ -867,6 +944,9 @@ def _result_method_report_reply(conv: dict, proc: dict, payload: dict):
     key = str(payload.get("method") or conv.get("result_method") or "")
     method = guided.result_method(proc, key) or {}
     label = str(method.get("label") or "")
+    autopick = conv.pop("result_method_autopick", "")
+    if payload.get("ok") and key == autopick and not method.get("needsInput") and not _missing_labels(payload):
+        return flow.Reply()  # gạt sẵn trực tuyến cùng lượt đính kèm xong — câu đó đã nói cách đang để
     if not payload.get("ok"):
         r = flow.Reply(*flow._fmt(vi.TPM_RESULT_FAILED, label=label))
     elif liz(proc) and payload.get("commit") is False:
@@ -935,6 +1015,9 @@ async def handle(conv: dict, proc: dict, intent: Intent):
     commit_reply = await _handle_liz_commit(conv, proc, intent)
     if commit_reply is not None:
         return commit_reply
+    if (intent.kind == "action" and intent.value in {"tpm_attach", "request_attach"} and attach_off(conv)
+            and not _submitted(conv)):
+        return _attach_off_reply(conv, proc)
     if auto_flow(conv):
         if _submitted(conv) and intent.kind not in {"event", "action"}:
             return None  # đã nộp: câu tự do để luồng chung sau nộp lo, không nhắc nút nộp nữa
@@ -1041,12 +1124,13 @@ async def _handle_auto(conv: dict, proc: dict, intent: Intent):
         conv["tpm_auto_attach"] = True  # nút chốt to = điền & đính kèm lại
         r = await flow._start_documents_adjustment(
             conv, "declaration",
-            finish_action=ADJUST_BOTH_LABEL.removeprefix("✅ "),
-            finish_detail=("tôi sẽ điền lại tờ khai rồi đính kèm lại; chỉ cần làm một việc thì "
+            finish_action=adjust_both_label(conv).removeprefix("✅ "),
+            finish_detail=("tôi sẽ điền lại tờ khai" if attach_off(conv) else
+                           "tôi sẽ điền lại tờ khai rồi đính kèm lại; chỉ cần làm một việc thì "
                            "công dân bấm nút nhỏ tương ứng"),
         )
         if conv.get("supplementing_documents") and r.chips:
-            r.chips = [*r.chips, *adjust_choice_chips()]
+            r.chips = [*r.chips, *adjust_choice_chips(conv)]
         return r
     if state == "done" and intent.kind not in {"event", "action"}:
         r = flow.Reply(*flow._fmt(vi.TPM_DONE_REMIND))
@@ -1063,6 +1147,8 @@ async def adjust_done(conv: dict, payload: dict):
     sid = str(conv.get("upload_session_id") or "")
     if then not in {"declaration", "attachment"} or not conv.get("supplementing_documents") or not sid:
         return flow.Reply()
+    if then == "attachment" and attach_off(conv):
+        then = "declaration"  # tài khoản phường tắt đính kèm: nút cũ còn trên màn hình → chỉ điền lại
     conv["documents_adjustment_target"] = then
     conv["docs_target"] = then
     conv["tpm_auto_attach"] = then == "attachment"

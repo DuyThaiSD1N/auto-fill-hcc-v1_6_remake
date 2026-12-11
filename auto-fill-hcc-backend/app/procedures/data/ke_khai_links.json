@@ -4804,6 +4804,15 @@
       "needsAgencySelect": true,
       "selectSo": true,
       "autoConfirm": true
+    },
+    {
+      "key": "nhap-quoc-tich-viet-nam-o-trong-nuoc",
+      "code": "2.002039",
+      "label": "Nhập quốc tịch Việt Nam ở trong nước",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-9dd5-70f6-af00-dcb3616e5d0b",
+      "needsAgencySelect": true,
+      "selectSo": true,
+      "autoConfirm": true
     }
   ]
 }

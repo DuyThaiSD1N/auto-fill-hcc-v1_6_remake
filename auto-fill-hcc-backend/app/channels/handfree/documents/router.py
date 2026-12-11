@@ -7,6 +7,7 @@ theo checklist thủ tục chỉ chạy trong router Handfree này.
 import asyncio
 import base64
 import io
+import json
 import secrets
 import socket
 import time
@@ -167,6 +168,26 @@ def _upload_source(request: Request | None) -> str | None:
     return "web-mobile" if any(k in agent for k in ("android", "iphone", "ipad", "mobile")) else "web-desktop"
 
 
+def _scan_timing(raw: str) -> dict | None:
+    """Thời gian xử lý ảnh trên điện thoại của một lượt scan (trang điện thoại gửi kèm tệp PDF ghép): chỉ giữ số đo."""
+    if not raw or not isinstance(raw, str):
+        return None
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    out = {
+        key: int(value) for key, value in data.items()
+        if key in ("so_trang", "cho_lam_net_ms", "nen_ghep_ms")
+        and isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 3_600_000
+    }
+    if data.get("bo_quet") in ("scanic", "local"):
+        out["bo_quet"] = data["bo_quet"]
+    return out or None
+
+
 @router.post("/{sid}/files")
 async def upload_files(
     sid: str,
@@ -174,6 +195,7 @@ async def upload_files(
     doc_key: str = Form(default=""),
     sess: dict = Depends(require_upload_session_access),
     request: Request = None,
+    scan_timing: str = Form(default=""),
 ):
     # Trace PHÂN LOẠI (web Monitor): OCR thật của handfree nằm ở đây — bước điền sau đó chỉ trúng
     # cache. Chỉ ghi trace_steps (kind=classify), không ghi traces để không lẫn cách đếm hồ sơ.
@@ -183,7 +205,7 @@ async def upload_files(
                     dossier_id=sess.get("conversation_id"),
                     procedure=sess.get("procedure_key"), user_id=sess.get("owner_user_id"),
                     files=len(files), hint_doc_key=doc_key or None, upload_source=_upload_source(request),
-                    session_complete=bool(sess.get("complete")))
+                    session_complete=bool(sess.get("complete")), scan_timing=_scan_timing(scan_timing))
     request_id = traces_repo.new_request_id() if rec is not None else None
     if rec is not None:
         rec.meta["request_id"] = request_id

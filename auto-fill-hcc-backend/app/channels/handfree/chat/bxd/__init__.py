@@ -289,6 +289,12 @@ def _result_report(conv: dict, proc: dict | None, payload: dict):
         r.chips = [_submit_chip()]
         return r
     changed = payload.get("changed") if isinstance(payload.get("changed"), dict) else None
+    # Tài khoản phường chọn sẵn trực tuyến (vd Hạp Lĩnh Bắc Ninh): trang để cách khác thì gạt sang "Nhận trực tuyến".
+    pick = lien_thong.online_auto_pick(conv, _st(conv), rows, changed)
+    if pick and not changed:
+        r = _reply()
+        r.actions = [{"type": "bxd_result_set", **pick, "groups": _result_groups(proc)}]
+        return r
     card = _result_card(rows)
     # Nhắc tích ô cam đoan + nhập mã xác nhận: cả lần đọc đầu lẫn sau mỗi lần đổi cách nhận (câu cuối trước khi nộp).
     # Cách nhận là nút radio (cổng Quảng Trị): nút nộp của trang mang chữ khác, chỉ hiện sau khi tích cam đoan.
@@ -298,9 +304,12 @@ def _result_report(conv: dict, proc: dict | None, payload: dict):
         row = next((row for row in rows if row["name"] == changed.get("name")), None)
         r = _reply(_changed_text(row, changed, payload.get("missing")))
         r.cards = [card]
+        r.chips = [_submit_chip()]
+        if pick:  # còn ô khác chưa để trực tuyến → gạt tiếp, câu hướng dẫn nộp nói ở lượt cuối
+            r.actions = [{"type": "bxd_result_set", **pick, "groups": _result_groups(proc)}]
+            return r
         r.actions = [{"type": "trail_message", "md": guide_md}]
         r.tts_text += guide_tts
-        r.chips = [_submit_chip()]
         return r
     # Cổng chưa chọn sẵn cách nhận nào (radio Quảng Trị): mời chọn, không nói "đang chọn: chưa chọn… muốn đổi".
     main = [row for row in rows if not row.get("multi")]
@@ -322,6 +331,7 @@ def _result_pick(conv: dict, proc: dict | None, payload: dict):
     row = next((row for row in _st(conv).get("result_rows") or [] if row["name"] == name), None)
     if not row or value not in row["options"]:
         return _reply()
+    lien_thong.online_auto_stop(_st(conv))
     r = _reply()
     r.actions = [{"type": "bxd_result_set", "name": name, "value": value, "groups": _result_groups(proc)}]
     return r

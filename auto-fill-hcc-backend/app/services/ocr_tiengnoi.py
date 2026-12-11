@@ -59,7 +59,7 @@ def _open_input(f: dict, stack: ExitStack) -> tuple[str, bytes | BinaryIO, str]:
     return (f.get("name") or resolved_path.name or "file", handle, mime)
 
 
-# Máy OCR vừa lỗi (không với tới, quá trần, HTTP 5xx) bị xếp SAU trong khoảng này: một máy chết thì
+# Máy OCR vừa lỗi (không với tới, quá trần, HTTP 5xx; LB thì quá trần không tính) bị xếp SAU trong khoảng này: một máy chết thì
 # các request kế tiếp đi thẳng máy còn lại thay vì mất 10 s (không với tới) hay cả trần chờ (treo) cho
 # mỗi phần. Không loại hẳn — mọi máy cùng lỗi vẫn thử đủ. LB (nếu có) gọi trước; máy chính / phụ do BE tự
 # chia theo tốc độ đo được (app/services/endpoint_pool.py).
@@ -161,7 +161,9 @@ async def _post(
             _rewind(decoded)
         try:
             async with mon.span("ocr.server", target=target.kind, attempt=idx + 1):
-                with POOL.track(target.url) as m:
+                # LB quá trần = một máy phía sau đang chậm, không phải LB hỏng: giữ LB đầu hàng để LB tự né máy
+                # chậm; bỏ LB thì BE gọi thẳng chia đều vào chính máy chậm đó.
+                with POOL.track(target.url, keep_on=lambda e, lb=target.kind == "lb": lb and _is_busy_timeout(e)) as m:
                     m["units"] = units or len(decoded)
                     data = await _post_once(
                         decoded, max_tokens, include_tokens=include_tokens,

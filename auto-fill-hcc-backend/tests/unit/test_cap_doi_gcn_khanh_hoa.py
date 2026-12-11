@@ -556,3 +556,173 @@ def test_tro_ly_phuong_nha_trang_khong_tu_dinh_kem(monkeypatch):
         assert not flow.attach_off(other)
         assert flow._attachment_page_reached(other, proc, step2)  # noqa: SLF001
         assert bxd._arrive(other, proc, bxd.ATTACHMENT) is None  # noqa: SLF001
+
+
+# ── Trợ lý không tự đính kèm MỌI thủ tục cho tài khoản phường Nghĩa Lộ, Quảng Ngãi (người dùng yêu cầu 11/12/2026,
+# registry.ASSISTANT_ATTACH_OFF_WARDS) — chỉ trợ lý, Auto Fill giữ nút "Đính kèm" ──
+_NGHIA_LO = {"id": "u-nl", "username": "nl", "role": "user", "tinh": "Tỉnh Quảng Ngãi", "xa": "Phường Nghĩa Lộ"}
+_NGHIA_LO_KEYS = ("khai-sinh-dang-ky", "khai-sinh-dang-ky-thuong", "khai-tu", _KEY, "thong-bao-san-pham-quang-cao-bang-ron")
+
+
+def test_nghia_lo_quang_ngai_tro_ly_tat_dinh_kem_moi_thu_tuc_auto_fill_giu_nguyen():
+    from app.procedures import router as proc_router
+    from app.procedures.registry import assistant_attach_off_for_account, attach_off_for_account
+
+    for key in _NGHIA_LO_KEYS:
+        assert get_procedure(key), key
+        assert assistant_attach_off_for_account(key, _NGHIA_LO), key
+        assert assistant_attach_off_for_account(key, {"tinh": "Quảng Ngãi", "xa": "phường nghĩa lộ"}), key
+        # Lào Cai cũng có Phường Nghĩa Lộ; phường khác của Quảng Ngãi, tài khoản cấp tỉnh: trợ lý vẫn đính.
+        assert not assistant_attach_off_for_account(key, {**_NGHIA_LO, "tinh": "Tỉnh Lào Cai"}), key
+        for xa in ("Phường Trương Quang Trọng", ""):
+            assert not assistant_attach_off_for_account(key, {**_NGHIA_LO, "xa": xa}), (key, xa)
+        # Auto Fill không đổi: API đính kèm không từ chối.
+        assert not attach_off_for_account(key, _NGHIA_LO), key
+    assert not assistant_attach_off_for_account("", _NGHIA_LO)
+    assert not assistant_attach_off_for_account(_KEY, None)
+    # Bảng theo thủ tục của Nha Trang vẫn tắt trên trợ lý như cũ.
+    assert assistant_attach_off_for_account(_KEY, _NHA_TRANG)
+    listed = {p["key"]: p for p in asyncio.run(proc_router.procedures(user=_NGHIA_LO))["procedures"]}
+    for key in _NGHIA_LO_KEYS:
+        if key in listed:
+            assert listed[key]["hasAttachmentStep"] == get_procedure(key)["hasAttachmentStep"], key
+
+
+def test_nghia_lo_quang_ngai_tro_ly_luong_chung_khong_tu_dinh(monkeypatch):
+    from app.channels.handfree.chat import flow, pipeline_runner
+    from app.channels.handfree.chat import script_vi as vi
+    from app.channels.handfree.chat.flow import Intent
+
+    spawned = []
+    monkeypatch.setattr(pipeline_runner, "spawn", lambda coro: (spawned.append(coro), coro.close()))
+    for key in ("khai-sinh-dang-ky", _KEY):
+        proc = flow.get_procedure(key)
+        step = {"wizardStep": flow._wizard_step(proc, "attachmentStep", 3)}  # noqa: SLF001
+        conv = {**_attach_off_conv(key=key), "auth_user": {**_NGHIA_LO, "province_slug": "quangngai"}}
+        assert flow.attach_off(conv), key
+        assert not flow._attachment_page_reached(conv, proc, step)  # noqa: SLF001
+        assert flow._resolve_docs_target(proc, {**step, "attachmentTarget": True}, conv) == ""  # noqa: SLF001
+        r = asyncio.run(flow._handle_reviewing(conv, Intent("action", "request_attach", {})))  # noqa: SLF001
+        assert vi.ATTACH_OFF_ACCOUNT["md"] in r.display_md, key
+    assert spawned == []
+
+
+def test_nghia_lo_quang_ngai_trang_mot_trang_van_nhan_giay_de_dien():
+    """Cổng liz (form + bảng đính kèm chung trang, luôn báo attachmentTarget): tắt đính kèm không được làm mất chỗ nhận
+    giấy tờ để điền tờ khai."""
+    from app.channels.handfree.chat import flow
+
+    key = "thong-bao-san-pham-quang-cao-bang-ron"
+    proc = flow.get_procedure(key)
+    conv = {**_attach_off_conv(key=key), "auth_user": {**_NGHIA_LO, "province_slug": "quangngai"},
+            "client_capabilities": {"supportsTuPhapMoi": True, "supportsLizFlow": True}}
+    assert flow.attach_off(conv)
+    page = {"wizardStep": 0, "attachmentTarget": True}
+    assert flow._resolve_docs_target(proc, page, conv) == "declaration"  # noqa: SLF001
+
+
+# ── Trợ lý chọn sẵn "nhận kết quả trực tuyến" cho tài khoản phường Hạp Lĩnh, Bắc Ninh (người dùng yêu cầu 11/12/2026,
+# registry.ASSISTANT_RESULT_ONLINE_WARDS) — mọi thủ tục có cách trực tuyến, thẻ vẫn cho đổi cách khác ──
+_HAP_LINH = {"id": "u-hl", "username": "hl", "role": "user", "tinh": "Tỉnh Bắc Ninh", "xa": "Phường Hạp Lĩnh",
+             "province_slug": "bacninh"}
+_BXD_GROUP = {"name": "receivingKind", "value": "Nhận trực tiếp",
+              "options": ["Nhận trực tuyến", "Nhận trực tiếp", "Nhận trực tiếp tại nhà qua bưu điện"]}
+
+
+def test_hap_linh_bac_ninh_chon_san_truc_tuyen_chi_dung_phuong():
+    from app.channels.handfree.procedure_registry import is_online_result_label
+    from app.procedures.registry import assistant_result_online_for_account
+
+    assert assistant_result_online_for_account(_HAP_LINH)
+    assert assistant_result_online_for_account({"tinh": "Bắc Ninh", "xa": "phường hạp lĩnh"})
+    for user in ({**_HAP_LINH, "xa": "Phường Kinh Bắc"}, {**_HAP_LINH, "tinh": "Tỉnh Lào Cai"}, {**_HAP_LINH, "xa": ""},
+                 None):
+        assert not assistant_result_online_for_account(user), user
+    for label in ("Nhận trực tuyến", "Nhận kết quả trực tuyến", "Trả kết quả trên môi trường mạng (kết quả có ký số)"):
+        assert is_online_result_label(label), label
+    for label in ("Nhận trực tiếp", "Nhận trực tiếp tại nhà qua bưu điện", "Nhận kết quả bản giấy có đóng dấu",
+                  "Trả kết quả tại bộ phận tiếp nhận và trả kết quả", ""):
+        assert not is_online_result_label(label), label
+
+
+def test_hap_linh_tu_phap_buoc_nhan_ket_qua_gat_san_truc_tuyen_van_doi_duoc():
+    from app.channels.handfree.chat import flow
+    from app.channels.handfree.chat import guided_steps as guided
+    from app.channels.handfree.chat.flow import Intent
+
+    caps = {"supportsResultMethod": True}
+    for key in ("ket-hon", "chung-thuc-ban-sao"):
+        proc = flow.get_procedure(key)
+        conv = {"procedure_key": key, "client_capabilities": dict(caps), "auth_user": dict(_HAP_LINH)}
+        r = flow._guided_result_step_reply(conv, proc)  # noqa: SLF001
+        assert conv["result_method"] == "online", key
+        assert [a["method"] for a in r.actions if a.get("type") == "select_result_method"] == ["online"], key
+        assert r.cards[0]["selected"] == "online" and len(r.cards[0]["options"]) == 3, key
+        # Báo cáo gạt sẵn im lặng; công dân bấm cách khác thì trợ lý gạt đúng cách đó.
+        assert flow._result_method_report_reply(  # noqa: SLF001
+            conv, proc, Intent("action", "result_method_report", {"ok": True, "method": "online"})).display_md == ""
+        r = flow._pick_result_method_reply(conv, proc, Intent("action", "pick_result_method", {"method": "paper"}))  # noqa: SLF001
+        assert conv["result_method"] == "paper" and r.actions[0]["method"] == "paper", key
+        # Phường khác giữ cách mặc định của registry (bản giấy).
+        other = {"procedure_key": key, "client_capabilities": dict(caps), "auth_user": {**_HAP_LINH, "xa": "Phường Kinh Bắc"}}
+        flow._guided_result_step_reply(other, proc)  # noqa: SLF001
+        assert other["result_method"] == "paper", key
+        assert guided.preferred_result_method(other, proc)["key"] == "paper"
+    # Thủ tục không có cách trực tuyến (cổng liz Bộ VHTTDL) → giữ cách mặc định.
+    liz = flow.get_procedure("thong-bao-san-pham-quang-cao-bang-ron")
+    assert guided.online_result_method({"auth_user": dict(_HAP_LINH)}, liz) is None
+    assert guided.preferred_result_method({"auth_user": dict(_HAP_LINH)}, liz) == guided.default_result_method(liz)
+
+
+def test_hap_linh_igate_cac_bo_gat_san_nhan_truc_tuyen_cong_dan_doi_thi_thoi():
+    from app.channels.handfree.chat import bxd, flow
+
+    proc = flow.get_procedure(_KEY)
+    assert bxd._result_groups(proc)  # noqa: SLF001
+    conv = {"procedure_key": _KEY, "auth_user": dict(_HAP_LINH)}
+    r = bxd._result_report(conv, proc, {"groups": [dict(_BXD_GROUP)]})  # noqa: SLF001
+    (action,) = r.actions
+    assert action["type"] == "bxd_result_set" and action["value"] == "Nhận trực tuyến"
+    # Trang báo đã đổi → câu "Đã đổi" + thẻ + hướng dẫn nộp, không gạt thêm.
+    done = bxd._result_report(conv, proc, {  # noqa: SLF001
+        "groups": [{**_BXD_GROUP, "value": "Nhận trực tuyến"}],
+        "changed": {"name": "receivingKind", "value": "Nhận trực tuyến", "ok": True}})
+    assert "Nhận trực tuyến" in done.display_md and done.cards
+    assert not [a for a in done.actions if a.get("type") == "bxd_result_set"]
+    # Công dân bấm "Nhận trực tiếp" → gạt theo; đọc lại trang sau đó không tự gạt về trực tuyến nữa.
+    pick = bxd._result_pick(conv, proc, {"name": "receivingKind", "value": "Nhận trực tiếp"})  # noqa: SLF001
+    assert pick.actions[0]["value"] == "Nhận trực tiếp"
+    again = bxd._result_report(conv, proc, {"groups": [dict(_BXD_GROUP)]})  # noqa: SLF001
+    assert not [a for a in again.actions if a.get("type") == "bxd_result_set"]
+    # Đổi thủ tục → thủ tục mới lại chọn sẵn trực tuyến.
+    flow._reset_for_new_procedure(conv)  # noqa: SLF001
+    conv["procedure_key"] = _KEY
+    assert bxd._result_report(conv, proc, {"groups": [dict(_BXD_GROUP)]}).actions[0]["type"] == "bxd_result_set"  # noqa: SLF001
+    # Phường khác: chỉ đọc, không gạt.
+    other = {"procedure_key": _KEY, "auth_user": {**_HAP_LINH, "xa": "Phường Kinh Bắc"}}
+    r = bxd._result_report(other, proc, {"groups": [dict(_BXD_GROUP)]})  # noqa: SLF001
+    assert not [a for a in r.actions if a.get("type") == "bxd_result_set"] and r.cards
+
+
+def test_hap_linh_lien_thong_gat_tung_giay_sang_truc_tuyen():
+    from app.channels.handfree.chat import flow, lien_thong
+
+    key = "khai-sinh-dang-ky"
+    proc = flow.get_procedure(key)
+    opts = ["Trực tiếp", "Trực tuyến", "Qua bưu chính"]
+    groups = [{"name": "DkksNkqHinhThuc", "value": "Trực tiếp", "options": opts},
+              {"name": "BhytNkqHinhThuc", "value": "Trực tiếp", "options": opts},
+              {"name": "DkttNkqHinhThuc", "value": "Trực tiếp", "options": opts, "fixed": True}]
+    conv = {"procedure_key": key, "auth_user": dict(_HAP_LINH)}
+    r = lien_thong._result_report(conv, proc, {"groups": groups})  # noqa: SLF001
+    assert r.actions == [{"type": "lien_thong_result_set", "name": "DkksNkqHinhThuc", "value": "Trực tuyến",
+                          "groups": lien_thong._result_groups(proc)}]  # noqa: SLF001
+    groups[0]["value"] = "Trực tuyến"
+    r = lien_thong._result_report(conv, proc, {  # noqa: SLF001
+        "groups": groups, "changed": {"name": "DkksNkqHinhThuc", "value": "Trực tuyến", "ok": True}})
+    assert "Giấy khai sinh" in r.display_md
+    assert [(a["name"], a["value"]) for a in r.actions] == [("BhytNkqHinhThuc", "Trực tuyến")]
+    groups[1]["value"] = "Trực tuyến"
+    r = lien_thong._result_report(conv, proc, {  # noqa: SLF001
+        "groups": groups, "changed": {"name": "BhytNkqHinhThuc", "value": "Trực tuyến", "ok": True}})
+    assert not [a for a in r.actions if a.get("type") == "lien_thong_result_set"]  # ô cổng đặt sẵn không đụng

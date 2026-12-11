@@ -311,6 +311,21 @@ def default_result_method(proc: dict | None) -> dict | None:
     return methods[0] if methods else None
 
 
+def online_result_method(conv: dict | None, proc: dict | None) -> dict | None:
+    """Cách nhận trực tuyến của thủ tục — CHỈ khi tài khoản thuộc phường chọn sẵn trực tuyến (procedure_registry.
+    result_online_default, vd Hạp Lĩnh Bắc Ninh). None = tài khoản khác / thủ tục không có cách trực tuyến."""
+    from app.channels.handfree.procedure_registry import is_online_result_label, result_online_default
+
+    if not result_online_default(conv):
+        return None
+    return next((m for m in result_methods(proc) if is_online_result_label(m.get("label"))), None)
+
+
+def preferred_result_method(conv: dict | None, proc: dict | None) -> dict | None:
+    """Cách trợ lý để sẵn cho tài khoản này: trực tuyến nếu phường chọn sẵn trực tuyến, còn lại `default` của registry."""
+    return online_result_method(conv, proc) or default_result_method(proc)
+
+
 def result_method(proc: dict | None, key: str) -> dict | None:
     for method in result_methods(proc):
         if str(method.get("key") or "") == str(key or ""):

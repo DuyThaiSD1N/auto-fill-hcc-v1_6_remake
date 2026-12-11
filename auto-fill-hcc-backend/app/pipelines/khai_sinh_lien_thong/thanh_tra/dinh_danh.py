@@ -84,6 +84,9 @@ mục 10 CT01 "cho cháu <B>" chép lại đúng B) → chọn B, OCR đọc sai
 Số định danh / ngày sinh lấy ở vùng MRZ mặt sau thẻ mang họ tên (không dấu) của đúng người đó, năm sinh trong số khớp ngày
 sinh in ở MRZ → chọn B: ba dòng MRZ in máy đọc ổn định hơn chữ số viết tay. Ô số định danh chỉ nhận số căn cước 12 chữ số:
 A là số CMND 9 số / số thiếu chữ số → chọn B (số trên thẻ của chính người đó).
+Tín hiệu "dòng giấy tờ tùy thân trong khối cha / mẹ của tờ khai": ô số định danh của lượt trích TRỐNG (A rỗng), B là số
+12 chữ số ghi ở dòng "Giấy tờ tùy thân" ngay trong khối của đúng người đó (không phải dòng của người yêu cầu ở đầu tờ khai),
+mã giới tính khớp vai → chọn B. Dòng trích dẫn nằm trong khối của người khác → KHONG_DU_CAN_CU.
 Tín hiệu "khối người mẹ in trên giấy chứng sinh": giấy chứng sinh do cơ sở y tế cấp ghi họ tên, ngày sinh, số định danh
 của chính mẹ đẻ của trẻ → B (theo giấy chứng sinh) thay cho A chép từ tờ khai viết tay, kể cả khi họ tên khác chữ cái.
 </so_ngay>
@@ -276,6 +279,66 @@ def gcs_mother_findings(values: dict, page_list: list[dict], card_done: set[str]
     return out
 
 
+_TK_HEAD = "to khai dang ky khai sinh"
+_TK_BLOCK = {"cha": "ten nguoi cha", "me": "ten nguoi me"}
+# Khối cha / mẹ trên tờ khai kết thúc ở nhãn khối kế tiếp; dòng giấy tờ của người yêu cầu nằm TRƯỚC cả hai khối.
+_TK_BLOCK_ENDS = ("ten nguoi cha", "ten nguoi me", "giay chung nhan ket hon", "toi cam doan")
+_TK_ID_RE = re.compile(r"(?<!\d)(\d[\d .]{10,18}\d)(?!\d)")
+
+
+def to_khai_id_finding(person: Person, values: dict, page_list: list[dict]) -> Finding | None:
+    """Ô số định danh cha / mẹ còn TRỐNG: số 12 chữ số ở dòng "Giấy tờ tùy thân" ngay trong khối của người đó trên tờ khai
+    đăng ký khai sinh. Hồ sơ chỉ có tờ khai thì đây là nguồn duy nhất. Gác đúng người: họ tên đầu khối trùng lượt trích
+    (nếu có), mã giới tính trong số khớp vai, năm sinh mã hoá khớp năm sinh ghi trong khối / lượt trích, không trùng số
+    của cha / mẹ còn lại."""
+    if person.key not in _TK_BLOCK or trang.digits(values.get(person.number)):
+        return None
+    other = next(p for p in PERSONS if p.key in _TK_BLOCK and p.key != person.key)
+    for page in page_list:
+        folded = [fold(line) for line in page["lines"]]
+        if page["kind"] != "to_khai" or _TK_HEAD not in " ".join(folded[:12]):
+            continue
+        start = next((i for i, line in enumerate(folded) if _TK_BLOCK[person.key] in line), None)
+        if start is None:
+            continue
+        block = []
+        for i in range(start + 1, len(folded)):
+            if any(end in folded[i] for end in _TK_BLOCK_ENDS):
+                break
+            block.append(i)
+        at = next((i for i in block if "giay to tuy than" in folded[i]), None)
+        found = _TK_ID_RE.search(page["lines"][at].split(":", 1)[-1]) if at is not None else None
+        number = trang.digits(found.group(1)) if found else ""
+        if len(number) != 12 or int(number[3]) % 2 != (1 if person.key == "me" else 0):
+            return None
+        if number == trang.digits(values.get(other.number)):
+            return None
+        named = page["lines"][start].split(":", 1)[-1].strip()
+        ours = str(values.get(person.name) or "").strip()
+        if ours and named and fold(ours).split() != fold(named).split() and not close_name(named, ours):
+            return None
+        # Ngày sinh của lượt trích (đã qua thanh tra ngày sinh) thắng; thiếu thì năm sinh ghi trong khối.
+        birth = parse_date(values.get(person.birth))
+        years = {birth.year} if birth else {
+            int(y) for i in block if "nam sinh" in folded[i] or "ngay, thang" in folded[i]
+            for y in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", page["lines"][i])}
+        if years and id_birth_year(number) not in years:
+            return None
+        return _finding(person, "so_dinh_danh", number, page["lines"][at], page["doc"],
+                        f"dòng giấy tờ tùy thân trong khối {person.label} của tờ khai đăng ký khai sinh",
+                        "ô số định danh của lượt trích đang trống; số 12 chữ số nằm ở dòng giấy tờ tùy thân ngay trong "
+                        f"khối {person.label} của tờ khai, mã giới tính khớp vai"
+                        + (", năm sinh mã hoá khớp năm sinh của người này" if years else ""))
+    return None
+
+
+def _with_to_khai_id(person: Person, found: list[Finding], values: dict, page_list: list[dict]) -> list[Finding]:
+    if any(f.unit.key == f"{person.key}.so_dinh_danh" for f in found):
+        return found
+    extra = to_khai_id_finding(person, values, page_list)
+    return [*found, extra] if extra else found
+
+
 _CT01_HEAD = "to khai thay doi thong tin cu tru"
 
 
@@ -394,9 +457,10 @@ def findings_from(case: Case) -> list[Finding]:
             # Mẹ: giấy chứng sinh in (cơ sở y tế) thắng tờ khai viết tay; số / ngày sinh theo thẻ (MRZ) nếu có thẻ.
             gcs = gcs_mother_findings(case.values, page_list, {f.unit.key.split(".")[1] for f in cards})
             if any(person.name in f.values for f in gcs):
-                out += gcs + cards
+                out += _with_to_khai_id(person, gcs + cards, case.values, page_list)
                 continue
             cards = gcs + cards
+        cards = _with_to_khai_id(person, cards, case.values, page_list)
         name = name_finding(person, case.values, page_list)
         out += [*([name] if name else []), *cards]
     # Mục 1 CT01 chỉ là tên trẻ khi mapper nhận người đó là trẻ (dưới 6 tuổi, không trùng cha / chủ hộ).

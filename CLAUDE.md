@@ -565,7 +565,23 @@ thì `nothingToAttach`; kèm trợ lý toàn quốc): `24 failed, 9690 passed, 4
 có giấy tiếp nhận chưa khai `nothingToAttach` — đã sửa, không phải chập chờn); cùng ngày kéo BE main d30d7f274 (5 commit
 thiet003 / auto-fix: đi tiếp hồ sơ mở sẵn iGate Quảng Trị, chứng thực bản sao / giao dịch, trích lục giấy ủy quyền chung,
 khai sinh dân tộc Hán → "Hoa"; 12 file) rồi đẩy BE thai_dev 177dd589a + Auto Fill 1.31.9 + trợ lý 1.21.16: `24 failed, 9702
-passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ).
+passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ); cùng ngày tắt tự đính kèm trên TRỢ LÝ cho MỌI thủ tục của tài khoản phường
+Nghĩa Lộ, Quảng Ngãi (`ASSISTANT_ATTACH_OFF_WARDS` + `assistant_attach_off_for_account` trong `app/procedures/registry.py`,
+`procedure_registry.attach_off` đọc hàm này; Auto Fill giữ nguyên; luồng trang một trang `tu_phap_moi.py` điền xong kết luận
+luôn + câu `TPM_ATTACH_OFF_NOTE`, ẩn nút đính kèm; chốt `attach_off` ở `_resolve_docs_target` dời xuống sau các nhánh trang
+chung form + bảng đính kèm): `24 failed, 9705 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ); cùng ngày thêm link ke_khai
+2.002039 nhập quốc tịch Việt Nam ở trong nước (cấp Sở, `selectSo`) và pipeline chỉ đính kèm
+(`nhap_quoc_tich_viet_nam_o_trong_nuoc`, cổng Bộ Tư pháp `maThuTuc=`, khuôn 2.000528: dòng 1 Đơn / dòng 6 Bản khai lý lịch là
+nút "Khai tờ khai" nên bản giấy thêm thành phần mới, giấy tờ dòng 2–5, 7–9 theo `live_rows`; có tách giấy tờ; chỉ Auto Fill,
+chưa lên trợ lý; mã vào nhóm `tu-phap` của `categories.py`): `24 failed, 9713 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ); cùng ngày trợ lý chọn sẵn cách nhận kết quả TRỰC TUYẾN
+cho tài khoản phường Hạp Lĩnh, Bắc Ninh ở mọi thủ tục có cách đó, thẻ vẫn cho đổi (`ASSISTANT_RESULT_ONLINE_WARDS` +
+`assistant_result_online_for_account` trong `app/procedures/registry.py`, `procedure_registry.result_online_default` /
+`is_online_result_label`; tư pháp + Bộ Y tế `guided.preferred_result_method`, trang một trang DVCQG gạt khi đính xong
+`tpm._online_autopick`, iGate các bộ + liên thông `lien_thong.online_auto_pick` gạt từng ô, công dân tự bấm thì thôi; cổng
+tỉnh Bắc Ninh dạng tab không có cách trực tuyến nên giữ nguyên; Auto Fill không chạm bước này): `24 failed, 9717 passed,
+42 skipped, 14 errors` (đúng 24 đỏ cũ); cùng ngày kéo BE main 71199ebc1 (4 commit thiet003 / auto-fix: liên thông khai sinh
+số định danh cha/mẹ theo tờ khai, OCR LB quá trần chờ, khai tử nơi cư trú cuối theo tờ khai, nén trang scan lúc chụp; 13 file)
++ bản Mông `TPM_ATTACH_OFF_NOTE` rồi đẩy BE thai_dev 3d812e389: `24 failed, 9723 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
