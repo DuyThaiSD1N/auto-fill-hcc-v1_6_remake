@@ -240,6 +240,13 @@ const BAC_NINH_AUTHORIZED_PERSON_CONFIG = new Map([
     sourceLabel: "người ủy quyền (chủ hồ sơ)",
     missingFilesMessage: "Chưa có Giấy ủy quyền, Đơn Mẫu 15 hoặc CCCD để đọc thông tin chủ hồ sơ.",
   }],
+  // 1.115148 — Tính / tính lại tiền SDĐ (chỉ đính kèm): khối điền = chủ hồ sơ (người đề nghị mục I Văn bản đề nghị /
+  // bên A Giấy ủy quyền); BE trả authorizedSubject "Người cao tuổi" khi chủ hồ sơ từ 60 tuổi.
+  ["tinh-tien-su-dung-dat-nd-50-2026-bac-ninh", {
+    subjectOption: "Cá nhân khác là Công dân Việt Nam",
+    sourceLabel: "người ủy quyền (chủ hồ sơ)",
+    missingFilesMessage: "Chưa có Văn bản đề nghị, Giấy ủy quyền hoặc CCCD để đọc thông tin chủ hồ sơ.",
+  }],
   // 1.011442 — Đăng ký thay đổi BPBĐ: khối điền = bên cấp Giấy giới thiệu (thường ngân hàng → "Doanh nghiệp");
   // BE đọc ra loại khác (Tổ chức / Cá nhân) thì trả authorizedSubject và nút dùng loại đó.
   ["dang-ky-thay-doi-bien-phap-bao-dam-bac-ninh", {

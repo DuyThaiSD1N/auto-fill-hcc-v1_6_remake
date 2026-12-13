@@ -497,6 +497,15 @@ def test_registered_procedures_use_their_declared_flow_family():
     assert not bn_cao_tuoi.get("agencyProvinceOnly")
     assert not bn_cao_tuoi.get("agencySoFirst")
     assert "wizard" not in bn_cao_tuoi and "maePortal" not in bn_cao_tuoi
+    # 1.115148 (11/12): attach-only như 1.014589, khối ủy quyền = chủ hồ sơ, chọn đủ Tỉnh + Phường/Xã.
+    bn_tien_sdd = procedures.pop("tinh-tien-su-dung-dat-nd-50-2026-bac-ninh")
+    assert bn_tien_sdd["mode"] == "attach"
+    assert bn_tien_sdd["samePageAttach"] is True
+    assert bn_tien_sdd["agencyProvince"] == "Bắc Ninh"
+    assert bn_tien_sdd["needsAgencySelect"] is True
+    assert not bn_tien_sdd.get("agencyProvinceOnly")
+    assert not bn_tien_sdd.get("agencySoFirst")
+    assert "wizard" not in bn_tien_sdd and "maePortal" not in bn_tien_sdd
     # 1.014582: điền đơn (bn-input theo NAME element_757xx) + đính kèm, chọn đủ Tỉnh + Phường/Xã.
     bn_hoa_tang = procedures.pop("ho-tro-chi-phi-hoa-tang-bac-ninh")
     assert bn_hoa_tang["mode"] == "agent"
@@ -984,9 +993,10 @@ def test_registered_procedures_use_their_declared_flow_family():
             "cap-gcn-attp-cong-thuong",
             "thong-bao-sua-doi-bo-sung-noi-dung-chuong-trinh-khuyen-mai",
             "dang-ky-khuyen-mai-may-rui-mot-tinh",
-            "thong-bao-phat-trien-nguon-dien-mat-troi-mai-nha"}
+            "thong-bao-phat-trien-nguon-dien-mat-troi-mai-nha",
+            "cap-lai-giay-phep-khai-thac-khoang-san"}
     moit_agency_page = {"thong-bao-sua-doi-bo-sung-noi-dung-chuong-trinh-khuyen-mai", "cap-gcn-attp-cong-thuong",
-                        "dang-ky-khuyen-mai-may-rui-mot-tinh"}
+                        "dang-ky-khuyen-mai-may-rui-mot-tinh", "cap-lai-giay-phep-khai-thac-khoang-san"}
     for key, dept in (
         ("thong-bao-san-pham-quang-cao-bang-ron", "Sở Văn hóa, Thể thao và Du lịch"),
         ("cap-giay-phep-xuat-ban-tai-lieu-khong-kinh-doanh", "Sở Văn hóa, Thể thao và Du lịch"),
@@ -1011,6 +1021,7 @@ def test_registered_procedures_use_their_declared_flow_family():
         ("cap-gcn-attp-cong-thuong", "Sở Công Thương"),
         ("thong-bao-sua-doi-bo-sung-noi-dung-chuong-trinh-khuyen-mai", "Sở Công Thương"),
         ("dang-ky-khuyen-mai-may-rui-mot-tinh", "Sở Công Thương"),
+        ("cap-lai-giay-phep-khai-thac-khoang-san", "Sở Công Thương"),
         ("chia-tach-sap-nhap-hop-nhat-hoi-cap-tinh", "Sở Nội vụ"),
         ("bao-cao-to-chuc-dai-hoi-hoi-cap-tinh", "Sở Nội vụ"),
         ("thong-bao-ket-qua-dai-hoi-phe-duyet-dieu-le-hoi-cap-tinh", "Sở Nội vụ"),
@@ -1317,7 +1328,9 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     # +1 cổng Bộ VHTTDL (10/12) "dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh" (1.001782), DVCQG chọn Tỉnh + gạt Sở.
     # +1 cổng Bộ VHTTDL (11/12) "cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao" (1.002396), DVCQG chọn Tỉnh + gạt Sở.
     # +1 cổng Bộ Nội vụ (11/12) "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap" (2.002308), cấp xã.
-    assert len(procedures) == 266
+    # +1 cổng Bộ Công Thương (11/12) "cap-lai-giay-phep-khai-thac-khoang-san" (1.116659), DVCQG chọn Tỉnh + gạt Sở.
+    # +1 cổng Bắc Ninh attach-only (11/12) "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh" (1.115148), chọn Tỉnh + Phường/Xã.
+    assert len(procedures) == 268
 
     for procedure in procedures:
         key = procedure["key"]
@@ -1336,8 +1349,9 @@ def test_thu_tuc_bac_ninh_hien_dung_ten_hanh_chinh_cua_registry_loi():
     bac_ninh = [p for p in public_list() if p["key"].endswith("-bac-ninh")]
     # +1 "dinh-chinh-gcn-da-cap-1115476-bac-ninh" (cùng thủ tục, khác trường hợp); +1 "cap-lai-giay-chung-nhan-do-bi-mat-bac-ninh".
     # +1 "dang-ky-thay-doi-bien-phap-bao-dam-bac-ninh" (12/11); +1 "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh"
-    # (21/11); +1 "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh" (24/11).
-    assert len(bac_ninh) == 20
+    # (21/11); +1 "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh" (24/11); +1 "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh"
+    # (11/12).
+    assert len(bac_ninh) == 21
     for procedure in bac_ninh:
         assert core_label[procedure["key"]] == "[Tỉnh Bắc Ninh] " + procedure["label"], procedure["key"]
         short = procedure.get("shortLabel", "")

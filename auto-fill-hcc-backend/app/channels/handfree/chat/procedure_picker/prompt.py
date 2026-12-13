@@ -1038,6 +1038,11 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                                    "tiền sử dụng đất tính sai muốn tính lại",
                                                    "đề nghị tính lại tiền sử dụng đất theo nghị định 50",
                                                    "tính tiền sử dụng đất ở quảng trị"],
+    # Bản Bắc Ninh (provinceOnly) 1.115148: cùng nghiệp vụ các bản ngay trên — một tài khoản không thấy hai bản cùng lúc.
+    "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh": ["tính lại tiền sử dụng đất", "xin tính tiền sử dụng đất",
+                                                  "tiền sử dụng đất tính sai muốn tính lại",
+                                                  "đề nghị tính lại tiền sử dụng đất theo nghị định 50",
+                                                  "tính tiền sử dụng đất ở bắc ninh"],
     # Bản Khánh Hòa (provinceOnly) 1.013314: xin UBND xã XÁC NHẬN chỗ ở thuê / mượn / ở nhờ hợp pháp, đủ diện tích để
     # sau đó đăng ký thường trú (Tờ khai Mẫu 02) — KHÁC chính thủ tục đăng ký thường trú / tạm trú của Bộ Công an.
     "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa": [
@@ -1189,6 +1194,12 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "dang-ky-khuyen-mai-may-rui-mot-tinh": [
         "đăng ký khuyến mại may rủi", "đăng ký chương trình bốc thăm trúng thưởng",
         "công ty tổ chức quay số trúng thưởng cho khách", "đăng ký khuyến mại cào trúng thưởng với Sở Công Thương",
+    ],
+    # 1.116659 (Sở Công Thương): DOANH NGHIỆP xin CẤP LẠI giấy phép khai thác khoáng sản (mỏ đá, cát, sỏi…) đã hết hạn
+    # mà còn trữ lượng. KHÁC "đăng ký biến động … chuyển quyền khai thác khoáng sản" (thủ tục đất đai).
+    "cap-lai-giay-phep-khai-thac-khoang-san": [
+        "cấp lại giấy phép khai thác khoáng sản", "giấy phép khai thác mỏ đá hết hạn xin cấp lại",
+        "công ty xin tiếp tục khai thác mỏ còn trữ lượng", "gia hạn khai thác mỏ đá vôi với Sở Công Thương",
     ],
     # Xin chứng chỉ hành nghề MÔI GIỚI bất động sản (đăng ký thi sát hạch). Cụm "môi giới" là dấu hiệu riêng.
     "cap-moi-chung-chi-hanh-nghe-moi-gioi-bat-dong-san": [

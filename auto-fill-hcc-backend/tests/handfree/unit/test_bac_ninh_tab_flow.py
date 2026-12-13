@@ -647,7 +647,8 @@ def test_moi_thu_tuc_trang_4_tab_bac_ninh_deu_bat_luong_moi():
     for p in bn:
         # Cổng chọn sẵn cơ quan tiếp nhận ở các thủ tục này → không hỏi.
         no_agency = {"dinh-chinh-gcn-da-cap-bac-ninh", "dinh-chinh-gcn-da-cap-1115476-bac-ninh",
-                     "ho-tro-chi-phi-hoa-tang-bac-ninh", "ho-tro-nguoi-cao-tuoi-bac-ninh"}
+                     "ho-tro-chi-phi-hoa-tang-bac-ninh", "ho-tro-nguoi-cao-tuoi-bac-ninh",
+                     "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh"}
         assert p["bacNinhTabFlow"] and p["bacNinhAgencyAsk"] is (p["key"] not in no_agency), p["key"]
         assert p["bacNinhAuthorizedAsk"] is bool(p.get("bacNinhAuthorizedPerson")), p["key"]
         assert registry.get(p["key"]) is not None, p["key"]

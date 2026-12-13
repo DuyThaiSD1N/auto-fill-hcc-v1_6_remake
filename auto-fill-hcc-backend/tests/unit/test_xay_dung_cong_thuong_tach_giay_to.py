@@ -1,4 +1,4 @@
-"""Cài đặt "Tách giấy tờ" cho 6 thủ tục lĩnh vực Bộ Xây dựng (cổng tỉnh / cổng Bộ chưa tách) và 3 thủ tục Bộ Công
+"""Cài đặt "Tách giấy tờ" cho 6 thủ tục lĩnh vực Bộ Xây dựng (cổng tỉnh / cổng Bộ chưa tách) và 4 thủ tục Bộ Công
 Thương — dùng chung ``plan_tach_theo_trang``.
 
 Hợp đồng như test_bo_y_te_tach_giay_to.py (dùng lại các hàm ``kiem_*`` ở đó): BẬT tách thì PDF gộp chia theo trang, mỗi
@@ -78,6 +78,14 @@ CASES = {
          "MẪU PHIẾU BỐC THĂM TRÚNG THƯỞNG"],
         (0, 1),
     ),
+    # 1.116659 (11/12/2026): bốn giấy bốn dòng.
+    "cap_lai_giay_phep_khai_thac_khoang_san": (
+        ("cap-lai-giay-phep-khai-thac-khoang-san",),
+        ["VĂN BẢN ĐỀ NGHỊ CẤP LẠI GIẤY PHÉP KHAI THÁC KHOÁNG SẢN (Mẫu số 03)",
+         "BẢN ĐỒ KHU VỰC KHAI THÁC KHOÁNG SẢN (Mẫu số 19)",
+         "BÁO CÁO Kết quả hoạt động khai thác khoáng sản từ khi được cấp phép"],
+        (0, 1),
+    ),
 }
 
 _PIPELINES = sorted(CASES)
@@ -93,6 +101,9 @@ def _llm_gia(monkeypatch):
 LLM_GIA: dict[str, tuple[str, dict[str, object]]] = {
     "dang_ky_khuyen_mai_may_rui": ("_classify_with_llm", {
         "ĐĂNG KÝ THỰC HIỆN": "dang_ky", "THỂ LỆ": "the_le", "PHIẾU BỐC THĂM": "bang_chung"}),
+    "cap_lai_giay_phep_khai_thac_khoang_san": ("_classify_with_llm", {
+        "VĂN BẢN ĐỀ NGHỊ": "van_ban_de_nghi", "KHU VỰC KHAI THÁC KHOÁNG SẢN (Mẫu số 19)": "ban_do",
+        "Kết quả hoạt động": "bao_cao_ket_qua"}),
     "dang_ky_nha_o_xa_hoi_tuyen_quang": ("_classify_with_llm", {
         "ĐIỀU KIỆN NHÀ Ở": ["mau_02"], "ĐIỀU KIỆN THU NHẬP": ["mau_05"], "KẾT HÔN": ["hon_nhan"]}),
     "thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha": ("_classify_with_llm", {

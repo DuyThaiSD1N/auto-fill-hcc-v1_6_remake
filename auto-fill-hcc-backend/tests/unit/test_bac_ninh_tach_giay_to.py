@@ -1,4 +1,4 @@
-"""Cài đặt "Tách giấy tờ" cho 12 thủ tục đất đai Bắc Ninh (10 pipeline) — dùng chung ``plan_tach_theo_trang`` như các
+"""Cài đặt "Tách giấy tờ" cho 13 thủ tục đất đai Bắc Ninh (11 pipeline) — dùng chung ``plan_tach_theo_trang`` như các
 thủ tục Bắc Ninh đã tách cùng cổng (người cao tuổi, hỏa táng, nhà ở xã hội).
 
 Hợp đồng như test_bo_y_te_tach_giay_to.py (dùng lại các hàm ``kiem_*`` ở đó): BẬT tách thì PDF gộp chia theo trang, mỗi
@@ -25,6 +25,10 @@ _DON_18 = "ĐƠN ĐĂNG KÝ BIẾN ĐỘNG ĐẤT ĐAI, TÀI SẢN GẮN LIỀN 
 # pipeline → (các key registry, tiêu đề trang đầu của 3 giấy trong tệp gộp, các giấy phải vào HAI dòng khác nhau)
 CASES = {
     "dinh_chinh_sai_sot_bac_ninh": (("dinh-chinh-sai-sot-bac-ninh",), [_DON_18, _GCN, _CCCD], (0, 1)),
+    # 1.115148 (11/12/2026, chỉ đính kèm): Văn bản đề nghị → TP-G12.00011111, giấy khác → "File đính kèm khác".
+    "tinh_tien_su_dung_dat_nd_50_2026_bac_ninh": (
+        ("tinh-tien-su-dung-dat-nd-50-2026-bac-ninh",),
+        ["VĂN BẢN ĐỀ NGHỊ TÍNH HOẶC TÍNH LẠI TIỀN SỬ DỤNG ĐẤT", "THÔNG BÁO NỘP TIỀN SỬ DỤNG ĐẤT", _CCCD], (0, 1)),
     "giao_thue_chuyen_muc_dich_dat_bac_ninh": (
         ("giao-thue-chuyen-muc-dich-dat-bac-ninh",),
         ["ĐƠN ĐỀ NGHỊ CHO PHÉP CHUYỂN MỤC ĐÍCH SỬ DỤNG ĐẤT (Mẫu số 02)", _GCN, _CCCD], (0, 1)),

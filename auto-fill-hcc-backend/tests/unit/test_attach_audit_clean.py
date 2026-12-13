@@ -297,6 +297,7 @@ CLEAN = {
         "cap-lai-giay-chung-nhan-do-bi-mat-bac-ninh",
         "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh",
         "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh",
+        "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh",
         "xet-tuyen-vien-chuc-lai-chau",
         "di-chuyen-ho-so-nguoi-huong-tro-cap",
         "dang-ky-bien-phap-bao-dam-qsdd",

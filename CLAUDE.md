@@ -596,7 +596,16 @@ req_3740dbc42b8e — BE + Auto Fill đã nhận "Văn Kiều" từ trước, th�
 `24 failed, 9725 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ); tối cùng ngày kéo BE main 3d82d3b9c (thiet003: cấp bản
 sao sổ gốc tệp dư lấp dòng trống, `idleTimeoutMinutes` 40 phút qua voice/config) + trợ lý main 81dfc285 rồi đẩy BE thai_dev
 2881df97f + trợ lý 1.21.17 thai_dev 2d7ce333 (commit 2 cha thai_dev + main): `24 failed, 9728 passed, 42 skipped, 14
-errors` (đúng 24 đỏ cũ).
+errors` (đúng 24 đỏ cũ); cùng ngày thêm 3 link ke_khai (2.001583 thành lập công ty TNHH một thành
+viên cổng ĐKKD `enterpriseFlow` LLC1, 1.115148 Bắc Ninh, 1.116659 `selectSo`) và pipeline 1.116659 cấp lại giấy phép khai thác
+khoáng sản (`cap_lai_giay_phep_khai_thac_khoang_san`, cổng Bộ Công Thương moit hai form Form.io — occurrence 0 tài khoản / 1 tờ
+khai Mẫu 03, khối tài khoản chỉ điền khi CCCD khớp `formContext`, Phần IV số + đơn vị tách ô; bảng đính kèm 4 dòng Văn bản đề
+nghị / Bản đồ / Báo cáo kết quả khai thác / Báo cáo ĐTM (quyết định phê duyệt ĐTM vào dòng 4), có tách giấy tờ; kèm trợ lý
+toàn quốc Sở Công Thương, mã vào nhóm `cong-thuong`): `24 failed, 9758 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ); cùng ngày thêm pipeline
+1.115148 Bắc Ninh (`tinh_tien_su_dung_dat_nd_50_2026_bac_ninh`, mode "attach" khuôn 1.014589: Văn bản đề nghị → thành phần
+TP-G12.00011111 Bản chính, giấy khác → "File đính kèm khác", có tách giấy tờ; khối ủy quyền doiTuongKhac* = người đề nghị
+mục I, dùng chung `enrich_authorized` 1.115460, nút Auto Fill thêm key vào `BAC_NINH_AUTHORIZED_PERSON_CONFIG` của
+`popup.js`; kèm trợ lý chỉ Bắc Ninh): `24 failed, 9775 passed, 42 skipped, 14 errors` (đúng 24 đỏ cũ).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

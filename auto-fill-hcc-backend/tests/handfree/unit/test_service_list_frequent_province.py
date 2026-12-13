@@ -145,7 +145,9 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 10/12: +1 mọi tỉnh Bộ VHTTDL dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh (1.001782) (_TAT_CA).
         # 11/12: +1 mọi tỉnh Bộ VHTTDL cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao (1.002396) (_TAT_CA).
         # 11/12: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap (2.002308) (_TAT_CA).
-        "laichau": 178, "bacninh": 181, "lamdong": 167, "danang": 170, "quangninh": 174, "ninhbinh": 170,
+        # 11/12: +1 mọi tỉnh Bộ Công Thương cap-lai-giay-phep-khai-thac-khoang-san (1.116659) (_TAT_CA).
+        # 11/12: +1 Bắc Ninh tinh-tien-su-dung-dat-nd-50-2026-bac-ninh (1.115148, {"bacninh"}).
+        "laichau": 179, "bacninh": 183, "lamdong": 168, "danang": 171, "quangninh": 175, "ninhbinh": 171,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
@@ -200,7 +202,7 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 10/12: +1 mọi tỉnh Bộ VHTTDL dang-cai-to-chuc-giai-thi-dau-vo-dich-tung-mon-the-thao-cap-tinh (1.001782) (_TAT_CA).
         # 11/12: +1 mọi tỉnh Bộ VHTTDL cap-giay-chung-nhan-du-dieu-kien-kinh-doanh-hoat-dong-the-thao (1.002396) (_TAT_CA).
         # 11/12: +1 mọi tỉnh Bộ Nội vụ giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap (2.002308) (_TAT_CA).
-        "quangngai": 164, "laocai": 162, "quangtri": 194, "khanhhoa": 176, "tuyenquang": 164,
+        "quangngai": 165, "laocai": 163, "quangtri": 195, "khanhhoa": 177, "tuyenquang": 165,
     }
 
 

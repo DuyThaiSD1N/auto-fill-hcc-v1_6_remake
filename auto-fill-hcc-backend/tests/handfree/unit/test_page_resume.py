@@ -77,9 +77,13 @@ def test_bat_cho_moi_thu_tuc_tu_phap_cu_va_ten_khong_trung():
     assert len(keys) == len(set(keys))
     # Cổng iGate nhận theo tên trong phạm vi từng cổng (cùng tên thủ tục đất đai ở nhiều tỉnh là bình thường).
     for host in page_resume.IGATE_HOSTS:
-        keys = [page_resume._title_key(p["label"]) for p in PROCEDURES
-                if p.get("pageResume") and p.get("maePortal") and page_resume.on_host(p, host)]
-        assert len(keys) == len(set(keys)), host
+        procs = [p for p in PROCEDURES if p.get("pageResume") and p.get("maePortal") and page_resume.on_host(p, host)]
+        keys = [page_resume._title_key(p["label"]) for p in procs]
+        # Trùng tên sau khi bỏ tiền tố chỉ được phép khi mỗi thủ tục khai tên cổng nguyên văn riêng (portalTitles).
+        for name in {k for k in keys if keys.count(k) > 1}:
+            group = [p for p, k in zip(procs, keys) if k == name]
+            exact = [frozenset(page_resume.fold(t) for t in p.get("portalTitles") or []) for p in group]
+            assert all(exact) and len(set().union(*exact)) == sum(map(len, exact)), (host, name)
 
 
 def test_khong_di_tiep_khi_snapshot_khong_chac():
@@ -605,6 +609,27 @@ def test_igate_quang_tri_ten_dai_bi_cat_va_ten_tinh_trong_ngoac():
     assert page_resume.target(conv, page) is None
 
 
+def test_igate_quang_tri_chu_truong_dau_tu_va_cap_doi_gcn():
+    conv = _conv(caps=CAPS_IGATE)
+    apply = f"https://{QT_HOST}/vi/padsvc/apply-online/000000000000000000000009?agency=a"
+    cap_doi = "Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất"
+    for title, key in {
+        "Thủ tục chấp thuận chủ trương đầu tư thuộc thẩm quyền của UBND cấp tỉnh":
+            "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri",
+        "Thủ tục chấp thuận chủ trương đầu tư của Ban Quản lý quy định tại khoản 7 Điều 33 Nghị định số "
+        "31/2021/NĐ-CP": "chap-thuan-chu-truong-dau-tu-bql-quang-tri",
+        # Hai thủ tục cấp đổi khác mã, cổng chỉ khác tiền tố "(Quảng Trị)".
+        cap_doi: "cap-doi-gcn-quyen-su-dung-dat-quang-tri",
+        "(Quảng Trị) " + cap_doi: "cap-doi-gcn-do-dac-lai-quang-tri",
+    }.items():
+        page = page_resume.read({"procedureTitle": title, "wizardStep": 1}, apply)
+        assert page_resume.target(conv, page) == {"key": key, "step": "igate-1"}, title[:60]
+    for code, key in (("1.012783", "cap-doi-gcn-quyen-su-dung-dat-quang-tri"),
+                      ("1.117058", "cap-doi-gcn-do-dac-lai-quang-tri")):
+        url = f"https://{QT_HOST}/vi/nps/apply?CapThucHien=1,2&MaTTHC={code}&MaDVC={code}.01"
+        assert page_resume.target(conv, page_resume.read({}, url)) == {"key": key, "step": "igate-truong-hop"}, code
+
+
 async def test_igate_quang_tri_dong_y_di_tiep_khong_mo_lai_trang():
     conv = _conv(caps=CAPS_IGATE)
     apply = f"https://{QT_HOST}/vi/padsvc/apply-online/000000000000000000000009?agency=a"
@@ -810,7 +835,7 @@ BN_URL = ("https://dichvucong.bacninh.gov.vn/web/guest/eform?p_p_id=org_bn_hoso_
 def test_bac_ninh_nhan_ra_theo_ma_tren_url_va_tab_1_den_3():
     conv = _conv(caps=CAPS_IGATE)
     procs = [p for p in PROCEDURES if page_resume.on_host(p, page_resume.BAC_NINH_HOST)]
-    assert len(procs) == 20 and all(p.get("pageResume") for p in procs)
+    assert len(procs) == 21 and all(p.get("pageResume") for p in procs)  # 21 = + 1.115148 Bắc Ninh
     for proc in procs:
         (code,) = page_resume._bac_ninh_codes(proc)
         url = BN_URL.format(code=code)

@@ -232,6 +232,11 @@ def _igate_target(caps: dict, page: dict) -> dict | None:
         return title in names or (cut and any(name.startswith(title) for name in names))
 
     hits = [p for p in procs if same(p)]
+    if len(hits) > 1:
+        # Hai thủ tục khác mã chỉ khác nhau ở tiền tố ngoặc mà _title_key bỏ đi (Quảng Trị: "(Quảng Trị) Cấp đổi …" vs
+        # "Cấp đổi …") → so nguyên văn với tên khai ở portalTitles.
+        exact = fold(raw).strip(" .:;")
+        hits = [p for p in hits if exact in {fold(t).strip(" .:;") for t in p.get("portalTitles") or []}] or hits
     return {"key": hits[0]["key"], "step": step} if len(hits) == 1 else {}
 
 

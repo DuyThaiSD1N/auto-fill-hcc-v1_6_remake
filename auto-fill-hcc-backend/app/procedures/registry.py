@@ -21,6 +21,8 @@ from app.pipelines.thong_bao_sua_doi_ctkm.process import run as thong_bao_sua_do
 from app.pipelines.thong_bao_sua_doi_ctkm.attach import plan as thong_bao_sua_doi_ctkm_attach
 from app.pipelines.dang_ky_khuyen_mai_may_rui.process import run as dang_ky_khuyen_mai_may_rui_process
 from app.pipelines.dang_ky_khuyen_mai_may_rui.attach import plan as dang_ky_khuyen_mai_may_rui_attach
+from app.pipelines.cap_lai_giay_phep_khai_thac_khoang_san.process import run as cap_lai_gpkt_khoang_san_process
+from app.pipelines.cap_lai_giay_phep_khai_thac_khoang_san.attach import plan as cap_lai_gpkt_khoang_san_attach
 from app.pipelines.cap_giay_phep_xay_dung.attach import plan as cap_giay_phep_xay_dung_attach
 from app.pipelines.cap_giay_phep_xay_dung.process import run as cap_giay_phep_xay_dung_process
 from app.pipelines.dieu_chinh_giay_phep_xay_dung.attach import plan as dieu_chinh_gpxd_attach
@@ -577,6 +579,8 @@ from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_bac_ninh.process import ru
 from app.pipelines.dang_ky_thay_doi_bien_phap_bao_dam_bac_ninh.attach import plan as dktd_bpbd_bac_ninh_attach
 from app.pipelines.ho_tro_nguoi_cao_tuoi_bac_ninh.attach import plan as ho_tro_nguoi_cao_tuoi_bac_ninh_attach
 from app.pipelines.ho_tro_nguoi_cao_tuoi_bac_ninh.process import run as ho_tro_nguoi_cao_tuoi_bac_ninh_process
+from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_bac_ninh.attach import plan as tinh_tien_sdd_bac_ninh_attach
+from app.pipelines.tinh_tien_su_dung_dat_nd_50_2026_bac_ninh.process import run as tinh_tien_sdd_bac_ninh_process
 from app.pipelines.ho_tro_chi_phi_hoa_tang_bac_ninh.attach import plan as ho_tro_chi_phi_hoa_tang_bac_ninh_attach
 from app.pipelines.ho_tro_chi_phi_hoa_tang_bac_ninh.process import run as ho_tro_chi_phi_hoa_tang_bac_ninh_process
 from app.pipelines.ho_tro_chi_phi_hoa_tang_quang_ngai.attach import plan as ho_tro_chi_phi_hoa_tang_quang_ngai_attach
@@ -7740,6 +7744,38 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.115148, key TRÙNG ke_khai_links ("Bắc Ninh - …", DVCQG chọn đủ Tỉnh + Phường/Xã: UBND xã tiếp nhận).
+        # Cổng dichvucong.bacninh.gov.vn (Liferay + select2, engine fill-bacninh.js), trang 2 tab "Chọn cơ quan tiếp nhận"
+        # / "Tải thành phần hồ sơ" — CHỈ ĐÍNH KÈM như 1.014589 (mode "attach"): cổng tự điền nhân thân từ VNeID. Làm
+        # 11/12/2026 từ ảnh ánh xạ đính kèm: một thành phần TP-G12.00011111 "Văn bản đề nghị tính hoặc tính lại tiền sử
+        # dụng đất" (Bản chính), giấy khác → "File đính kèm khác". Nút "Điền thông tin người ủy quyền" (pipeline process,
+        # mọi purpose) điền khối doiTuongKhac* = chủ hồ sơ (người đề nghị mục I / bên A Giấy ủy quyền), đủ 60 tuổi → loại
+        # "Người cao tuổi"; dùng chung mapper 1.115460. urlScope khoá host: Khánh Hòa / Quảng Trị / Lâm Đồng / Quảng
+        # Ninh / Quảng Ngãi có bản riêng cùng mã. Chưa chạy cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bacninh.gov.vn"],
+            "urlIncludes": ["maThuTucHanhChinh=1.115148"],
+        },
+        "label": (
+            "[Tỉnh Bắc Ninh] Thủ tục tính hoặc tính lại tiền sử dụng đất theo quy định tại các điểm a, b, c và d khoản 2 "
+            "Điều 12 Nghị định số 50/2026/NĐ-CP"
+        ),
+        "mode": "attach",
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (mỗi giấy một file hoặc scan chung một file):\n"
+            "1. Văn bản đề nghị tính hoặc tính lại tiền sử dụng đất đã ký (mục I–VI, chữ ký người đề nghị).\n"
+            "2. Nếu có: Giấy chứng nhận, quyết định giao đất / chuyển mục đích, thông báo nộp tiền sử dụng đất, chứng từ "
+            "nộp tiền; nộp thay: Giấy ủy quyền; Căn cước công dân của người sử dụng đất.\n"
+            "Đính kèm: Văn bản đề nghị → TP-G12.00011111 (Bản chính); giấy khác → 'File đính kèm khác'. Nút \"Điền "
+            "thông tin người ủy quyền\": khối doiTuongKhac* = người đề nghị (chủ hồ sơ; từ 60 tuổi chọn loại \"Người "
+            "cao tuổi\"). Cổng tự điền nhân thân người nộp từ tài khoản VNeID — thủ tục này chỉ đính kèm."
+        ),
+    },
+    {
         "key": "ho-tro-chi-phi-hoa-tang-bac-ninh",
         "supportsSplitDocuments": True,
         # Cổng dichvucong.bacninh.gov.vn (Liferay eForm): điền đơn + khối người được ủy quyền bằng
@@ -10149,6 +10185,41 @@ PROCEDURES: list[dict] = [
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân loại theo nội dung OCR.\n"
             "Bước đính kèm: Đăng ký / Thể lệ / Mẫu bằng chứng vào 3 dòng tương ứng; giấy tờ chất lượng hàng "
             "hóa và giấy tờ khác đính chung dòng Đăng ký. Giữ nguyên tên tệp."
+        ),
+    },
+    {
+        "key": "cap-lai-giay-phep-khai-thac-khoang-san",
+        "supportsSplitDocuments": True,
+        "collectFormContext": True,
+        # Mã TTHC 1.116659 (11/12/2026), key TRÙNG ke_khai_links (DVCQG tích "Sở" — selectSo). Cùng cổng DVC Bộ Công
+        # Thương + cùng engine với 2.001474 / 2.000004 ở trên (2 form Form.io, bảng đính kèm attp-row 4 dòng), Sở Công
+        # Thương mọi tỉnh nên nhãn không gắn tỉnh. Tờ khai Mẫu 03 dùng lại 4 field-key của khối tài khoản
+        # (chonDoiTuong/fullname/address/phoneNumber) → occurrence 0/1. Field-key theo file mapping người dùng gửi.
+        "detect": {
+            "urlScope": ["dichvucong-tthc.moit.gov.vn"],
+            "textIncludes": [
+                "1.116659",
+                "Cấp lại giấy phép khai thác khoáng sản thuộc thẩm quyền của Chủ tịch Ủy ban nhân dân cấp tỉnh",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Cấp lại giấy phép khai thác khoáng sản thuộc thẩm quyền của Chủ tịch Ủy ban nhân dân cấp tỉnh",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền (mỗi giấy một tệp PDF):\n"
+            "1. Văn bản đề nghị cấp lại giấy phép khai thác khoáng sản (Mẫu số 03, kèm Phụ lục ranh giới, tọa độ) — "
+            "nguồn chính để điền.\n"
+            "2. Bản đồ khu vực khai thác khoáng sản (Mẫu số 19).\n"
+            "3. Báo cáo kết quả hoạt động khai thác khoáng sản, cập nhật hiện trạng khu vực khai thác.\n"
+            "4. Báo cáo đánh giá tác động môi trường đã được phê duyệt (hoặc báo cáo đề xuất cấp giấy phép môi trường "
+            "đã được cấp giấy phép); có quyết định phê duyệt thì tải kèm.\n"
+            "5. Nếu muốn điền khối thông tin tài khoản: CCCD của chính người đang đăng nhập nộp hồ sơ.\n"
+            "Bước đính kèm: 4 giấy vào 4 dòng tương ứng (quyết định phê duyệt ĐTM đính chung dòng 4); CCCD và giấy khác "
+            "đính chung dòng Văn bản đề nghị."
         ),
     },
     {
@@ -15159,6 +15230,7 @@ _PIPELINE = {
     "dang-ky-bien-phap-bao-dam-bac-ninh": dang_ky_bpbd_bac_ninh_process,
     "dang-ky-thay-doi-bien-phap-bao-dam-bac-ninh": dktd_bpbd_bac_ninh_process,
     "ho-tro-nguoi-cao-tuoi-bac-ninh": ho_tro_nguoi_cao_tuoi_bac_ninh_process,
+    "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh": tinh_tien_sdd_bac_ninh_process,
     "ho-tro-chi-phi-hoa-tang-bac-ninh": ho_tro_chi_phi_hoa_tang_bac_ninh_process,
     "ho-tro-chi-phi-hoa-tang-quang-ngai": ho_tro_chi_phi_hoa_tang_quang_ngai_process,
     "ho-tro-chi-phi-van-chuyen-nguoi-tu-vong-den-co-so-hoa-tang": ho_tro_cp_van_chuyen_hoa_tang_process,
@@ -15201,6 +15273,7 @@ _PIPELINE = {
     "cap-gcn-attp-cong-thuong": cap_gcn_attp_ct_process,
     "thong-bao-sua-doi-bo-sung-noi-dung-chuong-trinh-khuyen-mai": thong_bao_sua_doi_ctkm_process,
     "dang-ky-khuyen-mai-may-rui-mot-tinh": dang_ky_khuyen_mai_may_rui_process,
+    "cap-lai-giay-phep-khai-thac-khoang-san": cap_lai_gpkt_khoang_san_process,
     "cap-giay-phep-xay-dung-moi-nha-o-rieng-le": cap_giay_phep_xay_dung_process,
     "dieu-chinh-giay-phep-xay-dung": dieu_chinh_gpxd_process,
     "gia-han-giay-phep-xay-dung": gia_han_gpxd_process,
@@ -15597,6 +15670,7 @@ _ATTACH_PIPELINE = {
     "dang-ky-bien-phap-bao-dam-bac-ninh": dang_ky_bpbd_bac_ninh_attach,
     "dang-ky-thay-doi-bien-phap-bao-dam-bac-ninh": dktd_bpbd_bac_ninh_attach,
     "ho-tro-nguoi-cao-tuoi-bac-ninh": ho_tro_nguoi_cao_tuoi_bac_ninh_attach,
+    "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh": tinh_tien_sdd_bac_ninh_attach,
     "ho-tro-chi-phi-hoa-tang-bac-ninh": ho_tro_chi_phi_hoa_tang_bac_ninh_attach,
     "ho-tro-chi-phi-hoa-tang-quang-ngai": ho_tro_chi_phi_hoa_tang_quang_ngai_attach,
     "ho-tro-chi-phi-van-chuyen-nguoi-tu-vong-den-co-so-hoa-tang": ho_tro_cp_van_chuyen_hoa_tang_attach,
@@ -15782,6 +15856,7 @@ _ATTACH_PIPELINE = {
     "cap-gcn-attp-cong-thuong": cap_gcn_attp_ct_attach,
     "thong-bao-sua-doi-bo-sung-noi-dung-chuong-trinh-khuyen-mai": thong_bao_sua_doi_ctkm_attach,
     "dang-ky-khuyen-mai-may-rui-mot-tinh": dang_ky_khuyen_mai_may_rui_attach,
+    "cap-lai-giay-phep-khai-thac-khoang-san": cap_lai_gpkt_khoang_san_attach,
     "cap-giay-phep-xay-dung-moi-nha-o-rieng-le": cap_giay_phep_xay_dung_attach,
     "dieu-chinh-giay-phep-xay-dung": dieu_chinh_gpxd_attach,
     "gia-han-giay-phep-xay-dung": gia_han_gpxd_attach,

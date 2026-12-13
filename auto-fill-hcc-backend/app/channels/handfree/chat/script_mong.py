@@ -93,6 +93,8 @@ PROCEDURE_HMONG = {
     "tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa": "Suav nyiaj siv av dua tshiab (Khánh Hòa)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ tính lại tiền sử dụng đất Khánh Hòa, đổi tên tỉnh (29/11/2026).
     "tinh-tien-su-dung-dat-nd-50-2026-quang-tri": "Suav nyiaj siv av dua tshiab (Quảng Trị)",
+    # BẢN NHÁP chờ anh Dư soát — chép thẻ tính lại tiền sử dụng đất Quảng Trị, đổi tên tỉnh (11/12/2026).
+    "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh": "Suav nyiaj siv av dua tshiab (Bắc Ninh)",
     # BẢN NHÁP chờ anh Dư soát — chép thẻ bản chung 1.013314 ("lees paub qhov loj ntawm tsev nyob"), thêm tên tỉnh.
     "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa":
         "Lees paub qhov loj ntawm tsev nyob kom cuv npe nyob mus ib txhis (Khánh Hòa)",
@@ -554,6 +556,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát (Bộ Công Thương 2.000004) — "cuv npe" (đăng ký), "kev txo nqi khoom muag" (khuyến mại)
     # đã có; TỪ MỚI "rho xyaum hmoov" (may rủi, bốc thăm).
     "dang-ky-khuyen-mai-may-rui-mot-tinh": "Cuv npe kev txo nqi khoom muag rho xyaum hmoov",
+    # BẢN NHÁP chờ anh Dư soát (Bộ Công Thương 1.116659) — "muab … dua tshiab" (cấp lại), "ntawv tso cai" (giấy phép) đã
+    # có; TỪ MỚI "khawb av" (khai thác mỏ, đào đất đá).
+    "cap-lai-giay-phep-khai-thac-khoang-san": "Muab ntawv tso cai khawb av dua tshiab",
     # BẢN NHÁP chờ anh Dư soát (Bộ Xây dựng 2.001659) — "rho npe" (xóa đăng ký), "nkoj" (tàu) đã có.
     "xoa-dang-ky-phuong-tien-thuy": "Rho npe nkoj",
     "gia-han-giay-phep-xay-dung": "Ntxiv sij hawm rau ntawv tso cai ua tsev",

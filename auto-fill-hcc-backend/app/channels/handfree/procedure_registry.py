@@ -7594,6 +7594,65 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh",
+        "supportsSplitDocuments": True,
+        "provinceOnly": ["bacninh"],  # bản riêng Bắc Ninh (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.115148 (11/12/2026), cổng dichvucong.bacninh.gov.vn — CHỈ ĐÍNH KÈM như 1.014589 (mode "attach" +
+        # samePageAttach, trang 2 tab): cổng tự điền nhân thân từ VNeID, trợ lý đính Văn bản đề nghị → TP-G12.00011111,
+        # giấy khác → "File đính kèm khác". ke_khai_links KHÔNG khai provinceOnlyAgency / selectSo → chọn đủ Tỉnh +
+        # Phường/Xã của tài khoản (UBND xã tiếp nhận). Khối ủy quyền = chủ hồ sơ (người đề nghị), pipeline lõi trả
+        # authorizedSubject "Người cao tuổi" khi từ 60 tuổi. Key TRÙNG lõi. Detect y hệt lõi; KHÔNG textIncludes vì tên
+        # trùng các bản 1.115148 tỉnh khác. Chưa chạy cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bacninh.gov.vn"],
+            "urlIncludes": ["maThuTucHanhChinh=1.115148"],
+            "headingDisabled": True,
+        },
+        "label": (
+            "Thủ tục tính hoặc tính lại tiền sử dụng đất theo quy định tại các điểm a, b, c và d khoản 2 Điều 12 Nghị "
+            "định số 50/2026/NĐ-CP"
+        ),
+        "shortLabel": "Tính lại tiền sử dụng đất",
+        "subtitle": "Mã 1.115148 · Đề nghị tính hoặc tính lại tiền sử dụng đất tại Bắc Ninh",
+        "icon": "💰",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019e8732-a3da-753b-85f5-0590fe1e27c7",
+        "needsAgencySelect": True,
+        "agencyProvince": "Bắc Ninh",
+        "samePageAttach": True,
+        # Cổng chọn sẵn cơ quan tiếp nhận (UBND xã theo bước chọn của DVCQG) → không hỏi bước này.
+        "bacNinhAgencyAsk": False,
+        # Trang chỉ có 2 tab (Chọn cơ quan tiếp nhận / Tải thành phần hồ sơ), nút Nộp hồ sơ ở tab đính kèm.
+        "bacNinhTabFlow": {**_BN_TAB_FLOW, "twoTabs": True},
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        # Khối "Thông tin trong trường hợp được ủy quyền" = chủ hồ sơ (người đề nghị mục I / bên A Giấy ủy quyền) — loại
+        # mặc định "Cá nhân khác là Công dân Việt Nam", pipeline trả authorizedSubject "Người cao tuổi" khi từ 60 tuổi.
+        "bacNinhAuthorizedPerson": _BN_AUTHORIZED_PERSON,
+        "requiredDocs": [
+            {"key": "van_ban", "name": "Văn bản đề nghị tính hoặc tính lại tiền sử dụng đất — đã ký; có thể scan chung "
+             "mọi giấy tờ vào một file", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "gcn", "name": "Giấy chứng nhận quyền sử dụng đất (nếu có)", "icon": "📜", "sides": 1,
+             "optional": True, "repeatable": True},
+            {"key": "nop_tien", "name": "Quyết định giao đất / chuyển mục đích, thông báo và chứng từ nộp tiền sử dụng "
+             "đất (nếu có)", "icon": "🧾", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "uy_quyen", "name": "Giấy ủy quyền (nếu người khác nộp thay)", "icon": "📝", "sides": 1,
+             "optional": True, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của người sử dụng đất (nếu có)", "icon": "🪪", "sides": 2,
+             "optional": True, "repeatable": True},
+        ],
+        "mode": "attach",
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (mỗi giấy một file hoặc scan chung một file):\n"
+            "1. Văn bản đề nghị tính hoặc tính lại tiền sử dụng đất đã ký.\n"
+            "2. Nếu có: Giấy chứng nhận, quyết định giao đất / chuyển mục đích, thông báo và chứng từ nộp tiền sử dụng "
+            "đất; nộp thay: Giấy ủy quyền; Căn cước công dân của người sử dụng đất.\n"
+            "Cổng tự điền thông tin nhân thân từ tài khoản VNeID — thủ tục này chỉ đính kèm. "
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung."
+        ),
+    },
+    {
         "key": "ho-tro-chi-phi-hoa-tang-bac-ninh",
         "supportsSplitDocuments": True,
         "provinceOnly": ["bacninh"],  # đặc thù Bắc Ninh: chỉ account tỉnh này thấy + gọi được
@@ -14083,6 +14142,70 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "cap-lai-giay-phep-khai-thac-khoang-san",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 1.116659 (11/12/2026), cùng cổng Bộ Công Thương + cùng khuôn với 2.000004 ngay trên (attp-row 4 dòng:
+        # Văn bản đề nghị Mẫu 03 / Bản đồ Mẫu 19 / BC kết quả khai thác / BC ĐTM). Key TRÙNG lõi và ke_khai_links (link
+        # DVCQG tích "Sở" — selectSo).
+        "detect": {
+            "urlScope": ["dichvucong-tthc.moit.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": ["01a0c31b-462f-72de-b30d-b6db0e19b3d0"],
+            "textIncludes": [
+                "1.116659",
+                "Cấp lại giấy phép khai thác khoáng sản thuộc thẩm quyền của Chủ tịch Ủy ban nhân dân cấp tỉnh",
+            ],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "code": "1.116659",
+        "label": "Cấp lại giấy phép khai thác khoáng sản thuộc thẩm quyền của Chủ tịch Ủy ban nhân dân cấp tỉnh",
+        "shortLabel": "Cấp lại giấy phép khai thác khoáng sản",
+        "subtitle": "Doanh nghiệp xin cấp lại giấy phép khai thác mỏ đã hết hạn, nộp Sở Công Thương",
+        "icon": "⛏️",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a0c31b-462f-72de-b30d-b6db0e19b3d0",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Công Thương",
+        # Cùng trang "Cơ quan thực hiện" + stepper iGate 4 bước + cờ riêng như 2.001474 / 2.000004.
+        "maePortal": True,
+        "maeNoProcess": True,
+        "wizard": {"ownerStep": 5, "declarationStep": 1, "attachmentStep": 2, "resultStep": 4},
+        "bxdFlow": {
+            "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
+            "capability": "supportsBxdFlowMoit",
+        },
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "van_ban_de_nghi", "name": "Văn bản đề nghị cấp lại giấy phép khai thác khoáng sản (Mẫu số 03, kèm "
+             "Phụ lục ranh giới, tọa độ)", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "ban_do", "name": "Bản đồ khu vực khai thác khoáng sản (Mẫu số 19)", "icon": "🗺️", "sides": 1,
+             "repeatable": True},
+            {"key": "bao_cao_ket_qua", "name": "Báo cáo kết quả hoạt động khai thác, cập nhật hiện trạng khu vực khai "
+             "thác", "icon": "📊", "sides": 1, "repeatable": True},
+            {"key": "bao_cao_dtm", "name": "Báo cáo đánh giá tác động môi trường đã được phê duyệt (kèm quyết định phê "
+             "duyệt nếu có)", "icon": "🌳", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của người đang đăng nhập nộp hồ sơ (nếu muốn điền khối tài "
+             "khoản)", "icon": "🪪", "sides": 2, "optional": True, "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (mỗi giấy một tệp):\n"
+            "1. Văn bản đề nghị cấp lại giấy phép khai thác khoáng sản (Mẫu số 03, kèm Phụ lục ranh giới, tọa độ) — "
+            "nguồn chính để điền.\n"
+            "2. Bản đồ khu vực khai thác khoáng sản (Mẫu số 19).\n"
+            "3. Báo cáo kết quả hoạt động khai thác khoáng sản, cập nhật hiện trạng khu vực khai thác.\n"
+            "4. Báo cáo đánh giá tác động môi trường đã được phê duyệt (có quyết định phê duyệt thì tải kèm).\n"
+            "5. Nếu muốn điền khối thông tin tài khoản: căn cước của chính người đang đăng nhập nộp hồ sơ.\n"
+            "Bước đính kèm: 4 giấy vào 4 dòng tương ứng; quyết định phê duyệt ĐTM đính chung dòng 4, CCCD và giấy khác "
+            "đính chung dòng Văn bản đề nghị."
+        ),
+    },
+    {
         "key": "thong-bao-phat-trien-nguon-dien-mat-troi-mai-nha",
         "supportsSplitDocuments": True,
         # Mã TTHC 1.115377, cổng một cửa Bộ Công Thương, tiếp nhận ở UBND cấp xã (DVCQG chọn Tỉnh + Xã). Bản vẽ và tài
@@ -15622,6 +15745,20 @@ _IGATE_PORTAL_TITLES = {
         "đô thị/Tín ngưỡng, tôn giáo/Tượng đài, tranh hoành tráng/Theo giai đoạn cho công trình không theo tuyến/Theo giai "
         "đoạn cho công trình theo tuyến trong đô thị/Dự án) và nhà ở riêng lẻ",
     ],
+    # Cổng Quảng Trị (tên h2 đọc từ hồ sơ prod 10–11/12/2026). Hai thủ tục cấp đổi GCN khác mã chỉ khác tiền tố
+    # "(Quảng Trị)" — page_resume so nguyên văn khi tên bỏ tiền tố trùng nhau.
+    "chap-thuan-chu-truong-dau-tu-ubnd-tinh-quang-tri": [
+        "Thủ tục chấp thuận chủ trương đầu tư thuộc thẩm quyền của UBND cấp tỉnh",
+    ],
+    "chap-thuan-chu-truong-dau-tu-bql-quang-tri": [
+        "Thủ tục chấp thuận chủ trương đầu tư của Ban Quản lý quy định tại khoản 7 Điều 33 Nghị định số 31/2021/NĐ-CP",
+    ],
+    "cap-doi-gcn-quyen-su-dung-dat-quang-tri": [
+        "Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất",
+    ],
+    "cap-doi-gcn-do-dac-lai-quang-tri": [
+        "(Quảng Trị) Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất",
+    ],
     "gia-han-giay-phep-xay-dung": [
         "Gia hạn giấy phép xây dựng đối với công trình cấp III, cấp IV (công trình Không theo tuyến/Theo tuyến trong đô "
         "thị/Tín ngưỡng, tôn giáo/Tượng đài, tranh hoành tráng/Sửa chữa, cải tạo/Theo giai đoạn cho công trình không theo "
@@ -15676,9 +15813,6 @@ for _procedure in PROCEDURES:
         # Trang "chọn nơi và loại" của cổng Bộ NN&MT: số trường hợp giải quyết đổi theo tỉnh (Hà Nội: đăng ký tàu cá 7,
         # xóa đăng ký 6) → đọc ô trường hợp trên trang rồi hỏi (flow._mae_ask_process).
         _procedure.setdefault("maeAskProcess", True)
-    # Hai thủ tục cấp đổi GCN của Quảng Trị (khác mã TTHC) mang cùng một tên ở h2 trang kê khai → không phân biệt được.
-    if _procedure.get("key") in ("cap-doi-gcn-quyen-su-dung-dat-quang-tri", "cap-doi-gcn-do-dac-lai-quang-tri"):
-        _procedure["pageResume"] = False
 
 
 # Map procedure key → hàm pipeline.run
@@ -15951,6 +16085,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh": frozenset({"bacninh"}),
     # 1.115462 (24/11/2026): thủ tục riêng Bắc Ninh ("Bắc Ninh - …"), chưa có trong bảng theo dõi → mở cho Bắc Ninh.
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh": frozenset({"bacninh"}),
+    "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh": frozenset({"bacninh"}),  # 1.115148, 11/12/2026
     "dang-ky-dat-dai-lan-dau-khanh-hoa": _TAT_CA,  # STT 44 + STT 229 (mã 1.013978)
     "giao-thue-chuyen-muc-dich-dat-khanh-hoa": _TAT_CA,
     "cap-doi-gcn-khanh-hoa": _TAT_CA,  # STT 93
@@ -16048,6 +16183,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "cap-doi-the-huong-dan-vien-du-lich-da-nang": _TAT_CA,  # STT 193 (1.001432)
     "cap-lai-the-huong-dan-vien-du-lich-da-nang": _TAT_CA,  # STT 192 (1.004614)
     "dang-ky-khuyen-mai-may-rui-mot-tinh": _TAT_CA,  # STT 195 (2.000004)
+    "cap-lai-giay-phep-khai-thac-khoang-san": _TAT_CA,  # 1.116659, 11/12/2026 toàn quốc (Sở Công Thương)
     "xoa-dang-ky-phuong-tien-thuy": _TAT_CA,  # STT 126 (2.001659)
     "gia-han-giay-phep-xay-dung": _TAT_CA,
     "cap-lai-giay-chung-nhan-du-dieu-kien-an-toan-thuc-pham": _TAT_CA,
