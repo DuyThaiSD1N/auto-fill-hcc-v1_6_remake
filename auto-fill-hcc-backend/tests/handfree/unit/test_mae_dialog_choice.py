@@ -305,6 +305,7 @@ KH_TAI_SAN = "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-khanh-hoa"
 KH_NHA_TRANG = "Chi nhánh Văn phòng Đăng ký đất đai Nha Trang"
 KH_CAM_RANH = "Chi nhánh Văn phòng Đăng ký đất đai Cam Ranh"
 KH_SO = "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
+KH_VPDK = "Văn phòng Đăng ký đất đai Khánh Hòa"
 KH_CASES = (
     "1.013995-1.1 Đối với trường hợp đăng ký quyền sở hữu tài sản gắn liền với thửa đất đã cấp Giấy chứng nhận - Đối "
     "với trường hợp còn lại",
@@ -330,12 +331,15 @@ def _kh_ctx(agencies, current):
                                  "process": {"options": list(KH_CASES), "current": KH_CASES[0]}}}
 
 
-async def test_khanh_hoa_hoi_truong_hop_giu_so_nnmt_roi_chon_ho():
-    """1.013995 chuyển về Sở (07/12/2026): ô Đơn vị thực hiện liệt kê cả Sở NN&MT lẫn các chi nhánh VPĐK → giữ Sở NN&MT
-    (đã bấm thẻ Sở ở DVCQG), chỉ hỏi 4 trường hợp giải quyết; chọn quy trình 2.x thì pipeline biết là đăng ký thay đổi."""
+async def test_khanh_hoa_hoi_truong_hop_giu_van_phong_dang_ky_dat_dai_roi_chon_ho():
+    """14/12/2026 đăng ký tài sản sang mã 1.117021 (trang DVCQG riêng Khánh Hòa, cơ quan "Văn phòng Đăng ký đất đai Khánh
+    Hòa", không còn chốt thẻ Sở NN&MT): ô Đơn vị thực hiện chỉ một đơn vị → giữ nguyên, chỉ hỏi 4 trường hợp giải quyết;
+    chọn quy trình 2.x thì pipeline biết là đăng ký thay đổi."""
+    proc = flow.get_procedure(KH_TAI_SAN)
+    assert "agencySoByProvince" not in proc and "agencyCardIncludes" not in proc
     conv = _kh_conv()
-    agencies = (KH_CAM_RANH, KH_SO, KH_NHA_TRANG)
-    reply = await flow.handle_turn(conv, Intent("event", "page_status", _kh_ctx(agencies, KH_CAM_RANH)))
+    agencies = (KH_VPDK,)
+    reply = await flow.handle_turn(conv, Intent("event", "page_status", _kh_ctx(agencies, KH_VPDK)))
     assert conv["state"] == "choose_mae_dialog"
     (group,) = reply.cards[0]["groups"]
     assert group["key"] == "process" and [o["label"] for o in group["options"]] == list(KH_CASES)
@@ -344,8 +348,17 @@ async def test_khanh_hoa_hoi_truong_hop_giu_so_nnmt_roi_chon_ho():
 
     picked = await flow.handle_turn(conv, Intent("action", "set_mae_dialog", {"process": 2}))
     action = next(a for a in picked.actions if a["type"] == "fill_mae_agency")
-    assert (action["agencyExact"], action["processExact"]) == (KH_SO, KH_CASES[2])
+    assert (action["agencyExact"], action["processExact"]) == (KH_VPDK, KH_CASES[2])
     assert case_pipeline_options(proc, conv) == {"truongHop": "thay_doi"}
+
+
+def test_khanh_hoa_tai_san_o_don_vi_nhieu_lua_chon_thi_hoi_cong_dan():
+    """Trang mới không còn thẻ Sở NN&MT để chốt: ô Đơn vị thực hiện liệt kê nhiều đơn vị → hỏi công dân, không tự đoán."""
+    conv = _kh_conv()
+    agencies = (KH_VPDK, KH_CAM_RANH, KH_SO)
+    flow._mae_dialog_on_page(conv, _kh_ctx(agencies, KH_VPDK), flow.get_procedure(KH_TAI_SAN))
+    assert conv["state"] == "choose_mae_dialog"
+    assert conv["mae_dialog_options"]["agency"]["options"] == list(agencies)
 
 
 def test_khanh_hoa_so_khong_co_trong_o_don_vi_thi_hoi_cong_dan():

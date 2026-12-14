@@ -2229,7 +2229,7 @@
     {
       "key": "dang-ky-dat-dai-lan-dau-khanh-hoa",
       "code": "1.117048",
-      "label": "Khánh Hòa - Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất lần đầu đối với hộ gia đình, cá nhân, cộng đồng dân cư, người gốc Việt Nam định cư ở nước ngoài",
+      "label": "Khánh Hòa - Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất lần đầu",
       "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1159c-0015-76bb-a067-c4de2d798cb5",
       "needsAgencySelect": true,
       "autoConfirm": true
@@ -3346,20 +3346,18 @@
     },
     {
       "key": "dinh-chinh-gcn-da-cap-khanh-hoa",
-      "code": "1.012790",
-      "label": "Khánh Hòa - Đính chính Giấy chứng nhận đã cấp",
-      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-76cb-741b-996e-2fec707cd623",
+      "code": "1.117034",
+      "label": "Khánh Hòa - Đính chính Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đã cấp khi thực hiện đăng ký biến động đất đai có sai sót",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11569-bd4a-704b-99d1-adecc4252bc5",
       "needsAgencySelect": true,
       "provinceOnlyAgency": true,
       "selectSo": true,
-      "soAgencyByProvince": {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"},
-      "submitCardIncludes": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa",
       "autoConfirm": true
     },
     {
       "key": "dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa",
       "code": "1.117050",
-      "label": "Khánh Hòa - Đính chính Giấy chứng nhận đã cấp lần đầu có sai sót",
+      "label": "Khánh Hòa - Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định của pháp luật đất đai, đính chính Giấy chứng nhận đã cấp lần đầu có sai sót do người sử dụng đất phát hiện",
       "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a115a3-ee35-71f8-a134-df4a44291163",
       "needsAgencySelect": true,
       "autoConfirm": true
@@ -3798,7 +3796,7 @@
     {
       "key": "giao-thue-chuyen-muc-dich-dat-khanh-hoa",
       "code": "1.117042",
-      "label": "Khánh Hòa - Giao đất, cho thuê đất, chuyển mục đích sử dụng đất đối với trường hợp giao đất, cho thuê đất không đấu giá quyền sử dụng đất, không đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; trường hợp giao đất, cho thuê đất thông qua đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; giao đất và giao rừng; cho thuê đất và cho thuê rừng, gia hạn sử dụng đất khi hết thời hạn sử dụng đất",
+      "label": "Khánh Hòa - Giao đất, cho thuê đất đối với trường hợp giao đất, cho thuê đất không đấu giá quyền sử dụng đất, không đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất và trường hợp giao đất, cho thuê đất thông qua đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; giao đất và giao rừng; cho thuê đất và cho thuê rừng; cho phép chuyển mục đích sử dụng đất trường hợp phải được cơ quan nhà nước có thẩm quyền cho phép để thực hiện dự án đầu tư có sử dụng đất",
       "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11589-9665-75ff-8aa9-084af22a0d9a",
       "needsAgencySelect": true,
       "autoConfirm": true
@@ -4091,50 +4089,42 @@
     },
     {
       "key": "cap-doi-gcn-khanh-hoa",
-      "code": "1.012783",
+      "code": "1.117036",
       "label": "Khánh Hòa - Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất",
-      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f3b-7238-9e41-307101b01795",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1157a-446b-74df-a5e9-3b4a5443f367",
       "needsAgencySelect": true,
       "provinceOnlyAgency": true,
       "selectSo": true,
-      "soAgencyByProvince": {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"},
-      "submitCardIncludes": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa",
       "autoConfirm": true
     },
     {
       "key": "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa",
-      "code": "1.013831",
-      "label": "Khánh Hòa - Đăng ký biến động quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất trong các trường hợp chuyển đổi quyền sử dụng đất nông nghiệp mà không theo phương án dồn điền, đổi thửa; chuyển nhượng, thừa kế, tặng cho quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất, góp vốn bằng quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; cho thuê, cho thuê lại quyền sử dụng đất trong dự án xây dựng kinh doanh kết cấu hạ tầng; bán hoặc tặng cho hoặc để thừa kế hoặc góp vốn bằng tài sản gắn liền với đất thuê của Nhà nước theo hình thức thuê đất trả tiền hàng năm",
-      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-7ece-728d-9b60-6563e0a7a94e",
+      "code": "1.117028",
+      "label": "Khánh Hòa - Đăng ký biến động các trường hợp chuyển đổi quyền sử dụng đất nông nghiệp mà không theo phương án dồn điền, đổi thửa hoặc trường hợp chuyển nhượng, thừa kế, tặng cho quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất, góp vốn bằng quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; cho thuê, cho thuê lại quyền sử dụng đất trong dự án xây dựng kinh doanh kết cấu hạ tầng; bán hoặc tặng cho hoặc để thừa kế hoặc góp vốn bằng tài sản gắn liền với đất thuê của Nhà nước theo hình thức thuê đất trả tiền hàng năm",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1155b-a058-708a-b464-433eb5178726",
       "needsAgencySelect": true,
       "provinceOnlyAgency": true,
       "selectSo": true,
-      "soAgencyByProvince": {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"},
-      "submitCardIncludes": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa",
       "autoConfirm": true
     },
     {
       "key": "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-khanh-hoa",
-      "code": "1.013995",
+      "code": "1.117021",
       "label": "Khánh Hòa - Đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận hoặc đăng ký thay đổi về tài sản gắn liền với đất so với nội dung đã đăng ký, gia hạn thời hạn sở hữu nhà ở của tổ chức nước ngoài, cá nhân nước ngoài theo quy định của pháp luật về nhà ở nội dung đã đăng ký",
-      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-868b-77ba-8cfe-b3af7e63b81a",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1154a-afe7-74f9-be8d-dfd51e8aacd0",
       "needsAgencySelect": true,
       "provinceOnlyAgency": true,
       "selectSo": true,
-      "soAgencyByProvince": {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"},
-      "submitCardIncludes": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa",
       "autoConfirm": true
     },
     {
       "key": "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa",
-      "code": "1.013947",
+      "code": "1.117026",
       "label": "Khánh Hòa - Xác nhận tiếp tục sử dụng đất nông nghiệp",
-      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-8677-74ff-8111-ee0c889b713f",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11556-a2bc-7531-a9df-b57c1edb44a0",
       "needsAgencySelect": true,
       "provinceOnlyAgency": true,
       "selectSo": true,
-      "soAgencyByProvince": {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"},
-      "submitCardIncludes": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa",
       "autoConfirm": true
     },
     {
@@ -4560,9 +4550,9 @@
     },
     {
       "key": "tach-thua-hop-thua-dat-khanh-hoa",
-      "code": "1.012784",
+      "code": "1.117032",
       "label": "Khánh Hòa - Tách thửa hoặc hợp thửa đất",
-      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f5d-72e6-9a68-ab8e3ba11c8b",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11565-2c1c-76cb-a403-d150b320ff60",
       "needsAgencySelect": true,
       "provinceOnlyAgency": true,
       "selectSo": true,

@@ -127,6 +127,16 @@ def test_registered_procedures_use_their_declared_flow_family():
     assert business.get("flowProfile") is None
     assert business["businessWorkflow"] == "create"
     assert len(business["pages"]) == 8
+    # Cổng ĐKKD qua mạng (14/12): 3 thủ tục thành lập công ty, máy điền doanh nghiệp, không profile tư pháp.
+    for key, entity in (("thanh-lap-cong-ty-tnhh-mot-thanh-vien", "LLC1"),
+                        ("thanh-lap-cong-ty-tnhh-hai-thanh-vien", "LLC2"),
+                        ("thanh-lap-cong-ty-co-phan", "SC")):
+        enterprise = procedures.pop(key)
+        assert enterprise.get("flowProfile") is None, key
+        assert enterprise["businessWorkflow"] == "create", key
+        assert enterprise["enterpriseFlow"]["registrationType"] == "NEW", key
+        assert enterprise["requiresCapability"] == "supportsEnterpriseFlow", key
+        assert enterprise["pages"], key
     # Cổng Bộ NN&MT: không dùng profile tư pháp — wizard riêng (kê khai 1, đính kèm 2)
     # + luồng chọn cơ quan 2 tầng (DVCQG chỉ tỉnh → trang MAE chọn Sở + trường hợp).
     mae_fishing = procedures.pop("cap-giay-phep-khai-thac-thuy-san")
@@ -834,6 +844,11 @@ def test_registered_procedures_use_their_declared_flow_family():
                      "dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa",
                      # 27/11: 1.013314 quy trình 1.013314.H32.01, cơ quan UBND phường/xã.
                      "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa")
+    # 14/12/2026: 5 thủ tục sang trang DVCQG riêng Khánh Hòa, cơ quan Văn phòng Đăng ký đất đai Khánh Hòa (tách thửa cùng
+    # đợt nhưng giữ bảng chi nhánh theo xã ở nhánh riêng).
+    kh_vpdk = ("cap-doi-gcn-khanh-hoa", "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa",
+               "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-khanh-hoa",
+               "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa", "dinh-chinh-gcn-da-cap-khanh-hoa")
     for key in (*kh_ward_level,
                 "cap-doi-gcn-khanh-hoa",
                 "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa",
@@ -863,6 +878,12 @@ def test_registered_procedures_use_their_declared_flow_family():
             assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
             assert kh["agencyCardIncludesByWard"]["Phường Nam Nha Trang"] == (
                 "Chi nhánh Văn phòng Đăng ký đất đai Nha Trang"), key
+        elif key in kh_vpdk:
+            # 14/12/2026: trang DVCQG riêng Khánh Hòa (QĐ 4365/QĐ-UBND Phụ lục II), cơ quan "Văn phòng Đăng ký đất đai Khánh
+            # Hòa" — gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu; trang iGate in mã mới → codeOnPage.
+            assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
+            assert "agencySoByProvince" not in kh and "agencyCardIncludes" not in kh, key
+            assert "agencyCardIncludesByWard" not in kh and kh["detect"]["codeOnPage"] is True, key
         else:
             # 07/12/2026: cổng chuyển 8 thủ tục về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT (không còn chi nhánh).
             assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
@@ -1082,7 +1103,7 @@ def test_registered_procedures_use_their_declared_flow_family():
         "chung-thuc-phan-chia-di-san",
         "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich", "chung-thuc-tu-choi-nhan-di-san",
         "chung-thuc-di-chuc", "cap-ban-sao-so-goc", "bau-to-truong-to-hoa-giai",
-        "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich",
+        "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich", "nhap-quoc-tich-viet-nam-o-trong-nuoc",
     }
     for key, procedure in procedures.items():
         owner_enabled = procedure["ownerInfo"]["enabled"]
@@ -1330,7 +1351,11 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     # +1 cổng Bộ Nội vụ (11/12) "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap" (2.002308), cấp xã.
     # +1 cổng Bộ Công Thương (11/12) "cap-lai-giay-phep-khai-thac-khoang-san" (1.116659), DVCQG chọn Tỉnh + gạt Sở.
     # +1 cổng Bắc Ninh attach-only (11/12) "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh" (1.115148), chọn Tỉnh + Phường/Xã.
-    assert len(procedures) == 268
+    # +3 cổng ĐKKD qua mạng (14/12) "thanh-lap-cong-ty-tnhh-mot-thanh-vien" (2.001583), "thanh-lap-cong-ty-tnhh-hai-thanh-vien",
+    # "thanh-lap-cong-ty-co-phan" (2.002043), máy điền doanh nghiệp (supportsEnterpriseFlow).
+    # +1 cổng Bộ Tư pháp (14/12) "nhap-quoc-tich-viet-nam-o-trong-nuoc" (2.002039), attach-only tư pháp, DVCQG chọn Tỉnh +
+    #    gạt Sở (Sở Tư pháp).
+    assert len(procedures) == 272
 
     for procedure in procedures:
         key = procedure["key"]

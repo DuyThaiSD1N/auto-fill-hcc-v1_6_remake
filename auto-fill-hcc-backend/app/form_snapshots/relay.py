@@ -30,10 +30,10 @@ async def owned_request(request_id: str, user_id: str) -> dict | None:
 
 
 def build_bundle(body: FormSnapshotReq, user: dict, preq: dict) -> dict:
-    at = datetime.fromtimestamp(body.at / 1000, tz=timezone.utc)
     return {
         "v": 1, "type": "form_snapshot", "id": body.snapshotId, "request_id": body.requestId,
-        "created_at": at.isoformat(),
+        # Giờ server: đồng hồ máy quầy có máy lệch hàng giờ, kho/viewer xếp hồ sơ theo created_at. Giờ máy quầy vẫn ở snapshot.at.
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "experience": preq.get("experience"),
         "procedure": preq.get("procedure"),
         "conversation_id": (preq.get("options") or {}).get("conversation_id"),

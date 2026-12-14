@@ -11,6 +11,8 @@
   const DETAIL_MAX = 300;
   const PAGE_MAX_CHARS = 15000;
   const DEDUPE_TRIGGERS = new Set(["step", "stuck"]);
+  // Toast chụp tối đa 15 lần mỗi phiên — cổng hiện nhiều toast "đã lưu" thì không ăn hết hạn mức chụp của phiên.
+  const TOAST_MAX = 15;
 
   function short(value) {
     try { return (typeof value === "string" ? value : JSON.stringify(value) || "").slice(0, DETAIL_MAX); } catch (_) {
@@ -59,6 +61,7 @@
     let stuckKey = "";
     let stuckSince = 0;
     let stuckDone = "";
+    let toasts = 0;
 
     function config() {
       const c = getConfig()?.pageSnapshot;
@@ -73,6 +76,7 @@
       sent = 0;
       lastHash = "";
       actionLog = [];
+      toasts = 0;
       return id;
     }
 
@@ -104,7 +108,8 @@
       if (!enabled()) return;
       const convId = conv;
       const nonce = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
-      const res = await sendToContent({ action: "pageSnapshotCapture", nonce });
+      // Toast chỉ sống vài giây → chụp ngay; mốc khác chờ lớp phủ "Đang xử lý…" của cổng tắt (content/page-snapshot.js).
+      const res = await sendToContent({ action: "pageSnapshotCapture", nonce, settle: trigger !== "toast" });
       if (!res?.ok || !Array.isArray(res.frames) || !res.frames.length || convId !== syncConversation()) return;
       const frames = res.frames.slice(0, MAX_FRAMES);
       const steplog = [
@@ -170,7 +175,18 @@
         }
       }
       if (message.startsWith("__event:submit_clicked")) capture("submit");
+      // Cổng đã báo nộp thành công (sidebar gửi một lần mỗi hồ sơ) — mốc "submit" chụp lúc bấm, trang còn "Đang xử lý".
+      else if (message.startsWith("__event:submitted")) capture("submitted");
       else if (message === "__event:pipeline_error") capture("error");
+    }
+
+    // Toast mới của cổng (content/page-snapshot.js báo lên): ghi câu toast vào nhật ký rồi chụp ngay khi toast còn trên trang.
+    function onToast(text) {
+      if (!enabled() || toasts >= TOAST_MAX) return;
+      toasts += 1;
+      actionLog.push({ t: Date.now(), src: "toast", detail: short(String(text || "")) });
+      if (actionLog.length > STEPLOG_MAX) actionLog.splice(0, actionLog.length - STEPLOG_MAX);
+      capture("toast");
     }
 
     // Cùng trạng thái hội thoại + cùng trang quá 90 giây → chụp một lần cho cặp đó (thường là kẹt chờ trang).
@@ -184,6 +200,6 @@
       }
     }, STUCK_CHECK_MS);
 
-    return { onAsk, logAction, capture };
+    return { onAsk, logAction, capture, onToast };
   };
 })();

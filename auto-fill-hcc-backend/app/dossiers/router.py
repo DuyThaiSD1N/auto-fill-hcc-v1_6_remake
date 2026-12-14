@@ -9,7 +9,7 @@ cú bấm. Bấm lại thì lần cuối ghi đè (xem dossiers/repo.py).
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from app.core.deps import require_auth, require_trace_reader
@@ -62,6 +62,42 @@ class DossierEventReq(BaseModel):
     dossierId: str = Field(min_length=1, max_length=64)
     type: Literal["logout_timeout", "logout_manual", "logout_result"]
     portals: list[LogoutPortal] = Field(default_factory=list, max_length=20)
+
+
+class PaceReq(BaseModel):
+    # Mã máy do extension tự sinh (lưu ở chrome.storage), không phải tài khoản.
+    clientId: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    host: str = Field(min_length=3, max_length=200, pattern=r"^[A-Za-z0-9.-]+$")
+    # Số thứ tự hồ sơ trong lô tách (chỉ để ghi nhật ký lần bị đá).
+    ordinal: int | None = Field(default=None, ge=0, le=1000)
+
+
+def _client_ip(request: Request) -> str:
+    # Sau nginx: IP thật nằm ở X-Forwarded-For (phần tử đầu); chạy trực tiếp thì lấy socket.
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return (forwarded or (request.client.host if request.client else ""))[:64]
+
+
+@router.post("/pace/acquire")
+async def pace_acquire(body: PaceReq, request: Request, user: dict = Depends(require_auth)):
+    """Extension xin lượt trước khi tự mở hồ sơ kế trên cổng (hàng chờ tách hồ sơ). `waitMs` > 0 thì chờ rồi xin lại.
+    Lỗi Mongo thì cho chạy luôn: bộ giữ nhịp hỏng không được làm tắc quầy."""
+    try:
+        return await dossiers_repo.pace_acquire(
+            body.clientId, body.host.lower(), user_id=str(user.get("id") or ""), ip=_client_ip(request))
+    except Exception:  # noqa: BLE001
+        return {"ok": True, "waitMs": 0, "reason": "error", "gapS": dossiers_repo.PACE_GAP_START_S}
+
+
+@router.post("/pace/kicked")
+async def pace_kicked(body: PaceReq, request: Request, user: dict = Depends(require_auth)):
+    """Tab của hàng chờ bị cổng đá về màn đăng nhập: giãn nhịp máy này + tạm dừng, ghi nhật ký."""
+    try:
+        return await dossiers_repo.pace_kicked(
+            body.clientId, body.host.lower(), user_id=str(user.get("id") or ""), ip=_client_ip(request),
+            ordinal=body.ordinal)
+    except Exception:  # noqa: BLE001
+        return {"ok": False, "waitMs": 0, "gapS": dossiers_repo.PACE_GAP_START_S}
 
 
 @router.post("/event")

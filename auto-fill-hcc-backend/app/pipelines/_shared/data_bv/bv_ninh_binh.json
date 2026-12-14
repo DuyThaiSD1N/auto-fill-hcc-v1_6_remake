@@ -5,53 +5,802 @@
         "tinh": "Tỉnh Ninh Bình"
     },
     {
+        "ten": "Bệnh viện Đa khoa Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
         "ten": "Bệnh viện Sản Nhi tỉnh Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Sức khỏe tâm thần tỉnh Ninh Bình",
         "xa": "Phường Hoa Lư",
         "tinh": "Tỉnh Ninh Bình"
     },
     {
         "ten": "Bệnh viện Tâm thần tỉnh Ninh Bình",
         "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Sức khỏe tâm thần tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Sức khỏe tâm thần tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Mắt tỉnh Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Mắt Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Phổi Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Lao và bệnh phổi tỉnh Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Lao và bệnh phổi Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng tỉnh Ninh Bình",
+        "xa": "Phường Yên Sơn",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng Ninh Bình",
+        "xa": "Phường Yên Sơn",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Quân y 5",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện số 1 - Công an tỉnh Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Công an tỉnh Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện số 1 - Công an tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Công an số 1 tỉnh Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện số 1 - Công an tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tam Điệp",
+        "xa": "Phường Tam Điệp",
         "tinh": "Tỉnh Ninh Bình"
     },
     {
         "ten": "Bệnh viện đa khoa Thành phố Tam Điệp",
         "xa": "Phường Tam Điệp",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tam Điệp"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Tam Điệp",
+        "xa": "Phường Tam Điệp",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tam Điệp"
+    },
+    {
+        "ten": "Trung tâm Y tế Tam Điệp",
+        "xa": "Phường Tam Điệp",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tam Điệp"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Kim Sơn",
+        "xa": "Xã Phát Diệm",
         "tinh": "Tỉnh Ninh Bình"
     },
     {
         "ten": "Bệnh viện đa khoa huyện Kim Sơn",
         "xa": "Xã Phát Diệm",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Kim Sơn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nho Quan",
+        "xa": "Xã Nho Quan",
         "tinh": "Tỉnh Ninh Bình"
     },
     {
         "ten": "Bệnh viện đa khoa huyện Nho Quan",
         "xa": "Xã Nho Quan",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nho Quan"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Gia Viễn",
+        "xa": "Xã Gia Viễn",
         "tinh": "Tỉnh Ninh Bình"
     },
     {
-        "ten": "Bệnh viện Công an tỉnh Ninh Bình",
-        "xa": "Huyện Hoa Lư",
+        "ten": "Trung tâm Y tế huyện Gia Viễn",
+        "xa": "Xã Gia Viễn",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Gia Viễn"
+    },
+    {
+        "ten": "Trung tâm Y tế Gia Viễn",
+        "xa": "Xã Gia Viễn",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Gia Viễn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Gia Viễn",
+        "xa": "Xã Gia Viễn",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Gia Viễn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hoa Lư",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hoa Lư",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hoa Lư"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Hoa Lư",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hoa Lư"
+    },
+    {
+        "ten": "Trung tâm Y tế Hoa Lư",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hoa Lư"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Hoa Lư",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hoa Lư"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Ninh Bình",
+        "xa": "Phường Hoa Lư",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hoa Lư"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Yên Khánh",
+        "xa": "Xã Yên Khánh",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Yên Khánh",
+        "xa": "Xã Yên Khánh",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Yên Khánh"
+    },
+    {
+        "ten": "Trung tâm Y tế Yên Khánh",
+        "xa": "Xã Yên Khánh",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Yên Khánh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Yên Khánh",
+        "xa": "Xã Yên Khánh",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Yên Khánh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Yên Mô",
+        "xa": "Xã Yên Mô",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Yên Mô",
+        "xa": "Xã Yên Mô",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Yên Mô"
+    },
+    {
+        "ten": "Trung tâm Y tế Yên Mô",
+        "xa": "Xã Yên Mô",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Yên Mô"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Yên Mô",
+        "xa": "Xã Yên Mô",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Yên Mô"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nam Định",
+        "xa": "Phường Thiên Trường",
         "tinh": "Tỉnh Ninh Bình"
     },
     {
         "ten": "Bệnh viện Đa khoa tỉnh Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Sản - Nhi Nam Định",
         "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi Nam Định",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản Nam Định",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Sản - Nhi Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản tỉnh Nam Định",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Sản - Nhi Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Nhi Nam Định",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Sản - Nhi Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Nhi tỉnh Nam Định",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Sản - Nhi Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Phổi Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Lao và bệnh phổi Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Lao và bệnh phổi tỉnh Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Sức khỏe tâm thần tỉnh Ninh Bình cơ sở Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Sức khỏe tâm thần tỉnh Ninh Bình cơ sở Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần tỉnh Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Sức khỏe tâm thần tỉnh Ninh Bình cơ sở Nam Định"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Mắt Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Mắt tỉnh Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Nội tiết tỉnh Ninh Bình",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Nội tiết Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Nội tiết tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Nội tiết tỉnh Nam Định",
+        "xa": "Phường Thiên Trường",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Nội tiết tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện số 2 - Công an tỉnh Ninh Bình",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Công an tỉnh Nam Định",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện số 2 - Công an tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Công an Nam Định",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện số 2 - Công an tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Công an số 2 tỉnh Ninh Bình",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện số 2 - Công an tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thành Nam",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thành Nam cơ sở 1",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Nam Định",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thành Nam"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thành phố Nam Định",
+        "xa": "Phường Nam Định",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thành Nam"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thành Nam cơ sở 2",
+        "xa": "Phường Mỹ Lộc",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Mỹ Lộc",
+        "xa": "Phường Mỹ Lộc",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thành Nam cơ sở 2"
+    },
+    {
+        "ten": "Trung tâm Y tế Mỹ Lộc",
+        "xa": "Phường Mỹ Lộc",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thành Nam cơ sở 2"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Mỹ Lộc",
+        "xa": "Phường Mỹ Lộc",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thành Nam cơ sở 2"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Vụ Bản",
+        "xa": "Xã Minh Tân",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Vụ Bản",
+        "xa": "Xã Minh Tân",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Vụ Bản"
+    },
+    {
+        "ten": "Trung tâm Y tế Vụ Bản",
+        "xa": "Xã Minh Tân",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Vụ Bản"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Vụ Bản",
+        "xa": "Xã Minh Tân",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Vụ Bản"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nam Trực",
+        "xa": "Xã Nam Trực",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Nam Trực",
+        "xa": "Xã Nam Trực",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nam Trực"
+    },
+    {
+        "ten": "Trung tâm Y tế Nam Trực",
+        "xa": "Xã Nam Trực",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nam Trực"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Nam Trực",
+        "xa": "Xã Nam Trực",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nam Trực"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Trực Ninh",
+        "xa": "Xã Cổ Lễ",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Trực Ninh",
+        "xa": "Xã Cổ Lễ",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Trực Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Trực Ninh",
+        "xa": "Xã Cổ Lễ",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Trực Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Trực Ninh",
+        "xa": "Xã Cổ Lễ",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Trực Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Xuân Trường",
+        "xa": "Xã Xuân Hồng",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Xuân Trường",
+        "xa": "Xã Xuân Hồng",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Xuân Trường"
+    },
+    {
+        "ten": "Trung tâm Y tế Xuân Trường",
+        "xa": "Xã Xuân Hồng",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Xuân Trường"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Xuân Trường",
+        "xa": "Xã Xuân Hồng",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Xuân Trường"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Giao Thủy",
+        "xa": "Xã Giao Thủy",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Giao Thủy",
+        "xa": "Xã Giao Thủy",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Giao Thủy"
+    },
+    {
+        "ten": "Trung tâm Y tế Giao Thủy",
+        "xa": "Xã Giao Thủy",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Giao Thủy"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Giao Thủy",
+        "xa": "Xã Giao Thủy",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Giao Thủy"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hải Hậu",
+        "xa": "Xã Hải Hậu",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Hải Hậu",
+        "xa": "Xã Hải Hậu",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hải Hậu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nghĩa Hưng",
+        "xa": "Xã Nghĩa Hưng",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Nghĩa Hưng",
+        "xa": "Xã Nghĩa Hưng",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nghĩa Hưng"
+    },
+    {
+        "ten": "Trung tâm Y tế Nghĩa Hưng",
+        "xa": "Xã Nghĩa Hưng",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nghĩa Hưng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Nghĩa Hưng",
+        "xa": "Xã Nghĩa Hưng",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nghĩa Hưng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nghĩa Hưng cơ sở Quỹ Nhất",
+        "xa": "Xã Quỹ Nhất",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Ngọc Bích",
+        "xa": "Phường Trường Thi",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hà Nam",
+        "xa": "Phường Phủ Lý",
         "tinh": "Tỉnh Ninh Bình"
     },
     {
         "ten": "Bệnh viện Đa khoa tỉnh Hà Nam",
         "xa": "Phường Phủ Lý",
-        "tinh": "Tỉnh Ninh Bình"
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hà Nam"
     },
     {
-        "ten": "Bệnh viện Đa khoa Thành phố Phủ Lý",
+        "ten": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Hà Nam",
         "xa": "Phường Phủ Lý",
         "tinh": "Tỉnh Ninh Bình"
     },
     {
         "ten": "Bệnh viện Lao tỉnh Hà Nam",
-        "xa": "Xã Liêm Chính",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Hà Nam"
+    },
+    {
+        "ten": "Bệnh viện Lao Hà Nam",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Hà Nam"
+    },
+    {
+        "ten": "Bệnh viện Phổi Hà Nam",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Hà Nam"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Hà Nam",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Hà Nam"
+    },
+    {
+        "ten": "Bệnh viện Lao và bệnh phổi Hà Nam",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Hà Nam"
+    },
+    {
+        "ten": "Bệnh viện Lao và bệnh phổi tỉnh Hà Nam",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Ninh Bình cơ sở Hà Nam"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Hà Nam",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền Hà Nam",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Bạch Mai cơ sở 2",
+        "xa": "Phường Liêm Tuyền",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Bạch Mai cơ sở Ninh Bình",
+        "xa": "Phường Liêm Tuyền",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Bạch Mai cơ sở Hà Nam",
+        "xa": "Phường Liêm Tuyền",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Hữu nghị Việt Đức cơ sở 2",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Hữu nghị Việt Đức cơ sở Ninh Bình",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Hữu nghị Việt Đức cơ sở Hà Nam",
+        "xa": "Phường Phủ Lý",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thanh Liêm",
+        "xa": "Xã Tân Thanh",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thanh Liêm",
+        "xa": "Xã Tân Thanh",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thanh Liêm"
+    },
+    {
+        "ten": "Trung tâm Y tế Thanh Liêm",
+        "xa": "Xã Tân Thanh",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thanh Liêm"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Thanh Liêm",
+        "xa": "Xã Tân Thanh",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thanh Liêm"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Lý Nhân",
+        "xa": "Xã Vĩnh Trụ",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lý Nhân",
+        "xa": "Xã Vĩnh Trụ",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Lý Nhân"
+    },
+    {
+        "ten": "Trung tâm Y tế Lý Nhân",
+        "xa": "Xã Vĩnh Trụ",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Lý Nhân"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Lý Nhân",
+        "xa": "Xã Vĩnh Trụ",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Lý Nhân"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Kim Bảng",
+        "xa": "Phường Kim Bảng",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Kim Bảng",
+        "xa": "Phường Kim Bảng",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Kim Bảng"
+    },
+    {
+        "ten": "Trung tâm Y tế Kim Bảng",
+        "xa": "Phường Kim Bảng",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Kim Bảng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Kim Bảng",
+        "xa": "Phường Kim Bảng",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Kim Bảng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bình Lục",
+        "xa": "Xã Bình Mỹ",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bình Lục",
+        "xa": "Xã Bình Mỹ",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Bình Lục"
+    },
+    {
+        "ten": "Trung tâm Y tế Bình Lục",
+        "xa": "Xã Bình Mỹ",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Bình Lục"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Bình Lục",
+        "xa": "Xã Bình Mỹ",
+        "tinh": "Tỉnh Ninh Bình",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Bình Lục"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Nam Lý",
+        "xa": "Xã Nam Lý",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nam Lý",
+        "xa": "Xã Nam Lý",
+        "tinh": "Tỉnh Ninh Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hà Nội - Đồng Văn",
+        "xa": "Phường Duy Hà",
         "tinh": "Tỉnh Ninh Bình"
     }
 ]

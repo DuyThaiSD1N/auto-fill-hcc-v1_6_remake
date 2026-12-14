@@ -247,3 +247,60 @@ def test_dau_hieu_khong_nham_cau_nhac_ten_giay():
     # Trang danh mục / giấy ủy quyền chỉ NHẮC tên các giấy → không phải các giấy đó.
     assert planner._marker_types("DANH MỤC HỒ SƠ\nĐiều lệ công ty; Danh sách chủ sở hữu hưởng lợi; Giấy đề nghị đăng "
                                  "ký doanh nghiệp") == ["dossier_index"]
+
+
+# ── Trợ lý người dân (14/12): 3 thủ tục thành lập công ty cùng luồng business_* với HkdOnline ────────────────────────
+
+_CONG_TY = (("thanh-lap-cong-ty-tnhh-mot-thanh-vien", "LLC1"),
+            ("thanh-lap-cong-ty-tnhh-hai-thanh-vien", "LLC2"),
+            ("thanh-lap-cong-ty-co-phan", "SC"))
+
+
+@pytest.mark.parametrize("key,entity", _CONG_TY)
+def test_tro_ly_khai_cung_key_va_loai_hinh(key, entity):
+    from app.channels.handfree import procedure_registry as tro_ly
+
+    proc = tro_ly.get_procedure(key)
+    assert proc is not None, key
+    assert proc["businessWorkflow"] == "create"
+    assert proc["enterpriseFlow"]["registrationType"] == "NEW"
+    assert proc["enterpriseFlow"]["entityValue"] == entity
+    assert proc["requiresCapability"] == "supportsEnterpriseFlow"
+    assert proc["supportsSplitDocuments"] is True
+    assert proc["keKhaiUrl"].startswith("https://dangkyquamang.dkkd.gov.vn/")
+    # Trang điền lấy đúng bộ trang của lõi Auto Fill; mặc định toàn quốc.
+    assert proc["pages"] == registry.get_procedure(key)["pages"]
+    assert tro_ly.get_pipeline(key) is registry.get_pipeline(key)
+    assert all(tro_ly.is_allowed_in_province(proc, slug) for slug in ("khanhhoa", "bacninh", "quangtri"))
+
+
+@pytest.mark.parametrize("key,entity", _CONG_TY)
+def test_tro_ly_mo_ho_so_kem_loai_hinh_va_khong_chay_lai(key, entity):
+    from app.channels.handfree import procedure_registry as tro_ly
+    from app.channels.handfree.chat import flow, hkd_tro_ly
+
+    proc = tro_ly.get_procedure(key)
+    action = flow._business_prepare_action(proc)
+    assert action["type"] == "prepare_business_registration" and action["workflow"] == "create"
+    assert "stop_at" not in action
+    assert action["enterpriseFlow"]["entityValue"] == entity
+    # Trang thành viên / người đại diện là danh sách: chạy lại là thêm bản ghi trùng → không điền lại.
+    assert flow._business_redo_ok(proc) is False
+    # Không vòng hỏi đáp từng khối HkdOnline, kể cả khi extension có cờ hkd.
+    conv = {"lang": "vi", "client_capabilities": {hkd_tro_ly.CAPABILITY: True, "supportsEnterpriseFlow": True}}
+    assert hkd_tro_ly.active(conv, proc) is False
+    # Hộ kinh doanh HkdOnline giữ nguyên: mở hồ sơ không kèm enterpriseFlow, vẫn điền lại được.
+    hkd = tro_ly.get_procedure("dang-ky-kinh-doanh")
+    assert "enterpriseFlow" not in flow._business_prepare_action(hkd)
+    assert flow._business_redo_ok(hkd) is True
+
+
+def test_tro_ly_ban_cu_chua_co_may_dien_doanh_nghiep_thi_bao_cap_nhat():
+    from app.channels.handfree.chat import flow
+    from app.channels.handfree.chat.router import _clean_client_capabilities
+
+    conv = {"procedure_key": KEY, "client_capabilities": {}}
+    assert flow._missing_capability(conv) is True
+    conv["client_capabilities"] = _clean_client_capabilities({"supportsEnterpriseFlow": True})
+    assert flow._missing_capability(conv) is False
+    assert _clean_client_capabilities({"supportsEnterpriseFlow": "yes"})["supportsEnterpriseFlow"] is False

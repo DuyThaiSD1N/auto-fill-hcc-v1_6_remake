@@ -817,6 +817,17 @@ BYT_EDIT_KEYS = (
     "tiep-nhan-doi-tuong-can-bao-ve-khan-cap-vao-co-so-tro-giup-xa-hoi",
     "tiep-nhan-doi-tuong-bao-tro-xa-hoi-co-hoan-canh-dac-biet-kho-khan-vao-co-so-tro-giup-xa-hoi",
 )
+# Bộ Nội vụ (14/12/2026): cùng bộ đọc Form.io (dichvucongbnv.moha.gov.vn), cùng cờ extension.
+BNV_EDIT_KEYS = (
+    "bo-sung-than-nhan-liet-si", "cap-bo-sung-cap-lai-giay-chung-nhan-nguoi-co-cong", "cap-lai-to-quoc-ghi-cong",
+    "dang-ky-noi-quy-lao-dong", "di-chuyen-ho-so-nguoi-huong-tro-cap", "giai-quyet-che-do-khang-chien",
+    "mai-tang-dan-cong-hoa-tuyen", "sua-doi-thong-tin-ho-so-nguoi-co-cong", "tham-vieng-mo-liet-si",
+    "tro-cap-tho-cung-liet-si", "uu-dai-ncc-tu-tran", "cong-nhan-che-do-khang-chien-nhiem-chat-doc-hoa-hoc",
+    "giai-quyet-che-do-mai-tang-cuu-chien-binh-2002307",
+    "giai-quyet-che-do-mai-tang-thanh-nien-xung-phong-thoi-ky-chong-phap",
+    "cap-giay-xac-nhan-than-nhan-nguoi-co-cong", "giai-quyet-che-do-tro-cap-uu-dai-than-nhan-liet-si",
+    "giai-quyet-che-do-ho-tro-theo-hoc-dai-hoc",
+)
 EDIT_CAPS = {**CAPS, "supportsFieldFreeEdit": True, "supportsFieldFreeEditFormio": True}
 SAY_EDIT = "sửa ngày sinh của người khuyết tật là ngày 11 tháng 12 năm 2010"
 NKT_BIRTH = {"key": "NktNgaySinh", "name": "NktNgaySinh", "role": "", "kind": "date", "label": "Ngày sinh",
@@ -865,7 +876,8 @@ def _next_of(reply):
 def test_sua_tu_do_bat_cho_thu_tuc_bo_y_te_form_io():
     from app.channels.handfree.chat.field_review import registry
 
-    for key in BYT_EDIT_KEYS:
+    assert len(BNV_EDIT_KEYS) == len(set(BNV_EDIT_KEYS)) == 17
+    for key in BYT_EDIT_KEYS + BNV_EDIT_KEYS:
         cfg = registry.get(key)
         assert cfg["freeEdit"] is True and cfg["vocabulary"], key
         assert not cfg.get("v2"), key  # vòng "Bổ sung ô còn thiếu" vẫn là bản 1
@@ -877,7 +889,7 @@ def test_sua_tu_do_bat_cho_thu_tuc_bo_y_te_form_io():
 
 
 def test_form_io_chi_mo_luot_sua_khi_con_o_buoc_thong_tin_ho_so_va_extension_co_co():
-    for key in BYT_EDIT_KEYS:
+    for key in BYT_EDIT_KEYS + BNV_EDIT_KEYS:
         assert field_review.route_edit(_edit_conv(key), flow.get_procedure(key), SAY_EDIT), key
     proc = flow.get_procedure("xac-dinh-muc-do-khuyet-tat")
     # Extension chỉ có cờ SurveyJS / eForm: bộ đọc Form.io cũ còn tự nhảy con trỏ → không mở.
@@ -894,6 +906,17 @@ def test_form_io_chi_mo_luot_sua_khi_con_o_buoc_thong_tin_ho_so_va_extension_co_
     assert not field_review.route_edit(_edit_conv(state="filling"), proc, SAY_EDIT)
     # Thủ tục Bộ Xây dựng (Form.io) chưa khai FREE_EDIT.
     assert not field_review.route_edit(_edit_conv(KEY), _proc(), SAY_EDIT)
+
+
+def test_tu_vung_sua_tu_do_bo_noi_vu_phan_biet_nguoi_nop_chu_ho_so_va_nguoi_trong_mau_khai():
+    from app.channels.handfree.chat.field_review import registry
+
+    for key in BNV_EDIT_KEYS:
+        vocab = registry.get(key)["vocabulary"]
+        assert "người nộp hồ sơ" in vocab and "chủ hồ sơ" in vocab, key
+    assert "người cùng đi" in registry.get("tham-vieng-mo-liet-si")["vocabulary"]
+    assert "Mục 1" in registry.get("uu-dai-ncc-tu-tran")["vocabulary"]
+    assert "doanh nghiệp" in registry.get("dang-ky-noi-quy-lao-dong")["vocabulary"]
 
 
 async def test_ket_qua_dien_form_io_nhac_sua_duoc_bang_loi():

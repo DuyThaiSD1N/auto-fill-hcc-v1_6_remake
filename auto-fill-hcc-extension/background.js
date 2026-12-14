@@ -239,12 +239,165 @@ async function createSplitTab(windowId) {
   return await chrome.tabs.create({ url: "about:blank", active: true });
 }
 
+// ── Giữ nhịp hàng chờ tách hồ sơ (chứng thực nhiều bản) ──
+// Cổng tư pháp đá phiên VNeID (về màn "Chọn phương thức đăng nhập") khi một máy mở hồ sơ dồn dập. Trước khi mở hồ sơ
+// kế, xin lượt ở BE (/api/v1/dossiers/pace/acquire): BE giữ khoảng cách tối thiểu theo từng máy + cổng và tự dò ngưỡng
+// (chạy êm thì rút ngắn, bị đá thì nhân đôi + tạm dừng). BE lỗi / chưa đăng nhập / quá 4 giây → mở như cũ, không làm
+// tắc quầy. Tab bị đá thì DỪNG hàng chờ ngay tại hồ sơ đó (không tính hỏng, không mở tab kế để tab kế cũng bị đá);
+// cán bộ đăng nhập lại là máy tự mở lại đúng hồ sơ đó và làm tiếp.
+const PACE_CLIENT_KEY = "autofill_pace_client_id";
+const SPLIT_PACE_ALARM = "autofill-split-pace";
+const PACE_FETCH_TIMEOUT_MS = 4000;
+const PACE_MAX_WAIT_MS = 30 * 60 * 1000;
+const PORTAL_LOGGED_OUT_CODE = "portal-logged-out";
+// Số lần tự mở lại hồ sơ sau khi tab về trang thường mà cổng vẫn đá (cán bộ bấm "Quay về trang chủ" chứ chưa đăng nhập).
+const SPLIT_LOGIN_RESUME_MAX = 3;
+
+async function paceClientId() {
+  try {
+    const cur = (await chrome.storage.local.get(PACE_CLIENT_KEY))?.[PACE_CLIENT_KEY];
+    if (typeof cur === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(cur)) return cur;
+    let id = "";
+    try { id = crypto.randomUUID(); } catch (_) { /* môi trường không có crypto */ }
+    id = id || `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+    await chrome.storage.local.set({ [PACE_CLIENT_KEY]: id });
+    return id;
+  } catch (_) {
+    return "";
+  }
+}
+
+function paceHostOf(url) {
+  try { return new URL(String(url || "")).hostname.toLowerCase(); } catch (_) { return ""; }
+}
+
+/** POST tới BE giữ nhịp. Trả JSON hoặc null (lỗi / chưa đăng nhập / quá hạn) — bên gọi coi null là "cứ chạy". */
+async function pacePost(path, body) {
+  try {
+    const store = await chrome.storage.local.get([SUBMIT_WATCH_KEY, "auth_tokens"]);
+    const conf = store?.[SUBMIT_WATCH_KEY] || {};
+    const bases = [...new Set([conf.base, ...(Array.isArray(conf.bases) ? conf.bases : [])]
+      .map((b) => String(b || "").trim().replace(/\/+$/, "")).filter(Boolean))];
+    let tokens = store?.auth_tokens;
+    if (!bases.length || !tokens?.accessToken) return null;
+    const clientId = await paceClientId();
+    if (!clientId) return null;
+    const post = async (base) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), PACE_FETCH_TIMEOUT_MS);
+      try {
+        return await fetch(base + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokens.accessToken },
+          body: JSON.stringify({ clientId, ...body }),
+          signal: ctrl.signal,
+        });
+      } finally { clearTimeout(timer); }
+    };
+    for (const base of bases) {
+      let res;
+      try { res = await post(base); } catch (_) { continue; }
+      if (SUBMIT_INFRA_STATUS.has(res.status)) continue;
+      if (res.status === 401 && tokens.refreshToken) {
+        const nt = await refreshSubmitTokens(base, tokens);
+        if (!nt) return null;
+        tokens = nt;
+        try { res = await post(base); } catch (_) { continue; }
+      }
+      if (!res.ok) return null;
+      return await res.json();
+    }
+  } catch (_) { /* BE giữ nhịp hỏng → cứ chạy */ }
+  return null;
+}
+
+/** Xin lượt mở hồ sơ trên cổng của `url`. Trả { waitMs } — 0 là mở ngay. */
+async function acquireSplitPace(url, ordinal) {
+  const host = paceHostOf(url);
+  if (!host) return { waitMs: 0, reason: "" };
+  const res = await pacePost("/api/v1/dossiers/pace/acquire", { host, ordinal: Number(ordinal) || null });
+  if (!res || res.ok !== false) return { waitMs: 0, reason: "" };
+  return { waitMs: Math.min(PACE_MAX_WAIT_MS, Math.max(1000, Number(res.waitMs) || 0)), reason: String(res.reason || "") };
+}
+
+function scheduleSplitPaceWake(ms) {
+  const delay = Math.max(0, Number(ms) || 0);
+  // setTimeout là đường chính; service worker bị Chrome tắt giữa chừng thì báo thức (tối thiểu 30 giây) đánh thức lại.
+  setTimeout(() => { void wakeSplitPace(); }, delay + 200);
+  try { chrome.alarms.create(SPLIT_PACE_ALARM, { when: Date.now() + Math.max(delay, 30000) + 1000 }); } catch (_) { /* ignore */ }
+}
+
+function sameDossierPage(a, b) {
+  try {
+    const x = new URL(String(a || ""));
+    const y = new URL(String(b || ""));
+    return x.origin === y.origin && x.pathname.replace(/\/+$/, "") === y.pathname.replace(/\/+$/, "");
+  } catch (_) { return false; }
+}
+
+/** Tab bị đá đã về trang thường (đăng nhập lại xong): giữ nhịp rồi mở lại đúng hồ sơ trên chính tab đó. */
+async function resumeLoggedOutSplitTabUnlocked(state) {
+  const tabId = Number(state?.activeTabId) || null;
+  const url = state?.activeItem?.url;
+  if (!tabId || !url || state?.paused?.code !== PORTAL_LOGGED_OUT_CODE) return { resume: false };
+  const ordinal = Number(state.activeItem?.ordinal) || null;
+  const pace = await acquireSplitPace(url, ordinal);
+  if (pace.waitMs > 0) {
+    state.paused.resumeAt = Date.now() + pace.waitMs;
+    await setSplitAttachQueue(state);
+    scheduleSplitPaceWake(pace.waitMs);
+    return { resume: true, waiting: true, waitMs: pace.waitMs };
+  }
+  delete state.paused;
+  await setSplitAttachQueue(state);
+  await chrome.tabs.update(tabId, { url, active: true });
+  return { resume: true, navigating: true };
+}
+
+/** Hết giờ chờ: mở hồ sơ kế (đang giãn nhịp) hoặc mở lại hồ sơ bị đá (đã đăng nhập lại). */
+async function wakeSplitPace() {
+  return await withSplitQueueLock(async () => {
+    const state = await getSplitAttachQueue();
+    if (!state) return { skipped: true };
+    const due = (at) => Date.now() >= Number(at || 0) - 300;
+    if (!state.activeTabId && state.pacing) {
+      if (!due(state.pacing.until)) { scheduleSplitPaceWake(Number(state.pacing.until) - Date.now()); return { early: true }; }
+      delete state.pacing;
+      if (!await setSplitAttachQueue(state)) return { skipped: true };
+      return await openNextSplitQueueItemUnlocked();
+    }
+    if (state.activeTabId && state.paused?.code === PORTAL_LOGGED_OUT_CODE && state.paused.resumeAt) {
+      if (!due(state.paused.resumeAt)) {
+        scheduleSplitPaceWake(Number(state.paused.resumeAt) - Date.now());
+        return { early: true };
+      }
+      return await resumeLoggedOutSplitTabUnlocked(state);
+    }
+    return { skipped: true };
+  });
+}
+
 async function openNextSplitQueueItemUnlocked() {
   let state = await getSplitAttachQueue();
   if (!state) return { done: true };
   if (state.activeTabId) return { waiting: true, tabId: state.activeTabId };
+  if (state.pacing && Date.now() < Number(state.pacing.until) - 300) {
+    return { ok: true, waiting: true, pacing: true, remaining: state.remaining?.length || 0 };
+  }
 
   while (Array.isArray(state.remaining) && state.remaining.length) {
+    // Giữ nhịp: BE bảo chờ thì CHƯA lấy hồ sơ ra khỏi hàng, hẹn giờ rồi xin lại (wakeSplitPace).
+    const head = state.remaining[0];
+    const pace = await acquireSplitPace(head?.url, head?.ordinal);
+    if (pace.waitMs > 0) {
+      const until = Date.now() + pace.waitMs;
+      state.pacing = { until, ordinal: Number(head?.ordinal) || null, reason: pace.reason };
+      if (!await setSplitAttachQueue(state)) break;
+      scheduleSplitPaceWake(pace.waitMs);
+      console.log("[AutoFill-SplitQueue] Giữ nhịp cổng", { ordinal: head?.ordinal, waitMs: pace.waitMs, reason: pace.reason });
+      return { ok: true, waiting: true, pacing: true, waitMs: pace.waitMs, remaining: state.remaining.length };
+    }
+    delete state.pacing;
     const item = state.remaining.shift();
     let tab = null;
     try {
@@ -276,7 +429,8 @@ async function openNextSplitQueueItemUnlocked() {
       if (!await setPendingMap(pendingMap)) throw new Error("Không lưu được bundle đính kèm cho tab kế tiếp.");
 
       state.activeTabId = tab.id;
-      state.activeItem = { ordinal: item.ordinal || null };
+      // url: tab bị cổng đá về màn đăng nhập thì mở lại đúng hồ sơ này sau khi cán bộ đăng nhập lại.
+      state.activeItem = { ordinal: item.ordinal || null, url: item.url };
       if (!await setSplitAttachQueue(state)) throw new Error("Không lưu được trạng thái hàng đợi tách hồ sơ.");
       await updateSplitAttachProgress(state, {
         status: "running",
@@ -622,6 +776,7 @@ async function enqueueSubmitReport(item) {
 // Hàng đợi còn mốc thì mọi dịp sống dậy đều thử gửi: hẹn giờ, trình duyệt mở lại, và lúc popup
 // vừa đăng nhập/làm mới token (401 vì refresh token hỏng chỉ gỡ được khi cán bộ đăng nhập lại).
 chrome.alarms.onAlarm.addListener((a) => { if (a?.name === SUBMIT_OUTBOX_ALARM) void flushSubmitOutbox(); });
+chrome.alarms.onAlarm.addListener((a) => { if (a?.name === SPLIT_PACE_ALARM) void wakeSplitPace(); });
 chrome.runtime.onStartup.addListener(() => { void flushSubmitOutbox(); });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.auth_tokens?.newValue?.accessToken) void flushSubmitOutbox();
@@ -954,6 +1109,61 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         });
         const saved = await setSplitAttachQueue(state);
         return { paused: saved, tabId };
+      });
+      sendResponse({ ok: true, ...result });
+    })();
+    return true;
+  }
+  // Tab của hàng chờ rơi về màn "Chọn phương thức đăng nhập": cổng đã đá phiên. Dừng hàng chờ tại hồ sơ này (giữ pending
+  // để làm lại), báo BE giãn nhịp máy này. Báo lặp (tab tải lại, cán bộ bấm thử) chỉ tính một lần.
+  if (msg?.action === "splitTabLoggedOut") {
+    (async () => {
+      const tabId = sender?.tab?.id;
+      const result = await withSplitQueueLock(async () => {
+        const state = await getSplitAttachQueue();
+        if (!state || Number(state.activeTabId) !== Number(tabId)) return { handled: false };
+        if (state.paused?.code === PORTAL_LOGGED_OUT_CODE) {
+          delete state.paused.resumeAt; // đang chờ mở lại mà cổng vẫn đá → chờ cán bộ đăng nhập
+          await setSplitAttachQueue(state);
+          return { handled: true, already: true };
+        }
+        const ordinal = Number(state.activeItem?.ordinal) || null;
+        state.paused = { tabId, code: PORTAL_LOGGED_OUT_CODE, pausedAt: Date.now(), resumes: 0 };
+        await setSplitAttachQueue(state);
+        return { handled: true, already: false, ordinal, host: paceHostOf(msg.url) || String(msg.host || "") };
+      });
+      sendResponse({ ok: true, ...result });
+      if (result.handled && !result.already && result.host) {
+        void pacePost("/api/v1/dossiers/pace/kicked", { host: result.host, ordinal: result.ordinal });
+      }
+    })();
+    return true;
+  }
+  // Content script của tab hàng chờ vừa tải xong một trang thường (không phải màn đăng nhập). Nếu hàng chờ đang dừng vì
+  // bị đá thì cán bộ vừa đăng nhập lại: mở lại đúng hồ sơ (giữ nhịp trước). Trang đang mở chính là hồ sơ → làm tại chỗ.
+  if (msg?.action === "splitTabLanded") {
+    (async () => {
+      const tabId = sender?.tab?.id;
+      const result = await withSplitQueueLock(async () => {
+        const state = await getSplitAttachQueue();
+        if (!state || Number(state.activeTabId) !== Number(tabId) || state.paused?.code !== PORTAL_LOGGED_OUT_CODE) {
+          return { resume: false };
+        }
+        const url = state.activeItem?.url;
+        // Tab đầu (tab gốc) không có URL hồ sơ riêng: cán bộ tự mở lại, poller đính khi tới bước đính kèm.
+        if (!url) return { resume: false };
+        if (sameDossierPage(msg.url, url)) {
+          delete state.paused;
+          await setSplitAttachQueue(state);
+          return { resume: true, inPlace: true };
+        }
+        if (state.paused.resumeAt) return { resume: true, waiting: true }; // đã hẹn giờ mở lại
+        state.paused.resumes = (Number(state.paused.resumes) || 0) + 1;
+        if (state.paused.resumes > SPLIT_LOGIN_RESUME_MAX) {
+          await setSplitAttachQueue(state);
+          return { resume: false, exhausted: true };
+        }
+        return await resumeLoggedOutSplitTabUnlocked(state);
       });
       sendResponse({ ok: true, ...result });
     })();

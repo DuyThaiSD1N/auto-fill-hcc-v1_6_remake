@@ -208,8 +208,51 @@ def _normalize_domestic_area(value):
                 ).strip()
                 break
 
+    tail = _ward_from_detail_tail(normalized.get("tinh"), normalized.get("xa"), normalized.get("diaChi"))
+    if tail:
+        normalized["xa"], normalized["diaChi"], district = tail
+        return city_province_area(remap_area(normalized, huyen_hint=district) or normalized)
+
     # remap_area mặc định TẮT fallback (chỉ đổi xã khi khớp trực tiếp; xã sai → giữ nguyên, không bịa).
     return city_province_area(remap_area(normalized) or normalized)
+
+
+# Ô xã đang là tên CẤP HUYỆN cũ ("Thành phố X", "Huyện Y"): AI đọc giấy hay làm vậy khi CCCD ghi xã cũ
+# ở cuối dòng địa chỉ trên rồi xuống dòng mới ghi huyện ("Tổ 5, Khu 2" / "Phường Z, Thành phố X, ...")
+# — ghép hai dòng thành "Tổ 5, Khu 2 Z" và lấy huyện làm xã. Tên huyện không có trên cổng nên ô Xã bị trống.
+_DISTRICT_AS_WARD_RE = re.compile(r"(?i)^(thành phố|tp\.?|thị xã|tx\.?|huyện|quận)\s*(.+)$")
+# Đầu cụm là thôn/tổ/khu/số nhà thì đó là địa chỉ chi tiết, không phải tên xã.
+_DETAIL_HEAD_RE = re.compile(r"^(?:(?:thon|to|khu|xom|ap|so)\b|\d)")
+
+
+def _ward_from_detail_tail(tinh, xa, dia_chi) -> tuple[str, str, str] | None:
+    """(xã, địa chỉ còn lại, tên huyện) khi ô xã là tên cấp huyện và CUỐI địa chỉ chi tiết là tên một xã
+    (cũ trong bảng sáp nhập hoặc hiện hành) của đúng tỉnh; không chắc → None, giữ hành vi cũ.
+
+    Chỉ chạy khi ô xã chọn không được trên cổng (xã hiện hành mang tên huyện cũ thì để nguyên), và
+    tên tìm được phải quy ra một xã hiện hành — không bịa xã khi cuối địa chỉ chỉ có tổ/khu.
+    """
+    tinh = str(tinh or "").strip()
+    xa = re.sub(r"\s+", " ", str(xa or "")).strip()
+    dia_chi = str(dia_chi or "").strip()
+    if not tinh or not dia_chi or not _DISTRICT_AS_WARD_RE.match(xa) or is_current_area(tinh, xa):
+        return None
+    head, sep, last = dia_chi.rpartition(",")
+    words = last.split()
+    for size in range(min(4, len(words)), 0, -1):
+        cand = " ".join(words[-size:])
+        if not cand or _DETAIL_HEAD_RE.match(_fold(cand)):
+            continue
+        # Tắt sửa chính tả: chỉ nhận tên khớp đúng bảng, tránh "sửa" một chữ lẻ thành xã khác.
+        found = remap_area(
+            {"quocGia": "Việt Nam", "tinh": tinh, "xa": cand}, huyen_hint=xa, correct_spelling=False
+        )
+        if not isinstance(found, dict) or not found.get("xa") or not is_current_area(found.get("tinh"), found["xa"]):
+            continue
+        rest = " ".join(words[:-size])
+        remaining = f"{head}{sep} {rest}" if rest else head
+        return cand, remaining.strip(" ,"), xa
+    return None
 
 
 # Bản cam đoan ĐKL hay ghi "Tôi sinh ra ... tại phường Phước Tân, thị xã Nha Trang, tỉnh Phú Khánh (nay là phường Nha

@@ -93,7 +93,9 @@ def test_chuyen_sang_kho_kem_request_id(client, db):
     assert bundle["snapshot"]["kind"] == "step" and bundle["snapshot"]["extVersion"] == "1.25"
     assert bundle["snapshot"]["fields"][1]["value"] == {"tinh": "T", "xa": "X"}
     assert bundle["snapshot"]["fields"][0]["label"] == "Họ và tên" and bundle["snapshot"]["fields"][0]["pos"] == 412
-    assert bundle["created_at"].startswith("2025-10-26")
+    # created_at theo giờ server (đồng hồ máy quầy có thể lệch); giờ máy quầy giữ ở snapshot.at.
+    assert abs(datetime.fromisoformat(bundle["created_at"]) - datetime.now(timezone.utc)) < timedelta(minutes=1)
+    assert bundle["snapshot"]["at"] == BODY["at"]
 
 
 def test_ho_so_do_giu_ban_chup_moi_nhat_ke_ca_khi_luot_dien_da_bi_don(client, db):

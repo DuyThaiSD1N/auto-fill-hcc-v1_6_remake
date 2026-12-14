@@ -372,7 +372,7 @@ def test_khanh_hoa_pages_do_not_cross_detect():
 def test_ke_khai_link_shares_registry_key():
     links = [link for link in KE_KHAI_LINKS if link["key"] == _KEY]
     assert len(links) == 1
-    assert links[0]["code"] == "1.012783"
+    assert links[0]["code"] == "1.117036"
     assert links[0]["label"] == get_procedure(_KEY)["label"]
 
 
@@ -388,7 +388,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert "Khánh Hòa" not in procedure["shortLabel"]
     assert procedure["detect"] == core["detect"]
     assert procedure["keKhaiUrl"] == link["url"]
-    assert handfree.procedure_code(procedure) == "1.012783"
+    assert handfree.procedure_code(procedure) == "1.117036"
     # Luồng chung "xay-dung" + bxdFlow như Tuyên Quang (09/11/2026): đọc trang "Chọn trường hợp giải quyết", bổ sung ô,
     # nút sang Thành phần hồ sơ / Hình thức nhận kết quả, nộp hồ sơ.
     from app.channels.handfree.chat.field_review import registry as field_review_registry
@@ -398,7 +398,8 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"
     assert field_review_registry.get(_KEY)["required"] == ()
     assert procedure["agencyProvince"] == "Khánh Hòa"
-    # DVCQG chọn Tỉnh Khánh Hòa, gạt "Sở", chọn Sở NN&MT rồi bấm thẻ Sở NN&MT (07/12/2026) — khớp cờ của link kê khai.
+    # DVCQG trang riêng Khánh Hòa 1.117036 (14/12/2026): chọn Tỉnh, gạt "Sở", giữ Văn phòng Đăng ký đất đai Khánh Hòa cổng
+    # điền sẵn, bấm thẻ đầu — khớp cờ của link kê khai.
     assert link.get("provinceOnlyAgency") is True and link.get("selectSo") is True
     assert procedure["agencyProvinceOnly"] is True and procedure["agencySoFirst"] is True
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")
@@ -407,20 +408,15 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert handfree.get_attach_pipeline(_KEY) is get_attach_pipeline(_KEY)
     assert {doc["key"] for doc in procedure["requiredDocs"] if not doc.get("optional")} == {"don", "gcn"}
     assert PROCEDURE_HMONG[_KEY] and PROCEDURE_HINTS[_KEY]
-    assert procedure["agencyCardIncludes"] == link["submitCardIncludes"] == _KH_SO
-    assert procedure["agencySoByProvince"] == link["soAgencyByProvince"] == {"khanhhoa": _KH_SO}
+    assert "agencyCardIncludes" not in procedure and "submitCardIncludes" not in link
+    assert "agencySoByProvince" not in procedure and "soAgencyByProvince" not in link
     assert "agencyCardIncludesByWard" not in procedure
 
 
 _KH_SO = "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
-# 8 thủ tục đất đai Khánh Hòa cổng DVCQG đã chuyển về Sở (07/12/2026): gạt "Sở", ô thứ hai chọn Sở NN&MT, bấm thẻ
-# "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ Văn phòng Đăng ký đất đai Khánh Hòa).
+# Thủ tục Khánh Hòa còn đi trang DVCQG mã cũ (chỉ 3 thủ tục biện pháp bảo đảm), đã chuyển về Sở (07/12/2026): gạt "Sở", ô thứ hai chọn Sở NN&MT,
+# bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ Văn phòng Đăng ký đất đai Khánh Hòa).
 _KH_SO_KEYS = {
-    "dinh-chinh-gcn-da-cap-khanh-hoa": "1.012790",
-    "cap-doi-gcn-khanh-hoa": "1.012783",
-    "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa": "1.013831",
-    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-khanh-hoa": "1.013995",
-    "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa": "1.013947",
     "dang-ky-bien-phap-bao-dam-khanh-hoa": "1.011441",
     "dang-ky-thay-doi-bien-phap-bao-dam-khanh-hoa": "1.011442",
     "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa": "1.011443",
@@ -442,18 +438,81 @@ def test_tam_link_khanh_hoa_gat_so_chon_so_nnmt_va_bam_the_so():
         assert proc["agencyProvinceOnly"] is True and proc["agencySoFirst"] is True, key
         assert proc["agencySoByProvince"] == {"khanhhoa": _KH_SO} and proc["agencyCardIncludes"] == _KH_SO, key
         assert "agencyCardIncludesByWard" not in proc, key
-    # Tách thửa / hợp thửa 1.012784 vẫn bấm thẻ chi nhánh theo xã dưới "Sở" — không thuộc đợt chuyển này.
+    # Tách thửa / hợp thửa (1.117032) vẫn bấm thẻ chi nhánh theo xã dưới "Sở" — không thuộc đợt chuyển này.
     tach = next(link for link in KE_KHAI_LINKS if link["key"] == "tach-thua-hop-thua-dat-khanh-hoa")
     assert tach["selectSo"] is True and tach["submitCardIncludesByWard"]
+
+
+# 14/12/2026 (QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II): 6 thủ tục sang trang DVCQG riêng Khánh Hòa, cơ quan duy nhất "Văn
+# phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn (không chọn lại Sở NN&MT), bấm thẻ đầu (tách thửa
+# vẫn theo bảng chi nhánh của xã); trang iGate in mã mới → detect.codeOnPage.
+_KH_VPDK_KEYS = {
+    "cap-doi-gcn-khanh-hoa": ("1.117036", "01a1157a-446b-74df-a5e9-3b4a5443f367"),
+    "tach-thua-hop-thua-dat-khanh-hoa": ("1.117032", "01a11565-2c1c-76cb-a403-d150b320ff60"),
+    "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa": ("1.117026", "01a11556-a2bc-7531-a9df-b57c1edb44a0"),
+    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-khanh-hoa": ("1.117021", "01a1154a-afe7-74f9-be8d-dfd51e8aacd0"),
+    "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa": ("1.117028", "01a1155b-a058-708a-b464-433eb5178726"),
+    "dinh-chinh-gcn-da-cap-khanh-hoa": ("1.117034", "01a11569-bd4a-704b-99d1-adecc4252bc5"),
+}
+
+
+def test_sau_thu_tuc_khanh_hoa_doi_ma_theo_qd_4365_va_tu_nhan_theo_ma_tren_trang():
+    from app.channels.handfree.procedure_registry import get_procedure as get_tro_ly
+
+    links = {link["key"]: link for link in KE_KHAI_LINKS if link["key"] in _KH_VPDK_KEYS}
+    assert set(links) == set(_KH_VPDK_KEYS)
+    for key, (code, uuid) in _KH_VPDK_KEYS.items():
+        link = links[key]
+        assert link["code"] == code and link["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/" + uuid, key
+        assert link["needsAgencySelect"] is True and link["provinceOnlyAgency"] is True and link["selectSo"] is True, key
+        assert "soAgencyByProvince" not in link and "submitCardIncludes" not in link, key
+        core = get_procedure(key)
+        assert core["detect"]["codeOnPage"] is True and core["detect"]["urlScope"] == ["khanhhoa.gov.vn"], key
+        proc = get_tro_ly(key)
+        assert proc["detect"] == core["detect"] and proc["keKhaiUrl"] == link["url"], key
+        assert proc["agencyProvinceOnly"] is True and proc["agencySoFirst"] is True, key
+        assert "agencySoByProvince" not in proc and "agencyCardIncludes" not in proc, key
+
+
+def test_bon_thu_tuc_khanh_hoa_cum_nhan_dien_khop_ca_ten_cu_lan_ten_moi():
+    """Tên thủ tục trên DVCQG mã mới (QĐ 3377/QĐ-UBND) vẫn chứa đủ cụm textIncludes như tên cũ."""
+    ten_moi = {
+        "cap-doi-gcn-khanh-hoa": "Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất",
+        "tach-thua-hop-thua-dat-khanh-hoa": "Tách thửa hoặc hợp thửa đất",
+        "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-khanh-hoa": "Xác nhận tiếp tục sử dụng đất nông nghiệp",
+        "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-khanh-hoa": (
+            "Đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận hoặc đăng ký thay đổi về tài sản gắn liền "
+            "với đất so với nội dung đã đăng ký, gia hạn thời hạn sở hữu nhà ở của tổ chức nước ngoài, cá nhân nước ngoài "
+            "theo quy định của pháp luật về nhà ở nội dung đã đăng ký"),
+    }
+    for key, ten in ten_moi.items():
+        procedure = get_procedure(key)
+        for text in procedure["detect"]["textIncludes"]:
+            assert fold(text) in fold(ten), key
+            assert fold(text) in fold(procedure["label"]), key
+
+
+def test_tro_ly_cap_doi_khanh_hoa_gat_so_giu_van_phong_dang_ky_dat_dai():
+    from app.channels.handfree.chat import flow
+
+    proc = flow.get_procedure(_KEY)
+    loc = {"province": "Tỉnh Khánh Hòa", "province_slug": "khanhhoa", "ward": "Phường Nam Nha Trang"}
+    conv = {"_id": "t-kh-vpdk", "state": "guide_login", "history": [], "milestones": [], "procedure_key": _KEY,
+            "client_capabilities": {"supportsAgencyCard": True, "supportsSoAgency": True}, "location": dict(loc)}
+    r = flow._guide_login_on_page(conv, proc, dict(loc), {"agencyBlock": True})  # noqa: SLF001
+    assert len(r.actions) == 1 and r.actions[0]["type"] == "select_agency", r.actions
+    assert r.actions[0]["soMode"] is True and "Khánh Hòa" in r.actions[0]["province"]
+    assert not r.actions[0].get("soAgency") and not r.actions[0].get("cardIncludes")
 
 
 def test_tro_ly_khanh_hoa_gat_so_chon_so_nnmt_va_bam_the_so():
     from app.channels.handfree.chat import flow
     from app.channels.handfree.chat.flow import Intent
 
-    proc = flow.get_procedure(_KEY)
+    _KEY_SO = "dang-ky-bien-phap-bao-dam-khanh-hoa"  # còn đi trang DVCQG mã cũ, thẻ Sở NN&MT
+    proc = flow.get_procedure(_KEY_SO)
     loc = {"province": "Tỉnh Khánh Hòa", "province_slug": "khanhhoa", "ward": "Phường Nam Nha Trang"}
-    conv = {"_id": "t-kh-so", "state": "guide_login", "history": [], "milestones": [], "procedure_key": _KEY,
+    conv = {"_id": "t-kh-so", "state": "guide_login", "history": [], "milestones": [], "procedure_key": _KEY_SO,
             "client_capabilities": {"supportsAgencyCard": True, "supportsSoAgency": True}, "location": dict(loc)}
     r = flow._guide_login_on_page(conv, proc, dict(loc), {"agencyBlock": True})  # noqa: SLF001
     assert r.actions == [{"type": "select_agency", "province": r.actions[0]["province"], "ward": "",
@@ -465,7 +524,7 @@ def test_tro_ly_khanh_hoa_gat_so_chon_so_nnmt_va_bam_the_so():
     missing = flow._handle_guide_login(conv, Intent("event", "agency_card_missing", {"value": "x"}))  # noqa: SLF001
     assert _KH_SO in missing.display_md
     # Trợ lý bản cũ chưa biết chọn cơ quan ở ô thứ hai: dặn chọn tay Sở NN&MT, không bắn lệnh nộp nhầm Sở điền sẵn.
-    old = {"_id": "t-kh-so-old", "state": "guide_login", "history": [], "milestones": [], "procedure_key": _KEY,
+    old = {"_id": "t-kh-so-old", "state": "guide_login", "history": [], "milestones": [], "procedure_key": _KEY_SO,
            "client_capabilities": {"supportsAgencyCard": True}, "location": dict(loc)}
     manual = flow._guide_login_on_page(old, proc, dict(loc), {"agencyBlock": True})  # noqa: SLF001
     assert manual.actions == [] and _KH_SO in manual.display_md
@@ -726,3 +785,28 @@ def test_hap_linh_lien_thong_gat_tung_giay_sang_truc_tuyen():
     r = lien_thong._result_report(conv, proc, {  # noqa: SLF001
         "groups": groups, "changed": {"name": "BhytNkqHinhThuc", "value": "Trực tuyến", "ok": True}})
     assert not [a for a in r.actions if a.get("type") == "lien_thong_result_set"]  # ô cổng đặt sẵn không đụng
+
+
+# 14/12/2026: tên thủ tục tự nhận diện theo tên trên trang DVCQG mới (QĐ 4365/QĐ-UBND Khánh Hòa), cùng một tên ở
+# ke_khai_links, Auto Fill và trợ lý.
+_KH_TEN_MOI = {
+    "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa": "Đăng ký biến động các trường hợp chuyển đổi",
+    "dinh-chinh-gcn-da-cap-khanh-hoa": "Đính chính Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản",
+    "dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa": "Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định",
+    "giao-thue-chuyen-muc-dich-dat-khanh-hoa": "Giao đất, cho thuê đất đối với trường hợp giao đất",
+    "dang-ky-dat-dai-lan-dau-khanh-hoa": "Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận",
+}
+
+
+def test_ten_tu_nhan_dien_khanh_hoa_theo_trang_dvcqg_moi():
+    from app.channels.handfree import procedure_registry as tro_ly
+
+    links = {link["key"]: link for link in KE_KHAI_LINKS}
+    tl = {p["key"]: p for p in tro_ly.PROCEDURES}
+    for key, dau in _KH_TEN_MOI.items():
+        ten = links[key]["label"]
+        assert ten.startswith("Khánh Hòa - " + dau), key
+        assert get_procedure(key)["label"] == ten, key
+        assert tl[key]["label"] == ten.removeprefix("Khánh Hòa - "), key
+    assert links["dang-ky-dat-dai-lan-dau-khanh-hoa"]["label"].endswith("lần đầu")
+    assert "gia hạn" not in links["giao-thue-chuyen-muc-dich-dat-khanh-hoa"]["label"]

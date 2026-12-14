@@ -1430,6 +1430,50 @@ BUSINESS_DONE = {
     "tts": "Dạ, tôi đã điền và đính kèm xong. Công dân xem lại, bấm Chuẩn bị, rồi bấm Nộp hồ sơ ạ.",
 }
 
+# Thành lập công ty trên Cổng đăng ký doanh nghiệp qua mạng (dangkyquamang, registry enterpriseFlow — 14/12/2026). Cùng luồng
+# business_* với hộ kinh doanh nhưng cổng khác: không có "8 khối" / nút Chuẩn bị của HkdOnline.
+ENTERPRISE_GUIDE_LOGIN = {
+    "md": (
+        "Công dân **đăng nhập** Cổng đăng ký doanh nghiệp qua mạng, rồi mở **đăng ký trực tuyến** để tạo hồ sơ mới. "
+        "Tới màn **Chọn loại đăng ký**, tôi tự chọn **Thành lập mới** và loại hình công ty giúp công dân ạ."
+    ),
+    "tts": (
+        "Công dân đăng nhập cổng đăng ký doanh nghiệp, rồi mở đăng ký trực tuyến để tạo hồ sơ mới. "
+        "Tới màn chọn loại đăng ký, tôi tự chọn tiếp giúp công dân ạ."
+    ),
+}
+
+ENTERPRISE_PREPARING = {
+    "md": "Tôi đang mở hồ sơ **Thành lập mới doanh nghiệp**. Công dân chờ chút, **chưa cần bấm gì** ạ.",
+    "tts": "Tôi đang mở hồ sơ thành lập doanh nghiệp. Công dân chờ chút, chưa cần bấm gì ạ.",
+}
+
+ENTERPRISE_READY = {
+    "md": (
+        "✓ Đã đọc xong giấy tờ. Tôi đang điền **các khối dữ liệu** của hồ sơ doanh nghiệp và đính kèm.\n\n"
+        "Công dân **chưa bấm gì** trên trang giúp tôi ạ."
+    ),
+    "tts": "Dạ, tôi đang tự điền. Công dân chờ, chưa bấm gì trên trang ạ.",
+}
+
+ENTERPRISE_DONE = {
+    "md": (
+        "✓ Đã điền **{filled_pages}/{total_pages} khối** · đính **{attached} tệp**.\n\n"
+        "Công dân rà lại từng khối (ô tô đỏ là ô cổng chưa nhận) và các tệp đính kèm, rồi tự nộp hồ sơ trên trang ạ."
+    ),
+    "tts": "Dạ, tôi đã điền và đính kèm xong. Công dân xem lại các khối, rồi tự nộp hồ sơ trên trang ạ.",
+}
+
+# Hồ sơ doanh nghiệp đã điền xong: máy điền không chạy lại được trên hồ sơ đang mở (trang thành viên / người đại diện là
+# danh sách — điền lại là thêm bản ghi trùng) → bổ sung, sửa giấy tờ thì công dân làm trực tiếp trên trang.
+ENTERPRISE_NO_REDO = {
+    "md": (
+        "Dạ, hồ sơ doanh nghiệp đã điền xong nên tôi không điền lại để tránh trùng thành viên, người đại diện. "
+        "Công dân sửa hoặc đính thêm giấy tờ trực tiếp ở mục **Văn bản đính kèm** trên trang ạ."
+    ),
+    "tts": "Dạ, hồ sơ đã điền xong. Công dân sửa hoặc đính thêm giấy tờ trực tiếp trên trang ạ.",
+}
+
 # Đính kèm bổ sung (luồng thay đổi nội dung hộ kinh doanh): chỉ đính tệp mới vào hồ sơ đang mở, không điền lại.
 BUSINESS_ATTACH_MORE_DOCS_COMPLETE = {
     "md": "✓ Đã nhận **{files_count} tệp**.\n\nTôi đang phân loại giấy tờ để đính kèm bổ sung, công dân chờ chút ạ…",

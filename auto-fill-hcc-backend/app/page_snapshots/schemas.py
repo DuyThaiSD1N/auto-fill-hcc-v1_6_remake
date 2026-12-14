@@ -23,7 +23,7 @@ class SnapshotFrame(BaseModel):
 
 class PageSnapshotMeta(BaseModel):
     seq: int = Field(ge=0, le=100_000)
-    trigger: Literal["step", "fill", "attach", "submit", "error", "stuck", "bug_report"]
+    trigger: Literal["step", "fill", "attach", "submit", "error", "stuck", "toast", "submitted", "bug_report"]
     at: int = Field(gt=0)
     url: str = Field(default="", max_length=2000)
     page: dict = Field(default_factory=dict)

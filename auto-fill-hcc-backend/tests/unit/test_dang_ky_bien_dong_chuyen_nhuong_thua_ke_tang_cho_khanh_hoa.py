@@ -376,7 +376,7 @@ def test_schema_and_prompt_cover_transfer_traps():
 # --------------------------------------------------------------------------------------
 def test_registry_wires_both_pipelines_and_locks_khanh_hoa():
     procedure = get_procedure(_KEY)
-    assert procedure["label"].startswith("Khánh Hòa - Đăng ký biến động quyền sử dụng đất")
+    assert procedure["label"].startswith("Khánh Hòa - Đăng ký biến động các trường hợp chuyển đổi")  # tên 1.117028
     assert procedure["detect"]["urlScope"] == ["khanhhoa.gov.vn"]
     assert procedure_province_slugs(procedure) == ["khanhhoa"]
     assert get_pipeline(_KEY).__module__.startswith(
@@ -400,12 +400,25 @@ def test_khanh_hoa_pages_do_not_cross_detect():
 def test_ke_khai_link_shares_registry_key():
     links = [link for link in KE_KHAI_LINKS if link["key"] == _KEY]
     assert len(links) == 1
-    assert links[0]["code"] == "1.013831"
+    assert links[0]["code"] == "1.117028"
+    assert links[0]["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1155b-a058-708a-b464-433eb5178726"
     assert links[0]["label"] == get_procedure(_KEY)["label"]
-    # 07/12/2026: cổng chuyển về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT (không còn chi nhánh theo xã).
+    # 14/12/2026 (QĐ 4365/QĐ-UBND Khánh Hòa Phụ lục II mục IX): trang DVCQG riêng Khánh Hòa, cơ quan "Văn phòng Đăng ký đất
+    # đai Khánh Hòa" — gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (bỏ Sở NN&MT của trang mã cũ, 07/12/2026).
     assert links[0]["provinceOnlyAgency"] is True and links[0]["selectSo"] is True
-    assert links[0]["soAgencyByProvince"] == {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"}
-    assert links[0]["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa" and "submitCardIncludesByWard" not in links[0]
+    assert "soAgencyByProvince" not in links[0]
+    assert "submitCardIncludes" not in links[0] and "submitCardIncludesByWard" not in links[0]
+
+
+def test_cum_nhan_dien_khop_ca_ten_cu_lan_ten_moi():
+    """Tên mới 1.117028 bỏ cụm "quyền sử dụng đất, quyền sở hữu… trong" của tên cũ 1.013831 → detect dùng cụm chung."""
+    ten_moi = ("Đăng ký biến động các trường hợp chuyển đổi quyền sử dụng đất nông nghiệp mà không theo phương án dồn điền, "
+               "đổi thửa hoặc trường hợp chuyển nhượng, thừa kế, tặng cho quyền sử dụng đất, quyền sở hữu tài sản gắn liền "
+               "với đất. Quy trình: 1.117028.01")
+    detect = get_procedure(_KEY)["detect"]
+    assert detect["codeOnPage"] is True
+    for text in detect["textIncludes"]:
+        assert fold(text) in fold(ten_moi) and fold(text) in fold(get_procedure(_KEY)["label"]), text
 
 
 def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
@@ -420,7 +433,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert "Khánh Hòa" not in procedure["shortLabel"]
     assert procedure["detect"] == core["detect"]
     assert procedure["keKhaiUrl"] == link["url"]
-    assert handfree.procedure_code(procedure) == "1.013831"
+    assert handfree.procedure_code(procedure) == "1.117028"
     # Luồng chung "xay-dung" + bxdFlow như Tuyên Quang (09/11/2026): đọc trang "Chọn trường hợp giải quyết", bổ sung ô,
     # nút sang Thành phần hồ sơ / Hình thức nhận kết quả, nộp hồ sơ.
     from app.channels.handfree.chat.field_review import registry as field_review_registry
@@ -431,8 +444,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert field_review_registry.get(_KEY)["required"] == ()
     assert procedure["agencyProvince"] == "Khánh Hòa"
     assert procedure["agencyProvinceOnly"] is True and procedure["agencySoFirst"] is True
-    assert procedure["agencySoByProvince"] == link["soAgencyByProvince"]
-    assert procedure["agencyCardIncludes"] == link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
+    assert "agencySoByProvince" not in procedure and "agencyCardIncludes" not in procedure
     assert "agencyCardIncludesByWard" not in procedure
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")
     assert not handfree.is_allowed_in_province(procedure, "bacninh")

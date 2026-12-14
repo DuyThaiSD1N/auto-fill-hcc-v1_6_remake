@@ -30,7 +30,13 @@ PROCEDURE_HMONG = {
     "dang-ky-kinh-doanh": "Cuv npe tsim lag luam tsev neeg",
     # BẢN NHÁP chờ anh Dư soát — như "dang-ky-kinh-doanh" (bản Cổng Dịch vụ công quốc gia, cùng thủ tục).
     "dang-ky-thanh-lap-ho-kinh-doanh": "Cuv npe tsim lag luam tsev neeg",
-    "dang-ky-giam-ho": "Cuv npe saib xyuas tus neeg",
+    # BẢN NHÁP chờ anh Dư soát (14/12/2026) — ghép "Cuv npe tsim lag luam" (đăng ký thành lập kinh doanh) + "tuam txhab"
+    # (công ty, TỪ MỚI); phần loại hình giữ tiếng Việt viết tắt như tên trên cổng.
+    "thanh-lap-cong-ty-tnhh-mot-thanh-vien": "Cuv npe tsim tuam txhab TNHH ib tus tswv",
+    # "ob tus tswv" = hai chủ; chưa có từ cho "trở lên" — chờ anh Dư bổ sung.
+    "thanh-lap-cong-ty-tnhh-hai-thanh-vien": "Cuv npe tsim tuam txhab TNHH ob tus tswv",
+    "thanh-lap-cong-ty-co-phan": "Cuv npe tsim tuam txhab cổ phần",
+    "dang-ky-giam-ho":"Cuv npe saib xyuas tus neeg",
     # BẢN NHÁP chờ anh Dư soát — ghép từ "Cuv npe saib xyuas tus neeg" (đăng ký giám hộ); "xaus kev"
     # (chấm dứt việc) là TỪ MỚI.
     "dang-ky-cham-dut-giam-ho": "Cuv npe xaus kev saib xyuas tus neeg",
@@ -386,6 +392,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — ghép từ chữ đã có ("daim ntawv theej", "daim ntawv cog lus"); "uas twb lees paub lawm"
     # (đã được chứng thực).
     "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich": "Muab daim ntawv theej ntawm daim ntawv cog lus uas twb lees paub lawm",
+    # BẢN NHÁP chờ anh Dư soát (14/12/2026) — "hauv teb chaws" (trong nước) đã có; TỪ MỚI "thov" (xin), "ua pej xeem"
+    # (làm công dân), "Nyab Laj" (Việt Nam).
+    "nhap-quoc-tich-viet-nam-o-trong-nuoc": "Thov ua pej xeem Nyab Laj (hauv teb chaws)",
     "chung-thuc-chu-ky-nguoi-dich-ctv": "Lees paub kos npe tus neeg txhais lus",
     # BẢN NHÁP chờ anh Dư soát — ghép từ chữ đã có; "tsis yog" (không phải) để tách khỏi bản CTV.
     "chung-thuc-chu-ky-nguoi-dich-khong-ctv": "Lees paub kos npe tus neeg txhais lus (tsis yog CTV)",
@@ -1391,6 +1400,23 @@ BUSINESS_READY = {
 
 BUSINESS_DONE = {
     "md": "Kuv sau tiav {filled_pages}/{total_pages} pawg thiab tso {attached} daim lawm. Pej xeem xyuas ces nias Chuẩn bị, ces nias Nộp hồ sơ ntawm nplooj ntawv.",
+    "tts": "Kuv sau tiav thiab tso ntaub ntawv lawm. Pej xeem xyuas ces nias xa ntaub ntawv.",
+}
+
+# Thành lập công ty cổng ĐKKD qua mạng (14/12/2026) — BẢN NHÁP chờ anh Dư soát, ghép từ BUSINESS_PREPARING / READY / DONE
+# (bỏ "8 pawg" và nút Chuẩn bị của HkdOnline). ENTERPRISE_GUIDE_LOGIN / ENTERPRISE_NO_REDO còn nợ dịch.
+ENTERPRISE_PREPARING = {
+    "md": "Kuv yuav mus nplooj sau ntawv tam sim; pej xeem tos, tsis tas ua dab tsi.",
+    "tts": "Kuv yuav mus nplooj sau ntawv tam sim, pej xeem tos ib pliag, tsis tas ua dab tsi.",
+}
+
+ENTERPRISE_READY = {
+    "md": "Kuv nyeem tiav lawm. Kuv yuav sau thiab khaws ib pawg zuj zus, ces muab ntaub ntawv tso. Thaum ua, pej xeem tsis txhob kov nplooj ntawv.",
+    "tts": "Kuv yuav sau thiab khaws ib pawg zuj zus. Thaum ua pej xeem tsis txhob kov nplooj ntawv.",
+}
+
+ENTERPRISE_DONE = {
+    "md": "Kuv sau tiav {filled_pages}/{total_pages} pawg thiab tso {attached} daim lawm. Pej xeem xyuas ces nias xa ntaub ntawv ntawm nplooj ntawv.",
     "tts": "Kuv sau tiav thiab tso ntaub ntawv lawm. Pej xeem xyuas ces nias xa ntaub ntawv.",
 }
 

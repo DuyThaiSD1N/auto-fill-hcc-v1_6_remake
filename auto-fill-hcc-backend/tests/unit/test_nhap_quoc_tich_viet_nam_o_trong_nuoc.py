@@ -214,3 +214,32 @@ def test_llm_loi_khong_tach_thi_thanh_phan_moi_theo_ten_tep(monkeypatch):
     item = res["attachments"][0]
     assert (item["target"], item["needsAddComponent"]) == ("new", True)
     assert any("attachment_agent" in e for e in res["errors"])
+
+
+# ── Trợ lý người dân ──
+
+def test_tro_ly_khai_cung_key_attach_only_so_tu_phap_toan_quoc():
+    from app.channels.handfree import procedure_registry as handfree
+    from app.channels.handfree.chat.procedure_picker.prompt import PROCEDURE_HINTS
+    from app.channels.handfree.chat.script_mong import PROCEDURE_HMONG
+
+    proc = handfree.get_procedure(KEY)
+    core = _entry(KEY)
+    link = next(item for item in json.loads(LINKS.read_text(encoding="utf-8"))["links"] if item["key"] == KEY)
+    assert proc["label"] == core["label"]
+    assert proc["detect"] == core["detect"]
+    assert proc["keKhaiUrl"] == link["url"]
+    assert proc["mode"] == "attach" and proc["flowProfile"] == "tu-phap"
+    assert proc["requiresConsent"] is False and proc["ownerInfo"]["enabled"] is False
+    assert proc["guidedSteps"] == handfree.get_procedure("chung-thuc-chu-ky")["guidedSteps"]
+    assert proc["supportsSplitDocuments"] is True
+    # Nộp tại Sở Tư pháp: DVCQG chỉ chọn Tỉnh rồi gạt "Sở" (link ke_khai selectSo).
+    assert proc["needsAgencySelect"] is True
+    assert proc["agencyProvinceOnly"] is True and proc["agencySoFirst"] is True
+    assert proc["agencyDeptLabel"] == "Sở Tư pháp"
+    assert not any(doc["key"].startswith("cccd") for doc in proc["requiredDocs"])
+    assert "provinceOnly" not in proc
+    assert handfree._HOAN_THIEN_THEO_TINH[KEY] is handfree._TAT_CA
+    assert PROCEDURE_HINTS[KEY]
+    assert PROCEDURE_HMONG[KEY]
+    assert handfree.get_attach_pipeline(KEY) is get_attach_pipeline(KEY)

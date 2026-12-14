@@ -1,0 +1,241 @@
+[
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Lai Châu",
+        "xa": "Phường Tân Phong",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Lai Châu",
+        "xa": "Phường Tân Phong",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Lai Châu",
+        "xa": "Phường Tân Phong",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Bệnh viện Phổi Lai Châu",
+        "xa": "Phường Tân Phong",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Lai Châu",
+        "xa": "Phường Đoàn Kết",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền Lai Châu",
+        "xa": "Phường Đoàn Kết",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế Lai Châu",
+        "xa": "Phường Đoàn Kết",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Lai Châu",
+        "xa": "Phường Đoàn Kết",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế TP Lai Châu",
+        "xa": "Phường Đoàn Kết",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Pa Há",
+        "xa": "Xã Nậm Tăm",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Pa Há tỉnh Lai Châu",
+        "xa": "Xã Nậm Tăm",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế Sìn Hồ cơ sở 2",
+        "xa": "Xã Nậm Tăm",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Pa Há"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Sìn Hồ cơ sở 2",
+        "xa": "Xã Nậm Tăm",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Pa Há"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Than Uyên",
+        "xa": "Xã Than Uyên",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Than Uyên",
+        "xa": "Xã Than Uyên",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Than Uyên"
+    },
+    {
+        "ten": "Trung tâm Y tế Than Uyên",
+        "xa": "Xã Than Uyên",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Than Uyên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Than Uyên",
+        "xa": "Xã Than Uyên",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Than Uyên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tân Uyên Lai Châu",
+        "xa": "Xã Tân Uyên",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tân Uyên tỉnh Lai Châu",
+        "xa": "Xã Tân Uyên",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tân Uyên tỉnh Lai Châu",
+        "xa": "Xã Tân Uyên",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tân Uyên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tân Uyên Lai Châu",
+        "xa": "Xã Tân Uyên",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tân Uyên"
+    },
+    {
+        "ten": "Trung tâm Y tế Tân Uyên Lai Châu",
+        "xa": "Xã Tân Uyên",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tân Uyên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Tân Uyên tỉnh Lai Châu",
+        "xa": "Xã Tân Uyên",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tân Uyên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tam Đường",
+        "xa": "Xã Bình Lư",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tam Đường",
+        "xa": "Xã Bình Lư",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tam Đường"
+    },
+    {
+        "ten": "Trung tâm Y tế Tam Đường",
+        "xa": "Xã Bình Lư",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tam Đường"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Tam Đường",
+        "xa": "Xã Bình Lư",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tam Đường"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phong Thổ",
+        "xa": "Xã Phong Thổ",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Phong Thổ",
+        "xa": "Xã Phong Thổ",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Phong Thổ"
+    },
+    {
+        "ten": "Trung tâm Y tế Phong Thổ",
+        "xa": "Xã Phong Thổ",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Phong Thổ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Phong Thổ",
+        "xa": "Xã Phong Thổ",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Phong Thổ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Sìn Hồ",
+        "xa": "Xã Sìn Hồ",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Sìn Hồ",
+        "xa": "Xã Sìn Hồ",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Sìn Hồ"
+    },
+    {
+        "ten": "Trung tâm Y tế Sìn Hồ",
+        "xa": "Xã Sìn Hồ",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Sìn Hồ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Sìn Hồ",
+        "xa": "Xã Sìn Hồ",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Sìn Hồ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Mường Tè",
+        "xa": "Xã Bum Tở",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Mường Tè",
+        "xa": "Xã Bum Tở",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Mường Tè"
+    },
+    {
+        "ten": "Trung tâm Y tế Mường Tè",
+        "xa": "Xã Bum Tở",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Mường Tè"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Mường Tè",
+        "xa": "Xã Bum Tở",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Mường Tè"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nậm Nhùn",
+        "xa": "Xã Nậm Hàng",
+        "tinh": "Tỉnh Lai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Nậm Nhùn",
+        "xa": "Xã Nậm Hàng",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nậm Nhùn"
+    },
+    {
+        "ten": "Trung tâm Y tế Nậm Nhùn",
+        "xa": "Xã Nậm Hàng",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nậm Nhùn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Nậm Nhùn",
+        "xa": "Xã Nậm Hàng",
+        "tinh": "Tỉnh Lai Châu",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Nậm Nhùn"
+    }
+]

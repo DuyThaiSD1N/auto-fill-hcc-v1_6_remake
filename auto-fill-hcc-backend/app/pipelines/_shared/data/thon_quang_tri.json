@@ -1743,7 +1743,7 @@
         "loai": "Khu phố",
         "thon_cu": "Như Lệ",
         "thon_moi": "Như Lệ",
-        "ghi_chu": "Nguồn: Nghị quyết 14/NQ-HĐND ngày 29/6/2026 của HĐND phường Quảng Trị về việc sắp xếp, tổ chức lại thôn, khu phố trên địa bàn phường Quảng Trị (Công báo tỉnh Quảng Trị số 92 ngày 02/7/2026, tr. 38-40), hiệu lực 29/6/2026 -- https://congbao.quangtri.gov.vn/api/files/2553/view. Trạng thái du; theo văn bản 23 -> 12 đơn vị. Không khai: 1 (bị chia / chỉ đưa một phần: 1, 3, 4, An Đôn, Thành Cổ); 3 (bị chia / chỉ đưa một phần: 1, 2, 3, 4, 5, An Đôn, Thành Cổ, Thạch Hãn); 2 (bị chia / chỉ đưa một phần: 1, 2, 3, 4, Thành Cổ); 4 (bị chia / chỉ đưa một phần: 2, 5, 6, Trí Bưu); 5 (bị chia / chỉ đưa một phần: 6, Thạch Hãn, Trí Bưu); 7 (bị chia / chỉ đưa một phần: 4, Thạch Hãn); 6 (trùng tên thôn mới \"6\" (cũ sang \"4\")); 8 (tên số, xã còn thôn \"8 <địa danh>\" cùng số (sang \"5\"))."
+        "ghi_chu": "Nguồn: Nghị quyết 14/NQ-HĐND ngày 29/6/2026 của HĐND phường Quảng Trị về việc sắp xếp, tổ chức lại thôn, khu phố (Công báo tỉnh Quảng Trị số 92 ngày 02/7/2026, tr. 38-40, hiệu lực 29/6/2026 -- https://congbao.quangtri.gov.vn/api/files/2553/view): 23 thôn, khu phố (04 thôn của xã Hải Lệ cũ, 19 khu phố của Phường 1, 2, 3, An Đôn cũ) thành 12 khu phố. Thôn của Hải Lệ khai theo tên; khu phố đánh số trùng nhau giữa các phường cũ nên khai kèm \"xa_cu\" (chỉ đổi khi giấy tờ ghi phường cũ). Khu phố bị chia không khai: Phường 1 KP2, KP3; Phường 2 KP1, KP2, KP5 (589 hộ vào Trí Bưu trừ 12 hộ đường Nguyễn Văn Cừ vào KP6); Phường 3 KP2, KP3, KP4, KP7."
     },
     {
         "tinh": "Quảng Trị",
@@ -1835,6 +1835,95 @@
         "loai": "Khu phố",
         "thon_cu": "Tân Phước",
         "thon_moi": "Như Lệ"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường An Đôn",
+        "loai": "Khu phố",
+        "thon_cu": "1",
+        "thon_moi": "An Đôn",
+        "ghi_chu": "NQ 14 Điều 1 khoản 3: toàn bộ KP1 + KP3 phường An Đôn cũ -> khu phố An Đôn."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường An Đôn",
+        "loai": "Khu phố",
+        "thon_cu": "3",
+        "thon_moi": "An Đôn"
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường 1",
+        "loai": "Khu phố",
+        "thon_cu": "1",
+        "thon_moi": "1",
+        "ghi_chu": "NQ 14 khoản 4: toàn bộ KP1 Phường 1 cũ (cùng một phần KP2, KP3) -> Khu phố 1."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường 1",
+        "loai": "Khu phố",
+        "thon_cu": "4",
+        "thon_moi": "2",
+        "ghi_chu": "NQ 14 khoản 5: toàn bộ KP4 Phường 1 cũ -> Khu phố 2."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường 3",
+        "loai": "Khu phố",
+        "thon_cu": "1",
+        "thon_moi": "3",
+        "ghi_chu": "NQ 14 khoản 6: toàn bộ KP1 Phường 3 cũ -> Khu phố 3."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường 3",
+        "loai": "Khu phố",
+        "thon_cu": "5",
+        "thon_moi": "Thạch Hãn",
+        "ghi_chu": "NQ 14 khoản 7: toàn bộ KP5 Phường 3 cũ -> Khu phố Thạch Hãn."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường 3",
+        "loai": "Khu phố",
+        "thon_cu": "6",
+        "thon_moi": "4",
+        "ghi_chu": "NQ 14 khoản 8: toàn bộ KP6 Phường 3 cũ -> Khu phố 4."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường 3",
+        "loai": "Khu phố",
+        "thon_cu": "8",
+        "thon_moi": "5",
+        "ghi_chu": "NQ 14 khoản 11: toàn bộ KP8 Phường 3 cũ -> Khu phố 5."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường 2",
+        "loai": "Khu phố",
+        "thon_cu": "3",
+        "thon_moi": "Thành Cổ",
+        "ghi_chu": "NQ 14 khoản 9: toàn bộ KP3 Phường 2 cũ -> Khu phố Thành Cổ."
+    },
+    {
+        "tinh": "Quảng Trị",
+        "xa": "Phường Quảng Trị",
+        "xa_cu": "Phường 2",
+        "loai": "Khu phố",
+        "thon_cu": "4",
+        "thon_moi": "Trí Bưu",
+        "ghi_chu": "NQ 14 khoản 10: toàn bộ KP4 Phường 2 cũ -> Khu phố Trí Bưu (KP5 bị tách 12 hộ nên không khai)."
     },
     {
         "tinh": "Quảng Trị",

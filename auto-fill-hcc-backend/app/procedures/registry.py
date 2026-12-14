@@ -3461,9 +3461,8 @@ PROCEDURES: list[dict] = [
             "textPriority": True,
         },
         "label": (
-            "Khánh Hòa - Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, "
-            "quyền sở hữu tài sản gắn liền với đất lần đầu đối với hộ gia đình, cá nhân, cộng đồng dân cư, người "
-            "gốc Việt Nam định cư ở nước ngoài"
+            "Khánh Hòa - Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở "
+            "hữu tài sản gắn liền với đất lần đầu"
         ),
         "mode": "agent",
         "hasAttachmentStep": True,
@@ -3513,10 +3512,11 @@ PROCEDURES: list[dict] = [
             "textPriority": True,
         },
         "label": (
-            "Khánh Hòa - Giao đất, cho thuê đất, chuyển mục đích sử dụng đất đối với trường hợp giao đất, cho thuê đất "
-            "không đấu giá quyền sử dụng đất, không đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; trường "
-            "hợp giao đất, cho thuê đất thông qua đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; giao đất "
-            "và giao rừng; cho thuê đất và cho thuê rừng, gia hạn sử dụng đất khi hết thời hạn sử dụng đất"
+            "Khánh Hòa - Giao đất, cho thuê đất đối với trường hợp giao đất, cho thuê đất không đấu giá quyền sử dụng "
+            "đất, không đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất và trường hợp giao đất, cho thuê "
+            "đất thông qua đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; giao đất và giao rừng; cho "
+            "thuê đất và cho thuê rừng; cho phép chuyển mục đích sử dụng đất trường hợp phải được cơ quan nhà nước có "
+            "thẩm quyền cho phép để thực hiện dự án đầu tư có sử dụng đất"
         ),
         "mode": "agent",
         "hasAttachmentStep": True,
@@ -3546,8 +3546,12 @@ PROCEDURES: list[dict] = [
         # trình 1.012783-1.1 / 1.012783-1.2. Tên thủ tục trùng bản Ninh Bình/Đà Nẵng nên chốt urlScope theo tên miền
         # tỉnh; cụm "Cấp đổi Giấy chứng nhận…" không có trên trang 2 thủ tục Khánh Hòa kia (giao đất chỉ có "cấp đổi
         # sang Giấy chứng nhận").
+        # 14/12/2026: đổi mã 1.012783 → 1.117036 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục XVII (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). textIncludes
+        # khớp cả tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117036…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": ["Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất"],
             "headingDisabled": True,
             "textPriority": True,
@@ -3580,23 +3584,27 @@ PROCEDURES: list[dict] = [
         # tỉnh iGate Khánh Hòa; form cùng template ba khối với cap-doi-gcn-khanh-hoa. Tên thủ tục trùng bản Ninh Bình/
         # Lào Cai/Đà Nẵng nên chốt urlScope theo tên miền tỉnh; cụm "trong các trường hợp chuyển đổi" + "chuyển nhượng,
         # thừa kế, tặng cho" không có trên trang 3 thủ tục Khánh Hòa kia.
+        # 14/12/2026: đổi mã 1.013831 → 1.117028 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục IX (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). Tên mới "Đăng ký
+        # biến động các trường hợp chuyển đổi…" bỏ cụm "quyền sử dụng đất, quyền sở hữu… trong" → textIncludes là hai cụm
+        # CHUNG của tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117028…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": [
-                "Đăng ký biến động quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất trong các trường hợp chuyển "
-                "đổi",
+                "các trường hợp chuyển đổi quyền sử dụng đất nông nghiệp mà không theo phương án dồn điền, đổi thửa",
                 "chuyển nhượng, thừa kế, tặng cho quyền sử dụng đất",
             ],
             "headingDisabled": True,
             "textPriority": True,
         },
         "label": (
-            "Khánh Hòa - Đăng ký biến động quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất trong các trường hợp "
-            "chuyển đổi quyền sử dụng đất nông nghiệp mà không theo phương án dồn điền, đổi thửa; chuyển nhượng, thừa "
-            "kế, tặng cho quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất, góp vốn bằng quyền sử dụng đất, "
-            "quyền sở hữu tài sản gắn liền với đất; cho thuê, cho thuê lại quyền sử dụng đất trong dự án xây dựng kinh "
-            "doanh kết cấu hạ tầng; bán hoặc tặng cho hoặc để thừa kế hoặc góp vốn bằng tài sản gắn liền với đất thuê "
-            "của Nhà nước theo hình thức thuê đất trả tiền hàng năm"
+            "Khánh Hòa - Đăng ký biến động các trường hợp chuyển đổi quyền sử dụng đất nông nghiệp mà không theo "
+            "phương án dồn điền, đổi thửa hoặc trường hợp chuyển nhượng, thừa kế, tặng cho quyền sử dụng đất, quyền "
+            "sở hữu tài sản gắn liền với đất, góp vốn bằng quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; "
+            "cho thuê, cho thuê lại quyền sử dụng đất trong dự án xây dựng kinh doanh kết cấu hạ tầng; bán hoặc tặng "
+            "cho hoặc để thừa kế hoặc góp vốn bằng tài sản gắn liền với đất thuê của Nhà nước theo hình thức thuê đất "
+            "trả tiền hàng năm"
         ),
         "mode": "agent",
         "hasAttachmentStep": True,
@@ -3628,8 +3636,12 @@ PROCEDURES: list[dict] = [
         # "Chọn trường hợp giải quyết" của cổng iGate Khánh Hòa (4 quy trình 1.013995-1.1/1.2/2.1/2.2, cùng một form) rồi
         # form ba khối như cap-doi-gcn-khanh-hoa. Tên thủ tục trùng bản Đà Nẵng (dang-ky-tai-san-gan-lien-thua-dat-da-
         # cap-gcn) nên chốt urlScope theo tên miền tỉnh; trang chọn trường hợp nhận theo MaTTHC trên URL (ke_khai_links).
+        # 14/12/2026: đổi mã 1.013995 → 1.117021 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục II (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). textIncludes
+        # khớp cả tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117021…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": ["tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận"],
             "headingDisabled": True,
             "textPriority": True,
@@ -3668,8 +3680,12 @@ PROCEDURES: list[dict] = [
         # "Chọn trường hợp giải quyết" của cổng iGate Khánh Hòa (quy trình 1.013947-1.1…) rồi form ba khối như
         # cap-doi-gcn-khanh-hoa. Tên thủ tục trùng bản Lào Cai (1.013947 / 1.115677, đều khóa laocai.gov.vn) nên chốt
         # urlScope theo tên miền tỉnh; trang chọn trường hợp nhận theo MaTTHC trên URL (ke_khai_links).
+        # 14/12/2026: đổi mã 1.013947 → 1.117026 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục VII (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). textIncludes
+        # khớp cả tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117026…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": ["Xác nhận tiếp tục sử dụng đất nông nghiệp"],
             "headingDisabled": True,
             "textPriority": True,
@@ -3702,13 +3718,25 @@ PROCEDURES: list[dict] = [
         # xã) sang cổng iGate Khánh Hòa, quy trình 1.012790-1.1; form ba khối như cap-doi-gcn-khanh-hoa. Tên "Đính chính
         # Giấy chứng nhận đã cấp" là chuỗi con của bản "…lần đầu có sai sót" và trùng bản Lào Cai/Bắc Ninh/Ninh Bình →
         # khóa urlScope theo tên miền tỉnh + khớp MÃ in ở dòng "Quy trình: 1.012790-1.1" (giống bản Lào Cai).
+        # 14/12/2026: đổi mã 1.012790 → 1.117034 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục XV (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). Tên mới "Đính
+        # chính Giấy chứng nhận quyền sử dụng đất, … đã cấp khi thực hiện đăng ký biến động đất đai có sai sót" không còn
+        # chứa "1.012790" / "Đính chính Giấy chứng nhận đã cấp" → textIncludes theo tên mới (cụm "khi thực hiện đăng ký biến
+        # động" không có trên trang 1.117050 "…đính chính Giấy chứng nhận đã cấp lần đầu có sai sót") + codeOnPage.
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
-            "textIncludes": ["1.012790", "Đính chính Giấy chứng nhận đã cấp"],
+            "codeOnPage": True,
+            "textIncludes": [
+                "Đính chính Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đã cấp",
+                "khi thực hiện đăng ký biến động đất đai có sai sót",
+            ],
             "headingDisabled": True,
             "textPriority": True,
         },
-        "label": "Khánh Hòa - Đính chính Giấy chứng nhận đã cấp",
+        "label": (
+            "Khánh Hòa - Đính chính Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đã cấp "
+            "khi thực hiện đăng ký biến động đất đai có sai sót"
+        ),
         "mode": "agent",
         "hasAttachmentStep": True,
         "roles": [],
@@ -3744,7 +3772,10 @@ PROCEDURES: list[dict] = [
             "headingDisabled": True,
             "textPriority": True,
         },
-        "label": "Khánh Hòa - Đính chính Giấy chứng nhận đã cấp lần đầu có sai sót",
+        "label": (
+            "Khánh Hòa - Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định của pháp luật đất đai, đính chính "
+            "Giấy chứng nhận đã cấp lần đầu có sai sót do người sử dụng đất phát hiện"
+        ),
         "mode": "agent",
         "hasAttachmentStep": True,
         # Cài đặt "Có tách hồ sơ khi đính kèm" (options.splitDocuments) chọn attach/dinh_kem_tach hay dinh_kem_khong_tach.
@@ -5004,8 +5035,12 @@ PROCEDURES: list[dict] = [
         # kèm 4 dòng (Bản vẽ / Đơn Mẫu 21 / văn bản cơ quan có thẩm quyền / Giấy chứng nhận), cổng tick sẵn dòng 1–2, không
         # có "Thêm giấy tờ". Tên thủ tục trùng bản Quảng Trị / Ninh Bình / Đà Nẵng nên urlScope theo tên miền tỉnh là chốt
         # chặn chống tráo.
+        # 14/12/2026: đổi mã 1.012784 → 1.117032 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục XIII (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). textIncludes
+        # khớp cả tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117032…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": ["Tách thửa hoặc hợp thửa đất"],
             "headingDisabled": True,
             "textPriority": True,

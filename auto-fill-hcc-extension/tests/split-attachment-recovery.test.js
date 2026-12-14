@@ -15,7 +15,8 @@ const openNext = background.slice(openNextStart, openNextEnd);
 const activeGuardAt = openNext.indexOf("if (state.activeTabId)");
 const createBlankAt = openNext.indexOf("await createSplitTab(state.windowId)");
 const persistPendingAt = openNext.indexOf("await setPendingMap(pendingMap)");
-const persistQueueAt = openNext.indexOf("await setSplitAttachQueue(state)");
+// Chọn lần lưu queue SAU khi lưu pending (trước đó còn lưu queue lúc chờ giữ nhịp).
+const persistQueueAt = openNext.indexOf("await setSplitAttachQueue(state)", persistPendingAt);
 const navigateAt = openNext.indexOf("await chrome.tabs.update(tab.id, { url: item.url, active: true })");
 assert.ok(activeGuardAt >= 0 && activeGuardAt < createBlankAt, "Không được mở tab mới khi queue còn tab active");
 assert.ok(createBlankAt < persistPendingAt && persistPendingAt < persistQueueAt && persistQueueAt < navigateAt,

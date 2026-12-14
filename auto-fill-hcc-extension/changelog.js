@@ -3,6 +3,28 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.32.1",
+    date: "14/12/2026",
+    items: [
+      "Tách hồ sơ chứng thực nhiều bản: máy tự giữ nhịp mở hồ sơ kế để cổng tư pháp không đá phiên VNeID; bị đá thì dừng ngay tại hồ sơ đó, đăng nhập lại là tự làm tiếp.",
+      "Khánh Hòa: các thủ tục đất đai đổi mã theo Quyết định 4365/QĐ-UBND nhận đúng trên trang Cổng DVC quốc gia mới.",
+      "Nơi sinh: thêm bệnh viện 8 tỉnh miền Bắc, đủ bệnh viện Ninh Bình và Hưng Yên sau sáp nhập; tên thôn, khu phố Quảng Trị sau sắp xếp.",
+    ],
+  },
+  {
+    version: "1.32",
+    date: "14/12/2026",
+    items: [
+      "Thêm thủ tục thành lập công ty TNHH một thành viên (2.001583): điền các trang trên cổng đăng ký doanh nghiệp, một tệp gộp cả bộ hồ sơ tự đính đúng từng loại tài liệu.",
+      "Thêm 6 thủ tục toàn quốc (bản tin, du lịch, trang thông tin điện tử, chứng chỉ hành nghề dược); Lào Cai thêm 3 thủ tục biện pháp bảo đảm; Quảng Trị thêm 3 thủ tục đầu tư; Lai Châu thêm 1 thủ tục cấp lại Giấy chứng nhận.",
+      "Bắc Ninh: nút điền người được ủy quyền cho đăng ký đất đai lần đầu (1.115443) và tính / tính lại tiền sử dụng đất (1.115148).",
+      "Đăng ký hộ kinh doanh: cổng đưa về Trang chủ hoặc màn đầu giữa chừng thì tự làm lại hồ sơ từ đầu; chấm dứt hoạt động không còn trống ô lý do giải thể.",
+      "Cấp bản sao trích lục hộ tịch (form cũ): điền theo mẫu mới của cổng (họ tên vợ / chồng, cha / mẹ), tick đúng \"Bản thân\", \"Bố đẻ\".",
+      "Đính kèm: cổng chưa nhận tệp thì báo rõ tệp nào chưa đính được; tự dọn tệp tạm, báo rõ khi ổ đĩa máy đầy.",
+      "Dân tộc Bru - Vân Kiều chọn đúng trên mọi cổng; cổng Bộ VHTTDL điền đúng ô có nhãn lặp; iGate Khánh Hòa nhận đúng thủ tục có số quy trình.",
+    ],
+  },
+  {
     version: "1.31.10",
     date: "13/12/2026",
     items: [

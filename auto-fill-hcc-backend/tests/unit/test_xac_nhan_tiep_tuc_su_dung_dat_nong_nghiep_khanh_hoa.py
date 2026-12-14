@@ -316,12 +316,14 @@ def test_khanh_hoa_pages_do_not_cross_detect():
 def test_ke_khai_link_shares_registry_key_and_ward_cards():
     links = [link for link in KE_KHAI_LINKS if link["key"] == _KEY]
     assert len(links) == 1
-    assert links[0]["code"] == "1.013947"
+    assert links[0]["code"] == "1.117026"
     assert links[0]["label"] == get_procedure(_KEY)["label"]
-    # 07/12/2026: cổng chuyển về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT (không còn chi nhánh theo xã).
+    # 14/12/2026: trang DVCQG riêng Khánh Hòa mã 1.117026 (QĐ 4365/QĐ-UBND Phụ lục II), cơ quan "Văn phòng Đăng ký đất đai
+    # Khánh Hòa" — gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (bỏ Sở NN&MT của trang mã cũ, 07/12/2026).
     assert links[0]["provinceOnlyAgency"] is True and links[0]["selectSo"] is True
-    assert links[0]["soAgencyByProvince"] == {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"}
-    assert links[0]["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa" and "submitCardIncludesByWard" not in links[0]
+    assert "soAgencyByProvince" not in links[0]
+    assert "submitCardIncludes" not in links[0] and "submitCardIncludesByWard" not in links[0]
+    assert get_procedure(_KEY)["detect"]["codeOnPage"] is True
 
 
 def test_tro_ly_chi_tai_khoan_khanh_hoa_hoi_truong_hop_giai_quyet():
@@ -336,12 +338,12 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_hoi_truong_hop_giai_quyet():
     assert "Khánh Hòa - " + procedure["label"] == core["label"]
     assert procedure["detect"] == core["detect"]
     assert procedure["keKhaiUrl"] == link["url"]
-    assert handfree.procedure_code(procedure) == "1.013947"
+    assert handfree.procedure_code(procedure) == "1.117026"
     assert procedure["flowProfile"] == "xay-dung" and procedure["maeDialogChoice"] == {"enabled": True}
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"
     assert procedure["agencyProvince"] == "Khánh Hòa" and procedure["agencyProvinceOnly"] is True
-    assert procedure["agencySoFirst"] is True and procedure["agencySoByProvince"] == link["soAgencyByProvince"]
-    assert procedure["agencyCardIncludes"] == link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
+    assert procedure["agencySoFirst"] is True and "agencySoByProvince" not in procedure
+    assert "agencyCardIncludes" not in procedure
     assert "agencyCardIncludesByWard" not in procedure
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")
     assert not handfree.is_allowed_in_province(procedure, "laocai")

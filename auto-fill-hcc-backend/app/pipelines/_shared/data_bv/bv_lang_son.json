@@ -1,0 +1,519 @@
+[
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Lạng Sơn",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Lạng Sơn",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện tỉnh Lạng Sơn",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "BVĐK tỉnh Lạng Sơn",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Lạng Sơn",
+        "xa": "Phường Lương Văn Tri",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền Lạng Sơn",
+        "xa": "Phường Lương Văn Tri",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Y dược học cổ truyền tỉnh Lạng Sơn",
+        "xa": "Phường Lương Văn Tri",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Bệnh viện Y học cổ truyền tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Y dược học cổ truyền Lạng Sơn",
+        "xa": "Phường Lương Văn Tri",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Bệnh viện Y học cổ truyền tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Phổi Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Lao và Bệnh phổi tỉnh Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Bệnh viện Phổi Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Lao và Bệnh phổi Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Bệnh viện Phổi Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng tỉnh Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Điều dưỡng và Phục hồi chức năng Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Bệnh viện Phục hồi chức năng tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Điều dưỡng & Phục hồi chức năng Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Bệnh viện Phục hồi chức năng tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Điều dưỡng và Phục hồi chức năng tỉnh Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Bệnh viện Phục hồi chức năng tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện TNH Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa TNH Lạng Sơn",
+        "xa": "Phường Tam Thanh",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh xá Công an tỉnh Lạng Sơn",
+        "xa": "Phường Đông Kinh",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh xá Công an Lạng Sơn",
+        "xa": "Phường Đông Kinh",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh xá Quân dân y 50 - Bộ CHQS tỉnh Lạng Sơn",
+        "xa": "Phường Lương Văn Tri",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh xá Quân dân y 50 Lạng Sơn",
+        "xa": "Phường Lương Văn Tri",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Bệnh xá quân dân y 50 - Bộ Chỉ huy Quân sự tỉnh Lạng Sơn",
+        "xa": "Phường Lương Văn Tri",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tràng Định",
+        "xa": "Xã Thất Khê",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tràng Định - tỉnh Lạng Sơn",
+        "xa": "Xã Thất Khê",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tràng Định Lạng Sơn",
+        "xa": "Xã Thất Khê",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tràng Định",
+        "xa": "Xã Thất Khê",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tràng Định"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tràng Định tỉnh Lạng Sơn",
+        "xa": "Xã Thất Khê",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tràng Định"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tràng Định - Lạng Sơn",
+        "xa": "Xã Thất Khê",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tràng Định"
+    },
+    {
+        "ten": "Trung tâm Y tế Tràng Định Lạng Sơn",
+        "xa": "Xã Thất Khê",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tràng Định"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bình Gia",
+        "xa": "Xã Bình Gia",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bình Gia - tỉnh Lạng Sơn",
+        "xa": "Xã Bình Gia",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bình Gia Lạng Sơn",
+        "xa": "Xã Bình Gia",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bình Gia",
+        "xa": "Xã Bình Gia",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bình Gia"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bình Gia tỉnh Lạng Sơn",
+        "xa": "Xã Bình Gia",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bình Gia"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bình Gia - Lạng Sơn",
+        "xa": "Xã Bình Gia",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bình Gia"
+    },
+    {
+        "ten": "Trung tâm Y tế Bình Gia Lạng Sơn",
+        "xa": "Xã Bình Gia",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bình Gia"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Văn Lãng",
+        "xa": "Xã Na Sầm",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Văn Lãng - tỉnh Lạng Sơn",
+        "xa": "Xã Na Sầm",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Văn Lãng Lạng Sơn",
+        "xa": "Xã Na Sầm",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Lãng",
+        "xa": "Xã Na Sầm",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Văn Lãng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Lãng tỉnh Lạng Sơn",
+        "xa": "Xã Na Sầm",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Văn Lãng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Lãng - Lạng Sơn",
+        "xa": "Xã Na Sầm",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Văn Lãng"
+    },
+    {
+        "ten": "Trung tâm Y tế Văn Lãng Lạng Sơn",
+        "xa": "Xã Na Sầm",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Văn Lãng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bắc Sơn",
+        "xa": "Xã Bắc Sơn",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bắc Sơn - tỉnh Lạng Sơn",
+        "xa": "Xã Bắc Sơn",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bắc Sơn Lạng Sơn",
+        "xa": "Xã Bắc Sơn",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bắc Sơn",
+        "xa": "Xã Bắc Sơn",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bắc Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bắc Sơn tỉnh Lạng Sơn",
+        "xa": "Xã Bắc Sơn",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bắc Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bắc Sơn - Lạng Sơn",
+        "xa": "Xã Bắc Sơn",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bắc Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế Bắc Sơn Lạng Sơn",
+        "xa": "Xã Bắc Sơn",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bắc Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Văn Quan",
+        "xa": "Xã Văn Quan",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Văn Quan - tỉnh Lạng Sơn",
+        "xa": "Xã Văn Quan",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Văn Quan Lạng Sơn",
+        "xa": "Xã Văn Quan",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Quan",
+        "xa": "Xã Văn Quan",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Văn Quan"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Quan tỉnh Lạng Sơn",
+        "xa": "Xã Văn Quan",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Văn Quan"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Quan - Lạng Sơn",
+        "xa": "Xã Văn Quan",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Văn Quan"
+    },
+    {
+        "ten": "Trung tâm Y tế Văn Quan Lạng Sơn",
+        "xa": "Xã Văn Quan",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Văn Quan"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Cao Lộc",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Cao Lộc - tỉnh Lạng Sơn",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Cao Lộc Lạng Sơn",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Cao Lộc",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cao Lộc"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Cao Lộc tỉnh Lạng Sơn",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cao Lộc"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Cao Lộc - Lạng Sơn",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cao Lộc"
+    },
+    {
+        "ten": "Trung tâm Y tế Cao Lộc Lạng Sơn",
+        "xa": "Phường Kỳ Lừa",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cao Lộc"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lộc Bình",
+        "xa": "Xã Lộc Bình",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lộc Bình - tỉnh Lạng Sơn",
+        "xa": "Xã Lộc Bình",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lộc Bình Lạng Sơn",
+        "xa": "Xã Lộc Bình",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lộc Bình",
+        "xa": "Xã Lộc Bình",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lộc Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lộc Bình tỉnh Lạng Sơn",
+        "xa": "Xã Lộc Bình",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lộc Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lộc Bình - Lạng Sơn",
+        "xa": "Xã Lộc Bình",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lộc Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế Lộc Bình Lạng Sơn",
+        "xa": "Xã Lộc Bình",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lộc Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Chi Lăng",
+        "xa": "Xã Chi Lăng",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Chi Lăng - tỉnh Lạng Sơn",
+        "xa": "Xã Chi Lăng",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Chi Lăng Lạng Sơn",
+        "xa": "Xã Chi Lăng",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Chi Lăng",
+        "xa": "Xã Chi Lăng",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Chi Lăng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Chi Lăng tỉnh Lạng Sơn",
+        "xa": "Xã Chi Lăng",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Chi Lăng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Chi Lăng - Lạng Sơn",
+        "xa": "Xã Chi Lăng",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Chi Lăng"
+    },
+    {
+        "ten": "Trung tâm Y tế Chi Lăng Lạng Sơn",
+        "xa": "Xã Chi Lăng",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Chi Lăng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Đình Lập",
+        "xa": "Xã Đình Lập",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Đình Lập - tỉnh Lạng Sơn",
+        "xa": "Xã Đình Lập",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Đình Lập Lạng Sơn",
+        "xa": "Xã Đình Lập",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Đình Lập",
+        "xa": "Xã Đình Lập",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đình Lập"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Đình Lập tỉnh Lạng Sơn",
+        "xa": "Xã Đình Lập",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đình Lập"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Đình Lập - Lạng Sơn",
+        "xa": "Xã Đình Lập",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đình Lập"
+    },
+    {
+        "ten": "Trung tâm Y tế Đình Lập Lạng Sơn",
+        "xa": "Xã Đình Lập",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đình Lập"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hữu Lũng",
+        "xa": "Xã Hữu Lũng",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hữu Lũng - tỉnh Lạng Sơn",
+        "xa": "Xã Hữu Lũng",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hữu Lũng Lạng Sơn",
+        "xa": "Xã Hữu Lũng",
+        "tinh": "Tỉnh Lạng Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hữu Lũng",
+        "xa": "Xã Hữu Lũng",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hữu Lũng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hữu Lũng tỉnh Lạng Sơn",
+        "xa": "Xã Hữu Lũng",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hữu Lũng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hữu Lũng - Lạng Sơn",
+        "xa": "Xã Hữu Lũng",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hữu Lũng"
+    },
+    {
+        "ten": "Trung tâm Y tế Hữu Lũng Lạng Sơn",
+        "xa": "Xã Hữu Lũng",
+        "tinh": "Tỉnh Lạng Sơn",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hữu Lũng"
+    }
+]

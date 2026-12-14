@@ -40,6 +40,10 @@ _TQ_BXD_FLOW = {
 # quy trình cùng một form: nhóm 2.x "đăng ký thay đổi về tài sản" chỉ đổi câu nội dung mặc định khi Đơn không ghi.
 # Thẻ "Nộp trực tuyến" của 8 thủ tục đất đai Khánh Hòa đã chuyển về Sở trên DVCQG (07/12/2026) — cùng chuỗi
 # submitCardIncludes / soAgencyByProvince ở ke_khai_links.
+# 14/12/2026: cấp đổi GCN, tách/hợp thửa, xác nhận tiếp tục đất nông nghiệp, đăng ký tài sản sang trang DVCQG riêng Khánh
+# Hòa (mã 1.117036 / 1.117032 / 1.117026 / 1.117021, cơ quan "Văn phòng Đăng ký đất đai Khánh Hòa") → bỏ chuỗi Sở NN&MT;
+# cùng ngày đăng ký biến động 1.013831 → 1.117028, đính chính GCN đã cấp 1.012790 → 1.117034. Sở NN&MT chỉ còn ở 3 thủ
+# tục biện pháp bảo đảm (1.011441 / 1.011442 / 1.011443).
 _KH_SO_NNMT = "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
 _KH_BXD_FLOW = {
     "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
@@ -1398,6 +1402,153 @@ PROCEDURES: list[dict] = [
             "4. Các giấy tờ liên quan khác (nếu có)."
         ),
     },
+    # ── Thành lập công ty trên Cổng đăng ký doanh nghiệp qua mạng (dangkyquamang.dkkd.gov.vn), đưa lên trợ lý 14/12/2026.
+    # Key TRÙNG lõi → process/attach tự nối qua core_registry. Đi chung luồng business_* với hộ kinh doanh
+    # (businessWorkflow "create": mở hồ sơ → nhận giấy → business_ready → máy điền), nhưng `enterpriseFlow` chuyển sang máy
+    # điền riêng content/procedures/enterprise-registration.js của extension: wizard Chọn loại đăng ký (Thành lập mới) →
+    # Chọn loại hình (radio $CtlEntType = entityValue, khớp nhãn entityLabel trước) → Bắt đầu, rồi điền các khối + đính kèm.
+    # Không có vòng hỏi đáp từng khối (hkd_tro_ly) / nút Chuẩn bị của HkdOnline, không điền lại (trang danh sách thành
+    # viên / người đại diện: chạy lại là thêm bản ghi trùng). Bản extension chưa có máy điền → requiresCapability báo cần
+    # cập nhật. Toàn quốc (người dùng không giới hạn tỉnh).
+    {
+        "key": "thanh-lap-cong-ty-tnhh-mot-thanh-vien",
+        "supportsSplitDocuments": True,
+        "detect": {"urlIncludes": ["dangkyquamang.dkkd.gov.vn"], "headingDisabled": True},
+        "label": "Đăng ký thành lập công ty TNHH một thành viên",
+        "shortLabel": "Thành lập công ty TNHH một thành viên",
+        "subtitle": "Mở hồ sơ thành lập mới doanh nghiệp và tự điền các khối dữ liệu",
+        "icon": "🏢",
+        "keKhaiUrl": "https://dangkyquamang.dkkd.gov.vn/online/Default.aspx",
+        "needsAgencySelect": False,
+        "businessWorkflow": "create",
+        "enterpriseFlow": {
+            "registrationType": "NEW",
+            "registrationLabel": "Thành lập mới",
+            "entityLabel": "Công ty trách nhiệm hữu hạn một thành viên",
+            "entityValue": "LLC1",
+        },
+        "requiresCapability": "supportsEnterpriseFlow",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "giay_de_nghi", "name": "Giấy đề nghị đăng ký doanh nghiệp (Mẫu số 2)",
+             "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "dieu_le", "name": "Điều lệ công ty", "icon": "📘", "sides": 1, "repeatable": True},
+            {"key": "ds_chu_so_huu_huong_loi", "name": "Danh sách chủ sở hữu hưởng lợi (Mẫu số 10)",
+             "icon": "📋", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của chủ sở hữu, người đại diện theo pháp luật",
+             "icon": "🪪", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "uy_quyen", "name": "Văn bản ủy quyền cho người đi nộp hồ sơ (nếu có)",
+             "icon": "📝", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "pages": (core_registry.get_procedure("thanh-lap-cong-ty-tnhh-mot-thanh-vien") or {}).get("pages") or [],
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp cả bộ thành một tệp PDF):\n"
+            "1. Giấy đề nghị đăng ký doanh nghiệp (Mẫu số 2, công ty TNHH một thành viên).\n"
+            "2. Điều lệ công ty.\n"
+            "3. Danh sách chủ sở hữu hưởng lợi của doanh nghiệp (Mẫu số 10).\n"
+            "4. Căn cước của chủ sở hữu, người đại diện theo pháp luật (chỉ cần khi chưa kê khai số định danh).\n"
+            "5. Văn bản ủy quyền cho người đi nộp hồ sơ (nếu người nộp không phải người đại diện theo pháp luật).\n"
+            "Công dân đăng nhập Cổng đăng ký doanh nghiệp, mở đăng ký trực tuyến; trợ lý tự chọn Thành lập mới + loại hình."
+        ),
+    },
+    {
+        "key": "thanh-lap-cong-ty-tnhh-hai-thanh-vien",
+        "supportsSplitDocuments": True,
+        "detect": {"urlIncludes": ["dangkyquamang.dkkd.gov.vn"], "headingDisabled": True},
+        "label": "Đăng ký thành lập công ty trách nhiệm hữu hạn hai thành viên trở lên",
+        "shortLabel": "Thành lập công ty TNHH hai thành viên trở lên",
+        "subtitle": "Mở hồ sơ thành lập mới doanh nghiệp và tự điền các khối dữ liệu",
+        "icon": "🏢",
+        "keKhaiUrl": "https://dangkyquamang.dkkd.gov.vn/online/Default.aspx",
+        "needsAgencySelect": False,
+        "businessWorkflow": "create",
+        "enterpriseFlow": {
+            "registrationType": "NEW",
+            "registrationLabel": "Thành lập mới",
+            "entityLabel": "Công ty trách nhiệm hữu hạn hai thành viên trở lên",
+            "entityValue": "LLC2",
+        },
+        "requiresCapability": "supportsEnterpriseFlow",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "giay_de_nghi", "name": "Giấy đề nghị đăng ký doanh nghiệp",
+             "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "dieu_le", "name": "Điều lệ công ty", "icon": "📘", "sides": 1, "repeatable": True},
+            {"key": "ds_thanh_vien", "name": "Danh sách thành viên", "icon": "📋", "sides": 1, "repeatable": True},
+            {"key": "ds_chu_so_huu_huong_loi", "name": "Danh sách chủ sở hữu hưởng lợi (nếu có)",
+             "icon": "📋", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của người đại diện theo pháp luật và các thành viên là cá nhân",
+             "icon": "🪪", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "uy_quyen", "name": "Giấy ủy quyền cho người đi nộp hồ sơ (nếu có)",
+             "icon": "📝", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "pages": (core_registry.get_procedure("thanh-lap-cong-ty-tnhh-hai-thanh-vien") or {}).get("pages") or [],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Giấy đề nghị đăng ký doanh nghiệp (công ty TNHH hai thành viên trở lên).\n"
+            "2. Điều lệ công ty.\n"
+            "3. Danh sách thành viên.\n"
+            "4. Danh sách chủ sở hữu hưởng lợi của doanh nghiệp (nếu có).\n"
+            "5. Căn cước của người đại diện theo pháp luật và các thành viên là cá nhân.\n"
+            "6. Giấy ủy quyền cho người đi nộp hồ sơ (nếu người nộp không phải người đại diện theo pháp luật).\n"
+            "Công dân đăng nhập Cổng đăng ký doanh nghiệp, mở đăng ký trực tuyến; trợ lý tự chọn Thành lập mới + loại hình."
+        ),
+    },
+    {
+        "key": "thanh-lap-cong-ty-co-phan",
+        "supportsSplitDocuments": True,
+        "detect": {"urlIncludes": ["dangkyquamang.dkkd.gov.vn"], "headingDisabled": True},
+        "label": "Đăng ký thành lập công ty cổ phần",
+        "shortLabel": "Thành lập công ty cổ phần",
+        "subtitle": "Mở hồ sơ thành lập mới doanh nghiệp và tự điền các khối dữ liệu",
+        "icon": "🏢",
+        "keKhaiUrl": "https://dangkyquamang.dkkd.gov.vn/online/Default.aspx",
+        "needsAgencySelect": False,
+        "businessWorkflow": "create",
+        "enterpriseFlow": {
+            "registrationType": "NEW",
+            "registrationLabel": "Thành lập mới",
+            "entityLabel": "Công ty cổ phần",
+            "entityValue": "SC",
+        },
+        "requiresCapability": "supportsEnterpriseFlow",
+        "hasAttachmentStep": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "giay_de_nghi", "name": "Giấy đề nghị đăng ký doanh nghiệp",
+             "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "dieu_le", "name": "Điều lệ công ty", "icon": "📘", "sides": 1, "repeatable": True},
+            {"key": "ds_co_dong", "name": "Danh sách cổ đông sáng lập, cổ đông là nhà đầu tư nước ngoài",
+             "icon": "📋", "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của người đại diện theo pháp luật và các cổ đông là cá nhân",
+             "icon": "🪪", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "uy_quyen", "name": "Văn bản ủy quyền cho người đi nộp hồ sơ (nếu có)",
+             "icon": "📝", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        "pages": (core_registry.get_procedure("thanh-lap-cong-ty-co-phan") or {}).get("pages") or [],
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Giấy đề nghị đăng ký doanh nghiệp (công ty cổ phần).\n"
+            "2. Điều lệ công ty.\n"
+            "3. Danh sách cổ đông sáng lập và cổ đông là nhà đầu tư nước ngoài.\n"
+            "4. Căn cước của người đại diện theo pháp luật và các cổ đông là cá nhân.\n"
+            "Công dân đăng nhập Cổng đăng ký doanh nghiệp, mở đăng ký trực tuyến; trợ lý tự chọn Thành lập mới + loại hình."
+        ),
+    },
     {
         "key": "chung-thuc-ban-sao",
         "detect": {
@@ -1771,6 +1922,66 @@ PROCEDURES: list[dict] = [
             "1. Căn cước công dân/thẻ căn cước/hộ chiếu của người yêu cầu chứng thực.\n"
             "2. Nếu có: bản chụp hợp đồng, giao dịch đã được chứng thực hoặc giấy tờ khác.\n"
             "Bước Thành phần hồ sơ: giấy tùy thân vào dòng 1; giấy khác thêm thành phần hồ sơ mới."
+        ),
+    },
+    {
+        "key": "nhap-quoc-tich-viet-nam-o-trong-nuoc",
+        # Mã 2.002039 (14/12/2026), nộp tại Sở Tư pháp (ke_khai_links: selectSo). Chọn cơ quan cấp Sở như
+        # "dang-ky-hanh-nghe-luat-su-voi-tu-cach-ca-nhan" (Tỉnh → gạt "Sở" → "Nộp trực tuyến" kết quả đầu), rồi sang cổng
+        # Bộ Tư pháp /nop-ho-so/<id>?maThuTuc=2.002039 (wizard 4 bước). Attach-only như 2.000942: không consent, không
+        # bước chủ hồ sơ. Đơn xin nhập quốc tịch (STT 1) và Bản khai lý lịch (STT 6) là nút "Khai tờ khai" của cổng,
+        # bản giấy thêm thành phần mới; planner lõi tự xếp các giấy còn lại vào dòng 2–5, 7–9 theo nội dung.
+        # Detect giống hệt lõi (test_flow_profiles so bằng ==).
+        "detect": {"urlIncludes": ["maThuTuc=2.002039"]},
+        "label": "Nhập quốc tịch Việt Nam ở trong nước",
+        "shortLabel": "Nhập quốc tịch Việt Nam",
+        "subtitle": "Người nước ngoài, người không quốc tịch đang thường trú ở Việt Nam xin nhập quốc tịch",
+        "icon": "🌏",
+        "flowProfile": "tu-phap",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-9dd5-70f6-af00-dcb3616e5d0b",
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyDeptLabel": "Sở Tư pháp",
+        "infoModalFields": [
+            {"label": "Cấp thực hiện", "value": "Cấp Tỉnh"},
+            {"label": "Thủ tục", "value": "nhập quốc tịch Việt Nam ở trong nước"},
+            {"label": "Cơ quan thực hiện", "value": "Sở Tư pháp"},
+        ],
+        # Attach-only: đi thẳng Thành phần hồ sơ → nhận tệp, KHÔNG card consent/consent_logs.
+        "requiresConsent": False,
+        "ownerInfo": {"enabled": False},
+        # Toàn trình như chứng thực chữ ký (xem _TU_PHAP_ATTACH_GUIDED_STEPS).
+        "guidedSteps": deepcopy(_TU_PHAP_ATTACH_GUIDED_STEPS),
+        # Không có bộ phân loại riêng: ô chỉ để người dân biết cần mang gì; planner lõi phân loại lại theo OCR lúc đính.
+        # Không dùng khóa "cccd": phần lớn là hộ chiếu nước ngoài, không dồn thẻ CCCD vào đây.
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "ho_chieu", "name": "Giấy khai sinh, hộ chiếu hoặc giấy tờ thay thế (kèm bản dịch)",
+             "icon": "🛂", "sides": 1, "repeatable": True},
+            {"key": "thuong_tru", "name": "Thẻ thường trú, giấy tờ chứng minh chỗ ở tại Việt Nam", "icon": "🏠",
+             "sides": 1, "repeatable": True},
+            {"key": "ly_lich_tu_phap", "name": "Phiếu lý lịch tư pháp do nước ngoài cấp (kèm bản dịch)",
+             "icon": "📜", "sides": 1, "repeatable": True},
+            {"key": "tieng_viet", "name": "Văn bằng, chứng chỉ chứng minh trình độ tiếng Việt", "icon": "🎓",
+             "sides": 1, "optional": True, "repeatable": True},
+            {"key": "bao_dam_cuoc_song", "name": "Giấy tờ chứng minh khả năng bảo đảm cuộc sống (tài sản, thu nhập, "
+             "bảo lãnh)", "icon": "💼", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "khac", "name": "Giấy giữ quốc tịch nước ngoài, bản cam kết, đơn / bản khai lý lịch bản giấy, giấy "
+             "tờ của vợ/chồng, con (nếu có)", "icon": "📎", "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "mode": "attach",
+        "roles": [],
+        "useDangKyBy": False,
+        # Planner tách theo trang khi máy quầy bật "tách giấy tờ" (flow chỉ gửi khi engine cắt được trang).
+        "supportsSplitDocuments": True,
+        "uploadHint": (
+            "Giấy tờ cần tải lên:\n"
+            "1. Giấy khai sinh, hộ chiếu (kèm bản dịch) → dòng 2; Thẻ thường trú, giấy tờ chứng minh chỗ ở → dòng 3.\n"
+            "2. Giấy của cơ quan nước ngoài về việc giữ quốc tịch / bản cam đoan → dòng 4; Bản cam kết → dòng 5.\n"
+            "3. Văn bằng, chứng chỉ tiếng Việt → dòng 7; Phiếu lý lịch tư pháp nước ngoài (kèm bản dịch) → dòng 8; giấy "
+            "chứng minh tài sản, thu nhập, giấy bảo lãnh → dòng 9.\n"
+            "4. Đơn xin nhập quốc tịch, Bản khai lý lịch khai trên nút \"Khai tờ khai\" của cổng (dòng 1, 6); bản giấy, "
+            "giấy tờ của vợ/chồng, con, giấy chứng nhận kết hôn → thêm thành phần hồ sơ mới."
         ),
     },
     {
@@ -9945,8 +10156,7 @@ PROCEDURES: list[dict] = [
         },
         "label": (
             "Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản "
-            "gắn liền với đất lần đầu đối với hộ gia đình, cá nhân, cộng đồng dân cư, người gốc Việt Nam định cư ở nước "
-            "ngoài"
+            "gắn liền với đất lần đầu"
         ),
         "shortLabel": "Đăng ký đất đai, cấp Giấy chứng nhận quyền sử dụng đất lần đầu",
         "subtitle": "Kê khai đăng ký đất đai và xin cấp Giấy chứng nhận quyền sử dụng đất lần đầu tại Khánh Hòa",
@@ -10004,13 +10214,14 @@ PROCEDURES: list[dict] = [
             "textPriority": True,
         },
         "label": (
-            "Giao đất, cho thuê đất, chuyển mục đích sử dụng đất đối với trường hợp giao đất, cho thuê đất không đấu "
-            "giá quyền sử dụng đất, không đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; trường hợp giao "
-            "đất, cho thuê đất thông qua đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; giao đất và giao "
-            "rừng; cho thuê đất và cho thuê rừng, gia hạn sử dụng đất khi hết thời hạn sử dụng đất"
+            "Giao đất, cho thuê đất đối với trường hợp giao đất, cho thuê đất không đấu giá quyền sử dụng đất, không "
+            "đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất và trường hợp giao đất, cho thuê đất thông "
+            "qua đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; giao đất và giao rừng; cho thuê đất và "
+            "cho thuê rừng; cho phép chuyển mục đích sử dụng đất trường hợp phải được cơ quan nhà nước có thẩm quyền "
+            "cho phép để thực hiện dự án đầu tư có sử dụng đất"
         ),
         "shortLabel": "Giao đất, cho thuê đất, chuyển mục đích sử dụng đất",
-        "subtitle": "Xin giao đất, thuê đất, chuyển mục đích hoặc gia hạn sử dụng đất tại Khánh Hòa",
+        "subtitle": "Xin giao đất, thuê đất, chuyển mục đích sử dụng đất tại Khánh Hòa",
         "icon": "🏞️",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11589-9665-75ff-8aa9-084af22a0d9a",
         "flowProfile": "xay-dung",
@@ -10049,8 +10260,12 @@ PROCEDURES: list[dict] = [
         # 1.012783-1.1 / -1.2 nên không cần caseOptions. Bảng đính kèm 4 dòng; văn bản ủy quyền thêm qua "Thêm giấy tờ".
         # Khác hai thủ tục trên: ke_khai_links khai provinceOnlyAgency + selectSo → DVCQG chọn Tỉnh Khánh Hòa, gạt "Sở",
         # chọn Sở NN&MT, bấm thẻ Sở NN&MT (trước 07/12/2026 là thẻ Chi nhánh VPĐK đất đai theo xã, cổng đã chuyển về Sở).
+        # 14/12/2026: đổi mã 1.012783 → 1.117036 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục XVII (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). textIncludes
+        # khớp cả tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117036…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": ["Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất"],
             "headingDisabled": True,
             "textPriority": True,
@@ -10059,13 +10274,13 @@ PROCEDURES: list[dict] = [
         "shortLabel": "Cấp đổi Giấy chứng nhận quyền sử dụng đất",
         "subtitle": "Đổi Giấy chứng nhận quyền sử dụng đất cũ, rách, hư hỏng sang Giấy chứng nhận mới tại Khánh Hòa",
         "icon": "🔄",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f3b-7238-9e41-307101b01795",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1157a-446b-74df-a5e9-3b4a5443f367",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
-        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
-        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
+        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
         "agencySoFirst": True,
-        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -10102,34 +10317,38 @@ PROCEDURES: list[dict] = [
         # ke_khai_links khai provinceOnlyAgency → DVCQG chỉ chọn Tỉnh; thẻ Chi nhánh VPĐK đất đai theo xã lấy từ
         # submitCardIncludesByWard (agencyCardIncludesByWard gắn ở cuối file). Bảng đính kèm 13 dòng; tờ khai thuế, giấy
         # nộp tiền/quyết định xử phạt thêm dòng qua "Thêm giấy tờ".
+        # 14/12/2026: đổi mã 1.013831 → 1.117028 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục IX (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). Tên mới "Đăng ký
+        # biến động các trường hợp chuyển đổi…" bỏ cụm "quyền sử dụng đất, quyền sở hữu… trong" → textIncludes là hai cụm
+        # CHUNG của tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117028…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": [
-                "Đăng ký biến động quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất trong các trường hợp chuyển "
-                "đổi",
+                "các trường hợp chuyển đổi quyền sử dụng đất nông nghiệp mà không theo phương án dồn điền, đổi thửa",
                 "chuyển nhượng, thừa kế, tặng cho quyền sử dụng đất",
             ],
             "headingDisabled": True,
             "textPriority": True,
         },
         "label": (
-            "Đăng ký biến động quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất trong các trường hợp chuyển đổi "
-            "quyền sử dụng đất nông nghiệp mà không theo phương án dồn điền, đổi thửa; chuyển nhượng, thừa kế, tặng cho "
-            "quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất, góp vốn bằng quyền sử dụng đất, quyền sở hữu tài "
-            "sản gắn liền với đất; cho thuê, cho thuê lại quyền sử dụng đất trong dự án xây dựng kinh doanh kết cấu hạ "
-            "tầng; bán hoặc tặng cho hoặc để thừa kế hoặc góp vốn bằng tài sản gắn liền với đất thuê của Nhà nước theo "
-            "hình thức thuê đất trả tiền hàng năm"
+            "Đăng ký biến động các trường hợp chuyển đổi quyền sử dụng đất nông nghiệp mà không theo phương án dồn "
+            "điền, đổi thửa hoặc trường hợp chuyển nhượng, thừa kế, tặng cho quyền sử dụng đất, quyền sở hữu tài sản "
+            "gắn liền với đất, góp vốn bằng quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; cho thuê, cho "
+            "thuê lại quyền sử dụng đất trong dự án xây dựng kinh doanh kết cấu hạ tầng; bán hoặc tặng cho hoặc để "
+            "thừa kế hoặc góp vốn bằng tài sản gắn liền với đất thuê của Nhà nước theo hình thức thuê đất trả tiền "
+            "hàng năm"
         ),
         "shortLabel": "Đăng ký biến động chuyển nhượng, thừa kế, tặng cho quyền sử dụng đất",
         "subtitle": "Đăng ký sang tên khi nhận chuyển nhượng, tặng cho, thừa kế quyền sử dụng đất tại Khánh Hòa",
         "icon": "🤝",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-7ece-728d-9b60-6563e0a7a94e",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1155b-a058-708a-b464-433eb5178726",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
-        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
-        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
+        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
         "agencySoFirst": True,
-        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -10174,8 +10393,12 @@ PROCEDURES: list[dict] = [
         # thì giữ chi nhánh của xã tài khoản (flow._narrow_mae_agency). Bảng đính kèm 8 dòng; tờ khai lệ phí trước bạ,
         # giấy nộp tiền, CCCD thêm dòng qua "Thêm giấy tờ". Trang nps/apply Khánh Hòa SUY cùng form#ngSelectAgencyForm
         # với cổng Bộ Y tế — chưa chạy thử trên cổng thật.
+        # 14/12/2026: đổi mã 1.013995 → 1.117021 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục II (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). textIncludes
+        # khớp cả tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117021…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": ["tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận"],
             "headingDisabled": True,
             "textPriority": True,
@@ -10188,13 +10411,13 @@ PROCEDURES: list[dict] = [
         "shortLabel": "Đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận",
         "subtitle": "Đăng ký bổ sung hoặc thay đổi nhà ở, công trình trên thửa đất đã có Giấy chứng nhận tại Khánh Hòa",
         "icon": "🏠",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-868b-77ba-8cfe-b3af7e63b81a",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1154a-afe7-74f9-be8d-dfd51e8aacd0",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
-        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
-        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
+        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
         "agencySoFirst": True,
-        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "caseOptions": _KH_TAI_SAN_CASE_OPTIONS,
@@ -10381,8 +10604,12 @@ PROCEDURES: list[dict] = [
         # chọn Tỉnh, gạt "Sở" (agencySoFirst), bấm thẻ Chi nhánh VPĐK đất đai theo xã (agencyCardIncludesByWard gắn ở cuối
         # file). Form Form.io ba khối như các thủ tục đất đai Khánh Hòa; bảng đính kèm 4 dòng (Bản vẽ / Đơn Mẫu 21 / văn
         # bản cơ quan có thẩm quyền / Giấy chứng nhận), không có "Thêm giấy tờ".
+        # 14/12/2026: đổi mã 1.012784 → 1.117032 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục XIII (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). textIncludes
+        # khớp cả tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117032…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": ["Tách thửa hoặc hợp thửa đất"],
             "headingDisabled": True,
             "textPriority": True,
@@ -10390,9 +10617,9 @@ PROCEDURES: list[dict] = [
         "label": "Tách thửa hoặc hợp thửa đất",
         # Tên hiển thị đúng tên thủ tục như các thủ tục đất đai Khánh Hòa ngay trên, không dùng tên diễn giải.
         "shortLabel": "Tách thửa hoặc hợp thửa đất",
-        "subtitle": "Mã 1.012784 · Chia một thửa đất thành nhiều thửa hoặc gộp các thửa đất liền kề tại Khánh Hòa",
+        "subtitle": "Mã 1.117032 · Chia một thửa đất thành nhiều thửa hoặc gộp các thửa đất liền kề tại Khánh Hòa",
         "icon": "✂️",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f5d-72e6-9a68-ab8e3ba11c8b",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11565-2c1c-76cb-a403-d150b320ff60",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
         "agencySoFirst": True,
@@ -10431,8 +10658,12 @@ PROCEDURES: list[dict] = [
         # nhánh VPĐK đất đai theo xã (agencyCardIncludesByWard), trang "Chọn trường hợp giải quyết" của cổng (quy trình
         # 1.013947-1.1…, cùng một form) → luồng chung "xay-dung" đọc lựa chọn, hỏi công dân, chọn hộ. Bảng đính kèm 2 dòng:
         # Đơn → dòng 1, Giấy chứng nhận + Phiếu đo đạc → cùng dòng 2.
+        # 14/12/2026: đổi mã 1.013947 → 1.117026 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục VII (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). textIncludes
+        # khớp cả tên cũ lẫn tên mới; codeOnPage nhận trang mới in "Quy trình: 1.117026…" (mã lấy từ ke_khai_links).
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
+            "codeOnPage": True,
             "textIncludes": ["Xác nhận tiếp tục sử dụng đất nông nghiệp"],
             "headingDisabled": True,
             "textPriority": True,
@@ -10440,13 +10671,13 @@ PROCEDURES: list[dict] = [
         "label": "Xác nhận tiếp tục sử dụng đất nông nghiệp",
         "subtitle": "Xin xác nhận lại thời hạn sử dụng đất nông nghiệp đã hết hạn ghi trên Giấy chứng nhận tại Khánh Hòa",
         "icon": "🌾",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-8677-74ff-8111-ee0c889b713f",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11556-a2bc-7531-a9df-b57c1edb44a0",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
-        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
-        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
+        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
         "agencySoFirst": True,
-        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -10483,24 +10714,36 @@ PROCEDURES: list[dict] = [
         # ke_khai_links khai provinceOnlyAgency → DVCQG chỉ chọn Tỉnh; thẻ Chi nhánh VPĐK đất đai theo xã lấy từ
         # submitCardIncludesByWard (agencyCardIncludesByWard gắn ở cuối file). Một form cho quy trình 1.012790-1.1 nên không
         # cần caseOptions. Bảng đính kèm 3 dòng (GCN đính cả dòng 1 lẫn dòng 2); Đơn Mẫu 27 thêm qua "Thêm giấy tờ".
+        # 14/12/2026: đổi mã 1.012790 → 1.117034 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
+        # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục XV (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). Tên mới "Đính
+        # chính Giấy chứng nhận quyền sử dụng đất, … đã cấp khi thực hiện đăng ký biến động đất đai có sai sót" không còn
+        # chứa "1.012790" / "Đính chính Giấy chứng nhận đã cấp" → textIncludes theo tên mới (cụm "khi thực hiện đăng ký biến
+        # động" không có trên trang 1.117050 "…đính chính Giấy chứng nhận đã cấp lần đầu có sai sót") + codeOnPage.
         "detect": {
             "urlScope": ["khanhhoa.gov.vn"],
-            "textIncludes": ["1.012790", "Đính chính Giấy chứng nhận đã cấp"],
+            "codeOnPage": True,
+            "textIncludes": [
+                "Đính chính Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đã cấp",
+                "khi thực hiện đăng ký biến động đất đai có sai sót",
+            ],
             "headingDisabled": True,
             "textPriority": True,
         },
-        "label": "Đính chính Giấy chứng nhận đã cấp",
+        "label": (
+            "Đính chính Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đã cấp khi thực hiện "
+            "đăng ký biến động đất đai có sai sót"
+        ),
         "shortLabel": "Đính chính Giấy chứng nhận đã cấp",
         "subtitle": "Sửa thông tin ghi sai hoặc đã thay đổi (tên, số giấy tờ, địa chỉ, thửa đất) trên Giấy chứng nhận đã "
         "cấp tại Khánh Hòa",
         "icon": "✏️",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-76cb-741b-996e-2fec707cd623",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11569-bd4a-704b-99d1-adecc4252bc5",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
-        # 07/12/2026: cổng chuyển về Sở — gạt "Sở", ô thứ hai chọn Sở NN&MT (agencySoByProvince lấy từ ke_khai_links),
-        # bấm thẻ "Cơ quan thực hiện: Sở NN&MT - tỉnh Khánh Hòa" (thẻ thứ 2, sau thẻ VPĐK tỉnh), không còn thẻ chi nhánh.
+        # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
+        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
         "agencySoFirst": True,
-        "agencyCardIncludes": _KH_SO_NNMT,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
         "requiredDocs": [
@@ -10545,7 +10788,10 @@ PROCEDURES: list[dict] = [
             "headingDisabled": True,
             "textPriority": True,
         },
-        "label": "Đính chính Giấy chứng nhận đã cấp lần đầu có sai sót",
+        "label": (
+            "Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định của pháp luật đất đai, đính chính Giấy chứng "
+            "nhận đã cấp lần đầu có sai sót do người sử dụng đất phát hiện"
+        ),
         "shortLabel": "Đính chính Giấy chứng nhận đã cấp lần đầu có sai sót",
         "subtitle": "Sửa thông tin ghi sai ngay từ khi cấp (năm sinh, tên, số giấy tờ, thửa đất) trên Giấy chứng nhận "
         "tại Khánh Hòa",
@@ -15718,6 +15964,28 @@ _PAGE_RESUME_IGATE_HOSTS = (_BYT_HOST, "dvc.moc.gov.vn", "dichvucongnnmt.mae.gov
                             "lamdong.gov.vn", "tuyenquang.gov.vn", "quangtri.gov.vn")
 # Tên ở h2 trang kê khai khác nhãn registry (đọc trên cổng thật 05/12/2026): cổng ghi tên đầy đủ hoặc bớt chữ.
 _IGATE_PORTAL_TITLES = {
+    # Khánh Hòa: nhãn đổi theo tên trang DVCQG mới (QĐ 4365/QĐ-UBND, 14/12/2026); giữ tên cũ để hồ sơ đang mở trên
+    # trang thủ tục cũ vẫn nhận lại được.
+    "dinh-chinh-gcn-da-cap-khanh-hoa": ["Đính chính Giấy chứng nhận đã cấp"],
+    "dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa": ["Đính chính Giấy chứng nhận đã cấp lần đầu có sai sót"],
+    "dang-ky-dat-dai-lan-dau-khanh-hoa": [
+        "Đăng ký đất đai, tài sản gắn liền với đất, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền "
+        "với đất lần đầu đối với hộ gia đình, cá nhân, cộng đồng dân cư, người gốc Việt Nam định cư ở nước ngoài",
+    ],
+    "giao-thue-chuyen-muc-dich-dat-khanh-hoa": [
+        "Giao đất, cho thuê đất, chuyển mục đích sử dụng đất đối với trường hợp giao đất, cho thuê đất không đấu giá quyền "
+        "sử dụng đất, không đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; trường hợp giao đất, cho thuê đất "
+        "thông qua đấu thầu lựa chọn nhà đầu tư thực hiện dự án có sử dụng đất; giao đất và giao rừng; cho thuê đất và cho "
+        "thuê rừng, gia hạn sử dụng đất khi hết thời hạn sử dụng đất",
+    ],
+    "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-khanh-hoa": [
+        "Đăng ký biến động quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất trong các trường hợp chuyển đổi quyền "
+        "sử dụng đất nông nghiệp mà không theo phương án dồn điền, đổi thửa; chuyển nhượng, thừa kế, tặng cho quyền sử "
+        "dụng đất, quyền sở hữu tài sản gắn liền với đất, góp vốn bằng quyền sử dụng đất, quyền sở hữu tài sản gắn liền "
+        "với đất; cho thuê, cho thuê lại quyền sử dụng đất trong dự án xây dựng kinh doanh kết cấu hạ tầng; bán hoặc tặng "
+        "cho hoặc để thừa kế hoặc góp vốn bằng tài sản gắn liền với đất thuê của Nhà nước theo hình thức thuê đất trả tiền "
+        "hàng năm",
+    ],
     "cap-giay-phep-xay-dung-moi-nha-o-rieng-le": [
         "Cấp giấy phép xây dựng mới, có thời hạn đối với công trình cấp III, cấp IV và công trình nhà ở riêng lẻ của hộ "
         "gia đình, cá nhân (công trình không theo tuyến/Theo tuyến trong đô thị/Tín ngưỡng, tôn giáo /Tượng đài, tranh "
@@ -15920,6 +16188,10 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "xac-nhan-thong-tin-ho-tich": _TAT_CA,
     "dang-ky-kinh-doanh": _TAT_CA,
     "dang-ky-thanh-lap-ho-kinh-doanh": _TAT_CA,  # 27/11: bản Cổng DVC quốc gia của 1.001612, toàn quốc
+    # 14/12/2026: thành lập công ty trên Cổng ĐKKD qua mạng (TNHH 1TV 2.001583, TNHH 2TV, cổ phần 2.002043), toàn quốc.
+    "thanh-lap-cong-ty-tnhh-mot-thanh-vien": _TAT_CA,
+    "thanh-lap-cong-ty-tnhh-hai-thanh-vien": _TAT_CA,
+    "thanh-lap-cong-ty-co-phan": _TAT_CA,
     "chung-thuc-ban-sao": _TAT_CA,
     "chung-thuc-giao-dich-tai-san": _TAT_CA,
     "chung-thuc-phan-chia-di-san": _TAT_CA,
@@ -15927,6 +16199,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "chung-thuc-di-chuc": _TAT_CA,
     "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich": _TAT_CA,
     "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich": _TAT_CA,  # 01/12/2026: 2.000942, toàn quốc
+    "nhap-quoc-tich-viet-nam-o-trong-nuoc": _TAT_CA,  # 14/12/2026: 2.002039, Sở Tư pháp, toàn quốc
     # STT 155 ghi mã 2.000992 nhưng tên là bản "không phải CTV" → giữ cả hai bản
     "chung-thuc-chu-ky-nguoi-dich-ctv": _TAT_CA,
     "chung-thuc-chu-ky-nguoi-dich-khong-ctv": _TAT_CA,  # STT 155 (xem dòng trên)

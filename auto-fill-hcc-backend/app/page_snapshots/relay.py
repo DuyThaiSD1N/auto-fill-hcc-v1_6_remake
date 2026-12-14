@@ -62,7 +62,6 @@ def new_id() -> str:
 
 
 def build_bundle(snap_id: str, conv: dict, user: dict, meta: PageSnapshotMeta, paths: list[Path]) -> dict:
-    at = datetime.fromtimestamp(meta.at / 1000, tz=timezone.utc)
     conv_id = str(conv["_id"])
     frames = []
     files = []
@@ -75,7 +74,8 @@ def build_bundle(snap_id: str, conv: dict, user: dict, meta: PageSnapshotMeta, p
     return {
         "v": 1, "type": "page_snapshot", "id": snap_id,
         "conversation_id": conv_id, "dossier_id": conv_id,
-        "created_at": at.isoformat(),
+        # Giờ server: đồng hồ máy quầy có máy lệch hàng giờ, kho/viewer xếp hồ sơ theo created_at. Giờ máy quầy vẫn ở snapshot.at.
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "experience": "handfree",
         "procedure": conv.get("procedure_key"),
         "unit": {"user_id": str(user.get("id") or ""), "username": user.get("username"), "name": user.get("name")},

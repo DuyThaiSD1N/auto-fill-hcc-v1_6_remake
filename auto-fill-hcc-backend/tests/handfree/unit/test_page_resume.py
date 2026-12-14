@@ -519,6 +519,11 @@ KH_TITLES = {
     "Cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất": "cap-doi-gcn-khanh-hoa",
     "Tách thửa hoặc hợp thửa đất.": "tach-thua-hop-thua-dat-khanh-hoa",
     "Đính chính Giấy chứng nhận đã cấp.": "dinh-chinh-gcn-da-cap-khanh-hoa",
+    # 14/12/2026: tên trang mới 1.117034 (nhãn registry) và 1.117050; tên cũ vẫn nhận qua portalTitles.
+    "Đính chính Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đã cấp khi thực hiện đăng ký "
+    "biến động đất đai có sai sót": "dinh-chinh-gcn-da-cap-khanh-hoa",
+    "Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định của pháp luật đất đai, đính chính Giấy chứng nhận đã "
+    "cấp lần đầu có sai sót do người sử dụng đất phát hiện": "dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa",
     "Xóa đăng ký biện pháp bảo đảm bằng quyền sử dụng đất, tài sản gắn liền với đất":
         "xoa-dang-ky-bien-phap-bao-dam-khanh-hoa",
 }

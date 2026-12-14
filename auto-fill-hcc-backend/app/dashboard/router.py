@@ -290,6 +290,20 @@ async def summary(
     }
 
 
+_MAX_LOG_PROCEDURES = 5
+
+
+def _log_procedures(value: object) -> list[str]:
+    """Bộ lọc thủ tục của Nhật ký: các key nối bằng dấu phẩy, tối đa 5; trống = mọi thủ tục."""
+    # Gọi hàm route trực tiếp (test, /export) thì tham số không truyền vẫn là đối tượng Query.
+    if not isinstance(value, str):
+        return []
+    keys = list(dict.fromkeys(part.strip() for part in value.split(",") if part.strip()))
+    if len(keys) > _MAX_LOG_PROCEDURES:
+        raise AppError("TOO_MANY_PROCEDURES", f"Chỉ lọc tối đa {_MAX_LOG_PROCEDURES} thủ tục một lần.", 400)
+    return keys
+
+
 @router.get("/logs")
 async def logs(
     user: dict = Depends(require_dashboard),
@@ -301,6 +315,7 @@ async def logs(
     source: Literal["all", "autofill", "handfree"] = Query("all"),
     page: int = Query(1, ge=1),
     pageSize: int = Query(15, ge=1, le=100),
+    procedure: str | None = Query(None, max_length=1000),
 ):
     """Nhật ký hồ sơ (mỗi HỒ SƠ = 1 dòng). KHÔNG PII, không thời lượng.
 
@@ -313,6 +328,7 @@ async def logs(
     phần Trợ lý người dân, trong khi KPI ngay phía trên lại cộng cả hai — cùng một màn hình
     mà hai con số không khớp nhau.
     """
+    procedures = _log_procedures(procedure)
     resolved = await _resolve(user, province)
     date_from, date_to = _range(dateFrom, dateTo)
     ids, _chosen = _resolve_user_ids(resolved, unit)
@@ -326,6 +342,7 @@ async def logs(
         experience=None if source == "all" else source,
         # "Đã hoàn thành" = đã bấm nộp — đúng tập mà thống kê đếm từ 15/9/2026.
         submitted=None if status == "all" else (status == "submitted"),
+        procedures=procedures,
     )
     items = []
     for row in result["items"]:
@@ -528,6 +545,7 @@ async def export(
     status: Literal["all", "submitted", "unsubmitted"] = Query("all"),
     source: Literal["all", "autofill", "handfree"] = Query("all"),
     category: str | None = Query(None, max_length=40),
+    procedure: str | None = Query(None, max_length=1000),
 ):
     """Xuất Excel thống kê từ dữ liệu đã gộp AF+HF. Tỉnh: 4 sheet (kèm Theo đơn vị); xã/phường: 3 sheet.
 
@@ -535,6 +553,7 @@ async def export(
     Nhật ký hồ sơ (cả Auto Fill lẫn Handfree) đưa vào sheet cuối. Ghi log mỗi lượt xuất để
     phục vụ audit.
     """
+    procedures = _log_procedures(procedure)
     data = await summary(user=user, dateFrom=dateFrom, dateTo=dateTo, unit=unit, province=province)
     if view == "units" and not data["scope"]["canViewUnits"]:
         raise AppError("UNIT_OUT_OF_SCOPE", "Tài khoản không xem được số liệu theo đơn vị.", 403)
@@ -563,6 +582,7 @@ async def export(
         # Cùng bộ lọc Trạng thái / Nguồn của tab Nhật ký (mặc định gộp cả hai nguồn, mọi trạng thái).
         experience=None if source == "all" else source,
         submitted=None if status == "all" else (status == "submitted"),
+        procedures=procedures,
     ) if view in (None, "logs") else {"items": [], "total": 0}
     logs = [
         {

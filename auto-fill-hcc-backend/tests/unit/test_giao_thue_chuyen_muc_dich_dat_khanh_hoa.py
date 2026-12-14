@@ -321,7 +321,7 @@ def test_schema_and_prompt_cover_submitter_and_sheet_rules():
 # --------------------------------------------------------------------------------------
 def test_registry_wires_both_pipelines_and_locks_khanh_hoa():
     procedure = get_procedure(_KEY)
-    assert procedure["label"].startswith("Khánh Hòa - Giao đất, cho thuê đất, chuyển mục đích")
+    assert procedure["label"].startswith("Khánh Hòa - Giao đất, cho thuê đất đối với trường hợp giao đất")  # tên 1.117042
     assert procedure["detect"]["urlScope"] == ["khanhhoa.gov.vn"]
     assert procedure_province_slugs(procedure) == ["khanhhoa"]
     assert get_pipeline(_KEY).__module__.startswith("app.pipelines.giao_thue_chuyen_muc_dich_dat_khanh_hoa.")

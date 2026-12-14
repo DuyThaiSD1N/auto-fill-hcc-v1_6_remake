@@ -91,6 +91,9 @@ _NOT_REACHABLE_IN_HMONG = {
     # Thủ tục đất đai Khánh Hòa tắt đính kèm cho tài khoản phường Nha Trang (registry.ATTACH_OFF_BY_WARD, 09/12/2026):
     # Khánh Hòa không dùng chế độ Mông. NỢ DỊCH — có bản dịch thì thêm vào script_mong và bỏ khỏi đây.
     "ATTACH_OFF_ACCOUNT",
+    # NỢ DỊCH (14/12/2026): thành lập công ty trên cổng ĐKKD (enterpriseFlow) — câu hướng dẫn đăng nhập và câu báo không
+    # làm lại sau khi máy điền xong. Có bản dịch thì thêm vào script_mong và bỏ khỏi đây.
+    "ENTERPRISE_GUIDE_LOGIN", "ENTERPRISE_NO_REDO",
 }
 
 

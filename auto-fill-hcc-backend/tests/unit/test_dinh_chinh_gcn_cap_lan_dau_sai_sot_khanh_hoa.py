@@ -443,7 +443,11 @@ def test_schema_and_prompt_cover_correction_traps():
 # --------------------------------------------------------------------------------------
 def test_registry_wires_both_pipelines_supports_split_and_locks_khanh_hoa():
     procedure = get_procedure(_KEY)
-    assert procedure["label"] == "Khánh Hòa - Đính chính Giấy chứng nhận đã cấp lần đầu có sai sót"
+    # 14/12/2026: tên theo trang 1.117050 (QĐ 4365/QĐ-UBND Khánh Hòa).
+    assert procedure["label"] == (
+        "Khánh Hòa - Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định của pháp luật đất đai, đính chính "
+        "Giấy chứng nhận đã cấp lần đầu có sai sót do người sử dụng đất phát hiện"
+    )
     assert procedure["supportsSplitDocuments"] is True
     assert procedure["detect"]["urlScope"] == ["khanhhoa.gov.vn"]
     assert procedure_province_slugs(procedure) == ["khanhhoa"]

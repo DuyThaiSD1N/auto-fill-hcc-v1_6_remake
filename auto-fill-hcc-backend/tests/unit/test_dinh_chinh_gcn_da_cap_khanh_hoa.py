@@ -22,10 +22,10 @@ _ROWS = [
     "- Văn bản về việc ủy quyền theo quy định của pháp luật về dân sự đối với trường hợp thực hiện thủ tục thông qua "
     "người đại diện.",
 ]
+# Trang iGate sau khi đổi mã 1.012790 → 1.117034 (14/12/2026, QĐ 4365/QĐ-UBND Khánh Hòa Phụ lục II mục XV).
 _PAGE_TITLE = (
-    "Đính chính Giấy chứng nhận đã cấp. Sở Nông Nghiệp và Môi Trường. Quy trình: 1.012790-1.1 - Thủ tục Đính chính Giấy "
-    "chứng nhận đã cấp - Đối với trường hợp đính chính Giấy chứng nhận đã cấp lần đầu cho tổ chức - Đối với trường hợp "
-    "còn lại."
+    "Đính chính Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đã cấp khi thực hiện đăng ký "
+    "biến động đất đai có sai sót. Văn phòng Đăng ký đất đai Khánh Hòa. Quy trình: 1.117034.01 - Trường hợp còn lại."
 )
 
 
@@ -291,7 +291,11 @@ def test_schema_and_prompt_cover_correction_traps():
 # --------------------------------------------------------------------------------------
 def test_registry_wires_both_pipelines_and_locks_khanh_hoa():
     procedure = get_procedure(_KEY)
-    assert procedure["label"] == "Khánh Hòa - Đính chính Giấy chứng nhận đã cấp"
+    # 14/12/2026: tên theo trang 1.117034 (QĐ 4365/QĐ-UBND Khánh Hòa).
+    assert procedure["label"] == (
+        "Khánh Hòa - Đính chính Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đã cấp "
+        "khi thực hiện đăng ký biến động đất đai có sai sót"
+    )
     assert procedure["detect"]["urlScope"] == ["khanhhoa.gov.vn"]
     assert procedure_province_slugs(procedure) == ["khanhhoa"]
     assert get_pipeline(_KEY).__module__.startswith("app.pipelines.dinh_chinh_gcn_da_cap_khanh_hoa.")
@@ -308,18 +312,25 @@ def test_khanh_hoa_pages_do_not_cross_detect():
     cap_doi_page = fold("Cấp đổi Giấy chứng nhận quyền sử dụng đất. Quy trình: 1.012783-1.1 - Bản gốc Giấy chứng nhận "
                         "đã cấp.")
     assert not all(fold(text) in cap_doi_page for text in get_procedure(_KEY)["detect"]["textIncludes"])
+    # Trang 1.117050 (thu hồi / đính chính GCN cấp lần đầu có sai sót, cấp xã) không khớp bản này.
+    lan_dau_page = fold("Thu hồi Giấy chứng nhận đã cấp lần đầu không đúng quy định của pháp luật đất đai, đính chính Giấy "
+                        "chứng nhận đã cấp lần đầu có sai sót do người sử dụng đất phát hiện. Quy trình: 1.117050.01")
+    assert not all(fold(text) in lan_dau_page for text in get_procedure(_KEY)["detect"]["textIncludes"])
+    assert get_procedure(_KEY)["detect"]["codeOnPage"] is True
     # Cùng mã ở cổng Lào Cai: bản Lào Cai khóa laocai.gov.vn, bản này khóa khanhhoa.gov.vn.
     assert get_procedure("dinh-chinh-gcn-da-cap-dvcqg-lao-cai")["detect"]["urlScope"] == ["laocai.gov.vn"]
 
 
 def test_ke_khai_link_shares_registry_key_and_picks_branch_by_ward():
     (link,) = [link for link in KE_KHAI_LINKS if link["key"] == _KEY]
-    assert link["code"] == "1.012790"
+    assert link["code"] == "1.117034"
+    assert link["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11569-bd4a-704b-99d1-adecc4252bc5"
     assert link["label"] == get_procedure(_KEY)["label"]
-    # 07/12/2026: cổng chuyển về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT (không còn chi nhánh theo xã).
+    # 14/12/2026: trang DVCQG riêng Khánh Hòa, cơ quan "Văn phòng Đăng ký đất đai Khánh Hòa" — gạt "Sở", giữ cơ quan cổng
+    # điền sẵn, bấm thẻ đầu (bỏ Sở NN&MT của trang mã cũ, 07/12/2026).
     assert link["provinceOnlyAgency"] is True and link["selectSo"] is True
-    assert link["soAgencyByProvince"] == {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"}
-    assert link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa" and "submitCardIncludesByWard" not in link
+    assert "soAgencyByProvince" not in link
+    assert "submitCardIncludes" not in link and "submitCardIncludesByWard" not in link
 
 
 def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
@@ -335,13 +346,12 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert "Khánh Hòa" not in procedure["shortLabel"]
     assert procedure["detect"] == core["detect"]
     assert procedure["keKhaiUrl"] == link["url"]
-    assert handfree.procedure_code(procedure) == "1.012790"
+    assert handfree.procedure_code(procedure) == "1.117034"
     assert procedure["flowProfile"] == "xay-dung" and procedure["maePortal"] is True
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"
     assert field_review_registry.get(_KEY)["required"] == ()
     assert procedure["agencyProvinceOnly"] is True and procedure["agencySoFirst"] is True
-    assert procedure["agencySoByProvince"] == link["soAgencyByProvince"]
-    assert procedure["agencyCardIncludes"] == link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
+    assert "agencySoByProvince" not in procedure and "agencyCardIncludes" not in procedure
     assert "agencyCardIncludesByWard" not in procedure
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")
     assert not handfree.is_allowed_in_province(procedure, "laocai")

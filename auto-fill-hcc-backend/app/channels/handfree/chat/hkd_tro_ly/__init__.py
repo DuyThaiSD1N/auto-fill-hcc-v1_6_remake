@@ -319,6 +319,9 @@ def _dom(st: dict, key: str) -> list[str]:
 def active(conv: dict, proc: dict | None) -> bool:
     if not proc or (conv.get("lang") or "vi") == "hmong":
         return False
+    if proc.get("enterpriseFlow"):
+        # Thành lập công ty (cổng ĐKKD qua mạng): chỉ luồng đọc giấy → máy điền, không có vòng hỏi đáp từng khối HkdOnline.
+        return False
     caps = conv.get("client_capabilities") or {}
     if proc.get("key") == DVCQG_KEY:
         # Bản Cổng DVC quốc gia: extension phải điền / trỏ được ô SurveyJS theo lệnh hkd_fill / hkd_focus.

@@ -81,3 +81,24 @@ async def test_bo_loc_ap_cho_ca_dem_tong_va_danh_sach(dossiers):
     await _list(submitted=True)
     assert len(dossiers.queries) == 2
     assert dossiers.queries[0] == dossiers.queries[1]
+
+
+async def test_loc_theo_thu_tuc_ap_cho_ca_dem_tong_va_danh_sach(dossiers):
+    await _list(procedures=["a", "b"])
+    assert len(dossiers.queries) == 2
+    assert all(query["procedure"] == {"$in": ["a", "b"]} for query in dossiers.queries)
+
+
+async def test_khong_chon_thu_tuc_thi_khong_loc(dossiers):
+    await _list(procedures=[])
+    assert all("procedure" not in query for query in dossiers.queries)
+
+
+def test_tham_so_thu_tuc_toi_da_5_va_bo_trung():
+    from app.core.errors import AppError
+    from app.dashboard.router import _log_procedures
+
+    assert _log_procedures(None) == []
+    assert _log_procedures(" a, b ,a,,c") == ["a", "b", "c"]
+    with pytest.raises(AppError):
+        _log_procedures("a,b,c,d,e,f")

@@ -17,6 +17,10 @@
   let progressWrite = Promise.resolve();
 
   const isBusinessHost = () => String(location.hostname || "").toLowerCase() === BUSINESS_HOST;
+  // Cổng ĐKKD qua mạng (thành lập công ty): máy điền riêng content/procedures/enterprise-registration.js, dùng chung
+  // RUN_KEY / RESULT_KEY / tiến độ / kết quả với HkdOnline để sidebar và BE đi cùng một luồng.
+  const ENTERPRISE_HOST = "dangkyquamang.dkkd.gov.vn";
+  const isEnterpriseHost = () => String(location.hostname || "").toLowerCase() === ENTERPRISE_HOST;
 
   function storageGet(key) {
     return new Promise((resolve) => {
@@ -101,7 +105,8 @@
   H.beginFillAllUI = function beginFillAllUI() {
     if (businessRunCancelled || businessRunFinalizing) return;
     touchBusinessActivity();
-    const text = "Đang bắt đầu xử lý hồ sơ hộ kinh doanh…";
+    const text = isEnterpriseHost() ? "Đang bắt đầu xử lý hồ sơ đăng ký doanh nghiệp…"
+      : "Đang bắt đầu xử lý hồ sơ hộ kinh doanh…";
     if (typeof H.beginBusinessRunUI === "function") {
       H.beginBusinessRunUI(text, { phase: businessProgressPhaseHint });
     }
@@ -234,7 +239,63 @@
     return H.detectBusinessChangeStage?.() || { stage: "unknown" };
   }
 
+  // Cổng ĐKKD qua mạng: lệnh Chuẩn bị = lên đạn wizard ba bước (Thành lập mới → loại hình → Bắt đầu). Máy điền tự đi qua
+  // từng postback; tới khối dữ liệu gọi businessDraftReady, dừng giữa chừng gọi endFillAllUI (BE hiện "Thử tạo hồ sơ lại").
+  async function startEnterprisePrepare(msg) {
+    if (typeof H.armEnterpriseWizard !== "function") return { error: "Chưa nạp được máy điền cổng đăng ký doanh nghiệp." };
+    const flow = msg?.enterpriseFlow && typeof msg.enterpriseFlow === "object" ? msg.enterpriseFlow : null;
+    if (!flow) return { error: "Thiếu loại hình doanh nghiệp để mở hồ sơ." };
+    await storageRemove(RESULT_KEY);
+    touchBusinessActivity();
+    businessRunCancelled = false;
+    businessRunFinalizing = false;
+    businessProgressPhaseHint = "bootstrap";
+    await storageSet(RUN_KEY, {
+      mode: "prepare", totalPages: 0, currentPage: 0, progressPhase: "bootstrap", updatedAt: Date.now(),
+    });
+    if (!(await H.armEnterpriseWizard(flow))) {
+      await storageRemove(RUN_KEY);
+      return { error: "Thiếu loại hình doanh nghiệp để mở hồ sơ." };
+    }
+    H.beginFillAllUI();
+    return { ok: true, started: true, workflow: String(msg?.workflow || "create") };
+  }
+
+  // Cổng ĐKKD qua mạng: lệnh điền = máy điền doanh nghiệp chạy các khối BE trả về rồi tự đính kèm (máy đính kèm HkdOnline,
+  // cùng component). Kết quả báo qua endFillAllUI như HkdOnline.
+  async function startEnterpriseFullRun(msg) {
+    if (typeof H.startEnterpriseFillAll !== "function") return { error: "Chưa nạp được máy điền cổng đăng ký doanh nghiệp." };
+    const pages = msg?.pages || {};
+    if (!Object.keys(pages).length) return { error: "Backend chưa trả dữ liệu các khối hồ sơ." };
+    const files = Array.isArray(msg?.files) ? msg.files : [];
+    const attachments = Array.isArray(msg?.attachments) ? msg.attachments : [];
+    const order = Object.keys(H.enterpriseFillPageSpec || {}).filter((key) => Array.isArray(pages[key]));
+    await storageRemove(RESULT_KEY);
+    touchBusinessActivity();
+    businessRunCancelled = false;
+    businessRunFinalizing = false;
+    businessProgressPhaseHint = "fill";
+    await storageSet(RUN_KEY, {
+      mode: "full",
+      totalPages: order.length,
+      currentPage: 0,
+      attachmentsCount: attachments.length,
+      progressPhase: "fill",
+      updatedAt: Date.now(),
+    });
+    const res = await H.startEnterpriseFillAll({
+      pages,
+      attachPayload: files.length && attachments.length ? { files, attachments } : null,
+    });
+    if (!res?.ok) {
+      await storageRemove(RUN_KEY);
+      return { error: res?.error || "Máy điền cổng đăng ký doanh nghiệp chưa nhận lệnh." };
+    }
+    return { ok: true, started: true, workflow: String(msg?.workflow || "create"), stage: "main", pages: order.length };
+  }
+
   async function startPrepare(msg) {
+    if (isEnterpriseHost()) return startEnterprisePrepare(msg);
     if (!isBusinessHost()) return { error: "Chưa ở Hệ thống Đăng ký Hộ kinh doanh." };
     if (typeof H.setFillAllState !== "function" || typeof H.stepFillAll !== "function") {
       return { error: "Chưa nạp được lõi HkdOnline." };
@@ -271,6 +332,7 @@
   }
 
   async function startFullRun(msg) {
+    if (isEnterpriseHost()) return startEnterpriseFullRun(msg);
     if (!isBusinessHost()) return { error: "Chưa ở Hệ thống Đăng ký Hộ kinh doanh." };
     if (typeof H.setFillAllState !== "function" || typeof H.stepFillAll !== "function") {
       return { error: "Chưa nạp được lõi HkdOnline." };
@@ -376,6 +438,7 @@
     const tasks = [
       H.clearFillAllState?.(),
       H.clearAttachAllState?.(),
+      H.clearEnterpriseState?.(),
       storageRemove(RUN_KEY),
     ];
     if (!preserveResult) tasks.push(storageRemove(RESULT_KEY));
@@ -786,12 +849,15 @@
         Promise.all([storageGet(RUN_KEY), storageGet(RESULT_KEY)]).then(([run, result]) => {
           const freshResult = result && Date.now() - Number(result.createdAt || 0) < 30 * 60 * 1000
             ? result : null;
+          const enterprise = isEnterpriseHost();
           sendResponse({
             ok: true,
-            businessHost: isBusinessHost(),
-            businessStage: isBusinessHost()
-              ? ((H.detectBusinessAnyStage?.() || H.detectBusinessCreateStage?.())?.stage || "unknown")
-              : "",
+            businessHost: isBusinessHost() || enterprise,
+            businessStage: enterprise
+              ? (H.detectEnterpriseBusinessStage?.() || "unknown")
+              : isBusinessHost()
+                ? ((H.detectBusinessAnyStage?.() || H.detectBusinessCreateStage?.())?.stage || "unknown")
+                : "",
             businessProcedureHint: isBusinessHost() ? (H.detectBusinessProcedureHint?.() || "") : "",
             businessActive: !!run,
             businessResult: freshResult,

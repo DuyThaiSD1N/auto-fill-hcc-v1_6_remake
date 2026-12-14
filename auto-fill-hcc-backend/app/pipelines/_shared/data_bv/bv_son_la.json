@@ -1,0 +1,340 @@
+[
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Sơn La",
+        "xa": "Phường Chiềng Sinh",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Sơn La",
+        "xa": "Phường Chiềng Sinh",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Sơn La cơ sở 1",
+        "xa": "Phường Chiềng Sinh",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Sơn La cơ sở 2",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Sơn La cơ sở 2",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Mắt tỉnh Sơn La",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Mắt Sơn La",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Nội tiết tỉnh Sơn La",
+        "xa": "Phường Chiềng An",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Nội tiết Sơn La",
+        "xa": "Phường Chiềng An",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Sơn La",
+        "xa": "Xã Mai Sơn",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Phổi Sơn La",
+        "xa": "Xã Mai Sơn",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần tỉnh Sơn La",
+        "xa": "Phường Chiềng Cơi",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần Sơn La",
+        "xa": "Phường Chiềng Cơi",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Y Dược cổ truyền tỉnh Sơn La",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Y Dược cổ truyền Sơn La",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Sơn La",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Y Dược cổ truyền tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền Sơn La",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Y Dược cổ truyền tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng tỉnh Sơn La",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng Sơn La",
+        "xa": "Phường Tô Hiệu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Phong và Da liễu tỉnh Sơn La",
+        "xa": "Phường Chiềng An",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Phong và Da liễu Sơn La",
+        "xa": "Phường Chiềng An",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Phong - Da liễu tỉnh Sơn La",
+        "xa": "Phường Chiềng An",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Cuộc Sống",
+        "xa": "Phường Chiềng Cơi",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Cuộc Sống Sơn La",
+        "xa": "Phường Chiềng Cơi",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mộc Châu",
+        "xa": "Phường Mộc Châu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mộc Châu tỉnh Sơn La",
+        "xa": "Phường Mộc Châu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Mộc Châu",
+        "xa": "Phường Mộc Châu",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Mộc Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Mộc Châu",
+        "xa": "Phường Mộc Châu",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Mộc Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thị xã Mộc Châu",
+        "xa": "Phường Mộc Châu",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Mộc Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thảo Nguyên",
+        "xa": "Phường Thảo Nguyên",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Vân Hồ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thảo Nguyên Mộc Châu",
+        "xa": "Phường Thảo Nguyên",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Vân Hồ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Thuận Châu",
+        "xa": "Xã Thuận Châu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Thuận Châu tỉnh Sơn La",
+        "xa": "Xã Thuận Châu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Thuận Châu",
+        "xa": "Xã Thuận Châu",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Thuận Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thuận Châu",
+        "xa": "Xã Thuận Châu",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Thuận Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mai Sơn",
+        "xa": "Xã Mai Sơn",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mai Sơn tỉnh Sơn La",
+        "xa": "Xã Mai Sơn",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Mai Sơn",
+        "xa": "Xã Mai Sơn",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Mai Sơn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Mai Sơn",
+        "xa": "Xã Mai Sơn",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Mai Sơn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mường La",
+        "xa": "Xã Mường La",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mường La tỉnh Sơn La",
+        "xa": "Xã Mường La",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Mường La",
+        "xa": "Xã Mường La",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Mường La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Mường La",
+        "xa": "Xã Mường La",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Mường La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Phù Yên",
+        "xa": "Xã Phù Yên",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Phù Yên tỉnh Sơn La",
+        "xa": "Xã Phù Yên",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Phù Yên",
+        "xa": "Xã Phù Yên",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Phù Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phù Yên",
+        "xa": "Xã Phù Yên",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Phù Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bắc Yên",
+        "xa": "Xã Bắc Yên",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bắc Yên tỉnh Sơn La",
+        "xa": "Xã Bắc Yên",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Bắc Yên",
+        "xa": "Xã Bắc Yên",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Bắc Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Bắc Yên",
+        "xa": "Xã Bắc Yên",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Bắc Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Quỳnh Nhai",
+        "xa": "Xã Quỳnh Nhai",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Quỳnh Nhai tỉnh Sơn La",
+        "xa": "Xã Quỳnh Nhai",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Quỳnh Nhai",
+        "xa": "Xã Quỳnh Nhai",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Quỳnh Nhai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quỳnh Nhai",
+        "xa": "Xã Quỳnh Nhai",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Quỳnh Nhai"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Yên Châu",
+        "xa": "Xã Yên Châu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Yên Châu tỉnh Sơn La",
+        "xa": "Xã Yên Châu",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Yên Châu",
+        "xa": "Xã Yên Châu",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Yên Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Yên Châu",
+        "xa": "Xã Yên Châu",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Yên Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Sốp Cộp",
+        "xa": "Xã Sốp Cộp",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Sốp Cộp tỉnh Sơn La",
+        "xa": "Xã Sốp Cộp",
+        "tinh": "Tỉnh Sơn La"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Sốp Cộp",
+        "xa": "Xã Sốp Cộp",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Sốp Cộp"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Sốp Cộp",
+        "xa": "Xã Sốp Cộp",
+        "tinh": "Tỉnh Sơn La",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Sốp Cộp"
+    }
+]

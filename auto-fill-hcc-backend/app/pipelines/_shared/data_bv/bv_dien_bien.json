@@ -1,0 +1,188 @@
+[
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Điện Biên",
+        "xa": "Phường Mường Thanh",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần tỉnh Điện Biên",
+        "xa": "Phường Mường Thanh",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần Điện Biên",
+        "xa": "Phường Mường Thanh",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Bệnh viện Y Dược cổ truyền - Phục hồi chức năng tỉnh Điện Biên",
+        "xa": "Phường Điện Biên Phủ",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Bệnh viện Y Dược cổ truyền - Phục hồi chức năng Điện Biên",
+        "xa": "Phường Điện Biên Phủ",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền và Phục hồi chức năng tỉnh Điện Biên",
+        "xa": "Phường Điện Biên Phủ",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Điện Biên",
+        "xa": "Phường Điện Biên Phủ",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Bệnh viện Y Dược cổ truyền - Phục hồi chức năng tỉnh Điện Biên"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền Điện Biên",
+        "xa": "Phường Điện Biên Phủ",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Bệnh viện Y Dược cổ truyền - Phục hồi chức năng tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế Điện Biên Phủ",
+        "xa": "Phường Điện Biên Phủ",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Điện Biên Phủ",
+        "xa": "Phường Điện Biên Phủ",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Điện Biên Phủ"
+    },
+    {
+        "ten": "Trung tâm Y tế TP Điện Biên Phủ",
+        "xa": "Phường Điện Biên Phủ",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Điện Biên Phủ"
+    },
+    {
+        "ten": "Trung tâm Y tế Thanh An",
+        "xa": "Xã Thanh An",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Điện Biên",
+        "xa": "Xã Thanh An",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Thanh An"
+    },
+    {
+        "ten": "Trung tâm Y tế Điện Biên Đông",
+        "xa": "Xã Na Son",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Điện Biên Đông",
+        "xa": "Xã Na Son",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Điện Biên Đông"
+    },
+    {
+        "ten": "Trung tâm Y tế Mường Ảng",
+        "xa": "Xã Mường Ảng",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Mường Ảng",
+        "xa": "Xã Mường Ảng",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Mường Ảng"
+    },
+    {
+        "ten": "Trung tâm Y tế Tuần Giáo",
+        "xa": "Xã Tuần Giáo",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tuần Giáo",
+        "xa": "Xã Tuần Giáo",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Tuần Giáo"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Tuần Giáo",
+        "xa": "Xã Tuần Giáo",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Tuần Giáo"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Tuần Giáo",
+        "xa": "Xã Tuần Giáo",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Tuần Giáo"
+    },
+    {
+        "ten": "Trung tâm Y tế Tủa Chùa",
+        "xa": "Xã Tủa Chùa",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tủa Chùa",
+        "xa": "Xã Tủa Chùa",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Tủa Chùa"
+    },
+    {
+        "ten": "Trung tâm Y tế Na Sang",
+        "xa": "Xã Na Sang",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Mường Chà",
+        "xa": "Xã Na Sang",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Na Sang"
+    },
+    {
+        "ten": "Trung tâm Y tế Mường Chà",
+        "xa": "Xã Na Sang",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Na Sang"
+    },
+    {
+        "ten": "Trung tâm Y tế Mường Nhé",
+        "xa": "Xã Mường Nhé",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Mường Nhé",
+        "xa": "Xã Mường Nhé",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Mường Nhé"
+    },
+    {
+        "ten": "Trung tâm Y tế Nậm Pồ",
+        "xa": "Xã Nà Hỳ",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Nậm Pồ",
+        "xa": "Xã Nà Hỳ",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Nậm Pồ"
+    },
+    {
+        "ten": "Trung tâm Y tế Mường Lay",
+        "xa": "Phường Mường Lay",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Mường Lay",
+        "xa": "Phường Mường Lay",
+        "tinh": "Tỉnh Điện Biên",
+        "ten_hien_hanh": "Trung tâm Y tế Mường Lay"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thị xã Mường Lay",
+        "xa": "Phường Mường Lay",
+        "tinh": "Tỉnh Điện Biên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Mường Lay",
+        "xa": "Phường Mường Lay",
+        "tinh": "Tỉnh Điện Biên"
+    }
+]

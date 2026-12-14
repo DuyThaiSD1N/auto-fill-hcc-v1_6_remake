@@ -46,7 +46,9 @@
   try { chrome.runtime.sendMessage({ __tlnd: "citizenPortalVisit" }, () => void chrome.runtime.lastError); } catch (_) { }
   const IS_DVC_HOST = location.origin === "https://dichvucong.gov.vn";
   const IS_DVC_HOME = IS_DVC_HOST && location.pathname === "/";
-  const IS_BUSINESS_HOST = location.hostname === "hokinhdoanh.dkkd.gov.vn";
+  // Cổng ĐKKD qua mạng (thành lập công ty) dùng chung thẻ tiến độ máy điền với HkdOnline: cũng postback tải lại cả trang.
+  const IS_BUSINESS_HOST = location.hostname === "hokinhdoanh.dkkd.gov.vn"
+    || location.hostname === "dangkyquamang.dkkd.gov.vn";
   const LAUNCHER_LOGO_URL = chrome.runtime.getURL("assets/icons/icon-128.png");
 
   let _origHtmlMarginRight = "";

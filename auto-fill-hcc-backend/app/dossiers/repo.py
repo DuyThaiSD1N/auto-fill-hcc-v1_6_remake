@@ -570,6 +570,7 @@ async def list_for_dashboard(
     experience: str | None = "autofill",
     submitted: bool | None = None,
     max_limit: int = 100,
+    procedures: list[str] | None = None,
 ) -> dict:
     """Nhật ký hồ sơ cho bảng thống kê: mỗi HỒ SƠ = 1 dòng, KHÔNG PII.
 
@@ -601,6 +602,8 @@ async def list_for_dashboard(
         query["submit_clicked_at"] = {"$ne": None}
     elif submitted is False:
         query["submit_clicked_at"] = None
+    if procedures:
+        query["procedure"] = {"$in": list(procedures)}
     db = get_db()
     total = await db.dossiers.count_documents(query)
     cursor = (
@@ -685,3 +688,146 @@ async def get_dossier(dossier_id: str) -> dict | None:
         return None
     # Nhật ký sự kiện chỉ trả ở trang chi tiết, không trả trong danh sách.
     return {**_serialize(doc), "events": [_serialize_event(e) for e in doc.get("events") or [] if isinstance(e, dict)]}
+
+
+# ── Giữ nhịp mở hồ sơ trên cổng (Auto Fill, hàng chờ tách hồ sơ chứng thực) ──────────────────────────────────────
+# Cổng tư pháp đá phiên VNeID (về màn "Chọn phương thức đăng nhập") khi một máy tạo hồ sơ dồn dập. Mỗi cặp (máy, cổng)
+# có MỘT bản ghi `portal_pace`; extension xin lượt trước khi mở hồ sơ kế trong hàng chờ, bị đá thì báo về.
+#   - Nhịp theo GCRA: hai lần mở cách nhau ít nhất `gap_s`, cho dồn tối đa PACE_BURST lần liền.
+#   - Tự dò ngưỡng: PACE_DENSE_STEP lần mở SÁT nhịp liền không bị đá → rút khoảng cách 10%; bị đá → nhân đôi khoảng
+#     cách + tạm dừng PACE_PAUSE_MIN phút (dài dần theo số lần bị đá liên tiếp trong một giờ).
+# Máy (clientId) do extension tự sinh, không phải tài khoản: nhiều máy chung một tài khoản vẫn giữ nhịp riêng. Nhật ký
+# `kicks` ghi số hồ sơ đã mở trong 10 / 60 phút + IP để sau này chỉnh ngưỡng, xét có cần trần chung theo điểm không.
+PACE_GAP_START_S = 45.0
+PACE_GAP_MIN_S = 15.0
+PACE_GAP_MAX_S = 300.0
+PACE_BURST = 2
+PACE_DENSE_STEP = 10
+PACE_SHRINK = 0.9
+PACE_PAUSE_MIN = (3, 6, 12)
+PACE_STRIKE_RESET = timedelta(hours=1)
+# Một lần bị đá có thể tới nhiều báo cáo (tab tải lại, hai đường gửi) → trong khoảng này chỉ tính một lần.
+PACE_KICK_DEDUPE = timedelta(seconds=90)
+_PACE_OPENS_KEEP = 120
+_PACE_KICKS_KEEP = 50
+
+
+def pace_key(client_id: str, host: str) -> str:
+    return f"{client_id}|{host}"
+
+
+def _pace_gap(doc: dict) -> float:
+    try:
+        gap = float(doc.get("gap_s") or PACE_GAP_START_S)
+    except (TypeError, ValueError):
+        gap = PACE_GAP_START_S
+    return min(PACE_GAP_MAX_S, max(PACE_GAP_MIN_S, gap))
+
+
+def _pace_dt(value) -> datetime | None:
+    return _utc(value) if isinstance(value, datetime) else None
+
+
+def _ms(delta: timedelta) -> int:
+    return max(0, int(delta.total_seconds() * 1000))
+
+
+def pace_decide_acquire(doc: dict, now: datetime) -> tuple[dict, dict | None]:
+    """Quyết định MỘT lần xin mở hồ sơ. Trả (kết quả cho extension, các trường cần $set — None nếu không cấp lượt)."""
+    gap = _pace_gap(doc)
+    paused_until = _pace_dt(doc.get("paused_until"))
+    if paused_until and paused_until > now:
+        return {"ok": False, "waitMs": _ms(paused_until - now), "reason": "paused", "gapS": gap}, None
+    tat = _pace_dt(doc.get("tat")) or now
+    tau = timedelta(seconds=(PACE_BURST - 1) * gap)
+    if tat - now > tau:
+        return {"ok": False, "waitMs": _ms(tat - tau - now), "reason": "gap", "gapS": gap}, None
+
+    last_open = _pace_dt(doc.get("last_open_at"))
+    dense = int(doc.get("dense") or 0)
+    # Chỉ lần mở SÁT nhịp mới là bằng chứng nhịp hiện tại an toàn; máy rảnh mở thưa thì không rút khoảng cách.
+    if last_open and now - last_open <= timedelta(seconds=2 * gap):
+        dense += 1
+    if dense >= PACE_DENSE_STEP:
+        gap = max(PACE_GAP_MIN_S, round(gap * PACE_SHRINK, 1))
+        dense = 0
+    fields = {
+        "gap_s": gap,
+        "dense": dense,
+        "tat": max(tat, now) + timedelta(seconds=gap),
+        "last_open_at": now,
+        "paused_until": None,
+    }
+    return {"ok": True, "waitMs": 0, "reason": "", "gapS": gap}, fields
+
+
+def pace_decide_kick(doc: dict, now: datetime, *, ordinal: int | None = None) -> tuple[dict, dict | None]:
+    """Máy vừa bị cổng đá phiên. Trả (kết quả, các trường cần $set kèm `_kick` để ghi nhật ký — None nếu trùng lần trước)."""
+    gap = _pace_gap(doc)
+    last_kick = _pace_dt(doc.get("last_kick_at"))
+    if last_kick and now - last_kick < PACE_KICK_DEDUPE:
+        paused_until = _pace_dt(doc.get("paused_until")) or now
+        return {"ok": True, "duplicate": True, "waitMs": _ms(paused_until - now), "gapS": gap,
+                "strikes": int(doc.get("strikes") or 0)}, None
+    strikes = int(doc.get("strikes") or 0) + 1 if last_kick and now - last_kick < PACE_STRIKE_RESET else 1
+    new_gap = min(PACE_GAP_MAX_S, gap * 2)
+    pause = timedelta(minutes=PACE_PAUSE_MIN[min(strikes, len(PACE_PAUSE_MIN)) - 1])
+    paused_until = now + pause
+    opens = [t for t in (_pace_dt(x) for x in doc.get("opens") or []) if t]
+    kick = {
+        "at": now, "gap_before": gap, "gap_after": new_gap, "strikes": strikes,
+        "opened_10m": sum(1 for t in opens if now - t <= timedelta(minutes=10)),
+        "opened_60m": sum(1 for t in opens if now - t <= timedelta(minutes=60)),
+        **({"ordinal": ordinal} if ordinal is not None else {}),
+    }
+    fields = {
+        "gap_s": new_gap,
+        "dense": 0,
+        "strikes": strikes,
+        "last_kick_at": now,
+        "paused_until": paused_until,
+        # Hết tạm dừng là mở được ngay một hồ sơ, rồi đi theo khoảng cách mới.
+        "tat": paused_until,
+        "_kick": kick,
+    }
+    return {"ok": True, "duplicate": False, "waitMs": _ms(pause), "gapS": new_gap, "strikes": strikes}, fields
+
+
+async def _pace_apply(client_id: str, host: str, decide, meta: dict) -> dict:
+    """Đọc — quyết định — ghi có điều kiện theo `v` (hai tab xin cùng lúc không lọt hai lượt). Tranh chấp quá nhiều thì
+    cho chạy (thà nhanh một lượt còn hơn làm tắc quầy)."""
+    coll = get_db().portal_pace
+    key = pace_key(client_id, host)
+    for _ in range(4):
+        doc = await coll.find_one({"_id": key})
+        if doc is None:
+            try:
+                await coll.insert_one({"_id": key, "v": 0, "client_id": client_id, "host": host,
+                                       "gap_s": PACE_GAP_START_S, "created_at": _now()})
+            except DuplicateKeyError:
+                pass
+            continue
+        now = _now()
+        result, fields = decide(doc, now)
+        if fields is None:
+            return result
+        kick = fields.pop("_kick", None)
+        update: dict = {"$set": {**fields, **meta, "updated_at": now}, "$inc": {"v": 1}}
+        if kick is not None:
+            update["$push"] = {"kicks": {"$each": [{**kick, **meta}], "$slice": -_PACE_KICKS_KEEP}}
+        elif result.get("ok"):
+            update["$push"] = {"opens": {"$each": [now], "$slice": -_PACE_OPENS_KEEP}}
+        res = await coll.update_one({"_id": key, "v": doc.get("v", 0)}, update)
+        if getattr(res, "matched_count", 1):
+            return result
+    return {"ok": True, "waitMs": 0, "reason": "contended", "gapS": PACE_GAP_START_S}
+
+
+async def pace_acquire(client_id: str, host: str, *, user_id: str = "", ip: str = "") -> dict:
+    return await _pace_apply(client_id, host, pace_decide_acquire, {"user_id": user_id, "ip": ip})
+
+
+async def pace_kicked(client_id: str, host: str, *, user_id: str = "", ip: str = "",
+                      ordinal: int | None = None) -> dict:
+    return await _pace_apply(client_id, host, lambda doc, now: pace_decide_kick(doc, now, ordinal=ordinal),
+                             {"user_id": user_id, "ip": ip})

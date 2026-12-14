@@ -1717,10 +1717,17 @@ _VILLAGE_PREFIX_RE = re.compile(
 #   "Đông" nằm trong "Đông Hà". Hai cách đặt dấu ("Hòa" / "Hoà") khai thành hai dòng.
 # - Tên trần trùng tên xã (hiện hành hay xã cũ nhập vào) hoặc đứng ngay sau cấp hành chính / đường phố
 #   ("xã Quảng Phương", "đường Hà Trung") không đổi.
+# - "xa_cu" (không bắt buộc): xã/phường CŨ của thôn cũ, khi tên thôn cũ chỉ phân biệt được theo xã cũ
+#   ("Khu phố 4" của Phường 1 cũ và "Khu phố 4" của Phường 3 cũ cùng nhập Phường Quảng Trị, vào hai khu
+#   phố mới khác nhau). Dòng có "xa_cu" chỉ dùng khi giấy tờ ghi đúng xã cũ đó ở ô xã (tên viết như bảng
+#   phường/xã: "Phường 1", "Phường An Đôn"); ô xã đã ghi xã hiện hành thì không biết thôn thuộc xã cũ nào,
+#   giữ nguyên. Dòng này không bị luật "thôn cũ trùng tên một thôn mới" bỏ: xã cũ đã cho biết là tên cũ.
 # Dòng sai (thiếu ô, loại lạ, một thôn cũ hai tên mới, một thôn mới hai loại, thôn cũ trùng tên một thôn
 # mới khác) bị bỏ qua và ghi vào _THON_DATA_PROBLEMS; test kiểm danh sách đó rỗng và mọi xã có trong
 # danh mục hiện hành.
 _TO_DAN_PHO_MOI: dict[tuple[str, str], dict[str, tuple[str, str]]] = {}
+# (tỉnh, xã hiện hành) -> {khoá xã cũ (_khoa_xa_cu) -> {thôn cũ: (thôn mới, loại)}}: các dòng có "xa_cu".
+_TO_DAN_PHO_THEO_XA_CU: dict[tuple[str, str], dict[str, dict[str, tuple[str, str]]]] = {}
 _THON_DATA_PROBLEMS: list[str] = []
 _THON_FIELDS = ("tinh", "xa", "loai", "thon_cu", "thon_moi")
 
@@ -1755,11 +1762,23 @@ def _thon_key(text: str) -> str:
     return unicodedata.normalize("NFC", text).casefold()
 
 
+def _khoa_xa_cu(xa_cu: object) -> str:
+    """Khoá so xã cũ của dòng "xa_cu": "Phường 01", "P. An Đôn", "Phường 1 (thị xã Quảng Trị)" -> "01"->"1"..."""
+    ten = _split_xa_cu_district(_expand_ward_label(str(xa_cu or "")).strip())[0]
+    return re.sub(r"(?<!\d)0+(?=\d)", "", _fold(ten))
+
+
 def _load_thon_files(
     data_dir: Path = _DATA_DIR,
+    theo_xa_cu: Optional[dict[tuple[str, str], dict[str, dict[str, tuple[str, str]]]]] = None,
 ) -> tuple[dict[tuple[str, str], dict[str, tuple[str, str]]], list[str]]:
-    """Đọc data/thon_*.json -> ((tỉnh, xã) -> {thôn cũ: (thôn mới, loại)}, danh sách dòng sai)."""
+    """Đọc data/thon_*.json -> ((tỉnh, xã) -> {thôn cũ: (thôn mới, loại)}, danh sách dòng sai).
+
+    Dòng có "xa_cu" không vào kết quả chính mà ghi vào `theo_xa_cu` (nếu truyền) theo khoá xã cũ.
+    """
     bang_xa: dict[tuple[str, str], dict[str, tuple[str, str]]] = {}
+    if theo_xa_cu is None:
+        theo_xa_cu = {}
     # Khoá fold -> (tỉnh, xã) của dòng đầu: "Xã Quảng Trạch" / "Quảng Trạch" là một xã.
     ten_xa: dict[tuple[str, str], tuple[str, str]] = {}
     loai_moi: dict[tuple[str, str], dict[str, str]] = {}
@@ -1788,7 +1807,11 @@ def _load_thon_files(
                 loi.append(f"{noi}: loại \"{o['loai']}\" chưa hỗ trợ (dùng: {', '.join(_TIEN_TO_CUNG_LOAI)})")
                 continue
             khoa = ten_xa.setdefault((_fold_province(o["tinh"]), _fold(o["xa"])), (o["tinh"], o["xa"]))
-            doi = bang_xa.setdefault(khoa, {})
+            xa_cu = _khoa_xa_cu(row.get("xa_cu")) if str(row.get("xa_cu") or "").strip() else ""
+            if xa_cu:
+                doi = theo_xa_cu.setdefault(khoa, {}).setdefault(xa_cu, {})
+            else:
+                doi = bang_xa.setdefault(khoa, {})
             da_co_loai = loai_moi.setdefault(khoa, {}).setdefault(_thon_key(o["thon_moi"]), o["loai"])
             if da_co_loai != o["loai"]:
                 loi.append(f"{noi}: thôn mới \"{o['thon_moi']}\" đã khai loại \"{da_co_loai}\", dòng này ghi \"{o['loai']}\"")
@@ -1828,40 +1851,60 @@ def _ten_thon_duoc_viet_tran(ten: str) -> bool:
     return len(ten.split()) >= 2 and not ten[:1].isdigit()
 
 
+# Như _TO_DAN_PHO_INDEX nhưng cho giấy tờ ghi xã cũ: khoá thêm _khoa_xa_cu(xã cũ); bảng = bảng chung
+# của xã hiện hành đè thêm các dòng "xa_cu" của xã cũ đó.
+_TO_DAN_PHO_INDEX_XA_CU: dict[
+    tuple[str, str, str], tuple[re.Pattern, dict[str, tuple[str, str]], set[str]]
+] = {}
+
+
+def _thon_index_entry(
+    doi: dict[str, tuple[str, str]], ten_xa: set[str]
+) -> tuple[re.Pattern, dict[str, tuple[str, str]], set[str]]:
+    bang = {**{moi: (moi, loai) for moi, loai in doi.values()}, **doi}
+    # Tên dài trước: "Mãn Xá Đông" phải khớp trọn, không để "Mãn Xá" ăn mất nửa.
+    ten = sorted((unicodedata.normalize("NFC", t) for t in bang), key=len, reverse=True)
+    tran = [t for t in ten if _ten_thon_duoc_viet_tran(t)]
+    # Nhóm 1-3: [tiền tố] + tên bất kỳ; nhóm 4: tên trần (xem _ten_thon_duoc_viet_tran).
+    pattern = re.compile(
+        r"(?<!\w)(?:((" + _TO_DAN_PHO_PREFIX + r")(?:\s*\.\s*|\s+))("
+        + "|".join(map(re.escape, ten))
+        + r")"
+        + ("|(" + "|".join(map(re.escape, tran)) + ")" if tran else "")
+        + r")(?!\w)",
+        re.IGNORECASE,
+    )
+    return pattern, {_thon_key(t): moi for t, moi in bang.items()}, ten_xa
+
+
 def _build_thon_index(data_dir: Path = _DATA_DIR) -> None:
     """Nạp lại data/thon_*.json và dựng _TO_DAN_PHO_INDEX (reload() gọi lại hàm này)."""
-    bang_xa, loi = _load_thon_files(data_dir)
+    theo_xa_cu: dict[tuple[str, str], dict[str, dict[str, tuple[str, str]]]] = {}
+    bang_xa, loi = _load_thon_files(data_dir, theo_xa_cu)
     _TO_DAN_PHO_MOI.clear()
     _TO_DAN_PHO_MOI.update(bang_xa)
+    _TO_DAN_PHO_THEO_XA_CU.clear()
+    _TO_DAN_PHO_THEO_XA_CU.update(theo_xa_cu)
     _THON_DATA_PROBLEMS[:] = loi
     if loi:
         import logging
         for dong in loi:
             logging.getLogger(__name__).warning("area_remap: bảng thôn -- %s", dong)
     _TO_DAN_PHO_INDEX.clear()
+    _TO_DAN_PHO_INDEX_XA_CU.clear()
     xa_cu_theo_xa_moi: dict[tuple[str, str], set[str]] = {}
     for tinh_moi, xa_cu, xa_moi in _REMAP_SOURCE_ENTRIES:
         xa_cu_theo_xa_moi.setdefault((_fold_province(tinh_moi), _fold(xa_moi)), set()).add(_fold(xa_cu))
     for (tinh, xa), doi in _TO_DAN_PHO_MOI.items():
-        bang = {**{moi: (moi, loai) for moi, loai in doi.values()}, **doi}
-        # Tên dài trước: "Mãn Xá Đông" phải khớp trọn, không để "Mãn Xá" ăn mất nửa.
-        ten = sorted((unicodedata.normalize("NFC", t) for t in bang), key=len, reverse=True)
-        tran = [t for t in ten if _ten_thon_duoc_viet_tran(t)]
-        # Nhóm 1-3: [tiền tố] + tên bất kỳ; nhóm 4: tên trần (xem _ten_thon_duoc_viet_tran).
-        pattern = re.compile(
-            r"(?<!\w)(?:((" + _TO_DAN_PHO_PREFIX + r")(?:\s*\.\s*|\s+))("
-            + "|".join(map(re.escape, ten))
-            + r")"
-            + ("|(" + "|".join(map(re.escape, tran)) + ")" if tran else "")
-            + r")(?!\w)",
-            re.IGNORECASE,
-        )
         khoa = (_fold_province(tinh), _fold(xa))
-        _TO_DAN_PHO_INDEX[khoa] = (
-            pattern,
-            {_thon_key(t): moi for t, moi in bang.items()},
-            {khoa[1]} | xa_cu_theo_xa_moi.get(khoa, set()),
-        )
+        _TO_DAN_PHO_INDEX[khoa] = _thon_index_entry(doi, {khoa[1]} | xa_cu_theo_xa_moi.get(khoa, set()))
+    for (tinh, xa), cac_xa_cu in _TO_DAN_PHO_THEO_XA_CU.items():
+        khoa = (_fold_province(tinh), _fold(xa))
+        ten_xa = {khoa[1]} | xa_cu_theo_xa_moi.get(khoa, set())
+        for xa_cu, doi in cac_xa_cu.items():
+            _TO_DAN_PHO_INDEX_XA_CU[(*khoa, xa_cu)] = _thon_index_entry(
+                {**_TO_DAN_PHO_MOI.get((tinh, xa), {}), **doi}, ten_xa
+            )
 
 
 def _ten_trong_match(m: re.Match) -> str:
@@ -1877,11 +1920,17 @@ def _to_tran_khac_loai(m: re.Match, loai: str) -> bool:
     return bool(m.group(1)) and re.sub(r"\s+", " ", _thon_key(m.group(2))) == "tổ" and loai != "Tổ dân phố"
 
 
-def _remap_thon(tinh: object, xa: object, dia_chi: object) -> object:
-    """Đổi thôn/tổ dân phố cũ trong địa chỉ chi tiết sang tổ dân phố sau sáp nhập (xem _TO_DAN_PHO_MOI)."""
+def _remap_thon(tinh: object, xa: object, dia_chi: object, xa_cu: object = None) -> object:
+    """Đổi thôn/tổ dân phố cũ trong địa chỉ chi tiết sang tổ dân phố sau sáp nhập (xem _TO_DAN_PHO_MOI).
+
+    `xa_cu`: ô xã giấy tờ ghi trước khi đổi sang xã hiện hành `xa` -- là một xã cũ có dòng "xa_cu" trong
+    bảng thì dùng bảng riêng của xã cũ đó.
+    """
     if not isinstance(dia_chi, str) or not dia_chi or not tinh or not xa:
         return dia_chi
-    entry = _TO_DAN_PHO_INDEX.get((_fold_province(str(tinh)), _fold(str(xa))))
+    khoa = (_fold_province(str(tinh)), _fold(str(xa)))
+    entry = _TO_DAN_PHO_INDEX_XA_CU.get((*khoa, _khoa_xa_cu(xa_cu))) if xa_cu else None
+    entry = entry or _TO_DAN_PHO_INDEX.get(khoa)
     if not entry:
         return dia_chi
     pattern, bang, ten_xa = entry
@@ -2373,7 +2422,7 @@ def remap_area(
     if out.get("xa") and not _WARD_LABEL_RE.match(str(out["xa"])):
         out["xa"] = canonical_ward(out.get("tinh"), out["xa"]) or out["xa"]
     if out.get("diaChi"):
-        out["diaChi"] = _remap_thon(out.get("tinh"), out.get("xa"), out["diaChi"])
+        out["diaChi"] = _remap_thon(out.get("tinh"), out.get("xa"), out["diaChi"], xa_cu=xa_raw)
     out.pop("huyen", None)
     out.pop("quanHuyen", None)
     return out

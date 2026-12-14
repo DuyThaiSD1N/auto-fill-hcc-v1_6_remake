@@ -43,14 +43,14 @@ export function fmtBytes(n: number | null | undefined): string {
   return `${(kb / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} MB`;
 }
 
-// Thời gian LÀM HỒ SƠ (bắt đầu → bấm nộp): tính bằng phút/giờ, khác fmtMs vốn để đo độ trễ
-// xử lý của máy chủ. Hồ sơ làm dở không có mốc nộp → "—", không bịa số.
+// Thời gian LÀM HỒ SƠ (bắt đầu → bấm nộp), đến giây: "45 giây" / "3 phút 12 giây" / "1 giờ 5 phút 12 giây"
+// (phần bằng 0 bỏ đi), khác fmtMs vốn để đo độ trễ xử lý của máy chủ. Hồ sơ làm dở không có mốc nộp → "—".
 export function fmtDuration(ms: number | null | undefined): string {
   if (ms == null || ms < 0) return "—";
-  const totalMinutes = Math.round(ms / 60000);
-  if (totalMinutes < 1) return "< 1 phút";
-  if (totalMinutes < 60) return `${totalMinutes} phút`;
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
-  return m ? `${h} giờ ${m} phút` : `${h} giờ`;
+  const total = Math.round(ms / 1000);
+  if (total < 1) return "< 1 giây";
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return [h && `${h} giờ`, m && `${m} phút`, s && `${s} giây`].filter(Boolean).join(" ");
 }

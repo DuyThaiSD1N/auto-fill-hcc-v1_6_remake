@@ -443,6 +443,10 @@
     // Thay đổi nội dung hộ kinh doanh: nút "Đính kèm bổ sung" sau khi xong — lệnh attach_business_documents chỉ chạy máy
     // đính kèm HkdOnline trên hồ sơ đang mở với các tệp mới (attachBusinessDocuments ở business-registration-adapter.js).
     supportsBusinessAttachMore: true,
+    // Thành lập công ty trên Cổng đăng ký doanh nghiệp qua mạng (dangkyquamang): máy điền content/procedures/
+    // enterprise-registration.js, prepare_business_registration mang enterpriseFlow (loại hình) để tự đi wizard.
+    // Thiếu cờ → BE không hiện 3 thủ tục thành lập công ty.
+    supportsEnterpriseFlow: true,
     // Hộ kinh doanh bản Cổng DVC quốc gia (trang nộp một trang SurveyJS): hkd_fill / hkd_focus điền và trỏ câu hỏi
     // SurveyJS (content/business-registration-adapter.js) → BE mở lối "không có tờ khai" cho thủ tục này.
     supportsHkdTroLyDvcqg: true,
@@ -792,6 +796,11 @@
   // Content script bắn cú bấm về ĐÂY. Dùng chrome.runtime (không phải postMessage): trang web
   // không gửi được runtime message vào extension nên số liệu không bị trang giả mạo.
   chrome.runtime.onMessage.addListener((msg, sender) => {
+    if (msg?.__tlnd === "pageToast") {
+      // Toast mới trên trang cổng của tab này (mọi frame) → chụp trang (lib/pageSnapshot.js).
+      if (String(sender?.tab?.id || "") === String(TAB_ID)) pageSnapshot.onToast(msg.text);
+      return;
+    }
     let fromThisDossier = false;
     let clickTabId = Number(TAB_ID) || 0;
     if (msg?.__tlnd === "splitTabClosedRelay") {
@@ -7269,7 +7278,9 @@
           })}`, "system"), 0);
         }).catch(() => {});
       } else if (a.type === "prepare_business_registration") {
-        setStatus(a.workflow === "reissue"
+        setStatus(a.enterpriseFlow
+          ? "Đang mở hồ sơ đăng ký thành lập doanh nghiệp…"
+          : a.workflow === "reissue"
           ? "Đang mở luồng Cấp lại Giấy chứng nhận hộ kinh doanh…"
           : a.workflow && a.workflow !== "create"
             ? "Đang mở luồng Đăng ký thay đổi hộ kinh doanh…"
@@ -7278,6 +7289,8 @@
           action: "prepareBusinessRegistration",
           workflow: a.workflow || "",
           stop_at: a.stop_at || "",
+          // Cổng ĐKKD qua mạng: loại hình doanh nghiệp để máy điền tự chọn ở wizard.
+          enterpriseFlow: a.enterpriseFlow || null,
         });
         if (res?.error) {
           setStatus("", false);

@@ -50,7 +50,7 @@
   // header hiện "1.17 · 8/9" trong khi manifest đã là 1.17.0.6. Đúng lúc cần trả
   // lời "bản vá đã tới máy này chưa?" thì nhãn lại nói sai.
   // NGÀY vẫn ghi tay (để hỗ trợ), đổi cùng mục đầu changelog.js — tests/release-version.test.js kiểm.
-  const APP_RELEASE_DATE = "13/12";
+  const APP_RELEASE_DATE = "14/12";
   const APP_VERSION_LABEL = (() => {
     let v = "?";
     try { v = chrome.runtime.getManifest().version; } catch (e) { /* context đã mất */ }
@@ -2414,6 +2414,27 @@
           });
         };
         seedInitialSplitReload();
+        // Cổng đá phiên VNeID (làm nhanh quá) → tab về màn "Chọn phương thức đăng nhập". Nhận ra màn đó để background dừng
+        // hàng chờ tại hồ sơ này và giãn nhịp, thay vì chờ hết 5 phút rồi tính hỏng và mở tab kế (tab kế cũng bị đá).
+        const loginScreenVisible = () => {
+          const text = foldChoiceText(String(document.body?.innerText || ""));
+          if (text.includes("chon phuong thuc dang nhap")) return true;
+          return /^\/oauth/i.test(location.pathname) && text.includes("dang nhap bang vneid");
+        };
+        // Đang trên đường đăng nhập (VNeID trả mã về cổng) thì không được điều hướng tab đi chỗ khác.
+        const loginInProgress = () => {
+          if (/^\/oauth/i.test(location.pathname)) return true;
+          try {
+            const q = new URL(location.href).searchParams;
+            return q.has("session_state") || (q.has("code") && q.has("state"));
+          } catch (_) { return false; }
+        };
+        const askBackground = (message) => new Promise((resolve) => {
+          try {
+            chrome.runtime.sendMessage(message, (r) => { void chrome.runtime.lastError; resolve(r || null); });
+          } catch (_) { resolve(null); }
+        });
+        let landedChecked = false;
         const tick = async () => {
           if (terminal) return;
           // Chrome và React throttle tab nền; tuyệt đối không click modal hoặc tiêu retry khi tab ẩn.
@@ -2427,11 +2448,30 @@
             deadline += Date.now() - hiddenSince;
             hiddenSince = null;
           }
+          const atAttachStep = !busy && typeof hasAttachmentTarget === "function" && hasAttachmentTarget();
+          if (!busy && !atAttachStep && loginScreenVisible()) {
+            terminal = true; // không tính hỏng, không mở tab kế: background giữ hồ sơ này chờ đăng nhập lại
+            chrome.runtime.sendMessage({ action: "splitTabLoggedOut", url: location.href, host: location.hostname }, () => {
+              void chrome.runtime.lastError;
+            });
+            return;
+          }
+          if (!landedChecked && !busy && document.readyState !== "loading" && !loginInProgress()) {
+            landedChecked = true;
+            busy = true;
+            const landed = await askBackground({ action: "splitTabLanded", url: location.href });
+            busy = false;
+            if (landed?.navigating || landed?.waiting) {
+              terminal = true; // background mở lại hồ sơ trên tab này → trang mới tự chạy poller
+              return;
+            }
+            if (landed?.inPlace) deadline = Date.now() + 5 * 60 * 1000;
+          }
           if (Date.now() > deadline) {
             finishPendingAttach(false, { code: "split-timeout", error: "Hết thời gian chờ trang đính kèm sẵn sàng." });
             return;
           }
-          if (!busy && typeof hasAttachmentTarget === "function" && hasAttachmentTarget()) {
+          if (!busy && atAttachStep) {
             busy = true; // TỚI BƯỚC 3 → tự đính toàn bộ bundle theo kế hoạch STT1/STT2
             try {
               const r = await attachFilesByPlan(pendingFiles, pendingAttachments, pending.procedure || "", { mode: "split" });
@@ -6287,7 +6327,8 @@
           }
           lastErrorByIndex.delete(i);
           attachedNames.push(...(result.fileNames || []));
-          await sleep(600);
+          // Tách hồ sơ = nhiều hồ sơ liền trên cổng: giãn nhịp tải tệp hơn để cổng không đá phiên vì dồn dập.
+          await sleep(splitMode ? 1500 : 600);
         }
         queue = deferred;
       }

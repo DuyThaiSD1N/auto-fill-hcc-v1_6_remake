@@ -1,0 +1,763 @@
+[
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện tỉnh Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền tỉnh Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng Hương Sen tỉnh Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng Hương Sen Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng Hương Sen",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Tuyên Quang",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Phổi Tuyên Quang",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Suối khoáng Mỹ Lâm tỉnh Tuyên Quang",
+        "xa": "Phường Mỹ Lâm",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Suối khoáng Mỹ Lâm",
+        "xa": "Phường Mỹ Lâm",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Công an tỉnh Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Yên Sơn",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Yên Sơn tỉnh Tuyên Quang",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Yên Sơn",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Yên Sơn",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Yên Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Yên Sơn tỉnh Tuyên Quang",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Yên Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Yên Sơn",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Yên Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế Yên Sơn",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Yên Sơn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Sơn Dương",
+        "xa": "Xã Sơn Dương",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Sơn Dương tỉnh Tuyên Quang",
+        "xa": "Xã Sơn Dương",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Sơn Dương",
+        "xa": "Xã Sơn Dương",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Sơn Dương",
+        "xa": "Xã Sơn Dương",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Sơn Dương"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Sơn Dương tỉnh Tuyên Quang",
+        "xa": "Xã Sơn Dương",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Sơn Dương"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Sơn Dương",
+        "xa": "Xã Sơn Dương",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Sơn Dương"
+    },
+    {
+        "ten": "Trung tâm Y tế Sơn Dương",
+        "xa": "Xã Sơn Dương",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Sơn Dương"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Hàm Yên",
+        "xa": "Xã Hàm Yên",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Hàm Yên tỉnh Tuyên Quang",
+        "xa": "Xã Hàm Yên",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Hàm Yên",
+        "xa": "Xã Hàm Yên",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hàm Yên",
+        "xa": "Xã Hàm Yên",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Hàm Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hàm Yên tỉnh Tuyên Quang",
+        "xa": "Xã Hàm Yên",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Hàm Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hàm Yên",
+        "xa": "Xã Hàm Yên",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Hàm Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Hàm Yên",
+        "xa": "Xã Hàm Yên",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Hàm Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Chiêm Hóa",
+        "xa": "Xã Chiêm Hóa",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Chiêm Hóa tỉnh Tuyên Quang",
+        "xa": "Xã Chiêm Hóa",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Chiêm Hóa",
+        "xa": "Xã Chiêm Hóa",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Chiêm Hóa",
+        "xa": "Xã Chiêm Hóa",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Chiêm Hóa"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Chiêm Hóa tỉnh Tuyên Quang",
+        "xa": "Xã Chiêm Hóa",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Chiêm Hóa"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Chiêm Hóa",
+        "xa": "Xã Chiêm Hóa",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Chiêm Hóa"
+    },
+    {
+        "ten": "Trung tâm Y tế Chiêm Hóa",
+        "xa": "Xã Chiêm Hóa",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Chiêm Hóa"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Na Hang",
+        "xa": "Xã Nà Hang",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Na Hang tỉnh Tuyên Quang",
+        "xa": "Xã Nà Hang",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Na Hang",
+        "xa": "Xã Nà Hang",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Na Hang",
+        "xa": "Xã Nà Hang",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Na Hang"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Na Hang tỉnh Tuyên Quang",
+        "xa": "Xã Nà Hang",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Na Hang"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Na Hang",
+        "xa": "Xã Nà Hang",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Na Hang"
+    },
+    {
+        "ten": "Trung tâm Y tế Na Hang",
+        "xa": "Xã Nà Hang",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Na Hang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Lâm Bình",
+        "xa": "Xã Lâm Bình",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Lâm Bình tỉnh Tuyên Quang",
+        "xa": "Xã Lâm Bình",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Lâm Bình",
+        "xa": "Xã Lâm Bình",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lâm Bình",
+        "xa": "Xã Lâm Bình",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Lâm Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lâm Bình tỉnh Tuyên Quang",
+        "xa": "Xã Lâm Bình",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Lâm Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lâm Bình",
+        "xa": "Xã Lâm Bình",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Lâm Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế Lâm Bình",
+        "xa": "Xã Lâm Bình",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Lâm Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực ATK",
+        "xa": "Xã Trung Sơn",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực ATK tỉnh Tuyên Quang",
+        "xa": "Xã Trung Sơn",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV ATK",
+        "xa": "Xã Trung Sơn",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Kim Xuyên",
+        "xa": "Xã Hồng Sơn",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Kim Xuyên tỉnh Tuyên Quang",
+        "xa": "Xã Hồng Sơn",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Kim Xuyên",
+        "xa": "Xã Hồng Sơn",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Yên Hoa",
+        "xa": "Xã Yên Hoa",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Yên Hoa tỉnh Tuyên Quang",
+        "xa": "Xã Yên Hoa",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Yên Hoa",
+        "xa": "Xã Yên Hoa",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hà Giang tỉnh Tuyên Quang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hà Giang"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền Hà Giang tỉnh Tuyên Quang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền tỉnh Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Y dược cổ truyền Hà Giang"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng Hà Giang tỉnh Tuyên Quang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Phục hồi chức năng tỉnh Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Phục hồi chức năng Hà Giang"
+    },
+    {
+        "ten": "Bệnh viện Mắt Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Mắt Hà Giang tỉnh Tuyên Quang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Mắt tỉnh Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Mắt Hà Giang"
+    },
+    {
+        "ten": "Bệnh viện Phổi Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Phổi Hà Giang tỉnh Tuyên Quang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Hà Giang",
+        "xa": "Phường Hà Giang 2",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Phổi Hà Giang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bắc Mê",
+        "xa": "Xã Bắc Mê",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bắc Mê tỉnh Tuyên Quang",
+        "xa": "Xã Bắc Mê",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Bắc Mê",
+        "xa": "Xã Bắc Mê",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bắc Mê tỉnh Hà Giang",
+        "xa": "Xã Bắc Mê",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Bắc Mê"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Bắc Mê",
+        "xa": "Xã Bắc Mê",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Bắc Mê"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bắc Quang",
+        "xa": "Xã Bắc Quang",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bắc Quang tỉnh Tuyên Quang",
+        "xa": "Xã Bắc Quang",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Bắc Quang",
+        "xa": "Xã Bắc Quang",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Bắc Quang tỉnh Hà Giang",
+        "xa": "Xã Bắc Quang",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Bắc Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Đồng Văn",
+        "xa": "Xã Đồng Văn",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Đồng Văn tỉnh Tuyên Quang",
+        "xa": "Xã Đồng Văn",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Đồng Văn",
+        "xa": "Xã Đồng Văn",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Đồng Văn tỉnh Hà Giang",
+        "xa": "Xã Đồng Văn",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Đồng Văn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Đồng Văn",
+        "xa": "Xã Đồng Văn",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Đồng Văn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Hoàng Su Phì",
+        "xa": "Xã Hoàng Su Phì",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Hoàng Su Phì tỉnh Tuyên Quang",
+        "xa": "Xã Hoàng Su Phì",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Hoàng Su Phì",
+        "xa": "Xã Hoàng Su Phì",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Hoàng Su Phì tỉnh Hà Giang",
+        "xa": "Xã Hoàng Su Phì",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Hoàng Su Phì"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mèo Vạc",
+        "xa": "Xã Mèo Vạc",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mèo Vạc tỉnh Tuyên Quang",
+        "xa": "Xã Mèo Vạc",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Mèo Vạc",
+        "xa": "Xã Mèo Vạc",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Mèo Vạc tỉnh Hà Giang",
+        "xa": "Xã Mèo Vạc",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Mèo Vạc"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Mèo Vạc",
+        "xa": "Xã Mèo Vạc",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Mèo Vạc"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Nà Chì",
+        "xa": "Xã Khuôn Lùng",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Nà Chì tỉnh Tuyên Quang",
+        "xa": "Xã Khuôn Lùng",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Nà Chì",
+        "xa": "Xã Khuôn Lùng",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Nà Chì tỉnh Hà Giang",
+        "xa": "Xã Khuôn Lùng",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Nà Chì"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Quản Bạ",
+        "xa": "Xã Quản Bạ",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Quản Bạ tỉnh Tuyên Quang",
+        "xa": "Xã Quản Bạ",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Quản Bạ",
+        "xa": "Xã Quản Bạ",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Quản Bạ tỉnh Hà Giang",
+        "xa": "Xã Quản Bạ",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Quản Bạ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Quản Bạ",
+        "xa": "Xã Quản Bạ",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Quản Bạ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Quang Bình",
+        "xa": "Xã Quang Bình",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Quang Bình tỉnh Tuyên Quang",
+        "xa": "Xã Quang Bình",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Quang Bình",
+        "xa": "Xã Quang Bình",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Quang Bình tỉnh Hà Giang",
+        "xa": "Xã Quang Bình",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Quang Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Vị Xuyên",
+        "xa": "Xã Vị Xuyên",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Vị Xuyên tỉnh Tuyên Quang",
+        "xa": "Xã Vị Xuyên",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Vị Xuyên",
+        "xa": "Xã Vị Xuyên",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Vị Xuyên tỉnh Hà Giang",
+        "xa": "Xã Vị Xuyên",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Vị Xuyên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Xín Mần",
+        "xa": "Xã Pà Vầy Sủ",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Xín Mần tỉnh Tuyên Quang",
+        "xa": "Xã Pà Vầy Sủ",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Xín Mần",
+        "xa": "Xã Pà Vầy Sủ",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Xín Mần tỉnh Hà Giang",
+        "xa": "Xã Pà Vầy Sủ",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Xín Mần"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Xín Mần",
+        "xa": "Xã Pà Vầy Sủ",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Xín Mần"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Yên Minh",
+        "xa": "Xã Yên Minh",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Yên Minh tỉnh Tuyên Quang",
+        "xa": "Xã Yên Minh",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện ĐKKV Yên Minh",
+        "xa": "Xã Yên Minh",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Yên Minh tỉnh Hà Giang",
+        "xa": "Xã Yên Minh",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Yên Minh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Mèo Vạc",
+        "xa": "Xã Mèo Vạc",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Quang Bình",
+        "xa": "Xã Quang Bình",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Quang Bình tỉnh Tuyên Quang",
+        "xa": "Xã Quang Bình",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Quang Bình",
+        "xa": "Xã Quang Bình",
+        "tinh": "Tỉnh Tuyên Quang",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Quang Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hoàng Việt",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hoàng Việt Tuyên Quang",
+        "xa": "Phường An Tường",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phương Bắc",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phương Bắc Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa 153",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa 153 Tuyên Quang",
+        "xa": "Phường Minh Xuân",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Đức Minh",
+        "xa": "Phường Hà Giang 1",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Đức Minh Hà Giang",
+        "xa": "Phường Hà Giang 1",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Vinmec Tuyên Quang",
+        "xa": "Phường Mỹ Lâm",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Bệnh viện Vinmec Tuyên Quang",
+        "xa": "Phường Mỹ Lâm",
+        "tinh": "Tỉnh Tuyên Quang"
+    },
+    {
+        "ten": "Vinmec Tuyên Quang",
+        "xa": "Phường Mỹ Lâm",
+        "tinh": "Tỉnh Tuyên Quang"
+    }
+]

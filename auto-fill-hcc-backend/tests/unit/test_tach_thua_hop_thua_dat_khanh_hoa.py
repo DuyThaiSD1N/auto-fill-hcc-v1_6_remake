@@ -387,8 +387,10 @@ def test_registry_and_ke_khai_link_select_so_and_branch_card():
     assert get_pipeline(_KEY).__module__.startswith("app.pipelines.tach_thua_hop_thua_dat_khanh_hoa.process")
     assert get_attach_pipeline(_KEY).__module__.startswith("app.pipelines.tach_thua_hop_thua_dat_khanh_hoa.attach")
     link = next(link for link in KE_KHAI_LINKS if link["key"] == _KEY)
-    assert link["code"] == "1.012784" and link["label"] == procedure["label"] == "Khánh Hòa - Tách thửa hoặc hợp thửa đất"
-    assert link["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-6f5d-72e6-9a68-ab8e3ba11c8b"
+    assert link["code"] == "1.117032" and link["label"] == procedure["label"] == "Khánh Hòa - Tách thửa hoặc hợp thửa đất"
+    # 14/12/2026: link DVCQG riêng Khánh Hòa mã 1.117032 (QĐ 4365/QĐ-UBND Phụ lục II mục XIII), trước là trang 1.012784.
+    assert link["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11565-2c1c-76cb-a403-d150b320ff60"
+    assert procedure["detect"]["codeOnPage"] is True
     # Thủ tục tích "Sở" trên DVCQG rồi bấm thẻ Chi nhánh VPĐK đất đai theo xã (cùng bảng xã → chi nhánh Khánh Hòa).
     assert link["provinceOnlyAgency"] is True and link["selectSo"] is True and link["autoConfirm"] is True
     # Từ 07/12/2026 đây là link DUY NHẤT của Khánh Hòa còn bảng xã → chi nhánh (8 thủ tục khác chuyển về thẻ Sở NN&MT).
@@ -427,7 +429,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_gat_so_va_the_chi_nhanh():
     link = next(link for link in KE_KHAI_LINKS if link["key"] == _KEY)
     assert "Khánh Hòa - " + procedure["label"] == core["label"] and procedure["detect"] == core["detect"]
     assert procedure["shortLabel"] == procedure["label"]
-    assert procedure["keKhaiUrl"] == link["url"] and handfree.procedure_code(procedure) == "1.012784"
+    assert procedure["keKhaiUrl"] == link["url"] and handfree.procedure_code(procedure) == "1.117032"
     assert procedure["agencyProvinceOnly"] is True and procedure["agencySoFirst"] is True
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"
     assert procedure["agencyCardIncludesByWard"] == link["submitCardIncludesByWard"]

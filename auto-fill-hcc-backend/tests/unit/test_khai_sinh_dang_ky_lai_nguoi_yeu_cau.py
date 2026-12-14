@@ -708,3 +708,16 @@ def test_chi_nhan_to_khai_dang_ky_lai_theo_tieu_de_khong_theo_cum_roi_rac():
                   "lại khai sinh"}
     assert r._declaration_documents([bundle, declaration, plain_form]) == [declaration, plain_form]
     assert r._declaration_source_names([bundle, declaration]) == ["to-khai.pdf"]
+
+
+def test_normalize_domestic_area_district_in_ward_takes_old_ward_from_detail():
+    # CCCD ghi "Tổ 7, Khu 2" / "Hà Khánh, Thành phố Hạ Long, Quảng Ninh": AI ghép tên phường cũ vào cuối địa chỉ
+    # chi tiết và lấy tên thành phố làm xã. Phường cũ Hà Khánh nay thuộc Phường Cao Xanh.
+    base = {"quocGia": "Việt Nam", "tinh": "Quảng Ninh", "xa": "Thành phố Hạ Long"}
+    area = mapper._normalize_domestic_area({**base, "diaChi": "Tổ 7, Khu 2 Hà Khánh"})
+    assert (area["tinh"], area["xa"], area["diaChi"]) == ("Quảng Ninh", "Phường Cao Xanh", "Tổ 7, Khu 2")
+    # Xã cũ nằm đúng ô xã thì như trước.
+    assert mapper._normalize_domestic_area({**base, "xa": "Hà Khánh", "diaChi": "Tổ 7, Khu 2"})["xa"] == "Phường Cao Xanh"
+    # Cuối địa chỉ không có tên xã/phường nào → giữ nguyên, không bịa.
+    area = mapper._normalize_domestic_area({**base, "diaChi": "Tổ 7"})
+    assert (area["xa"], area["diaChi"]) == ("Thành phố Hạ Long", "Tổ 7")

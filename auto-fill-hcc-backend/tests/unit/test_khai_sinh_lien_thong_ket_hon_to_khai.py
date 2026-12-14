@@ -679,8 +679,8 @@ def test_benh_vien_lam_dong_ca_ba_tinh_cu_va_ten_viet_tat():
     assert lookup_hospital("BVĐKKV phía Nam Bình Thuận")["xa"] == "Xã Đức Linh"
     assert lookup_hospital("TTYT huyện Hàm Thuận Bắc")["xa"] == "Xã Hàm Thuận"
     assert lookup_hospital("TTYT Quân dân y Phú Quý")["xa"] == "Đặc khu Phú Quý"
-    # Huyện Bảo Lâm có cả ở Cao Bằng; "Bệnh viện Đà Lạt" không rõ bệnh viện nào.
-    assert lookup_hospital("Trung tâm Y tế huyện Bảo Lâm", "Tỉnh Cao Bằng") is None
+    # Huyện Bảo Lâm có cả ở Cao Bằng (bảng Cao Bằng từ 14/12/2026); "Bệnh viện Đà Lạt" không rõ bệnh viện nào.
+    assert lookup_hospital("Trung tâm Y tế huyện Bảo Lâm", "Tỉnh Cao Bằng")["tinh"] == "Tỉnh Cao Bằng"
     assert lookup_hospital("Bệnh viện Đà Lạt") is None
 
 
@@ -732,7 +732,9 @@ def test_ten_benh_vien_trung_tinh_khac_lay_theo_tinh_cua_giay():
     assert lookup_hospital("Bệnh viện Hữu nghị Việt Nam Cu Ba", "Hà Nội")["xa"] == "Phường Cửa Nam"
     assert lookup_hospital("Bệnh viện Hữu nghị Việt Nam Cu Ba", "Quảng Bình")["xa"] == "Phường Đồng Hới"
     # Biết tỉnh mà tỉnh đó không có bệnh viện tên ấy → không kéo bệnh viện Hà Nội về.
-    assert lookup_hospital("Bệnh viện Xây dựng Việt Trì", "Tỉnh Phú Thọ") is None
+    assert lookup_hospital("Bệnh viện Xây dựng Việt Trì", "Tỉnh Gia Lai") is None
+    # Từ 14/12/2026 có bảng Phú Thọ: BV Xây dựng Việt Trì là cơ sở 2 BVĐK tỉnh, không kéo bản Hà Nội về.
+    assert lookup_hospital("Bệnh viện Xây dựng Việt Trì", "Tỉnh Phú Thọ")["xa"] == "Phường Thanh Miếu"
     # Từ 07/12/2026 có bảng TP.HCM: Bưu điện cơ sở TP.HCM, không kéo Bưu điện Hà Nội về.
     assert lookup_hospital("Bệnh viện Bưu điện", "Thành phố Hồ Chí Minh")["xa"] == "Phường Hòa Hưng"
     assert lookup_hospital("Bệnh viện Phụ sản", "Tỉnh Thanh Hóa") is None
@@ -809,3 +811,71 @@ def test_bang_benh_vien_hai_phong_lao_cai_quang_ninh_chi_dung_xa_hien_hanh():
     for name in ("bv_hai_phong.json", "bv_lao_cai.json", "bv_quang_ninh.json"):
         rows = json.loads((Path(hl.__file__).parent / "data_bv" / name).read_text(encoding="utf-8"))
         assert [r["ten"] for r in rows if not is_current_area(r["tinh"], r["xa"])] == []
+
+
+_BV_MIEN_BAC_2026_12_14 = ("bv_tuyen_quang.json", "bv_cao_bang.json", "bv_lang_son.json", "bv_thai_nguyen.json",
+                           "bv_lai_chau.json", "bv_dien_bien.json", "bv_son_la.json", "bv_phu_tho.json",
+                           "bv_ninh_binh.json", "bv_hung_yen.json")
+
+
+def test_bang_benh_vien_mien_bac_chi_dung_xa_hien_hanh():
+    import json
+    from pathlib import Path
+
+    from app.pipelines._shared.area_remap import is_current_area
+    import app.pipelines._shared.hospital_lookup as hl
+    for name in _BV_MIEN_BAC_2026_12_14:
+        rows = json.loads((Path(hl.__file__).parent / "data_bv" / name).read_text(encoding="utf-8"))
+        assert rows
+        assert [r["ten"] for r in rows if not is_current_area(r["tinh"], r["xa"])] == []
+
+
+def test_benh_vien_mien_bac_tinh_cu_va_ttyt_khong_o_xa_cung_ten_huyen():
+    from app.pipelines._shared.hospital_lookup import lookup_hospital
+    # Tuyên Quang (gồm Hà Giang cũ): tỉnh cũ trên giấy quy về Tuyên Quang.
+    assert lookup_hospital("Bệnh viện Đa khoa Hà Giang", "Hà Giang")["xa"] == "Phường Hà Giang 2"
+    assert lookup_hospital("Bệnh viện Đa khoa khu vực Yên Sơn")["xa"] == "Phường An Tường"
+    assert lookup_hospital("Bệnh viện Đa khoa khu vực Xín Mần")["xa"] == "Xã Pà Vầy Sủ"
+    assert lookup_hospital("Trung tâm Y tế huyện Thạch An", "Cao Bằng")["xa"] == "Xã Đông Khê"
+    assert lookup_hospital("Trung tâm Y tế khu vực Văn Lãng")["xa"] == "Xã Na Sầm"
+    # Thái Nguyên (gồm Bắc Kạn cũ): BV C ở Sông Công, Gang Thép ở Trung Thành cũ (nay Tích Lương).
+    assert lookup_hospital("Bệnh viện C Thái Nguyên")["xa"] == "Phường Sông Công"
+    assert lookup_hospital("Bệnh viện Gang Thép")["xa"] == "Phường Tích Lương"
+    assert lookup_hospital("Bệnh viện Bạch Thông", "Bắc Kạn")["xa"] == "Xã Phủ Thông"
+    # Lai Châu / Điện Biên / Sơn La.
+    assert lookup_hospital("Trung tâm Y tế huyện Mường Tè")["xa"] == "Xã Bum Tở"
+    assert lookup_hospital("Bệnh viện Đa khoa tỉnh Điện Biên")["xa"] == "Phường Mường Thanh"
+    assert lookup_hospital("TTYT huyện Mường Chà", "Điện Biên")["xa"] == "Xã Na Sang"
+    assert lookup_hospital("Bệnh viện Phổi tỉnh Sơn La")["xa"] == "Xã Mai Sơn"
+    # Phú Thọ (gồm Vĩnh Phúc, Hòa Bình cũ).
+    assert lookup_hospital("Bệnh viện Sản Nhi tỉnh Phú Thọ")["xa"] == "Phường Nông Trang"
+    assert lookup_hospital("Trung tâm Y tế huyện Bình Xuyên", "Vĩnh Phúc")["xa"] == "Xã Bình Nguyên"
+    assert lookup_hospital("Bệnh viện Quân y 109")["xa"] == "Phường Vĩnh Yên"
+    # "Bệnh viện Xây dựng" có ở cả Hà Nội lẫn Việt Trì: tỉnh trên giấy quyết định.
+    assert lookup_hospital("Bệnh viện Xây dựng", "Phú Thọ")["xa"] == "Phường Thanh Miếu"
+    assert lookup_hospital("Bệnh viện Xây dựng", "Hà Nội")["tinh"] == "Thành phố Hà Nội"
+    # Tam Dương (Vĩnh Phúc cũ) và Tam Đường (Lai Châu) bỏ dấu trùng nhau: tỉnh trên giấy tách được.
+    assert lookup_hospital("Trung tâm Y tế huyện Tam Dương", "Vĩnh Phúc")["tinh"] == "Tỉnh Phú Thọ"
+    assert lookup_hospital("Trung tâm Y tế huyện Tam Đường", "Lai Châu")["xa"] == "Xã Bình Lư"
+
+
+def test_benh_vien_ninh_binh_hung_yen_ca_tinh_cu_sap_nhap():
+    from app.pipelines._shared.hospital_lookup import lookup_hospital
+    # Ninh Bình (gồm Nam Định, Hà Nam cũ): BVĐK Nam Định chuyển về Mỹ Trung từ 28/7/2025.
+    assert lookup_hospital("Bệnh viện Đa khoa tỉnh Nam Định", "Nam Định")["xa"] == "Phường Thiên Trường"
+    assert lookup_hospital("Bệnh viện Công an tỉnh Ninh Bình")["xa"] == "Phường Hoa Lư"
+    assert lookup_hospital("Bệnh viện Lao tỉnh Hà Nam")["xa"] == "Phường Phủ Lý"
+    assert lookup_hospital("Trung tâm Y tế huyện Vụ Bản", "Nam Định")["xa"] == "Xã Minh Tân"
+    assert lookup_hospital("Trung tâm Y tế huyện Xuân Trường", "Nam Định")["xa"] == "Xã Xuân Hồng"
+    assert lookup_hospital("Bệnh viện Bạch Mai cơ sở 2", "Hà Nam")["xa"] == "Phường Liêm Tuyền"
+    # Không có tỉnh: "Bạch Mai" / "Việt Đức" trơn vẫn là bản Hà Nội.
+    assert lookup_hospital("Bệnh viện Bạch Mai")["tinh"] == "Thành phố Hà Nội"
+    assert lookup_hospital("Bệnh viện Việt Đức")["tinh"] == "Thành phố Hà Nội"
+    # Hưng Yên (gồm Thái Bình cũ): trụ sở theo QĐ chức năng nhiệm vụ 9/2025.
+    assert lookup_hospital("Bệnh viện Đa khoa tỉnh Thái Bình")["xa"] == "Phường Trần Hưng Đạo"
+    assert lookup_hospital("Bệnh viện Sản - Nhi Hưng Yên")["xa"] == "Xã Hiệp Cường"
+    assert lookup_hospital("Bệnh viện Đa khoa Phụ Dực")["xa"] == "Xã Phụ Dực"
+    assert lookup_hospital("Trung tâm Y tế huyện Phù Cừ", "Hưng Yên")["xa"] == "Xã Đoàn Đào"
+    assert lookup_hospital("Trung tâm Y tế thị xã Mỹ Hào")["xa"] == "Phường Đường Hào"
+    # "BVĐK huyện Hưng Hà" là bệnh viện huyện của Thái Bình cũ, không phải bệnh viện tư Hưng Hà ở Sơn Nam.
+    assert lookup_hospital("Bệnh viện Đa khoa huyện Hưng Hà", "Thái Bình")["xa"] == "Xã Hưng Hà"

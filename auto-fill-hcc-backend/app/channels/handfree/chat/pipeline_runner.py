@@ -743,7 +743,9 @@ async def run_business_registration(conv_id: str, sid: str, procedure_key: str,
         # Cấu hình theo tài khoản như lượt điền Auto Fill (phường Phương Liễu không điền ngày bắt đầu hoạt động, cách ghi ô
         # mô tả dòng ngành theo địa bàn) — trợ lý hỏi đáp cũng dùng lại business_pages dựng ở đây.
         process_options = with_hkd_account_process_options(process_options, owner_user, procedure_key)
-        if workflow == "create" and settings.second_pass_enabled:
+        # Thành lập công ty (cổng ĐKKD qua mạng, registry enterpriseFlow): lớp soát là của hộ kinh doanh, Auto Fill cũng
+        # không soát hồ sơ doanh nghiệp.
+        if workflow == "create" and settings.second_pass_enabled and not proc.get("enterpriseFlow"):
             # Lớp soát hộ kinh doanh (thanh tra, điền đợt 2 của Auto Fill) chạy NGAY ở đây, song song lượt lập kế hoạch đính
             # kèm, kết quả thay vào trang + facts trước khi phát business_ready — extension nhận dữ liệu đã soát như dữ
             # liệu thường nên không cần năng lực mới. Bật / tắt theo cấu hình đợt 2 của tài khoản.

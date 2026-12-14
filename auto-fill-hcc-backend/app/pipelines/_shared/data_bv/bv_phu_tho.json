@@ -1,0 +1,950 @@
+[
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Phú Thọ",
+        "xa": "Phường Việt Trì",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Cơ sở 2 - Bệnh viện Đa khoa tỉnh Phú Thọ",
+        "xa": "Phường Thanh Miếu",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Phú Thọ cơ sở 2",
+        "xa": "Phường Thanh Miếu",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Xây dựng Việt Trì",
+        "xa": "Phường Thanh Miếu",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Cơ sở 2 - Bệnh viện Đa khoa tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Xây dựng Việt Trì Phú Thọ",
+        "xa": "Phường Thanh Miếu",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Cơ sở 2 - Bệnh viện Đa khoa tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi tỉnh Phú Thọ",
+        "xa": "Phường Nông Trang",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi Phú Thọ",
+        "xa": "Phường Nông Trang",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực thị xã Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thị xã Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Phổi tỉnh Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Phổi Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Lao và Bệnh phổi tỉnh Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Lao và Bệnh phổi Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Phổi tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần tỉnh Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần Phú Thọ",
+        "xa": "Phường Âu Cơ",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Công an tỉnh Phú Thọ",
+        "xa": "Phường Thanh Miếu",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tư nhân Hùng Vương",
+        "xa": "Xã Chí Đám",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hùng Vương Phú Thọ",
+        "xa": "Xã Chí Đám",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hùng Vương"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hùng Vương Đoan Hùng",
+        "xa": "Xã Chí Đám",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hùng Vương"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tư nhân Hùng Vương Phú Thọ",
+        "xa": "Xã Chí Đám",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa tư nhân Hùng Vương"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Việt Đức Phú Thọ",
+        "xa": "Phường Vân Phú",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Việt Đức"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Việt Đức Việt Trì",
+        "xa": "Phường Vân Phú",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Việt Đức"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tam Nông tỉnh Phú Thọ",
+        "xa": "Xã Vạn Xuân",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tam Nông"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tam Nông tỉnh Phú Thọ",
+        "xa": "Xã Vạn Xuân",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tam Nông"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Tam Nông tỉnh Phú Thọ",
+        "xa": "Xã Vạn Xuân",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tam Nông"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Thanh Thủy",
+        "xa": "Xã Thanh Thủy",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thanh Thủy",
+        "xa": "Xã Thanh Thủy",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Thanh Thủy"
+    },
+    {
+        "ten": "Trung tâm Y tế Thanh Thủy",
+        "xa": "Xã Thanh Thủy",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Thanh Thủy"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Thanh Thủy",
+        "xa": "Xã Thanh Thủy",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Thanh Thủy"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Thanh Sơn",
+        "xa": "Xã Thanh Sơn",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thanh Sơn",
+        "xa": "Xã Thanh Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Thanh Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế Thanh Sơn",
+        "xa": "Xã Thanh Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Thanh Sơn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Thanh Sơn",
+        "xa": "Xã Thanh Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Thanh Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tân Sơn",
+        "xa": "Xã Tân Sơn",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tân Sơn",
+        "xa": "Xã Tân Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tân Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế Tân Sơn",
+        "xa": "Xã Tân Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tân Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Yên Lập",
+        "xa": "Xã Yên Lập",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Yên Lập",
+        "xa": "Xã Yên Lập",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Yên Lập"
+    },
+    {
+        "ten": "Trung tâm Y tế Yên Lập",
+        "xa": "Xã Yên Lập",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Yên Lập"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Yên Lập",
+        "xa": "Xã Yên Lập",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Yên Lập"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Cẩm Khê",
+        "xa": "Xã Cẩm Khê",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Cẩm Khê",
+        "xa": "Xã Cẩm Khê",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cẩm Khê"
+    },
+    {
+        "ten": "Trung tâm Y tế Cẩm Khê",
+        "xa": "Xã Cẩm Khê",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cẩm Khê"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Cẩm Khê",
+        "xa": "Xã Cẩm Khê",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cẩm Khê"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Thanh Ba",
+        "xa": "Xã Thanh Ba",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thanh Ba",
+        "xa": "Xã Thanh Ba",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Thanh Ba"
+    },
+    {
+        "ten": "Trung tâm Y tế Thanh Ba",
+        "xa": "Xã Thanh Ba",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Thanh Ba"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Thanh Ba",
+        "xa": "Xã Thanh Ba",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Thanh Ba"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hạ Hòa",
+        "xa": "Xã Hạ Hòa",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hạ Hòa",
+        "xa": "Xã Hạ Hòa",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hạ Hòa"
+    },
+    {
+        "ten": "Trung tâm Y tế Hạ Hòa",
+        "xa": "Xã Hạ Hòa",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hạ Hòa"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Hạ Hòa",
+        "xa": "Xã Hạ Hòa",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hạ Hòa"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Đoan Hùng",
+        "xa": "Xã Đoan Hùng",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Đoan Hùng",
+        "xa": "Xã Đoan Hùng",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đoan Hùng"
+    },
+    {
+        "ten": "Trung tâm Y tế Đoan Hùng",
+        "xa": "Xã Đoan Hùng",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đoan Hùng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Đoan Hùng",
+        "xa": "Xã Đoan Hùng",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đoan Hùng"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Phù Ninh",
+        "xa": "Xã Phù Ninh",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Phù Ninh",
+        "xa": "Xã Phù Ninh",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Phù Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế Phù Ninh",
+        "xa": "Xã Phù Ninh",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Phù Ninh"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Phù Ninh",
+        "xa": "Xã Phù Ninh",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Phù Ninh"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lâm Thao",
+        "xa": "Xã Lâm Thao",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lâm Thao",
+        "xa": "Xã Lâm Thao",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lâm Thao"
+    },
+    {
+        "ten": "Trung tâm Y tế Lâm Thao",
+        "xa": "Xã Lâm Thao",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lâm Thao"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Lâm Thao",
+        "xa": "Xã Lâm Thao",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lâm Thao"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Vĩnh Phúc"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi Vĩnh Phúc",
+        "xa": "Xã Tề Lỗ",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Sản Nhi tỉnh Vĩnh Phúc",
+        "xa": "Xã Tề Lỗ",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Sản Nhi Vĩnh Phúc"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền tỉnh Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Y dược cổ truyền Vĩnh Phúc"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Y dược cổ truyền Vĩnh Phúc"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Y dược cổ truyền Vĩnh Phúc"
+    },
+    {
+        "ten": "Bệnh viện Giao thông Vĩnh Phúc",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Giao thông vận tải Vĩnh Phúc",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Giao thông Vĩnh Phúc"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần tỉnh Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Tâm thần Vĩnh Phúc"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa khu vực Phúc Yên",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phúc Yên",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa khu vực Phúc Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Vĩnh Yên",
+        "xa": "Phường Vĩnh Yên",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Vĩnh Yên",
+        "xa": "Phường Vĩnh Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Vĩnh Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Vĩnh Yên",
+        "xa": "Phường Vĩnh Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Vĩnh Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Phúc Yên",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Phúc Yên",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Phúc Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Phúc Yên",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Phúc Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Phúc Yên",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Phúc Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Bình Xuyên",
+        "xa": "Xã Bình Nguyên",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bình Xuyên",
+        "xa": "Xã Bình Nguyên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bình Xuyên"
+    },
+    {
+        "ten": "Trung tâm Y tế Bình Xuyên",
+        "xa": "Xã Bình Nguyên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Bình Xuyên"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tam Đảo",
+        "xa": "Xã Tam Đảo",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tam Đảo",
+        "xa": "Xã Tam Đảo",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tam Đảo"
+    },
+    {
+        "ten": "Trung tâm Y tế Tam Đảo",
+        "xa": "Xã Tam Đảo",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tam Đảo"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tam Dương",
+        "xa": "Xã Tam Dương",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tam Dương",
+        "xa": "Xã Tam Dương",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tam Dương"
+    },
+    {
+        "ten": "Trung tâm Y tế Tam Dương",
+        "xa": "Xã Tam Dương",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tam Dương"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Vĩnh Tường",
+        "xa": "Xã Vĩnh Tường",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Vĩnh Tường",
+        "xa": "Xã Vĩnh Tường",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Vĩnh Tường"
+    },
+    {
+        "ten": "Trung tâm Y tế Vĩnh Tường",
+        "xa": "Xã Vĩnh Tường",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Vĩnh Tường"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Yên Lạc",
+        "xa": "Xã Yên Lạc",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Yên Lạc",
+        "xa": "Xã Yên Lạc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Yên Lạc"
+    },
+    {
+        "ten": "Trung tâm Y tế Yên Lạc",
+        "xa": "Xã Yên Lạc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Yên Lạc"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lập Thạch",
+        "xa": "Xã Lập Thạch",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lập Thạch",
+        "xa": "Xã Lập Thạch",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lập Thạch"
+    },
+    {
+        "ten": "Trung tâm Y tế Lập Thạch",
+        "xa": "Xã Lập Thạch",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lập Thạch"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Lập Thạch",
+        "xa": "Xã Lập Thạch",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lập Thạch"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Sông Lô",
+        "xa": "Xã Tam Sơn",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Sông Lô",
+        "xa": "Xã Tam Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Sông Lô"
+    },
+    {
+        "ten": "Trung tâm Y tế Sông Lô",
+        "xa": "Xã Tam Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Sông Lô"
+    },
+    {
+        "ten": "Bệnh viện Phổi 74",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Phổi 74 Phúc Yên",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Phổi 74"
+    },
+    {
+        "ten": "Bệnh viện 74 Trung ương",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Phổi 74"
+    },
+    {
+        "ten": "Bệnh viện 74 Trung ương Phúc Yên",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Phổi 74"
+    },
+    {
+        "ten": "Bệnh viện Quân y 109",
+        "xa": "Phường Vĩnh Yên",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Quân y 109 Vĩnh Yên",
+        "xa": "Phường Vĩnh Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Quân y 109"
+    },
+    {
+        "ten": "Bệnh viện Quân y 109 Vĩnh Phúc",
+        "xa": "Phường Vĩnh Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Quân y 109"
+    },
+    {
+        "ten": "Bệnh viện 109 Vĩnh Yên",
+        "xa": "Phường Vĩnh Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Quân y 109"
+    },
+    {
+        "ten": "Bệnh viện 109 Vĩnh Phúc",
+        "xa": "Phường Vĩnh Yên",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Quân y 109"
+    },
+    {
+        "ten": "Bệnh viện Hữu nghị Lạc Việt Vĩnh Yên",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Hữu nghị Lạc Việt"
+    },
+    {
+        "ten": "Bệnh viện Hữu nghị Lạc Việt Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Hữu nghị Lạc Việt"
+    },
+    {
+        "ten": "Bệnh viện Hữu nghị Lạc Việt Phúc Yên",
+        "xa": "Phường Phúc Yên",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Vĩnh Phúc VPI",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Quốc tế Vĩnh Phúc",
+        "xa": "Phường Vĩnh Phúc",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hòa Bình tỉnh Phú Thọ",
+        "xa": "Phường Hòa Bình",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hòa Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Hòa Bình",
+        "xa": "Phường Hòa Bình",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hòa Bình"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền Hòa Bình",
+        "xa": "Phường Hòa Bình",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Hòa Bình",
+        "xa": "Phường Hòa Bình",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Bệnh viện Y học cổ truyền Hòa Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Hòa Bình tỉnh Phú Thọ",
+        "xa": "Phường Tân Hòa",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hòa Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Hòa Bình",
+        "xa": "Phường Tân Hòa",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hòa Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thành phố Hòa Bình",
+        "xa": "Phường Tân Hòa",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Hòa Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Tân Lạc",
+        "xa": "Xã Tân Lạc",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tân Lạc",
+        "xa": "Xã Tân Lạc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tân Lạc"
+    },
+    {
+        "ten": "Trung tâm Y tế Tân Lạc",
+        "xa": "Xã Tân Lạc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tân Lạc"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Tân Lạc",
+        "xa": "Xã Tân Lạc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Tân Lạc"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Đà Bắc",
+        "xa": "Xã Đà Bắc",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Đà Bắc",
+        "xa": "Xã Đà Bắc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đà Bắc"
+    },
+    {
+        "ten": "Trung tâm Y tế Đà Bắc",
+        "xa": "Xã Đà Bắc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đà Bắc"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Đà Bắc",
+        "xa": "Xã Đà Bắc",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Đà Bắc"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Mai Châu",
+        "xa": "Xã Mai Châu",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Mai Châu",
+        "xa": "Xã Mai Châu",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Mai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế Mai Châu",
+        "xa": "Xã Mai Châu",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Mai Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Mai Châu",
+        "xa": "Xã Mai Châu",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Mai Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lạc Sơn",
+        "xa": "Xã Lạc Sơn",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lạc Sơn",
+        "xa": "Xã Lạc Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lạc Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế Lạc Sơn",
+        "xa": "Xã Lạc Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lạc Sơn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Lạc Sơn",
+        "xa": "Xã Lạc Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lạc Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Cao Phong",
+        "xa": "Xã Cao Phong",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Cao Phong",
+        "xa": "Xã Cao Phong",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cao Phong"
+    },
+    {
+        "ten": "Trung tâm Y tế Cao Phong",
+        "xa": "Xã Cao Phong",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cao Phong"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Cao Phong",
+        "xa": "Xã Cao Phong",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Cao Phong"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lạc Thủy",
+        "xa": "Xã Lạc Thủy",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lạc Thủy",
+        "xa": "Xã Lạc Thủy",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lạc Thủy"
+    },
+    {
+        "ten": "Trung tâm Y tế Lạc Thủy",
+        "xa": "Xã Lạc Thủy",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lạc Thủy"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Lạc Thủy",
+        "xa": "Xã Lạc Thủy",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lạc Thủy"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Kim Bôi",
+        "xa": "Xã Kim Bôi",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Kim Bôi",
+        "xa": "Xã Kim Bôi",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Kim Bôi"
+    },
+    {
+        "ten": "Trung tâm Y tế Kim Bôi",
+        "xa": "Xã Kim Bôi",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Kim Bôi"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Kim Bôi",
+        "xa": "Xã Kim Bôi",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Kim Bôi"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Yên Thủy",
+        "xa": "Xã Yên Thủy",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Yên Thủy",
+        "xa": "Xã Yên Thủy",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Yên Thủy"
+    },
+    {
+        "ten": "Trung tâm Y tế Yên Thủy",
+        "xa": "Xã Yên Thủy",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Yên Thủy"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Yên Thủy",
+        "xa": "Xã Yên Thủy",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Yên Thủy"
+    },
+    {
+        "ten": "Trung tâm Y tế khu vực Lương Sơn",
+        "xa": "Xã Lương Sơn",
+        "tinh": "Tỉnh Phú Thọ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Lương Sơn",
+        "xa": "Xã Lương Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lương Sơn"
+    },
+    {
+        "ten": "Trung tâm Y tế Lương Sơn",
+        "xa": "Xã Lương Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lương Sơn"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Lương Sơn",
+        "xa": "Xã Lương Sơn",
+        "tinh": "Tỉnh Phú Thọ",
+        "ten_hien_hanh": "Trung tâm Y tế khu vực Lương Sơn"
+    },
+    {
+        "ten": "Bệnh viện Nam Lương Sơn",
+        "xa": "Xã Liên Sơn",
+        "tinh": "Tỉnh Phú Thọ"
+    }
+]

@@ -1339,7 +1339,8 @@
 
   function getAddedBusinessCodes() {
     const codes = [];
-    const rows = Array.from(document.querySelectorAll("#ctl00_C_CtlList tr"));
+    // businessLineRows: bảng ngành nghề cả HkdOnline (ctl00_C_CtlList) lẫn cổng ĐKKD qua mạng (C_CtlList / C_PnlListResult).
+    const rows = businessLineRows();
     for (const r of rows) {
       for (const td of r.querySelectorAll("td")) {
         const t = (td.textContent || "").trim();
@@ -1351,7 +1352,7 @@
 
   function findBusinessRowByCode(code) {
     const wanted = String(code).trim();
-    const rows = Array.from(document.querySelectorAll("#ctl00_C_CtlList tr"));
+    const rows = businessLineRows();
     return rows.find((r) => Array.from(r.querySelectorAll("td")).some((td) => (td.textContent || "").trim() === wanted)) || null;
   }
 
@@ -1448,7 +1449,7 @@
       'input[name="ctl00$C$btnUpdateBusinessLine"], #ctl00_C_btnUpdateBusinessLine, input[name*="btnUpdateBusinessLine"], input[id*="btnUpdateBusinessLine"]'
     );
     if (byId && !byId.disabled) return byId;
-    const main = document.querySelector('input[name="ctl00$C$btnUpdateMain"], #ctl00_C_btnUpdateMain');
+    const main = document.querySelector('input[name="ctl00$C$btnUpdateMain"], #ctl00_C_btnUpdateMain, #C_btnUpdateMain');
     if (main && !main.disabled) return main;
     const save = findBusinessSaveButton();
     return save && !save.disabled ? save : null;
@@ -1520,7 +1521,7 @@
   function addOneBusinessCode(code) {
     const input = findStandardInput(["ctl00$C$newBusinessLineCode"]);
     const hidden = findStandardInput(["ctl00$C$newBusinessLineCodeVal"]);
-    const addBtn = document.querySelector('input[name="ctl00$C$BtnAddBl"], #ctl00_C_BtnAddBl');
+    const addBtn = findBusinessAddLineButton();
     if (!input || !addBtn) {
       console.warn("[FillAll] Ngành nghề: không thấy ô mã / nút Thêm");
       return Promise.resolve(false);
@@ -1534,7 +1535,10 @@
   function setBusinessMainAndUpdate(code) {
     const row = findBusinessRowByCode(code);
     const radio = row && row.querySelector('input[name="ismain"]');
-    const upd = document.querySelector('input[name="ctl00$C$btnUpdateMain"], #ctl00_C_btnUpdateMain');
+    const upd = document.querySelector(
+      'input[name="ctl00$C$btnUpdateMain"], #ctl00_C_btnUpdateMain, #C_btnUpdateMain,'
+      + ' input[name$="$btnUpdateMain"], input[id$="_btnUpdateMain"]'
+    ) || findBusinessButtonByExactLabel(["Cập nhật chính"]);
     if (!radio || !upd) {
       console.warn("[FillAll] Ngành nghề: không thấy radio chính / nút Cập nhật chính cho mã", code);
       return Promise.resolve(false);
@@ -3302,7 +3306,24 @@
     FAMILYMINUTES: { attId: "", droptyple: "", label: "Bản sao biên bản họp thành viên hộ gia đình" },
     FAMILYAUTH: { attId: "", droptyple: "", label: "Bản sao văn bản ủy quyền của thành viên hộ gia đình cho một thành viên làm chủ hộ kinh doanh" },
     OTHERS: { attId: "20_OTHERS", droptyple: "OTHERS", label: "Khác" },
+    // ----- Hồ sơ THÀNH LẬP DOANH NGHIỆP (cổng ĐKKD qua mạng dangkyquamang, máy điền content/procedures/
+    // enterprise-registration.js dùng chung máy đính kèm này). Chép từ Auto Fill: nhãn là hợp đồng với backend
+    // (thanh_lap_ctcp / thanh_lap_ctythnn_2_nguoi / thanh_lap_cong_ty_tnhh_mot_thanh_vien attach — _LABEL_BY_CAT).
+    ENTREGFRM: { attId: "", droptyple: "", label: "Giấy đề nghị đăng ký doanh nghiệp" },
+    CHARTER: { attId: "", droptyple: "", label: "Điều lệ công ty" },
+    FOUNDERLIST: { attId: "", droptyple: "", label: "Danh sách cổ đông sáng lập" },
+    AUTHORIZATION: { attId: "", droptyple: "", label: "Văn bản ủy quyền cho người đi nộp hồ sơ" },
+    DN_CPID: { attId: "", droptyple: "", label: "Bản sao Giấy tờ pháp lý cá nhân" },
+    DN_ORGCERT: { attId: "", droptyple: "", label: "Bản sao Giấy chứng nhận đăng ký kinh doanh/GCNĐKDN/Giấy tờ khác tương đương" },
+    DN_ESTDEC: { attId: "", droptyple: "", label: "Bản sao Quyết định thành lập" },
+    DN_OWNERAUTH: { attId: "", droptyple: "", label: "Văn bản ủy quyền của chủ sở hữu" },
+    DN_AUTH: { attId: "", droptyple: "", label: "Văn bản ủy quyền cho người đại diện làm thủ tục ĐKDN" },
+    DN_SOCIAL: { attId: "", droptyple: "", label: "Cam kết của doanh nghiệp xã hội" },
+    DN_FEE: { attId: "", droptyple: "", label: "Biên lai thu lệ phí" },
+    DN_INVEST: { attId: "", droptyple: "", label: "Chứng nhận đăng ký đầu tư đối với nhà đầu tư nước ngoài theo quy định của Luật đầu tư" },
+    DN_HKDCERT: { attId: "", droptyple: "", label: "Bản sao Giấy chứng nhận đăng ký hộ kinh doanh" },
   };
+  const ENTERPRISE_HOST = "dangkyquamang.dkkd.gov.vn";
   // Cổng chỉ dựng lại danh sách loại ở sidebar sau một full postback. Giới hạn cả reload lẫn
   // vòng khai lại để lỗi phía cổng không biến thành vòng lặp vô hạn.
   const ATTACH_LIST_RELOAD_LIMIT = 2;
@@ -3349,11 +3370,21 @@
   // opts.supplement (đính kèm bổ sung sau khi xong): hồ sơ đã có tệp của lượt trước → trang tải tệp đã có dòng; vẫn tải
   // tệp mới lên và chỉ gán loại cho các dòng mới (giữ nguyên loại của tệp đã đính).
   async function startAttachAllBusiness(files, attachments, opts) {
-    const plan = files.map((f, i) => {
-      const a = (attachments || []).find((x) => x && x.fileIndex === i) || {};
-      const category = ATTACH_TYPE[a.category] ? a.category : "OTHERS"; // BUSREGFRM | CPID | OTHERS
-      return { fileName: f.name, category, documentName: a.documentName || f.name };
-    });
+    // Backend đánh `rowPlan` (vd 2.001583 công ty TNHH một thành viên): tải theo TỪNG DÒNG đính kèm — một tệp gộp cả bộ
+    // hồ sơ lên nhiều loại tài liệu, tệp không có dòng nào thì không tải. Không có cờ: như cũ, mỗi tệp một loại.
+    const rows = (attachments || []).filter((a) => a && a.rowPlan && Number.isInteger(a.fileIndex) && files[a.fileIndex]);
+    const plan = rows.length
+      ? rows.map((a) => ({
+        fileName: files[a.fileIndex].name,
+        category: ATTACH_TYPE[a.category] ? a.category : "OTHERS",
+        documentName: a.documentName || files[a.fileIndex].name,
+      }))
+      : files.map((f, i) => {
+        const a = (attachments || []).find((x) => x && x.fileIndex === i) || {};
+        const category = ATTACH_TYPE[a.category] ? a.category : "OTHERS"; // BUSREGFRM | CPID | OTHERS
+        return { fileName: f.name, category, documentName: a.documentName || f.name };
+      });
+    if (rows.length) files = rows.map((a) => files[a.fileIndex]);
     // Các loại PHÂN BIỆT cần khai báo trong modal (giữ thứ tự xuất hiện) + số tài liệu mỗi loại.
     const declareTypes = [];
     const declareCounts = {};
@@ -3374,7 +3405,7 @@
 
   // ---- helpers DOM ----
   function onUploadPage() {
-    return !!document.getElementById("ctl00_C_FileUploadCtl");
+    return !!attachElById("FileUploadCtl");
   }
   // Danh sách LOẠI đã khai, hiện dưới "Văn bản đính kèm" trong container #ctl00_C_BLCtl_CtlAttList
   // (KHÁC #ctl00_C_BLCtl_CtlList = menu 8 trang). Bấm 1 item bất kỳ → điều hướng tới trang tải file.
@@ -3397,7 +3428,7 @@
     try { link.click(); return true; } catch (e) { return false; }
   }
   function uploadedRows() {
-    return Array.from(document.querySelectorAll("#ctl00_C_CtlList tr"))
+    return Array.from(document.querySelectorAll("#ctl00_C_CtlList tr, #C_CtlList tr"))
       .filter((tr) => tr.querySelector('select[id*="droptypleAttach"]'));
   }
   function declaredLabelsFold() {
@@ -3436,6 +3467,25 @@
     // của mọi loại cần khai để không bỏ qua loại chỉ vì thao tác sớm hơn phản hồi AJAX.
     return waitFor(() => (st.declareTypes || []).every((cat) => attachmentModalHasCategory(sel, cat)), 7000, 250);
   }
+  // Cổng ĐKKD qua mạng: nhãn loại tài liệu doanh nghiệp (ENTREGFRM, CHARTER…) có loại mới chép từ ảnh, dropdown thật của
+  // cổng có thể không có → loại không khớp option nào khai vào "Khác" (như Auto Fill) thay vì dừng cả lượt đính kèm.
+  // Chỉ khi danh mục đã nạp xong (có hơn một option); HkdOnline giữ nguyên cách cũ.
+  function remapUnknownTypesToOthers(sel, st) {
+    if (location.hostname !== ENTERPRISE_HOST || !sel || (sel.options || []).length <= 1) return false;
+    if (!findAttachTypeOption(sel, ATTACH_TYPE.OTHERS)) return false;
+    const unknown = (st.declareTypes || []).filter((cat) => cat !== "OTHERS" && !attachmentModalHasCategory(sel, cat));
+    if (!unknown.length) return false;
+    console.warn("[Attach] cổng không có loại", unknown, "— khai vào Khác");
+    for (const p of st.plan || []) if (unknown.includes(p.category)) p.category = "OTHERS";
+    st.declareTypes = [];
+    st.declareCounts = {};
+    for (const p of st.plan || []) {
+      if (!st.declareTypes.includes(p.category)) st.declareTypes.push(p.category);
+      st.declareCounts[p.category] = (st.declareCounts[p.category] || 0) + 1;
+    }
+    st.declared = (st.declared || []).filter((cat) => st.declareTypes.includes(cat));
+    return true;
+  }
   function syncDeclaredFromModal(st) {
     st.declared = (st.declareTypes || []).filter((cat) => {
       const type = ATTACH_TYPE[cat];
@@ -3458,7 +3508,7 @@
     if (sel && H.isVisible(sel)) return sel;
     // Icon ⚙ mở modal qua handler jQuery của cổng. click() của content-script LÀ event DOM thật nên
     // handler jQuery vẫn nhận (CSP chỉ chặn INLINE script — không chặn dispatch event; KHÔNG inject nữa).
-    const icon = document.getElementById("ctl00_C_BLCtl_ImgAttachmentSettings")
+    const icon = attachElById("BLCtl_ImgAttachmentSettings")
       || document.querySelector("img.settings, .right.settings, .settings");
     if (icon) { try { icon.click(); } catch (e) { /* ignore */ } }
     const ok = await waitFor(() => { const s = document.getElementById("attId"); return s && H.isVisible(s); }, 6000, 250);
@@ -3468,7 +3518,7 @@
     if (refreshList) {
       // Handler close của chính cổng chỉ submit form khi cờ này = 1. Chủ động đặt lại cờ cả ở
       // nhánh recovery để sidebar CtlAttList được dựng từ dữ liệu đã lưu trên server.
-      const refresh = document.getElementById("ctl00_C_BLCtl_RefreshAttachment");
+      const refresh = attachElById("BLCtl_RefreshAttachment");
       if (refresh) refresh.value = "1";
     }
     const dlg = document.getElementById("attachment")?.closest(".ui-dialog");
@@ -3507,7 +3557,11 @@
         }
         return void setTimeout(stepAttachAll, 800);
       }
-      const modalReady = await waitForAttachModalData(sel, st);
+      let modalReady = await waitForAttachModalData(sel, st);
+      if (!modalReady && remapUnknownTypesToOthers(sel, st)) {
+        await setAttachAllState(st);
+        modalReady = await waitForAttachModalData(sel, st);
+      }
       if (!modalReady) {
         st.declareTries = (st.declareTries || 0) + 1;
         await setAttachAllState(st);
@@ -3593,8 +3647,8 @@
     const existing = uploadedRows();
     if (existing.length && (!st.supplement || st.uploaded)) return void handleClassifyPhase(st, existing);
 
-    const input = document.getElementById("ctl00_C_FileUploadCtl");
-    const btn = document.getElementById("ctl00_C_BtnSaveNoTyple");
+    const input = attachElById("FileUploadCtl");
+    const btn = attachElById("BtnSaveNoTyple");
     if (!input || !btn) return; // trang chưa sẵn
     st.uploadTries = (st.uploadTries || 0) + 1;
     if (st.uploadTries > 3) return void failAttachAll("Tải file lên thất bại (thử lại quá số lần).");
@@ -3646,7 +3700,7 @@
       chooseOption(sel, t.droptyple, foldBusinessPageText(t.label));
     });
     await sleep(400);
-    const saveBtn = document.getElementById("ctl00_C_BtnSave");
+    const saveBtn = attachElById("BtnSave");
     if (!saveBtn) return void finishAttachAll();
     // Nút "Lưu" mặc định disabled → bật lại sau khi đã gán loại (đổi droptyple làm form "dirty").
     if (saveBtn.disabled) { try { saveBtn.removeAttribute("disabled"); } catch (e) { /* ignore */ } }
@@ -3690,12 +3744,12 @@
     st.declared = st.declared || [];
     const declaredAll = st.declareTypes.every((c) => isTypeDeclared(st, c));
     console.log("[Attach] phase", st.phase, "| declared", st.declared, "declaredAll", declaredAll,
-      "| hasGear", !!document.getElementById("ctl00_C_BLCtl_ImgAttachmentSettings"),
+      "| hasGear", !!attachElById("BLCtl_ImgAttachmentSettings"),
       "| onUploadPage", onUploadPage(), "| rows", uploadedRows().length);
 
     // B1 — KHAI LOẠI (modal ⚙): icon `.settings` là sidebar, có ở MỌI trang → khai được ở bất cứ đâu.
     // Chưa khai đủ + trang có icon ⚙ → mở modal khai luôn (KHÔNG cần ở trang có ô tải file).
-    if ((st.forceDeclareRecovery || !declaredAll) && (document.getElementById("ctl00_C_BLCtl_ImgAttachmentSettings")
+    if ((st.forceDeclareRecovery || !declaredAll) && (attachElById("BLCtl_ImgAttachmentSettings")
       || document.querySelector(".settings"))) {
       return void handleDeclarePhase(st);
     }
@@ -4017,6 +4071,17 @@
     return !!sel && H.isVisible(sel) && sel.options.length > 1;
   }
 
+  // Cổng ĐKKD qua mạng dùng CHUNG component ngành nghề với HkdOnline (khác tiền tố ClientID, đã xử lý ở
+  // businessLineRows / findBusinessAddLineButton): máy điền doanh nghiệp (enterprise-registration.js) lặp thêm mã qua bộ này.
+  H.businessLineOps = {
+    getAddedCodes: getAddedBusinessCodes,
+    findRowByCode: findBusinessRowByCode,
+    addOneCode: addOneBusinessCode,
+    isMainSet: isBusinessMainSet,
+    setMainAndUpdate: setBusinessMainAndUpdate,
+    fillDescriptions: fillBusinessLineDescriptions,
+    findUpdateButton: findBusinessLineUpdateButton,
+  };
   H.detectBusinessPageKey = detectBusinessPageKey;
   // Trợ lý hộ kinh doanh (adapter hkdOpenBlock / hkdFill): mở khối theo menu, chọn địa chỉ tỉnh → xã → số nhà.
   H.goToBusinessPageByKey = goToBusinessPageByKey;

@@ -292,7 +292,7 @@ TOAN_TRINH = ("chung-thuc-chu-ky", "chung-thuc-giao-dich-tai-san", "chung-thuc-p
               "chung-thuc-tu-choi-nhan-di-san", "chung-thuc-di-chuc",
               "chung-thuc-sua-doi-bo-sung-huy-bo-giao-dich", "chung-thuc-chu-ky-nguoi-dich-ctv",
               "cap-ban-sao-so-goc", "bau-to-truong-to-hoa-giai", "chung-thuc-chu-ky-nguoi-dich-khong-ctv",
-              "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich")
+              "cap-ban-sao-chung-thuc-tu-ban-chinh-hop-dong-giao-dich", "nhap-quoc-tich-viet-nam-o-trong-nuoc")
 
 
 @pytest.mark.parametrize("key", TOAN_TRINH)

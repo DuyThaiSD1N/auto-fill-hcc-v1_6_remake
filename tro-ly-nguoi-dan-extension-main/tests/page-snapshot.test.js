@@ -26,10 +26,22 @@ test("sidebar nạp lib/pageSnapshot.js trước sidebar.js, khai capability, ho
   assert.match(read("api/client.js"), /sendPageSnapshot\(convId, form\)[\s\S]{0,200}\/page-snapshots/);
 });
 
-test("không thêm API chrome.* mới (kiosk): lib không gọi chrome, content chỉ dùng onMessage có sẵn", () => {
+test("không thêm API chrome.* mới (kiosk): lib không gọi chrome, content chỉ dùng onMessage/sendMessage có sẵn", () => {
   assert.doesNotMatch(stripComments(read("lib/pageSnapshot.js")), /chrome\./);
   const calls = stripComments(read("content/page-snapshot.js")).match(/chrome\.[\w.]+/g) || [];
-  assert.deepEqual([...new Set(calls)], ["chrome.runtime.onMessage.addListener"]);
+  assert.deepEqual([...new Set(calls)].sort(),
+    ["chrome.runtime.lastError", "chrome.runtime.onMessage.addListener", "chrome.runtime.sendMessage"]);
+  // sendMessage từ content đã có sẵn (báo cú bấm nộp) — toast đi cùng đường, không phải API mới.
+  assert.match(stripComments(read("content.js")), /chrome\.runtime\.sendMessage\(click/);
+});
+
+test("toast: content chỉ canh sau lệnh chụp đầu tiên, bỏ qua panel trợ lý; sidebar chỉ nhận toast của tab mình", () => {
+  const src = stripComments(read("content/page-snapshot.js"));
+  assert.match(src, /rememberNonce\(msg\.nonce\);\s*watchToasts\(\);/);
+  assert.match(src, /el\.closest\(`#\$\{PANEL_ID\}`\)/);
+  assert.match(src, /__tlnd: "pageToast"/);
+  const sidebar = stripComments(read("sidebar.js"));
+  assert.match(sidebar, /msg\?\.__tlnd === "pageToast"[\s\S]{0,200}String\(sender\?\.tab\?\.id \|\| ""\) === String\(TAB_ID\)\) pageSnapshot\.onToast\(msg\.text\)/);
 });
 
 test("frame con chỉ trả DOM qua MessageChannel khi mã chụp đến từ lệnh của extension", () => {
@@ -40,7 +52,16 @@ test("frame con chỉ trả DOM qua MessageChannel khi mã chụp đến từ l�
   assert.match(src, /type === "password"[\s\S]{0,60}setAttribute\("value", ""\)/);
 });
 
-function loadUploader({ enabled = true, frames, uploadStatus = 200 } = {}) {
+test("chụp sau khi lớp phủ đang xử lý của cổng tắt: chỉ lớp fixed che quá nửa màn, có trần chờ, mã chụp sống lâu hơn trần", () => {
+  const src = stripComments(read("content/page-snapshot.js"));
+  assert.match(src, /\(msg\.settle \? settle\(\) : Promise\.resolve\(\)\)\s*\.then\(\(\) => captureTree\(msg\.nonce\)\)/);
+  assert.match(src, /position !== "fixed"[\s\S]{0,120}r\.width >= vw \* 0\.5 && r\.height >= vh \* 0\.5/);
+  const ttl = Number(src.match(/NONCE_TTL_MS = (\d+)/)[1]);
+  const max = Number(src.match(/SETTLE_MAX_MS = (\d+)/)[1]);
+  assert.ok(ttl >= max + 10000, "frame con phải còn nhận mã chụp sau khi khung chính chờ hết trần");
+});
+
+function loadUploader({ enabled = true, frames, uploadStatus = 200, max = 2 } = {}) {
   const calls = { content: [], uploads: [] };
   const ctx = {
     window: {}, console, setInterval: () => 0, crypto: globalThis.crypto, TextEncoder, FormData, Blob, atob, URL,
@@ -62,7 +83,7 @@ function loadUploader({ enabled = true, frames, uploadStatus = 200 } = {}) {
       return { ok: true, frames: frames || [{ url: "https://dichvucong.gov.vn/p/x", html: Buffer.from("gz").toString("base64"), steplog: [] }] };
     },
     getState: () => "attaching",
-    getConfig: () => ({ pageSnapshot: { enabled, maxPerConversation: 2 } }),
+    getConfig: () => ({ pageSnapshot: { enabled, maxPerConversation: max } }),
     extVersion: "1.21.17",
     kiosk: false,
   });
@@ -81,6 +102,7 @@ test("chụp khi sang bước trang mới, bỏ bản trùng, gắn mốc lỗi 
   assert.equal(calls.uploads[0].meta.trigger, "step");
   assert.equal(calls.uploads[0].meta.page.wizardStep, 3);
   assert.match(calls.content[0].nonce, /^[a-z0-9]{8,}$/);
+  assert.equal(calls.content[0].settle, true, "mốc thường chờ cổng tải xong");
   snap.onAsk(`__action:attach_report:${JSON.stringify({ attached: 0, errors: ["x"] })}`);
   await settle();
   assert.equal(calls.uploads[1].meta.trigger, "error");
@@ -114,4 +136,30 @@ test("nhật ký lệnh thao tác của sidebar đi kèm bản chụp kế tiế
   assert.deepEqual(meta.steplog.map((s) => s.src), ["console", "sidebar"]);
   assert.equal(meta.steplog[0].frame, 0);
   assert.equal(meta.steplog[1].action, "attachFilesByPlan");
+});
+
+test("toast mới: chụp mốc toast kèm câu toast trong nhật ký, tối đa 15 lần mỗi phiên, không chụp khi BE tắt", async () => {
+  const { snap, calls } = loadUploader({ max: 100,
+    frames: [{ url: "https://a.gov.vn/", html: "", steplog: [] }] });
+  snap.onToast("Tệp vượt quá dung lượng cho phép");
+  await settle();
+  assert.equal(calls.uploads[0].meta.trigger, "toast");
+  assert.equal(calls.content[0].settle, false, "toast chỉ sống vài giây → chụp ngay");
+  assert.deepEqual(calls.uploads[0].meta.steplog.map((s) => [s.src, s.detail]), [["toast", "Tệp vượt quá dung lượng cho phép"]]);
+  for (let i = 0; i < 20; i += 1) snap.onToast(`toast ${i}`);
+  await settle();
+  assert.equal(calls.uploads.filter((u) => u.meta.trigger === "toast").length, 15);
+
+  const off = loadUploader({ enabled: false });
+  off.snap.onToast("x");
+  await settle();
+  assert.equal(off.calls.content.length, 0);
+});
+
+test("cổng báo nộp thành công: chụp mốc submitted sau mốc submit, kể cả khi trang chưa đổi", async () => {
+  const { snap, calls } = loadUploader();
+  snap.onAsk(`__event:submit_clicked:${JSON.stringify({ text: "Nộp hồ sơ" })}`);
+  snap.onAsk(`__event:submitted:${JSON.stringify({ tab_id: 7 })}`);
+  await settle();
+  assert.deepEqual(calls.uploads.map((u) => u.meta.trigger), ["submit", "submitted"]);
 });

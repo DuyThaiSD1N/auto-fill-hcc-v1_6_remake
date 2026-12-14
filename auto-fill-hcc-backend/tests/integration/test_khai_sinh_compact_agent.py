@@ -93,7 +93,8 @@ async def test_khai_sinh_compact_agent_derives_angular_fields(monkeypatch):
     assert d["MaDanToc"] == "Mông"
     assert d["MaQuocTich"] == "Việt Nam"
     assert d["NsMaQuocGia"] == "Việt Nam"
-    assert d["NsDiaChi"]["diaChi"] == "Trung tâm y tế huyện Phong Thổ"
+    # Bảng bệnh viện Lai Châu (14/12/2026): TTYT huyện Phong Thổ đổi tên từ 1/1/2026 → điền tên hiện hành.
+    assert d["NsDiaChi"]["diaChi"] == "Bệnh viện Đa khoa Phong Thổ"
 
     assert d["ChaHo"] == "TRẦN"
     assert d["ChaChuDem"] == "THÀNH"

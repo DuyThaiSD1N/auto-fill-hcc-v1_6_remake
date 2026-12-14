@@ -241,6 +241,36 @@ def test_quang_tri_quang_trach_thon_moi():
     assert dia_chi(qt, "Xã Trung Thuần", "Thôn Đông Tiến") == "Thôn Đông Tiến"
 
 
+def test_quang_tri_phuong_quang_tri_khu_pho_theo_phuong_cu():
+    # NQ 14/NQ-HĐND ngày 29/6/2026 của HĐND phường Quảng Trị: khu phố đánh số trùng nhau giữa Phường 1,
+    # 2, 3, An Đôn cũ -> chỉ đổi khi giấy tờ ghi phường cũ.
+    def dia_chi(xa, chi_tiet, huyen="Thị xã Quảng Trị"):
+        return area_remap.remap_area(
+            {"tinh": "Quảng Trị", "xa": xa, "huyen": huyen, "diaChi": chi_tiet}
+        )["diaChi"]
+
+    assert dia_chi("Phường 1", "Khu phố 4") == "Khu phố 2"
+    assert dia_chi("Phường 1", "Khu phố 1") == "Khu phố 1"
+    assert dia_chi("Phường 3", "Khu phố 1") == "Khu phố 3"
+    assert dia_chi("Phường 3", "Khu phố 5") == "Khu phố Thạch Hãn"
+    assert dia_chi("Phường 3", "Số 12 Trần Hưng Đạo, Khu phố 6") == "Số 12 Trần Hưng Đạo, Khu phố 4"
+    assert dia_chi("Phường 3", "KP 8") == "KP 5"
+    assert dia_chi("Phường 2", "Khu phố 3") == "Khu phố Thành Cổ"
+    assert dia_chi("Phường 2", "Khu phố 4") == "Khu phố Trí Bưu"
+    assert dia_chi("Phường An Đôn", "Khu phố 1", huyen="") == "Khu phố An Đôn"
+    assert dia_chi("P.An Đôn", "Khu phố 3", huyen="") == "Khu phố An Đôn"
+    assert dia_chi("Xã Hải Lệ", "Thôn Tân Mỹ", huyen="") == "Khu phố Như Lệ"
+    assert dia_chi("Xã Hải Lệ", "Thôn Tích Tường", huyen="") == "Khu phố Tích Tường"
+    # Khu phố bị chia (Phường 1 KP2, Phường 3 KP3, Phường 2 KP5...) giữ nguyên.
+    assert dia_chi("Phường 1", "Khu phố 2") == "Khu phố 2"
+    assert dia_chi("Phường 3", "Khu phố 3") == "Khu phố 3"
+    assert dia_chi("Phường 2", "Khu phố 5") == "Khu phố 5"
+    # Ô xã đã là phường hiện hành: không biết khu phố cũ của phường nào -> giữ nguyên.
+    assert dia_chi("Phường Quảng Trị", "Khu phố 4", huyen="") == "Khu phố 4"
+    # Phường 1 của Đông Hà không bị đụng.
+    assert dia_chi("Phường 1", "Khu phố 4", huyen="Thành phố Đông Hà") == "Khu phố 4"
+
+
 def test_village_rename_only_inside_its_ward():
     result = area_remap.remap_area({"tinh": "Bắc Ninh", "xa": "Trí Quả", "diaChi": "Thôn Thanh Bình"})
     assert result["xa"] == "Phường Trí Quả"
@@ -254,6 +284,17 @@ def test_bang_thon_trong_data_hop_le():
     assert len(area_remap._TO_DAN_PHO_MOI) >= 4
     for tinh, xa in area_remap._TO_DAN_PHO_MOI:
         assert area_remap.is_current_area(tinh, xa), (tinh, xa)
+    # Dòng "xa_cu": xã cũ phải là xã cũ nhập vào xã hiện hành trong bảng phường/xã.
+    for (tinh, xa), cac_xa_cu in area_remap._TO_DAN_PHO_THEO_XA_CU.items():
+        assert area_remap.is_current_area(tinh, xa), (tinh, xa)
+        xa_cu_that = {
+            area_remap._khoa_xa_cu(cu)
+            for t, cu, moi in area_remap._REMAP_SOURCE_ENTRIES
+            if area_remap._fold_province(t) == area_remap._fold_province(tinh)
+            and area_remap._fold(moi) == area_remap._fold(xa)
+        }
+        for xa_cu in cac_xa_cu:
+            assert xa_cu in xa_cu_that, (xa, xa_cu, xa_cu_that)
     # Đặt tên remap_thon_*.json thì _load_remap_files() nạp nhầm thành bảng phường/xã.
     assert not list(area_remap._DATA_DIR.glob("remap_thon*.json"))
 

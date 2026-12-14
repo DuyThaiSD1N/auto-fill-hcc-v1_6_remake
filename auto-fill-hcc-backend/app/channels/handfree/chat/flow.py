@@ -111,14 +111,22 @@ def _is_business_flow(proc: dict | None) -> bool:
     return bool(proc and proc.get("businessWorkflow"))
 
 
+def _is_enterprise(proc: dict | None) -> bool:
+    """Thành lập công ty trên Cổng đăng ký doanh nghiệp qua mạng (registry `enterpriseFlow`): cùng luồng business_* với
+    HkdOnline (mở hồ sơ → nhận giấy → business_ready → máy điền), extension chạy máy điền riêng enterprise-registration.js."""
+    return bool(proc and isinstance(proc.get("enterpriseFlow"), dict))
+
+
 def _business_prepare_action(proc: dict) -> dict:
     """Action bootstrap wizard HkdOnline. Luồng THAY ĐỔI chỉ đi tới màn "Tìm kiếm hộ kinh
     doanh" rồi DỪNG (stop_at) — mã số để tra cứu nằm trong Thông báo/GCN, phải nhận giấy tờ
-    và chạy pipeline xong FE mới điền tiếp được."""
+    và chạy pipeline xong FE mới điền tiếp được. Cổng doanh nghiệp: kèm loại hình để máy điền tự đi wizard."""
     workflow = str(proc.get("businessWorkflow") or "create")
     action = {"type": "prepare_business_registration", "workflow": workflow}
     if workflow != "create":
         action["stop_at"] = "search-business"
+    if _is_enterprise(proc):
+        action["enterpriseFlow"] = dict(proc["enterpriseFlow"])
     return action
 
 
@@ -168,8 +176,9 @@ def _business_attach_commit(conv: dict) -> None:
 
 def _business_redo_ok(proc: dict | None) -> bool:
     """Điều chỉnh giấy tờ / điền lại sau khi xong: chỉ thành lập mới — máy điền chạy lại ngay trên hồ sơ nháp đang mở.
-    Luồng thay đổi / tạm ngừng / chấm dứt phải tra cứu lại hộ kinh doanh từ đầu, chạy lại dễ mở thêm hồ sơ khác."""
-    return str((proc or {}).get("businessWorkflow") or "") == "create"
+    Luồng thay đổi / tạm ngừng / chấm dứt phải tra cứu lại hộ kinh doanh từ đầu, chạy lại dễ mở thêm hồ sơ khác.
+    Cổng doanh nghiệp cũng không: trang thành viên / người đại diện là danh sách, chạy lại là thêm bản ghi trùng."""
+    return str((proc or {}).get("businessWorkflow") or "") == "create" and not _is_enterprise(proc)
 
 
 def _business_done_chips(proc: dict | None, conv: dict | None = None) -> list:
@@ -2730,6 +2739,11 @@ def _start_guide_login(conv: dict) -> Reply:
         r = Reply(*_fmt(vi.GUIDE_AGENCY_SELECT, procedure=_proc_label(conv),
                         ward=loc.get("ward") or "(chưa chọn xã)", province=loc.get("province") or ""))
         r.actions = [{"type": "navigate", "url": url}]
+    elif url and _is_enterprise(proc):
+        # Cổng ĐKKD qua mạng: công dân đăng nhập rồi tự mở đăng ký trực tuyến (URL wizard mang mã phiên, không mở thẳng
+        # được); tới màn Chọn loại đăng ký thì page_status → lệnh mở hồ sơ, máy điền tự chọn tiếp.
+        r = Reply(*_fmt(vi.ENTERPRISE_GUIDE_LOGIN))
+        r.actions = [{"type": "navigate", "url": url}]
     elif url and _is_business_flow(proc):
         # Cổng hộ kinh doanh chưa đăng nhập hiện trang chào, không có mã QR → dặn bấm nút ĐĂNG NHẬP góc trên.
         r = Reply(*_fmt(vi.HKD_GUIDE_LOGIN))
@@ -4139,7 +4153,8 @@ def _guide_login_on_page(conv: dict, proc: dict, loc: dict, ctx: dict) -> Reply:
         if stage in prepare_stages:
             r = Reply()
             if _say_once(conv, "business_preparing"):
-                template = vi.BUSINESS_PREPARING if workflow == "create" else vi.BUSINESS_PREPARING_CHANGE
+                template = (vi.ENTERPRISE_PREPARING if _is_enterprise(proc)
+                            else vi.BUSINESS_PREPARING if workflow == "create" else vi.BUSINESS_PREPARING_CHANGE)
                 r = Reply(*_fmt(template))
             # Một state machine duy nhất sống qua các full postback. Các page_status sau chỉ
             # dùng để quan sát; không khởi động thêm một lượt song song.
@@ -4435,7 +4450,7 @@ def _handle_guide_login(conv: dict, intent: Intent) -> Reply:
     if (intent.kind == "action" and intent.value == "retry_business_prepare"
             and _is_business_flow(proc)):
         conv["business_prepare_started"] = True
-        r = Reply(*_fmt(vi.BUSINESS_PREPARING))
+        r = Reply(*_fmt(vi.ENTERPRISE_PREPARING if _is_enterprise(proc) else vi.BUSINESS_PREPARING))
         r.actions = [_business_prepare_action(proc)]
         return r
     if intent.kind == "action" and intent.value == "select_agency":
@@ -5993,7 +6008,8 @@ def _business_ready_reply(conv: dict) -> Reply:
     conv["business_action_started"] = True
     proc = get_procedure(conv.get("procedure_key") or "") or {}
     workflow = str(proc.get("businessWorkflow") or "create")
-    template = vi.BUSINESS_READY if workflow == "create" else vi.BUSINESS_READY_CHANGE
+    template = (vi.ENTERPRISE_READY if _is_enterprise(proc)
+                else vi.BUSINESS_READY if workflow == "create" else vi.BUSINESS_READY_CHANGE)
     r = Reply(*_fmt(template))
     r.actions = [{
         "type": "start_business_registration",
@@ -6097,7 +6113,7 @@ async def _handle_business_report(conv: dict, payload: dict) -> Reply:
                             attached=conv["business_attached_count"]))
         else:
             r = Reply(*_fmt(
-                vi.BUSINESS_DONE,
+                vi.ENTERPRISE_DONE if _is_enterprise(get_procedure(conv.get("procedure_key") or "")) else vi.BUSINESS_DONE,
                 filled_pages=report["filledPages"] or len(conv.get("business_pages") or {}),
                 total_pages=report["totalPages"],
                 attached=conv["business_attached_count"],
@@ -7084,6 +7100,9 @@ async def _handle_done(conv: dict, intent: Intent) -> Reply:
         # còn lại và extension tự bỏ qua file trùng đã có trên cổng.
         # HkdOnline: điền + đính chạy chung một máy → lượt điều chỉnh đọc lại giấy, điền lại cả hồ sơ.
         proc = get_procedure(conv.get("procedure_key") or "") or {}
+        if _is_enterprise(proc):
+            # Hồ sơ doanh nghiệp: không chạy lại máy điền / máy đính kèm chung trên trang ĐKKD (trùng bản ghi danh sách).
+            return Reply(*_fmt(vi.ENTERPRISE_NO_REDO))
         if _docs_adjust_refills(proc):
             # Thủ tục Bộ Công an (form + bảng cùng trang): chốt xong điền lại tờ khai; đính lại là lệnh "Đính kèm lại".
             return await _start_refill_adjustment(conv)

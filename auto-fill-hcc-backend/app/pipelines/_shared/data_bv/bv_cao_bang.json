@@ -1,0 +1,195 @@
+[
+    {
+        "ten": "Bệnh viện Đa khoa tỉnh Cao Bằng",
+        "xa": "Phường Tân Giang",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Cao Bằng",
+        "xa": "Phường Tân Giang",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện tỉnh Cao Bằng",
+        "xa": "Phường Tân Giang",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa y dược cổ truyền - Phục hồi chức năng tỉnh Cao Bằng",
+        "xa": "Phường Tân Giang",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa y dược cổ truyền - Phục hồi chức năng Cao Bằng",
+        "xa": "Phường Tân Giang",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền - Phục hồi chức năng tỉnh Cao Bằng",
+        "xa": "Phường Tân Giang",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh xá Công an tỉnh Cao Bằng",
+        "xa": "Phường Tân Giang",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế Cao Bằng",
+        "xa": "Phường Nùng Trí Cao",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Cao Bằng",
+        "xa": "Phường Nùng Trí Cao",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế Thành phố Cao Bằng",
+        "xa": "Phường Nùng Trí Cao",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế Bảo Lạc",
+        "xa": "Xã Bảo Lạc",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bảo Lạc",
+        "xa": "Xã Bảo Lạc",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Bảo Lạc"
+    },
+    {
+        "ten": "Trung tâm Y tế Thông Nông",
+        "xa": "Xã Thông Nông",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thông Nông",
+        "xa": "Xã Thông Nông",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Thông Nông"
+    },
+    {
+        "ten": "Trung tâm Y tế Trùng Khánh",
+        "xa": "Xã Trà Lĩnh",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Trùng Khánh",
+        "xa": "Xã Trà Lĩnh",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Trùng Khánh"
+    },
+    {
+        "ten": "Trung tâm Y tế Nguyên Bình",
+        "xa": "Xã Nguyên Bình",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Nguyên Bình",
+        "xa": "Xã Nguyên Bình",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Nguyên Bình"
+    },
+    {
+        "ten": "Trung tâm Y tế Hòa An",
+        "xa": "Xã Hòa An",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hòa An",
+        "xa": "Xã Hòa An",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Hòa An"
+    },
+    {
+        "ten": "Trung tâm Y tế Thạch An",
+        "xa": "Xã Đông Khê",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thạch An",
+        "xa": "Xã Đông Khê",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Thạch An"
+    },
+    {
+        "ten": "Trung tâm Y tế Hạ Lang",
+        "xa": "Xã Hạ Lang",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hạ Lang",
+        "xa": "Xã Hạ Lang",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Hạ Lang"
+    },
+    {
+        "ten": "Trung tâm Y tế Bảo Lâm",
+        "xa": "Xã Bảo Lâm",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Bảo Lâm",
+        "xa": "Xã Bảo Lâm",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Bảo Lâm"
+    },
+    {
+        "ten": "Trung tâm Y tế Quảng Hòa",
+        "xa": "Xã Phục Hòa",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Quảng Hòa",
+        "xa": "Xã Phục Hòa",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Trung tâm Y tế Quảng Hòa"
+    },
+    {
+        "ten": "Bệnh viện Hà Quảng",
+        "xa": "Xã Trường Hà",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Hà Quảng",
+        "xa": "Xã Trường Hà",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Bệnh viện Hà Quảng"
+    },
+    {
+        "ten": "Bệnh viện Trùng Khánh",
+        "xa": "Xã Trùng Khánh",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Trùng Khánh",
+        "xa": "Xã Trùng Khánh",
+        "tinh": "Tỉnh Cao Bằng",
+        "ten_hien_hanh": "Bệnh viện Trùng Khánh"
+    },
+    {
+        "ten": "Bệnh viện Quảng Uyên",
+        "xa": "Xã Quảng Uyên",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện Tĩnh Túc",
+        "xa": "Xã Tĩnh Túc",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hà Nội - Cao Bằng",
+        "xa": "Phường Nùng Trí Cao",
+        "tinh": "Tỉnh Cao Bằng"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hà Nội Cao Bằng",
+        "xa": "Phường Nùng Trí Cao",
+        "tinh": "Tỉnh Cao Bằng"
+    }
+]

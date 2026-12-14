@@ -1,5 +1,6 @@
 import gzip
 import json
+from datetime import datetime, timedelta, timezone
 
 import mongomock
 import pytest
@@ -89,10 +90,19 @@ def test_luu_tep_gui_kho_kem_steplog_va_khoa_ho_so(env):
     assert bundle["type"] == "page_snapshot" and bundle["conversation_id"] == bundle["dossier_id"] == "c-1"
     assert bundle["procedure"] == "chung-thuc-ban-sao" and bundle["unit"]["user_id"] == "u1"
     assert bundle["snapshot"]["trigger"] == "attach" and bundle["steplog"][0]["result"] == "http 500"
+    # created_at theo giờ server (đồng hồ máy quầy có thể lệch hàng giờ); giờ máy quầy giữ ở snapshot.at.
+    assert abs(datetime.fromisoformat(bundle["created_at"]) - datetime.now(timezone.utc)) < timedelta(minutes=1)
+    assert bundle["snapshot"]["at"] == 1_765_600_000_000
     assert paths[0].is_relative_to(root / "page_snapshots" / r.json()["id"])
     sha = file_sha256(paths[0])
     assert bundle["files"][0]["sha256"] == bundle["snapshot"]["frames"][0]["sha256"] == sha
     assert gzip.decompress(paths[0].read_bytes()).startswith(b"<html>")
+    # Mốc toast (extension chụp khi cổng hiện thông báo nổi) được nhận như các mốc khác.
+    assert c.post(URL, data={"meta": _meta(trigger="toast")}, files=[("frame", _frame())]).status_code == 200
+    assert sent[-1][0]["snapshot"]["trigger"] == "toast"
+    # Mốc submitted (cổng đã báo nộp thành công) cũng được nhận.
+    assert c.post(URL, data={"meta": _meta(trigger="submitted")}, files=[("frame", _frame())]).status_code == 200
+    assert sent[-1][0]["snapshot"]["trigger"] == "submitted"
 
 
 def test_tat_co_hoac_khong_co_kho_thi_khong_nhan(env, monkeypatch):

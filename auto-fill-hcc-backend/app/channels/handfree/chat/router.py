@@ -377,6 +377,9 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         # Luồng thay đổi nội dung hộ kinh doanh: lệnh attach_business_documents chỉ chạy máy đính kèm HkdOnline trên hồ sơ
         # đang mở (nút "Đính kèm bổ sung" sau khi xong).
         "supportsBusinessAttachMore": raw.get("supportsBusinessAttachMore") is True,
+        # Thành lập công ty trên Cổng đăng ký doanh nghiệp qua mạng: extension có máy điền enterprise-registration.js. Thiếu
+        # cờ → 3 thủ tục khai requiresCapability này báo cần cập nhật Trợ lý.
+        "supportsEnterpriseFlow": raw.get("supportsEnterpriseFlow") is True,
         # Bản Cổng DVC quốc gia (dang-ky-thanh-lap-ho-kinh-doanh, trang SurveyJS): extension điền / trỏ ô SurveyJS theo
         # hkd_fill / hkd_focus → bật lối "không có tờ khai" cho thủ tục này.
         "supportsHkdTroLyDvcqg": raw.get("supportsHkdTroLyDvcqg") is True,

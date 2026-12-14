@@ -116,6 +116,19 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
     "dang-ky-thanh-lap-ho-kinh-doanh": ["đăng ký thành lập hộ kinh doanh trên cổng dịch vụ công quốc gia",
                                         "mở hộ kinh doanh trên dịch vụ công quốc gia",
                                         "đăng ký hộ kinh doanh qua dichvucong.gov.vn"],
+    # Thành lập DOANH NGHIỆP (công ty) trên Cổng đăng ký doanh nghiệp qua mạng — KHÁC hộ kinh doanh (cửa hàng, quán do cá
+    # nhân / hộ gia đình đứng tên, không phải công ty). Ba loại hình phân biệt theo số chủ: MỘT chủ sở hữu (một người /
+    # một tổ chức) → TNHH một thành viên; từ HAI đến 50 thành viên góp vốn → TNHH hai thành viên; có CỔ ĐÔNG / cổ phần
+    # (từ 3 cổ đông) → công ty cổ phần. Chỉ nói "thành lập công ty" chưa rõ loại thì hỏi lại, không đoán.
+    "thanh-lap-cong-ty-tnhh-mot-thanh-vien": ["thành lập công ty TNHH một thành viên", "mở công ty một chủ sở hữu",
+                                              "đăng ký doanh nghiệp một mình làm chủ",
+                                              "thành lập công ty trách nhiệm hữu hạn 1 thành viên"],
+    "thanh-lap-cong-ty-tnhh-hai-thanh-vien": ["thành lập công ty TNHH hai thành viên trở lên",
+                                              "mở công ty với mấy người góp vốn",
+                                              "thành lập công ty trách nhiệm hữu hạn 2 thành viên",
+                                              "góp vốn chung mở công ty TNHH"],
+    "thanh-lap-cong-ty-co-phan": ["thành lập công ty cổ phần", "mở công ty cổ phần", "đăng ký công ty có cổ đông",
+                                  "thành lập doanh nghiệp cổ phần"],
     # Dân hay gọi "công chứng" thay cho "chứng thực" + gọi kèm tên giấy tờ cụ thể.
     "chung-thuc-ban-sao": ["công chứng căn cước công dân", "công chứng giấy tờ",
                            "chứng thực bản sao căn cước công dân từ bản chính",
@@ -218,6 +231,13 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "đăng ký hành nghề luật sư với tư cách cá nhân", "luật sư đăng ký hành nghề cá nhân",
         "luật sư làm pháp chế theo hợp đồng lao động cho công ty muốn đăng ký hành nghề",
         "có thẻ luật sư rồi đăng ký hành nghề tại Sở Tư pháp"],
+    # NGƯỜI NƯỚC NGOÀI / người không quốc tịch đang thường trú ở Việt Nam xin TRỞ THÀNH công dân Việt Nam (nộp Sở Tư pháp)
+    # — KHÁC khai sinh có yếu tố nước ngoài (cha mẹ thỏa thuận chọn quốc tịch cho con mới sinh) và kết hôn có yếu tố
+    # nước ngoài (lấy vợ/chồng người nước ngoài, không đổi quốc tịch).
+    "nhap-quoc-tich-viet-nam-o-trong-nuoc": [
+        "nhập quốc tịch Việt Nam", "xin nhập quốc tịch Việt Nam", "người nước ngoài muốn làm công dân Việt Nam",
+        "vợ người nước ngoài sống ở Việt Nam lâu năm muốn có quốc tịch Việt Nam",
+        "có thẻ thường trú muốn xin quốc tịch Việt Nam", "người không quốc tịch xin nhập quốc tịch"],
     # Hướng dẫn viên ĐÃ CÓ THẺ (nội địa/quốc tế) đăng ký học lớp cập nhật kiến thức do Sở VHTTDL mở theo thông báo —
     # KHÁC cấp thẻ hướng dẫn viên lần đầu (chưa có thẻ) và cấp đổi/cấp lại thẻ (thẻ hết hạn, mất, hỏng).
     "cap-giay-chung-nhan-khoa-cap-nhat-kien-thuc-huong-dan-vien-du-lich": [
@@ -937,7 +957,7 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                                      "ngân hàng đổi tên bên nhận thế chấp",
                                                      "sửa đổi hợp đồng thế chấp đất",
                                                      "đổi phòng giao dịch nhận thế chấp ở khánh hòa"],
-    # Bản Khánh Hòa (provinceOnly) 1.012784: chia một thửa thành nhiều thửa (chia sổ đỏ cho con) hoặc gộp các thửa liền kề
+    # Bản Khánh Hòa (provinceOnly) 1.117032 (trước 1.012784, đổi 14/12/2026): chia một thửa thành nhiều thửa (chia sổ đỏ cho con) hoặc gộp các thửa liền kề
     # — KHÁC cấp đổi GCN (đổi sổ cũ sang sổ mới, cùng thửa), KHÁC đăng ký biến động chuyển nhượng / tặng cho (đổi người).
     "tach-thua-hop-thua-dat-khanh-hoa": ["tách thửa đất", "hợp thửa đất", "chia sổ đỏ cho các con",
                                          "tách sổ đỏ thành nhiều sổ", "gộp hai thửa đất thành một sổ",

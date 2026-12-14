@@ -5,8 +5,18 @@
         "tinh": "Tỉnh Hưng Yên"
     },
     {
-        "ten": "Bệnh viện Sản - Nhi Hưng Yên",
+        "ten": "Bệnh viện Đa khoa Hưng Yên",
         "xa": "Phường Phố Hiến",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Sản - Nhi Hưng Yên",
+        "xa": "Xã Hiệp Cường",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Sản - Nhi tỉnh Hưng Yên",
+        "xa": "Xã Hiệp Cường",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
@@ -15,34 +25,64 @@
         "tinh": "Tỉnh Hưng Yên"
     },
     {
+        "ten": "Bệnh viện Y dược cổ truyền Hưng Yên",
+        "xa": "Phường Phố Hiến",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Y dược cổ truyền tỉnh Hưng Yên",
+        "xa": "Phường Phố Hiến",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Y dược cổ truyền Hưng Yên"
+    },
+    {
         "ten": "Bệnh viện Mắt Hưng Yên",
         "xa": "Phường Phố Hiến",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
+        "ten": "Bệnh viện Mắt tỉnh Hưng Yên",
+        "xa": "Phường Phố Hiến",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Mắt Hưng Yên"
+    },
+    {
         "ten": "Bệnh viện Phổi Hưng Yên",
-        "xa": "Phường Phố Hiến",
+        "xa": "Phường Sơn Nam",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
-        "ten": "Bệnh viện Phục hồi chức năng Hưng Yên",
-        "xa": "Phường Phố Hiến",
-        "tinh": "Tỉnh Hưng Yên"
-    },
-    {
-        "ten": "Bệnh viện Đa khoa Hưng Hà (Hưng Yên)",
-        "xa": "Phường Phố Hiến",
-        "tinh": "Tỉnh Hưng Yên"
+        "ten": "Bệnh viện Phổi tỉnh Hưng Yên",
+        "xa": "Phường Sơn Nam",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Phổi Hưng Yên"
     },
     {
         "ten": "Bệnh viện Bệnh Nhiệt đới Hưng Yên",
-        "xa": "Xã Yên Mỹ",
+        "xa": "Phường Sơn Nam",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Bệnh nhiệt đới tỉnh Hưng Yên",
+        "xa": "Phường Sơn Nam",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Sức khỏe tâm thần Hưng Yên",
+        "xa": "Xã Hiệp Cường",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
         "ten": "Bệnh viện Tâm thần kinh Hưng Yên",
-        "xa": "Xã Yên Mỹ",
-        "tinh": "Tỉnh Hưng Yên"
+        "xa": "Xã Hiệp Cường",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Sức khỏe tâm thần Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần kinh tỉnh Hưng Yên",
+        "xa": "Xã Hiệp Cường",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Sức khỏe tâm thần Hưng Yên"
     },
     {
         "ten": "Bệnh viện Đa khoa Phố Nối",
@@ -50,24 +90,219 @@
         "tinh": "Tỉnh Hưng Yên"
     },
     {
+        "ten": "Bệnh xá Công an tỉnh Hưng Yên",
+        "xa": "Phường Phố Hiến",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Ân Thi",
+        "xa": "Xã Ân Thi",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Ân Thi",
+        "xa": "Xã Ân Thi",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Ân Thi"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Ân Thi",
+        "xa": "Xã Ân Thi",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Ân Thi"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Khoái Châu",
+        "xa": "Xã Khoái Châu",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Khoái Châu",
+        "xa": "Xã Khoái Châu",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Khoái Châu"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Khoái Châu",
+        "xa": "Xã Khoái Châu",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Khoái Châu"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Kim Động",
+        "xa": "Xã Lương Bằng",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Kim Động",
+        "xa": "Xã Lương Bằng",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Kim Động"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Kim Động",
+        "xa": "Xã Lương Bằng",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Kim Động"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phù Cừ",
+        "xa": "Xã Đoàn Đào",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Phù Cừ",
+        "xa": "Xã Đoàn Đào",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Phù Cừ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Phù Cừ",
+        "xa": "Xã Đoàn Đào",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Phù Cừ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tiên Lữ",
+        "xa": "Xã Hoàng Hoa Thám",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Tiên Lữ",
+        "xa": "Xã Hoàng Hoa Thám",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tiên Lữ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tiên Lữ",
+        "xa": "Xã Hoàng Hoa Thám",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tiên Lữ"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Văn Giang",
+        "xa": "Xã Phụng Công",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Văn Giang",
+        "xa": "Xã Phụng Công",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Văn Giang"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Giang",
+        "xa": "Xã Phụng Công",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Văn Giang"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Văn Lâm",
+        "xa": "Xã Lạc Đạo",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Văn Lâm",
+        "xa": "Xã Lạc Đạo",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Văn Lâm"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Văn Lâm",
+        "xa": "Xã Lạc Đạo",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Văn Lâm"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Yên Mỹ",
+        "xa": "Xã Yên Mỹ",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Yên Mỹ",
+        "xa": "Xã Yên Mỹ",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Yên Mỹ"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Yên Mỹ",
+        "xa": "Xã Yên Mỹ",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Yên Mỹ"
+    },
+    {
+        "ten": "Trung tâm Y tế Phố Hiến",
+        "xa": "Phường Phố Hiến",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế thành phố Hưng Yên",
+        "xa": "Phường Phố Hiến",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Phố Hiến"
+    },
+    {
+        "ten": "Trung tâm Y tế Mỹ Hào",
+        "xa": "Phường Đường Hào",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế thị xã Mỹ Hào",
+        "xa": "Phường Đường Hào",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Mỹ Hào"
+    },
+    {
+        "ten": "Trung tâm Y tế Đường bộ 2",
+        "xa": "Xã Phụng Công",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hưng Hà (Hưng Yên)",
+        "xa": "Phường Sơn Nam",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
         "ten": "Bệnh viện Đa khoa Phúc Lâm",
-        "xa": "Phường Mỹ Hào",
+        "xa": "Xã Nghĩa Trụ",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Phúc Lâm",
+        "xa": "Xã Nghĩa Trụ",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Quốc tế Vinmec Ocean Park 2",
+        "xa": "Xã Nghĩa Trụ",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Vinmec Ocean Park 2",
+        "xa": "Xã Nghĩa Trụ",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thái Bình",
+        "xa": "Phường Trần Hưng Đạo",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
         "ten": "Bệnh viện Đa khoa tỉnh Thái Bình",
-        "xa": "Phường Thái Bình",
-        "tinh": "Tỉnh Hưng Yên"
-    },
-    {
-        "ten": "Bệnh viện Trường Đại học Y Dược Thái Bình",
-        "xa": "Phường Thái Bình",
-        "tinh": "Tỉnh Hưng Yên"
+        "xa": "Phường Trần Hưng Đạo",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thái Bình"
     },
     {
         "ten": "Bệnh viện Phụ sản Thái Bình",
-        "xa": "Phường Thái Bình",
+        "xa": "Phường Trần Hưng Đạo",
         "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Phụ sản tỉnh Thái Bình",
+        "xa": "Phường Trần Hưng Đạo",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Phụ sản Thái Bình"
     },
     {
         "ten": "Bệnh viện Nhi Thái Bình",
@@ -75,9 +310,21 @@
         "tinh": "Tỉnh Hưng Yên"
     },
     {
+        "ten": "Bệnh viện Nhi tỉnh Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Nhi Thái Bình"
+    },
+    {
         "ten": "Bệnh viện Mắt Thái Bình",
-        "xa": "Phường Thái Bình",
+        "xa": "Phường Trần Lãm",
         "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Mắt tỉnh Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Mắt Thái Bình"
     },
     {
         "ten": "Bệnh viện Phổi Thái Bình",
@@ -85,28 +332,111 @@
         "tinh": "Tỉnh Hưng Yên"
     },
     {
+        "ten": "Bệnh viện Phổi tỉnh Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Phổi Thái Bình"
+    },
+    {
         "ten": "Bệnh viện Y học cổ truyền Thái Bình",
-        "xa": "Phường Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Y học cổ truyền tỉnh Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Y học cổ truyền Thái Bình"
+    },
+    {
+        "ten": "Bệnh viện Sức khỏe tâm thần Thái Bình",
+        "xa": "Phường Trần Lãm",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
         "ten": "Bệnh viện Tâm thần Thái Bình",
-        "xa": "Phường Thái Bình",
-        "tinh": "Tỉnh Hưng Yên"
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Sức khỏe tâm thần Thái Bình"
+    },
+    {
+        "ten": "Bệnh viện Tâm thần tỉnh Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Sức khỏe tâm thần Thái Bình"
     },
     {
         "ten": "Bệnh viện Phục hồi chức năng Thái Bình",
-        "xa": "Phường Thái Bình",
-        "tinh": "Tỉnh Hưng Yên"
-    },
-    {
-        "ten": "Bệnh viện Đa khoa Lâm Hoa Thái Bình",
-        "xa": "Phường Thái Bình",
-        "tinh": "Tỉnh Hưng Yên"
-    },
-    {
-        "ten": "Bệnh viện Đa khoa Hoàng An",
         "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Trường Đại học Y Dược Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đại học Y Dược Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Trường Cao đẳng Y tế Thái Bình",
+        "xa": "Phường Trần Hưng Đạo",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Trần Lãm",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa thành phố Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Trần Lãm"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Vũ Thư",
+        "xa": "Xã Vũ Thư",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Vũ Thư",
+        "xa": "Xã Vũ Thư",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Vũ Thư"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Kiến Xương",
+        "xa": "Xã Kiến Xương",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Kiến Xương",
+        "xa": "Xã Kiến Xương",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Kiến Xương"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Tiền Hải",
+        "xa": "Xã Ái Quốc",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Tiền Hải",
+        "xa": "Xã Ái Quốc",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Tiền Hải"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Nam Tiền Hải",
+        "xa": "Xã Hưng Phú",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
@@ -115,19 +445,10 @@
         "tinh": "Tỉnh Hưng Yên"
     },
     {
-        "ten": "Bệnh viện Đa khoa Nam Đông Hưng",
-        "xa": "Xã Đông Quan",
-        "tinh": "Tỉnh Hưng Yên"
-    },
-    {
-        "ten": "Bệnh viện Đa khoa Hưng Hà (Thái Bình)",
-        "xa": "Xã Hưng Hà",
-        "tinh": "Tỉnh Hưng Yên"
-    },
-    {
-        "ten": "Bệnh viện Đa khoa Hưng Nhân",
-        "xa": "Xã Tiên La",
-        "tinh": "Tỉnh Hưng Yên"
+        "ten": "Bệnh viện Đa khoa huyện Đông Hưng",
+        "xa": "Xã Đông Hưng",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Đông Hưng"
     },
     {
         "ten": "Bệnh viện Đa khoa Quỳnh Phụ",
@@ -135,8 +456,30 @@
         "tinh": "Tỉnh Hưng Yên"
     },
     {
+        "ten": "Bệnh viện Đa khoa huyện Quỳnh Phụ",
+        "xa": "Xã Quỳnh Phụ",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Quỳnh Phụ"
+    },
+    {
         "ten": "Bệnh viện Đa khoa Phụ Dực",
-        "xa": "Xã An Bài",
+        "xa": "Xã Phụ Dực",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hưng Hà Thái Bình",
+        "xa": "Xã Hưng Hà",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa huyện Hưng Hà",
+        "xa": "Xã Hưng Hà",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Hưng Hà Thái Bình"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hưng Nhân",
+        "xa": "Xã Long Hưng",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
@@ -145,23 +488,152 @@
         "tinh": "Tỉnh Hưng Yên"
     },
     {
-        "ten": "Bệnh viện Đa khoa Kiến Xương",
+        "ten": "Bệnh viện Đa khoa huyện Thái Thụy",
+        "xa": "Xã Thái Thụy",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Bệnh viện Đa khoa Thái Thụy"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Thái Ninh",
+        "xa": "Xã Thái Ninh",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hưng Hà (Thái Bình)",
+        "xa": "Xã Hưng Hà",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế Quỳnh Phụ",
+        "xa": "Xã Quỳnh Phụ",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Quỳnh Phụ",
+        "xa": "Xã Quỳnh Phụ",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Quỳnh Phụ"
+    },
+    {
+        "ten": "Trung tâm Y tế Vũ Thư",
+        "xa": "Xã Vũ Thư",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Vũ Thư",
+        "xa": "Xã Vũ Thư",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Vũ Thư"
+    },
+    {
+        "ten": "Trung tâm Y tế Tiền Hải",
+        "xa": "Xã Ái Quốc",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Tiền Hải",
+        "xa": "Xã Ái Quốc",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Tiền Hải"
+    },
+    {
+        "ten": "Trung tâm Y tế Đông Hưng",
+        "xa": "Xã Đông Hưng",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Đông Hưng",
+        "xa": "Xã Đông Hưng",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Đông Hưng"
+    },
+    {
+        "ten": "Trung tâm Y tế Thái Thụy",
+        "xa": "Xã Thái Thụy",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Thái Thụy",
+        "xa": "Xã Thái Thụy",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Thái Thụy"
+    },
+    {
+        "ten": "Trung tâm Y tế Hưng Hà",
+        "xa": "Xã Hưng Hà",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Trung tâm Y tế huyện Hưng Hà",
+        "xa": "Xã Hưng Hà",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Hưng Hà"
+    },
+    {
+        "ten": "Trung tâm Y tế Kiến Xương",
         "xa": "Xã Kiến Xương",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
-        "ten": "Bệnh viện Đa khoa Tiền Hải",
-        "xa": "Xã Tiền Hải",
+        "ten": "Trung tâm Y tế huyện Kiến Xương",
+        "xa": "Xã Kiến Xương",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Kiến Xương"
+    },
+    {
+        "ten": "Trung tâm Y tế Thái Bình",
+        "xa": "Phường Trà Lý",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
-        "ten": "Bệnh viện Đa khoa Nam Tiền Hải",
-        "xa": "Xã Nam Cường",
+        "ten": "Trung tâm Y tế thành phố Thái Bình",
+        "xa": "Phường Trà Lý",
+        "tinh": "Tỉnh Hưng Yên",
+        "ten_hien_hanh": "Trung tâm Y tế Thái Bình"
+    },
+    {
+        "ten": "Bệnh viện Thái Bình",
+        "xa": "Phường Trần Hưng Đạo",
         "tinh": "Tỉnh Hưng Yên"
     },
     {
-        "ten": "Bệnh viện Đa khoa Vũ Thư",
-        "xa": "Xã Vũ Thư",
+        "ten": "Bệnh viện Đa khoa Lâm Hoa Thái Bình",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tư nhân Lâm Hoa",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Lâm Hoa",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Lâm Hoa Hưng Hà",
+        "xa": "Xã Hưng Hà",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Hoàng An",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa tư nhân Hoàng An",
+        "xa": "Phường Trần Lãm",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Đa khoa Phúc Sơn",
+        "xa": "Xã Thụy Anh",
+        "tinh": "Tỉnh Hưng Yên"
+    },
+    {
+        "ten": "Bệnh viện Lão khoa Phước Hải",
+        "xa": "Phường Trần Lãm",
         "tinh": "Tỉnh Hưng Yên"
     }
 ]
