@@ -4,6 +4,7 @@ import LabApp from "./LabApp";
 import "../styles.css";
 import "./lab.css";
 import "./auto/auto.css";
+import "./tools/tools.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

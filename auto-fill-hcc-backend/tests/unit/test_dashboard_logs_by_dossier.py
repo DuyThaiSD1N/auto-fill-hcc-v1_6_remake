@@ -24,7 +24,7 @@ def test_cot_dung_thu_tu_va_bo_cot_buoc():
     # "Nguồn" xen vào trước "Đánh giá": nhật ký giờ gộp cả Auto Fill lẫn Handfree nên file
     # xuất ra phải nói rõ từng dòng đến từ đâu, y như bảng trên màn hình.
     assert header == (
-        "Mã hồ sơ", "Thời gian tiếp nhận", "Thời gian nộp hồ sơ",
+        "Mã hồ sơ", "Thời gian tiếp nhận", "Thời gian nộp hồ sơ", "Thời gian làm hồ sơ",
         "Đơn vị tiếp nhận", "Thủ tục", "Nguồn", "Đánh giá",
     )
     assert "Bước" not in header, "một dòng là một hồ sơ → không còn khái niệm bước"
@@ -45,7 +45,7 @@ def test_ba_trang_thai_danh_gia_phai_phan_biet_duoc():
          "rating": {"level": None, "levelLabel": "", "reasons": [], "note": "",
                     "skipped": True, "at": None}},
     ])
-    assert [r[6] for r in rows[1:]] == ["Rất hài lòng", "—", "Bỏ qua"]
+    assert [r[7] for r in rows[1:]] == ["Rất hài lòng", "—", "Bỏ qua"]
 
 
 def test_chua_nop_ghi_ro_chu_khong_de_trong():
@@ -76,4 +76,20 @@ def test_cot_nguon_noi_ro_tung_dong_den_tu_dau():
         {"dossierId": "d-3", "receivedAt": _STARTED, "submittedAt": None,
          "unitName": "u", "procedureLabel": "p", "rating": None},
     ])
-    assert [r[5] for r in rows[1:]] == ["Handfree", "No handfree", "—"]
+    assert [r[6] for r in rows[1:]] == ["Handfree", "No handfree", "—"]
+
+
+def test_thoi_gian_lam_ho_so_ghi_den_giay_nhu_bang_web():
+    def row(started, submitted):
+        return {"dossierId": "d", "receivedAt": started, "submittedAt": submitted,
+                "unitName": "u", "procedureLabel": "p", "rating": None}
+
+    rows = _logs_sheet([
+        row(_STARTED, _SUBMITTED),
+        row("2026-09-12T02:23:00+00:00", "2026-09-12T02:23:45+00:00"),
+        row("2026-09-12T02:23:00+00:00", "2026-09-12T03:28:12+00:00"),
+        row(_STARTED, _STARTED),
+        row(_STARTED, None),
+        row(_SUBMITTED, _STARTED),  # mốc lệch (nộp trước tiếp nhận) → không ghi số âm
+    ])
+    assert [r[3] for r in rows[1:]] == ["1 giờ 17 phút", "45 giây", "1 giờ 5 phút 12 giây", "< 1 giây", "—", "—"]

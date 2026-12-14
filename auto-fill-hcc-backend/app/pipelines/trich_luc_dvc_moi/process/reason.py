@@ -63,6 +63,10 @@ Chỉ khi giấy tờ GHI RÕ, theo thứ tự:
    ĐÚNG loại đó, kể cả khi hồ sơ kèm giấy hộ tịch loại KHÁC. Giấy kèm theo chỉ là giấy chứng minh, không đổi
    loại: tờ khai xin "Khai sinh" kèm trích lục khai tử của chính người đó (để mở thừa kế) → vẫn "khai sinh".
 2. Mục yêu cầu không nêu loại → hồ sơ có chính giấy hộ tịch loại đó của người được cấp.
+   TỜ KHAI ĐĂNG KÝ sự kiện hộ tịch ("TỜ KHAI ĐĂNG KÝ KHAI SINH / KẾT HÔN / KHAI TỬ / GIÁM HỘ ...", không phải tờ
+   khai cấp bản sao) cũng là giấy của sự kiện đó → loại = sự kiện ghi ở tiêu đề, người được cấp = người được đăng
+   ký trên tờ khai (khai sinh → người được khai sinh). Ô "Đề nghị cấp bản sao: Có/Không" trên tờ khai này là bản sao
+   xin lúc đăng ký, KHÔNG làm loại thành "không xác định".
 3. Mục yêu cầu chỉ ghi "Bản sao" / để trống và không có giấy hộ tịch → "không xác định".
 Không đoán từ tuổi, tên file hay ngữ cảnh.
 </xac_dinh_loai>

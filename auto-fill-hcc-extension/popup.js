@@ -157,6 +157,69 @@ reportBtn?.addEventListener("click", async (e) => {
     reportBtn.removeAttribute("aria-busy");
   }
 });
+// Nút "Đăng xuất khỏi dịch vụ công" (chân panel): như nút "Gỡ chặn đăng nhập VNeID" của trợ lý — background
+// logoutDvcPortals xoá dữ liệu trang của các miền đăng nhập rồi mở lại trang chủ DVCQG (vào lại từ link cũ dễ bị chặn
+// tiếp). Bấm hai lần trong 5 giây vì công dân đang đăng nhập sẽ bị đăng xuất.
+const dvcLogoutBtn = document.getElementById("dvcLogoutBtn");
+const dvcLogoutStatus = document.getElementById("dvcLogoutStatus");
+const DVC_LOGOUT_LABEL = "Đăng xuất khỏi dịch vụ công";
+const DVC_LOGOUT_CONFIRM_MS = 5000;
+const DVC_LOGOUT_TIMEOUT_MS = 20000;
+const DVC_HOME_URL = "https://dichvucong.gov.vn/";
+let dvcLogoutArmedUntil = 0;
+function showDvcLogoutStatus(text, isError = false) {
+  if (!dvcLogoutStatus) return;
+  dvcLogoutStatus.textContent = text || "";
+  dvcLogoutStatus.classList.toggle("err", !!isError);
+  dvcLogoutStatus.hidden = !text;
+}
+function resetDvcLogoutBtn() {
+  dvcLogoutArmedUntil = 0;
+  dvcLogoutBtn.textContent = DVC_LOGOUT_LABEL;
+}
+async function runDvcLogout() {
+  dvcLogoutBtn.disabled = true;
+  showDvcLogoutStatus("Đang xoá dữ liệu đăng nhập cũ…");
+  let res = null;
+  try {
+    const tabId = await getTargetTabId();
+    let timer;
+    res = await Promise.race([
+      chrome.runtime.sendMessage({ action: "hccLogoutDvcPortals", tabId }),
+      new Promise((resolve) => { timer = setTimeout(() => resolve(null), DVC_LOGOUT_TIMEOUT_MS); }),
+    ]).finally(() => clearTimeout(timer));
+    if (!res?.ok) {
+      // Kèm lý do ngắn (tên cookie còn sót / lỗi trình duyệt, không giá trị) để chụp màn hình là chẩn đoán được.
+      const why = res ? String(res.reason || res.error || "").slice(0, 120) : "extension không phản hồi";
+      showDvcLogoutStatus(`Chưa xoá hết dữ liệu đăng nhập cũ${why ? ` (${why})` : ""}. Bấm lại để thử lần nữa.`, true);
+      return;
+    }
+    showDvcLogoutStatus("✓ Đã đăng xuất — đang mở lại trang chủ Dịch vụ công.");
+    try {
+      if (!tabId) throw new Error("no-tab");
+      await chrome.tabs.update(Number(tabId), { url: DVC_HOME_URL });
+    } catch (_) {
+      showDvcLogoutStatus("✓ Đã đăng xuất. Vui lòng mở lại trang chủ Dịch vụ công.");
+    }
+  } catch (err) {
+    showDvcLogoutStatus(`Chưa xoá hết dữ liệu đăng nhập cũ (${String(err?.message || err).slice(0, 120)}).`, true);
+  } finally {
+    dvcLogoutBtn.disabled = false;
+  }
+}
+dvcLogoutBtn?.addEventListener("click", () => {
+  if (dvcLogoutBtn.disabled) return;
+  if (Date.now() > dvcLogoutArmedUntil) {
+    dvcLogoutArmedUntil = Date.now() + DVC_LOGOUT_CONFIRM_MS;
+    dvcLogoutBtn.textContent = "Bấm lần nữa để xác nhận";
+    setTimeout(() => {
+      if (Date.now() >= dvcLogoutArmedUntil) resetDvcLogoutBtn();
+    }, DVC_LOGOUT_CONFIRM_MS + 100);
+    return;
+  }
+  resetDvcLogoutBtn();
+  void runDvcLogout();
+});
 const agencyFillBtn = document.getElementById("agencyFillBtn");
 const proxyFillBtn = document.getElementById("proxyFillBtn");
 const ocrBtn = document.getElementById("ocrBtn");
@@ -247,6 +310,13 @@ const BAC_NINH_AUTHORIZED_PERSON_CONFIG = new Map([
     sourceLabel: "người ủy quyền (chủ hồ sơ)",
     missingFilesMessage: "Chưa có Văn bản đề nghị, Giấy ủy quyền hoặc CCCD để đọc thông tin chủ hồ sơ.",
   }],
+  // 1.115474 — Đăng ký tài sản gắn liền với thửa đất đã cấp GCN: khối điền = chủ hồ sơ (người đứng Đơn Mẫu 18 / bên A
+  // Giấy ủy quyền); BE trả authorizedSubject "Người cao tuổi" khi chủ hồ sơ từ 60 tuổi.
+  ["dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh", {
+    subjectOption: "Cá nhân khác là Công dân Việt Nam",
+    sourceLabel: "người ủy quyền (chủ hồ sơ)",
+    missingFilesMessage: "Chưa có Giấy ủy quyền, Đơn Mẫu 18 hoặc CCCD để đọc thông tin chủ hồ sơ.",
+  }],
   // 1.011442 — Đăng ký thay đổi BPBĐ: khối điền = bên cấp Giấy giới thiệu (thường ngân hàng → "Doanh nghiệp");
   // BE đọc ra loại khác (Tổ chức / Cá nhân) thì trả authorizedSubject và nút dùng loại đó.
   ["dang-ky-thay-doi-bien-phap-bao-dam-bac-ninh", {
@@ -262,6 +332,7 @@ const BAC_NINH_THREE_STEP_PROCEDURES = new Set([
   "dang-ky-thay-doi-bien-phap-bao-dam-bac-ninh",
   "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh",
   "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh",
+  "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh",
 ]);
 const currentBacNinhAuthorizedPersonConfig = () =>
   BAC_NINH_AUTHORIZED_PERSON_CONFIG.get(currentConfig()?.key) || null;

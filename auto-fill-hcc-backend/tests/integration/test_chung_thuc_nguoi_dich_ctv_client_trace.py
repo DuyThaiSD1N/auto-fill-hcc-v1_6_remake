@@ -27,25 +27,24 @@ def _attachment(index: int, name: str) -> AttachmentPlanItem:
     )
 
 
-def test_registry_exposes_metadata_only_local_split_case():
+def test_registry_gui_tep_len_be_nhu_thu_tuc_khac():
     proc = get_procedure(PROCEDURE)
 
     assert proc is not None
     assert proc["mode"] == "attach"
     assert proc["detect"]["urlIncludes"] == ["maThuTuc=2.000992"]
     assert proc["skipConsent"] is True
-    assert proc["clientAttachmentCase"] == {
+    # Popup thấy `clientAttachmentCase` là tự đính cục bộ, không gửi tệp → khoá này không được quay lại danh mục.
+    assert "clientAttachmentCase" not in proc
+    assert proc["supportsSplitTabs"] is True
+    # Panel còn danh mục cũ (nạp trước lúc deploy) vẫn gọi client-trace → giữ cấu hình dưới tên khác.
+    assert proc["legacyClientAttachmentCase"] == {
         "type": "single-row-local-split",
         "componentName": COMPONENT,
         "componentIndex": 1,
         "normalizeDocumentName": True,
     }
-    # Không trích xuất phía server: kênh popup tự lập kế hoạch và tự đính file cục bộ, chỉ gửi
-    # metadata. `clientAttachmentCase` ở trên là thứ giữ hành vi đó — popup rẽ nhánh theo nó
-    # TRƯỚC khi gọi backend nên không bao giờ chạm vào attach pipeline.
     assert get_pipeline(PROCEDURE) is None
-    # Có attach pipeline, nhưng dành cho kênh Handfree: ở đó tệp vốn đã nằm trên backend
-    # (upload_session) nên phải lập kế hoạch đính kèm ở backend như mọi thủ tục khác.
     assert get_attach_pipeline(PROCEDURE) is not None
 
 

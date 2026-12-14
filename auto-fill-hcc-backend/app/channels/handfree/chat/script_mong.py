@@ -40,6 +40,9 @@ PROCEDURE_HMONG = {
     # BẢN NHÁP chờ anh Dư soát — ghép từ "Cuv npe saib xyuas tus neeg" (đăng ký giám hộ); "xaus kev"
     # (chấm dứt việc) là TỪ MỚI.
     "dang-ky-cham-dut-giam-ho": "Cuv npe xaus kev saib xyuas tus neeg",
+    # BẢN NHÁP chờ anh Dư soát — ghép từ "Cuv npe saib xyuas tus neeg" (đăng ký giám hộ); "tshuaj xyuas" (giám sát,
+    # kiểm tra) là TỪ MỚI.
+    "dang-ky-giam-sat-viec-giam-ho": "Cuv npe tshuaj xyuas kev saib xyuas tus neeg",
     "ket-hon-nuoc-ngoai": "Cuv npe yuav txiv/poj niam nrog neeg txawv teb chaws",
     "dang-ky-lai-ket-hon": "Cuv npe yuav txiv yuav poj niam dua tshiab",
     "khai-tu-dang-ky-lai": "Cuv npe tuag dua tshiab",
@@ -570,6 +573,9 @@ PROCEDURE_HMONG = {
     "cap-lai-giay-phep-khai-thac-khoang-san": "Muab ntawv tso cai khawb av dua tshiab",
     # BẢN NHÁP chờ anh Dư soát (Bộ Xây dựng 2.001659) — "rho npe" (xóa đăng ký), "nkoj" (tàu) đã có.
     "xoa-dang-ky-phuong-tien-thuy": "Rho npe nkoj",
+    # BẢN NHÁP chờ anh Dư soát (Bộ Xây dựng 1.004088) — "cuv npe" (đăng ký), "nkoj" (tàu), "thawj zaug" (lần đầu),
+    # "tshiab" (mới) đã có trong file.
+    "dang-ky-phuong-tien-lan-dau-chua-khai-thac": "Cuv npe nkoj tshiab thawj zaug",
     "gia-han-giay-phep-xay-dung": "Ntxiv sij hawm rau ntawv tso cai ua tsev",
     "cap-lai-giay-chung-nhan-du-dieu-kien-an-toan-thuc-pham": "Muab ntawv lees paub chaw ua zaub mov huv si dua tshiab",
     # BẢN NHÁP chờ anh Dư soát (Bộ Công Thương 2.000591, cấp lần đầu) — ghép từ đã có: "muab" (cấp), "chaw ua zaub
@@ -624,6 +630,8 @@ PROCEDURE_HMONG = {
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh": "Cuv npe hloov npe tus tswv daim av (Bắc Ninh)",
     # BẢN NHÁP chờ anh Dư soát — chép y câu thẻ Khánh Hòa cùng thủ tục, chỉ đổi tên tỉnh, không thêm từ mới.
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh": "Lees paub siv ntxiv daim av teb (Bắc Ninh)",
+    # BẢN NHÁP chờ anh Dư soát — chép y câu thẻ Khánh Hòa / Quảng Trị cùng thủ tục, chỉ đổi tên tỉnh, không thêm từ mới.
+    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh": "Cuv npe tsev ntawm daim av (Bắc Ninh)",
 }
 
 # Nhãn card "Nơi làm thủ tục" (mockup: Qhov chaw ua ntaub ntawv / Xeev / Zos / Tus neeg ua).

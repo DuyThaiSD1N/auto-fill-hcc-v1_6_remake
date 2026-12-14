@@ -369,6 +369,48 @@ def test_que_quan_con_theo_me_khi_khong_co_nguon_cua_cha():
     assert qq["value"]["tinh"] == "Lai Châu" and not qq.get("default")
 
 
+# ── Phường Lâm Viên (Lâm Đồng): quê quán con theo cha, kể cả khi trẻ sinh ở Lâm Đồng ──
+_SINH_LAM_DONG = [
+    {"name": "Gcs_NoiSinh", "value": {"tinh": "Lâm Đồng", "xa": "Xuân Hương", "diaChi": "Bệnh viện A"}},
+    {"name": "ThongTinMe_HoTen", "value": "Trần Thị Mẹ"},
+    {"name": "ThongTinMe_QueQuan", "value": {"tinh": "Hải Phòng"}},
+    {"name": "ThongTinBo_HoTen", "value": "Lê Văn Cha"},
+    {"name": "ThongTinBo_QueQuan", "value": {"tinh": "Lai Châu", "xa": "Bình Lư", "diaChi": ""}},
+]
+
+
+def _que_quan(options: dict) -> dict:
+    return next(f for f in enrich([dict(f) for f in _SINH_LAM_DONG], options) if f["name"] == "QqDiaChi")
+
+
+def test_phuong_lam_vien_que_quan_con_theo_cha_du_sinh_o_lam_dong():
+    from app.pipelines.khai_sinh_lien_thong.process import mapper
+
+    for xa in ("Phường Lâm Viên", "Phường Lâm Viên - Đà Lạt"):
+        options = mapper.with_account_process_options({}, {"tinh": "Tỉnh Lâm Đồng", "xa": xa}, mapper.PROCEDURE_KEY)
+        assert options[mapper.LAM_VIEN_HOMETOWN_FATHER_OPTION] is True
+        qq = _que_quan(options)
+        assert qq["value"]["tinh"] == "Lai Châu" and not qq.get("default")
+    # Phường Đà Lạt khác / tỉnh khác giữ quy định cũ: sinh ở Lâm Đồng → quê quán mẹ.
+    for user in ({"tinh": "Tỉnh Lâm Đồng", "xa": "Phường Xuân Hương - Đà Lạt"},
+                 {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Nha Trang"}, None):
+        options = mapper.with_account_process_options(
+            {mapper.LAM_VIEN_HOMETOWN_FATHER_OPTION: True}, user, mapper.PROCEDURE_KEY)
+        assert mapper.LAM_VIEN_HOMETOWN_FATHER_OPTION not in options
+        assert _que_quan(options)["value"]["tinh"] == "Hải Phòng"
+    assert mapper.LAM_VIEN_HOMETOWN_FATHER_OPTION not in mapper.with_account_process_options(
+        {}, {"tinh": "Tỉnh Lâm Đồng", "xa": "Phường Lâm Viên"}, "khai-tu")
+
+
+def test_phuong_lam_vien_cha_khong_co_que_quan_van_theo_me_vien_vang():
+    from app.pipelines.khai_sinh_lien_thong.process import mapper
+
+    options = {mapper.LAM_VIEN_HOMETOWN_FATHER_OPTION: True}
+    out = enrich([dict(f) for f in _SINH_LAM_DONG if f["name"] != "ThongTinBo_QueQuan"], options)
+    qq = next(f for f in out if f["name"] == "QqDiaChi")
+    assert qq["value"]["tinh"] == "Hải Phòng" and qq.get("default") is True
+
+
 # ── Tên con trên giấy chứng sinh chưa đặt tên ──
 def test_ten_con_chua_dat_khong_dien():
     for name in ("BÉ GÁI", "Bé trai", "CON BÀ TRẦN THỊ MẸ", "TE1700000000000"):

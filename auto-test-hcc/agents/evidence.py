@@ -20,7 +20,7 @@ from pymongo.database import Database
 import archive
 import remote
 import scoring
-from config import BE, REPO, SOURCE_DB, SOURCE_MONGO_URI, SOURCE_UPLOADS, TEST_DB, TEST_MONGO_URI, backend_env
+from config import BE, MAIN_BE, REPO, SOURCE_DB, SOURCE_MONGO_URI, SOURCE_UPLOADS, TEST_DB, TEST_MONGO_URI, backend_env
 
 
 class CaseError(Exception):
@@ -117,9 +117,15 @@ def _copy_file(rel: str, target: Path) -> None:
         shutil.copy2(_storage_dir() / rel, target)
 
 
+def _code() -> Path:
+    """Cây backend để tra registry / pipeline: khu làm việc (đúng bản production) nếu đã có. Chưa có (server mới cài: khu làm việc
+    chỉ được clone khi ca đầu tiên chạy, mà tra mã req để tạo ca đầu tiên đã cần registry) thì bản clone đang cài (MAIN_BE)."""
+    return BE if (BE / "app").is_dir() else MAIN_BE
+
+
 def pipeline_folder(procedure: str) -> str | None:
     """Folder pipeline của thủ tục, suy từ _PIPELINE trong registry (key không phải lúc nào cũng trùng folder)."""
-    registry = (BE / "app/procedures/registry.py").read_text(encoding="utf-8")
+    registry = (_code() / "app/procedures/registry.py").read_text(encoding="utf-8")
     entry = re.search(rf'^\s*"{re.escape(procedure)}":\s*(\w+),\s*$', registry, re.M)
     if entry:
         alias = re.escape(entry.group(1))
@@ -127,7 +133,82 @@ def pipeline_folder(procedure: str) -> str | None:
         if source:
             return source.group(1)
     guess = procedure.replace("-", "_")
-    return guess if (BE / "app/pipelines" / guess).is_dir() else None
+    return guess if (_code() / "app/pipelines" / guess).is_dir() else None
+
+
+def _registry_block(registry: str, name: str) -> str | None:
+    """Thân dict ``name = {...}`` mức đầu dòng của registry (tới dòng ``}`` đầu tiên sát lề), None nếu không thấy."""
+    start = re.search(rf"^{re.escape(name)}\s*=\s*\{{\s*$", registry, re.M)
+    if not start:
+        return None
+    end = re.search(r"^\}", registry[start.end():], re.M)
+    return registry[start.end(): start.end() + end.start()] if end else None
+
+
+def procedure_known(procedure: str, kind: str = "autofill") -> bool | None:
+    """Backend thử (code production trong khu làm việc) có nhận thủ tục này không, xét như backend: có trong PROCEDURES và có
+    pipeline của đúng loại lượt (điền: _PIPELINE, đính kèm: _ATTACH_PIPELINE); thiếu thì /api/v2/process trả UNKNOWN_PROCEDURE
+    ở mọi lần chạy lại (ca 01/12/2026 hỏng sau 5 lần chạy). None = không kết luận được: không đọc được registry, hoặc key do
+    registry sinh lúc chạy (mục "<key>-test" của iGate Lào Cai, chép từ mục gốc trong vòng lặp nên không có chữ trong file)."""
+    try:
+        registry = (_code() / "app/procedures/registry.py").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    block = _registry_block(registry, "_ATTACH_PIPELINE" if kind == "attach" else "_PIPELINE")
+    if block is None:
+        return None
+
+    def listed(key: str) -> bool:
+        return bool(re.search(rf'^\s*"key":\s*"{re.escape(key)}"\s*,', registry, re.M))
+
+    if not listed(procedure):
+        base = procedure.removesuffix("-test")
+        return None if base != procedure and listed(base) else False
+    return bool(re.search(rf'^\s*"{re.escape(procedure)}"\s*:', block, re.M))
+
+
+def second_pass_kind(procedure: str) -> str | None:
+    """Giá trị "secondPass" của thủ tục trong registry (True → "surveyjs", hoặc "legacy" / "formio" / "hkd"...).
+    None = thủ tục không có lớp thanh tra (điền đợt 2)."""
+    registry = (_code() / "app/procedures/registry.py").read_text(encoding="utf-8")
+    start = re.search(rf'^\s*"key":\s*"{re.escape(procedure)}",\s*$', registry, re.M)
+    if not start:
+        return None
+    following = re.search(r'^\s*"key":\s*"', registry[start.end():], re.M)
+    block = registry[start.end(): start.end() + following.start()] if following else registry[start.end():]
+    found = re.search(r'^\s*"secondPass":\s*(True|"(\w+)")', block, re.M)
+    if not found:
+        return None
+    return found.group(2) or "surveyjs"
+
+
+def _second_pass_record(request: dict | None) -> dict | None:
+    """Kết quả thanh tra của lượt gốc (process_requests.second_pass do backend ghi sau khi lượt soát chạy nền xong)."""
+    record = (request or {}).get("second_pass")
+    return record if isinstance(record, dict) else None
+
+
+def thanh_tra_info(procedure: str, pipeline: str | None, request: dict | None) -> dict:
+    """Thủ tục có lớp thanh tra không, code nằm đâu, lượt gốc thanh tra đã chạy chưa và ghi lại bao nhiêu ô."""
+    kind = second_pass_kind(procedure)
+    code = _code()
+    folder = code / "app/pipelines" / (pipeline or "").replace(".", "/") / "thanh_tra" if pipeline else None
+    record = _second_pass_record(request)
+    outcomes: dict[str, int] = {}
+    for ruling in (record or {}).get("rulings") or []:
+        if isinstance(ruling, dict) and ruling.get("outcome"):
+            outcomes[ruling["outcome"]] = outcomes.get(ruling["outcome"], 0) + 1
+    return {
+        "has": kind is not None,
+        "kind": kind,
+        # Đường dẫn tính từ thư mục làm việc của agent (auto-fill-hcc-backend/...), kể cả khi tra trên bản clone.
+        "dir": f"auto-fill-hcc-backend/{folder.relative_to(code).as_posix()}/" if folder and folder.is_dir() else None,
+        # done / failed (lỗi hoặc quá giờ) / None = lượt gốc không chạy thanh tra (extension cũ, tài khoản ngoài thí điểm...)
+        "ran": (record or {}).get("status"),
+        "reason": (record or {}).get("reason"),
+        "patched": len((record or {}).get("fields") or []) if record else 0,
+        "outcomes": outcomes,
+    }
 
 
 _ARCHIVE_CACHE: dict[str, dict] = {}
@@ -216,6 +297,7 @@ def lookup(request_id: str) -> dict:
     context = _form_context(db, request) if kind == "autofill" else {}
     options = request.get("options") or {}
     plan = attach_plan(trace) if kind == "attach" else []
+    pipeline = pipeline_folder(str(request.get("procedure")))
     return {
         "source": "archive" if stored else "mongo",
         "kind": kind,
@@ -228,6 +310,8 @@ def lookup(request_id: str) -> dict:
         "experience": request.get("experience"),
         # Lượt đính kèm: cài đặt "Tách giấy tờ" lúc đó và số dòng extension đọc được trên cổng.
         "splitDocuments": options.get("splitDocuments") if kind == "attach" else None,
+        # Cài đặt "Lấy người nộp theo tờ khai" của lượt gốc: form tạo ca cho bật / tắt khi chạy lại (replay.apply_overrides).
+        "submitterMode": options.get("submitterMode") or None,
         "portalRows": len((options.get("attachmentContext") or {}).get("components") or []) if kind == "attach" else None,
         # Lượt điền: các lượt đính kèm cùng hồ sơ, để người dùng đưa đúng mã khi lỗi nằm ở bước đính kèm.
         "attachRuns": _related_attach(db, trace) if kind == "autofill" else [],
@@ -240,7 +324,9 @@ def lookup(request_id: str) -> dict:
         },
         "files": [{"name": f.get("name"), "size": f.get("size")} for f in files],
         "missingFiles": missing,
-        "pipeline": pipeline_folder(str(request.get("procedure"))),
+        "pipeline": pipeline,
+        # Lớp thanh tra (điền đợt 2): sau lượt điền đầu, AI khác đọc lại giấy tờ độc lập rồi ghi lại các ô có căn cứ.
+        "thanhTra": thanh_tra_info(str(request.get("procedure")), pipeline, request) if kind == "autofill" else None,
         # Lượt trợ lý: ngữ cảnh nằm ở conversations (TTL 24h), hết hạn thì phải hỏi lại người dùng.
         "needsApplicant": kind == "autofill" and request.get("experience") == "handfree" and not context,
         "link": _procedure_link(str(request.get("procedure"))),
@@ -291,7 +377,7 @@ def page_count(path: Path, mime: str | None) -> int | None:
 
 
 def _procedure_link(procedure: str) -> str | None:
-    links = json.loads((BE / "app/procedures/data/ke_khai_links.json").read_text(encoding="utf-8")).get("links", [])
+    links = json.loads((_code() / "app/procedures/data/ke_khai_links.json").read_text(encoding="utf-8")).get("links", [])
     return next((item.get("url") for item in links if item.get("key") == procedure), None)
 
 
@@ -382,6 +468,18 @@ def collect(request_id: str, case_dir: Path) -> dict:
             "portalRows": (options.get("attachmentContext") or {}).get("components") or [],
         })
         extra = {"plan": plan, "pageCounts": counts}
+    record = _second_pass_record(request) if (info.get("thanhTra") or {}).get("has") else None
+    if record:
+        # Thủ tục có thanh tra: fields.json là giá trị CUỐI lên form (lượt điền đầu + bản vá đợt 2), fields_dot1.json là
+        # lượt điền đầu, second_pass.json là bản vá + biên bản từng vụ (thanh tra đề xuất gì, toà xử ra sao).
+        _write_json(case_dir / "second_pass.json", {
+            "status": record.get("status"), "reason": record.get("reason"), "ms": record.get("ms"),
+            "patch": record.get("fields") or [], "rulings": record.get("rulings") or [], "timing": record.get("timing") or {},
+        })
+        _write_json(case_dir / "fields_dot1.json", fields)
+        extra["firstPassFields"] = fields
+        if record.get("status") == "done":
+            fields = scoring.merge_patch(fields, record.get("fields"))
     _write_json(case_dir / "fields.json", fields)
     _write_json(case_dir / "llm_output.json", (trace or {}).get("llm_output") or {})
     calls = (steps or {}).get("llm") or []

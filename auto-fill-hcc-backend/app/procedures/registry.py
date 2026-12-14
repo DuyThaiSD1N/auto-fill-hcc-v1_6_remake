@@ -42,6 +42,8 @@ from app.pipelines.dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_bac_ninh.attach i
 from app.pipelines.dang_ky_bien_dong_doi_ten_nguoi_su_dung_dat_bac_ninh.process import run as dkbd_doi_ten_bac_ninh_process
 from app.pipelines.xac_nhan_tiep_tuc_su_dung_dat_nong_nghiep_bac_ninh.attach import plan as xn_tiep_tuc_dat_nn_bac_ninh_attach
 from app.pipelines.xac_nhan_tiep_tuc_su_dung_dat_nong_nghiep_bac_ninh.process import run as xn_tiep_tuc_dat_nn_bac_ninh_process
+from app.pipelines.dang_ky_tai_san_gan_lien_thua_dat_da_cap_gcn_bac_ninh.attach import plan as dk_tai_san_bac_ninh_attach
+from app.pipelines.dang_ky_tai_san_gan_lien_thua_dat_da_cap_gcn_bac_ninh.process import run as dk_tai_san_bac_ninh_process
 from app.pipelines.dang_ky_dat_dai_lan_dau_lam_dong.attach import plan as dang_ky_dat_dai_lan_dau_lam_dong_attach
 from app.pipelines.dang_ky_dat_dai_lan_dau_lam_dong.process import run as dang_ky_dat_dai_lan_dau_lam_dong_process
 from app.pipelines.chuyen_muc_dich_su_dung_dat_lam_dong.attach import plan as chuyen_muc_dich_su_dung_dat_lam_dong_attach
@@ -60,6 +62,7 @@ from app.pipelines.chung_thuc_ban_sao.attach import plan as chung_thuc_ban_sao_a
 from app.pipelines.chung_thuc_chu_ky.attach import plan as chung_thuc_chu_ky_attach
 from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach import (
     plan as chung_thuc_chu_ky_nguoi_dich_ctv_attach,
+    plan_ctv as chung_thuc_chu_ky_nguoi_dich_ctv_ban_ctv_attach,
 )
 from app.pipelines.chung_thuc_di_chuc.attach import plan as chung_thuc_di_chuc_attach
 from app.pipelines.bau_to_truong_to_hoa_giai.attach import plan as bau_to_truong_to_hoa_giai_attach
@@ -669,6 +672,8 @@ from app.pipelines.dang_ky_giam_ho.attach import plan as dang_ky_giam_ho_attach
 from app.pipelines.dang_ky_giam_ho.attach.planner import plan_cham_dut_giam_ho_attachments as dang_ky_cham_dut_giam_ho_attach
 from app.pipelines.dang_ky_giam_ho.process import run as dang_ky_giam_ho_process
 from app.pipelines.dang_ky_giam_ho.process import run_cham_dut as dang_ky_cham_dut_giam_ho_process
+from app.pipelines.dang_ky_giam_sat_viec_giam_ho.attach import plan as dang_ky_giam_sat_viec_giam_ho_attach
+from app.pipelines.dang_ky_giam_sat_viec_giam_ho.process import run as dang_ky_giam_sat_viec_giam_ho_process
 from app.pipelines.nhan_cha_me_con.attach import plan as nhan_cha_me_con_attach
 from app.pipelines.nhan_cha_me_con.process import run as nhan_cha_me_con_process
 from app.pipelines.dang_ky_nuoi_con_nuoi_trong_nuoc.attach import plan as dang_ky_nuoi_con_nuoi_trong_nuoc_attach
@@ -881,6 +886,8 @@ from app.pipelines.cap_lai_the_huong_dan_vien_du_lich_da_nang.attach import plan
 from app.pipelines.cap_lai_the_huong_dan_vien_du_lich_da_nang.process import run as cap_lai_the_hdv_dn_process
 from app.pipelines.dang_ky_lai_phuong_tien_chuyen_quyen_so_huu_khong_doi_co_quan.attach import plan as dk_lai_phuong_tien_chuyen_quyen_attach
 from app.pipelines.dang_ky_lai_phuong_tien_chuyen_quyen_so_huu_khong_doi_co_quan.process import run as dk_lai_phuong_tien_chuyen_quyen_process
+from app.pipelines.dang_ky_phuong_tien_lan_dau_chua_khai_thac.attach import plan as dk_phuong_tien_lan_dau_attach
+from app.pipelines.dang_ky_phuong_tien_lan_dau_chua_khai_thac.process import run as dk_phuong_tien_lan_dau_process
 from app.pipelines.xac_nhan_dieu_kien_dien_tich_nha_o_dang_ky_thuong_tru.attach import plan as xn_dien_tich_nha_o_thuong_tru_attach
 from app.pipelines.xac_nhan_dieu_kien_dien_tich_nha_o_dang_ky_thuong_tru.process import run as xn_dien_tich_nha_o_thuong_tru_process
 from app.pipelines.ho_tro_co_so_san_xuat_thiet_hai_dich_benh_dong_vat.attach import plan as ho_tro_thiet_hai_dich_benh_dv_attach
@@ -998,10 +1005,14 @@ PROCEDURES: list[dict] = [
         "mode": "attach",
         "roles": [],
         "useDangKyBy": False,
-        # File chỉ được xử lý local ở extension; thủ tục này không yêu cầu màn xác nhận PDPL.
+        # Như nhóm chứng thực còn lại: không điền ô nào nên không mở màn xin consent.
         "skipConsent": True,
-        # Extension tự đính local: không gửi binary/dataUrl lên backend. Một file là một hồ sơ/tab.
-        "clientAttachmentCase": {
+        # Đi luồng đính kèm thường (gửi tệp lên BE → lưu, chuyển kho như mọi thủ tục), planner trả kế hoạch tất
+        # định theo tên tệp cho Auto Fill. Ô tick "tách hồ sơ" (options.splitMode): mỗi tệp một hồ sơ / tab.
+        "supportsSplitTabs": True,
+        # Khoá cũ đổi tên: popup thấy `clientAttachmentCase` là tự đính cục bộ, không gửi tệp. Giữ cấu hình dưới
+        # tên khác cho endpoint client-trace phục vụ panel đã nạp danh mục cũ trước lúc deploy.
+        "legacyClientAttachmentCase": {
             "type": "single-row-local-split",
             "componentName": "Bản dịch và giấy tờ, văn bản cần dịch.",
             "componentIndex": 1,
@@ -1010,7 +1021,7 @@ PROCEDURES: list[dict] = [
         "uploadHint": (
             "Giấy tờ cần tải lên:\n"
             "1. Bản dịch và giấy tờ, văn bản cần dịch.\n"
-            "Mỗi file được đính vào một hồ sơ riêng trên một tab riêng."
+            "Bật tách hồ sơ: mỗi file một hồ sơ riêng trên một tab riêng."
         ),
     },
     {
@@ -1801,6 +1812,34 @@ PROCEDURES: list[dict] = [
             "4. Trích lục đăng ký giám hộ và giấy tờ làm căn cứ chấm dứt giám hộ (nếu có)."
             "\nBước 3: tờ khai bản giấy thêm thành phần hồ sơ mới; giấy tờ làm căn cứ chấm dứt, "
             "giấy khai sinh và CCCD/căn cước vào STT 2; văn bản ủy quyền vào STT 3."
+        ),
+    },
+    {
+        "key": "dang-ky-giam-sat-viec-giam-ho",
+        # Mã 3.000323. DVCQG chọn Tỉnh + Phường/Xã rồi chuyển sang cổng Bộ Tư pháp /nop-ho-so/<id>?maThuTuc=3.000323
+        # (wizard 4 bước), bước 2 là eForm tờ khai Mẫu số 11 (x-*). Người yêu cầu (Mục I) cổng điền sẵn theo tài khoản,
+        # hay sai ngày cấp / thôn → điền lại theo hồ sơ; người giám sát cá nhân hoặc pháp nhân (ô tích LoaiNguoiGiamSat).
+        "detect": {
+            "urlIncludes": ["maThuTuc=3.000323"],
+            "textIncludes": ["đăng ký giám sát việc giám hộ"],
+            "headingDisabled": True,
+        },
+        "label": "Đăng ký giám sát việc giám hộ",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        # Cài đặt "Tách giấy tờ" (options.splitDocuments): BẬT → tệp gộp chia theo trang, mỗi giấy vào đúng dòng;
+        # TẮT/bản cũ → mỗi tệp đính nguyên vào dòng của các giấy nó chứa.
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Tờ khai đăng ký giám sát việc giám hộ (Mẫu số 11).\n"
+            "2. Văn bản thỏa thuận cử / chọn người giám sát việc giám hộ.\n"
+            "3. Thẻ căn cước / CCCD của người yêu cầu (người giám sát).\n"
+            "4. Nếu có: trích lục đăng ký giám hộ, văn bản ủy quyền."
+            "\nBước 3: tờ khai bản giấy KHÔNG đính (dòng 1 cổng tự sinh từ tờ khai điện tử); văn bản thỏa thuận vào "
+            "STT 2; văn bản ủy quyền vào STT 3; thẻ căn cước, trích lục và giấy khác thêm thành phần hồ sơ mới."
         ),
     },
     {
@@ -8177,6 +8216,47 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh",
+        # Mã TTHC 1.115474, key TRÙNG ke_khai_links ("Bắc Ninh - …", provinceOnlyAgency + selectSo: tích Sở). Cổng
+        # dichvucong.bacninh.gov.vn (Liferay + select2, engine fill-bacninh.js), trang nộp 4 tab cùng trang, eformId 2881
+        # (thuTucHanhChinhId 3848). Làm 14/12/2026 từ file mapping Excel + ảnh ánh xạ đính kèm: Đơn Mẫu 18 khớp class
+        # eform-element-<Khoá> (cùng bộ khoá 1.115460), nơi / ngày khai NAME element_77741/77742; lượt
+        # purpose="authorized_person" điền khối doiTuongKhac* = chủ hồ sơ. urlScope khoá host: bản toàn quốc / Khánh
+        # Hòa / Quảng Trị cùng tên có entry riêng. Chưa chạy cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bacninh.gov.vn"],
+            "urlIncludes": ["maThuTucHanhChinh=1.115474"],
+        },
+        "label": (
+            "[Tỉnh Bắc Ninh] Đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận hoặc đăng ký thay đổi về "
+            "tài sản gắn liền với đất so với nội dung đã đăng ký, gia hạn thời hạn sở hữu nhà ở của tổ chức nước ngoài, "
+            "cá nhân nước ngoài theo quy định của pháp luật về nhà ở nội dung đã đăng ký"
+        ),
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        # Cài đặt "Tách giấy tờ": tệp scan chung cả bộ → mỗi giấy một mục (cắt trang) vào đúng dòng TP-H05; tắt → đính
+        # NGUYÊN tệp vào mọi dòng có giấy tương ứng.
+        "supportsSplitDocuments": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (mỗi giấy một file hoặc scan chung một file):\n"
+            "1. Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18) đã kê khai, ký.\n"
+            "2. Giấy chứng nhận đã cấp.\n"
+            "3. Giấy tờ về quyền sở hữu nhà ở / công trình (Giấy phép xây dựng kèm bản vẽ, hợp đồng mua bán nhà…).\n"
+            "4. Sơ đồ nhà ở, công trình xây dựng; Mảnh trích đo bản đồ địa chính (nếu có đo đạc lại).\n"
+            "5. Nếu có: văn bản ủy quyền / văn bản đại diện, Căn cước công dân.\n"
+            "Điền đơn: Kính gửi, tên + năm sinh, giấy tờ nhân thân, địa chỉ, mã số thuế, điện thoại, email, nội dung "
+            "biến động (đủ các dòng), mục III, mục IV (2)(3) — (4) trở đi gộp vào ô (3), mục V, nơi / ngày khai, người "
+            "nhận kết quả. Nút \"Điền thông tin người ủy quyền\": khối doiTuongKhac* = chủ hồ sơ (từ 60 tuổi chọn "
+            "loại \"Người cao tuổi\").\n"
+            "Đính kèm: Đơn → TP-H05.000026, GCN → TP-H05.000040, GPXD + bản vẽ → TP-H05.000107.S, Sơ đồ nhà ở → "
+            "TP-H05.000108.S, Mảnh trích đo → TP-H05.000045, văn bản đại diện → TP-H05.000046; CCCD, giấy khác → "
+            "'File đính kèm khác'.\n"
+            "Để user tự làm: cơ quan tiếp nhận (Chi nhánh VPĐKĐĐ theo Kính gửi của Đơn), hình thức nhận kết quả."
+        ),
+    },
+    {
         "key": "dinh-chinh-gcn-da-cap-1115476-bac-ninh",
         "supportsSplitDocuments": True,
         # Cùng thủ tục với "dinh-chinh-gcn-da-cap-bac-ninh" nhưng theo mã 1.115476 (DVCQG chỉ chọn Tỉnh, cổng
@@ -13666,6 +13746,40 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "dang-ky-phuong-tien-lan-dau-chua-khai-thac",
+        "collectFormContext": True,
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach
+        # TTHC 1.004088 (14/12/2026) — cổng DVC Bộ Xây dựng dvc.moc.gov.vn (Form.io, engine fillFormStandard dom-* +
+        # attach attp-row 9 dòng cổng tick sẵn → untickUnplannedRows; CÙNG cổng 1.004002 / 2.001659). Key trùng
+        # ke_khai_links (chọn Tỉnh + Phường/Xã như bình thường). Hai instance Form.io chung field-key (Phần I người nộp /
+        # eForm Đơn + Bản kê khai) → mapper phát occurrence 0 / 1. Phần I theo tài khoản → mốc formContext; hỗ trợ cài
+        # đặt "Lấy người nộp theo tờ khai" (options.submitterMode, xem process/mapper.py).
+        "detect": {
+            "urlIncludes": ["maThuTuc=1.004088", "MaTTHC=1.004088", "019d2bfe-3b31-723b-920f-539e8ad6cf95"],
+            "textIncludes": ["đăng ký phương tiện lần đầu đối với phương tiện chưa khai thác"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "label": "Đăng ký phương tiện lần đầu đối với phương tiện chưa khai thác trên đường thủy nội địa",
+        "mode": "agent",
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền (có thể gộp cả bộ trong một PDF):\n"
+            "1. Đơn đề nghị đăng ký phương tiện thủy nội địa (mẫu cổng) — đã ký, có xác nhận của UBND cấp xã. Nguồn "
+            "chính: chủ phương tiện, đặc điểm phương tiện, nguồn gốc (mua lại / đóng mới), chứng từ lệ phí trước bạ.\n"
+            "2. Bản kê khai điều kiện an toàn của phương tiện (phương tiện không thuộc diện đăng kiểm) hoặc Giấy chứng "
+            "nhận an toàn kỹ thuật và bảo vệ môi trường (thuộc diện đăng kiểm).\n"
+            "3. Hợp đồng mua bán / đóng mới phương tiện, biên bản bàn giao; Giấy nộp tiền / biên lai lệ phí trước bạ.\n"
+            "4. Căn cước công dân của chủ phương tiện (ngày cấp, nơi cấp, giới tính, địa chỉ).\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung OCR.\n"
+            "Bước đính kèm: hợp đồng + biên bản bàn giao → dòng 4, biên lai lệ phí trước bạ → dòng 5, Đơn + căn cước → "
+            "dòng 6, Bản kê khai điều kiện an toàn → dòng 9 (đều '1 Bản chính'); dòng không có giấy (1, 2, 3, 7, 8) được "
+            "bỏ tick. Bật 'Tách giấy tờ': PDF gộp cắt từng giấy vào đúng dòng.\n"
+        ),
+    },
+    {
         "key": "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru",
         # Mã TTHC 1.013314 (UBND cấp xã). Đi từ link kê khai DVCQG, chọn tỉnh + phường/xã như bình thường rồi sang
         # cổng tỉnh iGate: Form.io 23 ô cùng họ template đăng ký đất đai lần đầu Quảng Ngãi, engine dom-* + attach
@@ -15144,6 +15258,7 @@ _PIPELINE = {
     "dang-ky-lai-ket-hon": ket_hon_lai_process,
     "dang-ky-giam-ho": dang_ky_giam_ho_process,
     "dang-ky-cham-dut-giam-ho": dang_ky_cham_dut_giam_ho_process,
+    "dang-ky-giam-sat-viec-giam-ho": dang_ky_giam_sat_viec_giam_ho_process,
     "dang-ky-nhan-cha-me-con": nhan_cha_me_con_process,
     "dang-ky-nuoi-con-nuoi-trong-nuoc": dang_ky_nuoi_con_nuoi_trong_nuoc_process,
     "trich-luc-ks": trich_luc_dvc_moi_process,
@@ -15418,6 +15533,7 @@ _PIPELINE = {
     "cap-lai-giay-chung-nhan-do-bi-mat-bac-ninh": cap_lai_gcn_do_bi_mat_bac_ninh_process,
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh": dkbd_doi_ten_bac_ninh_process,
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh": xn_tiep_tuc_dat_nn_bac_ninh_process,
+    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh": dk_tai_san_bac_ninh_process,
     "dieu-chinh-huu-tri-xa-hoi": dieu_chinh_huu_tri_xa_hoi_process,
     "mai-tang-dan-cong-hoa-tuyen": mai_tang_dan_cong_process,
     "xac-dinh-muc-do-khuyet-tat": khuyet_tat_process,
@@ -15512,6 +15628,7 @@ _PIPELINE = {
     "tam-ngung-kinh-doanh": tam_ngung_kinh_doanh_process,
     "cap-lai-cap-doi-gcn-ho-kinh-doanh": cap_lai_cap_doi_gcn_ho_kinh_doanh_process,
     "dang-ky-lai-phuong-tien-chuyen-quyen-so-huu-khong-doi-co-quan": dk_lai_phuong_tien_chuyen_quyen_process,
+    "dang-ky-phuong-tien-lan-dau-chua-khai-thac": dk_phuong_tien_lan_dau_process,
     "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru": xn_dien_tich_nha_o_thuong_tru_process,
     "ho-tro-co-so-san-xuat-thiet-hai-dich-benh-dong-vat": ho_tro_thiet_hai_dich_benh_dv_process,
     "hoa-giai-tranh-chap-dat-dai": hoa_giai_tranh_chap_dat_dai_process,
@@ -15770,9 +15887,8 @@ _ATTACH_PIPELINE = {
     "chung-thuc-ban-sao": chung_thuc_ban_sao_attach,
     # Chứng thực chữ ký: module RIÊNG (form 2 ô — STT1 giấy tờ, STT2 giấy tùy thân).
     "chung-thuc-chu-ky": chung_thuc_chu_ky_attach,
-    # Kênh popup KHÔNG dùng planner này (nó tự đính cục bộ theo clientAttachmentCase, rẽ nhánh
-    # trước khi gọi backend); đăng ký ở đây để kênh Handfree có kế hoạch đính kèm.
-    "chung-thuc-chu-ky-nguoi-dich-ctv": chung_thuc_chu_ky_nguoi_dich_ctv_attach,
+    # Auto Fill nhận kế hoạch theo tên tệp (không OCR/LLM); Handfree đặt tên bằng LLM như bản không CTV.
+    "chung-thuc-chu-ky-nguoi-dich-ctv": chung_thuc_chu_ky_nguoi_dich_ctv_ban_ctv_attach,
     # Bản KHÔNG phải CTV (2.001008): cùng một dòng bản dịch, dùng lại planner bản CTV.
     "chung-thuc-chu-ky-nguoi-dich-khong-ctv": chung_thuc_chu_ky_nguoi_dich_ctv_attach,
     "chung-thuc-di-chuc": chung_thuc_di_chuc_attach,
@@ -15806,6 +15922,7 @@ _ATTACH_PIPELINE = {
     "cap-lai-giay-chung-nhan-do-bi-mat-bac-ninh": cap_lai_gcn_do_bi_mat_bac_ninh_attach,
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh": dkbd_doi_ten_bac_ninh_attach,
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh": xn_tiep_tuc_dat_nn_bac_ninh_attach,
+    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh": dk_tai_san_bac_ninh_attach,
     "mai-tang-dan-cong-hoa-tuyen": mai_tang_dan_cong_attach,
     "dieu-chinh-huu-tri-xa-hoi": dieu_chinh_huu_tri_xa_hoi_attach,
     "khai-sinh-dang-ky-thuong": khai_sinh_dvc_moi_attach,
@@ -15822,6 +15939,7 @@ _ATTACH_PIPELINE = {
     "dang-ky-lai-ket-hon": ket_hon_lai_attach,
     "dang-ky-giam-ho": dang_ky_giam_ho_attach,
     "dang-ky-cham-dut-giam-ho": dang_ky_cham_dut_giam_ho_attach,
+    "dang-ky-giam-sat-viec-giam-ho": dang_ky_giam_sat_viec_giam_ho_attach,
     "dang-ky-nhan-cha-me-con": nhan_cha_me_con_attach,
     "dang-ky-nuoi-con-nuoi-trong-nuoc": dang_ky_nuoi_con_nuoi_trong_nuoc_attach,
     "trich-luc-ks": trich_luc_dvc_moi_attach,
@@ -15942,6 +16060,7 @@ _ATTACH_PIPELINE = {
     "sua-chua-cai-tao-gpxd-nha-o-rieng-le": sua_chua_gpxd_attach,
     "sua-chua-cai-tao-gpxd-cong-trinh": sua_chua_gpxd_attach,
     "dang-ky-lai-phuong-tien-chuyen-quyen-so-huu-khong-doi-co-quan": dk_lai_phuong_tien_chuyen_quyen_attach,
+    "dang-ky-phuong-tien-lan-dau-chua-khai-thac": dk_phuong_tien_lan_dau_attach,
     "xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru": xn_dien_tich_nha_o_thuong_tru_attach,
     "ho-tro-co-so-san-xuat-thiet-hai-dich-benh-dong-vat": ho_tro_thiet_hai_dich_benh_dv_attach,
     "hoa-giai-tranh-chap-dat-dai": hoa_giai_tranh_chap_dat_dai_attach,

@@ -21,7 +21,7 @@ from typing import Callable
 
 from pathlib import Path
 
-from config import AGENT_BUDGET_USD, DENY_READ_DIRS, MAIN, REPO, SOURCE_UPLOADS, USE_WORKSPACE
+from config import AGENT_BUDGET_USD, DENY_READ_DIRS, MAIN, MAX_SLOTS, REPO, SLOT, SOURCE_UPLOADS, USE_WORKSPACE, slot_workspace
 from verify import Stopped
 
 READ_TOOLS = ["Read", "Grep", "Glob"]
@@ -46,9 +46,15 @@ def _absolute_rules(path: Path, tree: bool, tool: str = "Read") -> list[str]:
 
 # Khu làm việc: agent chỉ được thấy code production trong khu làm việc. Repo của người phát triển (code khác production,
 # .env, data giấy tờ, runs mọi ca) cấm đọc lẫn sửa — ngày 17/11 trọng tài đọc nhầm mapper ở đây rồi kết luận sai.
-_DENY_EDIT_ABS = [*_absolute_rules(MAIN, True, "Edit")] if USE_WORKSPACE else []
+_DENY_EDIT_ABS = [*_absolute_rules(MAIN, True, "Edit"), *_absolute_rules(MAIN, True, "Write")] if USE_WORKSPACE else []
 if USE_WORKSPACE:
     _DENY_READ.extend(_absolute_rules(MAIN, True))
+    # Chạy song song: khu làm việc của luồng khác chứa code đang sửa dở + giấy tờ thật của ca khác → cấm đọc lẫn sửa.
+    for _other in range(MAX_SLOTS):
+        if _other != SLOT:
+            _DENY_READ.extend(_absolute_rules(slot_workspace(_other), True))
+            _DENY_EDIT_ABS.extend(_absolute_rules(slot_workspace(_other), True, "Edit"))
+            _DENY_EDIT_ABS.extend(_absolute_rules(slot_workspace(_other), True, "Write"))
 _BE_SCOPE = ["auto-fill-hcc-backend/app/**", "auto-fill-hcc-backend/tests/**"]
 _EXT_SCOPE = ["auto-fill-hcc-extension/**"]
 _TROLY_SCOPE = ["tro-ly-nguoi-dan-extension-main/**"]
@@ -78,6 +84,7 @@ class AgentResult:
     cost: float
     turns: int
     denied: list[str] = field(default_factory=list)
+    seconds: int = 0  # orchestrator ghi, tính cả lần thử lại
 
 
 def available() -> str | None:
@@ -90,7 +97,8 @@ def _child_env() -> dict:
     Tắt auto-memory: agent chạy với cwd = repo nên dùng chung thư mục memory ~/.claude/projects/<repo>/memory với
     phiên Claude Code của người dùng, tự ghi ghi nhớ vào đó → codeguard báo "sửa ngoài phạm vi" và dừng job.
     """
-    env = {k: v for k, v in os.environ.items() if not ((k.startswith("CLAUDE") or k == "AI_AGENT") and k not in _KEEP_ENV)}
+    env = {k: v for k, v in os.environ.items() if not ((k.startswith("CLAUDE") or k == "AI_AGENT") and k not in _KEEP_ENV)
+           and k != "AUTOTEST_GITHUB_TOKEN" and not k.startswith("GIT_CONFIG_")}
     env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
     return env
 
@@ -123,18 +131,26 @@ def run_agent(
     resume: str | None = None,
     touched: list[str] | None = None,
     edit_troly: bool = False,
+    create_under: list[str] | None = None,
+    edit_backend: bool = True,
 ) -> AgentResult:
-    """``touched`` nhận đường dẫn ngay khi agent Edit, để dù agent chết giữa chừng vẫn biết file nào phải hoàn tác.
+    """``touched`` nhận đường dẫn ngay khi agent Edit / Write, để dù agent chết giữa chừng vẫn biết file nào phải hoàn tác.
 
-    Agent chỉ có Edit, không có Write: không tạo được file mới. ``edit_troly``: cho sửa extension trợ lý.
+    Mặc định agent chỉ có Edit, không có Write: không tạo được file mới. ``create_under`` (thư mục tính từ gốc repo, người dùng
+    chốt 09/12/2026: chỉ thư mục pipeline của ca) thì có thêm Write nhưng chỉ trong các thư mục đó, vd thêm attach/dinh_kem_tach/
+    khi thủ tục chưa hỗ trợ tách giấy tờ. ``edit_troly``: cho sửa extension trợ lý. ``edit_backend=False``: vòng sửa extension
+    (orchestrator FIX_EXT) không được đụng backend.
     """
     claude = available()
     if not claude:
         raise AgentError("Không tìm thấy lệnh claude trên máy")
-    tools = [*READ_TOOLS, "Edit"] if can_edit else READ_TOOLS
-    paths = [*_BE_SCOPE, *(_EXT_SCOPE if edit_extension else []), *(_TROLY_SCOPE if edit_troly else [])]
-    allowed = [*READ_TOOLS, *(f"Edit({path})" for path in paths)] if can_edit else READ_TOOLS
-    denied = [*_DENY_READ, *(f"Edit({path})" for path in _DENY_EDIT), *_DENY_EDIT_ABS] if can_edit else _DENY_READ
+    write_dirs = [d.strip("/") for d in create_under or [] if d.strip("/")] if can_edit else []
+    tools = [*READ_TOOLS, "Edit", *(["Write"] if write_dirs else [])] if can_edit else READ_TOOLS
+    paths = [*(_BE_SCOPE if edit_backend else []), *(_EXT_SCOPE if edit_extension else []), *(_TROLY_SCOPE if edit_troly else [])]
+    allowed = ([*READ_TOOLS, *(f"Edit({path})" for path in paths), *(f"Write({d}/**)" for d in write_dirs)]
+               if can_edit else READ_TOOLS)
+    denied = ([*_DENY_READ, *(f"Edit({path})" for path in _DENY_EDIT), *(f"Write({path})" for path in _DENY_EDIT), *_DENY_EDIT_ABS]
+              if can_edit else _DENY_READ)
     cmd = [
         claude, "-p",
         "--model", model,
@@ -198,7 +214,7 @@ def run_agent(
         if event.get("type") == "assistant":
             for block in (event.get("message") or {}).get("content") or []:
                 if block.get("type") == "tool_use" and block.get("name") != "StructuredOutput":
-                    if touched is not None and block.get("name") == "Edit" and (block.get("input") or {}).get("file_path"):
+                    if touched is not None and block.get("name") in ("Edit", "Write") and (block.get("input") or {}).get("file_path"):
                         touched.append(block["input"]["file_path"])
                     on_event(_brief(block))
         elif event.get("type") == "result":

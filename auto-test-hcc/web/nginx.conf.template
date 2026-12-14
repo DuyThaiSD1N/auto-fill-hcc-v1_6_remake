@@ -1,5 +1,7 @@
 server {
-    listen 12008;
+    # Địa chỉ nghe: mặc định 'listen 12008;' (Dockerfile). Server production chạy mạng host nên deploy/.env đặt
+    # WEB_LISTEN_DIRECTIVES chỉ gồm loopback + IP VPN, không mở web ra LAN của máy.
+    ${WEB_LISTEN_DIRECTIVES}
     server_name _;
 
     root /usr/share/nginx/html;
@@ -21,14 +23,15 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Dịch vụ agent chạy trên máy host (cần claude, repo, docker) nên không nằm trong mạng compose.
+    # Dịch vụ agent chạy trên máy host (cần claude, repo, docker) nên không nằm trong mạng compose. Đây là đường duy nhất
+    # vào dịch vụ (chỉ nghe 127.0.0.1). Tái hiện lượt đọc kho lưu trữ có thể lâu → 300s.
     location /agent-api/ {
         set $agent "${AGENT_URL}";
         proxy_pass $agent$request_uri;
         proxy_set_header Host $host;
         proxy_set_header Authorization $http_authorization;
         proxy_connect_timeout 5s;
-        proxy_read_timeout 120s;
+        proxy_read_timeout 300s;
     }
 
     location /assets/ {

@@ -86,6 +86,14 @@ CASES = {
          "BÁO CÁO Kết quả hoạt động khai thác khoáng sản từ khi được cấp phép"],
         (0, 1),
     ),
+    # 1.004088 (14/12/2026): Đơn dòng 6, Bản kê khai dòng 9, Hợp đồng dòng 4.
+    "dang_ky_phuong_tien_lan_dau_chua_khai_thac": (
+        ("dang-ky-phuong-tien-lan-dau-chua-khai-thac",),
+        ["ĐƠN ĐỀ NGHỊ ĐĂNG KÝ PHƯƠNG TIỆN THỦY NỘI ĐỊA (Mẫu số 01)",
+         "BẢN KÊ KHAI ĐIỀU KIỆN AN TOÀN CỦA PHƯƠNG TIỆN THỦY NỘI ĐỊA",
+         "HỢP ĐỒNG MUA BÁN PHƯƠNG TIỆN THỦY NỘI ĐỊA"],
+        (0, 1),
+    ),
 }
 
 _PIPELINES = sorted(CASES)
@@ -104,6 +112,8 @@ LLM_GIA: dict[str, tuple[str, dict[str, object]]] = {
     "cap_lai_giay_phep_khai_thac_khoang_san": ("_classify_with_llm", {
         "VĂN BẢN ĐỀ NGHỊ": "van_ban_de_nghi", "KHU VỰC KHAI THÁC KHOÁNG SẢN (Mẫu số 19)": "ban_do",
         "Kết quả hoạt động": "bao_cao_ket_qua"}),
+    "dang_ky_phuong_tien_lan_dau_chua_khai_thac": ("_classify_with_llm", {
+        "ĐƠN ĐỀ NGHỊ": ["don_de_nghi"], "BẢN KÊ KHAI": ["ban_ke_khai"], "HỢP ĐỒNG": ["hop_dong"]}),
     "dang_ky_nha_o_xa_hoi_tuyen_quang": ("_classify_with_llm", {
         "ĐIỀU KIỆN NHÀ Ở": ["mau_02"], "ĐIỀU KIỆN THU NHẬP": ["mau_05"], "KẾT HÔN": ["hon_nhan"]}),
     "thong_bao_phat_trien_nguon_dien_mat_troi_mai_nha": ("_classify_with_llm", {

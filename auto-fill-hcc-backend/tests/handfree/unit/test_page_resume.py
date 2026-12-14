@@ -840,7 +840,7 @@ BN_URL = ("https://dichvucong.bacninh.gov.vn/web/guest/eform?p_p_id=org_bn_hoso_
 def test_bac_ninh_nhan_ra_theo_ma_tren_url_va_tab_1_den_3():
     conv = _conv(caps=CAPS_IGATE)
     procs = [p for p in PROCEDURES if page_resume.on_host(p, page_resume.BAC_NINH_HOST)]
-    assert len(procs) == 21 and all(p.get("pageResume") for p in procs)  # 21 = + 1.115148 Bắc Ninh
+    assert len(procs) == 22 and all(p.get("pageResume") for p in procs)  # 22 = + 1.115148, 1.115474 Bắc Ninh
     for proc in procs:
         (code,) = page_resume._bac_ninh_codes(proc)
         url = BN_URL.format(code=code)

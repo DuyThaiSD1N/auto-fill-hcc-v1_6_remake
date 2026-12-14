@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach import plan
+from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach import plan, plan_ctv
 from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach.dinh_kem_khong_tach import planner as khong_tach
 from app.pipelines.chung_thuc_chu_ky_nguoi_dich_ctv.attach.dinh_kem_khong_tach.planner import COMPONENT_NAME
 from app.process.schemas import FileItem
@@ -104,3 +104,46 @@ async def test_khong_co_tep_thi_tra_plan_rong_khong_no():
 
     assert result["attachments"] == []
     assert result["errors"] == []
+
+
+_AUTO_FILL = {"extVersion": "1.32"}
+
+
+def _tep(name: str) -> FileItem:
+    return FileItem(name=name, type="application/pdf", dataUrl="data:application/pdf;base64,QUJD", role="")
+
+
+async def test_auto_fill_tach_ho_so_ten_theo_ten_tep_khong_goi_ocr_llm(monkeypatch):
+    async def cam_ocr(files):
+        raise AssertionError("Auto Fill không OCR")
+
+    monkeypatch.setattr(ocr, "ocr_per_file", cam_ocr)
+    files = [_tep("Bản dịch (giấy khai sinh).pdf"), _tep("20261211_093012.pdf"), _tep("a" * 60 + ".pdf")]
+    result = await plan_ctv(files, {**_AUTO_FILL, "splitMode": True, "splitDocuments": True})
+
+    items = result["attachments"]
+    assert [it["documentName"] for it in items] == ["Bản dịch giấy khai sinh", "20261211_093012", "a" * 50]
+    assert all(it["componentName"] == COMPONENT_NAME and it["target"] == "existing" for it in items)
+    assert [it["fileIndex"] for it in items] == [0, 1, 2]
+    assert result["stats"]["ocr_latency_ms"] == 0
+
+
+async def test_auto_fill_gop_tep_dau_vao_dong_co_dinh_tep_sau_them_dong():
+    items = (await plan_ctv([_tep("A.pdf"), _tep("B.pdf")], {**_AUTO_FILL, "splitMode": False}))["attachments"]
+
+    assert (items[0]["target"], items[0]["componentName"]) == ("existing", COMPONENT_NAME)
+    assert items[1]["target"] == "new" and items[1]["needsAddComponent"] is True
+    assert [it["documentName"] for it in items] == ["A", "B"]
+
+
+async def test_handfree_va_ban_khong_ctv_van_dat_ten_bang_llm(monkeypatch):
+    goi = []
+
+    async def fake_ocr(files):
+        goi.append(len(files))
+        return [{"name": f["name"], "text": ""} for f in files]
+
+    monkeypatch.setattr(ocr, "ocr_per_file", fake_ocr)
+    await plan_ctv([_tep("A.pdf")], {"splitMode": True})  # Handfree: không có extVersion
+    await plan([_tep("A.pdf")], {**_AUTO_FILL, "splitMode": True})  # bản không CTV dùng `plan`
+    assert goi == [1, 1]

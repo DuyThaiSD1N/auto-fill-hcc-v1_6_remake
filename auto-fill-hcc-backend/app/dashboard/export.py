@@ -302,6 +302,27 @@ def _fmt_received(iso: str | None) -> str:
         return str(iso)
 
 
+def _fmt_duration(start_iso: str | None, end_iso: str | None) -> str:
+    """Thời gian làm hồ sơ = lúc tiếp nhận → lần bấm nộp đầu; cùng cách ghi với bảng web (lib/format.ts fmtDuration)."""
+    if not start_iso or not end_iso:
+        return "—"
+    try:
+        start, end = datetime.fromisoformat(start_iso), datetime.fromisoformat(end_iso)
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=timezone.utc)
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=timezone.utc)
+        total = round((end - start).total_seconds())
+    except (ValueError, TypeError):
+        return "—"
+    if total < 0:
+        return "—"
+    if total < 1:
+        return "< 1 giây"
+    h, m, sec = total // 3600, total % 3600 // 60, total % 60
+    return " ".join(part for part in (h and f"{h} giờ", m and f"{m} phút", sec and f"{sec} giây") if part)
+
+
 # Nhãn nguồn dùng chung với trang quản trị hồ sơ (fe/src/pages/Dossiers.tsx) để cán bộ đọc
 # hai màn không phải dịch lại trong đầu.
 SOURCE_LABELS = {"autofill": "No handfree", "handfree": "Handfree"}
@@ -316,6 +337,7 @@ def _sheet_logs(wb: Workbook, logs: list[dict], total: int | None = None) -> Non
         ("Mã hồ sơ", "l", 22),
         ("Thời gian tiếp nhận", "c", 20),
         ("Thời gian nộp hồ sơ", "c", 20),
+        ("Thời gian làm hồ sơ", "c", 20),
         ("Đơn vị tiếp nhận", "l", 28),
         ("Thủ tục", "l", 52),
         ("Nguồn", "c", 16),
@@ -324,7 +346,7 @@ def _sheet_logs(wb: Workbook, logs: list[dict], total: int | None = None) -> Non
     if not logs:
         cell = ws.cell(row=2, column=1, value="Chưa có hồ sơ nào trong kỳ.")
         cell.alignment = _LEFT
-        ws.merge_cells("A2:G2")
+        ws.merge_cells("A2:H2")
         return
     r = 2
     for it in logs:
@@ -339,11 +361,12 @@ def _sheet_logs(wb: Workbook, logs: list[dict], total: int | None = None) -> Non
         _body_cell(ws, r, 1, it.get("dossierId") or "—", "l")
         _body_cell(ws, r, 2, _fmt_received(it.get("receivedAt")), "c")
         _body_cell(ws, r, 3, _fmt_received(it.get("submittedAt")) if it.get("submittedAt") else "chưa nộp", "c")
-        _body_cell(ws, r, 4, it.get("unitName") or "—", "l")
-        _body_cell(ws, r, 5, it.get("procedureLabel") or "—", "l")
+        _body_cell(ws, r, 4, _fmt_duration(it.get("receivedAt"), it.get("submittedAt")), "c")
+        _body_cell(ws, r, 5, it.get("unitName") or "—", "l")
+        _body_cell(ws, r, 6, it.get("procedureLabel") or "—", "l")
         # Nhật ký gộp hai trải nghiệm nên phải nói rõ từng dòng đến từ đâu.
-        _body_cell(ws, r, 6, SOURCE_LABELS.get(it.get("experience"), "—"), "c")
-        _body_cell(ws, r, 7, rating_text, "c")
+        _body_cell(ws, r, 7, SOURCE_LABELS.get(it.get("experience"), "—"), "c")
+        _body_cell(ws, r, 8, rating_text, "c")
         r += 1
     if total and total > len(logs):
         # Kỳ vượt trần số dòng của file: nói rõ là đã cắt, không để người xem tưởng đủ.
@@ -351,7 +374,7 @@ def _sheet_logs(wb: Workbook, logs: list[dict], total: int | None = None) -> Non
             f"Kỳ này có {total:,} hồ sơ; file chỉ gồm {len(logs):,} hồ sơ mới nhất. "
             "Chọn khoảng ngày ngắn hơn để xuất đủ.").replace(",", "."))
         note.font = Font(bold=True, color="C8203F")
-        ws.merge_cells(start_row=r + 1, start_column=1, end_row=r + 1, end_column=7)
+        ws.merge_cells(start_row=r + 1, start_column=1, end_row=r + 1, end_column=8)
 
 
 # Mỗi tab của bảng thống kê xuất đúng sheet của tab đó; không truyền `view` (web bản cũ) = đủ các sheet.

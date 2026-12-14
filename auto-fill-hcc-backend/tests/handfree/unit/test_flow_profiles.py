@@ -219,7 +219,7 @@ def test_registered_procedures_use_their_declared_flow_family():
                 "cap-moi-chung-chi-hanh-nghe-moi-gioi-bat-dong-san", "gia-han-giay-phep-xay-dung",
                 "tham-dinh-bcnckt", "cap-bo-sung-xe-tap-lai-cap-lai-giay-phep-xe-tap-lai",
                 "cap-cap-lai-phu-hieu-xe-kinh-doanh-van-tai", "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to",
-                "cap-moi-chung-chi-hanh-nghe-xay-dung"):
+                "cap-moi-chung-chi-hanh-nghe-xay-dung", "dang-ky-phuong-tien-lan-dau-chua-khai-thac"):
         moc_other = moc_by_key[key] = procedures.pop(key)
         assert moc_other["flowProfile"] == "xay-dung", key
         assert moc_other["maePortal"] is True, key
@@ -235,7 +235,8 @@ def test_registered_procedures_use_their_declared_flow_family():
         assert moc_so["agencyProvinceOnly"] is True and moc_so["agencySoFirst"] is True, key
         assert moc_so["agencyDeptLabel"] == "Sở Xây dựng", key
     # Xóa đăng ký phương tiện thủy (2.001659): ke_khai không selectSo (cổng ghi cả Sở Xây dựng lẫn UBND xã) → Tỉnh + Xã.
-    for key in ("chap-thuan-dau-noi-tam", "xoa-dang-ky-phuong-tien-thuy",
+    # Đăng ký phương tiện thủy lần đầu (1.004088): người dùng chốt chọn Phường/Xã như bình thường.
+    for key in ("chap-thuan-dau-noi-tam", "xoa-dang-ky-phuong-tien-thuy", "dang-ky-phuong-tien-lan-dau-chua-khai-thac",
                 "cap-giay-phep-thi-cong-cong-trinh-tren-duong-bo-dang-khai-thac"):
         moc_ward = moc_by_key[key]
         assert "agencyProvinceOnly" not in moc_ward and "agencySoFirst" not in moc_ward, key
@@ -582,6 +583,17 @@ def test_registered_procedures_use_their_declared_flow_family():
     assert bn_dat_nn["provinceOnly"] == ["bacninh"]
     assert bn_dat_nn["bacNinhAuthorizedPerson"]["subjectOption"] == "Cá nhân khác là Công dân Việt Nam"
     assert "wizard" not in bn_dat_nn and "maePortal" not in bn_dat_nn
+    # 1.115474 đăng ký tài sản gắn liền với thửa đất đã cấp GCN: chép thẻ 1.115460 (tích Sở, ủy quyền đất đai = khối
+    # doiTuongKhac* là chủ hồ sơ, trợ lý tự hỏi có người được ủy quyền không).
+    bn_tai_san = procedures.pop("dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh")
+    assert bn_tai_san.get("flowProfile") is None
+    assert bn_tai_san["samePageAttach"] is True and bn_tai_san["supportsSplitDocuments"] is True
+    assert bn_tai_san["agencyProvince"] == "Bắc Ninh"
+    assert bn_tai_san["agencyProvinceOnly"] is True and bn_tai_san["agencySoFirst"] is True
+    assert bn_tai_san["provinceOnly"] == ["bacninh"]
+    assert bn_tai_san["bacNinhAuthorizedPerson"]["subjectOption"] == "Cá nhân khác là Công dân Việt Nam"
+    assert bn_tai_san["bacNinhAuthorizedAsk"] is True
+    assert "wizard" not in bn_tai_san and "maePortal" not in bn_tai_san
 
     # Đăng ký tạm trú (Cổng DVC Bộ Công an): một trang, đính kèm cùng trang, hỏi trước khi đính.
     bca_tam_tru = procedures.pop("dang-ky-tam-tru")
@@ -1355,7 +1367,10 @@ def test_all_handfree_procedures_delegate_business_core_to_autofill_registry():
     # "thanh-lap-cong-ty-co-phan" (2.002043), máy điền doanh nghiệp (supportsEnterpriseFlow).
     # +1 cổng Bộ Tư pháp (14/12) "nhap-quoc-tich-viet-nam-o-trong-nuoc" (2.002039), attach-only tư pháp, DVCQG chọn Tỉnh +
     #    gạt Sở (Sở Tư pháp).
-    assert len(procedures) == 272
+    # +1 cổng Bộ Tư pháp (14/12) "dang-ky-giam-sat-viec-giam-ho" (3.000323), eForm tư pháp, chọn Tỉnh + Xã.
+    # +1 cổng Bắc Ninh (14/12) "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh" (1.115474), tích Sở.
+    # +1 cổng Bộ Xây dựng (14/12) "dang-ky-phuong-tien-lan-dau-chua-khai-thac" (1.004088), luồng "xay-dung", chọn Tỉnh + Xã.
+    assert len(procedures) == 275
 
     for procedure in procedures:
         key = procedure["key"]
@@ -1375,8 +1390,8 @@ def test_thu_tuc_bac_ninh_hien_dung_ten_hanh_chinh_cua_registry_loi():
     # +1 "dinh-chinh-gcn-da-cap-1115476-bac-ninh" (cùng thủ tục, khác trường hợp); +1 "cap-lai-giay-chung-nhan-do-bi-mat-bac-ninh".
     # +1 "dang-ky-thay-doi-bien-phap-bao-dam-bac-ninh" (12/11); +1 "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh"
     # (21/11); +1 "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh" (24/11); +1 "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh"
-    # (11/12).
-    assert len(bac_ninh) == 21
+    # (11/12); +1 "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh" (14/12).
+    assert len(bac_ninh) == 22
     for procedure in bac_ninh:
         assert core_label[procedure["key"]] == "[Tỉnh Bắc Ninh] " + procedure["label"], procedure["key"]
         short = procedure.get("shortLabel", "")

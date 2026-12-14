@@ -1,7 +1,8 @@
 // API của dịch vụ agent (auto-test-hcc/agents/server.py), đi qua nginx ở /agent-api/.
+import { useEffect, useState } from "react";
 import { ApiError } from "../../api";
-import { request } from "../api";
-import type { Batch, LabRun } from "../engine";
+import { labSession as agentSession, request, requestBlob, requestFresh } from "../api";
+import type { Batch, DocFile, DocSource, LabRun, RunOcr } from "../engine";
 
 export interface Opinion {
   role: string;
@@ -33,13 +34,43 @@ export interface Plan {
 }
 
 export interface Decision {
-  decision: "skip_ocr" | "fix_code" | "report_only";
+  /** fix_extension (09/12/2026): backend đúng, extension điền / đính sai; không chấm được nên không có acceptance. */
+  decision: "skip_ocr" | "fix_code" | "fix_extension" | "report_only";
   cause: string;
   reason: string;
   dissent?: string;
   plan?: Plan;
   acceptance?: Check[];
   risk?: string;
+  /** Câu giải thích cho tester không biết code (trọng tài viết, không thuật ngữ, không tên file). */
+  plain?: string;
+  /** Từ 10/12/2026 trọng tài tách lời giải thích thành từng ý: lỗi gì / vì sao lỗi / xử lý thế nào và vì sao. Ca cũ chỉ có plain. */
+  plainError?: string;
+  plainCause?: string;
+  plainFix?: string;
+  /** Thủ tục có thanh tra: vì sao xử lý ở lượt điền đầu hay ở thanh tra. */
+  balance?: string;
+}
+
+/** Lớp thanh tra (điền đợt 2) của thủ tục: soát lại sau lượt điền đầu rồi ghi lại vài ô. */
+export interface ThanhTraInfo {
+  has: boolean;
+  kind?: string | null;
+  dir?: string | null;
+  /** done / failed = lượt gốc có chạy thanh tra; null = lượt gốc không chạy. */
+  ran?: string | null;
+  reason?: string | null;
+  patched?: number;
+  outcomes?: Record<string, number>;
+}
+
+/** Kết quả thanh tra của một lần chạy lại. */
+export interface SecondPassBrief {
+  status: string;
+  reason?: string | null;
+  ms?: number;
+  outcomes?: Record<string, number>;
+  patched?: string[];
 }
 
 export interface Evaluation {
@@ -56,6 +87,7 @@ export interface RunBrief {
   requestId?: string;
   error?: string;
   ocrFresh?: boolean | null;
+  secondPass?: SecondPassBrief;
 }
 
 export interface Regression {
@@ -96,10 +128,11 @@ export interface Round {
   decision: Decision | null;
   /** Các kế hoạch trước mà người dùng yêu cầu trọng tài lập lại. */
   planHistory?: Decision[];
-  /** Người dùng duyệt kế hoạch sửa (mỗi lần lập lại một mục). */
-  planReviews?: (ApprovalResult & { revision: number })[];
+  /** Người dùng duyệt kế hoạch sửa (mỗi lần lập lại một mục); decision handoff = tester gửi feedback cho dev, claim = dev chọn
+   * lúc nhận feedback. */
+  planReviews?: (Omit<ApprovalResult, "decision"> & { decision: Verdict | "handoff"; revision: number; claim?: boolean })[];
   precheck?: Evaluation;
-  fix: { summary: string; files?: string[]; patch?: string; repairs?: number; notes?: string } | null;
+  fix: { summary: string; plain?: string; plainWhy?: string; files?: string[]; patch?: string; repairs?: number; notes?: string } | null;
   tests: { pipeline?: { ok: boolean; skipped?: boolean; summary: string; files?: string[] }; full?: FullTests; extension?: ExtensionTests;
     regression?: RegressionTests } | null;
   approval?: ApprovalResult | null;
@@ -128,6 +161,37 @@ export interface PendingPlan {
   since: string;
   canRevise: boolean;
   timeoutMin: number;
+  /** Ca do tester tạo: quá giờ thì tự chuyển cho dev thay vì dừng. */
+  tester?: boolean;
+}
+
+/** Hai vai của Agent tự sửa (06/12/2026). Tester: tạo ca, đọc kế hoạch rồi gửi feedback cho dev. Dev: mọi quyền của tester, nhận
+ * feedback, cho agent sửa code, duyệt bản sửa. */
+export type AgentRole = "dev" | "tester";
+
+export interface AgentMe {
+  username?: string;
+  name?: string | null;
+  role: AgentRole;
+  /** Máy chạy dịch vụ có chia vai không (AUTOTEST_DEVS / AUTOTEST_TESTERS); không chia thì ai cũng là dev. */
+  split: boolean;
+  /** Số ca tester đã gửi, chưa dev nào nhận. */
+  inbox: number;
+  /** Ca đang chờ người bấm (dịch vụ bản cũ không có). */
+  waiting?: WaitingJob[];
+}
+
+/** Tester gửi feedback cho dev ở khung duyệt kế hoạch; ca nhả luồng, chờ dev nhận. */
+export interface Handoff {
+  round: number;
+  revision: number;
+  note: string;
+  by: string;
+  at: string;
+  /** Quá giờ tester chưa gửi nên ca tự chuyển cho dev. */
+  auto?: boolean;
+  canRevise: boolean;
+  claim: { decision: Verdict; note?: string; by: string; at: string } | null;
 }
 
 export interface PendingApproval {
@@ -136,6 +200,29 @@ export interface PendingApproval {
   files: string[];
   canRetry: boolean;
   timeoutMin: number;
+  /** fix_extension: bản sửa extension, duyệt xong không build / không chạy lại. */
+  kind?: "fix_code" | "fix_extension";
+}
+
+/** retry: chạy lại bước vừa lỗi; continue: đi tiếp (sau tạm dừng, hoặc bỏ qua lỗi như trước khi có nút). */
+export type HoldAction = "retry" | "continue";
+
+/** Ca đang được giữ (09/12/2026): bước gọi ra ngoài lỗi, thường do mất mạng (error), hoặc người dùng bấm Tạm dừng (pause).
+ * Tiến trình chạy ca vẫn sống: code đang sửa, backend thử và kết quả đã có giữ nguyên, chờ bấm một nút. */
+export interface Hold {
+  id: string;
+  kind: "error" | "pause";
+  /** error: tên bước lỗi; pause: chỗ dừng, vd "trước bước Sửa code". */
+  step: string;
+  stage?: string;
+  error?: string | null;
+  options: { action: HoldAction; label: string }[];
+  since: string;
+  timeoutMin: number;
+  /** Hết giờ không ai bấm thì tự chọn lựa chọn này; null = ca kết thúc vì lỗi đó (như trước khi có nút). */
+  onTimeout: HoldAction | null;
+  /** Người bấm Tạm dừng. */
+  by?: string | null;
 }
 
 export interface FileRecord {
@@ -162,9 +249,13 @@ export interface RequestInfo {
   kind?: "autofill" | "attach";
   /** Lượt đính kèm: cài đặt Tách giấy tờ lúc đó, số dòng đính kèm extension đọc trên cổng. */
   splitDocuments?: boolean | null;
+  /** Cài đặt "Lấy người nộp theo tờ khai" của lượt gốc ("owner_as_submitter" = bật). */
+  submitterMode?: string | null;
   portalRows?: number | null;
   /** Lượt điền: các lượt đính kèm cùng hồ sơ. */
   attachRuns?: { requestId: string; createdAt?: string }[];
+  /** Lượt điền của thủ tục có thanh tra; null với lượt đính kèm. */
+  thanhTra?: ThanhTraInfo | null;
 }
 
 /** Bộ ca hồi quy (auto-test-hcc/regression/cases) phát lại trên bản sửa, so với trước khi sửa. */
@@ -198,16 +289,30 @@ export interface Job {
   description: string;
   createdAt: string;
   createdBy: string;
-  settings: { runs: number; maxRounds: number; reproduce: boolean; replayAccount: string; mode?: RunMode; target?: FixTarget; kind?: "autofill" | "attach" };
+  createdByRole?: AgentRole;
+  settings: {
+    runs: number; maxRounds: number; reproduce: boolean; replayAccount: string; mode?: RunMode; target?: FixTarget;
+    kind?: "autofill" | "attach"; replayOverrides?: ReplayOverrides;
+  };
   approval?: PendingApproval | null;
   planApproval?: PendingPlan | null;
-  status: "queued" | "running" | "done" | "failed" | "stopped";
+  handoff?: Handoff | null;
+  /** Ca đang giữ chờ bấm Chạy lại / Tiếp tục (status vẫn là running). */
+  hold?: Hold | null;
+  /** Đã bấm Tạm dừng, ca dừng khi xong bước đang chạy. */
+  pauseRequest?: { by: string; at: string } | null;
+  /** handoff: tester đã gửi feedback, ca không chạy gì, chờ dev nhận. */
+  status: "queued" | "running" | "done" | "failed" | "stopped" | "handoff";
   stage: string;
   outcome: Outcome | null;
   error: string | null;
+  /** Luồng chạy song song đã nhận ca (0 = luồng 1); chưa có khi còn xếp hàng. */
+  slot?: number | null;
+  /** Thứ tự trong hàng đợi khi đủ ca chạy cùng lúc (1 = chạy kế tiếp). */
+  queuePos?: number;
   warnings: string[];
   case: Partial<RequestInfo>;
-  reproduce: { runs: RunBrief[]; total: number; ocrFresh?: number; faithful?: boolean; coverage?: { original: number; matched: number }; table?: { field: string; original: string; runs: (string | null)[]; stable: boolean }[] } | null;
+  reproduce: { runs: RunBrief[]; total: number; ocrFresh?: number; faithful?: boolean; coverage?: { original: number; matched: number }; table?: { field: string; original: string; runs: (string | null)[]; stable: boolean; dot1?: (string | null)[]; originalDot1?: string | null }[] } | null;
   rounds: Round[];
   /** unverified: code của vòng chưa đạt, để lại cho người xem (Cần người xem), chưa build lên Docker. */
   fix: {
@@ -221,10 +326,42 @@ export interface Job {
   /** Khu làm việc: tag release đang chạy production của từng repo mà ca này sửa trên đó. */
   workspace?: Record<string, { ref: string; commit: string; url: string; base: string }>;
   regression?: { saved: boolean; path?: string; catchesOldBug?: boolean; reason?: string };
-  report: { outcome: Outcome; headline: string; reason: string; finishedAt: string } | null;
+  report: { outcome: Outcome; headline: string; reason: string; finishedAt: string; plain?: string; plainError?: string;
+    plainCause?: string; plainFix?: string; fixPlain?: string; fixWhy?: string } | null;
   cost: { usd: number; calls: number };
   events: { t: string; level: string; who: string | null; text: string }[];
+  /** Mốc vào từng bước (cả lúc ca bắt đầu / chạy tiếp). Ca tạo trước 09/12/2026 không có. */
+  stageLog?: { stage: string; at: string }[];
+  /** Trung vị thời gian bước đang chạy ở các ca cũ; null = bước chờ người bấm hoặc chưa đủ mẫu. */
+  stageEstimate?: { medianS: number; samples: number } | null;
 }
+
+/** Ca đang đứng chờ người bấm: duyệt kế hoạch, duyệt bản sửa, hoặc bước lỗi chờ chạy lại. */
+export interface WaitingJob {
+  id: string;
+  requestId: string;
+  label?: string | null;
+  kind: "plan" | "approve" | "hold";
+  since?: string | null;
+  /** Hạn chót của khung chờ (quá giờ thì ca tự dừng / tự chọn); dịch vụ bản cũ không gửi. */
+  deadline?: string | null;
+}
+
+/** Một mục kiểm tra trước khi tạo ca (server.preflight): bad = tạo ca sẽ bị chặn, warn = vẫn tạo được. */
+export interface PreflightCheck {
+  key: string;
+  label: string;
+  status: "ok" | "warn" | "bad";
+  detail: string;
+}
+
+export interface Preflight {
+  ok: boolean;
+  checks: PreflightCheck[];
+  checkedAt: string;
+}
+
+export type JobList = { items: JobSummary[]; busy: string | null; slots?: number; running?: string[]; waiting?: number };
 
 /** Chỉ còn chạy lại qua backend: bỏ Chromium / cổng thật ngày 18/11/2026. Job cũ có thể còn "portal". */
 export type RunMode = "portal" | "api";
@@ -232,7 +369,17 @@ export type RunMode = "portal" | "api";
 /** Sửa cho Auto Fill (extension Auto Fill) hay trợ lý hồ sơ (kênh handfree của backend). */
 export type FixTarget = "autofill" | "troly";
 
-export type Outcome = "fixed" | "skipped_ocr" | "report_only" | "not_reproduced" | "need_human" | "not_approved";
+export type Outcome =
+  | "fixed" | "fixed_extension" | "skipped_ocr" | "report_only" | "not_reproduced" | "need_human" | "not_approved";
+
+/** Bật / tắt cài đặt khi chạy lại so với lượt gốc; khoá vắng = giữ như lượt gốc. */
+export type OverrideState = "keep" | "on" | "off";
+export interface ReplayOverrides {
+  submitterMode?: OverrideState;
+  splitDocuments?: OverrideState;
+  /** Khoá options khác của lượt gốc: null = bỏ khoá. */
+  options?: Record<string, boolean | number | string | null>;
+}
 
 export interface JobSummary {
   id: string;
@@ -243,8 +390,14 @@ export interface JobSummary {
   stage: string;
   outcome: Outcome | null;
   createdAt: string;
+  createdBy?: string;
+  createdByRole?: AgentRole;
+  handoff?: { by: string; at: string; auto?: boolean; claimedBy?: string | null } | null;
   rounds: number;
   cost: { usd: number; calls: number };
+  slot?: number | null;
+  queuePos?: number;
+  hold?: Hold["kind"] | null;
 }
 
 export interface NewJob {
@@ -259,6 +412,7 @@ export interface NewJob {
   applicant?: { applicantFullname: string; applicantIdentityNumber: string; applicantBirthday: string };
   mode: RunMode;
   target: FixTarget;
+  replayOverrides?: ReplayOverrides;
 }
 
 interface Phase {
@@ -273,20 +427,125 @@ const json = (body: unknown): RequestInit => ({
 });
 
 export const agentApi = {
-  health: () => request<{ ok: boolean; claude: boolean; busy: string | null; queued: number; server?: boolean; git?: boolean }>("/agent-api/health"),
+  health: () => request<{ ok: boolean; claude: boolean; busy: string | null; queued: number; server?: boolean; git?: boolean; slots?: number; running?: string[] }>("/agent-api/health"),
   lookup: (id: string) => request<RequestInfo>(`/agent-api/requests/${encodeURIComponent(id)}`),
-  list: () => request<{ items: JobSummary[]; busy: string | null }>("/agent-api/jobs"),
+  list: () => request<JobList>("/agent-api/jobs"),
   get: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}`),
+  /** Thăm dò kèm ETag: null = không đổi từ lần trước (304). */
+  listPoll: (etag: string | null) => requestFresh<JobList>("/agent-api/jobs", etag),
+  poll: (id: string, etag: string | null) => requestFresh<Job>(`/agent-api/jobs/${encodeURIComponent(id)}`, etag),
+  /** Kiểm tra máy chạy dịch vụ + req trước khi tạo ca. */
+  preflight: (requestId: string) => request<Preflight>(`/agent-api/preflight?requestId=${encodeURIComponent(requestId)}`),
   runs: (id: string) => request<{ phases: Phase[] }>(`/agent-api/jobs/${encodeURIComponent(id)}/runs`),
   create: (body: NewJob) => request<Job>("/agent-api/jobs", json(body)),
   stop: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/stop`, { method: "POST" }),
+  /** Tạm dừng: ca dừng ở chỗ an toàn kế tiếp, giữ nguyên mọi thứ, chờ Tiếp tục. */
+  pause: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/pause`, { method: "POST" }),
+  /** Bấm một lựa chọn của lần giữ ca đang hiện (holdId); không holdId + continue = huỷ lệnh tạm dừng khi ca chưa kịp dừng. */
+  resume: (id: string, body: { holdId?: string; action: HoldAction }) =>
+    request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/resume`, json(body)),
   revert: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/revert`, { method: "POST" }),
   ready: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/ready`, { method: "POST" }),
-  plan: (id: string, body: { round: number; revision: number; decision: Verdict; note: string }) =>
+  /** decision handoff = tester gửi feedback (note) cho dev. */
+  plan: (id: string, body: { round: number; revision: number; decision: Verdict | "handoff"; note: string }) =>
     request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/plan`, json(body)),
   approve: (id: string, body: { round: number; decision: Verdict; note: string }) =>
     request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/approval`, json(body)),
+  /** Dev nhận feedback tester gửi: approve = cho agent sửa theo kế hoạch, retry = trọng tài lập lại, reject = đóng ca. */
+  claim: (id: string, body: { decision: Verdict; note: string }) =>
+    request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/claim`, json(body)),
 };
+
+// Gắn với access token: đăng xuất rồi đăng nhập tài khoản khác trên cùng trang (web một trang, không tải lại) thì phải hỏi lại,
+// không được dùng vai của tài khoản trước (lỗi gặp 06/12/2026: đăng nhập tester vẫn hiện Dev).
+let meCache: { token: string | null; value: Promise<AgentMe> } | null = null;
+
+/** Hỏi vai bằng fetch riêng, KHÔNG qua request(): thanh bên hỏi mỗi 30 giây ở mọi trang, mà 401 của request() là đăng xuất
+ * khỏi web. Dịch vụ agent kiểm token với backend khác (cấu hình lệch) thì chỉ là không thấy vai, không được đá người dùng ra. */
+async function fetchMe(): Promise<AgentMe> {
+  const headers = new Headers({ Accept: "application/json" });
+  if (agentSession.access) headers.set("Authorization", `Bearer ${agentSession.access}`);
+  const response = await fetch("/agent-api/me", { headers });
+  // Dịch vụ bản cũ chưa có /agent-api/me → dev, như trước khi chia vai.
+  if (response.status === 404) return { role: "dev", split: false, inbox: 0 };
+  if (!response.ok) throw new ApiError(response.status, `Không lấy được vai (HTTP ${response.status}).`);
+  return (await response.json()) as AgentMe;
+}
+
+/** Vai của tài khoản đang đăng nhập (lưu tạm theo phiên đăng nhập; fresh = hỏi lại). */
+export function agentMe(fresh = false): Promise<AgentMe> {
+  const token = agentSession.access;
+  if (!meCache || fresh || meCache.token !== token) {
+    const loading = fetchMe().catch((reason: unknown): AgentMe => {
+      if (meCache?.value === loading) meCache = null;
+      throw reason;
+    });
+    meCache = { token, value: loading };
+  }
+  return meCache.value;
+}
+
+/** Vai + số feedback chờ nhận; pollMs > 0 thì tải lại định kỳ (thanh bên trái hiện số feedback mới). */
+export function useAgentMe(enabled = true, pollMs = 0): AgentMe | null {
+  const [me, setMe] = useState<AgentMe | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const load = (fresh: boolean) => agentMe(fresh).then((value) => { if (alive) setMe(value); }).catch(() => undefined);
+    void load(false);
+    const timer = pollMs > 0 ? window.setInterval(() => void load(true), pollMs) : 0;
+    return () => {
+      alive = false;
+      if (timer) window.clearInterval(timer);
+    };
+  }, [enabled, pollMs]);
+  return me;
+}
+
+/** Tab đang hiện trên màn hình. Thăm dò ca / danh sách tạm nghỉ khi tab ẩn (mở nhiều tab là nhân số lần hỏi dịch vụ); hiện lại thì
+ * trang tự tải ngay. Hỏi vai + ca chờ người (thanh bên) vẫn chạy khi ẩn vì nó báo trình duyệt. */
+export function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+  return visible;
+}
+
+/** Giờ hiện tại, tự cập nhật mỗi ``everyMs`` khi ``active``: đồng hồ "bước này đã bao lâu", "còn bao nhiêu phút" chạy tiếp cả khi
+ * dữ liệu ca không đổi (thăm dò trả 304 nên trang không dựng lại). Chỉ component nhỏ dùng, kẻo cả trang dựng lại mỗi giây. */
+export function useNow(everyMs: number, active = true): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), everyMs);
+    return () => window.clearInterval(timer);
+  }, [everyMs, active]);
+  return now;
+}
+
+/** Tệp gốc của ca + OCR từng lần chạy cho tab "Tệp & OCR". Lỗi thì quên để lần sau thử lại. */
+export function jobDocs(jobId: string): DocSource {
+  const base = `/agent-api/jobs/${encodeURIComponent(jobId)}`;
+  const cache = new Map<string, Promise<unknown>>();
+  function once<T>(key: string, make: () => Promise<T>): Promise<T> {
+    let hit = cache.get(key) as Promise<T> | undefined;
+    if (!hit) {
+      hit = make();
+      hit.catch(() => cache.delete(key));
+      cache.set(key, hit);
+    }
+    return hit;
+  }
+  return {
+    files: () => once("files", () => request<{ files: DocFile[] }>(`${base}/files`).then((d) => d.files)),
+    blob: (index) => once(`blob:${index}`, () => requestBlob(`${base}/files/${index}`)),
+    ocr: (phase, n) => once(`ocr:${phase}:${n}`, () => request<RunOcr>(`${base}/runs/${encodeURIComponent(phase)}/${n}/ocr`)),
+  };
+}
 
 /** Ảnh cần Bearer token nên không gắn thẳng vào <img src>. */
 /** nginx trả 502/504 khi dịch vụ trên máy host chưa bật. */
@@ -326,7 +585,7 @@ export function toBatch(job: Job, phases: Phase[]): Batch {
     account: job.settings.replayAccount,
     createdAt: job.createdAt,
     settings: { fill: !attach, attach, split: false, variant: "" },
-    sets: phases.map((p) => ({ name: phaseName(p.phase), files })),
+    sets: phases.map((p) => ({ name: phaseName(p.phase), files, phase: p.phase })),
     runs,
   };
 }

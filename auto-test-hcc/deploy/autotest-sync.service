@@ -1,0 +1,13 @@
+# Ghép main vào nhánh nhận bản sửa (AUTOTEST_PUSH_BRANCH, vd auto-fix) của 3 repo trên GitHub. Chạy theo autotest-sync.timer.
+# Không đặt AUTOTEST_PUSH_BRANCH trong server.env thì không làm gì. Xem kết quả: journalctl -u autotest-sync.
+[Unit]
+Description=auto-test-hcc: ghép main vào nhánh nhận bản sửa
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=__USER__
+WorkingDirectory=__APP_DIR__
+Environment=PYTHONUTF8=1
+Environment=PATH=__APP_DIR__/auto-test-hcc/.venv/bin:/home/__USER__/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=__APP_DIR__/auto-test-hcc/.venv/bin/python auto-test-hcc/agents/publish.py sync

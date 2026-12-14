@@ -65,6 +65,8 @@ người nộp hoặc người đi khai.
     <tên>") → vẫn lấy: "Ủy ban nhân dân" + cấp và tên in sau đó ("P." = phường). TRÍCH LỤC (bản sao) có dòng đăng ký gốc trong thân → lấy cơ quan ở dòng đó, không lấy
     cơ quan đầu giấy (nơi cấp bản trích lục). Chép ĐỦ mọi cấp mà dòng đó ghi (xã / phường, huyện, tỉnh), không
     cắt bớt, không tự thêm cấp giấy không ghi. "UBND" viết thành "Ủy ban nhân dân".
+    Hồ sơ không có giấy hộ tịch / mục "Đã đăng ký tại" mà có TỜ KHAI ĐĂNG KÝ sự kiện (vd "TỜ KHAI ĐĂNG KÝ KHAI
+    SINH") → cơ quan ở dòng "Kính gửi" của tờ khai đó (bỏ số chú thích "(1)"); GiayTo_LoaiSuKien = sự kiện ở tiêu đề.
 11. GiayTo_So = số của LẦN ĐĂNG KÝ GỐC. TRÍCH LỤC (bản sao) in hai số: số của bản trích lục ở đầu giấy
     ("Số: <N>/TL..-BS", "Số: <N>/<năm>/TLKT-BS") và số đăng ký gốc ở dòng thân ngay dưới nơi đăng ký ("Đã được
     đăng ký ... tại: <cơ quan>" rồi "Số: <N> ngày ..."; hoặc "Nơi ghi: ..., Sổ đăng ký ..., quyển số <Q>, số <N>,

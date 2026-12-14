@@ -1085,3 +1085,52 @@ def test_gioi_tinh_dien_vao_o_bat_buoc_moi_cua_cong():
     for raw, want in (("nam", "Nam"), ("NỮ", "Nữ"), ("2", "Nữ"), ("không rõ", None)):
         out, _ = _enrich({**SUBJECT, "NguoiDuocCap_GioiTinh": raw}, _context("Mẹ đẻ"))
         assert {f["name"]: f["value"] for f in out}.get("citizenNDK_GioiTinh") == want, raw
+
+
+# Hồ sơ chỉ có TỜ KHAI ĐĂNG KÝ KHAI SINH (không phải tờ khai cấp bản sao): phân vai kết luận "không xác định" →
+# loại theo tiêu đề tờ khai, cơ quan theo dòng "Kính gửi". Tên, số minh họa.
+_OCR_TO_KHAI_DANG_KY_KS = (
+    "===== tk.jpeg (tiengnoi) =====\n"
+    "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n"
+    "TỜ KHAI ĐĂNG KÝ KHAI SINH\n"
+    "Kính gửi:(1) UBND Xã Hòa Bình, Tỉnh Lâm Đồng\n"
+    "Họ, chữ đệm, tên người yêu cầu: TRẦN THỊ MẸ\n"
+    "Họ, chữ đệm, tên: TRAN THI B\n"
+    "Đề nghị cấp bản sao(6): Có □ , Không [X]\n"
+)
+
+
+def _enrich_ocr(values: dict, context: str, ocr: str):
+    fields = [{"name": k, "comp": "x-input", "value": v} for k, v in values.items()]
+    return mapper.enrich(fields, {"formContext": ACCOUNT, "_reasoning_context": context, "_ocr_text": ocr})
+
+
+def test_to_khai_dang_ky_khai_sinh_ra_loai_va_co_quan_kinh_gui():
+    values = {"NguoiDuocCap_HoTen": "TRAN THI B", "NguoiDuocCap_NgaySinh": "01/02/2020"}
+    out, _ = _enrich_ocr(values, _context(event="không xác định"), _OCR_TO_KHAI_DANG_KY_KS)
+    by = {f["name"]: f["value"] for f in out}
+    assert by["citizenLoaiViecYeuCau"] == mapper._EVENT_TO_OPTION["birth"]
+    assert by["citizenHoSo_CoQuanDangKy"] == "Ủy ban nhân dân Xã Hòa Bình, Tỉnh Lâm Đồng"
+
+
+def test_to_khai_dang_ky_khong_de_co_quan_lay_tu_giay_ho_tich():
+    out, _ = _enrich_ocr(SUBJECT, _context("Mẹ đẻ"), _OCR_TO_KHAI_DANG_KY_KS)
+    by = {f["name"]: f["value"] for f in out}
+    assert by["citizenHoSo_CoQuanDangKy"] == "Ủy ban nhân dân phường X"
+
+
+@pytest.mark.parametrize("title, code", [
+    ("TỜ KHAI ĐĂNG KÝ KẾT HÔN", "marriage"),
+    ("TỜ KHAI ĐĂNG KÝ LẠI KHAI SINH", "birth"),
+    ("TỜ KHAI ĐĂNG KÝ CHẤM DỨT GIÁM SÁT VIỆC GIÁM HỘ", "supervision_end"),
+    ("TỜ KHAI ĐĂNG KÝ NHẬN CHA, MẸ, CON", "parent_child"),
+])
+def test_tieu_de_to_khai_dang_ky_ra_dung_loai(title, code):
+    assert mapper._registration_form_event(f"{title}\nKính gửi: UBND phường X")[0] == code
+
+
+def test_hai_loai_to_khai_dang_ky_thi_khong_tu_chon():
+    ocr = "TỜ KHAI ĐĂNG KÝ KHAI SINH\nKính gửi: UBND xã A\nTỜ KHAI ĐĂNG KÝ KHAI TỬ\nKính gửi: UBND xã A"
+    assert mapper._registration_form_event(ocr) == ("", "")
+    out, _ = _enrich_ocr({"NguoiDuocCap_HoTen": "TRAN THI B"}, _context(event="không xác định"), ocr)
+    assert "citizenLoaiViecYeuCau" not in _names(out)

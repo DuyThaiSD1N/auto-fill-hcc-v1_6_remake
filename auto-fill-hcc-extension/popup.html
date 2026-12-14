@@ -370,6 +370,13 @@
         <button id="settingsBtn" type="button" class="settings-btn" title="Mở cài đặt extension"
           aria-label="Mở cài đặt extension">⚙</button>
       </div>
+      <!-- Cùng việc với nút "Gỡ chặn đăng nhập VNeID" ở Cài đặt của trợ lý: xoá dữ liệu đăng nhập của VNeID, Dịch vụ công,
+           Bộ Công an và cổng đang mở rồi mở lại trang chủ Dịch vụ công. Bấm hai lần (popup.js). -->
+      <div class="dvc-logout-row">
+        <button id="dvcLogoutBtn" class="dvc-logout-btn" type="button"
+          title="Đăng xuất tài khoản khỏi dịch vụ công">Đăng xuất khỏi dịch vụ công</button>
+        <p id="dvcLogoutStatus" class="dvc-logout-status" role="status" aria-live="polite" hidden></p>
+      </div>
     </div>
   </div>
 

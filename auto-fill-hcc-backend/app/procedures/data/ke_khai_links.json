@@ -4834,6 +4834,32 @@
       "needsAgencySelect": true,
       "selectSo": true,
       "autoConfirm": true
+    },
+    {
+      "key": "dang-ky-giam-sat-viec-giam-ho",
+      "code": "3.000323",
+      "label": "Đăng ký giám sát việc giám hộ",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-a5b3-74a8-b670-0ffe3cefb7e3",
+      "needsAgencySelect": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh",
+      "code": "1.115474",
+      "label": "Bắc Ninh - Đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận hoặc đăng ký thay đổi về tài sản gắn liền với đất so với nội dung đã đăng ký, gia hạn thời hạn sở hữu nhà ở của tổ chức nước ngoài, cá nhân nước ngoài theo quy định của pháp luật về nhà ở nội dung đã đăng ký",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019f1697-42c6-736f-b7c7-2d9129089675",
+      "needsAgencySelect": true,
+      "provinceOnlyAgency": true,
+      "selectSo": true,
+      "autoConfirm": true
+    },
+    {
+      "key": "dang-ky-phuong-tien-lan-dau-chua-khai-thac",
+      "code": "1.004088",
+      "label": "Đăng ký phương tiện lần đầu đối với phương tiện chưa khai thác trên đường thủy nội địa",
+      "url": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfe-3b31-723b-920f-539e8ad6cf95",
+      "needsAgencySelect": true,
+      "autoConfirm": true
     }
   ]
 }

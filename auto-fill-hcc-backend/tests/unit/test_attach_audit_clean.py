@@ -121,6 +121,7 @@ CLEAN = {
         "dang-ky-hanh-nghe",
         "cap-giay-phep-kinh-doanh-van-tai-bang-xe-o-to",
         "cap-moi-chung-chi-hanh-nghe-xay-dung",
+        "dang-ky-phuong-tien-lan-dau-chua-khai-thac",
         "mien-giam-hoc-phi-gdnn-dai-hoc-tu-thuc",
     ],
     # Đăng ký kinh doanh: hộ kinh doanh (HkdOnline + Cổng DVC quốc gia) và thành lập công ty (dangkyquamang).

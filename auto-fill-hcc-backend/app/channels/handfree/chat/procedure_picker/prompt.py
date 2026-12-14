@@ -93,6 +93,10 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
                                  "cháu đã đủ 18 tuổi, chấm dứt việc giám hộ",
                                  "người được giám hộ đã có cha mẹ nhận lại / đã mất",
                                  "người giám hộ mất, xin chấm dứt giám hộ"],
+    # Cử NGƯỜI GIÁM SÁT cho việc giám hộ đã đăng ký — KHÁC đăng ký giám hộ (cử người giám hộ) và chấm dứt giám hộ.
+    "dang-ky-giam-sat-viec-giam-ho": ["đăng ký giám sát việc giám hộ", "đăng ký người giám sát việc giám hộ",
+                                      "cử người giám sát việc giám hộ cho cháu",
+                                      "gia đình thỏa thuận chọn người giám sát người giám hộ"],
     "trich-luc-ks": ["cấp bản sao giấy khai sinh", "bản sao trích lục hộ tịch", "xin bản sao giấy khai sinh",
                      "trích lục khai sinh", "xin bản sao giấy chứng nhận kết hôn", "trích lục khai tử"],
     "xac-nhan-tinh-trang-hon-nhan": ["xác nhận độc thân", "xác nhận tình trạng hôn nhân",
@@ -1209,6 +1213,12 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "xóa đăng ký phương tiện thủy nội địa", "xóa đăng ký tàu thuyền chở hàng",
         "sà lan hỏng không dùng nữa xin xóa đăng ký", "đã bán thuyền xin xóa tên đăng ký",
     ],
+    # Đăng ký LẦN ĐẦU phương tiện THỦY nội địa mới đóng / mới mua, CHƯA khai thác (1.004088). KHÁC đăng ký lại khi đổi
+    # chủ (phương tiện đã có đăng ký), xóa đăng ký ngay trên và đăng ký tàu cá ("cap-gcn-dang-ky-tau-ca", Bộ NN&MT).
+    "dang-ky-phuong-tien-lan-dau-chua-khai-thac": [
+        "đăng ký thuyền máy mới đóng", "đăng ký lần đầu phương tiện thủy nội địa",
+        "mới mua thuyền chở hàng chưa có đăng ký", "xin cấp giấy đăng ký cho tàu mới đóng chưa hoạt động",
+    ],
     # DOANH NGHIỆP đăng ký chương trình khuyến mại MAY RỦI (bốc thăm, quay số, cào trúng thưởng) trong 01 tỉnh với
     # Sở Công Thương. KHÁC "thong-bao-sua-doi-bo-sung-noi-dung-chuong-trinh-khuyen-mai" (sửa chương trình đã đăng ký).
     "dang-ky-khuyen-mai-may-rui-mot-tinh": [
@@ -1346,6 +1356,14 @@ PROCEDURE_HINTS: dict[str, list[str]] = {
         "đất ruộng trên sổ đỏ hết hạn muốn xin tiếp tục sử dụng", "xin xác nhận tiếp tục sử dụng đất nông nghiệp",
         "xác nhận lại thời hạn sử dụng đất nông nghiệp", "gia hạn đất canh tác hết thời hạn",
         "xác nhận tiếp tục sử dụng đất nông nghiệp ở bắc ninh",
+    ],
+    # Bắc Ninh (provinceOnly) 1.115474: đất đã có sổ đỏ, xây nhà / công trình xong muốn đăng ký BỔ SUNG tài sản (nhà ở)
+    # vào sổ, hoặc thay đổi tài sản đã đăng ký; thường kèm giấy phép xây dựng, sơ đồ nhà ở, có thể đo đạc lại diện tích.
+    # KHÁC cấp đổi sổ (sổ rách nát / đổi mẫu), đăng ký lần đầu (đất CHƯA có sổ) và đổi tên người sử dụng đất.
+    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh": [
+        "bổ sung nhà ở vào sổ đỏ", "xây nhà xong muốn đưa nhà vào sổ đỏ", "đăng ký tài sản gắn liền với đất",
+        "đăng ký quyền sở hữu nhà ở trên đất đã có sổ", "cập nhật nhà mới xây vào giấy chứng nhận",
+        "đăng ký tài sản gắn liền với đất ở bắc ninh",
     ],
 }
 

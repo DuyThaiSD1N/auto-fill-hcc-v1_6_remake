@@ -1,14 +1,18 @@
 # Web Agent tự sửa trên server trolyhoso. Chạy bằng setup.sh, hoặc:
 #   docker compose -f auto-test-hcc/deploy/compose.server.yml up -d --build
 #
-# Gồm 3 service, KHÔNG đụng stack production (/opt/autofill-hcc, mạng autofill_hcc_net, volume autofill_hcc_mongo_data):
-#   test-fe   web 12008, mạng host: nginx gọi được dịch vụ agent (127.0.0.1:12009) chỉ nghe
-#             loopback. /auth/ đi tới backend production để đăng nhập super_admin.
-#   app       backend THỬ dựng từ bản clone GitHub, chạy code agent đang sửa, chỉ nghe 127.0.0.1:12015. Dịch vụ agent build
-#             lại service này sau khi người duyệt đồng ý. Tên image riêng (autotest) để không đè image production.
-#   be-mongo  Mongo riêng của backend thử, không auth, chỉ nghe 127.0.0.1:12014. Tài khoản test tạo bằng seed_user.
+# Gồm 3 service, KHÔNG đụng stack production (thư mục production, mạng autofill_hcc_net, volume autofill_hcc_mongo_data):
+#   test-fe       web 12008, mạng host: nginx gọi được dịch vụ agent (127.0.0.1:12009) chỉ nghe loopback. /auth/ đi tới
+#                 backend production để đăng nhập super_admin. Web Auto test là server riêng: Monitor production không
+#                 gọi dịch vụ agent (gỡ 06/12/2026).
+#   autotest-app  backend THỬ, chạy code agent đang sửa (khu làm việc: clone 3 repo thật ở tag release), chỉ nghe
+#                 127.0.0.1:12015. Dịch vụ agent build lại service này sau khi người duyệt đồng ý. Image tag riêng (autotest)
+#                 để không đè image production. KHÔNG đặt tên `app`: trùng tên service của stack production.
+#   be-mongo      Mongo riêng của backend thử, không auth, chỉ nghe 127.0.0.1:12014. Tài khoản test tạo bằng seed_user.
 #
-# Biến ${...} đọc từ deploy/.env (setup.sh ghi): AUTH_BACKEND_URL, TEST_JWT_ACCESS_SECRET, TEST_JWT_REFRESH_SECRET.
+# Biến ${...} đọc từ deploy/.env (setup.sh ghi): AUTH_BACKEND_URL, TEST_JWT_ACCESS_SECRET, TEST_JWT_REFRESH_SECRET, và 3 đường
+# dẫn AUTOTEST_BE_DIR / AUTOTEST_MAIN_ENV / AUTOTEST_DATA_DIR cho lần build đầu; dịch vụ agent truyền lại 3 biến này mỗi lần
+# build (cây backend trong khu làm việc).
 name: auto-test-hcc-server
 
 services:
@@ -19,6 +23,9 @@ services:
     environment:
       - BACKEND_URL=${AUTH_BACKEND_URL:-http://127.0.0.1:12005}
       - AGENT_URL=http://127.0.0.1:12009
+      # Mạng host: nghe ở đâu thì lộ ở đó. Đặt trong deploy/.env, vd
+      #   WEB_LISTEN_DIRECTIVES="listen 127.0.0.1:12008; listen <IP VPN>:12008;"
+      - WEB_LISTEN_DIRECTIVES=${WEB_LISTEN_DIRECTIVES:-listen 12008;}
     restart: unless-stopped
 
   be-mongo:
@@ -35,11 +42,11 @@ services:
       start_period: 20s
     restart: unless-stopped
 
-  app:
-    build: ../../auto-fill-hcc-backend
+  autotest-app:
+    build: ${AUTOTEST_BE_DIR:?thiếu đường dẫn backend cần build (setup.sh ghi vào deploy/.env, dịch vụ agent truyền khi build)}
     image: autofill-hcc-be:autotest
     # Bản chép .env production (OCR, LLM...). Các dòng environment dưới đây ghi đè để bản thử không ghi vào production.
-    env_file: ../../auto-fill-hcc-backend/.env
+    env_file: ${AUTOTEST_MAIN_ENV:?thiếu .env cho backend thử (setup.sh chép từ production)}
     environment:
       - MONGO_URI=mongodb://be-mongo:27017
       - MONGO_HOST=be-mongo
@@ -54,10 +61,16 @@ services:
       - VAULT_TOKEN=
       # Extension của bot nạp dạng unpacked, id khác bản cài trên Chrome store.
       - ALLOWED_EXTENSION_IDS=
+      # Lớp thanh tra (điền đợt 2) bật cho mọi tài khoản thử; lần chạy lại chỉ khai fillSupports khi lượt gốc có thanh tra
+      # (replay.second_pass_options). Hạn chờ rộng hơn production để máy chậm không cắt ngang lượt soát.
+      - SECOND_PASS_ENABLED=true
+      - SECOND_PASS_USERNAMES=
+      - SECOND_PASS_TIMEOUT_SECONDS=60
+      - SECOND_PASS_MAX_RUNNING=10
     ports:
       - "127.0.0.1:12015:12015"
     volumes:
-      - ../../auto-fill-hcc-backend/data:/app/data
+      - ${AUTOTEST_DATA_DIR:?thiếu thư mục dữ liệu riêng của backend thử}:/app/data
     depends_on:
       be-mongo:
         condition: service_healthy
@@ -67,6 +80,15 @@ services:
       options:
         max-size: "20m"
         max-file: "3"
+
+# Dải mạng riêng cho be-mongo + autotest-app: server production có nhiều network nên dải mặc định của Docker có thể đã hết
+# ("all predefined address pools have been fully subnetted", gặp 08/12/2026). Trùng dải trên server khác thì đặt
+# AUTOTEST_NET_SUBNET trong deploy/.env (chọn dải không có trong ip route / docker network inspect).
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${AUTOTEST_NET_SUBNET:-10.215.12.0/24}
 
 volumes:
   be_mongo:

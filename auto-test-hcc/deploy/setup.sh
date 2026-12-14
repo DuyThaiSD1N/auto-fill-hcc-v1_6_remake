@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Cài / cập nhật web Agent tự sửa trên server trolyhoso (Ubuntu/Debian).
+# Cài / cập nhật Auto test + Agent tự sửa trên server production (Ubuntu/Debian).
 #
 #   bash setup.sh install   # lần đầu: cài gói, clone repo, venv, Mongo chỉ đọc, compose, systemd
-#   bash setup.sh update    # kéo main mới nhất (khi agent rảnh), build lại web + backend thử, restart dịch vụ
+#   bash setup.sh update    # kéo nhánh mới nhất (khi agent rảnh), build lại web + backend thử, restart dịch vụ
 #   bash setup.sh check     # kiểm tra mọi thứ đã sống
+#
+# Web Auto test (12008) là server riêng, không gắn vào Monitor production (người dùng chốt 06/12/2026): người dùng vào thẳng
+# http://<server>:12008. Mặc định clone repo dev-f19/auto-test-for-hcc nhánh main (monorepo: auto-test-hcc/ cạnh
+# auto-fill-hcc-backend/ và 2 extension). Agent sửa trong khu làm việc riêng (~/.autotest-hcc/workspace: clone 3 repo thật ở
+# tag release đang chạy production), không sửa bản clone này. Vẫn cài được từ nhánh auto-fix cũ của repo backend:
+# REPO_URL=git@github.com:dev-f19/auto-fill-hcc-backend.git BRANCH=auto-fix.
 #
 # Chạy bằng user thường có sudo và thuộc nhóm docker (KHÔNG chạy bằng root).
 # Script KHÔNG sửa gì trong thư mục production (PROD_DIR): chỉ đọc .env để lấy cổng / Mongo / uploads, và tạo một
@@ -13,13 +19,26 @@
 set -euo pipefail
 
 PROD_DIR="${PROD_DIR:-/opt/autofill-hcc}"
-REPO_URL="${REPO_URL:-git@github.com:dev-f19/test-auto-test-and-fix.git}"
-APP_DIR="${APP_DIR:-$HOME/test-auto-test-and-fix}"
+REPO_URL="${REPO_URL:-git@github.com:dev-f19/auto-test-for-hcc.git}"
+APP_DIR="${APP_DIR:-$HOME/autotest-hcc}"
 BRANCH="${BRANCH:-main}"
 AT="$APP_DIR/auto-test-hcc"
 DEPLOY="$AT/deploy"
 COMPOSE=(docker compose -f "$DEPLOY/compose.server.yml")
 TEST_PORT=12015
+
+be_dir() {  # thư mục backend trong bản clone: gốc repo (repo backend) hoặc auto-fill-hcc-backend/ (monorepo)
+  if [ -d "$APP_DIR/app" ] && [ -f "$APP_DIR/compose.prod.yml" ]; then printf '%s' "$APP_DIR"; else printf '%s' "$APP_DIR/auto-fill-hcc-backend"; fi
+}
+
+monorepo() { [ -d "$APP_DIR/auto-fill-hcc-extension" ]; }
+
+# Khu làm việc (agent sửa trong clone riêng 3 repo thật, không sửa bản clone này): repo backend luôn bật; monorepo bật trừ khi
+# server.env ghi AUTOTEST_WORKSPACE=0 (kiểu cũ: sửa thẳng bản clone, đẩy nhánh agent/<mã ca> lên origin).
+use_workspace() {
+  monorepo || return 0
+  [ "$(env_get "$AT/server.env" AUTOTEST_WORKSPACE)" != "0" ]
+}
 
 say() { printf '\n==> %s\n' "$*"; }
 die() { printf '\n[LỖI] %s\n' "$*" >&2; exit 1; }
@@ -72,11 +91,21 @@ clone_repo() {
   if [ -d "$APP_DIR/.git" ]; then
     say "Repo đã có ở $APP_DIR"
   else
-    say "Clone $REPO_URL → $APP_DIR (cần deploy key có quyền ghi, xem HUONG-DAN-SERVER.md)"
+    say "Clone $REPO_URL → $APP_DIR (repo private: cần deploy key / token đọc được, xem HUONG-DAN-SERVER.md mục B)"
     git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
   fi
-  git -C "$APP_DIR" push --dry-run origin "HEAD:refs/heads/agent/_kiem-tra-quyen" >/dev/null 2>&1 \
-    || echo "  [CẢNH BÁO] Chưa push được lên origin: bản sửa đạt sẽ không lên GitHub cho tới khi có deploy key quyền ghi."
+  if ! use_workspace; then
+    git -C "$APP_DIR" push --dry-run origin "HEAD:refs/heads/agent/_kiem-tra-quyen" >/dev/null 2>&1 \
+      || echo "  [CẢNH BÁO] Chưa push được lên origin: bản sửa đạt sẽ không lên GitHub cho tới khi có deploy key quyền ghi."
+    return
+  fi
+  # Khu làm việc tự clone 3 repo thật và đẩy bản sửa đạt lên nhánh agent/<mã ca> của từng repo (AUTOTEST_*_GIT_URL).
+  local url
+  for url in https://github.com/dev-f19/auto-fill-hcc-backend.git https://github.com/dev-f19/auto-fill-hcc-extension.git \
+             https://github.com/dev-f19/tro-ly-nguoi-dan-extension.git; do
+    GIT_TERMINAL_PROMPT=0 git ls-remote --heads "$url" >/dev/null 2>&1 \
+      || echo "  [CẢNH BÁO] Chưa đọc được $url: cấp quyền GitHub cho user $(whoami) (token / deploy key, HUONG-DAN-SERVER.md mục B)."
+  done
 }
 
 python_env() {
@@ -85,12 +114,13 @@ python_env() {
   py="$(command -v python3.11 || command -v python3.12 || command -v python3)"
   [ -d "$AT/.venv" ] || "$py" -m venv "$AT/.venv"
   PYTHONUTF8=1 "$AT/.venv/bin/pip" install -q --upgrade pip
-  PYTHONUTF8=1 "$AT/.venv/bin/pip" install -q -r "$APP_DIR/auto-fill-hcc-backend/requirements.txt" \
+  PYTHONUTF8=1 "$AT/.venv/bin/pip" install -q -r "$(be_dir)/requirements.txt" \
     pytest mongomock
 }
 
 backend_env() {
-  local be_env="$APP_DIR/auto-fill-hcc-backend/.env"
+  local be_env
+  be_env="$(be_dir)/.env"
   if [ ! -f "$be_env" ]; then
     say "Chép .env production cho backend thử (compose.server.yml ghi đè Mongo / JWT / vault)"
     install -m 600 "$PROD_DIR/.env" "$be_env"
@@ -98,6 +128,8 @@ backend_env() {
 }
 
 extension_port() {
+  # Khu làm việc tự trỏ extension của nó sang backend thử (workspace.point_extension); chỉ kiểu cũ mới dùng extension của bản clone.
+  use_workspace && return 0
   say "Extension của bot trỏ backend thử localhost:$TEST_PORT (chỉ trên server, không commit)"
   local cfg="$APP_DIR/auto-fill-hcc-extension/api/config.js" man="$APP_DIR/auto-fill-hcc-extension/manifest.json"
   git -C "$APP_DIR" update-index --no-skip-worktree auto-fill-hcc-extension/api/config.js auto-fill-hcc-extension/manifest.json
@@ -143,6 +175,7 @@ server_env() {
   set_kv "$server_env" AUTOTEST_DENY_READ_DIRS "$PROD_DIR"
   set_kv "$server_env" AUTOTEST_AUTH_BACKEND "http://127.0.0.1:$prod_port"
   set_kv "$server_env" AUTOTEST_COMPOSE_FILE "$DEPLOY/compose.server.yml"
+  use_workspace && set_kv "$server_env" AUTOTEST_WORKSPACE 1
   set_kv "$server_env" AUTOTEST_TEST_DB "$(env_get "$PROD_DIR/.env" MONGO_DB || true)"
   [ -n "$(env_get "$server_env" AUTOTEST_TEST_DB)" ] || set_kv "$server_env" AUTOTEST_TEST_DB autofill_hcc
   mongo_readonly
@@ -153,18 +186,25 @@ server_env() {
   set_kv "$compose_env" AUTH_BACKEND_URL "http://127.0.0.1:$prod_port"
   [ -n "$(env_get "$compose_env" TEST_JWT_ACCESS_SECRET)" ] || set_kv "$compose_env" TEST_JWT_ACCESS_SECRET "$(openssl rand -hex 32)"
   [ -n "$(env_get "$compose_env" TEST_JWT_REFRESH_SECRET)" ] || set_kv "$compose_env" TEST_JWT_REFRESH_SECRET "$(openssl rand -hex 32)"
+  # Lần build đầu (setup.sh): backend thử dựng từ bản clone này. Sau đó dịch vụ agent truyền cây trong khu làm việc.
+  set_kv "$compose_env" AUTOTEST_BE_DIR "$(be_dir)"
+  set_kv "$compose_env" AUTOTEST_MAIN_ENV "$(be_dir)/.env"
+  set_kv "$compose_env" AUTOTEST_DATA_DIR "$AT/runs/_backend_data"
+  mkdir -p "$AT/runs/_backend_data"
 }
 
 systemd_units() {
   say "Cài systemd: autotest-agent (dịch vụ agent)"
   local user
   user="$(whoami)"
-  for unit in autotest-agent; do
-    sed -e "s#__USER__#$user#g" -e "s#__APP_DIR__#$APP_DIR#g" "$DEPLOY/$unit.service" \
-      | sudo tee "/etc/systemd/system/$unit.service" >/dev/null
+  for unit in autotest-agent.service autotest-sync.service autotest-sync.timer; do
+    sed -e "s#__USER__#$user#g" -e "s#__APP_DIR__#$APP_DIR#g" "$DEPLOY/$unit" \
+      | sudo tee "/etc/systemd/system/$unit" >/dev/null
   done
   sudo systemctl daemon-reload
   sudo systemctl enable autotest-agent >/dev/null
+  # Ghép main vào nhánh nhận bản sửa (AUTOTEST_PUSH_BRANCH) mỗi 30 phút; không đặt biến đó thì timer chạy mà không làm gì.
+  sudo systemctl enable --now autotest-sync.timer >/dev/null
 }
 
 compose_up() {
@@ -185,8 +225,10 @@ check() {
     && echo "  dịch vụ agent 12009: sống, có claude" || { echo "  dịch vụ agent 12009: CHƯA sống hoặc chưa có claude (journalctl -u autotest-agent)"; ok=0; }
   curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:12008/ | grep -q 200 \
     && echo "  web 12008: sống" || { echo "  web 12008: CHƯA sống"; ok=0; }
-  [ -n "$(env_get "$AT/server.env" CLAUDE_CODE_OAUTH_TOKEN)" ] \
-    || echo "  [CẦN LÀM] Chưa có CLAUDE_CODE_OAUTH_TOKEN trong $AT/server.env: chạy 'claude setup-token', dán token, rồi 'sudo systemctl restart autotest-agent'."
+  [ -n "$(env_get "$AT/server.env" CLAUDE_CODE_OAUTH_TOKEN)" ] || [ -n "$(env_get "$AT/server.env" ANTHROPIC_API_KEY)" ] \
+    || echo "  [CẦN LÀM] Chưa có tài khoản Claude trong $AT/server.env: điền ANTHROPIC_API_KEY (API key Claude Console của đơn vị) hoặc CLAUDE_CODE_OAUTH_TOKEN ('claude setup-token'), rồi 'sudo systemctl restart autotest-agent'."
+  [ -n "$(env_get "$AT/server.env" AUTOTEST_ARCHIVE_USER)" ] \
+    || echo "  [CẦN LÀM] Chưa có tài khoản dịch vụ kho lưu trữ (AUTOTEST_ARCHIVE_URL/USER/PASSWORD) trong $AT/server.env: req đã archive (sau ~30 phút) sẽ không đọc được."
   [ "$ok" = 1 ] && echo "  Tất cả đã sống." || return 1
 }
 
@@ -209,12 +251,15 @@ case "${1:-}" in
     preflight
     [ -z "$(agent_busy)" ] || die "Agent đang chạy hoặc còn ca trong hàng đợi: đợi xong hẵng cập nhật."
     say "Kéo $BRANCH mới nhất"
-    git -C "$APP_DIR" update-index --no-skip-worktree auto-fill-hcc-extension/api/config.js auto-fill-hcc-extension/manifest.json
-    git -C "$APP_DIR" checkout -- auto-fill-hcc-extension/api/config.js auto-fill-hcc-extension/manifest.json
+    if monorepo; then
+      git -C "$APP_DIR" update-index --no-skip-worktree auto-fill-hcc-extension/api/config.js auto-fill-hcc-extension/manifest.json
+      git -C "$APP_DIR" checkout -- auto-fill-hcc-extension/api/config.js auto-fill-hcc-extension/manifest.json
+    fi
     git -C "$APP_DIR" pull --ff-only origin "$BRANCH" \
       || die "Không kéo được (thư mục làm việc còn bản sửa chưa gộp?). Xem 'git -C $APP_DIR status'."
     extension_port
-    PYTHONUTF8=1 "$AT/.venv/bin/pip" install -q -r "$APP_DIR/auto-fill-hcc-backend/requirements.txt"
+    PYTHONUTF8=1 "$AT/.venv/bin/pip" install -q -r "$(be_dir)/requirements.txt"
+    server_env
     systemd_units
     compose_up
     restart_services

@@ -3,6 +3,15 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.32.2",
+    date: "14/12/2026",
+    items: [
+      "Thêm nút \"Đăng xuất khỏi dịch vụ công\" ở chân panel: xoá dữ liệu đăng nhập cũ của VNeID, Dịch vụ công, Bộ Công an rồi mở lại trang chủ Dịch vụ công khi đăng nhập bị chặn hoặc xoay mãi (bấm hai lần để xác nhận).",
+      "Thêm thủ tục đăng ký giám sát việc giám hộ (3.000323), đăng ký phương tiện thủy nội địa lần đầu chưa khai thác (1.004088); Bắc Ninh thêm đăng ký tài sản gắn liền với thửa đất đã cấp Giấy chứng nhận (1.115474).",
+      "Trích lục hộ tịch: hồ sơ chỉ có tờ khai đăng ký sự kiện thì chọn đúng loại trích lục và cơ quan đăng ký theo tờ khai.",
+    ],
+  },
+  {
     version: "1.32.1",
     date: "14/12/2026",
     items: [

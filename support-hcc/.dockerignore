@@ -1,0 +1,9 @@
+web/node_modules
+web/dist
+static
+state
+vault-dev
+tests
+.env
+**/__pycache__
+.pytest_cache

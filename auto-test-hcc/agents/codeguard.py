@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import json
 import re
 import shutil
+import sys
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -34,6 +36,25 @@ FORBIDDEN_DIRS = (
     f"{EXT_DIR}/content/form-snapshot/", f"{EXT_DIR}/background/form-snapshot.js",
     f"{TROLY_DIR}/content/form-snapshot/", f"{TROLY_DIR}/lib/formSnapshotOutbox.js",
 )
+# Bảng dữ liệu theo tỉnh, module nạp tự động theo mẫu tên (area_remap.py: remap_*.json, thon_*.json; hospital_lookup.py:
+# bv_*.json). Tỉnh chưa có bảng thì agent được TẠO file mới đúng mẫu ở đây (14/12/2026), ngoài ra vẫn chỉ trong thư mục pipeline.
+DATA_TABLE_DIRS = (f"{BE_DIR}/app/pipelines/_shared/data", f"{BE_DIR}/app/pipelines/_shared/data_bv")
+_DATA_TABLE = re.compile(rf"^{re.escape(BE_DIR)}/app/pipelines/_shared/(data/(remap|thon)_[a-z0-9_]+|data_bv/bv_[a-z0-9_]+)\.json$")
+DATA_TABLE_HINT = "_shared/data/remap_<tỉnh>.json, _shared/data/thon_<tỉnh>.json, _shared/data_bv/bv_<tỉnh>.json"
+
+
+def is_data_table(rel: str) -> bool:
+    return bool(_DATA_TABLE.match(rel or ""))
+
+
+def valid_json(data: bytes | None) -> bool:
+    try:
+        json.loads((data or b"").decode("utf-8"))
+        return True
+    except (UnicodeDecodeError, ValueError):
+        return False
+
+
 _SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "node_modules", ".git")
 
 
@@ -113,10 +134,27 @@ def remove_created(target: Path) -> None:
         folder = folder.parent
 
 
+_WIN_LONG = "\\\\?\\"
+
+
+def long_path(path: Path) -> Path:
+    r"""Windows: thêm tiền tố \\?\ để vượt giới hạn 260 ký tự (MAX_PATH) mà không cần bật LongPathsEnabled (máy không có quyền
+    admin). Thư mục pipeline tên dài + gốc runs/<ca>/snapshot/ từng vượt giới hạn khi chép ảnh chụp (WinError 206, pipeline
+    tiep_nhan_doi_tuong_bao_tro_xa_hoi_..._co_so_tro_giup_xa_hoi ngày 07/12/2026). Máy khác: giữ nguyên."""
+    if sys.platform != "win32":
+        return path
+    text = str(path.absolute())
+    if text.startswith(_WIN_LONG):
+        return path
+    if text.startswith("\\\\"):  # UNC \\server\share → \\?\UNC\server\share
+        return Path(_WIN_LONG + "UNC\\" + text[2:])
+    return Path(_WIN_LONG + text)
+
+
 class Guard:
     def __init__(self, job_dir: Path, troly: bool = False):
-        self.snapshot = job_dir / "snapshot"
-        self.preimage = job_dir / "preimage"
+        self.snapshot = long_path(job_dir / "snapshot")
+        self.preimage = long_path(job_dir / "preimage")
         self.troly = troly
 
     @property
@@ -128,7 +166,7 @@ class Guard:
             return
         for scope in (*BE_SCOPES, EXT_DIR, *((TROLY_DIR,) if self.troly else ())):
             if (REPO / scope).is_dir():
-                shutil.copytree(REPO / scope, self.snapshot / scope, ignore=_SKIP)
+                shutil.copytree(long_path(REPO / scope), self.snapshot / scope, ignore=_SKIP)
 
     def changes(self, touched: list[str], extension: bool = True) -> tuple[list[Change], list[str]]:
         """(thay đổi trong phạm vi, đường dẫn agent chạm ngoài phạm vi)."""
@@ -139,7 +177,7 @@ class Guard:
             if not in_scope(rel, extension, self.troly):
                 outside.append(path)
                 continue
-            old, new = self.snapshot / rel, REPO / rel
+            old, new = self.snapshot / rel, long_path(REPO / rel)
             before = old.read_bytes() if old.is_file() else None
             after = new.read_bytes() if new.is_file() else None
             if before != after:
@@ -152,7 +190,7 @@ class Guard:
             if change.before is None:
                 remove_created(target)
             else:
-                target.write_bytes(change.before)
+                long_path(target).write_bytes(change.before)
 
     def keep_preimages(self, changes: list[Change]) -> list[dict]:
         """Lưu bản trước sửa của riêng các file đã đổi, để hoàn tác được sau khi job kết thúc."""
@@ -175,14 +213,14 @@ class Guard:
         for record in records:
             rel = record["path"]
             target = REPO / rel
-            current = target.read_bytes() if target.is_file() else None
+            current = long_path(target).read_bytes() if long_path(target).is_file() else None
             if sha(current) != record.get("afterSha"):
                 skipped.append(rel)
                 continue
             if record.get("created"):
                 remove_created(target)
             else:
-                target.write_bytes((self.preimage / rel).read_bytes())
+                long_path(target).write_bytes((self.preimage / rel).read_bytes())
             reverted.append(rel)
         return reverted, skipped
 

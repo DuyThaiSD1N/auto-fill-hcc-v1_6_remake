@@ -9,12 +9,17 @@ Tài liệu cho đội tester, cập nhật ngày 18/11/2026. Đọc xong có th
 
 Khi một ô điền sai (hoặc một giấy đính kèm vào sai dòng), người dùng nhập mã req và mô tả lỗi. Hệ thống tự làm phần còn lại:
 
-1. Chạy lại đúng req đó 5 lần qua backend thử, OCR mới mỗi lần, để xem lỗi có lặp lại không.
+1. Chạy lại đúng req đó qua backend thử (mặc định 2 lần, chọn được 1–5 ở Tuỳ chọn), OCR mới mỗi lần, để xem lỗi có lặp lại không.
 2. Các agent AI phân tích và tranh luận. Một agent trọng tài quyết định.
 3. Lỗi do OCR đọc sai thì báo cáo và bỏ qua, vì OCR sai thì code không thể biết chữ đúng.
 4. Lỗi do code backend thì lập kế hoạch sửa, **chờ người duyệt kế hoạch**, sửa, chạy test.
-5. Test qua thì **dừng chờ người duyệt bản sửa**: đọc patch rồi bấm đồng ý thì mới build backend thử và chạy lại 5 lần để chấm.
-6. Đạt cả 5 lần thì giữ bản sửa, đẩy lên nhánh `agent/<mã ca>`. Không đạt thì tự hoàn tác và họp lại, tối đa 3 vòng.
+5. Test qua thì **dừng chờ người duyệt bản sửa**: đọc patch rồi bấm đồng ý thì mới build backend thử và chạy lại để chấm.
+6. Đạt mọi lần thì giữ bản sửa, đẩy lên nhánh `agent/<mã ca>`. Không đạt thì tự hoàn tác và họp lại, tối đa số vòng đã chọn
+   (mặc định 2, tối đa 3).
+
+Hướng dẫn chạy từng bước nằm ngay trong form **Tạo ca mới** (khung "Hướng dẫn chạy"). Dịch vụ chạy **nhiều ca cùng lúc**
+(mặc định 3): mỗi ca một khu làm việc và một backend thử riêng nên không đụng nhau. Đủ số ca thì ca tạo thêm xếp hàng ("thứ 1,
+2…"), có ca xong là tự chạy. Ca chờ duyệt vẫn giữ chỗ, nên duyệt sớm. Mỗi req chỉ chạy một ca một lúc.
 
 Lỗi nằm ở extension (backend trả đúng mà form không nhận) thì hệ thống chỉ báo cáo: không chạy extension nên không kiểm chứng được bản sửa extension.
 
@@ -37,11 +42,11 @@ vòng n**. Chọn một lần chạy để xem:
 
 | Thành phần | Địa chỉ | Ghi chú |
 | --- | --- | --- |
-| Web Agent tự sửa | http://localhost:12008 (máy khác: http://<ip Tailscale máy chạy>:12008) | Giao diện chính |
+| Web Auto test | http://localhost:12008 (máy khác: http://<ip Tailscale máy chạy>:12008) | Giao diện chính, server riêng: Agent tự sửa, Xem lượt, Ca test |
 | Dịch vụ agent | http://127.0.0.1:12009/agent-api/health | Chỉ mở trên máy chạy, trả `{"ok":true,...}` là sống |
 | Backend | http://localhost:12005/healthz | Phải trả `{"ok":true,...}`. Web đăng nhập super_admin qua backend này |
 | Backend thử | http://127.0.0.1:12025/healthz | Dịch vụ tự build từ khu làm việc (tag release đang chạy production), mọi lần chạy lại và bản sửa chạy ở đây |
-| Web Monitor | http://localhost:12007 | Xem trace của một req |
+| Web Monitor | http://localhost:12007 | Xem trace của một req (không có menu Auto test; xem lượt kiểu Auto test ở mục Xem lượt của web 12008) |
 
 ### Tài khoản
 
@@ -100,6 +105,16 @@ python auto-test-hcc/agents/server.py
 4. Máy chấm kế hoạch backend trả (giấy nào vào dòng nào), không chấm việc tệp có lên cổng không. Bảng kết quả ghi theo dòng:
    `dòng: <tên dòng>` là giấy + trang vào dòng đó, `tệp #n` là từng trang của tệp n vào dòng nào, `tổng: trang thiếu` rỗng là không sót trang.
 
+### Cách xem Dễ hiểu và thủ tục có thanh tra
+
+- Trang ca mặc định ở chế độ **Dễ hiểu**. Khung "Tóm tắt dễ hiểu" ở đầu trang cho biết: lỗi nằm ở bước nào trên sơ đồ (ô viền đỏ
+  "Lỗi ở đây"), kết luận bằng lời thường, kết quả điền thử trước / sau khi sửa, và bạn cần làm gì tiếp. Ý kiến chi tiết, file,
+  patch, từng bộ test được thu gọn, bấm vào để mở. Muốn xem hết thì bấm **Đầy đủ kỹ thuật**.
+- Một số thủ tục có **thanh tra**: sau khi điền lần đầu, một AI khác đọc lại giấy tờ độc lập và chỉ sửa ô khi có bằng chứng trên giấy.
+  Ô tra req hiện nhãn "Có thanh tra", sơ đồ có thêm bước "Thanh tra soát lại". Với các thủ tục này, hệ thống chấm trên giá trị
+  cuối cùng lên form (sau thanh tra), và hội đồng tự xét lỗi do lần điền đầu hay do thanh tra để sửa đúng một chỗ. Khung kế hoạch
+  có dòng "Vì sao sửa ở bước này".
+
 ## 4. Luồng chi tiết
 
 | Bước | Ai làm | Trên web thấy gì |
@@ -137,17 +152,33 @@ Khi trọng tài quyết định sửa code, khung vàng **Chờ bạn duyệt k
 
 Quá 60 phút không ai duyệt thì ca tự dừng.
 
+### Tài khoản tester và tài khoản dev (từ 06/12/2026)
+
+**Đã bỏ ngày 07/12/2026**: người dùng chọn không chia vai, mọi tài khoản dùng chung một luồng (duyệt kế hoạch, duyệt bản sửa như
+mục bên dưới). Phần dưới chỉ đúng khi máy chạy dịch vụ đặt lại `AUTOTEST_DEVS` / `AUTOTEST_TESTERS`.
+
+Máy chạy dịch vụ có chia vai (biến `AUTOTEST_DEVS` / `AUTOTEST_TESTERS`) thì góc trên web 12008 hiện nhãn **Tester** hoặc **Dev**.
+
+- **Tester**: nhập mã req, ghi lỗi, chọn số lần chạy và số vòng sửa rồi bấm Bắt đầu như trên. Khi trọng tài lập xong kế hoạch, khung
+  vàng không có nút Đồng ý: đọc kế hoạch, ghi **feedback cho dev** (kế hoạch đúng hay sai chỗ nào, cần lưu ý gì) rồi bấm **Gửi feedback
+  cho dev**. Ca chuyển sang **Chờ dev nhận** và nhả luồng. Muốn trọng tài đổi kế hoạch thì ghi góp ý, bấm Lập lại. Quá 60 phút chưa gửi
+  thì ca tự chuyển cho dev. Tester không duyệt bản sửa, không hoàn tác; chỉ dừng được ca mình tạo khi dev chưa nhận.
+- **Dev**: làm được mọi việc của tester. Nút **Feedback từ tester** ở cuối thanh bên trái (kèm số ca) mở mục Chờ dev. Mở ca, đọc
+  feedback và kế hoạch, rồi ở cuối khung vàng chọn **Nhận feedback, cho agent sửa theo kế hoạch** / **Nhận, yêu cầu trọng tài lập lại
+  kế hoạch** / **Không sửa, đóng ca**. Nhận thì ca chạy tiếp từ đúng kế hoạch đó (không chạy lại, không họp lại): agent sửa code vào
+  backend, chạy test, dev duyệt bản sửa (sửa tay được trong khu làm việc trước khi Đồng ý), build, chạy kiểm.
+
 ### Duyệt bản sửa
 
 Khi khung vàng **Chờ bạn duyệt bản sửa** hiện, code agent viết đã nằm trong khu làm việc và test đã qua, nhưng chưa build. Đọc patch rồi chọn:
 
 | Nút | Hệ thống làm gì |
 | --- | --- |
-| Đồng ý, build và chạy kiểm | Build backend thử, chạy lại 5 lần để chấm |
+| Đồng ý, build và chạy kiểm | Build backend thử, chạy lại (số lần đã chọn) để chấm |
 | Không đồng ý, làm lại theo góp ý | Hoàn tác, hội đồng họp lại ở vòng sau và đọc góp ý. Phải ghi góp ý; vòng cuối thì nút này tắt |
 | Không đồng ý, dừng | Hoàn tác và kết thúc với kết luận Không được duyệt |
 
-Quá 60 phút không ai bấm thì tự hoàn tác và kết thúc, vì cả hàng đợi đang chờ ca này.
+Quá 60 phút không ai bấm thì tự hoàn tác và kết thúc, vì ca này đang giữ một luồng mà ca xếp hàng đang chờ.
 
 Đạt hay không do máy chấm trên **các trường backend trả** (lượt đính kèm: kế hoạch đính kèm), theo tiêu chí trọng tài đặt.
 
@@ -164,7 +195,10 @@ Tình trạng ghi ở cột cuối: **Đạt** là đã chạy và đạt, **Ch�
 | A3 | Nhập mã req không có | Báo không thấy req | Đạt |
 | A4 | Nhập mô tả quá ngắn | Nút Bắt đầu vẫn tắt | Đạt |
 | A5 | Không dựng được tài khoản chạy lại (backend thử chưa chạy) | Báo ngay, không tạo ca | Đạt |
-| A6 | Tạo ca thứ hai khi ca đầu đang chạy | Ca hai xếp hàng, chạy sau | Đạt |
+| A6 | Tạo ca thứ hai khi ca đầu đang chạy | Hai ca chạy cùng lúc (mỗi ca một luồng), trang ca ghi "Luồng 1", "Luồng 2" | Chưa |
+| A6b | Tạo nhiều ca hơn số luồng | Ca dư xếp hàng, danh sách ghi "thứ 1, 2…", có ca xong là tự chạy | Chưa |
+| A6c | Tạo ca thứ hai cùng mã req khi ca đầu chưa xong | Báo req đang có ca chạy, không tạo | Chưa |
+| A6d | Bấm Dừng một ca đang xếp hàng | Dừng ngay, không bao giờ chạy | Chưa |
 | A7 | Bấm Dừng khi ca đang chạy lại | Ca dừng ngay | Chưa |
 | A8 | Đóng tab web khi ca đang chạy | Ca vẫn chạy, mở lại xem tiếp được | Đạt |
 | A9 | Mở web trên khổ điện thoại | Không tràn ngang | Đạt |

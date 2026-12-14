@@ -18,29 +18,40 @@ from pathlib import Path
 import httpx
 
 from config import (
-    BACKEND_URL, BE, COMPOSE_FILE, COMPOSE_SERVICE, EXT, MAIN_BE, REGRESSION, REGRESSION_CASES, RUNS, SUPPORT, USE_WORKSPACE,
-    server_problems,
+    BACKEND_URL, BE, COMPOSE_FILE, COMPOSE_SERVICE, EXT, MAIN_BE, REGRESSION, REGRESSION_CASES, RUNS, SLOT, SLOT_TAG, SUPPORT,
+    USE_WORKSPACE, server_problems, slot_port, slot_project, slot_tag, slot_workspace,
 )
 
 _TREES = ("app", "tests")
 _SUMMARY = re.compile(r"(\d+) (failed|passed|skipped|errors?)\b")
 # Backend thử đang chạy code nào: khoá cây code lúc build gần nhất. Khu làm việc đổi tag / ca khác → build lại trước khi chạy.
-_STACK_MARK = RUNS / "_stack.json"
+# Mỗi luồng chạy song song một backend thử nên một file riêng.
+_STACK_MARK = RUNS / f"_stack{SLOT_TAG}.json"
 
 
-def _compose_env() -> dict:
-    """Biến cho deploy/compose.local.yml: build từ khu làm việc, dùng .env của backend local, dữ liệu upload riêng."""
+def _compose_env(slot: int | None = None) -> dict | None:
+    """Biến cho deploy/compose.local.yml và compose.server.yml: build từ cây backend agent đang sửa (khu làm việc), dùng .env
+    của backend local (server: bản chép .env production), dữ liệu upload riêng. compose.prod.yml (máy local kiểu cũ) không cần.
+    ``slot``: luồng chạy song song (mặc định luồng của tiến trình này) — cổng, tag image, thư mục dữ liệu riêng từng luồng."""
+    if not COMPOSE_FILE:
+        return None
+    slot = SLOT if slot is None else slot
+    be = BE if slot == SLOT else slot_workspace(slot) / "auto-fill-hcc-backend"
     env = dict(os.environ)
-    env.update(AUTOTEST_BE_DIR=str(BE), AUTOTEST_MAIN_ENV=str(MAIN_BE / ".env"), AUTOTEST_DATA_DIR=str(RUNS / "_backend_data"))
+    env.update(AUTOTEST_BE_DIR=str(be), AUTOTEST_MAIN_ENV=str(MAIN_BE / ".env"),
+               AUTOTEST_DATA_DIR=str(RUNS / f"_backend_data{slot_tag(slot)}"),
+               AUTOTEST_TEST_PORT=str(slot_port(slot)), AUTOTEST_IMAGE_TAG=f"autotest{slot_tag(slot)}")
     return env
 
 
-def _compose() -> tuple[list[str], Path, str]:
+def _compose(slot: int | None = None) -> tuple[list[str], Path, str]:
     """Lệnh compose, thư mục chạy, tên service. Máy local: compose.prod.yml của backend như CLAUDE.md. Server: compose.server.yml
-    (backend thử, project riêng, cổng riêng): compose.prod.yml trên server trolyhoso là build đè backend production."""
+    (backend thử, project riêng, cổng riêng): compose.prod.yml trên server trolyhoso là build đè backend production.
+    Luồng chạy song song k ≥ 1 (chỉ compose.local.yml) thêm ``-p auto-test-hcc-be-<k+1>``: container, cổng riêng."""
     if COMPOSE_FILE:
         path = Path(COMPOSE_FILE).resolve()
-        return ["docker", "compose", "-f", str(path)], path.parent, COMPOSE_SERVICE
+        project = slot_project(SLOT if slot is None else slot)
+        return ["docker", "compose", "-f", str(path), *(["-p", project] if project else [])], path.parent, COMPOSE_SERVICE
     if server_problems():
         raise RuntimeError("Cấu hình server thiếu AUTOTEST_COMPOSE_FILE: không build, kẻo đè backend production.")
     return ["docker", "compose", "-f", "compose.prod.yml"], BE, "app"
@@ -168,16 +179,36 @@ def full_tests(cancel: threading.Event) -> dict:
     return parsed
 
 
+def _cache_read(path: Path) -> dict | None:
+    """Kết quả baseline đã đo. Các luồng chạy song song dùng chung thư mục cache (cùng cây code = cùng kết quả): file hỏng
+    hoặc đang bị ghi thì coi như chưa có, đo lại."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _cache_write(path: Path, result: dict) -> None:
+    """Ghi qua file tạm rồi thay: luồng khác đang đọc không bao giờ thấy file viết dở."""
+    temp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        temp.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        os.replace(temp, path)
+    except OSError:
+        temp.unlink(missing_ok=True)  # Windows: luồng khác đang mở file → bỏ, lần sau đo lại
+
+
 def baseline(cancel: threading.Event) -> dict:
     """Số đỏ của cây code hiện tại, trước khi agent sửa. Cây không đổi thì dùng lại kết quả cũ."""
     cache = RUNS / "_baseline"
     cache.mkdir(parents=True, exist_ok=True)
     path = cache / f"{tree_key()}.json"
-    if path.is_file():
-        return json.loads(path.read_text(encoding="utf-8"))
+    cached = _cache_read(path)
+    if cached is not None:
+        return cached
     result = full_tests(cancel)
     if not result.get("broken"):
-        path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        _cache_write(path, result)
     return result
 
 
@@ -217,10 +248,11 @@ def extension_baseline(cancel: threading.Event, root: Path = EXT) -> dict:
     cache.mkdir(parents=True, exist_ok=True)
     prefix = "ext" if root == EXT else "troly"
     path = cache / f"{prefix}-{tree_key(root, ('.',))}.json"
-    if path.is_file():
-        return json.loads(path.read_text(encoding="utf-8"))
+    cached = _cache_read(path)
+    if cached is not None:
+        return cached
     result = extension_tests(cancel, root)
-    path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    _cache_write(path, result)
     return result
 
 
@@ -243,12 +275,49 @@ def handfree_baseline(cancel: threading.Event) -> dict:
     cache = RUNS / "_baseline"
     cache.mkdir(parents=True, exist_ok=True)
     path = cache / f"hf-{tree_key()}.json"
-    if path.is_file():
-        return json.loads(path.read_text(encoding="utf-8"))
+    cached = _cache_read(path)
+    if cached is not None:
+        return cached
     result = handfree_tests(cancel)
     if not result.get("broken"):
-        path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        _cache_write(path, result)
     return result
+
+
+# Bước "Smoke import" của CI backend (.github/workflows/ci.yml): registry nạp lỗi là backend không khởi động được.
+_SMOKE = (
+    "from app.procedures.registry import public_list; public_list()",
+    "from app.channels.handfree.procedure_registry import public_list; public_list()",
+    "import app.main",
+)
+
+
+def smoke_import(cancel: threading.Event) -> str | None:
+    """None = cả ba lệnh import của CI chạy được, còn lại là lệnh hỏng + đuôi lỗi."""
+    for code in _SMOKE:
+        status, output = run([sys.executable, "-c", code], BE, 300, cancel, _pytest_env())
+        if status != 0:
+            return f'python -c "{code}" lỗi:\n{output[-3000:]}'
+    return None
+
+
+def syntax_problems(root: Path, rels: list[str], cancel: threading.Event) -> list[str]:
+    """Bước "Cú pháp JS + JSON" của CI extension, chỉ trên các file vừa đổi (``rels`` tính từ ``root``)."""
+    problems = []
+    for rel in rels:
+        path = root / rel
+        if not path.is_file():
+            continue
+        if rel.endswith(".js"):
+            status, output = run(["node", "--check", str(path)], root, 60, cancel, _pytest_env())
+            if status != 0:
+                problems.append(f"{rel}: lỗi cú pháp JS\n{output[-1500:]}")
+        elif rel.endswith(".json"):
+            try:
+                json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as reason:
+                problems.append(f"{rel}: JSON không hợp lệ ({reason})")
+    return problems
 
 
 def compare_extension(before: dict, after: dict) -> dict:
@@ -263,9 +332,9 @@ def compare_extension(before: dict, after: dict) -> dict:
     }
 
 
-def healthz() -> tuple[bool, str]:
+def healthz(backend: str | None = None) -> tuple[bool, str]:
     try:
-        response = httpx.get(f"{BACKEND_URL}/healthz", timeout=5)
+        response = httpx.get(f"{backend or BACKEND_URL}/healthz", timeout=5)
         return response.status_code == 200 and response.json().get("ok") is True, response.text[:200]
     except (httpx.HTTPError, ValueError) as reason:
         return False, f"{type(reason).__name__}: {reason}"
@@ -275,8 +344,8 @@ def deploy(cancel: threading.Event) -> dict:
     """Bước 3–5. Luôn chỉ rõ file compose: compose mặc định đá app sang network khác làm web trace 502."""
     compose, cwd, service = _compose()
     extra = [] if COMPOSE_FILE else ["--remove-orphans"]
-    env = _compose_env() if USE_WORKSPACE else None
-    key = tree_key() if USE_WORKSPACE else None
+    env = _compose_env()
+    key = _stack_key() if USE_WORKSPACE else None
     code, output = run([*compose, "up", "-d", "--build", *extra, service], cwd, 1500, cancel, env)
     if code != 0:
         return {"ok": False, "step": "build", "output": output[-4000:]}
@@ -302,7 +371,16 @@ def stack_current() -> bool:
         mark = json.loads(_STACK_MARK.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    return mark.get("key") == tree_key() and healthz()[0]
+    return mark.get("key") == _stack_key() and healthz()[0]
+
+
+def _stack_key() -> str:
+    """Cây code + nội dung file compose của backend thử: đổi biến môi trường trong compose (vd bật thanh tra) cũng phải dựng lại."""
+    try:
+        compose = Path(COMPOSE_FILE).read_bytes() if COMPOSE_FILE else b""
+    except OSError:
+        compose = b""
+    return f"{tree_key()}|{hashlib.sha1(compose).hexdigest()}"
 
 
 def ensure_stack(cancel: threading.Event) -> dict | None:
@@ -323,7 +401,7 @@ def regression_run(cancel: threading.Event, be: Path = BE, cases: list[Path] | N
     cases = regression_cases() if cases is None else cases
     if not cases:
         return {"results": {}, "total": 0}
-    out = RUNS / "_regression_out.json"
+    out = RUNS / f"_regression_out{SLOT_TAG}.json"  # mỗi luồng chạy song song một file kết quả
     out.unlink(missing_ok=True)
     cmd = [sys.executable, str(REGRESSION / "run.py"), "--be", str(be), "--json", str(out), *map(str, cases)]
     code, output = run(cmd, be, 900, cancel, _pytest_env())
@@ -343,11 +421,12 @@ def regression_baseline(cancel: threading.Event) -> dict:
     cache = RUNS / "_baseline"
     cache.mkdir(parents=True, exist_ok=True)
     path = cache / f"reg-{digest.hexdigest()}.json"
-    if path.is_file():
-        return json.loads(path.read_text(encoding="utf-8"))
+    cached = _cache_read(path)
+    if cached is not None:
+        return cached
     result = regression_run(cancel, cases=cases)
     if not result.get("broken"):
-        path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        _cache_write(path, result)
     return result
 
 

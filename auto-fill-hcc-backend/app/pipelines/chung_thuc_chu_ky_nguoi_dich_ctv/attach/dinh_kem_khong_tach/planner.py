@@ -5,11 +5,12 @@ Thủ tục chỉ có MỘT loại giấy tờ ("Bản dịch và giấy tờ, v
 OCR + MỘT lượt LLM chỉ để đặt "Tên tài liệu" theo giấy được dịch ("Bản dịch <tên giấy>"): tên tệp tải lên phần lớn là
 mã/ngày giờ do máy sinh, không cho biết là giấy gì. LLM lỗi / không đọc được → tên tệp đã làm sạch hoặc "Bản dịch".
 
-Kênh popup (auto-fill) KHÔNG đi qua đây: nó tự đính cục bộ theo `clientAttachmentCase` khai
-trong registry và chỉ gửi metadata lên backend. Planner này phục vụ kênh Handfree, nơi tệp vốn
-đã nằm sẵn trên backend (upload_session) nên lập kế hoạch ở backend là đường tự nhiên.
+Kênh Auto Fill dùng `plan_theo_ten_tep`: cùng cách xếp dòng nhưng tên tài liệu lấy thẳng từ tên tệp, không OCR/LLM
+— đúng kế hoạch extension từng tự lập cục bộ trước khi thủ tục chuyển sang gửi tệp lên BE.
 """
+import re
 import time
+import unicodedata
 
 from app.config import settings
 from app.pipelines._shared.compact_agent.runner import _extract_docx_text, _is_docx
@@ -115,6 +116,33 @@ def xep_dong(files: list[FileItem], options: dict | None, names: dict[int, str] 
             "detectedType": _COMPONENT_BASE,
         })
     return attachments
+
+
+def ten_tu_ten_tep(file_name: str) -> str:
+    """Tên tài liệu Auto Fill: bỏ đuôi tệp, chỉ giữ chữ / số / gạch dưới / gạch ngang / khoảng trắng, tối đa 50 ký tự
+    (ô "Tên tài liệu" của cổng giới hạn 50) — y cách extension đặt khi còn tự đính cục bộ (popup.js
+    clientLocalDocumentName), để tên trên cổng không đổi."""
+    raw = unicodedata.normalize("NFC", str(file_name or ""))
+    dot = raw.rfind(".")
+    stem = raw[:dot] if dot > 0 else raw
+    ten = " ".join(re.sub(r"[^\w\s\-]+", " ", stem).split())
+    return (ten or _TEN_MAC_DINH)[:50].strip()
+
+
+def plan_theo_ten_tep(files: list[FileItem], options: dict | None = None) -> dict:
+    """Kế hoạch Auto Fill: xếp dòng như `xep_dong`, tên tài liệu theo `ten_tu_ten_tep`; không gọi OCR/LLM."""
+    attachments = xep_dong(files, options)
+    for item in attachments:
+        item["documentName"] = ten_tu_ten_tep(item["fileName"])
+    return {
+        "attachments": attachments,
+        "extracted": {
+            "documents": [str(getattr(f, "name", "") or "") for f in files],
+            "multiDossierBundleEnabled": (options or {}).get("splitMode") is True,
+        },
+        "errors": [],
+        "stats": {"ocr_latency_ms": 0, "llm_latency_ms": 0, "total_latency_ms": 0},
+    }
 
 
 async def plan(

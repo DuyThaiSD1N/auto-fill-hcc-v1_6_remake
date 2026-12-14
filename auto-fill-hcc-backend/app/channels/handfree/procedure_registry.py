@@ -516,6 +516,46 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "dang-ky-giam-sat-viec-giam-ho",
+        "supportsSplitDocuments": True,
+        # Cùng detect với lõi (registry.py): trang eForm Bộ Tư pháp mang maThuTuc=3.000323.
+        "detect": {"urlIncludes": ["maThuTuc=3.000323"], "textIncludes": ["đăng ký giám sát việc giám hộ"],
+                   "headingDisabled": True},
+        "label": "Đăng ký giám sát việc giám hộ",
+        "shortLabel": "Giám sát việc Giám hộ",
+        "subtitle": "Đăng ký người giám sát việc giám hộ đã đăng ký",
+        "icon": "🤝",
+        "flowProfile": "tu-phap",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfd-a5b3-74a8-b670-0ffe3cefb7e3",
+        # Checklist phiên QR/scan. Tờ khai Mẫu 11 + CCCD là nguồn điền form; tờ khai bản giấy KHÔNG đính (cổng tự sinh
+        # "Tờ khai.pdf" ở dòng 1), văn bản thỏa thuận cử người giám sát → STT 2, ủy quyền → STT 3, căn cước → thành
+        # phần mới. Mỗi nhóm tính theo TỆP.
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "to_khai", "name": "Tờ khai đăng ký giám sát việc giám hộ", "icon": "📄",
+             "sides": 1, "repeatable": True},
+            {"key": "khac", "name": "Văn bản thỏa thuận cử/chọn người giám sát việc giám hộ", "icon": "📎",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước của người yêu cầu và người giám sát",
+             "icon": "🪪", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "uy_quyen", "name": "Văn bản ủy quyền (nếu có)", "icon": "📜",
+             "sides": 1, "optional": True, "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,  # TẠM TẮT rà soát bbox như các thủ tục tư pháp khác; bật lại khi cần
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên để tự động điền:\n"
+            "1. Tờ khai đăng ký giám sát việc giám hộ (Mẫu 11).\n"
+            "2. Văn bản thỏa thuận cử/chọn người giám sát việc giám hộ.\n"
+            "3. CCCD/căn cước của người yêu cầu và người giám sát.\n"
+            "4. Văn bản ủy quyền (nếu có)."
+            "\nBước 3: tờ khai bản giấy không đính (cổng tự sinh tờ khai điện tử); văn bản thỏa thuận vào STT 2; "
+            "văn bản ủy quyền vào STT 3; căn cước thêm thành phần hồ sơ mới."
+        ),
+    },
+    {
         "key": "trich-luc-ks",
         "detect": {
             "urlIncludes": ["formalityId=019d2bfd-867c-72db-b6a7-dcbd8c763807"],
@@ -6448,6 +6488,61 @@ PROCEDURES: list[dict] = [
         ),
     },
     {
+        "key": "dang-ky-phuong-tien-lan-dau-chua-khai-thac",
+        "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach (đính nguyên tệp)
+        # Mã TTHC 1.004088 (14/12/2026), cổng Bộ Xây dựng dvc.moc.gov.vn (Form.io dom-* hai instance chung field-key +
+        # attach attp-row 9 dòng cổng tick sẵn), cùng cổng và khuôn với 1.004002 / 2.001659 ngay trên. Key TRÙNG lõi và
+        # ke_khai_links → process/attach + URL kê khai tự nối. ke_khai không khai selectSo (người dùng chốt chọn
+        # Phường/Xã như bình thường) → chọn đủ Tỉnh + Xã. Hỗ trợ "Lấy người nộp theo tờ khai" (pipeline_runner gửi
+        # options.submitterMode). Toàn quốc (người dùng không giới hạn tỉnh).
+        "flowProfile": "xay-dung",
+        "bxdFlow": {
+            "resultGroups": [{"name": "receivingKind", "label": "Hình thức nhận kết quả"}],
+        },
+        "detect": {
+            "urlScope": ["dvc.moc.gov.vn", "dichvucong.gov.vn"],
+            "urlIncludes": [
+                "maThuTuc=1.004088",
+                "019d2bfe-3b31-723b-920f-539e8ad6cf95",
+            ],
+            "textIncludes": ["đăng ký phương tiện lần đầu đối với phương tiện chưa khai thác"],
+            "headingDisabled": True,
+            "textPriority": True,
+        },
+        "code": "1.004088",
+        "label": "Đăng ký phương tiện lần đầu đối với phương tiện chưa khai thác trên đường thủy nội địa",
+        "shortLabel": "Đăng ký phương tiện thủy lần đầu (chưa khai thác)",
+        "subtitle": "Thuyền, tàu mới đóng hoặc mới mua, chưa hoạt động — xin đăng ký lần đầu",
+        "icon": "⛴️",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfe-3b31-723b-920f-539e8ad6cf95",
+        # Bảng thành phần hồ sơ 9 dòng cố định (planner core gom nhiều giấy vào một dòng) → tắt hideRepeatableHint mà
+        # profile "xay-dung" bật sẵn.
+        "hideRepeatableHint": False,
+        "requiredDocs": [
+            {"key": "don_de_nghi", "name": "Đơn đề nghị đăng ký phương tiện thủy nội địa — đã ký, có xác nhận của UBND "
+             "cấp xã", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "ban_ke_khai", "name": "Bản kê khai điều kiện an toàn của phương tiện (không thuộc diện đăng kiểm) "
+             "hoặc Giấy chứng nhận an toàn kỹ thuật", "icon": "🛟", "sides": 1, "repeatable": True},
+            {"key": "hop_dong", "name": "Hợp đồng mua bán / đóng mới phương tiện, biên bản bàn giao", "icon": "📑",
+             "sides": 1, "optional": True, "repeatable": True},
+            {"key": "bien_lai_truoc_ba", "name": "Giấy nộp tiền / biên lai lệ phí trước bạ", "icon": "🧾",
+             "sides": 1, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của chủ phương tiện", "icon": "🪪", "sides": 2,
+             "optional": True, "repeatable": True},
+        ],
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp chung một PDF):\n"
+            "1. Đơn đề nghị đăng ký phương tiện thủy nội địa, đã ký, có xác nhận của UBND cấp xã — nguồn chính để điền.\n"
+            "2. Bản kê khai điều kiện an toàn của phương tiện (phương tiện không thuộc diện đăng kiểm) hoặc Giấy chứng "
+            "nhận an toàn kỹ thuật và bảo vệ môi trường.\n"
+            "3. Hợp đồng mua bán / đóng mới phương tiện, biên bản bàn giao; Giấy nộp tiền / biên lai lệ phí trước bạ.\n"
+            "4. Căn cước công dân của chủ phương tiện.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung.\n"
+            "Bước đính kèm: hợp đồng + biên bản bàn giao → dòng 4, biên lai trước bạ → dòng 5, Đơn + căn cước → dòng 6, "
+            "Bản kê khai → dòng 9; dòng không có giấy được bỏ tick."
+        ),
+    },
+    {
         "key": "cap-moi-chung-chi-hanh-nghe-moi-gioi-bat-dong-san",
         "supportsSplitDocuments": True,  # attach/planner.py: bật tách → dinh_kem_tach, tắt → dinh_kem_khong_tach (đính nguyên tệp)
         # Mã TTHC 1.012906, Sở Xây dựng (Form.io dom-* + attach attp-row 6 dòng, engine tách trang sourceSegments).
@@ -7196,6 +7291,70 @@ PROCEDURES: list[dict] = [
             "UBND xã.\n"
             "2. Giấy chứng nhận quyền sử dụng đất đã cấp.\n"
             "3. Nếu người khác nộp thay: Giấy ủy quyền kèm lời chứng chứng thực; nếu có: Căn cước công dân.\n"
+            "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung."
+        ),
+    },
+    {
+        "key": "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh",
+        "provinceOnly": ["bacninh"],  # đặc thù Bắc Ninh: chỉ account tỉnh này thấy + gọi được
+        # Mã TTHC 1.115474, cổng dichvucong.bacninh.gov.vn (Liferay eForm Mẫu 18 eformId 2881, 4 tab cùng trang). Chép
+        # thẻ 1.115460: ke_khai_links tích Sở (provinceOnlyAgency + selectSo) → DVCQG chọn Tỉnh Bắc Ninh + gạt "Sở", bấm
+        # thẻ đầu (agencySoFirst). Ủy quyền đất đai: khối "Thông tin trong trường hợp được ủy quyền" = chủ hồ sơ, pipeline
+        # lượt purpose="authorized_person" trả authorizedSubject "Người cao tuổi" khi chủ hồ sơ từ 60 tuổi. Key TRÙNG lõi.
+        # Detect y hệt lõi; KHÔNG textIncludes vì tên trùng thẻ Khánh Hòa / Quảng Trị / Đà Nẵng. Làm 14/12/2026, chưa chạy
+        # cổng thật.
+        "detect": {
+            "urlScope": ["dichvucong.bacninh.gov.vn"],
+            "urlIncludes": ["maThuTucHanhChinh=1.115474"],
+            "headingDisabled": True,
+        },
+        "label": (
+            "Đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận hoặc đăng ký thay đổi về tài sản gắn "
+            "liền với đất so với nội dung đã đăng ký, gia hạn thời hạn sở hữu nhà ở của tổ chức nước ngoài, cá nhân "
+            "nước ngoài theo quy định của pháp luật về nhà ở nội dung đã đăng ký"
+        ),
+        "shortLabel": "Đăng ký tài sản gắn liền với thửa đất đã được cấp Giấy chứng nhận",
+        "subtitle": "Mã 1.115474 · Bổ sung nhà ở, công trình vào Giấy chứng nhận đã cấp tại Bắc Ninh",
+        "icon": "🏠",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019f1697-42c6-736f-b7c7-2d9129089675",
+        "needsAgencySelect": True,
+        "agencyProvinceOnly": True,
+        "agencySoFirst": True,
+        "agencyProvince": "Bắc Ninh",
+        "agencyDeptLabel": "Văn phòng Đăng ký đất đai Bắc Ninh",
+        "samePageAttach": True,
+        "hasAttachmentStep": True,
+        # Planner lõi có nhánh tách theo trang (splitDocuments) → tệp scan chung thành từng giấy riêng.
+        "supportsSplitDocuments": True,
+        "hideRepeatableHint": True,
+        "requiredDocs": [
+            {"key": "don", "name": "Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18) — đã kê khai, "
+             "ký; có thể scan chung mọi giấy tờ vào một file", "icon": "📄", "sides": 1, "repeatable": True},
+            {"key": "gcn", "name": "Giấy chứng nhận đã cấp", "icon": "📜", "sides": 1, "optional": True,
+             "repeatable": True},
+            {"key": "tai_san", "name": "Giấy phép xây dựng kèm bản vẽ / giấy tờ về quyền sở hữu nhà ở, công trình",
+             "icon": "🏗️", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "so_do", "name": "Sơ đồ nhà ở, công trình xây dựng; Mảnh trích đo bản đồ địa chính (nếu có)",
+             "icon": "📐", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "uy_quyen", "name": "Văn bản ủy quyền / văn bản đại diện (nếu người khác nộp thay)",
+             "icon": "📝", "sides": 1, "optional": True, "repeatable": True},
+            {"key": "cccd", "name": "Căn cước công dân của người sử dụng đất",
+             "icon": "🪪", "sides": 2, "optional": True, "repeatable": True},
+        ],
+        "mode": "agent",
+        "review": False,
+        "roles": [],
+        "useDangKyBy": False,
+        # Khối "Thông tin trong trường hợp được ủy quyền" = chủ hồ sơ (bên ủy quyền) — loại mặc định "Cá nhân khác là
+        # Công dân Việt Nam", pipeline trả authorizedSubject "Người cao tuổi" khi chủ hồ sơ từ 60 tuổi.
+        "bacNinhAuthorizedPerson": _BN_AUTHORIZED_PERSON,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (mỗi giấy một file hoặc scan chung một file):\n"
+            "1. Đơn đăng ký biến động đất đai, tài sản gắn liền với đất (Mẫu số 18) đã kê khai, ký.\n"
+            "2. Giấy chứng nhận đã cấp.\n"
+            "3. Giấy phép xây dựng kèm bản vẽ (hoặc giấy tờ khác về quyền sở hữu nhà ở, công trình).\n"
+            "4. Sơ đồ nhà ở, công trình xây dựng; Mảnh trích đo bản đồ địa chính nếu có đo đạc lại.\n"
+            "5. Nếu người khác nộp thay: văn bản ủy quyền; nếu có: Căn cước công dân.\n"
             "Không cần chọn trước vai trò giấy tờ; hệ thống tự phân biệt theo nội dung."
         ),
     },
@@ -16169,6 +16328,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "ket-hon": _TAT_CA,
     "dang-ky-giam-ho": _TAT_CA,
     "dang-ky-cham-dut-giam-ho": _TAT_CA,
+    "dang-ky-giam-sat-viec-giam-ho": _TAT_CA,  # 14/12/2026: 3.000323, cấp xã, toàn quốc
     "trich-luc-ks": _TAT_CA,
     "ket-hon-nuoc-ngoai": _TAT_CA,
     "dang-ky-lai-ket-hon": _TAT_CA,
@@ -16358,6 +16518,8 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "dang-ky-bien-dong-doi-ten-nguoi-su-dung-dat-bac-ninh": frozenset({"bacninh"}),
     # 1.115462 (24/11/2026): thủ tục riêng Bắc Ninh ("Bắc Ninh - …"), chưa có trong bảng theo dõi → mở cho Bắc Ninh.
     "xac-nhan-tiep-tuc-su-dung-dat-nong-nghiep-bac-ninh": frozenset({"bacninh"}),
+    # 1.115474 (14/12/2026): thủ tục riêng Bắc Ninh ("Bắc Ninh - …"), chưa có trong bảng theo dõi → mở cho Bắc Ninh.
+    "dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh": frozenset({"bacninh"}),
     "tinh-tien-su-dung-dat-nd-50-2026-bac-ninh": frozenset({"bacninh"}),  # 1.115148, 11/12/2026
     "dang-ky-dat-dai-lan-dau-khanh-hoa": _TAT_CA,  # STT 44 + STT 229 (mã 1.013978)
     "giao-thue-chuyen-muc-dich-dat-khanh-hoa": _TAT_CA,
@@ -16458,6 +16620,7 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "dang-ky-khuyen-mai-may-rui-mot-tinh": _TAT_CA,  # STT 195 (2.000004)
     "cap-lai-giay-phep-khai-thac-khoang-san": _TAT_CA,  # 1.116659, 11/12/2026 toàn quốc (Sở Công Thương)
     "xoa-dang-ky-phuong-tien-thuy": _TAT_CA,  # STT 126 (2.001659)
+    "dang-ky-phuong-tien-lan-dau-chua-khai-thac": _TAT_CA,  # 1.004088 (14/12/2026), mặc định toàn quốc
     "gia-han-giay-phep-xay-dung": _TAT_CA,
     "cap-lai-giay-chung-nhan-du-dieu-kien-an-toan-thuc-pham": _TAT_CA,
     "cap-gcn-attp-cong-thuong": _TAT_CA,

@@ -21,11 +21,13 @@ from app.pipelines.khai_sinh_lien_thong.process.schema import QUOC_TICH_QUOC_GIA
 # Mapper không biết tài khoản nên router (Auto Fill) và pipeline_runner (Handfree) gọi
 # with_account_process_options để server tự đặt cờ; cờ luôn bị ghi đè theo tài khoản, client không
 # tự bật được cho xã khác.
+# Phường Lâm Viên (Lâm Đồng): quê quán của con LUÔN theo quê quán cha, bỏ ngoại lệ "sinh ở Lâm Đồng → quê quán mẹ".
 PROCEDURE_KEY = "khai-sinh-dang-ky"
 DA_LAT_BHYT_OPTION = "daLatBhytDefaults"
 HAI_CHAU_BHYT_OPTION = "haiChauBhytDefaults"
 NHA_TRANG_BHYT_OPTION = "nhaTrangBhytDefaults"
 BAC_NHA_TRANG_NO_GUARDIAN_OPTION = "bacNhaTrangNoBhytGuardianDefault"
+LAM_VIEN_HOMETOWN_FATHER_OPTION = "lamVienQueQuanTheoCha"
 _DA_LAT_WARDS = {"xuan huong", "lam vien", "cam ly", "lang biang"}
 _WARD_PREFIXES = ("xa ", "phuong ", "thi tran ")
 # ng-select Nơi KCB: extension gõ chuỗi này vào ô tìm rồi chọn option CHỨA nó.
@@ -71,6 +73,14 @@ def is_bac_nha_trang_ward(user: dict | None) -> bool:
     return "khanh hoa" in tinh and xa == "bac nha trang"
 
 
+def is_lam_vien_ward(user: dict | None) -> bool:
+    """True khi tài khoản thuộc ĐÚNG Phường Lâm Viên (- Đà Lạt), tỉnh Lâm Đồng."""
+    tinh, xa = _account_area(user)
+    if xa.endswith(" da lat"):
+        xa = xa[: -len(" da lat")].strip()
+    return "lam dong" in tinh and xa == "lam vien"
+
+
 def with_account_process_options(options: dict | None, user: dict | None, procedure: str) -> dict:
     """Trả bản sao options với cờ mặc định BHYT (Đà Lạt, Hải Châu, Nha Trang, Bắc Nha Trang) do server quyết theo tài khoản."""
     result = dict(options or {})
@@ -78,6 +88,7 @@ def with_account_process_options(options: dict | None, user: dict | None, proced
     result.pop(HAI_CHAU_BHYT_OPTION, None)
     result.pop(NHA_TRANG_BHYT_OPTION, None)
     result.pop(BAC_NHA_TRANG_NO_GUARDIAN_OPTION, None)
+    result.pop(LAM_VIEN_HOMETOWN_FATHER_OPTION, None)
     if procedure == PROCEDURE_KEY and is_bac_nha_trang_ward(user):
         result[BAC_NHA_TRANG_NO_GUARDIAN_OPTION] = True
     if procedure == PROCEDURE_KEY and is_da_lat_bhyt_ward(user):
@@ -86,6 +97,8 @@ def with_account_process_options(options: dict | None, user: dict | None, proced
         result[HAI_CHAU_BHYT_OPTION] = True
     if procedure == PROCEDURE_KEY and is_nha_trang_bhyt_ward(user):
         result[NHA_TRANG_BHYT_OPTION] = True
+    if procedure == PROCEDURE_KEY and is_lam_vien_ward(user):
+        result[LAM_VIEN_HOMETOWN_FATHER_OPTION] = True
     return result
 
 
@@ -1578,6 +1591,7 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
     #  Nơi cư trú của cha KHÔNG phải quê quán: không có nguồn quê quán thì để trống.
     #  NGOẠI LỆ LÂM ĐỒNG: nếu nơi sinh con (NsDiaChi) có tỉnh = "Lâm Đồng", lấy QUÊ QUÁN MẸ
     #     thay vì cha (theo quy định địa phương); tuyệt đối không dùng nơi cư trú mẹ thay thế.
+    #     Trừ tài khoản Phường Lâm Viên (cờ LAM_VIEN_HOMETOWN_FATHER_OPTION): vẫn theo quê quán cha như thường.
     #  CHA NGƯỜI NƯỚC NGOÀI: cũng lấy QUÊ QUÁN MẸ — địa chỉ của cha không phải đơn vị hành chính Việt Nam.
     #  Không có nguồn nào → để trống (không bịa).
     tk_que_quan = _area(values.get("Tk_QueQuanCon"))
@@ -1588,7 +1602,8 @@ def enrich(fields: list[dict], options: dict | None = None, *, ocr_text: str = "
     else:
         # is_lam_dong tính ở đầu hàm — NGOÀI khối has_child, vì nhánh này chạy cả khi hồ sơ
         # chưa có thông tin con.
-        if (is_lam_dong or cha_quoc_tich) and has_mother:
+        mother_rule = is_lam_dong and not options.get(LAM_VIEN_HOMETOWN_FATHER_OPTION)
+        if (mother_rule or cha_quoc_tich) and has_mother:
             # Lâm Đồng lấy đúng QUÊ QUÁN MẸ. Không có field này thì để trống; nơi cư trú là một
             # khái niệm khác và không được dùng làm fallback cho quê quán của con.
             que_quan_me = _area(values.get("ThongTinMe_QueQuan"))

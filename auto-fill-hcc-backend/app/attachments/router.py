@@ -306,7 +306,8 @@ async def create_client_attachment_trace(
         rec.add_span("pre.request", rec.origin, handler_start)
         rec.flag("client_attach")
     proc = get_procedure(body.procedure)
-    client_case = proc.get("clientAttachmentCase") if proc else None
+    # `legacyClientAttachmentCase`: thủ tục đã chuyển sang gửi tệp lên BE, vẫn nhận panel còn danh mục cũ.
+    client_case = (proc.get("clientAttachmentCase") or proc.get("legacyClientAttachmentCase")) if proc else None
     if not proc or not isinstance(client_case, dict):
         raise AppError(
             "UNKNOWN_CLIENT_ATTACHMENT_PROCEDURE",

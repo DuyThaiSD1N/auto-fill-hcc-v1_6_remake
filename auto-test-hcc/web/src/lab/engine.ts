@@ -43,8 +43,49 @@ export interface Batch {
   account: string;
   createdAt: string;
   settings: BatchSettings;
-  sets: { name: string; files: string[] }[];
+  /** phase: tên đợt ở dịch vụ agent (original / reproduce / round1…) để tải OCR của từng lần chạy. */
+  sets: { name: string; files: string[]; phase?: string }[];
   runs: LabRun[];
+}
+
+// ---- tệp gốc + OCR từng lần chạy (tab "Tệp & OCR") ------------------------------------------------------------
+
+export interface DocFile {
+  index: number;
+  name: string;
+  available: boolean;
+  size?: number | null;
+  type?: string | null;
+  sha256?: string | null;
+  pages?: number | null;
+}
+
+export interface RunOcrFile {
+  index: number;
+  name: string;
+  /** null = không tách được bản gộp theo tệp này (web hiện bản gộp). */
+  text: string | null;
+  pages?: number | null;
+  chars?: number | null;
+  cache?: string | null;
+  provider?: string | null;
+  error?: string | null;
+  ms?: number | null;
+}
+
+export interface RunOcr {
+  phase: string;
+  n: number;
+  requestId?: string | null;
+  text: string;
+  files: RunOcrFile[];
+}
+
+/** Nguồn tệp gốc + văn bản OCR của từng lần chạy; nhớ kết quả để chuyển lần chạy không tải lại PDF. */
+export interface DocSource {
+  files: () => Promise<DocFile[]>;
+  blob: (index: number) => Promise<Blob>;
+  ocr: (phase: string, n: number) => Promise<RunOcr>;
 }
 
 export const runKey = (r: { set: number; run: number }) => `${r.set}-${r.run}`;

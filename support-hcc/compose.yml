@@ -1,0 +1,24 @@
+# Chạy trên máy Spark, cạnh hcc-vault: gắn CHỈ ĐỌC đúng thư mục kho mà vault/viewer dùng (VAULT_DATA).
+# Mở trong tailnet như viewer:  sudo tailscale serve --bg --https=12120 http://127.0.0.1:12120
+services:
+  support:
+    build: .
+    image: support-hcc:latest
+    env_file: .env
+    environment:
+      - SUPPORT_VAULT_DIR=/vault
+      - SUPPORT_STATE_DIR=/state
+    ports:
+      - "127.0.0.1:${SUPPORT_PORT:-12120}:8000"
+    volumes:
+      - ${VAULT_DATA:?đặt VAULT_DATA = thư mục kho của hcc-vault}:/vault:ro
+      - ${SUPPORT_STATE:-./state}:/state
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

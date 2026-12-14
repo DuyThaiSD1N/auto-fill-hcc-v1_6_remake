@@ -388,3 +388,26 @@ def test_stats_adds_legacy_and_stem_periods_without_cross_cutoff_merge():
     # Cùng tên logic nhưng nằm hai phía mốc migration nên không gộp xuyên mốc.
     assert result["totalDossiers"] == 2
     assert result["totalRequests"] == 3
+
+
+@pytest.mark.parametrize("value", ["0002-12-11", "0202-12-11", "9999-12-31", "0002-12-11T00:00:00"])
+def test_nam_go_do_hoac_ngoai_khoang_tra_400_khong_500(value):
+    """Ô ngày trình duyệt gửi theo từng phím khi gõ năm; năm 2 lọt qua thì phía handfree ném 500."""
+    from app.core.errors import AppError
+    from app.traces.date_range import parse_stats_range
+
+    with pytest.raises(AppError) as err:
+        parse_stats_range(value, value)
+    assert err.value.code == 400
+
+
+def test_ky_tat_ca_moc_1970_van_doc_duoc_handfree():
+    """Kỳ "Tất cả" đổi _EPOCH 1970 thành chuỗi ngày cho lớp Handfree — chặn năm không được chạm mốc này."""
+    from datetime import datetime, timezone
+
+    from app.dashboard.combine import _hf_body
+    from app.traces.date_range import parse_stats_range
+
+    body = _hf_body(datetime(1970, 1, 1, tzinfo=timezone.utc), datetime(2026, 12, 15, tzinfo=timezone.utc))
+    start, end = parse_stats_range(body.dateFrom, body.dateTo)
+    assert start is not None and end is not None

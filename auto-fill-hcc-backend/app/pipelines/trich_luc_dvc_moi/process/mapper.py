@@ -414,6 +414,49 @@ def _declared_event(context: str) -> str:
     return found.pop() if len(found) == 1 else ""
 
 
+# Tờ khai ĐĂNG KÝ sự kiện hộ tịch (tờ khai đăng ký khai sinh / kết hôn / khai tử ...), không phải tờ khai cấp bản
+# sao: hồ sơ chỉ có tờ khai này thì loại trích lục là chính sự kiện đó, cơ quan đăng ký là cơ quan ở dòng "Kính gửi".
+_REGISTRATION_FORM_RE = re.compile(r"^to khai dang ky (?:lai )?(.+)$")
+_KINH_GUI_RE = re.compile(r"^\s*k[íi]nh\s+g[ửu]i\s*:?\s*(?:\(\s*\d+\s*\)\s*)?(.*)$", re.IGNORECASE)
+_FORM_LOOKAHEAD_LINES = 6
+
+
+def _registration_forms(ocr_text: str) -> list[tuple[str, str]]:
+    """(loại, cơ quan "Kính gửi") của từng tờ khai đăng ký sự kiện hộ tịch trong chữ OCR."""
+    lines = [line for line in str(ocr_text or "").splitlines() if line.strip()]
+    forms = []
+    for index, line in enumerate(lines):
+        match = _REGISTRATION_FORM_RE.match(re.sub(r"[^a-z ]+", " ", _fold(line)).strip())
+        if not match:
+            continue
+        rest = " " + re.sub(r"\s+", " ", match.group(1).replace(" viec ", " ")) + " "
+        code = next((c for phrase, c in _DECLARED_EVENT_PHRASES if rest.startswith(f" {phrase} ")), "")
+        if not code:
+            continue
+        agency = ""
+        for nxt in lines[index + 1:index + 1 + _FORM_LOOKAHEAD_LINES]:
+            if nxt.lstrip().startswith("====="):
+                break
+            found = _KINH_GUI_RE.match(unicodedata.normalize("NFC", nxt))
+            if found:
+                agency = re.sub(r"\(\s*\d+\s*\)", " ", found.group(1))
+                agency = re.sub(r"\bUBND\b", "Ủy ban nhân dân", " ".join(agency.split())).strip(" ,.;:")
+                break
+        forms.append((code, agency))
+    return forms
+
+
+def _registration_form_event(ocr_text: str) -> tuple[str, str]:
+    """Loại + cơ quan khi hồ sơ có tờ khai đăng ký của đúng MỘT loại sự kiện; nhiều loại / nhiều cơ quan thì không
+    biết tờ khai nào là của giấy cần cấp bản sao → rỗng."""
+    forms = _registration_forms(ocr_text)
+    codes = {code for code, _ in forms}
+    if len(codes) != 1:
+        return "", ""
+    agencies = {agency for _, agency in forms if agency}
+    return codes.pop(), agencies.pop() if len(agencies) == 1 else ""
+
+
 def _event_type(values: dict, context: str) -> str:
     # Mục yêu cầu tờ khai thắng giấy hộ tịch kèm theo: xin bản sao khai sinh kèm trích lục khai tử (mở thừa
     # kế) vẫn là khai sinh, dù lượt phân vai/trích có kết luận theo giấy kèm.
@@ -633,6 +676,11 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     # Ô SĐT là ô duy nhất người nộp tự điền trong khối người nộp (khối khóa theo tài khoản).
     add("citizenPhone", _submitter_phone(values.get("NguoiNop_SoDienThoai"), context))
     event = _event_type(values, context)
+    form_event, form_agency = _registration_form_event(ocr_text)
+    if not event and form_event:
+        # Hồ sơ chỉ có tờ khai đăng ký sự kiện (vd tờ khai đăng ký khai sinh): phân vai / lượt trích hay kết luận "không
+        # xác định" vì tờ khai không có mục đề nghị cấp bản sao → loại theo tiêu đề tờ khai.
+        event = form_event
     extracted_event = str(values.get("GiayTo_LoaiSuKien") or "").strip().lower()
     if extracted_event in _EVENT_TO_OPTION and extracted_event != event:
         # Lượt trích lấy số/ngày/cơ quan từ giấy hộ tịch khác loại tờ khai yêu cầu → không phải nguồn.
@@ -771,6 +819,8 @@ def enrich(fields: list[dict], options: dict | None = None) -> tuple[list[dict],
     if registrar and event == "death":
         registrar = _death_registrar(ocr_text) or registrar
     registrar = _full_registrar(event, registrar, ocr_text)
+    if not registrar and event and form_event == event:
+        registrar = form_agency  # tờ khai đăng ký sự kiện gửi tới chính cơ quan đăng ký
     add("citizenHoSo_CoQuanDangKy", registrar)
     add("citizenHotenCha", upper_person_name(values.get("GiayTo_HoTenCha")))
     add("citizenHotenMe", upper_person_name(values.get("GiayTo_HoTenMe")))

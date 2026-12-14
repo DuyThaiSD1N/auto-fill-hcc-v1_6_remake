@@ -87,6 +87,9 @@ def test_cau_hinh_bo_sung_o_doc_dau_bat_buoc_cua_form_io():
     ("cap-giay-phep-thi-cong-cong-trinh-tren-duong-bo-dang-khai-thac", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
     ("dang-ky-lai-phuong-tien-chuyen-quyen-so-huu-khong-doi-co-quan", ("tenHoSo", "AuthorityApplicantPhoneNumber")),
     ("xoa-dang-ky-phuong-tien-thuy", ("tenHoSo", "AuthorityApplicantPhoneNumber", "nguoiDaiDien", "dongSoHuu")),
+    ("dang-ky-phuong-tien-lan-dau-chua-khai-thac", ("tenHoSo", "AuthorityApplicantPhoneNumber", "note",
+                                                    "noidungyeucaugiaiquyet", "ownerFullname", "kinhgui1",
+                                                    "noiDungXacNhan", "sign")),
     # Cổng Bộ Y tế cùng nền iGate (stepper 4 bước, tờ khai Form.io) → cùng luồng.
     ("cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham", ("ghiChu",)),
     ("dieu-chinh-huu-tri-xa-hoi", ("ghiChu",)),

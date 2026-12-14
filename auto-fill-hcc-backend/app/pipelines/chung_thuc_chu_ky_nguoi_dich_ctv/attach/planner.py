@@ -16,6 +16,21 @@ def _tach_giay_to(options: dict | None) -> bool:
     return split_requested(options) and (options or {}).get("splitMode") is not True
 
 
+def _auto_fill(options: dict | None) -> bool:
+    """Auto Fill luôn gửi ``options.extVersion`` ở bước đính kèm (api/endpoints.js attachmentPlan); kênh Handfree gọi
+    planner ngay trong BE nên không có khoá này."""
+    return bool(str((options or {}).get("extVersion") or "").strip())
+
+
 async def plan(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
     planner = tach.plan if _tach_giay_to(options) else khong_tach.plan
     return await planner(files, options, session)
+
+
+async def plan_ctv(files: list[FileItem], options: dict | None = None, session: dict | None = None) -> dict:
+    """Riêng 2.000992 (bản CTV). Auto Fill: giữ đúng kế hoạch extension từng tự lập cục bộ (tên theo tên tệp, không
+    OCR/LLM, không tách giấy) — chuyển sang gửi tệp lên BE chỉ để lưu và chuyển kho, trên cổng không khác gì.
+    Handfree và bản không CTV (2.001008) đi `plan` như cũ."""
+    if _auto_fill(options):
+        return khong_tach.plan_theo_ten_tep(files, options)
+    return await plan(files, options, session)

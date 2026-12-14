@@ -1449,3 +1449,135 @@ function onInjectSurveyJsMain(msg, sender, sendResponse) {
   return true;
 }
 chrome.runtime.onMessage.addListener(onInjectSurveyJsMain);
+
+// Nút "Đăng xuất khỏi dịch vụ công" (chân panel): cùng việc với nút "Gỡ chặn đăng nhập VNeID" của trợ lý
+// (tro-ly-nguoi-dan-extension-main/background.js clearVneidBlock). Tường lửa trước sso.dancuquocgia.gov.vn trả "URL được
+// yêu cầu đã bị từ chối…", hoặc VNeID xoay mãi, khi trình duyệt giữ cookie/dữ liệu trang cũ của các miền đăng nhập →
+// xoá sạch dữ liệu trang của ĐÚNG các miền đó + miền đơn vị cổng tab đang mở, trong kho cookie của tab (kể cả ẩn danh).
+const DVC_LOGOUT_DOMAINS = Object.freeze(["dancuquocgia.gov.vn", "dichvucong.gov.vn", "bocongan.gov.vn"]);
+const DVC_LOGOUT_HOSTS = Object.freeze([
+  "sso.dancuquocgia.gov.vn", "dancuquocgia.gov.vn", "dichvucong.gov.vn", "lienthong.dichvucong.gov.vn",
+  "dichvucong.bocongan.gov.vn",
+]);
+const DVC_LOGOUT_TAB_MESSAGE_TIMEOUT_MS = 3000;
+const DVC_LOGOUT_STORAGE_TIMEOUT_MS = 10000;
+
+function dvcLogoutGovHost(url) {
+  try {
+    const u = new URL(String(url || ""));
+    const host = u.hostname.toLowerCase();
+    return u.protocol === "https:" && host.endsWith(".gov.vn") ? host : "";
+  } catch (_) { return ""; }
+}
+
+// Miền đơn vị = 3 nhãn cuối. "gov.vn" trần không bao giờ là miền đơn vị.
+function dvcLogoutUnitDomain(host) {
+  const labels = String(host || "").replace(/^\./, "").toLowerCase().split(".").filter(Boolean);
+  if (labels.length < 3 || labels.slice(-2).join(".") !== "gov.vn") return "";
+  return labels.slice(-3).join(".");
+}
+
+function dvcLogoutInDomains(host, domains) {
+  const h = String(host || "").replace(/^\./, "").toLowerCase();
+  return !!h && domains.some((d) => h === d || h.endsWith(`.${d}`));
+}
+
+function dvcLogoutWithin(promise, ms) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+async function dvcLogoutCookieStoreId(tabId) {
+  if (!Number.isInteger(Number(tabId)) || Number(tabId) <= 0) return null;
+  const stores = await chrome.cookies.getAllCookieStores();
+  return stores.find((store) => Array.isArray(store?.tabIds)
+    && store.tabIds.some((id) => Number(id) === Number(tabId)))?.id || null;
+}
+
+// Cookie phân vùng + localStorage/IndexedDB của các origin. Firefox không nhận bộ lọc `origins` → thử `hostnames`.
+async function dvcLogoutRemoveData(origins, dataTypes) {
+  try {
+    await chrome.browsingData.remove({ origins }, dataTypes);
+  } catch (error) {
+    const hostnames = origins.map((o) => o.replace(/^https:\/\//, ""));
+    try { await chrome.browsingData.remove({ hostnames }, dataTypes); } catch (_) { throw error; }
+  }
+}
+
+async function logoutDvcPortals(tabId) {
+  let tabHost = "";
+  try { tabHost = dvcLogoutGovHost((await chrome.tabs.get(Number(tabId)))?.url); } catch (_) { /* tab đã đóng */ }
+  const domains = [...DVC_LOGOUT_DOMAINS];
+  const unit = dvcLogoutUnitDomain(tabHost);
+  if (unit && !domains.includes(unit)) domains.push(unit);
+
+  // sessionStorage gắn với tab, xoá từ ngoài không tới → xoá trong trang trước khi rời trang (content.js giữ trạng thái
+  // mở / thu nhỏ panel).
+  if (tabHost && dvcLogoutInDomains(tabHost, domains)) {
+    try {
+      await dvcLogoutWithin(
+        chrome.tabs.sendMessage(Number(tabId), { action: "hccClearPortalWebStorage" }, { frameId: 0 }),
+        DVC_LOGOUT_TAB_MESSAGE_TIMEOUT_MS,
+      );
+    } catch (_) { /* trang chặn/treo không trả lời: dữ liệu origin vẫn xoá bên dưới */ }
+  }
+
+  const storeId = await dvcLogoutCookieStoreId(tabId).catch(() => null);
+  const query = storeId ? { storeId } : {};
+  const inScope = (cookie) => !!cookie?.name
+    && dvcLogoutInDomains(String(cookie.domain || "").replace(/^\./, "").toLowerCase(), domains);
+  const cookieKey = (cookie) => [cookie.domain, cookie.path, cookie.name, JSON.stringify(cookie.partitionKey || null)].join("|");
+  let cookies = [];
+  let queryError = "";
+  try { cookies = (await chrome.cookies.getAll(query)).filter(inScope); } catch (error) { queryError = error?.message || String(error); }
+  const origins = new Set([...DVC_LOGOUT_HOSTS, ...(tabHost ? [tabHost] : [])].map((host) => `https://${host}`));
+  let removed = 0;
+  const notRemoved = new Set();
+  await Promise.all(cookies.map(async (cookie) => {
+    const host = String(cookie.domain || "").replace(/^\./, "").toLowerCase();
+    origins.add(`https://${host}`);
+    const path = String(cookie.path || "/");
+    const details = { url: `https://${host}${path.startsWith("/") ? path : `/${path}`}`, name: cookie.name };
+    if (cookie.storeId || storeId) details.storeId = cookie.storeId || storeId;
+    if (cookie.partitionKey) details.partitionKey = cookie.partitionKey;
+    try {
+      if (await chrome.cookies.remove(details)) removed += 1;
+      else notRemoved.add(cookieKey(cookie));
+    } catch (_) { notRemoved.add(cookieKey(cookie)); }
+  }));
+  // remove trả null cả khi cookie đã mất trước đó → chỉ tính là sót nếu quét lại vẫn còn đúng cookie đó.
+  let leftNames = [];
+  if (notRemoved.size) {
+    try {
+      leftNames = (await chrome.cookies.getAll(query)).filter((cookie) => inScope(cookie) && notRemoved.has(cookieKey(cookie)))
+        .map((cookie) => String(cookie.name).slice(0, 40));
+    } catch (_) { leftNames = [...notRemoved].map((key) => key.split("|")[2].slice(0, 40)); }
+  }
+
+  let storageError = "";
+  try {
+    await dvcLogoutWithin(dvcLogoutRemoveData([...origins], { cookies: true, localStorage: true, indexedDB: true }),
+      DVC_LOGOUT_STORAGE_TIMEOUT_MS);
+  } catch (error) { storageError = error?.message || String(error); }
+  // Bộ nhớ đệm + service worker: hồ sơ trình duyệt lớn có thể mất hàng chục giây → chạy nền, không tính vào kết quả.
+  dvcLogoutRemoveData([...origins], { cacheStorage: true, serviceWorkers: true, cache: true })
+    .catch((error) => console.warn("[BG] Đăng xuất DVC: chưa xoá được bộ nhớ đệm", error?.message || error));
+
+  const reason = queryError ? `cookie: ${queryError}`
+    : storageError ? `dữ liệu trang: ${storageError}`
+      : leftNames.length ? `còn cookie ${leftNames.slice(0, 5).join(", ")}` : "";
+  if (reason) console.warn("[BG] Đăng xuất DVC chưa sạch:", reason);
+  return { ok: !reason, removed, leftNames, reason, domains };
+}
+
+function onLogoutDvcPortals(msg, sender, sendResponse) {
+  if (msg?.action !== "hccLogoutDvcPortals") return undefined;
+  logoutDvcPortals(Number(msg.tabId) || sender?.tab?.id)
+    .then(sendResponse)
+    .catch((error) => sendResponse({ ok: false, reason: error?.message || String(error) }));
+  return true;
+}
+chrome.runtime.onMessage.addListener(onLogoutDvcPortals);

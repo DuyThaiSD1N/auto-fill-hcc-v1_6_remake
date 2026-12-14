@@ -1454,6 +1454,22 @@
       "detectBusinessChangeStage",
     ].includes(msg?.action)) return;
     if (msg?.action === "togglePanel") { togglePanel(); sendResponse({ ok: true }); return; }
+    // Nút "Đăng xuất khỏi dịch vụ công" (background logoutDvcPortals): localStorage / sessionStorage gắn với trang, xoá
+    // từ ngoài không tới (SPA Liên thông giữ token ở đây). Giữ trạng thái mở / thu nhỏ panel để tải lại panel vẫn còn.
+    if (msg?.action === "hccClearPortalWebStorage") {
+      if (!IS_TOP_FRAME) return;
+      const keep = {};
+      for (const k of [SS_OPEN, SS_MIN, SS_TAB]) { const v = sessGet(k); if (v != null) keep[k] = v; }
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+        for (const [k, v] of Object.entries(keep)) sessSet(k, v);
+        sendResponse({ ok: true });
+      } catch (error) {
+        sendResponse({ ok: false, error: error?.message || String(error) });
+      }
+      return;
+    }
     // Trả lời cho background trước khi extension tự nạp lại (xem popup.js khối
     // extUpdate*). Nạp lại giữa lúc panel đang mở KHÔNG làm panel biến mất —
     // đo 2026-09-11: iframe vẫn hiển thị y nguyên, nhưng mọi chrome.* bên trong

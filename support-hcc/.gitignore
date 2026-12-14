@@ -1,0 +1,10 @@
+# Trạng thái + bản sao dữ liệu kho dùng khi chạy local: không commit.
+state/
+vault-dev/
+.env
+web/node_modules
+web/dist
+static/
+__pycache__/
+*.pyc
+.pytest_cache/
