@@ -17,6 +17,10 @@ Monorepo 4 phần:
   bảo; kéo bản chính mới về clone thì giữ các chỗ nối (manifest, `sidebar.html`, `sidebar.js` `watch:`, `lib/pageSnapshot.js`
   nhánh `watching()`, test `tests/theo-doi.test.js` + `settings-screen-layout`). Hai extension cùng bật thì cổng có hai panel:
   tắt bản chính khi dùng clone.
+- `auto-fill-hcc-extension-theo-doi/` — BẢN CLONE THỬ NGHIỆM của Auto Fill (14/12/2026, người dùng yêu cầu), chép từ
+  `auto-fill-hcc-extension/` rồi nối thư mục `theo-doi/` cùng giao thức với clone trợ lý (bộ ghi ở background, móc panel nạp sau
+  `popup.js`, khối "Theo dõi ca sửa" ở `settings.html`). Thay đổi chỉ làm ở clone, KHÔNG đưa vào bản chính khi người dùng chưa
+  bảo; kéo bản chính mới về thì giữ các chỗ nối ghi ở `README.md` của clone. Dùng clone thì tắt Auto Fill bản chính.
 
 ## BẮT BUỘC: sửa xong code backend là deploy Docker ngay
 

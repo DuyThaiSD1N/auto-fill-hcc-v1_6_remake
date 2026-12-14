@@ -606,7 +606,7 @@ const WATCH_TRIGGER: Record<WatchStep["trigger"], string> = {
 };
 
 /** Theo dõi trên Chrome (người dùng chốt 14/12/2026): cán bộ tự làm trên Chrome với bản clone trợ lý
- * (tro-ly-nguoi-dan-extension-theo-doi), extension gửi từng bước kèm ảnh về đây. Web cấp mã, cán bộ dán vào Cài đặt của clone. */
+ * (tro-ly-nguoi-dan-extension-theo-doi) hoặc bản clone Auto Fill (auto-fill-hcc-extension-theo-doi), extension gửi từng bước kèm ảnh về đây. Web cấp mã, cán bộ dán vào Cài đặt của clone. */
 function WatchPanel({ job }: { job: Job }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<WatchView | null>(null);
@@ -643,8 +643,8 @@ function WatchPanel({ job }: { job: Job }) {
         <span className="faint"> · bạn tự làm trên dichvucong, extension bản clone gửi từng bước về đây{steps.length ? ` · ${steps.length} bước` : ""}</span>
       </summary>
       <ol className="at-watch__how faint">
-        <li>Chrome: tắt extension "Trợ lý nhân dân" bản chính, bật bản "Trợ lý nhân dân (theo dõi ca sửa)" (Tải tiện ích đã giải nén → thư mục <span className="mono">tro-ly-nguoi-dan-extension-theo-doi</span>).</li>
-        <li>Bấm "Cấp mã theo dõi", chép mã, dán vào Cài đặt → "Theo dõi ca sửa" của trợ lý rồi bật công tắc.</li>
+        <li>Chrome (hoặc Edge, Cốc Cốc): tắt extension bản chính, bật bản theo dõi (Tải tiện ích đã giải nén) — trợ lý: thư mục <span className="mono">tro-ly-nguoi-dan-extension-theo-doi</span>; Auto Fill: thư mục <span className="mono">auto-fill-hcc-extension-theo-doi</span>.</li>
+        <li>Bấm "Cấp mã theo dõi", chép mã, dán vào Cài đặt → "Theo dõi ca sửa" của extension (Auto Fill: nút ⚙ trên panel) rồi bật công tắc.</li>
         <li>Làm hồ sơ như bình thường. Mỗi bước (sang trang, điền, đính, lỗi, câu nói…) hiện dưới đây kèm ảnh.</li>
       </ol>
       <div className="at-watch__code">

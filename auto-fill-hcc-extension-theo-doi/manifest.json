@@ -1,0 +1,240 @@
+{
+  "manifest_version": 3,
+  "name": "Auto Fill (theo dõi ca sửa)",
+  "version": "1.32.2",
+  "description": "BẢN THỬ NGHIỆM NỘI BỘ: Auto Fill kèm ghi từng bước trên cổng gửi về ca sửa lỗi (web Agent tự sửa). Hỗ trợ nhân dân hoàn thiện thủ tục hành chính công",
+  "incognito": "spanning",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "unlimitedStorage",
+    "scripting",
+    "alarms",
+    "idle",
+    "cookies",
+    "browsingData"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "http://localhost:12105/*",
+    "ws://localhost:12105/*",
+    "https://trolyhoso-hcc-admin.tiengnoi.vn/*",
+    "https://trolyhoso-hcc-admin.vnekyc.vn/*",
+    "https://apidvc.moj.gov.vn/*",
+    "https://*.gov.vn/*"
+  ],
+  "icons": {
+    "16": "assets/icons/hcc-16.png",
+    "32": "assets/icons/hcc-32.png",
+    "48": "assets/icons/hcc-48.png",
+    "128": "assets/icons/hcc-128.png"
+  },
+  "action": {
+    "default_title": "Auto Fill (theo dõi ca sửa) — bấm để mở trên trang",
+    "default_icon": {
+      "16": "assets/icons/hcc-16.png",
+      "32": "assets/icons/hcc-32.png",
+      "48": "assets/icons/hcc-48.png",
+      "128": "assets/icons/hcc-128.png"
+    }
+  },
+  "background": {
+    "scripts": [
+      "background/form-snapshot.js",
+      "theo-doi/theo-doi.js",
+      "theo-doi/recorder.js",
+      "background.js"
+    ],
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.gov.vn/*",
+        "https://dichvucongnganhtuphap.moj.gov.vn/*",
+        "https://tokhaidientu.moj.gov.vn/*",
+        "https://dichvucongbyt.moh.gov.vn/*",
+        "https://hokinhdoanh.dkkd.gov.vn/*",
+        "https://dangkyquamang.dkkd.gov.vn/*",
+        "https://lienthong.dichvucong.gov.vn/*",
+        "https://dichvucong.gov.vn/*",
+        "https://*.laichau.gov.vn/*",
+        "https://dichvucongbnv.moha.gov.vn/*",
+        "https://motcua.moha.gov.vn/*",
+        "https://dichvucong-tthc.moit.gov.vn/*",
+        "https://dvc.moc.gov.vn/*",
+        "https://dichvucong.bacninh.gov.vn/*",
+        "https://dichvucong.quangngai.gov.vn/*",
+        "https://dichvucong.khanhhoa.gov.vn/*",
+        "https://dichvucong.lamdong.gov.vn/*",
+        "https://dichvucong.bvhttdl.gov.vn/*",
+        "https://dichvucongnnmt.mae.gov.vn/*",
+        "https://dichvucong.danang.gov.vn/*",
+        "https://dvc.moet.gov.vn/*",
+        "https://dichvucong.quangninh.gov.vn/*",
+        "https://dichvucong.ninhbinh.gov.vn/*"
+      ],
+      "all_frames": true,
+      "js": [
+        "api/config.js",
+        "content/locations.js",
+        "content/bbox-overlay.js",
+        "content.js",
+        "content/attach-mae.js",
+        "content/fill-angular.js",
+        "content/fill-liz.js",
+        "content/fill-legacy.js",
+        "content/fill-bacninh.js",
+        "content/chosen-agency.js",
+        "content/fill-surveyjs.js",
+        "content/procedures/business-registration.js",
+        "content/procedures/enterprise-registration.js",
+        "content/portal-login.js",
+        "content/agency-select.js",
+        "content/portal-quangninh.js",
+        "content/portal-doi-ma-tthc.js",
+        "content/review.js",
+        "content/form-snapshot/read.js",
+        "content/form-snapshot/labels.js",
+        "content/form-snapshot/rules.js",
+        "content/form-snapshot/tracker.js"
+      ],
+      "css": [
+        "content/bbox-overlay.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://dichvucongnnmt.mae.gov.vn/*"
+      ],
+      "all_frames": true,
+      "world": "MAIN",
+      "js": [
+        "content/attach-mae-main.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://dichvucong.gov.vn/*"
+      ],
+      "all_frames": true,
+      "world": "MAIN",
+      "js": [
+        "content/surveyjs-main.js",
+        "content/attach-preview-main.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://dichvucong.lamdong.gov.vn/*"
+      ],
+      "all_frames": true,
+      "world": "MAIN",
+      "js": [
+        "content/fill-lamdong-main.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://dichvucong.dancuquocgia.gov.vn/*"
+      ],
+      "all_frames": true,
+      "world": "MAIN",
+      "js": [
+        "content/bca-datepicker-main.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://*.gov.vn/*",
+        "https://dichvucongnganhtuphap.moj.gov.vn/*",
+        "https://tokhaidientu.moj.gov.vn/*",
+        "https://dichvucongbyt.moh.gov.vn/*",
+        "https://hokinhdoanh.dkkd.gov.vn/*",
+        "https://dangkyquamang.dkkd.gov.vn/*",
+        "https://lienthong.dichvucong.gov.vn/*",
+        "https://dichvucong.gov.vn/*",
+        "https://*.laichau.gov.vn/*",
+        "https://dichvucongbnv.moha.gov.vn/*",
+        "https://motcua.moha.gov.vn/*",
+        "https://dichvucong-tthc.moit.gov.vn/*",
+        "https://dvc.moc.gov.vn/*",
+        "https://dichvucong.bacninh.gov.vn/*",
+        "https://dichvucong.quangngai.gov.vn/*",
+        "https://dichvucong.khanhhoa.gov.vn/*",
+        "https://dichvucong.lamdong.gov.vn/*",
+        "https://dichvucong.bvhttdl.gov.vn/*",
+        "https://dichvucongnnmt.mae.gov.vn/*",
+        "https://dichvucong.danang.gov.vn/*",
+        "https://dvc.moet.gov.vn/*",
+        "https://dichvucong.quangninh.gov.vn/*",
+        "https://dichvucong.ninhbinh.gov.vn/*"
+      ],
+      "all_frames": true,
+      "world": "MAIN",
+      "js": [
+        "content/formio-select-main.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://dichvucongnganhtuphap.moj.gov.vn/*"
+      ],
+      "all_frames": true,
+      "world": "MAIN",
+      "js": [
+        "content/moj-upload-watch-main.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "popup.html",
+        "popup.css",
+        "popup.js",
+        "preview.html",
+        "preview.js",
+        "popup-locations.js",
+        "changelog.js",
+        "api/*",
+        "lib/*",
+        "vendor/*",
+        "assets/icons/*"
+      ],
+      "matches": [
+        "https://*.gov.vn/*",
+        "https://dichvucongnganhtuphap.moj.gov.vn/*",
+        "https://tokhaidientu.moj.gov.vn/*",
+        "https://dichvucongbyt.moh.gov.vn/*",
+        "https://hokinhdoanh.dkkd.gov.vn/*",
+        "https://dangkyquamang.dkkd.gov.vn/*",
+        "https://lienthong.dichvucong.gov.vn/*",
+        "https://dichvucong.gov.vn/*",
+        "https://*.laichau.gov.vn/*",
+        "https://dichvucongbnv.moha.gov.vn/*",
+        "https://motcua.moha.gov.vn/*",
+        "https://dichvucong-tthc.moit.gov.vn/*",
+        "https://dvc.moc.gov.vn/*",
+        "https://dichvucong.bacninh.gov.vn/*",
+        "https://dichvucong.quangngai.gov.vn/*",
+        "https://dichvucong.khanhhoa.gov.vn/*",
+        "https://dichvucong.lamdong.gov.vn/*",
+        "https://dichvucong.bvhttdl.gov.vn/*",
+        "https://dichvucongnnmt.mae.gov.vn/*",
+        "https://dichvucong.danang.gov.vn/*",
+        "https://dvc.moet.gov.vn/*",
+        "https://dichvucong.quangninh.gov.vn/*",
+        "https://dichvucong.ninhbinh.gov.vn/*",
+        "https://dichvucong.dancuquocgia.gov.vn/*"
+      ]
+    }
+  ]
+}
