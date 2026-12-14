@@ -9,6 +9,7 @@
 #                 127.0.0.1:12015. Dịch vụ agent build lại service này sau khi người duyệt đồng ý. Image tag riêng (autotest)
 #                 để không đè image production. KHÔNG đặt tên `app`: trùng tên service của stack production.
 #   be-mongo      Mongo riêng của backend thử, không auth, chỉ nghe 127.0.0.1:12014. Tài khoản test tạo bằng seed_user.
+#   noVNC (cổng thật, bật lại 14/12/2026): test-fe còn gọi noVNC 127.0.0.1:6080 (autotest-vnc.service) cho cửa sổ bot.
 #
 # Biến ${...} đọc từ deploy/.env (setup.sh ghi): AUTH_BACKEND_URL, TEST_JWT_ACCESS_SECRET, TEST_JWT_REFRESH_SECRET, và 3 đường
 # dẫn AUTOTEST_BE_DIR / AUTOTEST_MAIN_ENV / AUTOTEST_DATA_DIR cho lần build đầu; dịch vụ agent truyền lại 3 biến này mỗi lần
@@ -26,6 +27,7 @@ services:
       # Mạng host: nghe ở đâu thì lộ ở đó. Đặt trong deploy/.env, vd
       #   WEB_LISTEN_DIRECTIVES="listen 127.0.0.1:12008; listen <IP VPN>:12008;"
       - WEB_LISTEN_DIRECTIVES=${WEB_LISTEN_DIRECTIVES:-listen 12008;}
+      - VNC_URL=http://127.0.0.1:6080
     restart: unless-stopped
 
   be-mongo:

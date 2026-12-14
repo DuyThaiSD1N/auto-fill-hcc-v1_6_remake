@@ -488,6 +488,13 @@ def collect(request_id: str, case_dir: Path) -> dict:
         encoding="utf-8",
     )
     _write_json(case_dir / "outputs.json", (steps or {}).get("outputs") or {})
+    # Lỗi chậm (14/12/2026): thời gian lượt gốc theo từng nhóm / bước / lần gọi AI / tệp OCR, kèm cỡ tệp để thấy tệp nào nặng.
+    timing = scoring.timing_brief(steps)
+    _write_json(case_dir / "timing.json", {
+        **timing,
+        "files": [{"so": f"#{i + 1}", "name": item["name"], "type": item.get("type"), "size": item.get("size")}
+                  for i, item in enumerate(stored)],
+    })
     if bundle is not None:
         # Kho giữ bảng đối chiếu form (rows: be / fill / final từng ô) thay cho form_snapshots đã bị xoá khỏi Mongo.
         _write_json(case_dir / "form_report.json", {"report": (trace or {}).get("report"), "formReview": bundle.get("formReview")})
@@ -511,5 +518,139 @@ def collect(request_id: str, case_dir: Path) -> dict:
         "options": options,
         "storedFiles": stored,
         "fields": _plain(fields),
+        "timing": {"waitMs": timing["waitMs"], "slow": timing["slow"], "thresholdS": timing["thresholdS"]},
         "caseDir": case_dir.relative_to(REPO).as_posix(),
     }
+
+
+
+# ---- Nhật ký theo dõi trên Chrome (14/12/2026) -------------------------------------------------------------------------
+# Cán bộ tự làm trên cổng thật bằng extension trợ lý bản theo dõi (tro-ly-nguoi-dan-extension-theo-doi/); server nhận từng bước
+# vào runs/<ca>/watch/ (server.py, POST /agent-api/watch/steps). Thư mục job nằm ngoài cây agent đọc được, nên mỗi lần dựng
+# brief chép sang <hồ sơ ca>/watch/: watch.json (các bước + thao tác gộp theo thời gian + khoảng lặng), ảnh, bản chụp HTML.
+
+_WATCH_FRAME_CHARS = 400_000
+
+
+def _iso(ms: Any) -> str | None:
+    if not isinstance(ms, (int, float)):
+        return None
+    return datetime.fromtimestamp(ms / 1000).isoformat(timespec="seconds")
+
+
+def _label(action: dict) -> str:
+    return " · ".join(str(action[k]) for k in ("src", "action", "detail", "result") if action.get(k))[:160]
+
+
+def watch_digest(steps: list[dict], slow_s: int) -> dict:
+    """Gộp các bước theo dõi thành dòng thời gian cho agent: mỗi bước cách bước trước bao lâu, các thao tác (steplog gửi kèm
+    từng bước trùng nhau giữa hai bước liền kề → bỏ trùng), khoảng lặng quá ngưỡng chậm, các bước lỗi / kẹt."""
+    steps = sorted((s for s in steps if isinstance(s, dict)), key=lambda s: int(s.get("k") or 0))
+    seen: set[tuple] = set()
+    actions: list[dict] = []
+    for step in steps:
+        for item in step.get("steplog") or []:
+            if not isinstance(item, dict):
+                continue
+            key = (item.get("t"), item.get("src"), item.get("action"), item.get("detail"), item.get("result"))
+            if key in seen:
+                continue
+            seen.add(key)
+            actions.append({**item, "step": step.get("k")})
+    actions.sort(key=lambda a: a.get("t") if isinstance(a.get("t"), (int, float)) else 0)
+    times = [s["at"] for s in steps if isinstance(s.get("at"), (int, float))]
+    times += [a["t"] for a in actions if isinstance(a.get("t"), (int, float))]
+    start = min(times) if times else None
+    last = max(times) if times else None
+
+    def since(ms: Any) -> float | None:
+        return round((ms - start) / 1000, 1) if isinstance(ms, (int, float)) and start is not None else None
+
+    previous = None
+    for item in actions:
+        t = item.get("t")
+        item["sinceStartS"] = since(t)
+        item["gapS"] = round((t - previous) / 1000, 1) if isinstance(t, (int, float)) and previous is not None else None
+        if isinstance(t, (int, float)):
+            item["at"] = _iso(t)
+            previous = t
+        item.pop("t", None)
+    out_steps = []
+    previous = None
+    gaps = []
+    for step in steps:
+        at = step.get("at")
+        gap = round((at - previous) / 1000, 1) if isinstance(at, (int, float)) and previous is not None else None
+        if gap is not None and gap > slow_s:
+            gaps.append({"fromStep": out_steps[-1]["k"] if out_steps else None, "toStep": step.get("k"), "gapS": gap})
+        if isinstance(at, (int, float)):
+            previous = at
+        k = step.get("k")
+        out_steps.append({
+            "k": k, "trigger": step.get("trigger"), "at": _iso(at), "sinceStartS": since(at), "gapS": gap,
+            "url": step.get("url"), "page": step.get("page") or {}, "extVersion": step.get("extVersion"),
+            "shot": f"watch/step{k}.jpg" if step.get("shot") else None,
+            "frames": [f"watch/step{k}_frame{n}.html" for n in range(int(step.get("frames") or 0))],
+        })
+    triggers: dict[str, int] = {}
+    for step in out_steps:
+        triggers[str(step["trigger"])] = triggers.get(str(step["trigger"]), 0) + 1
+    return {
+        "thresholdS": slow_s,
+        "summary": {
+            "steps": len(out_steps),
+            "startedAt": _iso(start),
+            "endedAt": _iso(last),
+            "durationS": since(last),
+            "triggers": triggers,
+            "longGaps": gaps,
+            # Thao tác cách thao tác trước quá ngưỡng: thường là chờ cổng / chờ extension đính xong (lỗi chậm phía trình duyệt).
+            "longActionGaps": [
+                {"after": _label(actions[i - 1]), "before": _label(actions[i]), "at": actions[i].get("at"), "gapS": actions[i]["gapS"]}
+                for i in range(1, len(actions)) if (actions[i].get("gapS") or 0) > slow_s
+            ],
+            "problemSteps": [s["k"] for s in out_steps if s["trigger"] in ("error", "stuck")],
+        },
+        "steps": out_steps,
+        "actions": actions,
+    }
+
+
+def watch_bundle(watch_dir: Path, case_dir: Path, slow_s: int) -> dict | None:
+    """Chép nhật ký theo dõi của ca sang hồ sơ ca cho agent đọc; trả phần tóm tắt cho brief, None = ca chưa có bước nào.
+    Gọi lại nhiều lần được: chỉ chép ảnh / bản chụp chưa có, watch.json ghi lại mỗi lần."""
+    import gzip
+
+    steps = []
+    for path in sorted(watch_dir.glob("step*.json")) if watch_dir.is_dir() else []:
+        try:
+            steps.append(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    if not steps:
+        return None
+    digest = watch_digest(steps, slow_s)
+    target = case_dir / "watch"
+    target.mkdir(parents=True, exist_ok=True)
+    for step in digest["steps"]:
+        k = step["k"]
+        shot = watch_dir / f"step{k}.jpg"
+        if step["shot"] and shot.is_file() and not (target / f"step{k}.jpg").exists():
+            shutil.copy2(shot, target / f"step{k}.jpg")
+        kept = []
+        for n, rel in enumerate(step["frames"]):
+            out = target / Path(rel).name
+            if not out.exists():
+                try:
+                    html = gzip.decompress((watch_dir / f"step{k}_frame{n}.html.gz").read_bytes()).decode("utf-8", "replace")
+                except (OSError, EOFError, gzip.BadGzipFile):
+                    continue
+                if len(html) > _WATCH_FRAME_CHARS:
+                    html = html[:_WATCH_FRAME_CHARS] + "\n<!-- đã cắt: bản chụp dài hơn " + str(_WATCH_FRAME_CHARS) + " ký tự -->"
+                out.write_text(html, encoding="utf-8")
+            kept.append(rel)
+        step["frames"] = kept
+        if step["shot"] and not (target / f"step{k}.jpg").exists():
+            step["shot"] = None
+    _write_json(target / "watch.json", digest)
+    return digest["summary"]

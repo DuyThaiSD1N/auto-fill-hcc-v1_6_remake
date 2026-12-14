@@ -57,11 +57,19 @@ def save_frames(snap_id: str, frames: list[bytes]) -> list[Path]:
     return paths
 
 
+def save_screenshot(snap_id: str, data: bytes, ext: str) -> Path:
+    path = snapshot_dir(snap_id) / f"screenshot.{ext}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return path
+
+
 def new_id() -> str:
     return uuid.uuid4().hex
 
 
-def build_bundle(snap_id: str, conv: dict, user: dict, meta: PageSnapshotMeta, paths: list[Path]) -> dict:
+def build_bundle(snap_id: str, conv: dict, user: dict, meta: PageSnapshotMeta, paths: list[Path],
+                 screenshot: Path | None = None) -> dict:
     conv_id = str(conv["_id"])
     frames = []
     files = []
@@ -71,6 +79,10 @@ def build_bundle(snap_id: str, conv: dict, user: dict, meta: PageSnapshotMeta, p
         frames.append({**frame.model_dump(), "sha256": sha, "size": size})
         files.append({"sha256": sha, "name": path.name, "size": size, "role": "page_frame",
                       "path": f"{DIR}/{snap_id}/{path.name}"})
+    # Ảnh màn hình tab cổng (nếu extension gửi) đi sau các frame: relay() ghép files với paths theo thứ tự.
+    if screenshot is not None:
+        files.append({"sha256": file_sha256(screenshot), "name": screenshot.name, "size": screenshot.stat().st_size,
+                      "role": "screenshot", "path": f"{DIR}/{snap_id}/{screenshot.name}"})
     return {
         "v": 1, "type": "page_snapshot", "id": snap_id,
         "conversation_id": conv_id, "dossier_id": conv_id,

@@ -14,6 +14,7 @@ import evidence
 import orchestrator
 import replay
 import roles
+import scoring
 import verify
 from claude_runner import AgentError, AgentResult
 from orchestrator import Job, Orchestrator
@@ -166,7 +167,7 @@ def world(tmp_path, monkeypatch):
     return world
 
 
-REVIEWER = {"verdicts": [], "seen": [], "plans": [], "plans_seen": []}
+REVIEWER = {"verdicts": [], "seen": [], "plans": [], "plans_seen": [], "results": []}
 
 
 @pytest.fixture(autouse=True)
@@ -176,6 +177,8 @@ def reviewer():
     REVIEWER["seen"] = []
     REVIEWER["plans"] = []  # câu trả lời ở khung duyệt kế hoạch, hết danh sách thì đồng ý
     REVIEWER["plans_seen"] = []
+    # Khung xem kết quả chạy kiểm trên cổng thật: hết danh sách thì kết luận như máy chấm cũ (đạt hết, không hồi quy = đạt).
+    REVIEWER["results"] = []
     return REVIEWER
 
 
@@ -195,10 +198,17 @@ def answer_approvals(job):
                         job.verdict = {"by": "nguoi-duyet", **verdict}
                         job.decided.set()
             pending = job.data.get("approval")
-            if pending and pending["round"] != answered and not job.decided.is_set():
-                answered = pending["round"]
+            # Cùng một vòng trên cổng thật có hai khung nối nhau (duyệt bản sửa, xem kết quả) → nhận theo cặp vòng + loại.
+            if pending and (pending["round"], pending.get("kind")) != answered and not job.decided.is_set():
+                answered = (pending["round"], pending.get("kind"))
                 REVIEWER["seen"].append(dict(pending))
-                verdict = REVIEWER["verdicts"].pop(0) if REVIEWER["verdicts"] else {"decision": "approve", "note": ""}
+                if pending.get("kind") == "result":
+                    hint = pending.get("hint") or {}
+                    auto = ({"decision": "approve", "note": ""} if hint.get("allPass") and not hint.get("regressions")
+                            else {"decision": "retry", "note": "trên cổng vẫn sai"})
+                    verdict = REVIEWER["results"].pop(0) if REVIEWER["results"] else auto
+                else:
+                    verdict = REVIEWER["verdicts"].pop(0) if REVIEWER["verdicts"] else {"decision": "approve", "note": ""}
                 if callable(verdict):
                     verdict = verdict(job)
                 if verdict is None:  # không bấm gì: để hết giờ hoặc để kịch bản tự bấm Dừng
@@ -603,6 +613,15 @@ def test_khong_chay_lai_truoc_thi_cham_tren_luot_goc(world):
     orch.run()
     assert job.data["outcome"] == "fixed"
     assert "replay:reproduce" not in world.calls
+
+
+def test_khong_chay_lai_truoc_thi_tieu_chi_thoi_gian_kiem_tren_luot_goc(world):
+    job, orch = start(reproduce=False)
+    check = [{"field": scoring.TIME_FIELD, "op": "at_most", "expected": "60"}]
+    orch.case = {"fields": [], "timing": {"waitMs": 95_000, "slow": True, "thresholdS": 60}}
+    assert not scoring.evaluate(check, orch._precheck_runs())["allPass"]
+    orch.case["timing"]["waitMs"] = 30_000
+    assert scoring.evaluate(check, orch._precheck_runs())["allPass"]
 
 
 def test_trot_ca_ba_vong_thi_de_lai_code_vong_cuoi_cho_nguoi_xem(world):
@@ -1019,6 +1038,183 @@ def test_luu_job_hong_han_van_chay_tiep(world, monkeypatch):
     job, orch = start()
     orch.run()
     assert job.data["outcome"] == "fixed"
+
+
+def portal_job(monkeypatch, world, on_wait=None, logged_in=lambda: False, enter_error=None):
+    """Job chạy trên cổng với trình duyệt giả: người dùng bấm tiếp ngay khi web hiện yêu cầu."""
+    calls = []
+    job = Job.create(
+        request_id="req_test", description="ô giới tính bị trống", created_by="t",
+        settings={"runs": 5, "maxRounds": 1, "reproduce": True, "replayAccount": "u", "mode": "portal"},
+        preview={"label": "Thủ tục"}, warnings=[],
+    )
+
+    def open_home(state, cancel, log):
+        calls.append("open")
+
+    def enter(procedure, credentials, state, cancel, log):
+        calls.append("enter")
+        if enter_error:
+            raise RuntimeError(enter_error)
+        state["formFields"] = 9
+
+    def replay_on_portal(case, count, phase, job_dir, credentials, state, cancel, wait_human, on_run, log):
+        calls.append(f"portal:{phase}")
+        return world.replay(case, count, phase, job_dir, credentials, cancel, on_run)
+
+    monkeypatch.setattr(orchestrator.browser, "open_home", open_home)
+    monkeypatch.setattr(orchestrator.browser, "enter_form", enter)
+    monkeypatch.setattr(orchestrator.browser, "is_logged_in", lambda state, cancel, log: logged_in())
+    monkeypatch.setattr(orchestrator.browser, "replay_on_portal", replay_on_portal)
+
+    def press_ready():
+        # Nhận theo câu nhắc: hai lần chờ có thể nối sát nhau, không kịp thấy khoảng trống ở giữa.
+        answered = None
+        while job.data["status"] not in ("done", "failed", "stopped"):
+            human = job.data.get("human")
+            if human and human["since"] != answered:
+                answered = human["since"]
+                calls.append("human")
+                if on_wait:
+                    on_wait(job)
+                else:
+                    job.ready.set()
+            time_module.sleep(0.01)
+
+    threading.Thread(target=press_ready, daemon=True).start()
+    answer_approvals(job)
+    return job, Orchestrator(job, {"username": "u", "password": "mat-khau"}), calls
+
+
+def test_tren_cong_cho_nguoi_dang_nhap_roi_moi_chay(world, monkeypatch):
+    job, orch, calls = portal_job(monkeypatch, world)
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert calls[:4] == ["open", "human", "enter", "portal:reproduce"] and "portal:round1" in calls
+    assert job.data["human"] is None
+
+
+def test_dang_nhap_xong_bot_tu_di_tiep_khong_can_bam_gi(world, monkeypatch):
+    # on_wait không bấm nút: bot phải tự nhận ra đã đăng nhập.
+    job, orch, calls = portal_job(monkeypatch, world, on_wait=lambda j: None, logged_in=lambda: True)
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert "enter" in calls and job.data["human"] is None
+
+
+def test_bot_ket_khi_vao_to_khai_thi_nho_nguoi_roi_chay_tiep(world, monkeypatch):
+    seen = []
+
+    def press(job):
+        seen.append(job.data["human"]["button"])
+        job.ready.set()
+
+    job, orch, calls = portal_job(monkeypatch, world, on_wait=press, enter_error="Cổng dừng ở bước Thông tin chủ hồ sơ.")
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert seen == ["Tôi đã đăng nhập xong", "Đã tới tờ khai, chạy tiếp"]
+    assert calls.index("portal:reproduce") > calls.index("enter")
+
+
+def test_dung_khi_dang_cho_nguoi_thi_thoat_ngay(world, monkeypatch):
+    job, orch, calls = portal_job(monkeypatch, world, on_wait=lambda j: j.cancel.set())
+    orch.run()
+    assert job.data["status"] == "stopped" and job.data["human"] is None
+    assert "portal:reproduce" not in calls
+
+
+def test_het_gio_cho_nguoi_thi_bao_loi(world, monkeypatch):
+    monkeypatch.setattr(orchestrator.browser, "HUMAN_TIMEOUT_S", 0)
+    job, orch, _ = portal_job(monkeypatch, world, on_wait=lambda j: None)
+    orch.run()
+    assert job.data["status"] == "failed" and "không thấy bấm tiếp" in job.data["error"]
+
+
+def test_tren_cong_be_dung_ma_form_trong_thi_khong_duoc_coi_la_dat(world, monkeypatch):
+    fields = [{"name": "hoTen", "value": "A"}, {"name": "gioiTinh", "value": "Nam"}]
+    world.pre_runs = [{"status": "ok", "response": {"fields": fields}, "form": {"hoTen": "A", "gioiTinh": ""}}] * 5
+    world.after_runs = [[{"status": "ok", "response": {"fields": fields}, "form": {"hoTen": "A", "gioiTinh": ""}}] * 5]
+    job, orch, _ = portal_job(monkeypatch, world)
+    orch.run()
+    assert job.data["outcome"] == "need_human"
+    assert job.data["reproduce"]["formGaps"][0]["field"] == "gioiTinh"
+    assert world.code() == "x = 2\n"
+
+
+def _portal_ext(world, monkeypatch, **kwargs):
+    """Ca cổng thật mà trọng tài chọn sửa extension (fix_extension)."""
+    both, _ = ext_world(world)
+    world.fix_edits = [both]
+    job, orch, calls = portal_job(monkeypatch, world, **kwargs)
+    world.on_fixer = lambda: orch.touched.append(str((world.be.parent / "auto-fill-hcc-extension/content/fill.js").resolve()))
+    return job, orch, calls
+
+
+def test_tren_cong_sua_extension_duoc_chay_kiem_roi_nguoi_xem_ket_luan(world, monkeypatch, reviewer):
+    seen = {}
+    # Backend giả không đổi (không build) nên máy chấm vẫn trượt; người xem thấy trên cổng đã đúng thì kết luận đạt.
+    reviewer["results"] = [{"decision": "approve", "note": ""}]
+    job, orch, calls = _portal_ext(world, monkeypatch)
+    real = orchestrator.browser.replay_on_portal
+
+    def spy(case, count, phase, job_dir, credentials, state, *rest):
+        seen[phase] = state.get("extensionStale")
+        return real(case, count, phase, job_dir, credentials, state, *rest)
+
+    monkeypatch.setattr(orchestrator.browser, "replay_on_portal", spy)
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    # Không build backend; lần chạy kiểm trên cổng nạp lại extension vừa sửa trước khi điền.
+    assert world.deploys == 0 and seen == {"reproduce": None, "round1": True}
+    assert [p.get("kind") for p in reviewer["seen"]] == ["fix_extension", "result"]
+    assert job.data["rounds"][0]["resultReview"]["decision"] == "approve"
+    assert _ext_file(world, "content/fill.js") == "const a = 2;\n"
+
+
+def test_tren_cong_ban_sua_extension_chua_duyet_thi_khong_chay_kiem(world, monkeypatch, reviewer):
+    stale = []
+    reviewer["verdicts"] = [lambda job: (stale.append(orch.portal_state.get("extensionStale")), {"decision": "reject", "note": ""})[1]]
+    job, orch, calls = _portal_ext(world, monkeypatch)
+    orch.run()
+    assert stale == [None] and job.data["outcome"] == "not_approved"
+    assert "portal:round1" not in calls and _ext_file(world, "content/fill.js") == "const a = 1;\n"
+
+
+def test_tren_cong_nguoi_xem_quyet_thay_may_cham(world, monkeypatch, reviewer):
+    # Máy chấm cho đạt hết, nhưng người xem nhật ký từng bước thấy trên cổng vẫn sai → chưa đạt; hết vòng thì để lại code.
+    reviewer["results"] = [{"decision": "retry", "note": "ô giới tính vẫn trống trên cổng"}]
+    job, orch, calls = portal_job(monkeypatch, world)
+    orch.run()
+    assert job.data["outcome"] == "need_human"
+    assert job.data["rounds"][0]["retest"]["evaluation"]["allPass"] is True
+    assert job.data["rounds"][0]["resultReview"]["note"] == "ô giới tính vẫn trống trên cổng"
+    assert world.code() == "x = 2\n"
+
+
+def test_tren_cong_nguoi_xem_cho_dat_du_may_cham_truot(world, monkeypatch, reviewer):
+    world.after_runs = [[BAD] * 5]
+    reviewer["results"] = [{"decision": "approve", "note": ""}]
+    job, orch, calls = portal_job(monkeypatch, world)
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert job.data["rounds"][0]["retest"]["evaluation"]["allPass"] is False
+
+
+def test_tren_cong_khong_tu_ket_luan_khong_tai_hien(world, monkeypatch):
+    # Chạy lại trước khi sửa đã đạt tiêu chí: chỉ gọi backend thì kết thúc "không tái hiện", trên cổng thì để người xem quyết.
+    world.pre_runs = [GOOD] * 5
+    job, orch, calls = portal_job(monkeypatch, world)
+    orch.run()
+    assert job.data["outcome"] == "fixed", job.data["error"]
+    assert job.data["rounds"][0]["precheck"].get("skipped") is True
+
+
+def test_tren_cong_nguoi_xem_dung_thi_hoan_tac(world, monkeypatch, reviewer):
+    reviewer["results"] = [{"decision": "reject", "note": "sai hẳn"}]
+    job, orch, calls = portal_job(monkeypatch, world)
+    orch.run()
+    assert job.data["outcome"] == "not_approved"
+    assert world.code() == "x = 1\n"
 
 
 def test_chi_goi_backend_thi_agent_khong_duoc_sua_extension(world):
@@ -1799,7 +1995,8 @@ def test_dau_cuoi_tester_gui_dev_nhan_qua_api(world, monkeypatch, tmp_path):
         job = _cho(client, url, lambda j: j["status"] in ("done", "failed", "stopped"))
         assert job["outcome"] == "fixed", job.get("error")
         assert children == ["run", "resume"] and world.deploys == 1 and world.code() == "x = 2\n"
-        assert [c for c in world.calls if c.startswith("replay:")] == ["replay:reproduce", "replay:round1"]
+        # Tạo ca qua API mặc định không chạy lại trước khi họp (14/12/2026), chỉ chạy kiểm sau khi sửa.
+        assert [c for c in world.calls if c.startswith("replay:")] == ["replay:round1"]
         assert world.calls.count("arbiter") == 1  # nhận feedback không họp lại
         reviews = job["rounds"][0]["planReviews"]
         assert [(r["decision"], r["by"]) for r in reviews] == [("handoff", "tester1"), ("approve", "dev1")]

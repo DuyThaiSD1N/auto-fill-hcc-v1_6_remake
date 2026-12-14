@@ -319,7 +319,7 @@ function RunDetailView({ batch, run, cons, tab, setTab, docs, pick, setPick }: {
   const detail = useMemo(() => asRunDetail(batch, run), [batch, run]);
   const phase = batch.sets[run.set]?.phase;
   const tabs: { key: Tab; label: string; show: boolean }[] = [
-    { key: "form", label: "Mô phỏng form", show: batch.settings.fill },
+    { key: "form", label: "Mô phỏng form", show: true },
     { key: "attach", label: "Mô phỏng đính kèm", show: hasAttach },
     { key: "docs", label: "Tệp & OCR", show: !!docs && !!phase },
     { key: "compare", label: `So sánh các lần của ${batch.sets[run.set]?.name ?? "bộ"}`, show: true },

@@ -4,6 +4,7 @@ Phải chạy ngoài Docker vì cần claude, repo và docker. Web gọi vào qu
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import mimetypes
@@ -12,6 +13,7 @@ import queue
 import re
 import shutil
 import statistics
+import secrets
 import subprocess
 import sys
 import threading
@@ -22,31 +24,37 @@ from pathlib import Path
 
 import httpx
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException, Response
-from fastapi.responses import FileResponse
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request, Response, WebSocket
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, field_validator
 
+import browser
 import claude_runner
 import evidence
 import lab
 import remote
 import replay
+import runner_hub
 import verify
 import workspace
 from config import (
     PUBLISH_WEB,
     AGENTS_DIR, AUTH_BACKEND_URL, BACKEND_URL, DEFAULT_ROUNDS, DEFAULT_RUNS, GIT_REMOTE, HOST, MAX_ROUNDS, MAX_RUNS, PORT, RUNS,
-    CASES, SERVER_MODE, SLOT, SLOTS, USE_WORKSPACE, WORKSPACE_PUSH, account_role, roles_split, server_problems, slot_backend,
-    slot_cases,
+    CASES, ROOT, SERVER_MODE, SLOT, SLOTS, USE_WORKSPACE, VNC_ENABLED, WORKSPACE_PUSH, account_role, roles_split, server_problems,
+    slot_backend, slot_cases,
 )
 from orchestrator import Job, close_handoff, control_dir, now
 from typing import Literal
 
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
 _AUTH_TTL_S = 30
+# Vé xem màn hình bot qua noVNC: cookie HttpOnly, nginx hỏi /agent-api/vnc-check trước khi cho qua /vnc/.
+_VNC_COOKIE = "autotest_vnc"
+_VNC_TTL_S = 8 * 3600
 
 app = FastAPI(title="auto-test-hcc agents", docs_url=None, redoc_url=None, openapi_url=None)
 _auth_cache: dict[str, tuple[float, dict]] = {}
+_vnc_tickets: dict[str, float] = {}
 
 
 def require_operator(authorization: str = Header("")) -> dict:
@@ -348,6 +356,13 @@ class Service:
                 return job
         return None
 
+    def active_portal(self) -> Job | None:
+        """Ca cổng thật đang chạy / xếp hàng: chỉ có một cửa sổ Chromium (một profile, một cổng CDP) nên mỗi lúc một ca."""
+        for job in list(self.jobs.values()):
+            if (job.data.get("settings") or {}).get("mode") == "portal" and self.refresh(job).data["status"] in _ACTIVE:
+                return job
+        return None
+
     def enqueue(self, job: Job, credentials: dict, task: str = "run") -> None:
         """task: run = ca mới; resume = ca dev vừa nhận feedback, chạy tiếp từ kế hoạch đã gửi dev."""
         job_id = job.data["id"]
@@ -391,7 +406,7 @@ class Service:
 
 # Thời gian ước tính từng bước = trung vị các lần đi qua bước đó ở các ca cũ (job.stageLog). Bỏ các bước chờ người bấm: dài
 # ngắn tuỳ người, không đoán được. Cần đủ vài mẫu mới hiện, tính lại mỗi phút.
-_WAIT_STAGES = {"plan", "approve", "handoff", "report"}
+_WAIT_STAGES = {"plan", "approve", "review", "handoff", "report"}
 _ESTIMATE_MIN_SAMPLES = 3
 _ESTIMATE_TTL_S = 60
 _estimates: tuple[float, dict] = (0.0, {})
@@ -624,12 +639,15 @@ class JobRequest(BaseModel):
     replayPassword: str = Field("", max_length=200)
     runs: int = Field(DEFAULT_RUNS, ge=1, le=MAX_RUNS)
     maxRounds: int = Field(DEFAULT_ROUNDS, ge=1, le=MAX_ROUNDS)
-    reproduce: bool = True
+    # Chạy lại trước khi họp: mặc định TẮT từ 14/12/2026 (người dùng chốt: lỗi xem qua nhật ký theo dõi trên Chrome); chỉ chạy kiểm
+    # sau khi sửa. Gọi API trực tiếp vẫn bật được.
+    reproduce: bool = False
     applicant: Applicant | None = None
-    # Chỉ còn chạy lại qua backend (bỏ Chromium / cổng thật ngày 18/11/2026). Giữ trường để client cũ gửi "api" vẫn hợp lệ.
-    mode: Literal["api"] = "api"
+    mode: Literal["portal", "api"] = "api"
     # Sửa cho sản phẩm nào: Auto Fill (extension Auto Fill) hay trợ lý hồ sơ (kênh handfree của backend).
     target: Literal["autofill", "troly"] = "autofill"
+    # Cổng thật: Chromium chạy trên máy người dùng qua trình chạy bot (runner/bot_runner.py). Trống = trên máy dịch vụ.
+    runnerId: str = Field("", max_length=40)
     # Bật / tắt cài đặt khi chạy lại so với lượt gốc (09/12/2026), vd bật "Lấy người nộp theo tờ khai" để agent thêm hỗ trợ cho
     # thủ tục chưa có rồi chấm trên lần chạy lại có bật. "keep" = giữ như lượt gốc.
     replayOverrides: ReplayOverrides | None = None
@@ -663,11 +681,13 @@ def health() -> dict:
         "ok": True, "claude": bool(claude_runner.available()), "busy": service.busy, "queued": len(service.waiting),
         # Chạy song song: số luồng (ca chạy cùng lúc tối đa) và các ca đang giữ luồng.
         "slots": SLOTS, "running": service.running(),
-        "server": SERVER_MODE, "git": bool(GIT_REMOTE) or (USE_WORKSPACE and WORKSPACE_PUSH),
+        "server": SERVER_MODE, "vnc": VNC_ENABLED, "git": bool(GIT_REMOTE) or (USE_WORKSPACE and WORKSPACE_PUSH),
         "workspace": USE_WORKSPACE, "workspaceOwner": workspace.owner() if USE_WORKSPACE else None,
         "publish": remote.publishing() if PUBLISH_WEB else None,
         # Web 12008 kiểm khoá này trước khi mở Xem lượt / Ca test (bản dịch vụ cũ không có API lab).
         "lab": True,
+        # Cổng thật (bật lại 14/12/2026): số trình chạy bot đang nối từ máy người vận hành.
+        "runners": runner_hub.connected_count(),
     }
 
 
@@ -676,6 +696,85 @@ def me(user: dict = Depends(require_operator)) -> dict:
     """Vai của tài khoản đang đăng nhập (web ẩn nút theo vai) + số feedback tester gửi chưa dev nào nhận."""
     return {"username": user.get("username"), "name": user.get("name"), "role": role_of(user), "split": roles_split(),
             "inbox": service.inbox(), "waiting": waiting_for_people()}
+
+
+# ---- trình chạy bot trên máy người dùng (runner_hub.py) ------------------------------------------------------------
+
+@app.on_event("startup")
+async def _remember_loop() -> None:
+    runner_hub.LOOP = asyncio.get_running_loop()
+
+
+@app.post("/agent-api/runners")
+def create_runner(user: dict = Depends(require_operator)) -> dict:
+    """Cấp token cho máy của người vận hành chạy Chromium của bot. Token chỉ hiện một lần, web giữ trong trình duyệt."""
+    runner, token = runner_hub.create(user.get("username", ""))
+    return {**runner.view(), "token": token}
+
+
+@app.get("/agent-api/runners/{runner_id}")
+def runner_status(runner_id: str, _: dict = Depends(require_operator)) -> dict:
+    runner = runner_hub.get(runner_id)
+    if not runner:
+        raise HTTPException(404, "Không có máy chạy bot này, hoặc token đã hết hạn.")
+    return runner.view()
+
+
+@app.get("/agent-api/runner/script")
+def runner_script() -> Response:
+    """Script trình chạy, không có gì bí mật: token người dùng tự dán vào lệnh."""
+    return FileResponse(ROOT / "runner" / "bot_runner.py", media_type="text/x-python", filename="bot_runner.py")
+
+
+@app.get("/agent-api/runner/extension")
+def runner_extension(token: str = "", if_none_match: str = Header("")) -> Response:
+    """Bản extension khu làm việc (đang test, đã trỏ backend thử) cho máy chạy bot. Chỉ trả khi token hợp lệ."""
+    if runner_hub.find_by_token(token) is None:
+        raise HTTPException(401, "Token không hợp lệ hoặc đã hết hạn.")
+    digest, data = runner_hub.ext_bundle()
+    if if_none_match and if_none_match == digest:
+        return Response(status_code=304, headers={"X-Extension-Hash": digest})
+    return Response(data, media_type="application/zip", headers={"X-Extension-Hash": digest})
+
+
+@app.websocket("/agent-api/runner/ws")
+async def runner_control(ws: WebSocket, token: str = "") -> None:
+    await runner_hub.control(ws, token)
+
+
+@app.websocket("/agent-api/runner/stream/{stream_id}")
+async def runner_stream(ws: WebSocket, stream_id: str, token: str = "") -> None:
+    await runner_hub.stream(ws, stream_id, token)
+
+
+@app.websocket("/agent-api/runner/backend")
+async def runner_backend(ws: WebSocket, token: str = "") -> None:
+    await runner_hub.backend(ws, token)
+
+
+@app.post("/agent-api/vnc-ticket")
+def vnc_ticket(_: dict = Depends(require_operator)) -> Response:
+    """Cửa sổ bot trên server nằm trong màn hình ảo: cấp vé để trình duyệt của người vận hành mở noVNC."""
+    if not VNC_ENABLED:
+        raise HTTPException(404, "Máy này không bật màn hình ảo, cửa sổ bot nằm ngay trên máy chạy dịch vụ.")
+    now = time.monotonic()
+    for key, expires in list(_vnc_tickets.items()):
+        if expires < now:
+            _vnc_tickets.pop(key, None)
+    ticket = secrets.token_urlsafe(32)
+    _vnc_tickets[ticket] = now + _VNC_TTL_S
+    response = JSONResponse({"url": "/vnc/vnc.html?autoconnect=1&resize=remote&reconnect=1&path=vnc/websockify"})
+    response.set_cookie(_VNC_COOKIE, ticket, max_age=_VNC_TTL_S, path="/vnc/", httponly=True, samesite="strict")
+    return response
+
+
+@app.get("/agent-api/vnc-check")
+def vnc_check(autotest_vnc: str = Cookie("")) -> Response:
+    """nginx auth_request gọi cho mọi request /vnc/: chỉ trả có/không, không lộ gì khác."""
+    expires = _vnc_tickets.get(autotest_vnc or "")
+    if not VNC_ENABLED or not expires or expires < time.monotonic():
+        return Response(status_code=401)
+    return Response(status_code=204)
 
 
 @app.get("/agent-api/requests/{request_id}")
@@ -711,6 +810,19 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
     blocking = _blocking(request_checks(preview) + system_checks())
     if blocking:
         raise HTTPException(400, "Chưa tạo ca được. " + " ".join(blocking))
+    if body.target == "troly" and body.mode == "portal":
+        raise HTTPException(400, "Trợ lý hồ sơ hiện chỉ chạy được ở chế độ Chỉ gọi backend: bot chưa tự lái được luồng trợ lý trên cổng.")
+    busy_portal = service.active_portal() if body.mode == "portal" else None
+    if busy_portal:
+        raise HTTPException(409, f"Ca {busy_portal.data['id']} đang dùng cửa sổ bot trên cổng thật. Chờ ca đó xong (hoặc dừng nó), "
+                                 "hoặc tạo ca ở chế độ Chỉ gọi backend.")
+    runner = runner_hub.get(body.runnerId) if body.runnerId and body.mode == "portal" else None
+    if body.runnerId and body.mode == "portal" and not (runner and runner.connected):
+        raise HTTPException(400, "Trình chạy bot trên máy của bạn chưa nối. Chạy lệnh trình chạy trên máy đó rồi tạo ca lại.")
+    if body.mode == "portal":
+        problem = browser.preflight(remote=runner is not None)
+        if problem:
+            raise HTTPException(400, problem)
     # Tài khoản chạy lại luôn do dịch vụ dựng sẵn (cùng xã / tỉnh với tài khoản đã điền req), web không hỏi. API vẫn nhận
     # cặp tài khoản + mật khẩu nếu được gửi kèm, cho script cũ.
     username = body.replayUsername.strip()
@@ -749,6 +861,7 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
             "replayAccount": credentials["username"], "replayShadow": not username, "applicant": applicant, "mode": body.mode,
             "target": body.target, "kind": preview.get("kind") or "autofill",
             "replayOverrides": _overrides(body.replayOverrides, preview.get("kind") or "autofill"),
+            "runner": runner.id if runner else None, "runnerMachine": runner.info.get("machine") if runner else None,
         },
         preview=preview,
         warnings=warnings,
@@ -781,13 +894,9 @@ def get_runs(job_id: str, _: dict = Depends(require_operator)) -> dict:
     """Output đầy đủ của các lần chạy lại — nặng nên tách khỏi API thăm dò mỗi 2 giây."""
     job = service.get(job_id)
     phases = []
-    original = _original_run(job)
-    if original:
-        phases.append({"phase": "original", "runs": [original]})
     for path in sorted((job.dir / "replay").glob("*/runs.json")):
         phases.append({"phase": path.parent.name, "runs": json.loads(path.read_text(encoding="utf-8"))})
-    order = {"original": 0, "reproduce": 1}
-    phases.sort(key=lambda item: (order.get(item["phase"], 2), item["phase"]))
+    phases.sort(key=lambda item: (item["phase"] != "reproduce", item["phase"]))
     return {"phases": phases}
 
 
@@ -812,6 +921,189 @@ def _original_run(job: Job) -> dict | None:
         except ValueError:
             pass
     return {"n": 1, "status": "ok", "requestId": job.data["requestId"], "response": response, "startedAt": job.data["case"].get("createdAt")}
+@app.get("/agent-api/jobs/{job_id}/shots/{phase}/{number}")
+def get_shot(job_id: str, phase: str, number: int, _: dict = Depends(require_operator)) -> FileResponse:
+    """Ảnh chụp cổng thật sau một lần điền."""
+    job = service.get(job_id)
+    if not re.fullmatch(r"reproduce|round\d+", phase):
+        raise HTTPException(400, "Sai tên lượt")
+    path = job.dir / "replay" / phase / f"run{number}.png"
+    if not path.is_file():
+        raise HTTPException(404, "Không có ảnh")
+    return FileResponse(path, media_type="image/png")
+
+
+@app.get("/agent-api/jobs/{job_id}/steps/{phase}/{number}/{step}")
+def get_step_shot(job_id: str, phase: str, number: int, step: int, _: dict = Depends(require_operator)) -> FileResponse:
+    """Ảnh chụp cổng ở một bước của một lần chạy trên cổng thật (browser.PortalBot.step)."""
+    job = service.get(job_id)
+    if not re.fullmatch(r"reproduce|round\d+", phase) or number < 1 or step < 1:
+        raise HTTPException(400, "Sai tên lượt / số lần / số bước")
+    path = job.dir / "replay" / phase / f"run{number}_step{step}.png"
+    if not path.is_file():
+        raise HTTPException(404, "Không có ảnh")
+    return FileResponse(path, media_type="image/png")
+
+
+# ---- Theo dõi trên Chrome (14/12/2026) ------------------------------------------------------------------------------------
+# Cán bộ tự làm trên Chrome của mình với bản clone trợ lý (tro-ly-nguoi-dan-extension-theo-doi): extension gửi từng bước
+# (bản chụp trang + ảnh màn hình) về ca. Mã theo dõi "<mã ca>.<bí mật>" do web cấp; chỉ lưu băm của bí mật. Dữ liệu nằm ở
+# runs/<ca>/watch/, tách khỏi job.json (tiến trình con chạy ca ghi đè job.json) nên ca đang chạy hay đã xong đều nhận được.
+_WATCH_MAX_STEPS = 2000
+_WATCH_META_MAX = 400_000
+_WATCH_SHOT_MAX = 2 * 1024 * 1024
+_WATCH_FRAME_MAX = 4 * 1024 * 1024
+_WATCH_FRAMES = 6
+_WATCH_TRIGGERS = {"step", "fill", "attach", "submit", "error", "stuck", "toast", "submitted", "bug_report", "chat"}
+_PAGE_KEYS = ("wizardStep", "formKind", "attachmentTarget", "lcStep", "ltStep", "bnTab", "agencyBlock", "loginPage",
+              "infoModal", "procedureKey", "procedure", "title")
+_watch_lock = threading.Lock()
+
+
+def _watch_dir(job: Job) -> Path:
+    return job.dir / "watch"
+
+
+def _watch_token(job: Job) -> dict:
+    try:
+        return json.loads((_watch_dir(job) / "token.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _plain(url: str) -> str:
+    """Bỏ query / fragment: link cổng hay mang mã hồ sơ, token."""
+    match = re.match(r"^(https?://[^/?#\s]+[^?#\s]*)", str(url or ""))
+    return match.group(1)[:500] if match else ""
+
+
+def _watch_steps(job: Job) -> list[dict]:
+    folder = _watch_dir(job)
+    steps = []
+    for path in sorted(folder.glob("step*.json"), key=lambda p: int(re.sub(r"\D", "", p.stem) or 0)):
+        try:
+            steps.append(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    return steps
+
+
+@app.post("/agent-api/jobs/{job_id}/watch")
+def watch_code(job_id: str, user: dict = Depends(require_operator)) -> dict:
+    """Cấp (lại) mã theo dõi cho ca. Cấp lại thì mã cũ hết hiệu lực; các bước đã nhận giữ nguyên."""
+    job = service.get(job_id)
+    secret = secrets.token_urlsafe(24)
+    folder = _watch_dir(job)
+    folder.mkdir(parents=True, exist_ok=True)
+    token = {"hash": hashlib.sha256(secret.encode()).hexdigest(), "createdAt": datetime.now().isoformat(timespec="seconds"),
+             "by": user.get("username") or user.get("email") or ""}
+    (folder / "token.json").write_text(json.dumps(token, ensure_ascii=False), encoding="utf-8")
+    return {"code": f"{job_id}.{secret}", "createdAt": token["createdAt"]}
+
+
+@app.get("/agent-api/jobs/{job_id}/watch")
+def watch_view(job_id: str, _: dict = Depends(require_operator)) -> dict:
+    job = service.get(job_id)
+    token = _watch_token(job)
+    return {"active": bool(token.get("hash")), "createdAt": token.get("createdAt"), "steps": _watch_steps(job)}
+
+
+@app.get("/agent-api/jobs/{job_id}/watch/{k}/shot")
+def watch_shot(job_id: str, k: int, _: dict = Depends(require_operator)) -> FileResponse:
+    job = service.get(job_id)
+    path = _watch_dir(job) / f"step{k}.jpg"
+    if k < 1 or not path.is_file():
+        raise HTTPException(404, "Không có ảnh")
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@app.post("/agent-api/watch/steps")
+async def watch_step(request: Request, x_watch_code: str = Header("")) -> dict:
+    """Extension bản clone gửi một bước (multipart: meta, conv, screenshot, frame×n). Không cần đăng nhập web: mã theo dõi
+    của đúng ca là chìa khoá. Đọc form tay: fastapi cũ không nhận list[UploadFile] khi chỉ có một tệp."""
+    job_id, _, secret = x_watch_code.partition(".")
+    job = service.jobs.get(job_id) if re.fullmatch(r"[A-Za-z0-9_-]{4,80}", job_id or "") else None
+    if job is None:
+        raise HTTPException(404, "Không tìm thấy ca")
+    token = _watch_token(job)
+    if not token.get("hash") or not secret or not secrets.compare_digest(
+            hashlib.sha256(secret.encode()).hexdigest(), token["hash"]):
+        raise HTTPException(401, "Mã theo dõi không đúng hoặc đã được cấp lại")
+    form = await request.form()
+    meta = form.get("meta")
+    conv = form.get("conv") or ""
+    screenshot = form.get("screenshot")
+    if not isinstance(meta, str):
+        raise HTTPException(422, "Thiếu meta")
+    if screenshot is not None and isinstance(screenshot, str):
+        screenshot = None
+    frame = [item for item in form.getlist("frame") if not isinstance(item, str)]
+    if not isinstance(conv, str):
+        conv = ""
+    if len(meta) > _WATCH_META_MAX:
+        raise HTTPException(413, "Nhật ký quá lớn")
+    try:
+        data = json.loads(meta)
+    except ValueError as reason:
+        raise HTTPException(422, "meta không phải JSON") from reason
+    if not isinstance(data, dict):
+        raise HTTPException(422, "meta phải là object")
+    shot = await screenshot.read(_WATCH_SHOT_MAX + 1) if screenshot is not None else b""
+    if len(shot) > _WATCH_SHOT_MAX:
+        raise HTTPException(413, "Ảnh quá lớn")
+    if shot and not shot.startswith(b"\xff\xd8\xff"):
+        raise HTTPException(422, "Ảnh phải là JPEG")
+    frames: list[bytes] = []
+    for upload in (frame or [])[:_WATCH_FRAMES]:
+        body = await upload.read(_WATCH_FRAME_MAX + 1)
+        if len(body) > _WATCH_FRAME_MAX:
+            raise HTTPException(413, "DOM quá lớn")
+        frames.append(body)
+    folder = _watch_dir(job)
+    page = data.get("page") if isinstance(data.get("page"), dict) else {}
+    steplog = data.get("steplog") if isinstance(data.get("steplog"), list) else []
+    with _watch_lock:
+        k = len(list(folder.glob("step*.json"))) + 1
+        if k > _WATCH_MAX_STEPS:
+            raise HTTPException(429, f"Ca đã nhận đủ {_WATCH_MAX_STEPS} bước")
+        trigger = str(data.get("trigger") or "")
+        step = {
+            "k": k,
+            "trigger": trigger if trigger in _WATCH_TRIGGERS else "step",
+            "at": data.get("at") if isinstance(data.get("at"), (int, float)) else None,
+            "receivedAt": datetime.now().isoformat(timespec="seconds"),
+            "url": _plain(data.get("url")),
+            "page": {key: str(page[key])[:200] for key in _PAGE_KEYS if page.get(key) not in (None, "")},
+            "steplog": [{key: (str(item.get(key))[:300] if key != "t" else item.get(key))
+                         for key in ("t", "src", "action", "detail", "result", "frame") if item.get(key) not in (None, "")}
+                        for item in steplog[-80:] if isinstance(item, dict)],
+            "conv": str(conv or "")[:64],
+            "extVersion": str(data.get("extVersion") or "")[:32],
+            "shot": bool(shot),
+            "frames": len(frames),
+        }
+        folder.mkdir(parents=True, exist_ok=True)
+        if shot:
+            (folder / f"step{k}.jpg").write_bytes(shot)
+        for n, body in enumerate(frames):
+            (folder / f"step{k}_frame{n}.html.gz").write_bytes(body)
+        (folder / f"step{k}.json").write_text(json.dumps(step, ensure_ascii=False), encoding="utf-8")
+    return {"ok": True, "k": k}
+
+
+@app.post("/agent-api/jobs/{job_id}/ready")
+def job_ready(job_id: str, _: dict = Depends(require_operator)) -> dict:
+    """Người dùng đã đăng nhập và mở tới tờ khai trên cửa sổ bot."""
+    job = service.get(job_id)
+    if not service.refresh(job).data.get("human"):
+        raise HTTPException(409, "Job không chờ thao tác nào")
+    if job_id in service.attached:  # ca chạy ở tiến trình con: gửi xuống (orchestrator.watch_control)
+        service.send(job, "ready.json", {})
+        view = service.view(job)
+        view["human"] = None
+        return view
+    job.ready.set()
+    return service.view(job)
 
 
 # ---- tệp gốc + văn bản OCR từng lần chạy (tab "Tệp & OCR" của màn kết quả) ----------------------------------------------
@@ -955,7 +1247,8 @@ def approve_fix(job_id: str, body: Approval, user: dict = Depends(require_dev)) 
     note = body.note.strip()
     with service.lock, job.lock:
         pending = job.data.get("approval")
-        sent = ("approval", pending.get("round")) if pending else None
+        # Khoá chống bấm hai lần gồm cả loại khung: trên cổng thật cùng một vòng có khung duyệt bản sửa rồi khung xem kết quả.
+        sent = ("approval", pending.get("round"), pending.get("kind")) if pending else None
         if not pending or job.decided.is_set() or (sent and service.sent.get(job_id) == sent):
             raise HTTPException(409, "Job không chờ duyệt bản sửa nào")
         # Bấm trên trang cũ đang hiện patch của vòng trước thì không được duyệt nhầm patch của vòng sau.
@@ -968,7 +1261,7 @@ def approve_fix(job_id: str, body: Approval, user: dict = Depends(require_dev)) 
         verdict = {"decision": body.decision, "note": note, "by": user.get("username", "")}
         if job_id in service.attached:
             # Ca chạy ở tiến trình con: gửi xuống, tiến trình đó tự kiểm lại đúng khung rồi mới nhận (orchestrator.deliver_verdict).
-            service.send(job, "verdict.json", {"kind": "approval", "round": body.round, **verdict})
+            service.send(job, "verdict.json", {"kind": "approval", "approvalKind": pending.get("kind"), "round": body.round, **verdict})
             service.sent[job_id] = sent
             view = service.view(job)
             view["approval"] = None
@@ -1301,7 +1594,12 @@ def main() -> None:
     print(f"Dịch vụ agent: http://{HOST}:{PORT} · claude {version} · backend thử {BACKEND_URL}"
           + (f" … {slot_backend(SLOTS - 1)} ({SLOTS} ca chạy cùng lúc)" if SLOTS > 1 else "")
           + (f" · đăng nhập qua {AUTH_BACKEND_URL}" if AUTH_BACKEND_URL != BACKEND_URL else ""))
-    uvicorn.run(app, host=HOST, port=PORT, log_level="warning")
+    try:
+        import wsproto  # noqa: F401 — uvicorn 0.29 chưa hợp websockets 14+, wsproto ổn định cho WebSocket của trình chạy bot
+        ws_impl = "wsproto"
+    except ImportError:
+        ws_impl = "auto"
+    uvicorn.run(app, host=HOST, port=PORT, log_level="warning", ws=ws_impl)
 
 
 if __name__ == "__main__":

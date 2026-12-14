@@ -70,7 +70,7 @@ def test_field_vang_mat_tinh_la_rong():
 
 def test_unknown_fields_bo_qua_phep_kiem_rong():
     known = known_fields([f("a", "1")], [run([f("b", "2")])])
-    assert known == {"a", "b"}
+    assert known == {"a", "b", "thoi_gian_cho_giay"}  # ô thời gian chờ luôn dùng được cho lỗi chậm
     checks = [{"field": "c", "op": "equals"}, {"field": "d", "op": "empty"}, {"field": "a", "op": "equals"}]
     assert unknown_fields(checks, known) == ["c"]
 
@@ -110,7 +110,7 @@ def test_mat_field_la_hoi_quy():
 
 # ---- Đính kèm: kế hoạch quy thành ô ảo ---------------------------------------------------------------------------
 
-from scoring import attach_fields  # noqa: E402
+from scoring import attach_fields, attach_portal_values, same_row  # noqa: E402
 
 PLAN = [
     {"fileIndex": 0, "sourceSegments": [{"fileIndex": 0, "pageIndexes": [0, 1]}], "documentName": "Tờ khai",
@@ -206,3 +206,115 @@ def test_bang_field_co_cot_dot1_khi_thanh_tra_doi_o():
     assert table["hoTen"]["dot1"] == ["Nguyen Van B", None]
     assert table["hoTen"]["originalDot1"] == "Nguyen Van B"
     assert "dot1" not in table["xa"]  # ô thanh tra không đổi thì bảng giữ như cũ
+def test_dong_tren_cong_kem_stt_va_bat_buoc():
+    assert same_row("1. Tờ khai đăng ký (bắt buộc)", "Tờ khai đăng ký")
+    assert same_row("2 Giấy tờ tùy thân", "Giấy tờ tùy thân")
+    assert not same_row("Giấy tờ khác", "Giấy tờ tùy thân")
+
+
+def test_cong_doc_lai_dung_dong_sai_dong_va_chua_len():
+    rows = [
+        {"label": "1. Tờ khai đăng ký (bắt buộc)", "files": ["Tờ khai.pdf"]},
+        {"label": "2 Giấy tờ tùy thân", "files": ["cu.pdf"]},
+        {"label": "3 Giấy tờ khác", "files": ["Căn cước.pdf"]},
+    ]
+    before = [{"label": "2 Giấy tờ tùy thân", "files": ["cu.pdf"]}]
+    got = attach_portal_values(PLAN, [4, 1, None], ["a.pdf", "b.jpg", "c.docx"], rows, before, [])
+    assert got["dòng: Tờ khai đăng ký"] == "Tờ khai [#1:1-2]"
+    assert got["dòng: Giấy tờ tùy thân"] == ""  # căn cước lên nhầm dòng Giấy tờ khác; cu.pdf có từ trước, không tính
+    assert got["dòng: Thêm mới: Giấy tờ khác"] == "Căn cước [#1:4 + #2]"
+    assert got["cổng: chưa lên"] == "Giấy khác [#3]"
+    assert got["cổng: đọc bảng"] == "3 dòng"
+    assert got["tổng: trang thiếu"] == "#1:3"  # khoá tổng / tệp vẫn là của kế hoạch backend
+
+
+def test_cong_co_tep_la_va_ten_goc():
+    plan = [{"fileIndex": 0, "documentName": "Đơn đề nghị", "componentName": "Đơn đề nghị", "target": "existing"}]
+    rows = [{"label": "Đơn đề nghị", "files": ["scan_001.pdf", "anh_la.jpg"]}]
+    got = attach_portal_values(plan, [1], ["scan_001.pdf"], rows, [], [])
+    assert got["dòng: Đơn đề nghị"] == "(lạ) anh_la.jpg | Đơn đề nghị [#1]"  # tắt đổi tên: nhận theo tên tệp gốc
+    assert got["cổng: chưa lên"] == ""
+
+
+def test_khong_doc_duoc_bang_thi_theo_tep_extension_bao_loi():
+    got = attach_portal_values(PLAN, [4, 1, None], ["a.pdf", "b.jpg", "c.docx"], [], [],
+                               ["c.docx (Giấy khác) — Tệp quá dung lượng cổng cho phép"])
+    assert got["dòng: Tờ khai đăng ký"] == "Tờ khai [#1:1-2]"
+    assert got["dòng: Thêm mới: Giấy tờ khác"] == ""
+    assert got["cổng: chưa lên"] == "Giấy khác [#3]"
+    assert got["cổng: tệp lỗi"].startswith("c.docx")
+    assert got["cổng: đọc bảng"].startswith("không đọc được")
+
+
+def test_bang_o_ao_cho_agent_co_ca_cong_lan_be():
+    portal = attach_portal_values(PLAN, [4, 1, None], ["a.pdf", "b.jpg", "c.docx"], [{"label": "Tờ khai đăng ký", "files": ["Tờ khai.pdf"]}])
+    run_ = {"status": "ok", "response": {"fields": attach_fields(PLAN, [4, 1, None])}, "form": portal}
+    table = {row["field"]: row for row in field_table(attach_fields(PLAN, [4, 1, None]), [run_])}
+    assert table["dòng: Giấy tờ tùy thân"]["runs"] == [""]
+    assert table["dòng: Giấy tờ tùy thân"]["beRuns"] == ["Căn cước [#1:4 + #2]"]
+
+
+
+# ---- Lỗi chậm (14/12/2026, ngưỡng 60 giây) ----------------------------------------------------------------------------
+
+def test_tieu_chi_thoi_gian_cho_cham_tren_so_giay_tung_lan():
+    from scoring import TIME_FIELD
+    checks = [{"field": TIME_FIELD, "op": "at_most", "expected": "60"}, {"field": "ten", "op": "equals", "expected": "A"}]
+    nhanh = {**run([f("ten", "A")]), "timing": {"waitMs": 42_000}}
+    cham = {**run([f("ten", "A")]), "timing": {"waitMs": 75_500}}
+    khong_do = {**run([f("ten", "A")]), "ms": 59_000}  # backend không ghi trace thì lấy thời gian gọi HTTP
+    result = evaluate(checks, [nhanh, cham, khong_do])
+    assert [c["value"] for c in result["rows"][0]["cells"]] == ["42", "75.5", "59"]
+    assert [c["ok"] for c in result["rows"][0]["cells"]] == [True, False, True]
+    assert result["passed"] == 2 and not result["allPass"]
+
+
+def test_o_thoi_gian_hop_le_trong_tieu_chi_nhung_khong_tinh_hoi_quy():
+    from scoring import TIME_FIELD
+    assert TIME_FIELD in known_fields([f("ten", "A")], [])
+    assert unknown_fields([{"field": TIME_FIELD, "op": "at_most", "expected": "60"}], known_fields([], [])) == []
+    truoc = [run_values([f("ten", "A")])]
+    sau = [{**run([f("ten", "A")]), "timing": {"waitMs": 1000}}]
+    assert find_regressions(truoc, sau, set()) == []
+    assert not check_passes({"op": "at_most", "expected": "60"}, "")
+
+
+def test_timing_brief_doc_bang_backend_va_chiu_trace_bi_cat():
+    from scoring import timing_brief
+    steps = {
+        "timing": {"wait": 95_000, "g": {"ocr": 70_000, "llm": 20_000}, "s": {"ocr.remote": 68_000, "llm.call": 20_000, "pre": 5}},
+        "spans": [{"n": "ocr.remote", "t0": 100, "ms": 68_000, "st": "ok", "a": {"files": 2, "dai": "x" * 500}}],
+        "llm": {"_json": "[{bị cắt"},
+        "ocr": [{"name": "a.pdf", "pages": 40, "cache": "miss", "text": "không lấy"}],
+    }
+    brief = timing_brief(steps, slow_s=60)
+    assert brief["slow"] and brief["waitMs"] == 95_000
+    assert brief["stepsMs"][0] == {"step": "ocr.remote", "ms": 68_000}
+    assert brief["spans"][0]["attrs"] == {"files": 2}
+    assert brief["llmCalls"] == []
+    assert brief["ocrFiles"] == [{"name": "a.pdf", "pages": 40, "cache": "miss"}]
+    # Lượt ghi trước khi có bảng timing: ước theo span kết thúc muộn nhất.
+    old = timing_brief({"spans": [{"n": "x", "t0": 1000, "ms": 30_000}]}, slow_s=60)
+    assert old["waitMs"] == 31_000 and not old["slow"]
+    assert timing_brief(None)["waitMs"] is None
+
+
+def test_timing_overview_dem_lan_qua_nguong():
+    from scoring import timing_overview
+    runs = [{"status": "ok", "timing": {"waitMs": 61_000}}, {"status": "ok", "timing": {"waitMs": 30_000}},
+            {"status": "error", "ms": 300_000}]
+    view = timing_overview({"waitMs": 50_000}, runs, slow_s=60)
+    assert view == {"thresholdS": 60, "originalS": 50.0, "runsS": [61.0, 30.0], "slowRuns": 1, "slow": True}
+    assert timing_overview(None, [], slow_s=60)["slow"] is False
+
+
+def test_brief_co_muc_thoi_gian_va_luat_cham_khi_nguoi_dung_bao_cham():
+    import roles
+    case = {"timing": {"waitMs": 20_000}}
+    binh_thuong = "\n".join(roles._timing_note({"description": "ô giới tính trống"}, case, "/ho-so"))
+    assert "20 giây" in binh_thuong and "timing.json" in binh_thuong and "Lỗi CHẬM" not in binh_thuong
+    bao_cham = "\n".join(roles._timing_note({"description": "đính kèm chậm quá"}, case, "/ho-so"))
+    assert "Lỗi CHẬM" in bao_cham
+    cham_that = "\n".join(roles._timing_note({"description": "x", "reproduce": {"runs": [{"status": "ok", "timing": {"waitMs": 90_000}}]}},
+                                             case, "/ho-so"))
+    assert "90 giây (1/1 lần quá ngưỡng)" in cham_that and "Lỗi CHẬM" in cham_that

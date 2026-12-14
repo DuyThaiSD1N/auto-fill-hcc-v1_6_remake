@@ -149,6 +149,9 @@ class Settings(BaseSettings):
     # cờ là dừng ngay không cần phát hành. Chỉ có tác dụng khi có kho (VAULT_URL). Trần số bản chụp mỗi phiên.
     handfree_page_snapshot_enabled: bool = False
     handfree_page_snapshot_max: int = 200
+    # Ảnh màn hình tab cổng gửi kèm bản chụp (JPEG, extension chụp khi tab cổng đang hiện). Tắt riêng ảnh, DOM vẫn gửi:
+    # HANDFREE_PAGE_SNAPSHOT_SCREENSHOT=false. Extension cũ không đọc cờ này và không gửi ảnh.
+    handfree_page_snapshot_screenshot: bool = True
 
     # Rate-limit endpoint chat handfree — theo TÀI KHOẢN (endpoint đã đăng nhập), KHÔNG theo IP để
     # tránh proxy gộp mọi người dùng về 1 IP rồi chặn tập thể. 0 = TẮT hẳn (cao điểm/demo có thể set 0).

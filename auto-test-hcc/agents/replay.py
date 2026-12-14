@@ -205,7 +205,10 @@ def read_trace(request_id: str, kind: str = "autofill") -> dict:
     db = database()
     deadline = time.monotonic() + _TRACE_WAIT_S
     while True:
-        steps = db.trace_steps.find_one({"_id": f"{request_id}:{kind}"}, {"ocr.cache": 1, "timing.f": 1})
+        steps = db.trace_steps.find_one(
+            {"_id": f"{request_id}:{kind}"},
+            {"ocr.cache": 1, "timing": 1, "spans.n": 1, "spans.t0": 1, "spans.ms": 1, "llm.n": 1, "llm.ms": 1, "llm.purpose": 1},
+        )
         trace = db.traces.find_one({"request_id": request_id}, {"ocr_text": 1})
         if steps and trace:
             caches = [ref.get("cache") for ref in steps.get("ocr") or []]
@@ -214,6 +217,8 @@ def read_trace(request_id: str, kind: str = "autofill") -> dict:
                 "ocrFresh": bool(caches) and all(c == "miss" for c in caches),
                 # Vài pipeline Bắc Ninh dùng lại câu trả lời LLM 30 phút: lượt đó không đo được độ dao động của LLM.
                 "llmReused": bool(((steps.get("timing") or {}).get("f") or {}).get("llm_reused")),
+                # Lỗi chậm: thời gian chờ backend của lần này, để chấm tiêu chí thoi_gian_cho_giay và cho hội đồng so với lượt gốc.
+                "timing": scoring.run_timing(steps),
             }
         if time.monotonic() > deadline:
             return {"ocrText": (trace or {}).get("ocr_text") or "", "ocrFresh": None, "llmReused": None}

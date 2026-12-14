@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type SyntheticEvent } from "react";
 import { ApiError } from "../../api";
 import Icon from "../../components/Icon";
 import { Spinner } from "../../components/Status";
@@ -30,7 +30,7 @@ const ROLE_LABEL: Record<AgentRole, string> = { dev: "Dev", tester: "Tester" };
 
 const TARGETS: { value: FixTarget; label: string; hint: string }[] = [
   { value: "autofill", label: "Auto Fill", hint: "Sửa backend hoặc extension Auto Fill." },
-  { value: "troly", label: "Trợ lý hồ sơ", hint: "Sửa backend, gồm kênh trợ lý; chạy thêm tests/handfree." },
+  { value: "troly", label: "Trợ lý hồ sơ", hint: "Sửa backend, gồm kênh trợ lý; chạy thêm tests/handfree. Chỉ chạy kiểu gọi backend." },
 ];
 
 function ServiceNotice({ message }: { message: string }) {
@@ -106,6 +106,7 @@ function LookupCard({ info, looking, error, onPick }: {
           <>
             <span>{info.fieldsCount ?? 0} mục đính kèm</span>
             <span>Tách giấy tờ: {info.splitDocuments === true ? "bật" : "tắt"}</span>
+            {info.portalRows ? <span>{info.portalRows} dòng trên cổng</span> : null}
           </>
         ) : <span>{info.fieldsCount ?? 0} field</span>}
         {info.createdAt ? <span>{formatDateTime(info.createdAt)}</span> : null}
@@ -201,12 +202,12 @@ function RunGuide({ slots }: { slots: number }) {
           Tách giấy tờ) mà lượt gốc lại tắt thì bật ở đây, để AI thêm hỗ trợ rồi chấm trên lần chạy lại có bật.
         </li>
         <li>
-          <b>Tuỳ chọn</b> (mặc định 2 lần chạy, 2 vòng sửa): <i>Số lần chạy</i> là số lần chạy lại giấy tờ để chấm, lần nào cũng OCR
-          mới; <i>Số vòng sửa tối đa</i> là số lần hội đồng được sửa lại khi vòng trước chưa đạt. Lỗi chập chờn thì tăng số lần chạy,
+          <b>Tuỳ chọn</b> (mặc định 2 lần chạy, 2 vòng sửa): <i>Số lần chạy kiểm</i> là số lần chạy lại giấy tờ SAU KHI SỬA để chấm,
+          lần nào cũng OCR mới (trước khi họp không chạy lại: hội đồng dựa vào lượt gốc và nhật ký theo dõi trên Chrome); <i>Số vòng sửa tối đa</i> là số lần hội đồng được sửa lại khi vòng trước chưa đạt. Lỗi chập chờn thì tăng số lần chạy,
           đổi lại ca lâu và tốn hơn.
         </li>
         <li>
-          <b>Bấm Bắt đầu</b> rồi mở ca để theo dõi. Ca tự chạy: dựng khu làm việc, lấy chứng cứ, chạy lại, hội đồng họp, trọng tài quyết.
+          <b>Bấm Bắt đầu</b> rồi mở ca để theo dõi. Ca tự chạy: dựng khu làm việc, lấy chứng cứ, hội đồng họp, trọng tài quyết.
         </li>
         <li>
           <b>Duyệt kế hoạch</b>: trọng tài lập xong kế hoạch sửa thì ca dừng ở khung vàng. Đọc kế hoạch rồi chọn <i>Đồng ý</i> (AI
@@ -245,34 +246,6 @@ function RunGuide({ slots }: { slots: number }) {
 
 const SUBMITTER_OWNER = "owner_as_submitter";
 
-// Khoá options khác khi chạy lại: mỗi dòng "khoá=giá trị". Phải khớp _OPTION_KEY / OPTION_LOCKED / _DROP_OPTIONS ở agents.
-const OPTION_KEY = /^[A-Za-z][A-Za-z0-9_]{0,60}$/;
-const OPTION_BLOCKED = new Set([
-  "labRun", "formContext", "dossierId", "sessionId", "conversation_id", "upload_session_id", "consent_id", "channel",
-  "submitterMode", "splitDocuments",
-]);
-type OptionValue = boolean | number | string | null;
-
-/** Đọc ô "Khoá options khác": true / false → bool, số → số, trống hoặc null → bỏ khoá, còn lại là chuỗi (bỏ ngoặc kép). */
-export function parseExtraOptions(text: string): { value: Record<string, OptionValue>; error: string } {
-  const value: Record<string, OptionValue> = {};
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("#"));
-  for (const line of lines) {
-    const at = line.indexOf("=");
-    if (at < 1) return { value, error: `Dòng "${line}" thiếu dấu =` };
-    const key = line.slice(0, at).trim();
-    const raw = line.slice(at + 1).trim();
-    if (!OPTION_KEY.test(key)) return { value, error: `Tên khoá không hợp lệ: ${key}` };
-    if (OPTION_BLOCKED.has(key)) return { value, error: `Khoá ${key} không đổi ở đây` };
-    if (raw === "" || raw === "null") value[key] = null;
-    else if (raw === "true" || raw === "false") value[key] = raw === "true";
-    else if (/^-?\d+(\.\d+)?$/.test(raw)) value[key] = Number(raw);
-    else value[key] = raw.replace(/^"(.*)"$/, "$1").slice(0, 300);
-  }
-  if (Object.keys(value).length > 20) return { value, error: "Tối đa 20 khoá" };
-  return { value, error: "" };
-}
-
 /** Một cài đặt bật / tắt khi chạy lại, kèm trạng thái của lượt gốc để người tạo ca biết đang đổi gì. */
 function OverrideSelect({ label, hint, original, value, onChange }: {
   label: string; hint: string; original: boolean; value: OverrideState; onChange: (value: OverrideState) => void;
@@ -304,13 +277,14 @@ function StartForm({ onCreated, onCancel, initialRequest, initialDescription, sl
   // thì tăng lên ở Tuỳ chọn.
   const [runs, setRuns] = useState(2);
   const [maxRounds, setMaxRounds] = useState(2);
-  const [reproduce, setReproduce] = useState(true);
+  // Không chạy lại trước khi họp (người dùng chốt 14/12/2026): đã có nhật ký theo dõi trên Chrome; chỉ chạy kiểm sau khi sửa.
+  const reproduce = false;
+  // Chạy lại luôn bằng cách gọi backend thử; phần trên cổng cán bộ tự làm trên Chrome của mình (extension bản theo dõi).
+  const mode = "api" as const;
   const [target, setTarget] = useState<FixTarget>("autofill");
   // Cài đặt khi chạy lại (09/12/2026): vd bật "Lấy người nộp theo tờ khai" để agent thêm hỗ trợ cho thủ tục chưa có.
   const [submitter, setSubmitter] = useState<OverrideState>("keep");
   const [split, setSplit] = useState<OverrideState>("keep");
-  const [extraOptions, setExtraOptions] = useState("");
-  const extra = useMemo(() => parseExtraOptions(extraOptions), [extraOptions]);
   const [applicantName, setApplicantName] = useState("");
   const [applicantId, setApplicantId] = useState("");
   const [sending, setSending] = useState(false);
@@ -369,8 +343,7 @@ function StartForm({ onCreated, onCancel, initialRequest, initialDescription, sl
   };
 
   const blocked = pre?.ok === false;
-  const ready = !!info && !info.missingFiles.length && description.trim().length >= 5 && !sending && !blocked && !checking
-    && !extra.error;
+  const ready = !!info && !info.missingFiles.length && description.trim().length >= 5 && !sending && !blocked && !checking;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -385,12 +358,11 @@ function StartForm({ onCreated, onCancel, initialRequest, initialDescription, sl
         maxRounds,
         reproduce,
         applicant: { applicantFullname: applicantName, applicantIdentityNumber: applicantId, applicantBirthday: "" },
-        mode: "api",
+        mode,
         target,
         replayOverrides: {
           submitterMode: submitter,
           ...(info.kind === "attach" ? { splitDocuments: split } : {}),
-          ...(Object.keys(extra.value).length ? { options: extra.value } : {}),
         },
       });
       onCreated(job.id);
@@ -475,27 +447,14 @@ function StartForm({ onCreated, onCancel, initialRequest, initialDescription, sl
               />
             ) : null}
           </div>
-          <label className="field">
-            <span>Khoá options khác</span>
-            <textarea
-              className="input at-textarea mono"
-              rows={2}
-              spellCheck={false}
-              placeholder={"Mỗi dòng một khoá, vd:\nagencySoChoice=so\nsplitMode=false\nkhoaCu=   (để trống = bỏ khoá)"}
-              value={extraOptions}
-              onChange={(e) => setExtraOptions(e.target.value)}
-            />
-          </label>
-          {extra.error ? <p className="form-error">{extra.error}</p> : null}
           <p className="faint">
             Mặc định giữ như lượt gốc. Đổi khi lỗi là thủ tục chưa hỗ trợ một cài đặt: lần chạy lại bật cài đặt đó để máy chấm được.
-            Cài đặt khác của extension (khoá trong <span className="mono">options</span> gửi lên backend) đặt ở ô Khoá options khác.
           </p>
         </fieldset>
       ) : null}
       <p className="faint at-mode-note">
-        Chạy lại bằng cách gọi backend thử với giấy tờ của req (OCR mới mỗi lần), không mở cổng, không cần VNeID. Kết quả xem ở tab
-        Kết quả điền: trường nào nhận giá trị gì, mô phỏng trên form của thủ tục như web trace.
+        Chạy lại bằng cách gọi backend thử với giấy tờ của req (OCR mới mỗi lần), không mở cổng, không cần VNeID. Phần trên cổng
+        anh tự làm trên Chrome của mình: bật extension bản theo dõi, cấp mã theo dõi trong ca, mọi bước gửi về khung hội thoại.
       </p>
       {info?.needsApplicant ? (
         <fieldset className="at-applicant">
@@ -514,10 +473,10 @@ function StartForm({ onCreated, onCancel, initialRequest, initialDescription, sl
         </fieldset>
       ) : null}
       <details className="at-new__more">
-        <summary>Tuỳ chọn <span className="faint">· chạy {runs} lần · tối đa {maxRounds} vòng sửa{reproduce ? " · chạy lại trước khi họp" : ""}</span></summary>
+        <summary>Tuỳ chọn <span className="faint">· chạy kiểm {runs} lần sau khi sửa · tối đa {maxRounds} vòng sửa</span></summary>
         <div className="at-new__opts">
           <label className="field">
-            <span>Số lần chạy</span>
+            <span>Số lần chạy kiểm sau khi sửa</span>
             <select className="input" value={runs} onChange={(e) => setRuns(Number(e.target.value))}>
               {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
@@ -527,10 +486,6 @@ function StartForm({ onCreated, onCancel, initialRequest, initialDescription, sl
             <select className="input" value={maxRounds} onChange={(e) => setMaxRounds(Number(e.target.value))}>
               {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-          </label>
-          <label className="lab-check">
-            <input type="checkbox" checked={reproduce} onChange={(e) => setReproduce(e.target.checked)} />
-            Chạy lại {runs} lần trước khi họp, để biết lỗi có lặp lại không
           </label>
         </div>
       </details>
@@ -547,49 +502,80 @@ function StartForm({ onCreated, onCancel, initialRequest, initialDescription, sl
   );
 }
 
-function JobList({ jobs, onOpen, role }: { jobs: JobSummary[]; onOpen: (id: string) => void; role: AgentRole }) {
-  if (!jobs.length) return <p className="faint at-empty">Không có ca nào ở mục này.</p>;
+/** Ca đang đứng chờ chính người đang xem bấm: duyệt kế hoạch / bản sửa / kết quả trên cổng, ca giữ, feedback chờ dev nhận. */
+function needsMe(job: JobSummary, role: AgentRole): boolean {
+  if (job.status === "handoff") return role === "dev";
+  if (job.status !== "running") return false;
+  if (job.hold) return true;
+  return job.stage === "plan" || ((job.stage === "approve" || job.stage === "review") && role === "dev");
+}
+
+function shortWhen(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  const now = new Date();
+  const sameDay = at.toDateString() === now.toDateString();
+  return sameDay
+    ? at.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+    : at.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+}
+
+function initialsOf(text: string): string {
+  const words = text.replace(/\([^)]*\)/g, " ").split(/\s+/).filter((w) => /^[\p{L}]/u.test(w));
+  return (words.slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();
+}
+
+/** Hộp thư phản ánh (14/12/2026, người dùng chốt giao diện kiểu trợ lý phản hồi khách hàng): mỗi ca là một hội thoại. */
+function Inbox({ jobs, open, role, onOpen }: { jobs: JobSummary[]; open: string | null; role: AgentRole; onOpen: (id: string) => void }) {
+  if (!jobs.length) return <p className="faint at-empty">Không có phản ánh nào ở mục này.</p>;
   return (
-    <div className="table-wrap panel">
-      <table className="mini-table at-jobs">
-        <thead>
-          <tr>
-            <th>Thủ tục</th>
-            <th className="at-col-desc">Lỗi người dùng báo</th>
-            <th>Kết quả</th>
-            <th className="at-num at-col-rounds">Vòng</th>
-            <th className="at-col-time">Lúc</th>
-          </tr>
-        </thead>
-        <tbody>
-          {jobs.map((job) => (
-            <tr key={job.id} className="at-jobs__row" onClick={() => onOpen(job.id)}>
-              <td className="at-jobs__main">
-                <button className="at-link" type="button" onClick={(e) => { e.stopPropagation(); onOpen(job.id); }}>{job.label}</button>
-                <span className="mono faint">{job.requestId}<span className="at-jobs__time"> · {formatDateTime(job.createdAt)}</span></span>
-              </td>
-              <td className="at-clip at-col-desc" title={job.description}>{job.description}</td>
-              <td>
-                <span className="at-jobs__state">
+    <ul className="at-inbox__list">
+      {jobs.map((job) => {
+        const name = job.label || job.requestId;
+        const mine = needsMe(job, role);
+        return (
+          <li key={job.id}>
+            <button type="button" className={`at-inbox__item${open === job.id ? " is-open" : ""}${mine ? " is-needs" : ""}`}
+                    aria-current={open === job.id ? "true" : undefined} onClick={() => onOpen(job.id)}>
+              <span className="at-inbox__ava" aria-hidden="true">{initialsOf(name)}</span>
+              <span className="at-inbox__main">
+                <span className="at-inbox__top">
+                  <b className="at-clip" title={name}>{name}</b>
+                  <span className="faint num at-nowrap" title={formatDateTime(job.createdAt)}>{shortWhen(job.createdAt)}</span>
+                </span>
+                <span className="at-inbox__desc">{job.description}</span>
+                <span className="at-inbox__foot">
                   {job.outcome ? <OutcomeTag outcome={job.outcome} /> : <StatusTag status={job.status} stage={job.stage} role={role} hold={job.hold} />}
                   {job.status === "queued" && job.queuePos ? <span className="faint at-nowrap">thứ {job.queuePos}</span> : null}
-                  {job.status === "handoff" && job.handoff?.by ? <span className="faint at-nowrap">từ {job.handoff.by}</span> : null}
-                  {job.status === "handoff" && role === "dev" ? (
-                    <button className="btn btn--sm btn--primary" type="button" onClick={(e) => { e.stopPropagation(); onOpen(job.id); }}>Nhận</button>
-                  ) : null}
-                  {job.status === "running" && (job.stage === "plan" || (job.stage === "approve" && role === "dev")) ? (
-                    <button className="btn btn--sm btn--primary" type="button" onClick={(e) => { e.stopPropagation(); onOpen(job.id); }}>
-                      {job.stage === "plan" && role !== "dev" ? "Xem kế hoạch" : "Duyệt"}
-                    </button>
-                  ) : null}
+                  {mine ? <span className="at-inbox__dot">Cần anh xử lý</span> : null}
                 </span>
-              </td>
-              <td className="at-num num at-col-rounds">{job.rounds || "–"}</td>
-              <td className="num faint at-nowrap at-col-time">{formatDateTime(job.createdAt)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Khung bên phải khi tạo phản ánh mới: trợ lý chào, hỏi mã hồ sơ + mô tả lỗi, form tạo ca nằm trong thẻ của trợ lý. */
+function NewConversation({ children }: { children: ReactNode }) {
+  return (
+    <div className="at-newchat">
+      <div className="at-msg at-msg--bot">
+        <span className="at-msg__ava" aria-hidden="true">AI</span>
+        <div className="at-msg__col">
+          <div className="at-msg__meta"><b>Trợ lý sửa lỗi</b></div>
+          <div className="at-msg__bubble">
+            <p>Chào anh. Gửi giúp em <b>mã hồ sơ (req)</b> bị lỗi và <b>mô tả lỗi</b> như người dùng báo, vd "ô ngày cấp CCCD bị trống".</p>
+            <p className="faint">Em sẽ điền lại hồ sơ đó vài lần, tìm lỗi nằm ở đâu, đề xuất cách sửa để anh duyệt, rồi báo lại kết quả.</p>
+          </div>
+        </div>
+      </div>
+      <div className="at-msg at-msg--bot at-msg--card">
+        <span className="at-msg__ava" aria-hidden="true">AI</span>
+        <div className="at-msg__col">{children}</div>
+      </div>
     </div>
   );
 }
@@ -598,7 +584,8 @@ const AGENT_HOME = "/agent";
 const openJob = (id: string) => navigate(`${AGENT_HOME}/${encodeURIComponent(id)}`);
 
 /** Web Auto test (12008) › Agent tự sửa. Ca đang mở nằm trên URL (/agent/<mã ca>) để gửi link cho người duyệt;
- * ?req=<mã req> mở sẵn form tạo ca với mã req đó; ?filter=handoff mở thẳng mục Chờ dev (nút Feedback từ tester ở thanh bên). */
+ * ?req=<mã req> mở sẵn form tạo ca với mã req đó; ?filter=handoff mở thẳng mục Chờ dev (nút Feedback từ tester ở thanh bên).
+ * 14/12/2026: bố cục hộp thư (trái) + hội thoại (phải). */
 export default function AgentPage({ jobId = null, initialRequest, initialDescription, initialFilter }: {
   jobId?: string | null; initialRequest?: string; initialDescription?: string; initialFilter?: string | null;
 }) {
@@ -608,6 +595,7 @@ export default function AgentPage({ jobId = null, initialRequest, initialDescrip
   const [blocked, setBlocked] = useState(false);
   const [showForm, setShowForm] = useState<boolean | null>(initialRequest ? true : initialFilter ? false : null);
   const [filter, setFilter] = useState<Filter>(isFilter(initialFilter) ? initialFilter : "all");
+  const [search, setSearch] = useState("");
   const me = useAgentMe();
   const role: AgentRole = me?.role ?? "dev";
   // Chạy song song: số luồng của dịch vụ (ca chạy cùng lúc tối đa) và số luồng đang có ca.
@@ -639,84 +627,83 @@ export default function AgentPage({ jobId = null, initialRequest, initialDescrip
     });
   }, []);
 
-  // Tab ẩn thì nghỉ thăm dò; mở lại tab (hoặc quay về từ trang ca) thì tải ngay.
+  // Hộp thư luôn cập nhật, kể cả khi đang mở một hội thoại. Tab ẩn thì nghỉ thăm dò, mở lại tab thì tải ngay.
   const visible = usePageVisible();
   useEffect(() => {
-    if (open || !visible) return;
+    if (!visible) return;
     refresh();
     const timer = window.setInterval(refresh, LIST_POLL_MS);
     return () => window.clearInterval(timer);
-  }, [open, visible, refresh]);
+  }, [visible, refresh]);
 
   const counts = useMemo(() => {
     const all = jobs ?? [];
     return Object.fromEntries(FILTERS.map((f) => [f.key, all.filter(f.match).length])) as Record<Filter, number>;
   }, [jobs]);
-  const shown = useMemo(() => (jobs ?? []).filter(FILTERS.find((f) => f.key === filter)!.match), [jobs, filter]);
+  const waitingMe = useMemo(() => (jobs ?? []).filter((j) => needsMe(j, role)).length, [jobs, role]);
+  const shown = useMemo(() => {
+    const words = search.trim().toLowerCase();
+    return (jobs ?? []).filter(FILTERS.find((f) => f.key === filter)!.match).filter((j) => !words
+      || `${j.label ?? ""} ${j.requestId} ${j.description} ${j.createdBy ?? ""}`.toLowerCase().includes(words));
+  }, [jobs, filter, search]);
 
-  if (open) {
-    return <section className="at" aria-label="Agent tự sửa"><JobDetail id={open} onBack={() => navigate(AGENT_HOME)} /></section>;
-  }
+  const startNew = () => {
+    setShowForm(true);
+    if (open) navigate(AGENT_HOME);
+  };
+  const composing = !open && !blocked && !!showForm;
 
   return (
-    <section className="at" aria-label="Agent tự sửa">
-      <header className="at-head">
-        <div className="at-head__title">
-          <h1>Ca kiểm thử</h1>
-          <div className="at-stats">
-            <span><b className="num">{counts.running}</b> đang chạy</span>
-            <span className={counts.approve ? "is-warn" : undefined}><b className="num">{counts.approve}</b> chờ duyệt</span>
-            {me?.split || counts.handoff ? (
-              <span className={counts.handoff && role === "dev" ? "is-warn" : undefined}
-                    title="Ca tester đã gửi feedback, chưa dev nào nhận; không giữ luồng chạy.">
-                <b className="num">{counts.handoff}</b> chờ dev
-              </span>
-            ) : null}
-            <span><b className="num">{counts.fixed}</b> đã sửa</span>
-            <span title="Mỗi ca chạy trong một khu làm việc và một backend thử riêng; đủ chỗ thì ca mới xếp hàng.">
-              <b className="num">{busySlots}/{slots}</b> luồng đang dùng
-            </span>
+    <section className={`at at-desk${open || composing ? " has-open" : ""}`} aria-label="Agent tự sửa">
+      <aside className="at-inbox" aria-label="Hộp thư phản ánh">
+        <header className="at-inbox__head">
+          <div className="at-inbox__title">
+            <h1>Phản ánh lỗi</h1>
+            {blocked ? null : (
+              <button className="btn btn--sm btn--primary" type="button" onClick={startNew}>
+                <Icon name="plus" size={14} /> Phản ánh mới
+              </button>
+            )}
           </div>
+          <p className="faint at-inbox__stats">
+            <span className={waitingMe ? "is-warn" : undefined}><b className="num">{waitingMe}</b> chờ anh</span>
+            <span><b className="num">{counts.running}</b> đang xử lý</span>
+            <span title="Mỗi ca chạy trong một khu làm việc và một backend thử riêng; đủ chỗ thì ca mới xếp hàng.">
+              <b className="num">{busySlots}/{slots}</b> luồng
+            </span>
+          </p>
           {me?.split ? (
-            <p className="faint at-role-line">
-              Bạn đăng nhập với vai <span className={`at-role at-role--${role}`}>{ROLE_LABEL[role]}</span>
-              {role === "tester"
-                ? " · tạo ca, đọc kế hoạch của trọng tài rồi gửi feedback cho dev; agent chỉ sửa code khi dev nhận."
-                : " · nhận feedback của tester, cho agent sửa code, duyệt bản sửa."}
-            </p>
+            <p className="faint at-role-line">Vai <span className={`at-role at-role--${role}`}>{ROLE_LABEL[role]}</span></p>
           ) : null}
-        </div>
-        <div className="at-head__actions">
-          {role === "dev" && counts.handoff ? (
-            <button className="btn" type="button" aria-pressed={filter === "handoff"} onClick={() => setFilter("handoff")}
-                    title="Ca tester đã gửi feedback, chưa dev nào nhận">
-              <Icon name="document" size={14} /> Feedback từ tester <span className="at-count num">{counts.handoff}</span>
-            </button>
-          ) : null}
-          {blocked || showForm ? null : (
-            <button className="btn btn--primary" type="button" onClick={() => setShowForm(true)}>
-              <Icon name="plus" size={14} /> Tạo ca mới
-            </button>
-          )}
-        </div>
-      </header>
-      {listError ? <ServiceNotice message={listError} /> : null}
-      {!blocked && showForm ? (
-        <StartForm onCreated={openJob} initialRequest={initialRequest} initialDescription={initialDescription} slots={slots} role={role}
-                   onCancel={jobs?.length ? () => { setShowForm(false); if (initialRequest) navigate(AGENT_HOME, { replace: true }); } : undefined} />
-      ) : null}
-      {jobs ? (
-        <div className="at-list">
-          <div className="seg at-filter" role="tablist" aria-label="Lọc ca">
+          <input className="input at-inbox__search" type="search" placeholder="Tìm theo thủ tục, mã req, nội dung…"
+                 value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Tìm phản ánh" />
+          <div className="at-inbox__filters" role="tablist" aria-label="Lọc phản ánh">
             {FILTERS.filter((f) => f.key !== "handoff" || me?.split || counts.handoff).map((f) => (
               <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)}>
-                {f.label} <span className="at-filter__n num">{counts[f.key]}</span>
+                {f.label} <span className="num">{counts[f.key]}</span>
               </button>
             ))}
           </div>
-          <JobList jobs={shown} onOpen={openJob} role={role} />
-        </div>
-      ) : null}
+        </header>
+        {jobs ? <Inbox jobs={shown} open={open} role={role} onOpen={openJob} /> : listError ? null : <p className="faint at-empty"><Spinner label="Đang tải…" /></p>}
+      </aside>
+      <div className="at-desk__pane">
+        {listError ? <ServiceNotice message={listError} /> : null}
+        {open ? (
+          <JobDetail id={open} onBack={() => navigate(AGENT_HOME)} />
+        ) : composing ? (
+          <NewConversation>
+            <StartForm onCreated={(id) => { setShowForm(false); openJob(id); }} initialRequest={initialRequest} initialDescription={initialDescription}
+                       slots={slots} role={role}
+                       onCancel={jobs?.length ? () => { setShowForm(false); if (initialRequest) navigate(AGENT_HOME, { replace: true }); } : undefined} />
+          </NewConversation>
+        ) : blocked ? null : (
+          <div className="at-desk__empty">
+            <p><b>Chọn một phản ánh bên trái</b> để xem trợ lý đang xử lý tới đâu.</p>
+            <p className="faint">Hoặc bấm "Phản ánh mới" để gửi lỗi người dùng báo.</p>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

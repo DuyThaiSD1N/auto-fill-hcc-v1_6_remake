@@ -87,7 +87,44 @@ export interface RunBrief {
   requestId?: string;
   error?: string;
   ocrFresh?: boolean | null;
+  /** Thời gian chờ backend của lần này (trace_steps.timing), cho lỗi chậm. */
+  timing?: RunTiming;
   secondPass?: SecondPassBrief;
+  screenshot?: string;
+  portalWrites?: number;
+  /** Cổng thật: từng bước bot làm trong lần chạy này (browser.PortalBot.step), kèm ảnh chụp cổng ở bước đó. */
+  steps?: RunStep[];
+}
+
+export interface RunTiming {
+  waitMs: number | null;
+  groupsMs?: Record<string, number>;
+  stepsMs?: { step: string; ms: number }[];
+  llmCalls?: number;
+  llmMs?: number;
+}
+
+/** Ô ảo của tiêu chí thời gian (scoring.TIME_FIELD): số giây người dùng chờ backend. */
+export const TIME_FIELD = "thoi_gian_cho_giay";
+
+export interface RunStep {
+  /** Số thứ tự bước, đếm từ 1; ảnh ở run<n>_step<k>.png. */
+  k: number;
+  /** Mili giây tính từ lúc bắt đầu lần chạy. */
+  ms: number;
+  label: string;
+  detail?: string;
+  level?: "info" | "warn" | "error";
+  url?: string;
+  panel?: { status?: string; class?: string; details?: string[] } | null;
+  shot?: string | null;
+}
+
+export interface FormGap {
+  field: string;
+  be: string;
+  notFound: number;
+  empty: number;
 }
 
 export interface Regression {
@@ -136,8 +173,10 @@ export interface Round {
   tests: { pipeline?: { ok: boolean; skipped?: boolean; summary: string; files?: string[] }; full?: FullTests; extension?: ExtensionTests;
     regression?: RegressionTests } | null;
   approval?: ApprovalResult | null;
+  /** Cổng thật: người xem nhật ký từng bước kết luận đạt / chưa đạt thay cho máy chấm. */
+  resultReview?: ApprovalResult | null;
   deploy: { ok: boolean; step?: string | null; ps?: string; health?: string } | null;
-  retest: { runs: RunBrief[]; total: number; phase?: string; evaluation?: Evaluation; regressions?: Regression[]; ocrFresh?: number } | null;
+  retest: { runs: RunBrief[]; total: number; phase?: string; evaluation?: Evaluation; regressions?: Regression[]; ocrFresh?: number; formGaps?: FormGap[] } | null;
   /** kept: hết vòng mà chưa đạt, code của vòng này được để lại trong thư mục làm việc cho người xem. */
   result: { ok: boolean; reason?: string; kept?: boolean } | null;
 }
@@ -197,11 +236,17 @@ export interface Handoff {
 export interface PendingApproval {
   round: number;
   since: string;
-  files: string[];
+  files?: string[];
   canRetry: boolean;
   timeoutMin: number;
-  /** fix_extension: bản sửa extension, duyệt xong không build / không chạy lại. */
-  kind?: "fix_code" | "fix_extension";
+  /** fix_extension: bản sửa extension. result: chạy kiểm trên cổng thật xong, người xem từng bước kết luận đạt / chưa đạt. */
+  kind?: "fix_code" | "fix_extension" | "result";
+  /** result: lượt chạy kiểm (round<n>) có nhật ký từng bước. */
+  phase?: string;
+  /** result: điều máy so được, chỉ để gợi ý. */
+  hint?: { passed?: number | null; total?: number | null; allPass?: boolean | null; regressions?: string[] };
+  /** result: vòng cuối thì "Chưa đạt" kết thúc ca, để lại code cho người xem. */
+  lastRound?: boolean;
 }
 
 /** retry: chạy lại bước vừa lỗi; continue: đi tiếp (sau tạm dừng, hoặc bỏ qua lỗi như trước khi có nút). */
@@ -231,6 +276,8 @@ export interface FileRecord {
 }
 
 export interface RequestInfo {
+  /** Có sau bước thu chứng cứ: thời gian người dùng chờ backend ở lượt gốc, ngưỡng chậm. */
+  timing?: { waitMs: number | null; slow: boolean; thresholdS: number };
   requestId: string;
   procedure: string;
   label: string;
@@ -292,8 +339,10 @@ export interface Job {
   createdByRole?: AgentRole;
   settings: {
     runs: number; maxRounds: number; reproduce: boolean; replayAccount: string; mode?: RunMode; target?: FixTarget;
-    kind?: "autofill" | "attach"; replayOverrides?: ReplayOverrides;
+    kind?: "autofill" | "attach"; replayOverrides?: ReplayOverrides; runner?: string | null; runnerMachine?: string | null;
   };
+  /** Cổng thật: bot đang chờ người làm một việc trên cửa sổ bot (đăng nhập VNeID, bấm hộ tới tờ khai). */
+  human: { message: string; button: string; since: string } | null;
   approval?: PendingApproval | null;
   planApproval?: PendingPlan | null;
   handoff?: Handoff | null;
@@ -312,7 +361,7 @@ export interface Job {
   queuePos?: number;
   warnings: string[];
   case: Partial<RequestInfo>;
-  reproduce: { runs: RunBrief[]; total: number; ocrFresh?: number; faithful?: boolean; coverage?: { original: number; matched: number }; table?: { field: string; original: string; runs: (string | null)[]; stable: boolean; dot1?: (string | null)[]; originalDot1?: string | null }[] } | null;
+  reproduce: { runs: RunBrief[]; total: number; ocrFresh?: number; formGaps?: FormGap[]; faithful?: boolean; coverage?: { original: number; matched: number }; table?: { field: string; original: string; runs: (string | null)[]; stable: boolean; dot1?: (string | null)[]; originalDot1?: string | null; beRuns?: (string | null)[] }[] } | null;
   rounds: Round[];
   /** unverified: code của vòng chưa đạt, để lại cho người xem (Cần người xem), chưa build lên Docker. */
   fix: {
@@ -363,7 +412,7 @@ export interface Preflight {
 
 export type JobList = { items: JobSummary[]; busy: string | null; slots?: number; running?: string[]; waiting?: number };
 
-/** Chỉ còn chạy lại qua backend: bỏ Chromium / cổng thật ngày 18/11/2026. Job cũ có thể còn "portal". */
+/** api = chỉ gọi backend thử; portal = bot chạy cùng extension trên cổng thật, theo dõi từng bước (bật lại 14/12/2026). */
 export type RunMode = "portal" | "api";
 
 /** Sửa cho Auto Fill (extension Auto Fill) hay trợ lý hồ sơ (kênh handfree của backend). */
@@ -413,6 +462,22 @@ export interface NewJob {
   mode: RunMode;
   target: FixTarget;
   replayOverrides?: ReplayOverrides;
+  /** Cổng thật: Chromium chạy trên máy người dùng qua trình chạy bot. Không gửi = trên máy chạy dịch vụ. */
+  runnerId?: string;
+}
+
+/** Một máy chạy Chromium của bot (runner/bot_runner.py). token chỉ có khi vừa tạo. */
+export interface RunnerInfo {
+  id: string;
+  createdBy: string;
+  createdAt: string | null;
+  expiresAt: string | null;
+  connected: boolean;
+  machine?: string | null;
+  chromium?: string | null;
+  connectedAt?: string | null;
+  lastSeen?: string | null;
+  token?: string;
 }
 
 interface Phase {
@@ -427,7 +492,9 @@ const json = (body: unknown): RequestInit => ({
 });
 
 export const agentApi = {
-  health: () => request<{ ok: boolean; claude: boolean; busy: string | null; queued: number; server?: boolean; git?: boolean; slots?: number; running?: string[] }>("/agent-api/health"),
+  health: () => request<{ ok: boolean; claude: boolean; busy: string | null; queued: number; server?: boolean; vnc?: boolean; git?: boolean; slots?: number; running?: string[]; runners?: number }>("/agent-api/health"),
+  /** Đặt cookie vé (HttpOnly) cho /vnc/ rồi trả đường dẫn noVNC. */
+  vncTicket: () => request<{ url: string }>("/agent-api/vnc-ticket", { method: "POST" }),
   lookup: (id: string) => request<RequestInfo>(`/agent-api/requests/${encodeURIComponent(id)}`),
   list: () => request<JobList>("/agent-api/jobs"),
   get: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}`),
@@ -446,6 +513,9 @@ export const agentApi = {
     request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/resume`, json(body)),
   revert: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/revert`, { method: "POST" }),
   ready: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/ready`, { method: "POST" }),
+  /** Theo dõi trên Chrome: cấp (lại) mã cho bản clone trợ lý; cấp lại thì mã cũ hết hiệu lực. */
+  watchCode: (id: string) => request<{ code: string; createdAt: string }>(`/agent-api/jobs/${encodeURIComponent(id)}/watch`, { method: "POST" }),
+  watch: (id: string) => request<WatchView>(`/agent-api/jobs/${encodeURIComponent(id)}/watch`),
   /** decision handoff = tester gửi feedback (note) cho dev. */
   plan: (id: string, body: { round: number; revision: number; decision: Verdict | "handoff"; note: string }) =>
     request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/plan`, json(body)),
@@ -454,6 +524,8 @@ export const agentApi = {
   /** Dev nhận feedback tester gửi: approve = cho agent sửa theo kế hoạch, retry = trọng tài lập lại, reject = đóng ca. */
   claim: (id: string, body: { decision: Verdict; note: string }) =>
     request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/claim`, json(body)),
+  createRunner: () => request<RunnerInfo>("/agent-api/runners", { method: "POST" }),
+  runner: (id: string) => request<RunnerInfo>(`/agent-api/runners/${encodeURIComponent(id)}`),
 };
 
 // Gắn với access token: đăng xuất rồi đăng nhập tài khoản khác trên cùng trang (web một trang, không tải lại) thì phải hỏi lại,
@@ -548,6 +620,53 @@ export function jobDocs(jobId: string): DocSource {
 }
 
 /** Ảnh cần Bearer token nên không gắn thẳng vào <img src>. */
+export async function loadShot(id: string, phase: string, n: number): Promise<string> {
+  const response = await fetch(`/agent-api/jobs/${encodeURIComponent(id)}/shots/${phase}/${n}`, {
+    headers: { Authorization: `Bearer ${agentSession.access}` },
+  });
+  if (!response.ok) throw new ApiError(response.status, "Không tải được ảnh.");
+  return URL.createObjectURL(await response.blob());
+}
+
+/** Theo dõi trên Chrome (14/12/2026): bước extension bản clone trợ lý gửi về ca. */
+export interface WatchStep {
+  k: number;
+  trigger: "step" | "fill" | "attach" | "submit" | "error" | "stuck" | "toast" | "submitted" | "bug_report" | "chat";
+  /** Mốc giờ trên máy làm (ms). */
+  at?: number | null;
+  receivedAt: string;
+  url: string;
+  page: Record<string, string>;
+  steplog: { t?: number; src?: string; action?: string; detail?: string; result?: string; frame?: string }[];
+  conv?: string;
+  extVersion?: string;
+  shot: boolean;
+  frames: number;
+}
+
+export interface WatchView {
+  active: boolean;
+  createdAt?: string | null;
+  steps: WatchStep[];
+}
+
+export async function loadWatchShot(id: string, k: number): Promise<string> {
+  const response = await fetch(`/agent-api/jobs/${encodeURIComponent(id)}/watch/${k}/shot`, {
+    headers: { Authorization: `Bearer ${agentSession.access}` },
+  });
+  if (!response.ok) throw new ApiError(response.status, "Không tải được ảnh.");
+  return URL.createObjectURL(await response.blob());
+}
+
+/** Ảnh cổng ở một bước của một lần chạy trên cổng thật. */
+export async function loadStepShot(id: string, phase: string, n: number, k: number): Promise<string> {
+  const response = await fetch(`/agent-api/jobs/${encodeURIComponent(id)}/steps/${phase}/${n}/${k}`, {
+    headers: { Authorization: `Bearer ${agentSession.access}` },
+  });
+  if (!response.ok) throw new ApiError(response.status, "Không tải được ảnh.");
+  return URL.createObjectURL(await response.blob());
+}
+
 /** nginx trả 502/504 khi dịch vụ trên máy host chưa bật. */
 export function serviceDown(reason: unknown): boolean {
   return reason instanceof ApiError && (reason.status === 502 || reason.status === 504);
@@ -559,7 +678,6 @@ export function errorText(reason: unknown): string {
 }
 
 function phaseName(phase: string): string {
-  if (phase === "original") return "Lượt gốc (req)";
   if (phase === "reproduce") return "Trước khi sửa";
   const round = /^round(\d+)$/.exec(phase);
   return round ? `Sau sửa, vòng ${round[1]}` : phase;

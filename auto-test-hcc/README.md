@@ -3,11 +3,31 @@
 Web Auto test (cổng 12008: Agent tự sửa, Xem lượt, Ca test) và dịch vụ agent (cổng 12009). Tách riêng khỏi `auto-fill-hcc-backend`, nên bản BE dán đè không xoá
 mất phần này.
 
-**Từ 18/11/2026 không còn chạy trên cổng thật.** Bỏ hẳn Chromium (bot trên cổng, trình chạy bot, màn hình ảo / noVNC). Mọi lần chạy lại
-gọi backend thử với giấy tờ của req (OCR mới mỗi lần) và chấm trên các trường backend trả. Tab "Kết quả điền" hiện trường nào nhận giá
-trị gì, mô phỏng trên form đã khai của thủ tục (`web/src/simulations`) như web trace, có thêm "Lượt gốc (req)" để so. Từ 09/12/2026 agent
-sửa được cả extension (backend trả đúng mà form không nhận / tệp không lên đúng dòng), nhưng bản sửa extension chỉ kiểm bằng test
-node + người duyệt, kết thúc "Đã sửa extension, cần thử trên cổng" (xem mục Sửa mở rộng).
+Hai chế độ chạy lại (chọn ở form tạo ca, `settings.mode`):
+
+- **Cổng thật (`portal`, khôi phục 14/12/2026, mặc định trên web):** bot Chromium mở cổng cùng extension Auto Fill, người dùng chỉ
+  đăng nhập VNeID; bot tự vào thủ tục qua panel, điền 5 lần. Bot KHÔNG được nộp hồ sơ (lớp chặn nộp trong `agents/browser.py`, không
+  gỡ, không thêm cờ tắt). Mỗi lần chạy ghi **từng bước** (`PortalBot.step`: thời điểm, trang đang mở bỏ query, dòng trạng thái panel,
+  ảnh khung nhìn `replay/<lượt>/run<n>_step<k>.png`, tối đa 40 ảnh / lần) vào `run<n>_steps.json` và `run["steps"]`; web hiện dòng
+  thời gian từng bước, bấm "Ảnh" xem cổng lúc đó (API `/agent-api/jobs/{id}/steps/{lượt}/{n}/{k}`). **Máy không tự chấm**: chạy kiểm
+  xong ca dừng ở bước "Xem kết quả" (approval `kind: "result"`), người xem kết luận Đạt (giữ bản sửa) / Chưa đạt, làm lại theo ghi chú
+  (vòng cuối: kết thúc Cần người xem, để lại code) / Chưa đạt, hoàn tác và dừng; tiêu chí trọng tài + field hồi quy chỉ là gợi ý. Không
+  tự kết luận "không tái hiện" trước khi sửa. Bản sửa extension chạy kiểm luôn trên cổng (đánh dấu `extensionStale` để nạp lại), không
+  build backend. Mỗi lúc chỉ một ca cổng thật (một hồ sơ Chromium / cổng CDP, `Service.active_portal`). Trợ lý chưa chạy được trên cổng
+  thật (bị chặn ở tạo ca). Xem bot qua noVNC `/vnc/` (vé super_admin) hoặc trình chạy bot trên máy người dùng (`runner/bot_runner.py`,
+  `agents/runner_hub.py`).
+- **Gọi backend (`api`):** như từ 18/11/2026 — gọi backend thử với giấy tờ của req (OCR mới mỗi lần) và chấm tự động trên các trường
+  backend trả. Tab "Kết quả điền" hiện trường nào nhận giá trị gì trên form mô phỏng (`web/src/simulations`), có "Lượt gốc (req)" để so.
+  Bản sửa extension ở chế độ này chỉ kiểm bằng test node + người duyệt, kết thúc "Đã sửa extension, cần thử trên cổng".
+
+- **Theo dõi trên Chrome (14/12/2026):** không bot, cán bộ tự làm trên dichvucong bằng bản clone trợ lý
+  `tro-ly-nguoi-dan-extension-theo-doi/`. Trang chi tiết ca có khối "Theo dõi trên Chrome": cấp mã `<mã ca>.<bí mật>` (server chỉ
+  lưu băm, cấp lại thì mã cũ hết hiệu lực), dán vào Cài đặt của clone; clone gửi từng bước (`POST /agent-api/watch/steps`, header
+  `X-Watch-Code`, multipart meta / conv / screenshot JPEG ≤ 2 MB / frame×6) vào `runs/<ca>/watch/step<k>.json|.jpg|_frame<n>.html.gz`,
+  tách khỏi job.json nên ca đang chạy hay đã xong đều nhận. Web đọc `GET /agent-api/jobs/{id}/watch` mỗi 5 giây. nginx mở
+  `client_max_body_size 30m` riêng cho đường này. Chưa nối vào vòng sửa (agent chưa đọc nhật ký này, chạy kiểm vẫn theo chế độ đã chọn).
+
+Lỗi OCR (máy đọc chữ sai) không sửa: agent bỏ qua và báo cáo (người dùng chốt lại 14/12/2026).
 
 Đội tester đọc [KE-HOACH.md](KE-HOACH.md): cách bật hệ thống, cách chạy một ca, kịch bản kiểm thử. Team F19 cài máy mới theo [HUONG-DAN-F19.md](HUONG-DAN-F19.md). Cài lên server production theo [HUONG-DAN-SERVER.md](HUONG-DAN-SERVER.md) mục B. File này dành cho người sửa code.
 
@@ -184,6 +204,55 @@ vòng này chưa lần nào đổi kết luận. Đã đổi:
 - Mỗi ý kiến / quyết định ghi `seconds`, log "Xong sau N giây" theo từng thành viên, để đo lại về sau (`_public_opinion` bỏ trường này
   khỏi prompt của agent khác).
 
+## Giao diện hộp thư + hội thoại (14/12/2026)
+
+Người dùng chốt giao diện kiểu trợ lý phản hồi khách hàng. Trang Agent tự sửa (`web/src/lab/auto/AutoTest.tsx`) chia hai cột: trái
+là hộp thư phản ánh (`Inbox`: tìm, lọc, chấm "Cần anh xử lý" theo `needsMe`), phải là hội thoại của ca đang mở. `JobDetail.tsx`
+có hai kiểu xem lưu ở localStorage `autotest.agent.layout`: **Hội thoại** (`ChatView`, mặc định) dựng luồng tin từ dữ liệu ca có sẵn
+(`chatThread`: phản ánh → điền lại → hội đồng → kết luận → người duyệt → sửa → test → chạy kiểm → kết quả; phần kỹ thuật nằm trong
+"Xem chi tiết" của từng tin), thẻ đang chờ (giữ ca, chờ người, duyệt kế hoạch, feedback, duyệt bản sửa / kết quả trên cổng) ở cuối
+luồng, ô trả lời dưới cùng dùng chung cho thẻ đang chờ (`NoteCtx`; nút gửi = làm lại / lập lại theo góp ý, `sendActionOf`); **Kỹ
+thuật** là trang cũ đầy đủ. Không đổi API của dịch vụ.
+
+Form "Phản ánh mới" không còn chọn "Cổng thật" / máy chạy Chromium của bot (người dùng yêu cầu 14/12/2026: phần trên cổng cán bộ
+tự làm trên Chrome của mình, theo dõi qua bản clone trợ lý). Ca mới luôn chạy lại bằng cách gọi backend thử (`mode: "api"`); code
+chế độ cổng thật của dịch vụ vẫn giữ, ca cũ vẫn xem được.
+
+## Lỗi chậm (14/12/2026, ngưỡng 60 giây)
+
+Trước đây máy chỉ chấm đúng / sai, nên ca "đính kèm chậm" chạy lại ra đúng là kết thúc "Không tái hiện". Nay:
+
+- `evidence.collect` ghi `timing.json` vào hồ sơ ca (`scoring.timing_brief` từ `trace_steps` của backend): tổng thời gian người dùng
+  chờ backend, thời gian riêng từng nhóm (nhận tệp / máy đọc chữ / AI / xử lý sau), các bước và span lâu nhất, từng lần gọi AI (ms,
+  số lần thử), từng tệp OCR (số trang, cache), cỡ từng tệp. Chỉ đo BACKEND: thời gian extension tải tệp lên cổng không có ở đây.
+- Mỗi lần chạy lại có `timing` (`replay.read_trace` → `scoring.run_timing`), cùng `ms` gọi HTTP.
+- Ngưỡng chậm `SLOW_S` = 60 giây (`config.py`, đổi bằng `AUTOTEST_SLOW_S`). Brief của ca có mục "Thời gian" (lượt gốc + các lần
+  chạy lại, bao nhiêu lần quá ngưỡng); ca chậm hoặc người dùng báo "chậm / lâu / treo…" thì kèm luật đọc số đo.
+- Nguyên nhân mới `cause=slow`. Trọng tài: chậm do code (OCR cả tệp khi chỉ cần vài trang, gọi AI thừa / tuần tự, không nén tệp…)
+  thì `fix_code` với tiêu chí bắt buộc `{"field": "thoi_gian_cho_giay", "op": "at_most", "expected": "60"}` kèm tiêu chí giữ đúng
+  kết quả; chậm ở máy đọc chữ / máy AI / mạng, hoặc chỉ lượt gốc chậm còn chạy lại bình thường thì `report_only` kèm số đo.
+- `thoi_gian_cho_giay` (`scoring.TIME_FIELD`) là ô ảo: máy chấm trên số giây chờ từng lần chạy lại, không vào bảng field, không
+  tính hồi quy. Web hiện "Thời gian chờ: lượt gốc … · chạy lại …" trong tin chạy lại, số quá ngưỡng tô đỏ.
+- Lưu ý khi đọc: các lần chạy lại OCR mới mỗi lần và chạy 2 lần song song nên có thể chậm hơn lượt gốc trúng cache.
+
+## Không chạy lại trước khi họp (14/12/2026)
+
+Người dùng chốt: lỗi đã xem qua nhật ký theo dõi trên Chrome nên ca KHÔNG chạy lại giấy tờ trước khi họp; vẫn chạy kiểm N lần
+sau khi sửa để máy chấm. Form bỏ ô "Chạy lại trước khi họp" (luôn gửi `reproduce: false`), `server.CreateJob.reproduce` mặc định
+`False` (gọi API vẫn bật được). Không có lần chạy lại thì bước kiểm trước (`_precheck_runs`) chấm tiêu chí trên lượt gốc, kèm
+thời gian chờ lượt gốc cho `thoi_gian_cho_giay`; brief có mục "Không chạy lại trước khi họp" dặn hội đồng dựa vào lượt gốc +
+nhật ký theo dõi, acceptance phải trượt trên `fields.json`.
+
+## Agent đọc nhật ký theo dõi trên Chrome (14/12/2026)
+
+Trước mỗi lần dựng brief (họp, trọng tài, agent sửa, vá CI), `Orchestrator._case_brief` gọi `evidence.watch_bundle` chép
+`runs/<ca>/watch/` (bước bản clone trợ lý gửi về) sang `<hồ sơ ca>/watch/` — thư mục job nằm ngoài cây agent đọc được:
+`watch.json` (`evidence.watch_digest`: các bước theo số thứ tự, giây từ đầu / từ bước trước; `actions` = steplog các bước gộp, bỏ
+trùng, có `gapS`; tóm tắt bước lỗi / kẹt, khoảng lặng quá `SLOW_S` giữa các bước và giữa các thao tác), ảnh `step<k>.jpg`, bản chụp
+HTML `step<k>_frame<n>.html` (giải nén, cắt ở 400.000 ký tự). Cán bộ có thể vẫn đang làm nên chép lại mỗi lần, chỉ chép tệp
+chưa có. Brief có mục "Nhật ký theo dõi trên Chrome" (`roles._watch_note`): đây là cổng thật + extension trợ lý, dùng làm bằng
+chứng cho cause=extension / not_a_bug và chậm phía trình duyệt; có khoảng lặng quá ngưỡng thì tự kèm luật lỗi chậm.
+
 ## Cách xem cho tester (từ 26/11/2026)
 
 Trang job có nút "Dễ hiểu / Đầy đủ kỹ thuật" (`localStorage` `autotest.agent.view`, mặc định Dễ hiểu). Khung "Tóm tắt dễ hiểu"
@@ -346,7 +415,8 @@ extension nhưng gắn nhãn chưa kiểm; file mới chỉ trong thư mục pip
   `splitDocuments` (lượt đính kèm) = `keep | on | off`; chỉ lưu giá trị đổi vào `settings.replayOverrides`. `replay.apply_overrides`
   áp lên options của mọi lần chạy lại (cả ca hồi quy); `roles._settings_note` ghi vào hồ sơ ca "lượt gốc bật / tắt, lần chạy lại
   bật / tắt". `evidence.lookup` trả `submitterMode` để form hiện trạng thái lượt gốc.
-  Ô "Khoá options khác" (14/12/2026) đặt khoá `options` bất kỳ, mỗi dòng `khoá=giá trị` (true / false / số / chuỗi; trống = bỏ khoá)
+  Ô "Khoá options khác" ĐÃ GỠ khỏi form (người dùng yêu cầu 14/12/2026); server vẫn nhận `replayOverrides.options` như dưới đây
+  (ca cũ, gọi API trực tiếp). Trước đó ô này đặt khoá `options` bất kỳ, mỗi dòng `khoá=giá trị` (true / false / số / chuỗi; trống = bỏ khoá)
   → `replayOverrides.options`; server kiểm tên khoá, tối đa 20 khoá, chuỗi ≤ 300 ký tự, cấm `labRun` / `formContext` (`replay.OPTION_LOCKED`)
   và các khoá phiên (`_DROP_OPTIONS`). Dùng khi lỗi chỉ hiện với một cài đặt khác của extension (vd `agencySoChoice`, `splitMode`).
   Form nhận sẵn `?req=` + `?desc=` trên URL (nút "Gửi Agent tự sửa" của web `support-hcc`).

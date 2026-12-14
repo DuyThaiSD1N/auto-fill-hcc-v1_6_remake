@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field, field_validator
 MAX_META_BYTES = 512 * 1024
 MAX_FRAMES = 6
 MAX_FRAME_BYTES = 3 * 1024 * 1024
+# Ảnh màn hình tab cổng: extension chụp JPEG và tự bỏ ảnh quá 1,5 MB, chừa dư cho ảnh PNG / màn hình lớn.
+MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024
 MAX_STEPLOG = 300
 _MAX_PAGE_CHARS = 20_000
 _MAX_STEP_CHARS = 1_000

@@ -10,6 +10,13 @@ Monorepo 4 phần:
   công dân, Tổng hợp báo cáo, Lỗi đã báo…). Là bản clone RIÊNG của repo `dev-f19/tro-ly-nhan-dan-thong-ke` (có `.git`
   riêng, clone vào đây ngày 03/12/2026 theo yêu cầu người dùng), KHÔNG phải `auto-fill-hcc-backend/fe/src/dashboard`
   (bản cũ 4 tab, đang chạy ở 12106 local). Kiểm tra: `npm run build` (tsc + vite). Không chạy Docker local cho web này.
+- `tro-ly-nguoi-dan-extension-theo-doi/` — BẢN CLONE THỬ NGHIỆM của extension trợ lý (14/12/2026, người dùng yêu cầu), chép từ
+  `tro-ly-nguoi-dan-extension-main/` rồi nối thư mục `theo-doi/`: cán bộ tự làm trên Chrome, clone gửi từng bước (bản chụp trang
+  + ảnh màn hình, cả câu nói / gõ) về ca sửa trên web Agent tự sửa (`POST /agent-api/watch/steps`, mã theo dõi web cấp). Manifest
+  có `<all_urls>` để chụp ảnh không cần bấm biểu tượng. Thay đổi chỉ làm ở clone, KHÔNG đưa vào bản chính khi người dùng chưa
+  bảo; kéo bản chính mới về clone thì giữ các chỗ nối (manifest, `sidebar.html`, `sidebar.js` `watch:`, `lib/pageSnapshot.js`
+  nhánh `watching()`, test `tests/theo-doi.test.js` + `settings-screen-layout`). Hai extension cùng bật thì cổng có hai panel:
+  tắt bản chính khi dùng clone.
 
 ## BẮT BUỘC: sửa xong code backend là deploy Docker ngay
 
@@ -616,7 +623,12 @@ HĐ dòng 4 / biên lai dòng 5 / Đơn + CCCD dòng 6 / Bản kê khai dòng 9;
 passed, 42 skipped, 15 errors` (đúng 24 đỏ cũ). Cùng ngày kéo BE main 7b94de239 (4 commit thiet003: chứng thực chữ ký
 người dịch CTV gửi tệp lên BE, sheet Nhật ký hồ sơ thêm thời gian làm, date_range năm ngoài 2000–2100 / dưới 1970; 11 file,
 `registry.py` ghép git merge-file sạch) rồi đẩy BE thai_dev d6f62899a + Auto Fill fd3c87cb (nút "Đăng xuất khỏi dịch vụ
-công"): `24 failed, 9901 passed, 42 skipped, 15 errors` (đúng 24 đỏ cũ).
+công"): `24 failed, 9901 passed, 42 skipped, 15 errors` (đúng 24 đỏ cũ). Cùng ngày bản chụp trang cổng của trợ lý gửi kèm
+ảnh màn hình tab cổng (CHỈ bản clone `tro-ly-nguoi-dan-extension-theo-doi/`, bản chính đã gỡ theo yêu cầu người dùng: `lib/pageSnapshot.js` chụp `captureVisibleTab` JPEG 60 → 35 nếu quá 1,5 MB, chỉ khi tab cổng
+đang hiện trước và sau lúc chụp; BE `app/page_snapshots/` nhận phần `screenshot` JPEG / PNG theo byte đầu ≤ 2 MB, bundle
+thêm file role `screenshot`; cờ `pageSnapshot.screenshot` ở /voice/config = `HANDFREE_PAGE_SNAPSHOT_SCREENSHOT`, mặc định bật;
+test ở `test_page_snapshots.py` thiếu `mongomock` nên không đổi số): `24 failed, 9901 passed, 42 skipped, 15 errors` (đúng 24
+đỏ cũ).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia
