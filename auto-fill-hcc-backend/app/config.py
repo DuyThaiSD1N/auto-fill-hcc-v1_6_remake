@@ -145,6 +145,10 @@ class Settings(BaseSettings):
     # Sidebar handfree không thao tác quá chừng này phút thì tự kết thúc phiên, về màn bắt đầu. Gửi qua /voice/config
     # để đổi không phải phát hành extension; extension cũ trên chợ không đọc, vẫn 20 phút viết cứng.
     handfree_idle_timeout_minutes: int = 40
+    # Bản chụp trang cổng ở các mốc hồ sơ (app/page_snapshots/): extension chỉ chụp khi /voice/config báo bật, nên tắt
+    # cờ là dừng ngay không cần phát hành. Chỉ có tác dụng khi có kho (VAULT_URL). Trần số bản chụp mỗi phiên.
+    handfree_page_snapshot_enabled: bool = False
+    handfree_page_snapshot_max: int = 200
 
     # Rate-limit endpoint chat handfree — theo TÀI KHOẢN (endpoint đã đăng nhập), KHÔNG theo IP để
     # tránh proxy gộp mọi người dùng về 1 IP rồi chặn tập thể. 0 = TẮT hẳn (cao điểm/demo có thể set 0).

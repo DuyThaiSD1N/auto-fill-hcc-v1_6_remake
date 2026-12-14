@@ -903,7 +903,24 @@ _ADJUSTMENT_KEYS = ("state", "doc_method", "docs_target", "documents_adjustment_
                     "attach_action_in_progress", "attach_action_dispatch_id", "attach_action_lease_until")
 
 
-async def _cancel_documents_adjustment(conv: dict) -> Reply:
+def _upload_fid(item) -> str:
+    return str(item.get("fid") or "") if isinstance(item, dict) else str(item)
+
+
+async def _adjustment_files_unchanged(conv: dict) -> bool:
+    """Lượt điều chỉnh mở sau khi ĐÃ đính kèm xong mà chốt lại không thêm cũng không xoá tệp nào (chỉ xem)."""
+    back = conv.get("documents_adjustment_return") or {}
+    if not (back.get("conv") or {}).get("attach_done") or "fids" not in back:
+        return False
+    sid = str(conv.get("upload_session_id") or "")
+    sess = await up_store.get(sid) if sid else None
+    if not sess:
+        return False
+    # Danh sách y nguyên: có xoá tệp thì có thể công dân muốn đính lại bộ khác → giữ luồng chờ trang đính kèm.
+    return {_upload_fid(f) for f in sess.get("files") or []} == set(back.get("fids") or [])
+
+
+async def _cancel_documents_adjustment(conv: dict, msg: dict | None = None) -> Reply:
     """Bỏ lượt điều chỉnh giấy tờ, không đọc lại / điền lại: trả conv về đúng như trước khi bấm Điều chỉnh giấy tờ
     (bước, kết quả điền, kế hoạch đính), chốt lại phiên giấy tờ đã mở ra, và hiện lại nút của bước đó."""
     sid = str(conv.get("upload_session_id") or "")
@@ -914,7 +931,7 @@ async def _cancel_documents_adjustment(conv: dict) -> Reply:
         conv[key] = value
     chips = back.get("chips") or []
     _clear_documents_adjustment(conv)
-    r = Reply(*_fmt(vi.CN_DIEU_CHINH_HUY))
+    r = Reply(*_fmt(msg or vi.CN_DIEU_CHINH_HUY))
     r.chips = [dict(c) for c in chips]
     return r
 
@@ -4711,6 +4728,10 @@ async def _docs_complete(conv: dict, page_context: dict | None = None) -> Reply:
                 "waiting_attachment_page" if adjustment_target == "attachment"
                 else "waiting_declaration_page"
             )
+            if adjustment_target == "attachment" and await _adjustment_files_unchanged(conv):
+                # Đã đính xong, danh sách tệp không đổi, trang đã rời Thành phần hồ sơ (thường đã sang bước nộp) → không có gì
+                # để đính lại: trả về đúng bước đã xong thay vì bảo công dân quay lại trang đính kèm.
+                return await _cancel_documents_adjustment(conv, vi.BUSINESS_ATTACH_MORE_NOTHING)
             if adjustment_target == "attachment":
                 conv["state"] = "attaching"
                 conv["attachment_plan_started"] = False
@@ -4994,6 +5015,10 @@ async def _start_documents_adjustment(conv: dict, target: str, *, finish_action:
     session = await up_store.reopen_for_supplement(sid) if sid else None
     if not session:
         conv["upload_session_id"] = None
+    back = conv.get("documents_adjustment_return")
+    if session and isinstance(back, dict) and "fids" not in back:
+        # Tệp có sẵn lúc mở điều chỉnh: chốt lại mà danh sách y nguyên thì biết là không có gì để đính lại.
+        back["fids"] = [_upload_fid(f) for f in session.get("files") or []]
 
     conv["state"] = "ask_doc_method"
     conv["doc_method"] = None

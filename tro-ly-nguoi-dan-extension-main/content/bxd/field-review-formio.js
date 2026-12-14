@@ -167,12 +167,14 @@
     if (box.classList.contains("is-open")) document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   }
 
-  // Mọi ô ĐANG HIỆN, sửa được, theo thứ tự trên trang.
-  function slots(noAsk) {
+  // Mọi ô ĐANG HIỆN, sửa được, theo thứ tự trên trang. `locked` (mảng, tuỳ chọn): gom thêm ô đang hiện mà cổng khoá
+  // (người nộp theo VNeID…) để catalog của lượt sửa tự do có ô đó kèm cờ locked; `at` = thứ tự trên trang để ghép lại.
+  function slots(noAsk, locked) {
     const skip = new Set(noAsk || []);
     const seen = new Set();
     const counts = new Map();
     const out = [];
+    let at = 0;
     for (const control of document.querySelectorAll(CONTROL)) {
       const comp = control.closest(".formio-component");
       if (!comp || seen.has(comp)) continue;
@@ -186,13 +188,19 @@
       if (!key || skip.has(key)) continue;
       const input = kind === "select" ? null : control;
       // Ô ngày flatpickr để readonly nhưng vẫn chọn được → chỉ coi khoá khi disabled.
-      if (input && (input.disabled || (kind !== "date" && input.readOnly))) continue;
-      if (kind === "select" && comp.querySelector(".choices.is-disabled, select[disabled]")) continue;
+      if ((input && (input.disabled || (kind !== "date" && input.readOnly)))
+        || (kind === "select" && comp.querySelector(".choices.is-disabled, select[disabled]"))) {
+        locked?.push({
+          key: occurrence ? `${name}#${occurrence}` : name, name: key, kind, label: labelOf(comp, control),
+          section: sectionOf(comp), required: false, at: at++, value: valueReader(comp, control, kind), options: () => [],
+        });
+        continue;
+      }
       const box = kind === "select" ? (comp.querySelector(".choices") || comp)
         : kind === "radio" ? comp : (Array.from(comp.querySelectorAll("input, textarea")).find((i) => i.type !== "hidden"
           && shown(i)) || control);
       out.push({
-        key: occurrence ? `${name}#${occurrence}` : name, name: key, fillName: name, occurrence, kind, comp, box,
+        key: occurrence ? `${name}#${occurrence}` : name, name: key, fillName: name, occurrence, kind, comp, box, at: at++,
         label: labelOf(comp, control), section: sectionOf(comp),
         // Cổng Bộ Y tế không gắn class "required" cho component mà đánh dấu nhãn (label.field-required, dấu * đỏ).
         marker: comp.classList.contains("required") || !!comp.querySelector(":scope > label.field-required")
@@ -207,6 +215,9 @@
 
   // ── Tô màu ──
 
+  // Ô cổng khoá của lượt tô gần nhất (markAll) — chỉ để gửi kèm catalog.
+  let lockedList = [];
+
   function clearMarks() {
     document.querySelectorAll(MARKS.map((m) => `.${m}`).join(",")).forEach((el) => el.classList.remove(...MARKS));
   }
@@ -216,7 +227,8 @@
     clearMarks();
     const need = new Set(msg.required || []);
     const stats = { filled: 0, optional: 0, required: 0 };
-    const list = slots(msg.noAsk);
+    lockedList = [];
+    const list = slots(msg.noAsk, lockedList);
     for (const slot of list) {
       slot.required = need.has(slot.name) || slot.marker;
       if (slot.value()) { slot.box.classList.add("autofill-filled"); stats.filled += 1; }
@@ -287,9 +299,16 @@
 
   // BE vòng bổ sung bản 2 xin cả danh sách ô (msg.catalog) để hiểu "sửa ô X", "sửa nhiều ô": nhãn, phần, giá trị hiện
   // có. Chỉ lựa chọn đã có sẵn (không mở dropdown) — BE đưa con trỏ tới ô chọn khi cần đọc danh sách.
+  // Ô cổng khoá đi kèm cờ locked (đúng thứ tự trên trang): BE biết công dân nói ô khoá thì báo không sửa được, không sửa
+  // nhầm ô gần nghĩa.
   function catalogOf(msg, list) {
     if (!msg?.catalog) return {};
-    return { catalog: list.map(publicField) };
+    const rows = [
+      ...list.map((s) => ({ at: s.at, field: publicField(s) })),
+      ...lockedList.map((s) => ({ at: s.at, field: { ...publicField(s), locked: true } })),
+    ];
+    rows.sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+    return { catalog: rows.map((r) => r.field) };
   }
 
   async function next(msg) {
@@ -306,6 +325,8 @@
     const { list, stats } = markAll(msg);
     // focus: công dân xin sửa một ô đã hỏi → về đúng ô đó dù đã có giá trị; không thì ô trống kế tiếp.
     // requiredFirst: hỏi hết ô bắt buộc trống trước rồi mới tới ô không bắt buộc.
+    // noAutoFocus (BE lượt sửa tự do "sửa ô X là …"): chỉ tới ô BE nêu trong focus; không nêu thì điền xong / đọc tờ khai
+    // xong là thôi, không tự đưa con trỏ tới ô trống kế tiếp.
     // Ô chọn chưa có lựa chọn: thử mở cho cổng tải (lazyLoad); vẫn trống (danh sách xã chờ chọn tỉnh) thì chưa hỏi được
     // → hỏi ô khác trước, lượt sau quét lại.
     const askable = async (s) => {
@@ -319,8 +340,8 @@
       return null;
     };
     const slot = (msg.focus && list.find((s) => s.key === msg.focus || s.name === msg.focus))
-      || (msg.requiredFirst && await firstAskable(true))
-      || await firstAskable(false);
+      || (!msg.noAutoFocus && msg.requiredFirst && await firstAskable(true))
+      || (!msg.noAutoFocus && await firstAskable(false));
     if (!slot) { unfocus(); return { ok: true, applied, field: null, stats, ...catalogOf(msg, list) }; }
     await focusSlot(slot);
     return { ok: true, applied, field: publicField(slot), stats, ...catalogOf(msg, list) };

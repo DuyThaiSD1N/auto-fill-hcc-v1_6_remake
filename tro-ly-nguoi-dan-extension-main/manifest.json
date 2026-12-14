@@ -82,6 +82,7 @@
       ],
       "all_frames": true,
       "js": [
+        "content/page-snapshot.js",
         "content/bbox-overlay.js",
         "content/fill-core.js",
         "content/fill-legacy.js",

@@ -33,6 +33,13 @@ CASES = {
          "DANH SÁCH THÀNH VIÊN CÔNG TY TRÁCH NHIỆM HỮU HẠN HAI THÀNH VIÊN TRỞ LÊN"],
         (0, 1),
     ),
+    "thanh_lap_cong_ty_tnhh_mot_thanh_vien": (
+        ("thanh-lap-cong-ty-tnhh-mot-thanh-vien",),
+        ["GIẤY ĐỀ NGHỊ ĐĂNG KÝ DOANH NGHIỆP CÔNG TY TRÁCH NHIỆM HỮU HẠN MỘT THÀNH VIÊN\n1. Tình trạng thành lập",
+         "ĐIỀU LỆ CÔNG TY\nChương I\nĐiều 1. Tên công ty",
+         "DANH SÁCH CHỦ SỞ HỮU HƯỞNG LỢI CỦA DOANH NGHIỆP\nKiểm soát doanh nghiệp"],
+        (0, 1),
+    ),
     "thanh_lap_ctcp": (
         ("thanh-lap-cong-ty-co-phan",),
         ["GIẤY ĐỀ NGHỊ ĐĂNG KÝ DOANH NGHIỆP Công ty cổ phần", "ĐIỀU LỆ CÔNG TY", "DANH SÁCH CỔ ĐÔNG SÁNG LẬP"],

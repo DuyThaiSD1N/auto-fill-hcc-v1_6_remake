@@ -402,6 +402,15 @@
       probe: 'input[name="ctl00$C$newBusinessLineCode"]',
       save: "ctl00$C$BtnSaveNotVSIC",
     },
+    "thong-tin-chu-so-huu": {
+      // Riêng công ty TNHH MỘT thành viên (2.001583): một form trực tiếp (không phải danh sách), khối OWN_PCtl —
+      // file mapping 1TV sheet 04, Information_of_owner.aspx. Radio "Chủ sở hữu là" / ô "Sửa đổi dữ liệu" / "Địa chỉ
+      // liên lạc" để nguyên giá trị cổng điền sẵn (backend không phát field cho chúng).
+      label: "Thông tin về chủ sở hữu",
+      path: "information_of_owner.aspx",
+      probe: '[name^="ctl00$C$OWN_PCtl"]',
+      save: "ctl00$C$btnSave",
+    },
     "ten-doanh-nghiep": {
       label: "Tên doanh nghiệp",
       path: "enterprisename.aspx",
@@ -441,6 +450,9 @@
       // Khối REPCtl$PERSCtl dùng CHUNG với trang "người đại diện của tổ chức" nên probe một mình
       // không đủ: notProbe loại trừ bằng ô "Tên thành viên là tổ chức" vốn CHỈ trang tổ chức có.
       label: "Người đại diện theo pháp luật",
+      // Hồ sơ TNHH một thành viên: trang tiêu đề "Danh sách người đại diện" (file mapping 1TV sheet 08) — menu ghi
+      // khác chữ thì thử nhãn này.
+      menuLabels: ["Danh sách người đại diện"],
       path: "information_of_legal_representative.aspx",
       probe: '[name$="$REPCtl$PERSCtl$FULL_NAMEFld"]',
       notProbe: '[name$="$REPCtl$NameMemberdrFld"]',
@@ -549,6 +561,15 @@
       if (spec.detailPath && path.endsWith(spec.detailPath)) return key;
     }
     return null;
+  }
+
+  /** Nhãn phụ của mục menu (spec.menuLabels): chỉ khớp ĐÚNG HỆT — khớp lỏng "Danh sách người đại diện" sẽ vơ
+   *  nhầm "Danh sách người đại diện của tổ chức". */
+  function findMenuLinkExact(label) {
+    const wanted = fold(label);
+    if (!wanted) return null;
+    return Array.from(document.querySelectorAll("a")).filter(visible)
+      .find((link) => fold(link.textContent) === wanted) || null;
   }
 
   /** Link menu trái theo NHÃN — cổng không đặt id ổn định cho từng mục nên khớp theo chữ. */
@@ -1348,7 +1369,9 @@
     state.navTarget = next;
     await setFillState(state);
 
-    const link = findMenuLink(spec.label);
+    // menuLabels: chữ mục menu ở loại hình khác (vd "Danh sách người đại diện" của hồ sơ TNHH một thành viên).
+    const link = findMenuLink(spec.label)
+      || (spec.menuLabels || []).map(findMenuLinkExact).find(Boolean) || null;
     if (!link) {
       console.warn("[EnterpriseFill] không thấy mục menu:", spec.label);
       return void scheduleStepFill(800);

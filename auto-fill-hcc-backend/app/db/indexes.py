@@ -157,6 +157,11 @@ async def ensure_indexes() -> None:
     await _ensure_ttl(db, "conversations_ended", "ended_at", 24 * 3600)
     await _ensure_ttl(db, "form_snapshots", "created_at",
                       archive_settings.archive_after_minutes * 60 + archive_grace)
+    # Bản chụp trang chờ gửi lại kho (app/page_snapshots/): archiver gửi rồi xoá cả tệp; TTL chỉ là lưới, tệp sót thì
+    # bước thư mục mồ côi của archiver dọn. Bộ đếm trần bản chụp mỗi phiên sống đủ dài hơn phiên dài nhất.
+    await _ensure_ttl(db, "page_snapshots", "created_at",
+                      archive_settings.archive_after_minutes * 60 + archive_grace)
+    await _ensure_ttl(db, "page_snapshot_counts", "at", 24 * 3600)
     # Kết quả đọc ngầm đơn ở bước tài khoản Bắc Ninh (chat/pipeline_runner.run_bac_ninh_prefill): xoá khi dùng; bản bỏ
     # dở mang giá trị trường → dọn cùng hạn với form_snapshots.
     await _ensure_ttl(db, "bac_ninh_prefill", "at", archive_settings.archive_after_minutes * 60 + archive_grace)

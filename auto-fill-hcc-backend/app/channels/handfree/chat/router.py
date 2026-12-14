@@ -223,6 +223,8 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         # Có engine trang Đăng ký thường trú (ô cơ quan theo cặp id cboRECEIVE_ADDR_*_ID, bảng thành viên cùng thay đổi
         # comp bca-rows). Thiếu cờ → thủ tục báo cần cập nhật Trợ lý.
         "supportsBcaThuongTru": raw.get("supportsBcaThuongTru") is True,
+        # Biết chụp trang cổng gửi về app/page_snapshots/ (chỉ chụp khi /voice/config bật). Client cũ không chụp.
+        "supportsPageSnapshot": raw.get("supportsPageSnapshot") is True,
         # Có lệnh bca_select_case (chọn ô "Trường hợp" sau bước cơ quan, registry bcaCase). Thiếu cờ → công dân chọn tay.
         "supportsBcaCase": raw.get("supportsBcaCase") is True,
         # Có engine trang Cấp đổi thẻ căn cước (cơ quan Công an tỉnh → xã → địa chỉ trạm, option "Công an …").
@@ -350,6 +352,8 @@ def _clean_client_capabilities(raw: dict[str, object]) -> dict[str, object]:
         "supportsFieldFreeEdit": raw.get("supportsFieldFreeEdit") is True,
         # Cùng việc đó trên tờ khai eForm cũ (tư pháp form cũ): bộ đọc content/field-review.js nhận noAutoFocus.
         "supportsFieldFreeEditEform": raw.get("supportsFieldFreeEditEform") is True,
+        # Cùng việc đó trên tờ khai Form.io cổng iGate các Bộ (bxdFlow): content/bxd/field-review-formio.js nhận noAutoFocus.
+        "supportsFieldFreeEditFormio": raw.get("supportsFieldFreeEditFormio") is True,
         # Dẫn đủ 6 bước cổng liên thông (chat/lien_thong.py): báo bước đang mở (lienThongStep), bổ sung ô
         # trên form Angular, bấm chuyển bước / quay lại, chọn cách nhận kết quả từng giấy tờ, bấm Hoàn thành.
         "supportsLienThongFlow": raw.get("supportsLienThongFlow") is True,

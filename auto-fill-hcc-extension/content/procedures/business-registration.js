@@ -3771,6 +3771,19 @@
     CHARTER: { attId: "", droptyple: "", label: "Điều lệ công ty" },
     FOUNDERLIST: { attId: "", droptyple: "", label: "Danh sách cổ đông sáng lập" },
     AUTHORIZATION: { attId: "", droptyple: "", label: "Văn bản ủy quyền cho người đi nộp hồ sơ" },
+    // ----- Hồ sơ công ty TNHH MỘT thành viên (2.001583): nhãn dropdown "Loại tài liệu đính kèm" của cổng bản này
+    // (ảnh ánh xạ đính kèm người dùng gửi 13/12/2026) — hợp đồng với backend
+    // app/pipelines/thanh_lap_cong_ty_tnhh_mot_thanh_vien/attach (_LABEL_BY_CAT). Danh sách chủ sở hữu hưởng lợi
+    // không có loại riêng → "Khác".
+    DN_CPID: { attId: "", droptyple: "", label: "Bản sao Giấy tờ pháp lý cá nhân" },
+    DN_ORGCERT: { attId: "", droptyple: "", label: "Bản sao Giấy chứng nhận đăng ký kinh doanh/GCNĐKDN/Giấy tờ khác tương đương" },
+    DN_ESTDEC: { attId: "", droptyple: "", label: "Bản sao Quyết định thành lập" },
+    DN_OWNERAUTH: { attId: "", droptyple: "", label: "Văn bản ủy quyền của chủ sở hữu" },
+    DN_AUTH: { attId: "", droptyple: "", label: "Văn bản ủy quyền cho người đại diện làm thủ tục ĐKDN" },
+    DN_SOCIAL: { attId: "", droptyple: "", label: "Cam kết của doanh nghiệp xã hội" },
+    DN_FEE: { attId: "", droptyple: "", label: "Biên lai thu lệ phí" },
+    DN_INVEST: { attId: "", droptyple: "", label: "Chứng nhận đăng ký đầu tư đối với nhà đầu tư nước ngoài theo quy định của Luật đầu tư" },
+    DN_HKDCERT: { attId: "", droptyple: "", label: "Bản sao Giấy chứng nhận đăng ký hộ kinh doanh" },
   };
 
   function getAttachAllState() {
@@ -3823,11 +3836,23 @@
   // defaults = businessDefaults của popup; asciiAttachmentFileNames (tài khoản Phường Hải Châu, Đà Nẵng)
   // → tên tệp tải lên cổng không dấu.
   async function startAttachAllBusiness(files, attachments, defaults, opts) {
-    const plan = files.map((f, i) => {
-      const a = (attachments || []).find((x) => x && x.fileIndex === i) || {};
-      const category = ATTACH_TYPE[a.category] ? a.category : "OTHERS"; // BUSREGFRM | CPID | OTHERS
-      return { fileName: f.name, category, documentName: a.documentName || f.name };
-    });
+    // Backend đánh `rowPlan` (vd 2.001583): tải theo TỪNG DÒNG đính kèm — một tệp gộp cả bộ hồ sơ lên nhiều loại tài
+    // liệu (Giấy đề nghị, Điều lệ, Khác), tệp không có dòng nào (trùng nội dung tệp gộp) thì không tải. Không có cờ:
+    // như cũ, mỗi tệp một loại.
+    const rows = (attachments || []).filter((a) => a && a.rowPlan && Number.isInteger(a.fileIndex) && files[a.fileIndex]);
+    const plan = rows.length
+      ? rows.map((a) => ({
+        fileIndex: a.fileIndex,
+        fileName: files[a.fileIndex].name,
+        category: ATTACH_TYPE[a.category] ? a.category : "OTHERS",
+        documentName: a.documentName || files[a.fileIndex].name,
+      }))
+      : files.map((f, i) => {
+        const a = (attachments || []).find((x) => x && x.fileIndex === i) || {};
+        const category = ATTACH_TYPE[a.category] ? a.category : "OTHERS"; // BUSREGFRM | CPID | OTHERS
+        return { fileName: f.name, category, documentName: a.documentName || f.name };
+      });
+    if (rows.length) files = plan.map((p) => files[p.fileIndex]);
     // Các loại PHÂN BIỆT cần khai báo trong modal (giữ thứ tự xuất hiện) + số tài liệu mỗi loại.
     const declareTypes = [];
     const declareCounts = {};

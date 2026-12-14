@@ -148,3 +148,44 @@ async def test_trang_mot_trang_tu_phap_moi_cung_hai_khung():
     assert r.display_md.startswith("✅ Đã đính kèm thành công **2/3 tệp**")
     assert _card(r)["failedHint"] == vi.ATTACH_FILES_HINT_AGAIN
     assert "attach_retry_failed" not in str(r.chips), "trang một trang giữ nút Đính kèm lại của luồng"
+
+
+# Đã đính xong → "Thêm giấy tờ" → chốt lại khi trang đã sang bước nộp (bước 4).
+_STEP4 = {"pageContextCaptured": True, "wizardStep": 4, "attachmentTarget": False, "formKind": ""}
+_DONE_CHIPS = [{"label": "📎 Thêm giấy tờ", "send": "__action:add_documents"}]
+
+
+async def _adjust_then_done(monkeypatch, files_after):
+    before = [{"fid": "f1"}]
+    monkeypatch.setattr(flow.up_store, "reopen_for_supplement", AsyncMock(return_value={"_id": "s1", "files": before}))
+    monkeypatch.setattr(flow.up_store, "get", AsyncMock(return_value={"_id": "s1", "files": files_after}))
+    monkeypatch.setattr(flow.upload_service, "sync_for_conversation", AsyncMock())
+    monkeypatch.setattr(flow.upload_service, "complete_session", AsyncMock())
+    monkeypatch.setattr(flow.upload_service, "progress_of",
+                        AsyncMock(return_value={"received": len(files_after), "total": 1, "files_count": len(files_after)}))
+    conv = _conv({"supportsPageBoundDocsComplete": True, "supportsAttachmentContext": True, **NEW}, state="done",
+                 attach_done=True, upload_session_id="s1", docs_target="attachment",
+                 last_reply={"chips": _DONE_CHIPS})
+    await flow.handle_turn(conv, Intent("action", "add_documents"), {**_STEP4, "wizardStep": 3, "attachmentTarget": True})
+    assert conv["documents_adjustment_target"] == "attachment"
+    conv["state"] = "collecting_docs"
+    return conv, await flow.handle_turn(conv, Intent("action", "docs_done", _STEP4), _STEP4)
+
+
+async def test_dieu_chinh_khong_them_tep_khi_da_sang_buoc_nop_thi_ve_buoc_xong(monkeypatch):
+    conv, r = await _adjust_then_done(monkeypatch, [{"fid": "f1"}])
+    assert conv["state"] == "done" and conv["attach_done"] is True and not conv["supplementing_documents"]
+    assert vi.BUSINESS_ATTACH_MORE_NOTHING["md"] in r.display_md
+    assert "Thành phần hồ sơ" not in r.display_md
+    assert [c["send"] for c in r.chips] == ["__action:add_documents"]
+
+
+async def test_dieu_chinh_co_tep_moi_van_cho_trang_dinh_kem(monkeypatch):
+    conv, r = await _adjust_then_done(monkeypatch, [{"fid": "f1"}, {"fid": "f2"}])
+    assert conv["state"] == "attaching"
+    assert vi.WAIT_ATTACHMENT_PAGE["md"].strip() in r.display_md
+
+
+async def test_dieu_chinh_xoa_tep_van_cho_trang_dinh_kem(monkeypatch):
+    conv, r = await _adjust_then_done(monkeypatch, [])
+    assert conv["state"] == "attaching"

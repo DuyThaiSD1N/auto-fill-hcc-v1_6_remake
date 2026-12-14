@@ -161,6 +161,8 @@ def _restore_relationship_metadata(segments: list[dict], raw_segments: list[dict
         raw = raw or {}
         restored.append({
             **segment,
+            # None = provider không trả khóa → giữ thứ tự tệp như cũ khi chọn văn bản vào STT1.
+            "vanBanCanKy": raw.get("vanBanCanKy") if isinstance(raw.get("vanBanCanKy"), bool) else None,
             "signerName": str(raw.get("signerName") or "").strip(),
             "signerIdentityNumber": str(raw.get("signerIdentityNumber") or "").strip(),
             "relatedIdentityNumbers": raw.get("relatedIdentityNumbers")
@@ -925,6 +927,15 @@ def build_segment_plan_items(
                 "componentIndex": component_index,
             })
 
+    # STT1 là văn bản người yêu cầu ký cần chứng thực. Giấy do cơ quan cấp nộp kèm (Giấy chứng nhận
+    # quyền sử dụng đất…) tải lên trước thì không được chiếm STT1 — LLM đánh dấu vanBanCanKy.
+    signed = next(
+        (i for i, group in enumerate(document_groups)
+         if any(record["segment"].get("vanBanCanKy") is True for record in group)),
+        None,
+    )
+    if signed:
+        document_groups.insert(0, document_groups.pop(signed))
     for position, group in enumerate(document_groups):
         _emit(group, identity=False, document_position=position)
     if identity_records:

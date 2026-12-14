@@ -112,6 +112,15 @@
       });
     }
 
+    // POST /api/v1/assistant/conversations/{id}/page-snapshots — bản chụp trang cổng (lib/pageSnapshot.js). Trả Response
+    // thô để bên gọi xem mã (429 = đủ trần của phiên).
+    async sendPageSnapshot(convId, form) {
+      return await this._fetchApi(`/api/v1/assistant/conversations/${encodeURIComponent(convId)}/page-snapshots`, {
+        method: "POST",
+        body: form,
+      });
+    }
+
     // GET/PATCH /api/v1/account/settings — cài đặt THEO TÀI KHOẢN lưu ở BE (đổi tên tệp khi đính kèm…).
     async getAccountSettings() {
       return await this._json(await this._fetchApi(`/api/v1/account/settings`));

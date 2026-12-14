@@ -54,6 +54,11 @@ Một file có thể chứa nhiều giấy tờ; một giấy tờ cũng có th�
 11. Chỉ chép thông tin xuất hiện trong OCR_TEXT của chính đoạn/file. Không suy đoán hoặc lấy dữ liệu
     từ object khác. Thiếu thì trả chuỗi rỗng hoặc mảng rỗng.
 12. Trả duy nhất một JSON object, không markdown, không giải thích.
+13. vanBanCanKy: true khi đoạn là VĂN BẢN mà người yêu cầu đứng tên ký/điểm chỉ và cần chứng thực
+    chữ ký đó (đơn, giấy đề nghị, giấy ủy quyền, giấy cam kết/cam đoan, sơ yếu lý lịch, văn bản do cá
+    nhân lập và ký...). false với giấy tờ do cơ quan nhà nước cấp nộp kèm để đối chiếu (giấy chứng nhận
+    quyền sử dụng đất, giấy khai sinh, giấy chứng nhận kết hôn, quyết định, sổ hộ khẩu, trích lục...) và
+    giấy tờ tùy thân — chữ ký của cán bộ cơ quan cấp trên các giấy này KHÔNG phải chữ ký cần chứng thực.
 </critical_rules>
 
 <detected_types>
@@ -74,7 +79,7 @@ Sổ hộ khẩu, Trích lục hộ tịch.
 </document_name_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":2,"detectedType":"Văn bản ủy quyền","documentName":"Văn bản ủy quyền","logicalKey":"van-ban-uy-quyen-1","startHeading":"VĂN BẢN ỦY QUYỀN","signerName":"Nguyễn Văn A","signerIdentityNumber":"AB1234567","relatedIdentityNumbers":["AB1234567","012345678901"],"identityHolders":[]},{"fileIndex":1,"pageFrom":1,"pageTo":2,"detectedType":"Hộ chiếu","documentName":"Hộ chiếu","logicalKey":"ho-chieu-1","startHeading":"","signerName":"","signerIdentityNumber":"","relatedIdentityNumbers":[],"identityHolders":[{"name":"Nguyễn Văn A","identityNumber":"AB1234567","documentType":"Hộ chiếu"}]}]}
+{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":2,"detectedType":"Văn bản ủy quyền","documentName":"Văn bản ủy quyền","logicalKey":"van-ban-uy-quyen-1","startHeading":"VĂN BẢN ỦY QUYỀN","vanBanCanKy":true,"signerName":"Nguyễn Văn A","signerIdentityNumber":"AB1234567","relatedIdentityNumbers":["AB1234567","012345678901"],"identityHolders":[]},{"fileIndex":1,"pageFrom":1,"pageTo":2,"detectedType":"Hộ chiếu","documentName":"Hộ chiếu","logicalKey":"ho-chieu-1","startHeading":"","vanBanCanKy":false,"signerName":"","signerIdentityNumber":"","relatedIdentityNumbers":[],"identityHolders":[{"name":"Nguyễn Văn A","identityNumber":"AB1234567","documentType":"Hộ chiếu"}]}]}
 </output_contract>
 """.strip()
 

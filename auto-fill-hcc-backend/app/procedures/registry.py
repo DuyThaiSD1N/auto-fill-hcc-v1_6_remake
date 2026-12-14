@@ -188,6 +188,8 @@ from app.pipelines.thanh_lap_ctcp.process import run as thanh_lap_ctcp_process
 from app.pipelines.thanh_lap_ctcp.attach import plan as thanh_lap_ctcp_attach
 from app.pipelines.thanh_lap_ctythnn_2_nguoi.process import run as thanh_lap_tnhh2_process
 from app.pipelines.thanh_lap_ctythnn_2_nguoi.attach import plan as thanh_lap_tnhh2_attach
+from app.pipelines.thanh_lap_cong_ty_tnhh_mot_thanh_vien.process import run as thanh_lap_tnhh1_process
+from app.pipelines.thanh_lap_cong_ty_tnhh_mot_thanh_vien.attach import plan as thanh_lap_tnhh1_attach
 from app.pipelines.dang_ky_thay_doi_kinh_doanh.process import run as dang_ky_thay_doi_kinh_doanh_process
 from app.pipelines.cham_dut_hoat_dong_ho_kinh_doanh.process import run as cham_dut_hoat_dong_ho_kinh_doanh_process
 from app.pipelines.tam_ngung_kinh_doanh.process import run as tam_ngung_kinh_doanh_process
@@ -1396,6 +1398,46 @@ PROCEDURES: list[dict] = [
             {"key": "ten-doanh-nghiep", "label": "Tên doanh nghiệp/đơn vị trực thuộc"},
             {"key": "thong-tin-ve-von", "label": "Thông tin về vốn"},
             {"key": "thong-tin-thanh-vien", "label": "Thông tin thành viên"},
+            {"key": "nguoi-dai-dien-phap-luat", "label": "Người đại diện theo pháp luật"},
+            {"key": "thong-tin-ve-thue", "label": "Thông tin về thuế"},
+            {"key": "thong-tin-bao-hiem-xa-hoi", "label": "Thông tin về bảo hiểm xã hội"},
+            {"key": "nguoi-nop-ho-so", "label": "Người nộp hồ sơ"},
+        ],
+    },
+    {
+        "key": "thanh-lap-cong-ty-tnhh-mot-thanh-vien",
+        "supportsSplitDocuments": True,
+        # Mã TTHC 2.001583. CÙNG cổng, CÙNG wizard ba bước với công ty cổ phần / TNHH hai thành viên ở trên: bước 2 tick
+        # loại hình "Công ty trách nhiệm hữu hạn một thành viên" (radio $CtlEntType value LLC1). Extension đọc loại hình
+        # từ entry này (enterpriseEntityLabel/Value) và chốt thủ tục theo dòng "Loại hình doanh nghiệp" của hồ sơ đang mở.
+        "detect": {"urlIncludes": ["dangkyquamang.dkkd.gov.vn"], "headingDisabled": True},
+        "label": "Đăng ký thành lập công ty TNHH một thành viên",
+        "mode": "agent",
+        "enterprisePortal": True,
+        "enterpriseEntityLabel": "Công ty trách nhiệm hữu hạn một thành viên",
+        "enterpriseEntityValue": "LLC1",
+        "hasAttachmentStep": True,
+        "roles": [],
+        "useDangKyBy": False,
+        "uploadHint": (
+            "Giấy tờ cần tải lên (có thể gộp cả bộ thành một tệp PDF):\n"
+            "1. Giấy đề nghị đăng ký doanh nghiệp (Mẫu số 2, công ty TNHH một thành viên).\n"
+            "2. Điều lệ công ty.\n"
+            "3. Danh sách chủ sở hữu hưởng lợi của doanh nghiệp (Mẫu số 10).\n"
+            "4. CCCD/căn cước của chủ sở hữu, người đại diện theo pháp luật (chỉ cần khi chưa kê khai số định danh).\n"
+            "5. Văn bản ủy quyền cho người đi nộp hồ sơ (nếu người nộp không phải người đại diện theo pháp luật)."
+        ),
+        # 10 khối dữ liệu đã có đặc tả field (app/pipelines/thanh_lap_cong_ty_tnhh_mot_thanh_vien/process/schema.py).
+        # "Thông tin về chủ sở hữu" là trang riêng của loại hình này (khối OWN_PCtl). Không khai "Danh sách chủ sở hữu
+        # hưởng lợi", "DS người đại diện của tổ chức" và hai lưới Giám đốc / Kế toán trưởng ở trang thuế: form chỉ hiện
+        # sau "Tạo mới", file mapping chưa có DOM — điền mò vào hồ sơ thật là sai.
+        "pages": [
+            {"key": "hinh-thuc-dang-ky", "label": "Hình thức đăng ký"},
+            {"key": "dia-chi", "label": "Địa chỉ"},
+            {"key": "nganh-nghe-kinh-doanh", "label": "Ngành nghề kinh doanh"},
+            {"key": "thong-tin-chu-so-huu", "label": "Thông tin về chủ sở hữu"},
+            {"key": "ten-doanh-nghiep", "label": "Tên doanh nghiệp/đơn vị trực thuộc"},
+            {"key": "thong-tin-ve-von", "label": "Thông tin về vốn"},
             {"key": "nguoi-dai-dien-phap-luat", "label": "Người đại diện theo pháp luật"},
             {"key": "thong-tin-ve-thue", "label": "Thông tin về thuế"},
             {"key": "thong-tin-bao-hiem-xa-hoi", "label": "Thông tin về bảo hiểm xã hội"},
@@ -15429,6 +15471,7 @@ _PIPELINE = {
     "dang-ky-kinh-doanh": dang_ky_kinh_doanh_process,
     "thanh-lap-cong-ty-co-phan": thanh_lap_ctcp_process,
     "thanh-lap-cong-ty-tnhh-hai-thanh-vien": thanh_lap_tnhh2_process,
+    "thanh-lap-cong-ty-tnhh-mot-thanh-vien": thanh_lap_tnhh1_process,
     "dang-ky-thay-doi-noi-dung-ho-kinh-doanh": dang_ky_thay_doi_kinh_doanh_process,
     "cham-dut-hoat-dong-ho-kinh-doanh": cham_dut_hoat_dong_ho_kinh_doanh_process,
     "tam-ngung-kinh-doanh": tam_ngung_kinh_doanh_process,
@@ -15684,6 +15727,7 @@ _ATTACH_PIPELINE = {
     "dang-ky-kinh-doanh": dang_ky_kinh_doanh_attach,
     "thanh-lap-cong-ty-co-phan": thanh_lap_ctcp_attach,
     "thanh-lap-cong-ty-tnhh-hai-thanh-vien": thanh_lap_tnhh2_attach,
+    "thanh-lap-cong-ty-tnhh-mot-thanh-vien": thanh_lap_tnhh1_attach,
     "dang-ky-thay-doi-noi-dung-ho-kinh-doanh": dang_ky_thay_doi_kinh_doanh_attach,
     "cham-dut-hoat-dong-ho-kinh-doanh": cham_dut_hoat_dong_ho_kinh_doanh_attach,
     "tam-ngung-kinh-doanh": tam_ngung_kinh_doanh_attach,

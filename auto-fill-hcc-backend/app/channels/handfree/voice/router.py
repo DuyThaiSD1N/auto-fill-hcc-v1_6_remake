@@ -11,6 +11,7 @@ from app.channels.handfree.chat.intents import fold
 from app.channels.handfree.voice import catalog, store
 from app.config import settings
 from app.core.deps import require_auth
+from app.page_snapshots import relay as page_snapshots
 
 router = APIRouter(prefix="/api/v1/voice", tags=["voice"])
 
@@ -82,4 +83,7 @@ async def voice_config(user: dict = Depends(require_auth)):
         "privacyNotice": privacy_notice.NOTICE,
         # Không thao tác quá chừng này phút thì sidebar tự kết thúc phiên; extension cũ không đọc khoá này.
         "idleTimeoutMinutes": settings.handfree_idle_timeout_minutes,
+        # Chụp trang cổng ở các mốc hồ sơ (app/page_snapshots/); extension cũ không đọc khoá này.
+        "pageSnapshot": {"enabled": page_snapshots.enabled(),
+                         "maxPerConversation": settings.handfree_page_snapshot_max},
     }

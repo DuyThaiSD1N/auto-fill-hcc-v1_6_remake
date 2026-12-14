@@ -793,3 +793,151 @@ async def test_bam_duoc_ma_trang_khong_sang_buoc_thi_bao_cong_chua_nhan_kem_o_to
     moved = await _turn(conv, "action", "bxd_submit_report", {"clicked": True, "message": "", "moved": True})
     old = await _turn(conv, "action", "bxd_submit_report", {"clicked": True, "message": ""})
     assert moved.display_md == "" and old.display_md == "" and not old.chips
+
+
+# ── Sửa tự do trên tờ khai Form.io (thủ tục Bộ Y tế, FREE_EDIT, cờ supportsFieldFreeEditFormio) ──
+
+import json as _json
+
+from app.channels.handfree.chat import router as _router
+from app.channels.handfree.chat.field_review import agent as _fr_agent
+from app.channels.handfree.chat.field_review.v2 import coordinator as _coordinator
+from app.channels.handfree.chat.field_review.v2 import specialist as _specialist
+
+BYT_EDIT_KEYS = (
+    "dieu-chinh-huu-tri-xa-hoi", "cap-giay-chung-nhan-co-so-du-dieu-kien-an-toan-thuc-pham",
+    "cap-lai-dieu-chinh-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te", "cap-gcn-du-dieu-kien-kinh-doanh-duoc-so-y-te",
+    "tham-dinh-danh-gia-thuc-hanh-tot-co-so-phan-phoi-thuoc", "dang-ky-hanh-nghe",
+    "dieu-chinh-giay-phep-hanh-nghe-chuyen-tiep", "cap-moi-giay-phep-hanh-nghe-chuyen-tiep",
+    "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh", "cap-lai-giay-phep-hanh-nghe-truoc-2024",
+    "dieu-chinh-giay-phep-hoat-dong-kcb", "cap-chung-chi-hanh-nghe-duoc", "cap-lai-chung-chi-hanh-nghe-duoc",
+    "cong-bo-co-so-du-dieu-kien-tiem-chung", "xac-dinh-muc-do-khuyet-tat", "doi-cap-lai-giay-xac-nhan-khuyet-tat",
+    "ho-tro-mai-tang-1116910", "ho-tro-mai-tang-huu-tri-xa-hoi",
+    "thuc-hien-tro-cap-xa-hoi-nhan-cham-soc-nuoi-duong-hang-thang",
+    "tiep-nhan-doi-tuong-can-bao-ve-khan-cap-vao-co-so-tro-giup-xa-hoi",
+    "tiep-nhan-doi-tuong-bao-tro-xa-hoi-co-hoan-canh-dac-biet-kho-khan-vao-co-so-tro-giup-xa-hoi",
+)
+EDIT_CAPS = {**CAPS, "supportsFieldFreeEdit": True, "supportsFieldFreeEditFormio": True}
+SAY_EDIT = "sửa ngày sinh của người khuyết tật là ngày 11 tháng 12 năm 2010"
+NKT_BIRTH = {"key": "NktNgaySinh", "name": "NktNgaySinh", "role": "", "kind": "date", "label": "Ngày sinh",
+             "group": "", "section": "Thông tin người khuyết tật", "required": True, "options": [],
+             "value": "11/12/2001"}
+NOP_BIRTH = {**NKT_BIRTH, "key": "ngaySinh", "name": "ngaySinh", "section": "Thông tin người nộp hồ sơ",
+             "value": "01/02/1980", "locked": True}
+
+
+class _FakeLLM:
+    def __init__(self):
+        self.replies = {"field_review_coordinator": [], "field_review_specialist": []}
+        self.calls = []
+
+    def plan(self, kind, **data):
+        self.replies["field_review_coordinator"].append(_json.dumps({"quyet_dinh": kind, **data}, ensure_ascii=False))
+
+    def value(self, *items):
+        self.replies["field_review_specialist"].append(_json.dumps({"o": list(items)}, ensure_ascii=False))
+
+    async def __call__(self, messages, temperature=None, max_tokens=None, enable_thinking=False, *, purpose=None):
+        self.calls.append((purpose, messages))
+        return self.replies[purpose].pop(0)
+
+
+@pytest.fixture
+def edit_llm(monkeypatch):
+    fake = _FakeLLM()
+    monkeypatch.setattr(_coordinator, "llm_chat", fake)
+    monkeypatch.setattr(_specialist, "llm_chat", fake)
+    monkeypatch.setattr(_fr_agent, "interpret", AsyncMock(side_effect=AssertionError("không được rơi về luồng cũ")))
+    return fake
+
+
+def _edit_conv(key="xac-dinh-muc-do-khuyet-tat", caps=EDIT_CAPS, state="reviewing", at=1, **extra):
+    """Điền xong tờ khai Form.io, trang còn ở bước 1 Thông tin hồ sơ, đủ ô bắt buộc."""
+    keep = [{"label": "🔁 Điền lại thông tin", "send": "__action:refill"}]
+    return _conv(state, caps=caps, procedure_key=key, bxd={"at": at},
+                 field_review={"stats": {**FULL, "empty": 0}, "chips": keep, "ready_said": True}, **extra)
+
+
+def _next_of(reply):
+    return next(a for a in reply.actions if a.get("type") == "field_review_next")
+
+
+def test_sua_tu_do_bat_cho_thu_tuc_bo_y_te_form_io():
+    from app.channels.handfree.chat.field_review import registry
+
+    for key in BYT_EDIT_KEYS:
+        cfg = registry.get(key)
+        assert cfg["freeEdit"] is True and cfg["vocabulary"], key
+        assert not cfg.get("v2"), key  # vòng "Bổ sung ô còn thiếu" vẫn là bản 1
+        assert field_review.bxd(flow.get_procedure(key)), key
+    # Thủ tục Form.io bộ khác chưa khai FREE_EDIT.
+    assert not registry.get(KEY).get("freeEdit")
+    assert _router._clean_client_capabilities({"supportsFieldFreeEditFormio": True})["supportsFieldFreeEditFormio"] is True
+    assert _router._clean_client_capabilities({})["supportsFieldFreeEditFormio"] is False
+
+
+def test_form_io_chi_mo_luot_sua_khi_con_o_buoc_thong_tin_ho_so_va_extension_co_co():
+    for key in BYT_EDIT_KEYS:
+        assert field_review.route_edit(_edit_conv(key), flow.get_procedure(key), SAY_EDIT), key
+    proc = flow.get_procedure("xac-dinh-muc-do-khuyet-tat")
+    # Extension chỉ có cờ SurveyJS / eForm: bộ đọc Form.io cũ còn tự nhảy con trỏ → không mở.
+    caps = {k: v for k, v in EDIT_CAPS.items() if k != "supportsFieldFreeEditFormio"}
+    assert not field_review.route_edit(_edit_conv(caps={**caps, "supportsFieldFreeEditEform": True}), proc, SAY_EDIT)
+    # Đính kèm tự chạy ("attaching") mà trang còn ở bước 1 → sửa được; sang Thành phần hồ sơ / nhận kết quả → không.
+    assert field_review.route_edit(_edit_conv(state="attaching"), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(at=2), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(at=3, state="done"), proc, SAY_EDIT)
+    # Đã đính xong rồi quay lại bước 1 → sửa tiếp được.
+    assert field_review.route_edit(_edit_conv(state="done"), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(submit_clicked_at="x"), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(lang="hmong"), proc, SAY_EDIT)
+    assert not field_review.route_edit(_edit_conv(state="filling"), proc, SAY_EDIT)
+    # Thủ tục Bộ Xây dựng (Form.io) chưa khai FREE_EDIT.
+    assert not field_review.route_edit(_edit_conv(KEY), _proc(), SAY_EDIT)
+
+
+async def test_ket_qua_dien_form_io_nhac_sua_duoc_bang_loi():
+    conv = _conv("filling", caps=EDIT_CAPS, procedure_key="xac-dinh-muc-do-khuyet-tat", flow2_card="fill")
+    reply = await _turn(conv, "action", "fill_report", {"filled": 35, "notFound": [], "review": FULL})
+    assert any(vi.FR_EDIT_HINT["md"] in md for md in _trails(reply))
+
+
+async def test_noi_sua_o_tren_form_io_thi_sua_dung_o_roi_hien_lai_nut_sang_thanh_phan(edit_llm):
+    conv = _edit_conv()
+    store.push_history(conv, "user", SAY_EDIT)
+    start = await _turn(conv, "action", "field_review_edit", {"text": SAY_EDIT})
+    first = _next_of(start)
+    assert first["catalog"] is True and first["noAutoFocus"] is True and "focus" not in first
+    assert not edit_llm.calls
+
+    edit_llm.plan("chuyen_mon", ten_o_duoc_neu="ngày sinh của người khuyết tật", co_loi_sua=True, co_gia_tri=True,
+                  o=[{"ma": "o2", "viec": "sua"}])
+    edit_llm.value({"ma": "o2", "ket_qua": "gia_tri", "gia_tri": "11/12/2010"})
+    arrived = await _turn(conv, "event", "field_review_focus",
+                          {"field": None, "stats": dict(FULL), "catalog": [dict(NOP_BIRTH), dict(NKT_BIRTH)]})
+    prompt = edit_llm.calls[0][1][-1]["content"]
+    assert '"người khuyết tật"' in prompt  # từ vựng của thủ tục
+    apply = _next_of(arrived)
+    assert apply["apply"] == {"key": "NktNgaySinh", "value": "11/12/2010"} and apply["noAutoFocus"] is True
+
+    done = await _turn(conv, "event", "field_review_focus",
+                       {"applied": {"key": "NktNgaySinh", "ok": True}, "field": None, "stats": dict(FULL)})
+    leads = [a["md"] for a in done.actions if a.get("type") == "lead_message"]
+    assert leads[0].startswith("✏️ Đã sửa **Ngày sinh**") and "11/12/2010" in leads[0]
+    assert {"type": "field_review_stop"} in done.actions
+    # Hết lượt sửa: nút đi tiếp của Form.io (Sang Thành phần hồ sơ) như trước khi sửa; lượt sửa đóng.
+    assert "__action:bxd_next" in _sends(done)
+    assert not conv["field_review"].get("running") and not conv["field_review"].get("edit")
+
+
+async def test_noi_sua_o_cong_khoa_tren_form_io_thi_bao_khong_sua_duoc(edit_llm):
+    conv = _edit_conv()
+    say = "sửa ngày sinh của người nộp hồ sơ là 01/02/1981"
+    store.push_history(conv, "user", say)
+    await _turn(conv, "action", "field_review_edit", {"text": say})
+    edit_llm.plan("chuyen_mon", ten_o_duoc_neu="ngày sinh người nộp", co_loi_sua=True, co_gia_tri=True,
+                  o=[{"ma": "o1", "viec": "sua"}])
+    reply = await _turn(conv, "event", "field_review_focus",
+                        {"field": None, "stats": dict(FULL), "catalog": [dict(NOP_BIRTH), dict(NKT_BIRTH)]})
+    assert "🔒" in reply.display_md or any("🔒" in a.get("md", "") for a in reply.actions)
+    assert not any(a.get("type") == "field_review_next" and a.get("apply") for a in reply.actions)

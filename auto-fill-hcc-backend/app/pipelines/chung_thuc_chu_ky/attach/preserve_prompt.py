@@ -56,10 +56,16 @@ Mỗi file có thể chứa một hoặc nhiều giấy tờ, nhưng tuyệt đ�
 15. OCR rỗng hoặc không đủ nhận biết thì để detectedType, documentName, logicalKey và các trường
     người/số giấy tờ rỗng.
 16. Trả duy nhất một JSON object, không markdown, không giải thích.
+17. vanBanCanKy: true khi file có VĂN BẢN mà người yêu cầu đứng tên ký/điểm chỉ và cần chứng thực
+    chữ ký đó (đơn, giấy đề nghị, giấy ủy quyền, giấy cam kết/cam đoan, sơ yếu lý lịch, văn bản do cá
+    nhân lập và ký...). false khi file chỉ gồm giấy tờ do cơ quan nhà nước cấp nộp kèm để đối chiếu
+    (giấy chứng nhận quyền sử dụng đất, giấy khai sinh, giấy chứng nhận kết hôn, quyết định, sổ hộ khẩu,
+    trích lục...) và/hoặc giấy tờ tùy thân — chữ ký của cán bộ cơ quan cấp trên các giấy này KHÔNG phải
+    chữ ký cần chứng thực, nên file như vậy cũng không phải "văn bản cần ký" ở quy tắc 7.
 </critical_rules>
 
 <output_contract>
-{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":4,"detectedType":"Văn bản ủy quyền","documentName":"Văn bản ủy quyền","logicalKey":"","continuesFrom":null,"signerName":"Nguyễn Văn A","signerIdentityNumber":"AB1234567","relatedIdentityNumbers":["AB1234567","012345678901"],"identityHolders":[]},{"fileIndex":1,"pageFrom":1,"pageTo":2,"detectedType":"Giấy tờ tùy thân","documentName":"Giấy tờ tùy thân","logicalKey":"","continuesFrom":null,"signerName":"","signerIdentityNumber":"","relatedIdentityNumbers":[],"identityHolders":[{"name":"Nguyễn Văn A","identityNumber":"AB1234567","documentType":"Hộ chiếu"}]}]}
+{"documents":[{"fileIndex":0,"pageFrom":1,"pageTo":4,"detectedType":"Văn bản ủy quyền","documentName":"Văn bản ủy quyền","logicalKey":"","continuesFrom":null,"vanBanCanKy":true,"signerName":"Nguyễn Văn A","signerIdentityNumber":"AB1234567","relatedIdentityNumbers":["AB1234567","012345678901"],"identityHolders":[]},{"fileIndex":1,"pageFrom":1,"pageTo":2,"detectedType":"Giấy tờ tùy thân","documentName":"Giấy tờ tùy thân","logicalKey":"","continuesFrom":null,"vanBanCanKy":false,"signerName":"","signerIdentityNumber":"","relatedIdentityNumbers":[],"identityHolders":[{"name":"Nguyễn Văn A","identityNumber":"AB1234567","documentType":"Hộ chiếu"}]}]}
 </output_contract>
 """.strip()
 

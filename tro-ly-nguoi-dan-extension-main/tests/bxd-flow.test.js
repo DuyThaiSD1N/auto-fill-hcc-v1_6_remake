@@ -156,7 +156,7 @@ test("cổng Bộ Y tế, Bộ Nội vụ, Bộ GD&ĐT, Bộ NN&MT cùng nền i
 test("ô chọn chưa có lựa chọn (xã chờ tỉnh): không lấy dòng \"No choices to choose from\" làm lựa chọn, chưa hỏi ô đó", () => {
   assert.match(review, /\["choices__placeholder", "has-no-results", "has-no-choices"\]/);
   assert.match(review, /if \(s\.kind !== "select" \|\| s\.options\(\)\.length\) return true;\s*await loadLazyOptions\(s\);\s*return s\.options\(\)\.length > 0;/);
-  assert.match(review, /\|\| await firstAskable\(false\);/);
+  assert.match(review, /\|\| \(!msg\.noAutoFocus && await firstAskable\(false\)\);/);
 });
 
 test("ô số Form.io: nhãn bỏ chữ ẩn \", numeric only,\", nối đơn vị cạnh ô, báo loại \"number\" để BE chỉ nhận con số", () => {
@@ -188,4 +188,13 @@ test("ô bắt buộc có dấu * ở dòng chữ phía trên ô (Quảng Trị:
   assert.match(portal, /const required = !!box\.querySelector\(REQUIRED_MARK\) \|\| box\.matches\("\[required\]"\) \|\| rawLabel\.includes\("\*"\);/);
   assert.match(portal, /const native = host\.matches\?\.\("select"\) \? host : host\.querySelector\?\.\("select"\);/);
   assert.match(portal, /mat-select:not\(mat-form-field mat-select\)/);
+});
+
+test("sửa tự do trên Form.io (BE noAutoFocus): chỉ tới ô BE nêu trong focus; catalog kèm ô cổng khoá (locked); sidebar khai cờ", () => {
+  assert.match(sidebar, /supportsFieldFreeEditFormio: true,/);
+  assert.match(review, /\|\| \(!msg\.noAutoFocus && msg\.requiredFirst && await firstAskable\(true\)\)\s*\|\| \(!msg\.noAutoFocus && await firstAskable\(false\)\);/);
+  // Ô khoá không vào danh sách hỏi / đếm, chỉ vào catalog theo đúng thứ tự trên trang.
+  assert.match(review, /locked\?\.push\(\{/);
+  assert.match(review, /\.\.\.lockedList\.map\(\(s\) => \(\{ at: s\.at, field: \{ \.\.\.publicField\(s\), locked: true \} \}\)\),/);
+  assert.match(review, /rows\.sort\(\(a, b\) => \(Number\(a\.at\) \|\| 0\) - \(Number\(b\.at\) \|\| 0\)\);/);
 });

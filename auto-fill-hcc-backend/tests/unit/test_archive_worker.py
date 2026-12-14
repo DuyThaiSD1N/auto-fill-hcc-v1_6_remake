@@ -1,4 +1,5 @@
 import asyncio
+import os
 from datetime import datetime, timedelta, timezone
 
 import mongomock
@@ -633,3 +634,43 @@ async def test_hoi_thoai_bo_ngang_cung_mang_nhat_ky_luot(env):
     await archiver.run_once()
     assert len(vault.bundles[-1]["turns"]) == 2
     assert db.conversation_turns._c.count_documents({"conv_id": "c1"}) == 0
+
+
+async def test_page_snapshot_cho_gui_lai_kem_tep_roi_xoa_ca_thu_muc(env):
+    db, vault, clock, archiver, root = env
+    d = root / "page_snapshots" / "p1"
+    d.mkdir(parents=True)
+    (d / "frame-0.html.gz").write_bytes(b"\x1f\x8btrang")
+    db.page_snapshots._c.insert_one({"_id": "p1", "bundle": {"type": "page_snapshot", "id": "p1", "files": []},
+                                     "created_at": T0})
+    vault.fail = True
+    await archiver.run_once("recent")
+    assert db.page_snapshots._c.count_documents({}) == 1 and d.is_dir()
+    vault.fail = False
+    await archiver.run_once("recent")
+    assert db.page_snapshots._c.count_documents({}) == 0 and not d.exists()
+    assert [b["id"] for b in vault.bundles] == ["p1"] and b"\x1f\x8btrang" in vault.files.values()
+
+
+async def test_page_snapshot_qua_han_kho_van_loi_thi_xoa(env):
+    db, vault, clock, archiver, root = env
+    d = root / "page_snapshots" / "p2"
+    d.mkdir(parents=True)
+    (d / "frame-0.html.gz").write_bytes(b"x")
+    db.page_snapshots._c.insert_one({"_id": "p2", "bundle": {"type": "page_snapshot", "id": "p2"},
+                                     "created_at": T0 - timedelta(hours=1)})
+    vault.fail = True
+    await archiver.run_once("recent")
+    assert db.page_snapshots._c.count_documents({}) == 0 and not d.exists()
+
+
+async def test_thu_muc_ban_chup_mo_coi_gui_kho_roi_xoa(env):
+    db, vault, clock, archiver, root = env
+    d = root / "page_snapshots" / "p3"
+    d.mkdir(parents=True)
+    (d / "frame-0.html.gz").write_bytes(b"y")
+    old = (T0 - timedelta(hours=2)).timestamp()
+    os.utime(d, (old, old))
+    await archiver.orphan_dirs()
+    assert not d.exists()
+    assert [b["type"] for b in vault.bundles] == ["orphan_page_snapshot"]

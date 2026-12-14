@@ -15,6 +15,7 @@ from app.archive.client import VaultClient, bundle_bytes, file_sha256
 from app.archive.config import archive_settings
 from app.config import settings
 from app.db.mongo import close, connect, get_db
+from app.page_snapshots import relay as page_snapshot_relay
 
 logger = logging.getLogger("app.archive")
 
@@ -455,6 +456,19 @@ class Archiver:
             await self.db.form_snapshots.delete_one({"_id": doc["_id"]})
             self._count("form_snapshot_deleted")
 
+    async def page_snapshots(self) -> None:
+        cur = self.db[page_snapshot_relay.COLL].find({}).sort("created_at", 1)
+        async for doc in cur.limit(archive_settings.archive_batch):
+            snap_dir = self.root / page_snapshot_relay.DIR / str(doc["_id"])
+            files = self._file_map(_dir_files(snap_dir))
+            if not await self._deliver(doc["bundle"], files):
+                if self.dry_run or _utc(doc.get("created_at")) >= self.scrub_cutoff:
+                    continue
+                logger.warning("[archive] XOÁ KHÔNG LƯU được page_snapshot %s (vault không nhận)", doc["_id"])
+            await self.db[page_snapshot_relay.COLL].delete_one({"_id": doc["_id"]})
+            self._remove([snap_dir])
+            self._count("page_snapshot_deleted")
+
     async def _archive_fields(self, *, coll: str, doc: dict, bundle_type: str, anchor: datetime,
                               split) -> None:
         payload, set_, unset = split(doc)
@@ -530,6 +544,9 @@ class Archiver:
                 continue
             reviews.append(d)
         await self._each(reviews, lambda d: self._orphan(d, "review"))
+        snaps = [d for d in self._subdirs(self.root / page_snapshot_relay.DIR, cutoff, since)
+                 if not await self.db[page_snapshot_relay.COLL].find_one({"_id": d.name}, {"_id": 1})]
+        await self._each(snaps, lambda d: self._orphan(d, "page_snapshot"))
         for day in sorted(self.root.glob("20[0-9][0-9]-[01][0-9]-[0-3][0-9]")):
             if since and day.name < (since + timedelta(hours=7)).strftime("%Y-%m-%d"):
                 continue
@@ -577,7 +594,7 @@ class Archiver:
                 logger.exception("[archive] gửi nhẹ lỗi: %s", exc)
             return dict(self.counts)
         live = (self.conversations, self.ended_conversations, self.upload_sessions, self.profiles, self.notify_subscriptions,
-                self.form_snapshots)
+                self.form_snapshots, self.page_snapshots)
         steps = [self.requests, self.dossiers, self.upload_logs]
         if part != "backlog":
             steps[1:1] = live

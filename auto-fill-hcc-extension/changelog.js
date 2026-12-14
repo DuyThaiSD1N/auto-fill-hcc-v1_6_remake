@@ -3,6 +3,14 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
+    version: "1.31.10",
+    date: "13/12/2026",
+    items: [
+      "Đăng ký thành lập công ty TNHH một thành viên (2.001583): điền các khối dữ liệu trên cổng đăng ký doanh nghiệp, có trang \"Thông tin về chủ sở hữu\".",
+      "Đính kèm hồ sơ công ty: một tệp gộp cả bộ (Giấy đề nghị, Điều lệ, Danh sách chủ sở hữu hưởng lợi) tự tải lên đúng từng loại tài liệu, tệp lẻ trùng nội dung không tải thêm.",
+    ],
+  },
+  {
     version: "1.31.9",
     date: "11/12/2026",
     items: [

@@ -13,3 +13,14 @@ NO_ASK = (
     "ghiChu", "khuyetTatRadio", *(f"khuyetTatRadio{i}" for i in range(1, 8)),
     *(f"mucDoRadio{i}" for i in range(1, 11)),
 )
+
+# Sửa tự do (Bộ Y tế, 13/12/2026): điền xong, còn ở bước 1 Thông tin hồ sơ, công dân nói / gõ "sửa ô X là …" bất cứ
+# lúc nào → trợ lý sửa đúng ô đó bằng agent điều phối + chuyên môn của vòng bản 2 (chat/field_review, extension cờ
+# supportsFieldFreeEditFormio). Vòng "Bổ sung ô còn thiếu" vẫn là bản 1 (không khai FIELD_REVIEW_V2).
+FREE_EDIT = True
+
+# Sửa tự do: cách người dân gọi các phần của tờ khai (agent điều phối tìm đúng phần khi công dân sửa ô).
+VOCABULARY = """- "người khuyết tật", "người bị khuyết tật", "con tôi", "cháu" = phần thông tin người khuyết tật.
+- "người đại diện", "người giám hộ", "bố", "mẹ", "người chăm sóc" = phần thông tin người đại diện hợp pháp của người khuyết tật.
+- "tôi", "người đi nộp", "người nộp", "người làm hồ sơ" = phần thông tin người nộp hồ sơ.
+- "chủ hồ sơ", "người đứng tên hồ sơ" = phần thông tin chủ hồ sơ."""

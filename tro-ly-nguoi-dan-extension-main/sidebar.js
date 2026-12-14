@@ -64,6 +64,15 @@
   const $startBtn = document.getElementById("start-btn");
 
   const api = new window.TlndApiClient();
+  // Bản chụp trang cổng ở các mốc hồ sơ (lib/pageSnapshot.js); getter đọc trễ vì voiceCfg/lastState khai báo phía dưới.
+  const pageSnapshot = window.tlndCreatePageSnapshot({
+    api,
+    sendToContent,
+    getState: () => lastState,
+    getConfig: () => voiceCfg,
+    extVersion: (() => { try { return chrome.runtime.getManifest().version; } catch (_) { return ""; } })(),
+    kiosk: KIOSK,
+  });
   // Upload session chứa giấy tờ công dân nên mọi request từ extension phải mang Bearer.
   // Trang mobile dùng capability riêng nhúng trong QR, không đi qua helper này.
   const uploadSessionFetch = (url, init) => window.tlndAuth.authFetch(url, init);
@@ -230,6 +239,8 @@
     // Có engine trang Đăng ký thường trú (ô cơ quan theo cặp id cboRECEIVE_ADDR_*_ID, bảng thành viên comp bca-rows).
     // Thiếu cờ → BE báo thủ tục cần cập nhật Trợ lý.
     supportsBcaThuongTru: true,
+    // Biết chụp trang cổng ở các mốc hồ sơ gửi BE (lib/pageSnapshot.js) — chỉ chụp khi /voice/config bật.
+    supportsPageSnapshot: true,
     // Biết chọn ô "Trường hợp" sau bước cơ quan (lệnh bca_select_case → content.js::selectBcaCase, xóa đăng ký tạm trú).
     // Thiếu cờ → BE dặn công dân chọn tay.
     supportsBcaCase: true,
@@ -364,6 +375,9 @@
     // Cùng việc đó trên tờ khai eForm cũ (tư pháp form cũ: khai sinh / kết hôn / khai tử…): content/field-review.js nhận
     // noAutoFocus. Thiếu cờ → BE không mở lượt sửa tự do trên eForm (bản cũ tự nhảy con trỏ sang ô trống kế tiếp).
     supportsFieldFreeEditEform: true,
+    // Cùng việc đó trên tờ khai Form.io cổng iGate các Bộ (Bộ Y tế…): content/bxd/field-review-formio.js nhận noAutoFocus,
+    // catalog kèm ô cổng khoá (locked). Thiếu cờ → BE không mở lượt sửa tự do trên Form.io.
+    supportsFieldFreeEditFormio: true,
     // Cổng liên thông: dẫn đủ 6 bước (báo lienThongStep, bổ sung ô trên form Angular — content/field-review-angular.js,
     // bấm chuyển bước / quay lại, chọn cách nhận kết quả từng giấy tờ, bấm Hoàn thành — content/lien-thong.js).
     // Thiếu cờ → BE giữ luồng cũ (công dân tự bấm "Chuyển bước tiếp theo").
@@ -725,6 +739,7 @@
       try {
         chrome.tabs.sendMessage(id, payload, (res) => {
           void chrome.runtime.lastError;
+          if (work) pageSnapshot.logAction(payload, res);
           resolve(res ?? null);
         });
       } catch (_) { resolve(null); }
@@ -962,6 +977,7 @@
     if (userInitiated) markActivity();
     // Cán bộ chốt sang đính kèm từ sidebar thay vì nút trên cổng → chụp form lúc này (content/form-snapshot).
     if (message === "__action:confirm_review") void sendToContent({ action: "formSnapshotCapture", trigger: "chip:confirm_review" });
+    pageSnapshot.onAsk(message);
     if (busy) {
       if (source === "system" || source === "chip") {
         // Trả Promise chỉ resolve sau khi lượt xếp hàng THỰC SỰ gọi xong backend. Queue tách hồ sơ
