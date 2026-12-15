@@ -4584,7 +4584,7 @@ PROCEDURES: list[dict] = [
     },
     {
         "key": "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",
-        # Mã TTHC 1.013831 (29/11/2026), key trùng ke_khai_links.json (provinceOnlyAgency: Chi nhánh VPĐK, DVCQG chỉ
+        # Mã TTHC 1.117064 (đổi từ 1.013831), key trùng ke_khai_links.json (provinceOnlyAgency: Chi nhánh VPĐK, DVCQG chỉ
         # chọn Tỉnh). Cổng iGate Quảng Trị, bước 1 cùng template Form.io với các thủ tục đất đai Quảng Trị (file
         # Mapping_DangKyBienDong_ChuyenNhuong); bảng đính kèm 13 dòng + "Thêm giấy tờ". Tên thủ tục trùng bản Khánh Hòa /
         # Ninh Bình / Lào Cai / Đà Nẵng nên urlScope theo tên miền tỉnh là chốt chặn chống tráo.

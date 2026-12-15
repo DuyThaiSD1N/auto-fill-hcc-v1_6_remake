@@ -364,7 +364,7 @@ def test_registry_and_ke_khai_link_province_only():
     assert get_attach_pipeline(_KEY).__module__.startswith(
         "app.pipelines.dang_ky_bien_dong_chuyen_nhuong_thua_ke_tang_cho_quang_tri.attach")
     link = next(link for link in KE_KHAI_LINKS if link["key"] == _KEY)
-    assert link["code"] == "1.013831" and link["label"] == procedure["label"]
+    assert link["code"] == "1.117064" and link["label"] == procedure["label"]
     assert link["provinceOnlyAgency"] is True and "selectSo" not in link
 
 
@@ -378,7 +378,7 @@ def test_tro_ly_chi_tai_khoan_quang_tri_chon_tinh():
     core = get_procedure(_KEY)
     link = next(link for link in KE_KHAI_LINKS if link["key"] == _KEY)
     assert "Quảng Trị - " + procedure["label"] == core["label"] and procedure["detect"] == core["detect"]
-    assert procedure["keKhaiUrl"] == link["url"] and handfree.procedure_code(procedure) == "1.013831"
+    assert procedure["keKhaiUrl"] == link["url"] and handfree.procedure_code(procedure) == "1.117064"
     assert procedure["agencyProvinceOnly"] is True and procedure["agencyProvince"] == "Quảng Trị"
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowQuangTri"
     assert field_review_registry.get(_KEY)["required"] == ()

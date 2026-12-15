@@ -52,7 +52,7 @@ from app.channels.handfree.notify import service as notify_service
 from app.channels.handfree.flow_profiles import FLOW_PROFILES
 from app.channels.handfree.procedure_registry import (
     attach_off, display_label, for_account, frequent_order, get_attach_pipeline, get_procedure, icon_vx, is_allowed_in_province,
-    is_ready_in_province, is_tam_an, is_visible_in_province, portal_submit_rules, procedure_code, public_list, public_list_for,
+    is_ready_in_province, is_tam_an, is_visible_in_province, portal_submit_rules, procedure_code, procedure_codes, public_list, public_list_for,
 )
 from app.channels.handfree.profiles import service as profile_service
 from app.dashboard.categories import CATEGORIES as COUNTER_CATEGORIES
@@ -332,7 +332,8 @@ def _service_list_card(conv: dict | None = None) -> dict:
             "icon": p.get("icon", "📄"),
             "frequent": order is not None,
         }
-        code = procedure_code(for_account(p, (conv or {}).get("auth_user")))
+        codes = procedure_codes(p, (conv or {}).get("auth_user"))
+        code = " / ".join(codes)
         if code:
             item["code"] = code  # mã TTHC — ô tìm kiếm của sheet "Tất cả thủ tục" lọc theo mã
         # Tên đầy đủ để tìm theo tên chính thức (title chỉ là tên ngắn).

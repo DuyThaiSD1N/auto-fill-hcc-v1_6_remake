@@ -11530,7 +11530,7 @@ PROCEDURES: list[dict] = [
             "rừng; cho thuê đất và cho thuê rừng, gia hạn sử dụng đất khi hết thời hạn sử dụng đất"
         ),
         "shortLabel": "Giao đất, cho thuê đất, chuyển mục đích sử dụng đất",
-        "subtitle": "Xin giao đất, thuê đất, chuyển mục đích hoặc gia hạn sử dụng đất tại Quảng Trị",
+        "subtitle": "Mã 1.117088 / 1.013949 · Giao đất, thuê đất, chuyển mục đích hoặc gia hạn tại Quảng Trị",
         "icon": "🏞️",
         "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a0d65f-f067-743c-8f87-4073160ccb29",
         "flowProfile": "xay-dung",
@@ -12289,7 +12289,7 @@ PROCEDURES: list[dict] = [
     {
         "key": "dang-ky-bien-dong-chuyen-nhuong-thua-ke-tang-cho-quang-tri",
         "provinceOnly": ["quangtri"],  # bản riêng Quảng Trị (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
-        # Mã TTHC 1.013831 (29/11/2026), Chi nhánh VPĐK đất đai → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly, như bản Ninh
+        # Mã TTHC 1.117064 (đổi từ 1.013831), Chi nhánh VPĐK đất đai → DVCQG chỉ chọn Tỉnh (agencyProvinceOnly, như bản Ninh
         # Bình cùng mã). Cùng template Form.io với các thủ tục đất đai Quảng Trị; bảng đính kèm 13 dòng + "Thêm giấy tờ".
         "detect": {
             "urlScope": ["quangtri.gov.vn"],
@@ -12309,9 +12309,9 @@ PROCEDURES: list[dict] = [
             "hình thức thuê đất trả tiền hàng năm"
         ),
         "shortLabel": "Đăng ký biến động chuyển nhượng, thừa kế, tặng cho quyền sử dụng đất",
-        "subtitle": "Mã 1.013831 · Sang tên khi nhận chuyển nhượng, tặng cho, thừa kế quyền sử dụng đất tại Quảng Trị",
+        "subtitle": "Mã 1.117064 · Sang tên khi nhận chuyển nhượng, tặng cho, thừa kế quyền sử dụng đất tại Quảng Trị",
         "icon": "🤝",
-        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-7ece-728d-9b60-6563e0a7a94e",
+        "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a0cd9d-cbb1-74fe-b6ef-6dd2c9274808",
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
         "agencyProvince": "Quảng Trị",
@@ -16865,6 +16865,18 @@ def procedure_code(proc: dict | None) -> str:
         return _LINK_CODE_BY_KEY[proc["key"]]
     match = _CODE_PARAM_RE.search(str(proc.get("detect") or ""))
     return match.group(1) if match else ""
+
+
+def procedure_codes(proc: dict | None, user: dict | None = None) -> tuple[str, ...]:
+    """Mã chính và các mã cũ còn được cán bộ dùng để tra thủ tục."""
+    selected = for_account(proc, user)
+    if not selected:
+        return ()
+    if selected.get("key") == "giao-thue-chuyen-muc-dich-dat-quang-tri":
+        codes = ["1.117088", "1.013949"]
+    else:
+        codes = [procedure_code(selected)]
+    return tuple(dict.fromkeys(code for code in codes if code))
 
 
 def case_pipeline_options(proc: dict | None, conv: dict | None) -> dict:
