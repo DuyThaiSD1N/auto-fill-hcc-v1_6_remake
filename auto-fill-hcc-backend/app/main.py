@@ -14,6 +14,7 @@ from app.dossiers.router import router as dossiers_router
 from app.form_snapshots.router import router as form_snapshots_router
 from app.page_snapshots.router import dossier_router as page_snapshots_dossier_router
 from app.page_snapshots.router import router as page_snapshots_router
+from app.wallet_survey.router import router as wallet_survey_router
 from app.auth.router import router as auth_router
 from app.config import settings
 from app.consent.router import router as consent_router
@@ -117,6 +118,7 @@ app.include_router(dossiers_router)  # mốc bấm nộp của Auto Fill (Handfr
 app.include_router(form_snapshots_router)
 app.include_router(page_snapshots_router)
 app.include_router(page_snapshots_dossier_router)
+app.include_router(wallet_survey_router)
 app.include_router(traces_router)
 app.include_router(dashboard_router)  # bảng thống kê phường (require_ward, khóa theo user_id)
 app.include_router(bug_reports_router)  # báo lỗi trên web thống kê

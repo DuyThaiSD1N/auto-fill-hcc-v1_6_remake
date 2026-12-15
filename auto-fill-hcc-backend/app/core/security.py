@@ -4,9 +4,13 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 
 from app.config import settings
+
+# python-jose không kiểm iat; PyJWT mặc định từ chối iat ở tương lai → máy chủ phụ lệch giờ sẽ đá
+# phiên đang dùng. Giữ đúng hành vi cũ: chỉ kiểm chữ ký + exp.
+_DECODE_OPTIONS = {"verify_iat": False}
 
 
 def _to_bytes(password: str) -> bytes:
@@ -55,15 +59,17 @@ def create_refresh_token(user_id: str) -> str:
 
 def decode_access_token(token: str) -> dict | None:
     try:
-        return jwt.decode(token, settings.jwt_access_secret, algorithms=[settings.jwt_alg])
-    except JWTError:
+        return jwt.decode(token, settings.jwt_access_secret, algorithms=[settings.jwt_alg],
+                          options=_DECODE_OPTIONS)
+    except jwt.PyJWTError:
         return None
 
 
 def decode_refresh_token(token: str) -> dict | None:
     try:
-        return jwt.decode(token, settings.jwt_refresh_secret, algorithms=[settings.jwt_alg])
-    except JWTError:
+        return jwt.decode(token, settings.jwt_refresh_secret, algorithms=[settings.jwt_alg],
+                          options=_DECODE_OPTIONS)
+    except jwt.PyJWTError:
         return None
 
 

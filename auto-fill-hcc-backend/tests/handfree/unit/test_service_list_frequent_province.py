@@ -152,7 +152,8 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 14/12: +1 mọi tỉnh tư pháp dang-ky-giam-sat-viec-giam-ho (3.000323) (_TAT_CA, mặc định toàn quốc).
         # 14/12: +1 Bắc Ninh dang-ky-tai-san-gan-lien-thua-dat-da-cap-gcn-bac-ninh (1.115474, {"bacninh"}).
         # 14/12: +1 mọi tỉnh Bộ Xây dựng dang-ky-phuong-tien-lan-dau-chua-khai-thac (1.004088) (_TAT_CA, mặc định).
-        "laichau": 185, "bacninh": 190, "lamdong": 174, "danang": 177, "quangninh": 181, "ninhbinh": 177,
+        # 15/12: +1 mọi tỉnh trừ Đà Nẵng cap-chung-chi-hanh-nghe-duoc (1.014092) mở toàn quốc (trước chỉ danang).
+        "laichau": 186, "bacninh": 191, "lamdong": 175, "danang": 177, "quangninh": 182, "ninhbinh": 178,
         # 24/11: +1 Khánh Hòa tinh-tien-su-dung-dat-nd-50-2026-khanh-hoa (1.115148, {"khanhhoa"}).
         # 25/11: +1 Khánh Hòa dinh-chinh-gcn-cap-lan-dau-sai-sot-khanh-hoa (1.012796, {"khanhhoa"}).
         # 27/11: +1 Khánh Hòa xac-nhan-dieu-kien-dien-tich-nha-o-dang-ky-thuong-tru-khanh-hoa (1.013314, {"khanhhoa"}).
@@ -211,7 +212,8 @@ def test_so_thu_tuc_moi_tinh_dung_bang_hoan_thien():
         # 14/12: +1 mọi tỉnh tư pháp nhap-quoc-tich-viet-nam-o-trong-nuoc (2.002039) (_TAT_CA, mặc định toàn quốc).
         # 14/12: +1 mọi tỉnh tư pháp dang-ky-giam-sat-viec-giam-ho (3.000323) (_TAT_CA, mặc định toàn quốc).
         # 14/12: +1 mọi tỉnh Bộ Xây dựng dang-ky-phuong-tien-lan-dau-chua-khai-thac (1.004088) (_TAT_CA, mặc định).
-        "quangngai": 171, "laocai": 169, "quangtri": 201, "khanhhoa": 183, "tuyenquang": 171,
+        # 15/12: +1 mọi tỉnh trừ Đà Nẵng cap-chung-chi-hanh-nghe-duoc (1.014092) mở toàn quốc (trước chỉ danang).
+        "quangngai": 172, "laocai": 170, "quangtri": 202, "khanhhoa": 184, "tuyenquang": 172,
     }
 
 

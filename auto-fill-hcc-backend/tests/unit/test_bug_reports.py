@@ -105,6 +105,8 @@ def db(monkeypatch, tmp_path):
     for module in (repo, dossiers_repo, tdp_rollup):
         monkeypatch.setattr(module, "get_db", lambda: fake)
     monkeypatch.setattr(settings, "storage_dir", str(tmp_path))
+    # Phân loại tự động chạy nền sau khi gửi lỗi sẽ gọi LLM thật: tắt mặc định, test riêng bật với LLM giả.
+    monkeypatch.setattr(settings, "bug_triage_enabled", False)
 
     async def _links():
         return {"ut": {"parentId": "ua", "parentName": WARD_A["name"]}}
@@ -477,3 +479,40 @@ def test_tim_ho_so_cu_theo_ten_thu_tuc_khong_dau(as_user, db):
     assert [i["dossierId"] for i in found] == ["d-a1"] and found[0]["procedureLabel"] == "Đăng ký khai sinh"
     assert client.get("/api/v1/bug-reports/recent-dossiers", params={"q": "khai tu"}).json()["items"] == [], "hồ sơ xã khác"
 
+
+
+def test_support_tu_dong_phan_loai_tra_loi_va_hang_can_nguoi_xem(as_user, monkeypatch):
+    """Lỗi mới được tự phân loại chạy nền: admin thấy đủ + nút áp dụng; người gửi chỉ thấy câu trả lời khi đủ độ tin;
+    lỗi máy chưa đủ căn cứ nằm ở hàng "Cần người xem"."""
+    replies = iter([
+        '{"kind": "khong_phai_loi", "where": "nguoi_dung", "confidence": 0.9, "reason": "r", "reply": "Anh/chị tự nhập ô X."}',
+        "không phải json",
+    ])
+
+    async def fake_chat(messages, **_k):
+        return next(replies)
+
+    monkeypatch.setattr(settings, "bug_triage_enabled", True)
+    monkeypatch.setattr(settings, "bug_review_viewer_url", "https://viewer.test")
+    monkeypatch.setattr("app.services.llm.client.chat", fake_chat)
+    ward = as_user(WARD_A)
+    sure = ward.post("/api/v1/bug-reports", data={"text": "Cổng bắt nhập ô X", "dossierId": "d-a1"}).json()["id"]
+    vague = ward.post("/api/v1/bug-reports", data={"text": "xem giúp"}).json()["id"]
+
+    mine = ward.get(f"/api/v1/bug-reports/{sure}").json()
+    assert mine["auto"]["reply"] == "Anh/chị tự nhập ô X." and "reason" not in mine["auto"]
+    assert "auto" not in ward.get(f"/api/v1/bug-reports/{vague}").json()  # luật chữ: chưa đủ độ tin
+
+    admin = as_user(ADMIN)
+    full = admin.get(f"/api/v1/bug-reports/{sure}").json()
+    assert full["auto"]["applyStatus"] == "notbug" and full["auto"]["source"] == "llm"
+    assert full["links"]["review"] == "https://viewer.test/dossiers/d-a1?tab=pages" and full["links"]["agent"] is None
+    listed = admin.get("/api/v1/bug-reports").json()
+    assert listed["counts"]["triage"] == {"auto": 1, "human": 1}
+    human = admin.get("/api/v1/bug-reports", params={"triage": "human"}).json()
+    assert [i["id"] for i in human["items"]] == [vague]
+    # Lỗi đã đóng không còn ở hàng "Cần người xem"
+    admin.patch(f"/api/v1/bug-reports/{vague}", json={"status": "done"})
+    assert admin.get("/api/v1/bug-reports").json()["counts"]["triage"]["human"] == 0
+    # Tỉnh không thấy kết quả phân loại
+    assert "auto" not in as_user(PROVINCE).get("/api/v1/bug-reports").json()["items"][0]

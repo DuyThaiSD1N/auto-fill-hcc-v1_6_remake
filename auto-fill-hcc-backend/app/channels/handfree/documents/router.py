@@ -172,8 +172,8 @@ def _upload_source(request: Request | None) -> str | None:
 # máy chủ: nén từng tệp, chờ agent máy quét, thời gian từ lúc có tệp tới lúc gửi, cấu hình máy. Đoạn này máy chủ
 # không tự đo được (xảy ra trước khi request tới).
 _SCAN_TIMING_NUMBERS = ("so_trang", "cho_lam_net_ms", "nen_ghep_ms", "nen_ms", "truoc_gui_ms", "lan_gui",
-                        "cho_agent_ms", "lay_tep_ms", "tu_luc_co_tep_ms", "cpu", "ram_mb")
-_SCAN_TIMING_FILE_NUMBERS = ("nen_ms", "kb_goc", "kb_nen")
+                        "cho_agent_ms", "lay_tep_ms", "tu_luc_co_tep_ms", "cpu", "ram_mb", "trang_bo_nen")
+_SCAN_TIMING_FILE_NUMBERS = ("nen_ms", "kb_goc", "kb_nen", "bo_nen")
 _SCAN_TIMING_MAX_FILES = 20
 
 

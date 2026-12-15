@@ -11,13 +11,14 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app.bug_reports import images, repo, rules, videos
+from app.bug_reports import images, repo, rules, triage, videos
 from app.core.deps import require_dashboard
 from app.core.errors import AppError
+from app.config import settings
 from app.dashboard.scope import resolve_dashboard_scope
 from app.dossiers import repo as dossiers_repo
 from app.reports.integration import fold, province_name
@@ -133,12 +134,15 @@ async def recent_dossiers(user: dict = Depends(require_dashboard), q: str | None
 
 
 NO_PROCEDURE = "_none"
+_OPEN = ("new", "doing")
 
 
 @router.get("")
 async def list_reports(
     user: dict = Depends(require_dashboard),
     status: Literal["all", "new", "doing", "done", "ocr", "notbug"] = Query("all"),
+    # Hàng support tự động (chỉ admin): "auto" = máy đã đủ độ tin, "human" = lỗi còn mở mà máy chưa đủ căn cứ.
+    triageFilter: Literal["all", "auto", "human"] = Query("all", alias="triage"),
     q: str | None = Query(None, max_length=200),
     dateFrom: str | None = Query(None),
     dateTo: str | None = Query(None),
@@ -162,6 +166,11 @@ async def list_reports(
     filters: dict = {}
     if status != "all":
         filters["status"] = status
+    if ctx.access == rules.MANAGER and triageFilter == "auto":
+        filters["auto.confident"] = True
+    elif ctx.access == rules.MANAGER and triageFilter == "human":
+        filters["auto.confident"] = {"$ne": True}
+        filters["status"] = {"$in": list(_OPEN)} if status == "all" else status
     start, end = parse_stats_range(dateFrom, dateTo)
     if start or end:
         filters["created_at"] = {k: v for k, v in (("$gte", start), ("$lt", end)) if v}
@@ -187,6 +196,11 @@ async def list_reports(
         key=lambda row: (row["procedure"] == NO_PROCEDURE, -row["count"], row["procedure"]),
     )
     if ctx.access == rules.MANAGER:
+        # Số trên chip hàng support: cùng phạm vi chip trạng thái; "Cần người xem" chỉ đếm lỗi còn mở.
+        confident = await repo.count_by(scoped, "auto.confident")
+        open_confident = await repo.count_by({**scoped, "status": {"$in": list(_OPEN)}}, "auto.confident")
+        counts["triage"] = {"auto": confident.get("True", 0),
+                            "human": sum(n for k, n in open_confident.items() if k != "True")}
         by_province = await repo.count_by(base, "province")
         counts["provinces"] = sorted(
             ({"province": name, "count": n} for name, n in by_province.items() if name),
@@ -234,6 +248,7 @@ async def put_video_chunk(
 
 @router.post("")
 async def create_report(
+    background: BackgroundTasks,
     user: dict = Depends(require_dashboard),
     text: str = Form(""),
     dossierId: str | None = Form(None),
@@ -307,7 +322,29 @@ async def create_report(
     except Exception:
         images.remove_all(str(report_id))
         raise
+    # Support tự động: phân loại + gợi ý câu trả lời chạy nền, người gửi không phải chờ LLM.
+    if settings.bug_triage_enabled:
+        background.add_task(_triage_quietly, report_id)
     return rules.serialize(doc, ctx.access)
+
+
+async def _triage_quietly(report_id: ObjectId) -> None:
+    try:
+        await triage.run_and_store(report_id)
+    except Exception:  # noqa: BLE001 — chạy nền, lỗi chỉ ghi log
+        triage.logger.exception("[bug_triage] phân loại %s lỗi", report_id)
+
+
+@router.post("/{report_id}/triage")
+async def retriage_report(report_id: str, user: dict = Depends(require_dashboard)):
+    """Admin bấm "Phân loại lại": chạy lại ngay (vd sau khi hồ sơ có thêm lượt chạy, hoặc LLM lúc trước lỗi)."""
+    ctx = await _context(user)
+    _require(ctx, rules.MANAGER)
+    doc = await _owned_or_managed(ctx, report_id)
+    if not settings.bug_triage_enabled:
+        raise AppError("BUG_TRIAGE_DISABLED", "Chưa bật phân loại tự động.", 400)
+    await triage.run_and_store(doc["_id"])
+    return await get_report(report_id, user)
 
 
 @router.get("/{report_id}")
@@ -324,6 +361,7 @@ async def get_report(report_id: str, user: dict = Depends(require_dashboard)):
             {"requestId": t.get("request_id"), "kind": t.get("kind"), "at": rules.iso(t.get("created_at"))}
             for t in traces if t.get("request_id")
         ]
+        out["links"] = rules.support_links(dossier_id, settings.bug_review_viewer_url, settings.bug_agent_web_url)
     return out
 
 

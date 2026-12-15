@@ -659,6 +659,7 @@ def test_giay_khai_tu_ban_sao_don_vi_cau_hinh_lay_so_goc():
 
 
 TAY_NHA_TRANG = {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Tây Nha Trang"}
+NHA_TRANG = {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Nha Trang"}
 MARRIAGE = {"TinhTrangHonNhan": "co_vo_chong", "Marriage_SpouseName": "Trần Thị C", "Marriage_Number": "12",
             "Marriage_Date": "1/2/2020", "Marriage_Agency": "UBND xã A"}
 
@@ -672,13 +673,17 @@ def _enrich_account(values: dict, user: dict):
 
 def test_tay_nha_trang_dang_co_vo_chong_chon_option_khoang_thoi_gian():
     assert mapper.married_as_period(mapper.with_account_process_options({}, TAY_NHA_TRANG, mapper.PROCEDURE_KEY))
-    # Khớp đúng tên phường: Nha Trang / Bắc / Nam Nha Trang, thủ tục khác, client tự gửi cờ đều không bật.
-    for xa in ("Phường Nha Trang", "Phường Bắc Nha Trang", "Phường Nam Nha Trang"):
+    assert mapper.married_as_period(mapper.with_account_process_options({}, NHA_TRANG, mapper.PROCEDURE_KEY))
+    # Khớp đúng tên phường: Bắc / Nam Nha Trang, tỉnh khác, thủ tục khác, client tự gửi cờ đều không bật.
+    for xa in ("Phường Bắc Nha Trang", "Phường Nam Nha Trang"):
         assert not mapper.married_as_period(mapper.with_account_process_options(
             {}, {"tinh": "Tỉnh Khánh Hòa", "xa": xa}, mapper.PROCEDURE_KEY))
+    assert not mapper.married_as_period(mapper.with_account_process_options(
+        {}, {"tinh": "Tỉnh Lâm Đồng", "xa": "Phường Nha Trang"}, mapper.PROCEDURE_KEY))
     assert not mapper.married_as_period(mapper.with_account_process_options({}, TAY_NHA_TRANG, "khac"))
     assert not mapper.married_as_period(mapper.with_account_process_options(
-        {mapper.MARRIED_AS_PERIOD_OPTION: True}, {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Nha Trang"}, mapper.PROCEDURE_KEY))
+        {mapper.MARRIED_AS_PERIOD_OPTION: True}, {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Bắc Nha Trang"},
+        mapper.PROCEDURE_KEY))
 
     v, warnings = _enrich_account({**BASE, **MARRIAGE}, TAY_NHA_TRANG)
     assert v["citizenTinhtranghonnhan"]["code"] == "5"
@@ -700,6 +705,19 @@ def test_tay_nha_trang_dang_co_vo_chong_chon_option_khoang_thoi_gian():
     v, _ = _enrich_account({**BASE, **MARRIAGE}, {"tinh": "Tỉnh Khánh Hòa", "xa": "Phường Nam Nha Trang"})
     assert v["citizenTinhtranghonnhan"]["code"] == "2" and "citizenField56" not in v
     v, _ = _enrich_account({**BASE, "TinhTrangHonNhan": "chua_ket_hon"}, TAY_NHA_TRANG)
+    assert v["citizenTinhtranghonnhan"]["code"] == "1" and "citizenField56" not in v
+
+
+def test_phuong_nha_trang_dang_co_vo_chong_chon_option_khoang_thoi_gian():
+    # Như ảnh mẫu của phường: vợ/chồng + cơ quan + số + ngày GCN kết hôn vào vùng option "Từ ngày… đến ngày…".
+    v, warnings = _enrich_account({**BASE, **MARRIAGE}, NHA_TRANG)
+    assert v["citizenTinhtranghonnhan"]["code"] == "5"
+    assert v["citizenField531"]["value"] == "TRẦN THỊ C"
+    assert (v["citizenField53"]["value"], v["citizenField54"]["value"], v["citizenField55"]["code"]) == (
+        "UBND xã A", "12", "2020-02-01")
+    assert all(v[n]["clear"] and v[n]["markEmpty"] for n in ("citizenField56", "citizenField57"))
+    assert any("khoảng thời gian" in w for w in warnings)
+    v, _ = _enrich_account({**BASE, "TinhTrangHonNhan": "chua_ket_hon"}, NHA_TRANG)
     assert v["citizenTinhtranghonnhan"]["code"] == "1" and "citizenField56" not in v
 
 

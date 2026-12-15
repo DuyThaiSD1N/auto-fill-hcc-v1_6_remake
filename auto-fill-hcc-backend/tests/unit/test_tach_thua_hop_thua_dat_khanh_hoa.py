@@ -391,31 +391,12 @@ def test_registry_and_ke_khai_link_select_so_and_branch_card():
     # 14/12/2026: link DVCQG riêng Khánh Hòa mã 1.117032 (QĐ 4365/QĐ-UBND Phụ lục II mục XIII), trước là trang 1.012784.
     assert link["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a11565-2c1c-76cb-a403-d150b320ff60"
     assert procedure["detect"]["codeOnPage"] is True
-    # Thủ tục tích "Sở" trên DVCQG rồi bấm thẻ Chi nhánh VPĐK đất đai theo xã (cùng bảng xã → chi nhánh Khánh Hòa).
+    # Thủ tục tích "Sở" trên DVCQG. 15/12/2026 (người dùng chốt theo ảnh cổng): bỏ bảng xã → Chi nhánh VPĐK đất đai, bấm
+    # thẻ "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"; trang 1 không có thì lật "Sau" (submitCardRequired), không lùi
+    # về thẻ đầu.
     assert link["provinceOnlyAgency"] is True and link["selectSo"] is True and link["autoConfirm"] is True
-    # Từ 07/12/2026 đây là link DUY NHẤT của Khánh Hòa còn bảng xã → chi nhánh (8 thủ tục khác chuyển về thẻ Sở NN&MT).
-    from app.locations.catalog import WARDS_BY_SLUG
-
-    by_ward = link["submitCardIncludesByWard"]
-    communes = set(WARDS_BY_SLUG["khanhhoa"]["communes"])
-    # Popup so tên xã tuyệt đối với danh mục (đã đổi "Hoà" → "Hòa") → khóa phải đúng chữ danh mục.
-    assert set(by_ward) <= communes, set(by_ward) - communes
-    assert all(card.startswith("Chi nhánh Văn phòng Đăng ký đất đai ") for card in by_ward.values())
-    assert by_ward["Phường Nam Nha Trang"] == "Chi nhánh Văn phòng Đăng ký đất đai Nha Trang"
-    assert by_ward["Xã Khánh Sơn"] == "Chi nhánh Văn phòng Đăng ký đất đai Khánh Sơn"
-    assert by_ward["Xã Nam Cam Ranh"] == "Chi nhánh Văn phòng Đăng ký đất đai Cam Ranh"
-    assert by_ward["Xã Suối Dầu"] == "Chi nhánh Văn phòng Đăng ký đất đai Cam Lâm"
-    assert by_ward["Xã Tân Định"] == "Chi nhánh Văn phòng Đăng ký đất đai Ninh Hòa"
-    assert by_ward["Xã Suối Hiệp"] == "Chi nhánh Văn phòng Đăng ký đất đai Diên Khánh"
-    # 7 chi nhánh vùng Ninh Thuận cũ (QĐ 296/QĐ-UBND 12/7/2025) — gán theo huyện cũ của các xã nhập vào.
-    assert by_ward["Phường Đông Hải"] == "Chi nhánh Văn phòng Đăng ký đất đai Phan Rang"
-    assert by_ward["Phường Ninh Chử"] == "Chi nhánh Văn phòng Đăng ký đất đai Ninh Hải"
-    assert by_ward["Xã Công Hải"] == "Chi nhánh Văn phòng Đăng ký đất đai Thuận Bắc"
-    assert by_ward["Xã Anh Dũng"] == "Chi nhánh Văn phòng Đăng ký đất đai Ninh Sơn"
-    assert by_ward["Xã Cà Ná"] == "Chi nhánh Văn phòng Đăng ký đất đai Thuận Nam"
-    assert len(set(by_ward.values())) == 15
-    # Chỉ Đặc khu Trường Sa không có chi nhánh → giữ quy ước thẻ đầu.
-    assert communes - set(by_ward) == {"Đặc khu Trường Sa"}
+    assert link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
+    assert link["submitCardRequired"] is True and "submitCardIncludesByWard" not in link
 
 
 def test_tro_ly_chi_tai_khoan_khanh_hoa_gat_so_va_the_chi_nhanh():
@@ -432,7 +413,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_gat_so_va_the_chi_nhanh():
     assert procedure["keKhaiUrl"] == link["url"] and handfree.procedure_code(procedure) == "1.117032"
     assert procedure["agencyProvinceOnly"] is True and procedure["agencySoFirst"] is True
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"
-    assert procedure["agencyCardIncludesByWard"] == link["submitCardIncludesByWard"]
+    assert procedure["agencyCardIncludes"] == link["submitCardIncludes"] and "agencyCardIncludesByWard" not in procedure
     assert procedure["supportsSplitDocuments"] is True
     assert field_review_registry.get(_KEY)["required"] == ()
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")

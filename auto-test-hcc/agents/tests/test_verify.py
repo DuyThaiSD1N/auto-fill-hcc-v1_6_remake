@@ -151,3 +151,26 @@ def test_moi_luong_song_song_mot_khu_lam_viec_va_backend_thu_rieng(tmp_path):
     assert Path(got["other"]) == base.resolve() / "auto-test-hcc/runs"
     deny = " ".join(got["deny"])
     assert "/ws/**" in deny and "/ws-2/**" in deny and "/ws-3/**" not in deny  # cấm luồng khác, không cấm chính mình
+
+
+def test_backend_thu_chet_luc_khoi_dong_bao_dong_loi_trong_log(monkeypatch):
+    """Healthz trượt vì app chết lúc khởi động (thiếu thư viện): ca báo đúng dòng lỗi trong log container, không để người
+    xem tưởng mất mạng như câu "Server disconnected" của healthz."""
+    log = ("app-1  |     from cryptography.fernet import Fernet\n"
+           "app-1  | ModuleNotFoundError: No module named 'cryptography'\n")
+    calls = []
+
+    def fake_run(cmd, cwd, timeout, cancel, env=None):
+        calls.append(cmd)
+        return 0, log if "logs" in cmd else ""
+
+    clock = iter([0, 0, 200])
+    monkeypatch.setattr(verify, "run", fake_run)
+    monkeypatch.setattr(verify, "healthz", lambda backend=None: (False, "RemoteProtocolError: Server disconnected"))
+    monkeypatch.setattr(verify.time, "monotonic", lambda: next(clock, 200))
+    monkeypatch.setattr(verify.time, "sleep", lambda _s: None)
+    result = verify.deploy(verify.threading.Event())
+    assert not result["ok"] and result["step"] == "healthz"
+    assert result["health"].startswith("ModuleNotFoundError: No module named 'cryptography'")
+    assert any("logs" in cmd for cmd in calls)
+    assert verify.crash_line("INFO:     Application startup complete.") == ""

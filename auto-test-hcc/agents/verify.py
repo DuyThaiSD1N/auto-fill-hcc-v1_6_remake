@@ -362,7 +362,21 @@ def deploy(cancel: threading.Event) -> dict:
                 _STACK_MARK.write_text(json.dumps({"key": key, "at": time.time()}), encoding="utf-8")
             return {"ok": True, "ps": ps.strip(), "health": health}
         time.sleep(2)
-    return {"ok": False, "step": "healthz", "ps": ps.strip(), "health": health}
+    # Backend không lên: cổng vẫn nhận kết nối nhưng app chết lúc khởi động (vd thiếu thư viện) → healthz chỉ ra "Server
+    # disconnected", dễ tưởng mất mạng. Lấy dòng lỗi cuối trong log container để ca báo đúng nguyên nhân.
+    _, logs = run([*compose, "logs", "--no-color", "--tail", "60", service], cwd, 60, cancel, env)
+    crash = crash_line(logs)
+    return {"ok": False, "step": "healthz", "ps": ps.strip(), "logs": logs[-3000:],
+            "health": f"{crash} (log backend thử; healthz: {health})" if crash else health}
+
+
+_CRASH_RE = re.compile(r"\b(?:\w+\.)*(?:\w+Error|\w+Exception|SyntaxError|KeyboardInterrupt)\b:.*")
+
+
+def crash_line(logs: str) -> str:
+    """Dòng lỗi cuối của traceback trong log container (vd "ModuleNotFoundError: No module named 'x'"), không có thì rỗng."""
+    found = [m.group(0).strip() for line in logs.splitlines() if (m := _CRASH_RE.search(line))]
+    return found[-1][:300] if found else ""
 
 
 def stack_current() -> bool:

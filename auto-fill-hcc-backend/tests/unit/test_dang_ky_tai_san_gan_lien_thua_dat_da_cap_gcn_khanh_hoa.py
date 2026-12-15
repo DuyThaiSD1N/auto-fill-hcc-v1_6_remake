@@ -342,7 +342,9 @@ def test_ke_khai_link_shares_registry_key_and_ward_cards():
     # Khánh Hòa" — gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (bỏ Sở NN&MT của trang mã cũ, 07/12/2026).
     assert links[0]["provinceOnlyAgency"] is True and links[0]["selectSo"] is True
     assert "soAgencyByProvince" not in links[0]
-    assert "submitCardIncludes" not in links[0] and "submitCardIncludesByWard" not in links[0]
+    # 15/12/2026: bấm thẻ Sở NN&MT tỉnh Khánh Hòa (lật "Sau" khi trang 1 không có).
+    assert links[0]["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa" and links[0]["submitCardRequired"] is True
+    assert "submitCardIncludesByWard" not in links[0]
     assert get_procedure(_KEY)["detect"]["codeOnPage"] is True
 
 
@@ -366,7 +368,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_hoi_truong_hop_giai_quyet():
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"
     assert procedure["agencyProvince"] == "Khánh Hòa" and procedure["agencyProvinceOnly"] is True
     assert procedure["agencySoFirst"] is True and "agencySoByProvince" not in procedure
-    assert "agencyCardIncludes" not in procedure
+    assert procedure["agencyCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
     assert "agencyCardIncludesByWard" not in procedure
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")
     assert not handfree.is_allowed_in_province(procedure, "danang")

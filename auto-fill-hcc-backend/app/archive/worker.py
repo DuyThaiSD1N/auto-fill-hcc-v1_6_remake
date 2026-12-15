@@ -456,6 +456,17 @@ class Archiver:
             await self.db.form_snapshots.delete_one({"_id": doc["_id"]})
             self._count("form_snapshot_deleted")
 
+    async def citizen_wallets(self) -> None:
+        # Gói khảo sát ví giấy tờ DVCQG mà router gửi kho lỗi (type citizen_wallet, không có tệp).
+        cur = self.db["citizen_wallets"].find({}).sort("created_at", 1)
+        async for doc in cur.limit(archive_settings.archive_batch):
+            if not await self._deliver(doc["bundle"], {}):
+                if self.dry_run or _utc(doc.get("created_at")) >= self.scrub_cutoff:
+                    continue
+                logger.warning("[archive] XOÁ KHÔNG LƯU được citizen_wallet %s (vault không nhận)", doc["_id"])
+            await self.db["citizen_wallets"].delete_one({"_id": doc["_id"]})
+            self._count("citizen_wallet_deleted")
+
     async def page_snapshots(self) -> None:
         cur = self.db[page_snapshot_relay.COLL].find({}).sort("created_at", 1)
         async for doc in cur.limit(archive_settings.archive_batch):
@@ -594,7 +605,7 @@ class Archiver:
                 logger.exception("[archive] gửi nhẹ lỗi: %s", exc)
             return dict(self.counts)
         live = (self.conversations, self.ended_conversations, self.upload_sessions, self.profiles, self.notify_subscriptions,
-                self.form_snapshots, self.page_snapshots)
+                self.form_snapshots, self.page_snapshots, self.citizen_wallets)
         steps = [self.requests, self.dossiers, self.upload_logs]
         if part != "backlog":
             steps[1:1] = live

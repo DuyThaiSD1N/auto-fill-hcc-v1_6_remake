@@ -32,6 +32,14 @@ async def refresh(body: RefreshReq, request: Request):
     return await service.refresh(body.refreshToken, ua, ip=_client_ip(request))
 
 
+@router.post("/logout")
+async def logout(body: RefreshReq, request: Request):
+    # Không đòi access token: lúc đăng xuất access có thể đã hết hạn, refresh token là thứ cần thu hồi.
+    ua = request.headers.get("user-agent", "")[:200]
+    await service.logout(body.refreshToken, ua, ip=_client_ip(request))
+    return {"ok": True}
+
+
 @router.get("/me")
 async def me(user: dict = Depends(require_auth)):
     return {

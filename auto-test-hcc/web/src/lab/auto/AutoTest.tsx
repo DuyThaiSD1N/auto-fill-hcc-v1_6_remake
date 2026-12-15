@@ -7,9 +7,8 @@ import { navigate } from "../../router";
 import {
   agentApi, errorText, serviceDown, useAgentMe, usePageVisible,
   type AgentRole, type FixTarget, type JobSummary, type OverrideState, type Preflight, type PreflightCheck, type RequestInfo,
-  type ServerStatus,
 } from "./api";
-import JobDetail, { OutcomeTag, StatusTag } from "./JobDetail";
+import JobDetail, { OutcomeTag, StatusTag, useAssistantChat } from "./JobDetail";
 
 const LIST_POLL_MS = 4000;
 
@@ -592,135 +591,28 @@ function Inbox({ jobs, open, role, onOpen }: { jobs: InboxItem[]; open: string |
   );
 }
 
-/** Khung bên phải khi tạo phản ánh mới: trợ lý chào, hỏi mã hồ sơ + mô tả lỗi, form tạo ca nằm trong thẻ của trợ lý. Bên dưới có ô
- * trò chuyện (15/12/2026): hỏi tình trạng máy chủ (lag, backend thử, Docker, ca đang chạy), dán mã req để điền sẵn thẻ tạo ca; trả
- * lời xong trợ lý hỏi lại làm gì tiếp. Trả lời theo luật, không gọi agent (không tốn lượt Claude). */
-type ChatMsg = { id: number; who: "user" | "bot"; body: ReactNode; actions?: boolean };
-type ChatAction = "status" | "fix" | "running";
-
-const CHAT_ACTIONS: { key: ChatAction; label: string; icon: "refresh" | "plus" | "play" }[] = [
-  { key: "status", label: "Kiểm tra server", icon: "refresh" },
-  { key: "fix", label: "Sửa một req", icon: "plus" },
-  { key: "running", label: "Xem ca đang chạy", icon: "play" },
-];
-
-const REQ_RE = /\breq_[a-z0-9]{6,}\b/i;
-const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
-
-function chatIntent(text: string): ChatAction | "hello" | "help" | null {
-  const t = fold(text);
-  if (/\b(server|may chu|lag|cham|treo|tinh trang|suc khoe|health|backend|docker|cpu|ram|song khong|on khong|kiem tra)\b/.test(t)) return "status";
-  if (/\b(dang chay|xep hang|hang cho|bao nhieu ca|luong)\b/.test(t)) return "running";
-  if (/\b(sua|loi|req|ho so|tao ca|phan anh)\b/.test(t)) return "fix";
-  if (/\b(chao|hello|hi|alo)\b/.test(t)) return "hello";
-  if (/\b(giup|huong dan|lam duoc gi|help)\b/.test(t)) return "help";
-  return null;
-}
-
-function StatusReply({ status, ms }: { status: ServerStatus; ms: number }) {
-  const problems = status.checks.filter((c) => c.status !== "ok");
-  const bad = !status.ok;
-  const head = bad ? "Máy chủ đang có lỗi, chưa tạo ca được." : status.slow.length ? "Máy chủ đang chậm." : "Máy chủ bình thường, không thấy lag.";
-  return (
-    <>
-      <p><b className={bad ? "is-bad" : status.slow.length ? "is-warn" : "is-ok"}>{head}</b></p>
-      {status.slow.length ? <ul className="at-chat__list">{status.slow.map((note) => <li key={note}>{note}</li>)}</ul> : null}
-      <ul className="at-chat__list">
-        {status.backends.map((b) => (
-          <li key={b.url}>
-            {b.name}: {b.ok ? <span className={b.ms > 2000 ? "is-warn" : undefined}>trả lời sau <b className="num">{b.ms}</b> ms</span>
-              : <span className="is-bad">không trả lời{b.detail ? ` (${b.detail})` : ""}</span>}
-          </li>
-        ))}
-        {status.load ? <li>Tải CPU: <b className="num">{status.load.one}</b> / {status.load.five} / {status.load.fifteen} (1 / 5 / 15 phút, {status.load.cpus} nhân)</li> : null}
-        {status.memory ? <li>RAM: đã dùng <b className="num">{status.memory.usedPct}%</b>, còn {status.memory.freeGb}/{status.memory.totalGb} GB</li> : null}
-        <li>Ca: <b className="num">{status.running.length}/{status.slots}</b> luồng đang có ca, {status.queued} ca xếp hàng</li>
-      </ul>
-      {problems.length ? <ul className="at-pre__list">{problems.map((c) => <CheckItem key={c.key} check={c} />)}</ul> : null}
-      <p className="faint">Dịch vụ agent trả lời sau {ms} ms (tính cả kiểm tra) · {formatDateTime(status.checkedAt)}</p>
-    </>
-  );
-}
-
+/** Khung bên phải khi tạo phản ánh mới: trợ lý chào, hỏi mã hồ sơ + mô tả lỗi, form tạo ca nằm trong thẻ của trợ lý. Bên dưới là ô
+ * trò chuyện tự do (useAssistantChat, 15/12/2026): hỏi tình trạng máy chủ, dán mã req để điền sẵn thẻ tạo ca. */
 function NewConversation({ children, onPrefill, onShowRunning }: {
   children: ReactNode; onPrefill: (requestId: string, description: string) => void; onShowRunning: () => void;
 }) {
-  const [msgs, setMsgs] = useState<ChatMsg[]>([]);
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [checked, setChecked] = useState(false);
-  const nextId = useRef(1);
-  const end = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLTextAreaElement>(null);
-
-  const push = useCallback((msg: Omit<ChatMsg, "id">) => setMsgs((list) => [...list, { ...msg, id: nextId.current++ }]), []);
-  useEffect(() => { if (msgs.length) end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [msgs.length, busy]);
-
-  const checkServer = useCallback(async () => {
-    setBusy(true);
-    setChecked(true);
-    const started = performance.now();
-    try {
-      const status = await agentApi.serverStatus();
-      push({ who: "bot", body: <StatusReply status={status} ms={Math.round(performance.now() - started)} />, actions: true });
-    } catch (reason) {
-      const old = reason instanceof ApiError && reason.status === 404;
-      push({
-        who: "bot", actions: true,
-        body: old
-          ? <p>Dịch vụ agent đang chạy bản cũ, chưa có mục kiểm tra máy chủ. Khởi động lại dịch vụ bằng code mới rồi hỏi lại em.</p>
-          : <p><b className="is-bad">Không hỏi được dịch vụ agent</b> sau {Math.round(performance.now() - started)} ms: {errorText(reason)}</p>,
-      });
-    } finally {
-      setBusy(false);
-    }
-  }, [push]);
-
-  const act = useCallback((action: ChatAction | "hello" | "help" | null, raw = "") => {
-    const req = raw.match(REQ_RE)?.[0];
-    if (req) {
-      const description = raw.replace(req, "").replace(/^[\s,:;.\-–]+|[\s,:;.\-–]+$/g, "");
-      onPrefill(req, description);
+  const chat = useAssistantChat({
+    composerClass: "at-newchat__composer",
+    onShowRunning,
+    onFix: (requestId, description) => {
+      if (!requestId) {
+        return { body: <p>Anh dán <b>mã req</b> kèm mô tả lỗi vào ô dưới đây, vd "req_… ô ngày cấp CCCD bị trống", em điền sẵn vào thẻ Tạo ca
+          mới ở trên.</p>, focus: true };
+      }
+      onPrefill(requestId, description);
       document.getElementById("at-new-form")?.scrollIntoView({ block: "start", behavior: "smooth" });
-      push({
-        who: "bot", actions: true,
-        body: <p>Em đã điền <b className="mono">{req}</b>{description ? " và mô tả lỗi" : ""} vào thẻ <b>Tạo ca mới</b> ở trên, thẻ đang tra req và kiểm tra
-          máy. {description ? "Anh xem lại rồi bấm Bắt đầu." : "Anh ghi thêm mô tả lỗi rồi bấm Bắt đầu."}</p>,
-      });
-      return;
-    }
-    if (action === "status") { void checkServer(); return; }
-    if (action === "running") {
-      onShowRunning();
-      push({ who: "bot", actions: true, body: <p>Em đã lọc hộp thư bên trái sang mục <b>Đang chạy</b>. Bấm vào một ca để xem trợ lý đang làm tới đâu.</p> });
-      return;
-    }
-    if (action === "fix") {
-      push({ who: "bot", body: <p>Anh dán <b>mã req</b> kèm mô tả lỗi vào ô dưới đây, vd "req_… ô ngày cấp CCCD bị trống", em điền sẵn vào thẻ Tạo ca mới.</p> });
-      input.current?.focus();
-      return;
-    }
-    push({
-      who: "bot", actions: true,
-      body: <p>{action === "hello" ? "Chào anh. " : action === "help" ? "" : "Em chưa hiểu ý anh. "}Em làm được: kiểm tra máy chủ có lag không (backend
-        chính, backend thử, CPU, RAM, Docker, ca đang chạy), điền sẵn thẻ tạo ca khi anh dán mã req, mở danh sách ca đang chạy. Anh muốn làm gì?</p>,
-    });
-  }, [checkServer, onPrefill, onShowRunning, push]);
-
-  const send = () => {
-    const value = text.trim();
-    if (!value || busy) return;
-    push({ who: "user", body: <p>{value}</p> });
-    setText("");
-    act(chatIntent(value), value);
-  };
-  const pick = (action: ChatAction) => {
-    if (busy) return;
-    push({ who: "user", body: <p>{CHAT_ACTIONS.find((a) => a.key === action)!.label}</p> });
-    act(action);
-  };
-  const lastBot = [...msgs].reverse().find((m) => m.who === "bot");
-
+      return {
+        actions: true,
+        body: <p>Em đã điền <b className="mono">{requestId}</b>{description ? " và mô tả lỗi" : ""} vào thẻ <b>Tạo ca mới</b> ở trên, thẻ đang tra req và
+          kiểm tra máy. {description ? "Anh xem lại rồi bấm Bắt đầu." : "Anh ghi thêm mô tả lỗi rồi bấm Bắt đầu."}</p>,
+      };
+    },
+  });
   return (
     <>
       <div className="at-newchat">
@@ -739,53 +631,9 @@ function NewConversation({ children, onPrefill, onShowRunning }: {
           <span className="at-msg__ava" aria-hidden="true">AI</span>
           <div className="at-msg__col">{children}</div>
         </div>
-        {msgs.map((m) => (
-          <div key={m.id} className={`at-msg at-msg--${m.who}`}>
-            <span className="at-msg__ava" aria-hidden="true">{m.who === "bot" ? "AI" : "Tôi"}</span>
-            <div className="at-msg__col">
-              <div className={`at-msg__bubble${m.who === "user" ? " is-mine" : ""}`}>{m.body}</div>
-              {m.actions && m === lastBot && !busy ? (
-                <div className="at-chat__actions" role="group" aria-label="Làm gì tiếp">
-                  <span className="faint">Anh muốn làm gì tiếp?</span>
-                  {CHAT_ACTIONS.map((a) => (
-                    <button key={a.key} type="button" className="btn btn--sm" onClick={() => pick(a.key)}>
-                      <Icon name={a.icon} size={13} /> {a.key === "status" && checked ? "Kiểm tra lại server" : a.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ))}
-        {busy ? (
-          <div className="at-msg at-msg--bot at-msg--typing">
-            <span className="at-msg__ava" aria-hidden="true">AI</span>
-            <div className="at-msg__col"><div className="at-msg__bubble"><p><span className="at-typing" aria-hidden="true"><i /><i /><i /></span>
-              Đang kiểm tra máy chủ…</p></div></div>
-          </div>
-        ) : null}
-        <div ref={end} />
+        {chat.messages}
       </div>
-      <div className="at-composer at-newchat__composer">
-        <div className="at-composer__stack">
-          {msgs.length ? null : (
-            <div className="at-chat__actions">
-              {CHAT_ACTIONS.map((a) => (
-                <button key={a.key} type="button" className="btn btn--sm btn--ghost" disabled={busy} onClick={() => pick(a.key)}>
-                  <Icon name={a.icon} size={13} /> {a.label}
-                </button>
-              ))}
-            </div>
-          )}
-          <textarea ref={input} className="input at-composer__input" rows={1} maxLength={2000}
-                    placeholder="Hỏi trợ lý: server có lag không? · hoặc dán req_… kèm mô tả lỗi (Enter để gửi, Shift+Enter xuống dòng)"
-                    value={text} onChange={(event) => setText(event.target.value)}
-                    onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }} />
-        </div>
-        <button className="btn btn--primary at-composer__send" type="button" disabled={!text.trim() || busy} onClick={send}>
-          <Icon name="chevron-right" size={14} /> Gửi
-        </button>
-      </div>
+      {chat.composer}
     </>
   );
 }
@@ -903,7 +751,7 @@ export default function AgentPage({ jobId = null, initialRequest, initialDescrip
       <div className="at-desk__pane">
         {listError ? <ServiceNotice message={listError} /> : null}
         {open ? (
-          <JobDetail id={open} onBack={() => navigate(AGENT_HOME)} />
+          <JobDetail key={open} id={open} onBack={() => navigate(AGENT_HOME)} onShowRunning={onShowRunning} />
         ) : composing ? (
           <NewConversation onPrefill={onPrefill} onShowRunning={onShowRunning}>
             <StartForm onCreated={(id) => { setShowForm(false); setPrefill(null); openJob(id); }} initialRequest={initialRequest}

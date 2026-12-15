@@ -446,13 +446,27 @@ def test_api_kiem_tra_truoc_khi_tao_ca_va_etag(world, monkeypatch, tmp_path):
         monkeypatch.setattr(server.verify, "healthz", lambda backend=None: (True, "ok"))
         assert client.get("/agent-api/preflight", params={"requestId": "req_test"}).json()["ok"]
         assert client.get("/agent-api/preflight").json()["ok"]  # chưa nhập req: chỉ kiểm máy
-        # Ô trò chuyện hỏi tình trạng máy chủ: đo healthz backend chính + backend thử, backend chậm thì báo trong slow.
+        # Ô trò chuyện hỏi tình trạng hệ thống: đo backend trợ lý nhân dân, OCR, LLM theo .env backend (không đo máy autotest).
+        calls = []
+        monkeypatch.setattr(server, "backend_env", lambda: {
+            "OCR_TIENGNOI_BASE_URL": "http://ocr.test", "OCR_TIENGNOI_API_KEY": "k", "LLM_BASE_URL": "http://llm.test/v1",
+            "LLM_LB_BASE_URL": "http://llm.test/v1/", "LLM_MODEL": "m", "LLM_API_KEY": "k2"})
+        monkeypatch.setattr(server, "_check_backend", lambda url: calls.append(("be", url)) or "phiên bản dev")
+        monkeypatch.setattr(server, "_probe_image", lambda: b"png")
+        monkeypatch.setattr(server, "_check_ocr", lambda url, key, image: calls.append(("ocr", url, key)) or "")
+        monkeypatch.setattr(server, "_check_llm", lambda url, model, key: calls.append(("llm", url, model, key)) or model)
         status_body = client.get("/agent-api/server-status").json()
-        assert status_body["ok"] and status_body["slow"] == [] and status_body["backends"][0]["name"].startswith("Backend chính")
-        assert all(p["ok"] for p in status_body["backends"]) and status_body["slots"] == server.SLOTS
-        monkeypatch.setattr(server, "_SLOW_MS", -1)
-        assert any("Backend chính" in note for note in client.get("/agent-api/server-status").json()["slow"])
-        monkeypatch.setattr(server, "_SLOW_MS", 2000)
+        groups = [(s["group"], s["name"]) for s in status_body["services"]]
+        assert groups == [("backend", "Backend trợ lý nhân dân"), ("ocr", "OCR máy chính"), ("llm", "LLM cân bằng tải")]
+        assert status_body["ok"] and status_body["slow"] == [] and status_body["missing"] == []
+        assert ("ocr", "http://ocr.test", "k") in calls and ("llm", "http://llm.test/v1/", "m", "k2") in calls
+        monkeypatch.setattr(server, "_check_ocr", lambda url, key, image: (_ for _ in ()).throw(RuntimeError("HTTP 503")))
+        monkeypatch.setattr(server, "_SLOW_MS", {"backend": -1, "ocr": 15000, "llm": 10000})
+        status_body = client.get("/agent-api/server-status").json()
+        assert not status_body["ok"] and "HTTP 503" in status_body["services"][1]["detail"]
+        assert status_body["slow"][0].startswith("Backend trợ lý nhân dân")
+        monkeypatch.setattr(server, "backend_env", lambda: {})
+        assert client.get("/agent-api/server-status").json()["missing"] == ["OCR", "LLM"]
         preview["procedure"] = ""  # req không ghi thủ tục: không đối chiếu, không chặn
         body = client.get("/agent-api/preflight", params={"requestId": "req_test"}).json()
         assert body["ok"] and "procedure" not in {c["key"] for c in body["checks"]}

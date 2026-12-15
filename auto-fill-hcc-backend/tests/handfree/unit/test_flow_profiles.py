@@ -886,22 +886,25 @@ def test_registered_procedures_use_their_declared_flow_family():
         if key in kh_ward_level:
             assert "agencySoFirst" not in kh, key
             assert "agencyProvinceOnly" not in kh and "agencyCardIncludesByWard" not in kh, key
-        elif key == "tach-thua-hop-thua-dat-khanh-hoa":
-            assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
-            assert kh["agencyCardIncludesByWard"]["Phường Nam Nha Trang"] == (
-                "Chi nhánh Văn phòng Đăng ký đất đai Nha Trang"), key
-        elif key in kh_vpdk:
+        elif key in kh_vpdk or key == "tach-thua-hop-thua-dat-khanh-hoa":
             # 14/12/2026: trang DVCQG riêng Khánh Hòa (QĐ 4365/QĐ-UBND Phụ lục II), cơ quan "Văn phòng Đăng ký đất đai Khánh
-            # Hòa" — gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu; trang iGate in mã mới → codeOnPage.
+            # Hòa" — gạt "Sở", giữ cơ quan cổng điền sẵn; trang iGate in mã mới → codeOnPage. 15/12/2026: bấm thẻ Sở NN&MT
+            # tỉnh Khánh Hòa (lật "Sau" khi trang 1 không có); tài khoản phường/xã bấm thẻ Chi nhánh VPĐK đất đai của xã
+            # (agencyLevelByAccount, xã vắng bảng về thẻ Sở).
             assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
-            assert "agencySoByProvince" not in kh and "agencyCardIncludes" not in kh, key
+            assert "agencySoByProvince" not in kh, key
+            assert kh["agencyCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa", key
             assert "agencyCardIncludesByWard" not in kh and kh["detect"]["codeOnPage"] is True, key
+            assert kh["agencyLevelByAccount"]["xa"]["agencyCardIncludesByWard"]["Phường Nha Trang"] == (
+                "Chi nhánh Văn phòng Đăng ký đất đai Nha Trang"), key
         else:
-            # 07/12/2026: cổng chuyển 8 thủ tục về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT (không còn chi nhánh).
+            # 07/12/2026: cổng chuyển 8 thủ tục về Sở — gạt "Sở", chọn Sở NN&MT, bấm thẻ Sở NN&MT. 15/12/2026: tài khoản
+            # phường/xã bấm thẻ Chi nhánh VPĐK đất đai của xã (agencyLevelByAccount), xã vắng bảng về thẻ Sở.
             assert kh["agencyProvinceOnly"] is True and kh["agencySoFirst"] is True, key
             assert kh["agencySoByProvince"] == {"khanhhoa": "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"}, key
             assert kh["agencyCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa", key
-            assert "agencyCardIncludesByWard" not in kh, key
+            assert "agencyCardIncludesByWard" not in kh and kh["agencyLevelByAccount"]["so"] == {
+                "agencyCardIncludesByWard": {}}, key
         assert kh["detect"]["urlScope"] == ["khanhhoa.gov.vn"], key
         assert kh["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa", key
         assert not any(rule["options"].get("quyTrinh") for rule in kh.get("caseOptions") or []), key

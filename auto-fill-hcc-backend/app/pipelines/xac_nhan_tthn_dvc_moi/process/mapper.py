@@ -63,12 +63,13 @@ _DEATH_ORIGINAL_NUMBER_WARDS = (
     ("quang ngai", "binh son"),
     ("quang tri", "dong thuan"),
 )
-# Phường Tây Nha Trang: hồ sơ "Hiện tại đang có vợ/chồng" chọn option "Từ ngày… đến ngày… chưa đăng ký kết hôn với ai;
+# Phường Tây Nha Trang, Phường Nha Trang: hồ sơ "Hiện tại đang có vợ/chồng" chọn option "Từ ngày… đến ngày… chưa đăng ký kết hôn với ai;
 # hiện tại đang có vợ/chồng" và điền vợ/chồng + giấy chứng nhận kết hôn vào vùng của option đó. Mốc thời gian chỉ lấy từ
 # tờ khai; tờ khai không ghi thì để trống cho cán bộ nhập (ô tô đỏ + cảnh báo).
 MARRIED_AS_PERIOD_OPTION = "marriedAsPeriod"
 _MARRIED_AS_PERIOD_WARDS = (
     ("khanh hoa", "tay nha trang"),
+    ("khanh hoa", "nha trang"),
 )
 _WARD_PREFIXES = ("xa ", "phuong ", "thi tran ", "dac khu ")
 

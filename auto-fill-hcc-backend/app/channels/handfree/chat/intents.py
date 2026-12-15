@@ -21,7 +21,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from app.channels.handfree.chat import procedure_picker
-from app.channels.handfree.procedure_registry import is_visible_in_province, procedure_code, public_list
+from app.channels.handfree.procedure_registry import for_account, is_visible_in_province, procedure_code, public_list
 from app.services.llm.client import chat as llm_chat  # cach_noi/ gọi qua intents.llm_chat: một chỗ patch cho test
 
 _CODE_ONLY_RE = re.compile(r"^(?:ma\s*(?:so\s*)?(?:thu\s*tuc\s*)?[:\s]*)?([12]\.\d{6})[.\s]*$")
@@ -430,7 +430,9 @@ async def resolve(message: str, state: str, conv: dict | None = None) -> Intent:
     code_match = _CODE_ONLY_RE.match(fold(text))
     if code_match:
         account_slug = str((conv.get("auth_user") or {}).get("province_slug") or "")
-        matches = [p for p in public_list() if procedure_code(p) == code_match.group(1)]
+        # Mã theo bản xã của tài khoản (registry _BAN_THEO_XA): Xã Phú Trạch gõ mã cũ 1.013949 ra thủ tục, mã mới thì không.
+        user = conv.get("auth_user") or {}
+        matches = [p for p in public_list() if procedure_code(for_account(p, user)) == code_match.group(1)]
         allowed = [p for p in matches if is_visible_in_province(p, account_slug)]
         allowed.sort(key=lambda p: account_slug not in (p.get("provinceOnly") or []))
         if allowed or matches:

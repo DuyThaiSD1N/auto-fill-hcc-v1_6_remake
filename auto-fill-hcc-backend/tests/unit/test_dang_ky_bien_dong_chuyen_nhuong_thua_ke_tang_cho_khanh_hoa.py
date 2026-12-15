@@ -404,10 +404,12 @@ def test_ke_khai_link_shares_registry_key():
     assert links[0]["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a1155b-a058-708a-b464-433eb5178726"
     assert links[0]["label"] == get_procedure(_KEY)["label"]
     # 14/12/2026 (QĐ 4365/QĐ-UBND Khánh Hòa Phụ lục II mục IX): trang DVCQG riêng Khánh Hòa, cơ quan "Văn phòng Đăng ký đất
-    # đai Khánh Hòa" — gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (bỏ Sở NN&MT của trang mã cũ, 07/12/2026).
+    # đai Khánh Hòa" — gạt "Sở", giữ cơ quan cổng điền sẵn (không chọn lại Sở NN&MT ở ô thứ hai). 15/12/2026: kết quả ra 16
+    # thẻ (chi nhánh + Sở NN&MT, 10 thẻ/trang) → bấm thẻ Sở NN&MT tỉnh Khánh Hòa, lật "Sau" khi trang 1 không có.
     assert links[0]["provinceOnlyAgency"] is True and links[0]["selectSo"] is True
     assert "soAgencyByProvince" not in links[0]
-    assert "submitCardIncludes" not in links[0] and "submitCardIncludesByWard" not in links[0]
+    assert links[0]["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa" and links[0]["submitCardRequired"] is True
+    assert "submitCardIncludesByWard" not in links[0]
 
 
 def test_cum_nhan_dien_khop_ca_ten_cu_lan_ten_moi():
@@ -444,7 +446,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert field_review_registry.get(_KEY)["required"] == ()
     assert procedure["agencyProvince"] == "Khánh Hòa"
     assert procedure["agencyProvinceOnly"] is True and procedure["agencySoFirst"] is True
-    assert "agencySoByProvince" not in procedure and "agencyCardIncludes" not in procedure
+    assert "agencySoByProvince" not in procedure and procedure["agencyCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
     assert "agencyCardIncludesByWard" not in procedure
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")
     assert not handfree.is_allowed_in_province(procedure, "bacninh")

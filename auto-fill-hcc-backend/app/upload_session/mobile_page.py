@@ -235,10 +235,22 @@ function addFiles(fileList, isPdf) {{
 
 // Nén trước khi gửi bằng /static/nen-tep.js (dùng chung với 2 extension): ảnh về ~300 KB (dò chất lượng JPEG, cắt
 // viền khi chắc chắn không mất nội dung), PDF thay ảnh quét bên trong (bỏ qua PDF ký số). Lỗi/không nhỏ hơn → bản gốc.
+// Nén quá NEN_TOI_DA_MS thì gửi bản gốc: trên điện thoại đang yếu (hết RAM, nóng máy, trình duyệt hãm trang) một
+// ảnh có thể nén mất cả phút, còn gửi bản gốc vài MB qua 4G chỉ thêm vài giây. Lần nén dở không huỷ được, chạy nốt
+// trong nền rồi bị bỏ.
+const NEN_TOI_DA_MS = 8000;
+const nenQuaHan = new WeakSet();   // tệp/ảnh gốc đã gửi nguyên vì nén quá hạn
+function nenCoHan(viecNen, goc) {{
+  let hen;
+  const quaHan = new Promise((ok) => {{ hen = setTimeout(() => {{ nenQuaHan.add(goc); ok(goc); }}, NEN_TOI_DA_MS); }});
+  return Promise.race([Promise.resolve(viecNen).catch(() => goc), quaHan]).finally(() => clearTimeout(hen));
+}}
 async function nenTruocKhiGui(f, isPdf) {{
   if (typeof NenTep === "undefined" || pdfDaNen.has(f)) return f;
-  if (isPdf) {{ try {{ await loadPdfLib(); }} catch (_) {{ return f; }} }}
-  return NenTep.forUpload(f);
+  return nenCoHan((async () => {{
+    if (isPdf) {{ try {{ await loadPdfLib(); }} catch (_) {{ return f; }} }}
+    return NenTep.forUpload(f);
+  }})(), f);
 }}
 // Ảnh đổi sang JPEG (PNG, HEIC…) thì đổi đuôi tên cho khớp loại tệp.
 function tenSauNen(name, blob, fallback) {{
@@ -252,7 +264,7 @@ let hangNen = Promise.resolve();
 function nenTrang(blob) {{
   if (!blob || typeof NenTep === "undefined") return Promise.resolve(blob);
   if (!nenSan.has(blob)) {{
-    const p = hangNen.then(() => NenTep.forUpload(blob, {{ giayTo: false }})).catch(() => blob);
+    const p = hangNen.then(() => nenCoHan(NenTep.forUpload(blob, {{ giayTo: false }}), blob));
     hangNen = p;
     nenSan.set(blob, p);
   }}

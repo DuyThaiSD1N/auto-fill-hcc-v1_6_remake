@@ -3,13 +3,14 @@ import CopyButton from "../../components/CopyButton";
 import Icon from "../../components/Icon";
 import { ErrorNotice, PageLoading, Spinner } from "../../components/Status";
 import { formatClock, formatDateTime, formatMs } from "../../format";
+import { ApiError } from "../../api";
 import { navigate } from "../../router";
 import type { Batch } from "../engine";
 import Results from "../Results";
 import {
   agentApi, errorText, jobDocs, loadShot, loadStepShot, loadWatchShot, toBatch, useAgentMe, useNow, usePageVisible, TIME_FIELD,
   type AgentRole, type ApprovalResult, type Check, type Decision, type Evaluation, type ExtensionTests, type FormGap, type FullTests,
-  type Hold, type HoldAction, type Job, type Opinion, type Outcome, type PendingApproval, type Round, type WatchStep, type WatchView, type RunBrief, type RequestInfo, type Verdict,
+  type Hold, type HoldAction, type Job, type ServerStatus, type Opinion, type Outcome, type PendingApproval, type Round, type WatchStep, type WatchView, type RunBrief, type RequestInfo, type Verdict,
 } from "./api";
 
 const POLL_MS = 2000;
@@ -270,7 +271,9 @@ function PlainSummary({ job, role }: { job: Job; role: AgentRole }) {
   if (job.hold && running) {
     next = job.hold.kind === "pause"
       ? "Đang tạm dừng. Bấm Tiếp tục ở khung vàng bên dưới."
-      : `Bước "${job.hold.step}" lỗi, thường do mất mạng. Kiểm tra mạng rồi bấm ${job.hold.options[0]?.label ?? "Chạy lại"} ở khung vàng.`;
+      : codeCrash(job.hold.error)
+        ? `Bước "${job.hold.step}" lỗi vì code backend (${codeCrash(job.hold.error)}), không phải mất mạng: chạy lại vẫn lỗi y vậy cho tới khi sửa code.`
+        : `Bước "${job.hold.step}" lỗi, thường do mất mạng. Kiểm tra mạng rồi bấm ${job.hold.options[0]?.label ?? "Chạy lại"} ở khung vàng.`;
   } else if (job.status === "handoff") {
     next = dev ? "Đọc feedback ở khung vàng rồi bấm Nhận feedback." : "Đã gửi dev. Chờ dev bấm Nhận feedback.";
   } else if (job.planApproval && running) {
@@ -1121,6 +1124,11 @@ function downloadText(name: string, text: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Lỗi khởi động do code (thiếu thư viện, sai cú pháp…) mà dịch vụ lấy từ log backend thử: trả tên lỗi, không phải thì rỗng. */
+function codeCrash(error?: string | null): string {
+  return error?.match(/\b(ModuleNotFoundError|ImportError|SyntaxError|IndentationError|NameError|AttributeError)\b/)?.[1] ?? "";
+}
+
 /** Ca đang giữ: bước gọi ra ngoài lỗi (thường do mất mạng) hoặc người dùng bấm Tạm dừng. Tiến trình chạy ca vẫn sống, mọi thứ đã
  * làm giữ nguyên; bấm một nút thì ca chạy tiếp từ đúng chỗ đó. Muốn bỏ hẳn thì bấm Dừng và hoàn tác ở đầu trang. */
 function HoldBox({ job, canAct, busy, onPick }: { job: Job; canAct: boolean; busy: boolean; onPick: (action: HoldAction) => void }) {
@@ -1137,7 +1145,9 @@ function HoldBox({ job, canAct, busy, onPick }: { job: Job; canAct: boolean; bus
         <p>
           {pause
             ? `Tạm dừng ${hold.step}${hold.by ? ` theo yêu cầu của ${hold.by}` : ""} lúc ${formatClock(hold.since)}.`
-            : "Thường do mất mạng. Kiểm tra mạng rồi bấm chạy lại."}
+            : codeCrash(hold.error)
+              ? "Backend thử chết ngay lúc khởi động vì lỗi code (không phải mất mạng). Chạy lại vẫn lỗi y vậy cho tới khi code backend được sửa."
+              : "Thường do mất mạng. Kiểm tra mạng rồi bấm chạy lại."}
         </p>
         {hold.error ? <p className="mono at-refs">{hold.error}</p> : null}
         <p className="faint">
@@ -2127,23 +2137,13 @@ function ThreadBar({ job }: { job: Job }) {
   );
 }
 
-/** Ca đã xong: sửa tiếp một req khác ngay trong hội thoại này. Ca mới giữ cài đặt của ca này, code cộng dồn bản sửa đạt. */
-function NextComposer({ job }: { job: Job }) {
-  const [requestId, setRequestId] = useState("");
-  const [text, setText] = useState("");
+/** Ca đã xong: thẻ sửa tiếp một req khác ngay trong hội thoại này (trợ lý hiện khi anh bảo sửa req ở ô trò chuyện). Ca mới giữ cài
+ * đặt của ca này, code cộng dồn bản sửa đạt. */
+function NextForm({ job, initialRequest = "", initialDescription = "" }: { job: Job; initialRequest?: string; initialDescription?: string }) {
+  const [requestId, setRequestId] = useState(initialRequest);
+  const [text, setText] = useState(initialDescription);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (job.threadNext) {
-    const next = job.threadNext;
-    return (
-      <div className="at-composer at-composer--next">
-        <p className="faint at-composer__note">Hội thoại đã sửa tiếp ở ca sau; sửa tiếp req khác ở ca đó.</p>
-        <button className="btn btn--primary at-composer__send" type="button" onClick={() => openAgentJob(next)}>
-          Mở ca sửa tiếp <Icon name="chevron-right" size={14} />
-        </button>
-      </div>
-    );
-  }
   const req = requestId.trim();
   const words = text.trim();
   const problem = !req ? "Nhập mã req" : !/^[A-Za-z0-9_-]{4,64}$/.test(req) ? "Mã req không hợp lệ"
@@ -2163,24 +2163,207 @@ function NextComposer({ job }: { job: Job }) {
     }
   };
   return (
-    <div className="at-composer at-composer--next">
-      <div className="at-composer__stack">
-        <p className="faint at-composer__note">
-          Sửa tiếp req khác trong hội thoại này{kept ? ": code bắt đầu từ bản sửa đạt của ca này (cộng dồn)." : "."}
-        </p>
-        <input className="input mono" placeholder="Mã req, vd req_..." value={requestId} maxLength={64}
-               onChange={(event) => setRequestId(event.target.value)} aria-label="Mã req sửa tiếp" />
-        <textarea className="input at-composer__input" rows={2} maxLength={4000} placeholder="Mô tả lỗi của req này… (Ctrl+Enter để gửi)"
-                  value={text} onChange={(event) => setText(event.target.value)} aria-label="Mô tả lỗi"
-                  onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }} />
-        {error ? <p className="form-error" role="alert">{error}</p> : null}
+    <div className="panel at-nextform">
+      <p className="at-nextform__title"><b>Sửa tiếp req khác</b></p>
+      <p className="faint at-composer__note">
+        Ca mới nằm trong hội thoại này{kept ? ", code bắt đầu từ bản sửa đạt của ca này (cộng dồn)." : "."}
+      </p>
+      <input className="input mono" placeholder="Mã req, vd req_..." value={requestId} maxLength={64} autoFocus={!initialRequest}
+             onChange={(event) => setRequestId(event.target.value)} aria-label="Mã req sửa tiếp" />
+      <textarea className="input" rows={2} maxLength={4000} placeholder="Mô tả lỗi của req này… (Ctrl+Enter để gửi)"
+                value={text} onChange={(event) => setText(event.target.value)} aria-label="Mô tả lỗi" autoFocus={!!initialRequest}
+                onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }} />
+      {error ? <p className="form-error" role="alert">{error}</p> : null}
+      <div className="at-nextform__foot">
+        <button className="btn btn--primary" type="button" disabled={!!problem || busy} title={problem ?? undefined} onClick={() => void send()}>
+          {busy ? <Spinner label="Đang tạo" /> : <><Icon name="chevron-right" size={14} /> Sửa tiếp</>}
+        </button>
       </div>
-      <button className="btn btn--primary at-composer__send" type="button" disabled={!!problem || busy} title={problem ?? undefined}
-              onClick={() => void send()}>
-        {busy ? <Spinner label="Đang tạo" /> : <><Icon name="chevron-right" size={14} /> Sửa tiếp</>}
+    </div>
+  );
+}
+
+// ---- ô trò chuyện tự do của trợ lý (15/12/2026) ----------------------------------------------------------------------------
+// Ở khung Phản ánh mới và ở hội thoại đã xong: hỏi tình trạng máy chủ (lag, backend, Docker, ca đang chạy), bảo sửa req thì trợ lý
+// hiện thẻ form sửa req; trả lời xong hỏi lại làm gì tiếp. Trả lời theo luật, không gọi agent (không tốn lượt Claude).
+
+type AssistantMsg = { id: number; who: "user" | "bot"; body: ReactNode; actions?: boolean; card?: boolean };
+type AssistantAction = "status" | "fix" | "running";
+/** Trả lời của nơi dùng khi người dùng muốn sửa req: body = nội dung tin, card = vẽ như thẻ (form), focus = trả con trỏ về ô chat. */
+export type FixReply = { body: ReactNode; card?: boolean; actions?: boolean; focus?: boolean };
+
+const ASSISTANT_ACTIONS: { key: AssistantAction; label: string; icon: "refresh" | "plus" | "play" }[] = [
+  { key: "status", label: "Kiểm tra server", icon: "refresh" },
+  { key: "fix", label: "Sửa một req", icon: "plus" },
+  { key: "running", label: "Xem ca đang chạy", icon: "play" },
+];
+
+const REQ_RE = /\breq_[a-z0-9]{6,}\b/i;
+const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
+
+function assistantIntent(text: string): AssistantAction | "hello" | "help" | null {
+  const t = fold(text);
+  if (REQ_RE.test(text)) return "fix";
+  if (/\b(server|may chu|lag|cham|treo|tinh trang|suc khoe|health|backend|ocr|llm|model|song khong|on khong|kiem tra|check)\b/.test(t)) return "status";
+  if (/\b(dang chay|xep hang|hang cho|bao nhieu ca|luong)\b/.test(t)) return "running";
+  if (/\b(sua|loi|req|ho so|tao ca|phan anh|fix)\b/.test(t)) return "fix";
+  if (/\b(chao|hello|hi|alo)\b/.test(t)) return "hello";
+  if (/\b(giup|huong dan|lam duoc gi|help)\b/.test(t)) return "help";
+  return null;
+}
+
+const SERVICE_GROUPS = [["backend", "Backend"], ["ocr", "OCR"], ["llm", "LLM"]] as const;
+const probeSeconds = (ms: number) => `${(ms / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} giây`;
+
+function StatusReply({ status, ms }: { status: ServerStatus; ms: number }) {
+  const down = status.services.filter((s) => !s.ok).length;
+  const head = down ? `Hệ thống trợ lý nhân dân có ${down} máy không trả lời.`
+    : status.slow.length ? "Hệ thống trợ lý nhân dân đang chậm." : "Hệ thống trợ lý nhân dân bình thường, không thấy lag.";
+  return (
+    <>
+      <p><b className={down ? "is-bad" : status.slow.length ? "is-warn" : "is-ok"}>{head}</b></p>
+      {status.slow.length ? <ul className="at-chat__list">{status.slow.map((note) => <li key={note}>{note}</li>)}</ul> : null}
+      {SERVICE_GROUPS.map(([group, label]) => {
+        const items = status.services.filter((s) => s.group === group);
+        if (!items.length) return status.missing.includes(label) ? <p key={group} className="faint">{label}: chưa cấu hình địa chỉ trong .env backend.</p> : null;
+        return (
+          <div key={group}>
+            <p><b>{label}</b></p>
+            <ul className="at-chat__list">
+              {items.map((s) => (
+                <li key={`${s.name}-${s.host}`}>
+                  {s.name} <span className="faint">({s.host})</span>:{" "}
+                  {s.ok ? <span className={s.slow ? "is-warn" : undefined}>trả lời sau <b className="num">{probeSeconds(s.ms)}</b>{s.slow ? ", chậm" : ""}{s.detail ? ` · ${s.detail}` : ""}</span>
+                    : <span className="is-bad">không trả lời sau {probeSeconds(s.ms)}{s.detail ? ` (${s.detail})` : ""}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      <p className="faint">Kiểm tra mất {probeSeconds(status.tookMs)} (cả đường về {probeSeconds(ms)}) · {formatDateTime(status.checkedAt)}</p>
+    </>
+  );
+}
+
+/** Ô trò chuyện tự do: trả về các tin (đặt cuối luồng hội thoại) và ô soạn (đặt ở đáy khung). */
+export function useAssistantChat({ onFix, onShowRunning, composerClass = "" }: {
+  onFix: (requestId: string, description: string) => FixReply; onShowRunning?: () => void; composerClass?: string;
+}): { messages: ReactNode; composer: ReactNode } {
+  const [msgs, setMsgs] = useState<AssistantMsg[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const nextId = useRef(1);
+  const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  const push = useCallback((msg: Omit<AssistantMsg, "id">) => setMsgs((list) => [...list, { ...msg, id: nextId.current++ }]), []);
+  useEffect(() => { if (msgs.length) end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [msgs.length, busy]);
+
+  const checkServer = async () => {
+    setBusy(true);
+    setChecked(true);
+    const started = performance.now();
+    try {
+      const status = await agentApi.serverStatus();
+      push({ who: "bot", body: <StatusReply status={status} ms={Math.round(performance.now() - started)} />, actions: true });
+    } catch (reason) {
+      const old = reason instanceof ApiError && reason.status === 404;
+      push({
+        who: "bot", actions: true,
+        body: old
+          ? <p>Dịch vụ agent đang chạy bản cũ, chưa có mục kiểm tra hệ thống trợ lý nhân dân. Khởi động lại dịch vụ bằng code mới rồi hỏi lại em.</p>
+          : <p><b className="is-bad">Không hỏi được dịch vụ agent</b> sau {Math.round(performance.now() - started)} ms: {errorText(reason)}</p>,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const act = (action: AssistantAction | "hello" | "help" | null, raw = "") => {
+    if (action === "fix") {
+      const req = raw.match(REQ_RE)?.[0] ?? "";
+      const description = req ? raw.replace(req, "").replace(/^[\s,:;.\-–]+|[\s,:;.\-–]+$/g, "") : "";
+      const reply = onFix(req, description);
+      push({ who: "bot", body: reply.body, card: reply.card, actions: reply.actions });
+      if (reply.focus) input.current?.focus();
+      return;
+    }
+    if (action === "status") { void checkServer(); return; }
+    if (action === "running" && onShowRunning) {
+      onShowRunning();
+      push({ who: "bot", actions: true, body: <p>Em đã lọc hộp thư bên trái sang mục <b>Đang chạy</b>. Bấm vào một ca để xem trợ lý đang làm tới đâu.</p> });
+      return;
+    }
+    push({
+      who: "bot", actions: true,
+      body: <p>{action === "hello" ? "Chào anh. " : action === "help" ? "" : "Em chưa hiểu ý anh. "}Em làm được: kiểm tra hệ thống trợ lý nhân dân có lag
+        không (backend trợ lý nhân dân, các máy OCR, các máy LLM), sửa một req (dán mã req kèm mô tả lỗi), mở danh sách ca đang chạy. Anh muốn làm gì?</p>,
+    });
+  };
+
+  const send = () => {
+    const value = text.trim();
+    if (!value || busy) return;
+    push({ who: "user", body: <p>{value}</p> });
+    setText("");
+    act(assistantIntent(value), value);
+  };
+  const pick = (action: AssistantAction) => {
+    if (busy) return;
+    push({ who: "user", body: <p>{ASSISTANT_ACTIONS.find((a) => a.key === action)!.label}</p> });
+    act(action);
+  };
+  const choices = ASSISTANT_ACTIONS.filter((a) => a.key !== "running" || onShowRunning);
+  const lastBot = [...msgs].reverse().find((m) => m.who === "bot");
+  const chips = (ghost: boolean) => choices.map((a) => (
+    <button key={a.key} type="button" className={`btn btn--sm${ghost ? " btn--ghost" : ""}`} disabled={busy} onClick={() => pick(a.key)}>
+      <Icon name={a.icon} size={13} /> {a.key === "status" && checked ? "Kiểm tra lại server" : a.label}
+    </button>
+  ));
+
+  const messages = (
+    <>
+      {msgs.map((m) => (
+        <div key={m.id} className={`at-msg at-msg--${m.who}${m.card ? " at-msg--card" : ""}`}>
+          <span className="at-msg__ava" aria-hidden="true">{m.who === "bot" ? "AI" : "Tôi"}</span>
+          <div className="at-msg__col">
+            {m.card ? m.body : <div className={`at-msg__bubble${m.who === "user" ? " is-mine" : ""}`}>{m.body}</div>}
+            {m.actions && m === lastBot && !busy ? (
+              <div className="at-chat__actions" role="group" aria-label="Làm gì tiếp">
+                <span className="faint">Anh muốn làm gì tiếp?</span>
+                {chips(false)}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ))}
+      {busy ? (
+        <div className="at-msg at-msg--bot at-msg--typing">
+          <span className="at-msg__ava" aria-hidden="true">AI</span>
+          <div className="at-msg__col"><div className="at-msg__bubble"><p><span className="at-typing" aria-hidden="true"><i /><i /><i /></span>
+            Đang kiểm tra máy chủ…</p></div></div>
+        </div>
+      ) : null}
+      <div ref={end} />
+    </>
+  );
+  const composer = (
+    <div className={`at-composer ${composerClass}`.trim()}>
+      <div className="at-composer__stack">
+        {msgs.length ? null : <div className="at-chat__actions">{chips(true)}</div>}
+        <textarea ref={input} className="input at-composer__input" rows={1} maxLength={2000}
+                  placeholder="Hỏi trợ lý: server có lag không? · hoặc dán req_… kèm mô tả lỗi (Enter để gửi, Shift+Enter xuống dòng)"
+                  value={text} onChange={(event) => setText(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }} />
+      </div>
+      <button className="btn btn--primary at-composer__send" type="button" disabled={!text.trim() || busy} onClick={send}>
+        <Icon name="chevron-right" size={14} /> Gửi
       </button>
     </div>
   );
+  return { messages, composer };
 }
 
 function Composer({ job, role, busy, note, setNote, onSend }: {
@@ -2189,7 +2372,6 @@ function Composer({ job, role, busy, note, setNote, onSend }: {
   const action = sendActionOf(job, role);
   const text = note.trim();
   const live = job.status === "queued" || job.status === "running" || job.status === "handoff";
-  if (!action && !live && !job.fix?.reverting) return <NextComposer job={job} />;
   const placeholder = action
     ? "Ghi góp ý cho trợ lý… (Ctrl+Enter để gửi)"
     : live ? "Trợ lý đang xử lý, sẽ hỏi anh khi cần duyệt." : "Ca đã kết thúc.";
@@ -2219,10 +2401,24 @@ function Composer({ job, role, busy, note, setNote, onSend }: {
   );
 }
 
-function ChatView({ job, role, me, acting, vnc, act, setError }: {
+function ChatView({ job, role, me, acting, vnc, act, setError, onShowRunning }: {
   job: Job; role: AgentRole; me: { username?: string } | null; acting: boolean; vnc: boolean;
-  act: (run: () => Promise<Job>) => Promise<void>; setError: (text: string) => void;
+  act: (run: () => Promise<Job>) => Promise<void>; setError: (text: string) => void; onShowRunning?: () => void;
 }) {
+  // Ca đã xong (không còn việc chờ người, không đang chạy / hoàn tác): ô trò chuyện tự do thay ô góp ý; bảo sửa req thì trợ lý hiện
+  // thẻ form sửa tiếp req khác trong hội thoại (15/12/2026).
+  const ended = !sendActionOf(job, role) && !["queued", "running", "handoff"].includes(job.status) && !job.fix?.reverting;
+  const chat = useAssistantChat({
+    onShowRunning,
+    onFix: (requestId, description) => {
+      const next = job.threadNext;
+      if (next) {
+        return { actions: true, body: <><p>Hội thoại này đã sửa tiếp ở ca sau, sửa req khác ở ca đó.</p>
+          <p><button className="btn btn--sm btn--primary" type="button" onClick={() => openAgentJob(next)}>Mở ca sửa tiếp <Icon name="chevron-right" size={13} /></button></p></> };
+      }
+      return { card: true, body: <NextForm job={job} initialRequest={requestId} initialDescription={description} /> };
+    },
+  });
   const [note, setNote] = useState("");
   const thread = useMemo(() => chatThread(job), [job]);
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -2304,15 +2500,18 @@ function ChatView({ job, role, me, acting, vnc, act, setError }: {
               </div>
             </div>
           ) : null}
+          {ended ? chat.messages : null}
         </div>
-        <Composer job={job} role={role} busy={acting} note={note} setNote={setNote}
-          onSend={(action) => void act(() => action.run(note.trim()))} />
+        {ended ? chat.composer : (
+          <Composer job={job} role={role} busy={acting} note={note} setNote={setNote}
+            onSend={(action) => void act(() => action.run(note.trim()))} />
+        )}
       </div>
     </NoteCtx.Provider>
   );
 }
 
-export default function JobDetail({ id, onBack }: { id: string; onBack: () => void }) {
+export default function JobDetail({ id, onBack, onShowRunning }: { id: string; onBack: () => void; onShowRunning?: () => void }) {
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("flow");
@@ -2324,6 +2523,17 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
   // Dịch vụ bản cũ (chưa chia vai) hoặc chưa tải xong: như trước, mọi nút hiện (dịch vụ vẫn tự chặn theo vai).
   const role = me?.role ?? "dev";
   const [vnc, setVnc] = useState(false);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+
+  // Menu "Thêm thao tác": bấm ra ngoài thì đóng.
+  useEffect(() => {
+    const close = (event: MouseEvent) => {
+      const menu = menuRef.current;
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
 
   useEffect(() => {
     agentApi.health().then((h) => setVnc(!!h.vnc)).catch(() => setVnc(false));
@@ -2387,6 +2597,22 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
   // Tạm dừng khi ca đang thật sự chạy: không lúc đang chờ duyệt (không có gì chạy), không lúc đang giữ.
   const canPause = canStop && job.status === "running" && !job.hold && !job.pauseRequest && !job.approval && !job.planApproval;
   const account = job.case.account;
+  const menu: { key: string; label: ReactNode; title: string; run: () => void; disabled?: boolean; danger?: boolean }[] = [];
+  if (job.fix?.patch && !job.fix.reverted) {
+    menu.push({ key: "patch", label: <><Icon name="download" size={14} /> Tải patch</>, title: "Giữ bản sửa về máy, áp lại bằng git apply khi khu làm việc đã bị dọn",
+      run: () => downloadText(`${job.id}.patch`, job.fix?.patch ?? "") });
+  }
+  if ((job.threadJobs?.length ?? 0) > 1) {
+    menu.push({ key: "thread", label: <><Icon name="download" size={14} /> Tải patch gộp cả hội thoại</>,
+      title: "Bản sửa đạt của cả hội thoại tới ca này, so với bản release; áp bằng git apply",
+      run: () => { agentApi.threadPatch(job.id).then((text) => downloadText(`${job.thread?.id ?? job.id}-hoi-thoai.patch`, text)).catch((reason) => setError(errorText(reason))); } });
+  }
+  // Bản sửa đạt đã cộng dồn sang ca sửa tiếp thì không gỡ riêng ở ca này (dịch vụ chặn, 14/12/2026).
+  if (dev && job.fix && !job.fix.reverted && !(job.threadNext && !job.fix.unverified)) {
+    menu.push({ key: "revert", danger: true, disabled: acting || !!job.fix.reverting, title: "Gỡ bản sửa khỏi khu làm việc rồi build lại backend thử",
+      label: job.fix.reverting ? <Spinner label="Đang hoàn tác" /> : <><Icon name="refresh" size={14} /> Hoàn tác bản sửa</>,
+      run: () => { if (window.confirm("Hoàn tác bản sửa này và build lại backend?")) void act(() => agentApi.revert(job.id)); } });
+  }
   const tabs: { key: Tab; label: string }[] = [
     { key: "flow", label: "Diễn biến" },
     { key: "fields", label: "Kết quả điền" },
@@ -2402,6 +2628,10 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
         <span className="mono faint">{job.requestId}</span>
         <CopyButton text={job.requestId} label="Chép mã" />
         <div className="page-head__actions">
+          <div className="at-layout seg" role="group" aria-label="Kiểu xem ca">
+            <button type="button" aria-pressed={layout === "chat"} onClick={() => setLayout("chat")}>Hội thoại</button>
+            <button type="button" aria-pressed={layout === "tech"} onClick={() => setLayout("tech")}>Kỹ thuật</button>
+          </div>
           {canPause ? (
             <button
               className="btn btn--sm"
@@ -2418,53 +2648,39 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
               <Icon name="play" size={14} /> Huỷ tạm dừng
             </button>
           ) : null}
-          {job.fix?.patch && !job.fix.reverted ? (
-            <button
-              className="btn btn--sm"
-              type="button"
-              title="Giữ bản sửa về máy, áp lại bằng git apply khi khu làm việc đã bị dọn"
-              onClick={() => downloadText(`${job.id}.patch`, job.fix?.patch ?? "")}
-            >
-              <Icon name="download" size={14} /> Tải patch
-            </button>
-          ) : null}
-          {(job.threadJobs?.length ?? 0) > 1 ? (
-            <button
-              className="btn btn--sm"
-              type="button"
-              title="Bản sửa đạt của cả hội thoại tới ca này, so với bản release; áp bằng git apply"
-              onClick={() => { agentApi.threadPatch(job.id).then((text) => downloadText(`${job.thread?.id ?? job.id}-hoi-thoai.patch`, text)).catch((reason) => setError(errorText(reason))); }}
-            >
-              <Icon name="download" size={14} /> Tải patch gộp
-            </button>
-          ) : null}
           {canStop ? (
             <button className="btn btn--sm" type="button" disabled={acting} onClick={() => void act(() => agentApi.stop(job.id))}>
               <Icon name="x" size={14} /> Dừng và hoàn tác
             </button>
           ) : null}
-          {/* Bản sửa đạt đã cộng dồn sang ca sửa tiếp thì không gỡ riêng ở ca này (dịch vụ chặn, 14/12/2026). */}
-          {dev && job.fix && !job.fix.reverted && !(job.threadNext && !job.fix.unverified) ? (
-            <button
-              className="btn btn--sm"
-              type="button"
-              disabled={acting || !!job.fix.reverting}
-              onClick={() => { if (window.confirm("Hoàn tác bản sửa này và build lại backend?")) void act(() => agentApi.revert(job.id)); }}
-            >
-              {job.fix.reverting ? <Spinner label="Đang hoàn tác" /> : <><Icon name="refresh" size={14} /> Hoàn tác bản sửa</>}
-            </button>
+          {/* Việc ít dùng gom vào một menu cho đầu trang đỡ rối. */}
+          {menu.length ? (
+            <details className="at-menu" ref={menuRef}>
+              <summary className="btn btn--sm btn--icon" title="Thêm thao tác" aria-label="Thêm thao tác"><Icon name="more" size={16} /></summary>
+              <div className="at-menu__list" role="menu">
+                {menu.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="menuitem"
+                    title={item.title}
+                    disabled={item.disabled}
+                    className={item.danger ? "is-danger" : undefined}
+                    onClick={() => { if (menuRef.current) menuRef.current.open = false; item.run(); }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </details>
           ) : null}
         </div>
       </div>
 
-      <div className="at-layout seg" role="group" aria-label="Kiểu xem ca">
-        <button type="button" aria-pressed={layout === "chat"} onClick={() => setLayout("chat")}>Hội thoại</button>
-        <button type="button" aria-pressed={layout === "tech"} onClick={() => setLayout("tech")}>Kỹ thuật</button>
-      </div>
       {layout === "chat" ? (
         <>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
-          <ChatView job={job} role={role} me={me} acting={acting} vnc={vnc} act={act} setError={setError} />
+          <ChatView job={job} role={role} me={me} acting={acting} vnc={vnc} act={act} setError={setError} onShowRunning={onShowRunning} />
         </>
       ) : (
       <>
@@ -2489,12 +2705,10 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
 
       <blockquote className="at-quote">{job.description}</blockquote>
       <div className="at-viewbar">
-        <span className="faint">Cách xem:</span>
-        <div className="seg" role="group" aria-label="Cách xem">
-          <button type="button" aria-pressed={simple} onClick={() => setView("simple")}>Dễ hiểu</button>
-          <button type="button" aria-pressed={!simple} onClick={() => setView("full")}>Đầy đủ kỹ thuật</button>
+        <div className="seg" role="group" aria-label="Mức chi tiết" title={simple ? "Phần kỹ thuật đã thu gọn" : "Hiện đủ ý kiến, file, test, patch"}>
+          <button type="button" aria-pressed={simple} onClick={() => setView("simple")}>Gọn</button>
+          <button type="button" aria-pressed={!simple} onClick={() => setView("full")}>Đầy đủ</button>
         </div>
-        <span className="faint at-viewbar__hint">{simple ? "Phần kỹ thuật đã thu gọn." : "Hiện đủ ý kiến, file, test, patch."}</span>
       </div>
       <StageRail job={job} />
       {running && !job.hold ? (

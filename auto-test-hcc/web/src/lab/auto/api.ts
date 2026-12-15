@@ -416,20 +416,73 @@ export interface Preflight {
   checkedAt: string;
 }
 
-/** Tình trạng máy chủ (server.server_status): ô trò chuyện ở khung Phản ánh mới hỏi "server có lag không". */
+/** Một máy của hệ thống trợ lý nhân dân dịch vụ agent vừa gọi thử (backend /healthz, OCR một ảnh nhỏ, LLM một câu ngắn). */
+export interface ServiceProbe {
+  group: "backend" | "ocr" | "llm";
+  name: string;
+  host: string;
+  ok: boolean;
+  ms: number;
+  /** Phiên bản backend, tên model LLM, hoặc lỗi khi không trả lời. */
+  detail: string;
+  slow: boolean;
+}
+
+/** Tình trạng hệ thống trợ lý nhân dân (server.server_status): ô trò chuyện hỏi "server có lag không". */
 export interface ServerStatus {
   ok: boolean;
-  /** Dấu hiệu chậm: backend trả healthz quá 2 giây, CPU quá tải, RAM gần hết. */
+  /** Máy trả lời quá ngưỡng: backend 2 giây, OCR 15 giây, LLM 10 giây. */
   slow: string[];
-  checks: PreflightCheck[];
-  backends: { name: string; url: string; ok: boolean; ms: number; detail: string }[];
-  load: { one: number; five: number; fifteen: number; cpus: number } | null;
-  memory: { totalGb: number; freeGb: number; usedPct: number } | null;
-  running: string[];
-  queued: number;
-  slots: number;
+  services: ServiceProbe[];
+  /** Nhóm chưa khai địa chỉ trong .env backend ("OCR", "LLM"). */
+  missing: string[];
   tookMs: number;
   checkedAt: string;
+}
+
+/** Mục Giám sát (agents/monitor.py): một lần đo + cảnh báo + người trực. */
+export interface MonitorSample {
+  at: string;
+  services: ServiceProbe[];
+  host: { load1: number; load5: number; cores: number; memPct: number | null; diskPct: number | null } | null;
+  gpu: { index: number; name: string; util: number; memPct: number | null; temp: number }[];
+  vllm: { name: string; running: number | null; waiting: number | null; cachePct: number | null }[];
+}
+
+export interface MonitorAlert {
+  id: string;
+  key: string;
+  group: string;
+  level: "down" | "warn";
+  title: string;
+  detail: string;
+  openedAt: string;
+  lastAt: string;
+  closedAt: string | null;
+  ackBy: string | null;
+  ackAt: string | null;
+  /** Bậc người trực hiện tại (0 = người đầu danh sách). */
+  step: number;
+  who: string;
+  demo: boolean;
+}
+
+export interface MonitorBrief {
+  demo: boolean;
+  open: MonitorAlert[];
+  lastAt: string | null;
+  running: boolean;
+}
+
+export interface MonitorView extends MonitorBrief {
+  intervalS: number;
+  latest: MonitorSample | null;
+  history: MonitorSample[];
+  closed: MonitorAlert[];
+  oncall: string[];
+  escalateMin: number;
+  webhook: boolean;
+  error: string;
 }
 
 export type JobList = { items: JobSummary[]; busy: string | null; slots?: number; running?: string[]; waiting?: number };
@@ -557,6 +610,11 @@ export const agentApi = {
   /** Kiểm tra máy chạy dịch vụ + req trước khi tạo ca. */
   preflight: (requestId: string) => request<Preflight>(`/agent-api/preflight?requestId=${encodeURIComponent(requestId)}`),
   serverStatus: () => request<ServerStatus>("/agent-api/server-status"),
+  monitor: () => request<MonitorView>("/agent-api/monitor"),
+  monitorBrief: () => request<MonitorBrief>("/agent-api/monitor?brief=1"),
+  monitorDemo: (on: boolean) => request<MonitorView>("/agent-api/monitor/demo", json({ on })),
+  monitorCheck: () => request<{ ok: boolean }>("/agent-api/monitor/check", { method: "POST" }),
+  monitorAck: (id: string) => request<MonitorView>(`/agent-api/monitor/alerts/${encodeURIComponent(id)}/ack`, { method: "POST" }),
   runs: (id: string) => request<{ phases: Phase[] }>(`/agent-api/jobs/${encodeURIComponent(id)}/runs`),
   create: (body: NewJob) => request<Job>("/agent-api/jobs", json(body)),
   stop: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/stop`, { method: "POST" }),

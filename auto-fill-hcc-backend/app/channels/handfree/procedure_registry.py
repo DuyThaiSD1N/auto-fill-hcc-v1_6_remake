@@ -10437,8 +10437,10 @@ PROCEDURES: list[dict] = [
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
         # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
-        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
-        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn (không chọn lại Sở NN&MT).
+        # 15/12/2026 (người dùng chốt theo ảnh cổng): danh sách kết quả ra 16 thẻ (chi nhánh + Sở NN&MT, 10 thẻ/trang) →
+        # bấm thẻ "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa", trang này không có thì bấm "Sau" (agencyCardIncludes
+        # lấy từ ke_khai_links submitCardIncludes + submitCardRequired, gắn ở cuối file).
         "agencySoFirst": True,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
@@ -10505,8 +10507,10 @@ PROCEDURES: list[dict] = [
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
         # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
-        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
-        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn (không chọn lại Sở NN&MT).
+        # 15/12/2026 (người dùng chốt theo ảnh cổng): danh sách kết quả ra 16 thẻ (chi nhánh + Sở NN&MT, 10 thẻ/trang) →
+        # bấm thẻ "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa", trang này không có thì bấm "Sau" (agencyCardIncludes
+        # lấy từ ke_khai_links submitCardIncludes + submitCardRequired, gắn ở cuối file).
         "agencySoFirst": True,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
@@ -10574,8 +10578,10 @@ PROCEDURES: list[dict] = [
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
         # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
-        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
-        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn (không chọn lại Sở NN&MT).
+        # 15/12/2026 (người dùng chốt theo ảnh cổng): danh sách kết quả ra 16 thẻ (chi nhánh + Sở NN&MT, 10 thẻ/trang) →
+        # bấm thẻ "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa", trang này không có thì bấm "Sau" (agencyCardIncludes
+        # lấy từ ke_khai_links submitCardIncludes + submitCardRequired, gắn ở cuối file).
         "agencySoFirst": True,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
@@ -10759,9 +10765,9 @@ PROCEDURES: list[dict] = [
     {
         "key": "tach-thua-hop-thua-dat-khanh-hoa",
         "provinceOnly": ["khanhhoa"],  # bản riêng Khánh Hòa (key/label mang tên tỉnh): chỉ account tỉnh này thấy + gọi được
-        # Mã TTHC 1.012784 (03/12/2026), ke_khai_links: provinceOnlyAgency + selectSo + submitCardIncludesByWard → DVCQG
-        # chọn Tỉnh, gạt "Sở" (agencySoFirst), bấm thẻ Chi nhánh VPĐK đất đai theo xã (agencyCardIncludesByWard gắn ở cuối
-        # file). Form Form.io ba khối như các thủ tục đất đai Khánh Hòa; bảng đính kèm 4 dòng (Bản vẽ / Đơn Mẫu 21 / văn
+        # Mã TTHC 1.012784 (03/12/2026), ke_khai_links: provinceOnlyAgency + selectSo → DVCQG chọn Tỉnh, gạt "Sở"
+        # (agencySoFirst). Trước bấm thẻ Chi nhánh VPĐK đất đai theo xã; 15/12/2026 (người dùng chốt) bỏ bảng xã → chi
+        # nhánh, bấm thẻ Sở NN&MT tỉnh Khánh Hòa, lật "Sau" khi trang đầu không có (agencyCardIncludes gắn ở cuối file). Form Form.io ba khối như các thủ tục đất đai Khánh Hòa; bảng đính kèm 4 dòng (Bản vẽ / Đơn Mẫu 21 / văn
         # bản cơ quan có thẩm quyền / Giấy chứng nhận), không có "Thêm giấy tờ".
         # 14/12/2026: đổi mã 1.012784 → 1.117032 + link DVCQG riêng Khánh Hòa (cơ quan "Văn phòng Đăng ký đất đai Khánh
         # Hòa") theo QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II mục XIII (mã từ QĐ 3377/QĐ-UBND ngày 24/9/2026). textIncludes
@@ -10834,8 +10840,10 @@ PROCEDURES: list[dict] = [
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
         # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
-        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
-        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn (không chọn lại Sở NN&MT).
+        # 15/12/2026 (người dùng chốt theo ảnh cổng): danh sách kết quả ra 16 thẻ (chi nhánh + Sở NN&MT, 10 thẻ/trang) →
+        # bấm thẻ "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa", trang này không có thì bấm "Sau" (agencyCardIncludes
+        # lấy từ ke_khai_links submitCardIncludes + submitCardRequired, gắn ở cuối file).
         "agencySoFirst": True,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
@@ -10900,8 +10908,10 @@ PROCEDURES: list[dict] = [
         "flowProfile": "xay-dung",
         "agencyProvinceOnly": True,
         # 07/12/2026 cổng chuyển về Sở NN&MT (trang DVCQG mã cũ). 14/12/2026 sang trang DVCQG riêng Khánh Hòa: cơ quan duy
-        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn, bấm thẻ đầu (khuôn trang
-        # riêng Bắc Ninh); bỏ chọn lại Sở NN&MT và chốt thẻ Sở NN&MT (ke_khai_links không còn soAgencyByProvince).
+        # nhất là "Văn phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn (không chọn lại Sở NN&MT).
+        # 15/12/2026 (người dùng chốt theo ảnh cổng): danh sách kết quả ra 16 thẻ (chi nhánh + Sở NN&MT, 10 thẻ/trang) →
+        # bấm thẻ "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa", trang này không có thì bấm "Sau" (agencyCardIncludes
+        # lấy từ ke_khai_links submitCardIncludes + submitCardRequired, gắn ở cuối file).
         "agencySoFirst": True,
         "agencyProvince": "Khánh Hòa",
         "bxdFlow": _KH_BXD_FLOW,
@@ -16082,6 +16092,21 @@ _CARD_BY_WARD_BY_KEY = {
     str(_link["key"]): _link["submitCardIncludesByWard"] for _link in core_ke_khai_links.KE_KHAI_LINKS
     if _link.get("key") and _link.get("submitCardIncludesByWard")
 }
+# Thẻ theo CẤP tài khoản (agencyLevelByAccount của ke_khai_links, người dùng chốt 15/12/2026 cho 9 thủ tục đất đai Khánh
+# Hòa gạt "Sở"): HCC tỉnh bấm thẻ Sở (agencyCardIncludes), tài khoản xã bấm thẻ Chi nhánh VPĐK đất đai của xã, xã vắng
+# bảng (vd Đặc khu Trường Sa) về thẻ Sở. Nhánh gộp ở flow._agency_level_proc, cùng luật app/procedures/agency_level.py.
+_CARD_BY_WARD_BY_LEVEL = {
+    str(_link["key"]): _link["agencyLevelByAccount"]["xa"]["submitCardIncludesByWard"]
+    for _link in core_ke_khai_links.KE_KHAI_LINKS
+    if _link.get("key") and ((_link.get("agencyLevelByAccount") or {}).get("xa") or {}).get("submitCardIncludesByWard")
+}
+# Thẻ "Nộp trực tuyến" BẮT BUỘC (submitCardRequired, Auto Fill dò qua các trang "Sau", không lùi về thẻ đầu) — lấy THẲNG
+# từ ke_khai_links, cùng nguồn với Auto Fill: vd đất đai Khánh Hòa gạt "Sở" rồi bấm thẻ Sở NN&MT tỉnh Khánh Hòa nằm ở
+# trang 2. Trợ lý (portal-dvc.js clickNopTrucTuyenByCard) vốn đã lật trang và không lùi về thẻ đầu.
+_CARD_REQUIRED_BY_KEY = {
+    str(_link["key"]): str(_link["submitCardIncludes"]) for _link in core_ke_khai_links.KE_KHAI_LINKS
+    if _link.get("key") and _link.get("submitCardRequired") and _link.get("submitCardIncludes")
+}
 
 for _procedure in PROCEDURES:
     if (_BYT_HOST in ((_procedure.get("detect") or {}).get("urlScope") or [])
@@ -16109,6 +16134,13 @@ for _procedure in PROCEDURES:
         _procedure.setdefault("agencySoByProvince", deepcopy(_SO_AGENCY_BY_KEY[_procedure["key"]]))
     if _procedure["key"] in _CARD_BY_WARD_BY_KEY:
         _procedure.setdefault("agencyCardIncludesByWard", deepcopy(_CARD_BY_WARD_BY_KEY[_procedure["key"]]))
+    if _procedure.get("agencySoFirst") and _procedure["key"] in _CARD_BY_WARD_BY_LEVEL:
+        _procedure.setdefault("agencyLevelByAccount", {
+            "so": {"agencyCardIncludesByWard": {}},
+            "xa": {"agencyCardIncludesByWard": deepcopy(_CARD_BY_WARD_BY_LEVEL[_procedure["key"]])},
+        })
+    if _procedure.get("agencySoFirst") and _procedure["key"] in _CARD_REQUIRED_BY_KEY:
+        _procedure.setdefault("agencyCardIncludes", _CARD_REQUIRED_BY_KEY[_procedure["key"]])
     if _procedure["key"] in _HUONG_DAN_DRIVE_ID:
         _procedure["guideUrl"] = _HUONG_DAN_DRIVE_URL.format(_HUONG_DAN_DRIVE_ID[_procedure["key"]])
 
@@ -16394,7 +16426,8 @@ _HOAN_THIEN_THEO_TINH: dict[str, frozenset[str]] = {
     "cap-moi-giay-phep-hoat-dong-kham-benh-chua-benh": _TAT_CA,
     "cap-lai-giay-phep-hanh-nghe-truoc-2024": frozenset({"danang"}),  # STT 66: chỉ Đà Nẵng hoàn thiện
     "dieu-chinh-giay-phep-hoat-dong-kcb": _TAT_CA,
-    "cap-chung-chi-hanh-nghe-duoc": frozenset({"danang"}),  # STT 67: chỉ Đà Nẵng hoàn thiện
+    # 1.014092 (15/12/2026): người dùng mở toàn quốc (trước chỉ Đà Nẵng, STT 67).
+    "cap-chung-chi-hanh-nghe-duoc": _TAT_CA,
     # 1.014100 (08/12/2026): cấp Sở Y tế, người dùng không giới hạn tỉnh (mapping mẫu Lào Cai) → toàn quốc.
     "cap-lai-chung-chi-hanh-nghe-duoc": _TAT_CA,
     "cong-bo-co-so-du-dieu-kien-tiem-chung": _TAT_CA,
@@ -16736,6 +16769,30 @@ def display_label(proc: dict, province_slug: str | None = None) -> str:
     return proc.get("shortLabel") or proc["label"]
 
 
+# BẢN THỦ TỤC THEO XÃ CỦA TÀI KHOẢN (người dùng yêu cầu 15/12/2026, chỉ trợ lý): thủ tục đã đổi mã + link DVCQG mà xã nào
+# còn nộp theo mã cũ thì tài khoản xã đó thấy mã cũ (thẻ danh sách, ô tìm theo mã, gõ mã) và mở link cũ; gõ mã mới không
+# ra thủ tục. Key / pipeline giữ nguyên. Các khoá ghi đè lên entry: "code", "keKhaiUrl".
+# - 1.117088 giao đất, chuyển mục đích Quảng Trị: Xã Phú Trạch còn 1.013949 (link DVCQG trước ngày 04/12/2026).
+_BAN_THEO_XA: dict[str, tuple[tuple[tuple[str, str], dict], ...]] = {
+    "giao-thue-chuyen-muc-dich-dat-quang-tri": (
+        (("quang tri", "phu trach"), {
+            "code": "1.013949",
+            "keKhaiUrl": "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-867b-703e-a311-18fc1df76fc8",
+        }),
+    ),
+}
+
+
+def for_account(proc: dict | None, user: dict | None) -> dict | None:
+    """Entry thủ tục cho tài khoản `user` (tinh / xa): gộp bản theo xã ở `_BAN_THEO_XA` nếu có, không thì entry gốc."""
+    if not proc:
+        return proc
+    for ward, override in _BAN_THEO_XA.get(proc.get("key") or "", ()):
+        if core_registry._account_in_wards((ward,), user):
+            return {**proc, **override}
+    return proc
+
+
 def attach_off(conv: dict | None) -> bool:
     """Thủ tục của phiên bị tắt đính kèm cho tài khoản đăng nhập (core registry.ATTACH_OFF_BY_WARD theo tỉnh / phường
     của tài khoản, vd phường Nha Trang 1.012783 / 1.013831; hoặc phường tắt mọi thủ tục trên trợ lý —
@@ -16855,6 +16912,9 @@ def _validate_profile_dispatch() -> None:
     for key in _HUONG_DAN_DRIVE_ID:
         if key not in _BY_KEY:
             raise RuntimeError(f"_HUONG_DAN_DRIVE_ID có key không tồn tại: {key}")
+    for key in _BAN_THEO_XA:
+        if key not in _BY_KEY:
+            raise RuntimeError(f"_BAN_THEO_XA có key không tồn tại: {key}")
     for key, slugs in _HOAN_THIEN_THEO_TINH.items():
         if key not in _BY_KEY:
             raise RuntimeError(f"_HOAN_THIEN_THEO_TINH có key không tồn tại: {key}")

@@ -94,3 +94,28 @@ async def trace_requests(dossier_id: str) -> list[dict]:
         .sort("created_at", -1).limit(_TRACE_LIMIT).to_list(length=_TRACE_LIMIT)
     )
     return docs
+
+
+async def trace_signals(dossier_id: str) -> list[dict]:
+    """Số đo các lượt chạy của hồ sơ cho phân loại tự động (app/bug_reports/triage.py) — không lấy chữ OCR / LLM."""
+    return await (
+        get_db().traces.find(
+            {"dossier_id": dossier_id},
+            {"kind": 1, "status": 1, "error_code": 1, "errors": 1, "stats": 1, "fields_count": 1, "report.notFound": 1,
+             "created_at": 1},
+        ).sort("created_at", -1).limit(_TRACE_LIMIT).to_list(length=_TRACE_LIMIT)
+    )
+
+
+async def resolved_examples(limit: int) -> list[dict]:
+    """Lỗi đã xử lý gần nhất (xong / OCR / không phải lỗi) làm ví dụ cho phân loại tự động."""
+    return await (
+        get_db().bug_reports.find(
+            {**NOT_DELETED, "status": {"$in": ["done", "ocr", "notbug"]}},
+            {"title": 1, "text": 1, "status": 1, "notbug_note": 1},
+        ).sort("updated_at", -1).limit(limit).to_list(length=limit)
+    )
+
+
+async def set_auto(report_id: ObjectId, auto: dict) -> None:
+    await get_db().bug_reports.update_one({"_id": report_id, **NOT_DELETED}, {"$set": {"auto": auto}})

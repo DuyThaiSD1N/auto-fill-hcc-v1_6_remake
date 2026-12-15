@@ -51,7 +51,7 @@ from app.locations.catalog import (
 from app.channels.handfree.notify import service as notify_service
 from app.channels.handfree.flow_profiles import FLOW_PROFILES
 from app.channels.handfree.procedure_registry import (
-    attach_off, display_label, frequent_order, get_attach_pipeline, get_procedure, icon_vx, is_allowed_in_province,
+    attach_off, display_label, for_account, frequent_order, get_attach_pipeline, get_procedure, icon_vx, is_allowed_in_province,
     is_ready_in_province, is_tam_an, is_visible_in_province, portal_submit_rules, procedure_code, public_list, public_list_for,
 )
 from app.channels.handfree.profiles import service as profile_service
@@ -332,7 +332,7 @@ def _service_list_card(conv: dict | None = None) -> dict:
             "icon": p.get("icon", "📄"),
             "frequent": order is not None,
         }
-        code = procedure_code(p)
+        code = procedure_code(for_account(p, (conv or {}).get("auth_user")))
         if code:
             item["code"] = code  # mã TTHC — ô tìm kiếm của sheet "Tất cả thủ tục" lọc theo mã
         # Tên đầy đủ để tìm theo tên chính thức (title chỉ là tên ngắn).
@@ -2525,6 +2525,8 @@ def _agency_level_proc(conv: dict, proc: dict) -> dict:
     """Thủ tục "Sở hoặc UBND xã" (agencyLevelByAccount): gộp nhánh theo vai trò tài khoản + xã đang chọn, để mọi bước
     chọn cơ quan phía sau (câu dẫn, select_agency, thẻ cần bấm) đọc đúng một cấu hình."""
     loc = conv.get("location") or {}
+    # Bản theo xã tài khoản (registry _BAN_THEO_XA, vd Xã Phú Trạch còn mã / link cũ 1.013949) → mở đúng link cũ.
+    proc = for_account(proc, conv.get("auth_user")) or proc
     proc = with_agency_level(proc, (conv.get("auth_user") or {}).get("role"), proc.get("agencyWard") or loc.get("ward"))
     # agencyByProvince = {slug tỉnh: cờ chọn cơ quan}: cùng mã TTHC nhưng tỉnh này nộp ở cấp khác (vd Quảng Ngãi
     # 1.002693 nộp UBND xã, tỉnh khác nộp Sở Xây dựng) → gộp đè theo tỉnh đang chọn ở khối cơ quan.

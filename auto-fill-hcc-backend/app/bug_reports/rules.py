@@ -111,7 +111,24 @@ def serialize(doc: dict, access: str) -> dict:
             "province": doc.get("province"),
             "reporterName": doc.get("reporter_name"),
         })
+    from app.bug_reports.triage import public_view  # tránh vòng import: triage dùng rules.iso / vai trò
+
+    auto = public_view(doc.get("auto"), access)
+    if auto:
+        item["auto"] = auto
     return item
+
+
+def support_links(dossier_id: str | None, viewer_url: str, agent_url: str) -> dict:
+    """Nút sang trang Review lỗi (bản chụp trang cổng của hồ sơ, web Quản lý nội bộ) và web Agent tự sửa."""
+    from urllib.parse import quote
+
+    viewer = viewer_url.rstrip("/")
+    agent = agent_url.rstrip("/")
+    return {
+        "review": f"{viewer}/dossiers/{quote(dossier_id, safe='')}?tab=pages" if viewer and dossier_id else None,
+        "agent": f"{agent}/agent" if agent else None,
+    }
 
 
 def serialize_log(entries: list[dict] | None) -> list[dict]:

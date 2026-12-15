@@ -4,6 +4,7 @@ import { ErrorNotice, PageLoading, Spinner } from "../components/Status";
 import { match, navigate, onLinkClick, useLocation } from "../router";
 import { LAB_AUTH_EXPIRED_EVENT, labSession, loginLab, validateLabSession, type LabUser } from "./api";
 import AgentPage from "./auto/AutoTest";
+import MonitorPage, { MonitorBanner } from "./auto/Monitor";
 import { useAgentMe, type AgentMe, type WaitingJob } from "./auto/api";
 import ConfigPage from "./tools/ConfigPage";
 import LabRunPage from "./tools/LabRunPage";
@@ -20,6 +21,8 @@ const NAV = [
   // Ca test = Bộ ca test + Lần chạy + Cấu hình ghi (tab ở đầu trang, CaTestTabs trong tools/parts.tsx).
   { to: "/suites", label: "Ca test", icon: "flask" as const,
     match: (p: string) => ["/suites", "/runs", "/config"].some((x) => p.startsWith(x)) },
+  // Giám sát hạ tầng liên tục (agents/monitor.py): backend trợ lý nhân dân, OCR, LLM, GPU, hàng chờ vLLM + người trực.
+  { to: "/monitor", label: "Giám sát", icon: "gauge" as const, match: (p: string) => p.startsWith("/monitor") },
 ];
 
 // Số feedback tester gửi chưa dev nhận + ca đang chờ người bấm: tải lại mỗi 15 giây để thấy ngay mà không phải mở Agent tự sửa.
@@ -304,6 +307,7 @@ function Routes() {
   if (path === "/runs") return <LabRunsPage />;
   if ((params = match("/runs/:no", path)) && /^\d+$/.test(params.no)) return <LabRunResultPage key={params.no} no={Number(params.no)} />;
   if (path === "/config") return <ConfigPage />;
+  if (path === "/monitor") return <MonitorPage />;
   return <ErrorNotice message="Không có trang này." />;
 }
 
@@ -371,7 +375,10 @@ function Shell({ user, onLogout }: { user: LabUser; onLogout: () => void }) {
         </div>
       </header>
 
-      <main id="main-content" className="main" tabIndex={-1}><Routes /></main>
+      <main id="main-content" className="main" tabIndex={-1}>
+        <MonitorBanner hidden={loc.path.startsWith("/monitor")} />
+        <Routes />
+      </main>
     </div>
   );
 }

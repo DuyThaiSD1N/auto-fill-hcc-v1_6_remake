@@ -138,3 +138,21 @@ async def refresh(refresh_token: str, device_info: str | None = None, ip: str | 
                          username=user["username"], device_info=device_info, ip=ip)
 
     return {"accessToken": access, "refreshToken": new_refresh, "user": _user_public(user)}
+
+
+async def logout(refresh_token: str, device_info: str | None = None, ip: str | None = None) -> None:
+    """Thu hồi refresh token cán bộ vừa đăng xuất. Trước đây đăng xuất chỉ xoá token ở máy: trang extension khác còn
+    giữ token trong bộ nhớ làm mới được tới 30 ngày. Luôn ghi lý do "logout" (kể cả token đã thu hồi do xoay vòng)
+    để token đang trong ân hạn xoay vòng cũng hết dùng được. Token sai/không có thì im lặng — không lộ token nào hợp lệ."""
+    db = get_db()
+    payload = decode_refresh_token(refresh_token)
+    if not payload or payload.get("type") != "refresh":
+        return
+    user_id = payload["sub"]
+    stored = await db.refresh_tokens.find_one({"token_hash": token_hash(refresh_token), "user_id": user_id})
+    if not stored:
+        return
+    await db.refresh_tokens.update_one(
+        {"_id": stored["_id"]},
+        {"$set": {"revoked_at": stored.get("revoked_at") or _now(), "revoked_reason": "logout"}})
+    await audit.log_auth(db, "logout", user_id=user_id, device_info=device_info, ip=ip)

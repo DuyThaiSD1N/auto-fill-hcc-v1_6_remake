@@ -158,13 +158,19 @@ def test_hai_trang_mobile_thu_scanic_goc_chinh_roi_du_phong_roi_moi_ve_local(mon
         assert "const SCANIC_ON = false;" in render("HS-TEST-SCANIC")
 
 
+def _doan_nen(html: str, toi_da_ms: int | None = None) -> str:
+    """Đoạn JS nén của trang (hạn giờ + nén tệp + hàng nén trang), tuỳ chọn rút ngắn hạn giờ để test chạy nhanh."""
+    start = html.index("const NEN_TOI_DA_MS = 8000;")
+    end = html.index("const pdfDaNen = new WeakSet();") + len("const pdfDaNen = new WeakSet();")
+    doan = html[start:end]
+    return doan if toi_da_ms is None else doan.replace("const NEN_TOI_DA_MS = 8000;", f"const NEN_TOI_DA_MS = {toi_da_ms};")
+
+
 def _chay_hang_nen(html: str) -> dict:
     """Chạy đúng đoạn hàng nén của trang trong node với NenTep giả (ghi lại thứ tự bắt đầu/kết thúc)."""
     import json
     import subprocess
 
-    start = html.index("const nenSan = new WeakMap();")
-    end = html.index("const pdfDaNen = new WeakSet();")
     script = """
 const log = [];
 const NenTep = { forUpload: async (b) => {
@@ -174,7 +180,7 @@ const NenTep = { forUpload: async (b) => {
   if (b.ten === "loi") throw new Error("hong");
   return { ten: b.ten + "-nen" };
 } };
-""" + html[start:end] + """
+""" + _doan_nen(html) + """
 (async () => {
   const a = { ten: "a" }, b = { ten: "b" }, loi = { ten: "loi" };
   nenTrang(a); nenTrang(b); nenTrang(loi);
@@ -201,6 +207,49 @@ def test_hai_trang_mobile_nen_tung_trang_ngay_luc_chup_xep_hang_mot_trang_mot_lu
         assert "[blobs] = await Promise.all([Promise.all(blobs.map(nenTrang)), loadPdfLib()]);" in html
         assert 'if (typeof NenTep === "undefined" || pdfDaNen.has(f)) return f;' in html
         assert html.count("pdfDaNen.add(pdf);") == 2
+
+
+def test_hai_trang_mobile_nen_qua_han_thi_gui_ban_goc_va_hang_nen_di_tiep():
+    """Điện thoại yếu nén một ảnh mất cả phút: quá hạn thì dùng bản gốc, trang sau trong hàng vẫn được nén."""
+    import json
+    import subprocess
+
+    from app.upload_session.mobile_page import render_mobile_page as render_autofill
+
+    for render in (render_mobile_page, render_autofill):
+        html = render("HS-TEST-NEN-HAN")
+        script = """
+const loadPdfLib = async () => {};
+const NenTep = { forUpload: (b) => b.ten.startsWith("treo") ? new Promise(() => {}) : Promise.resolve({ ten: b.ten + "-nen" }) };
+""" + _doan_nen(html, 50) + """
+(async () => {
+  const treo = { ten: "treo" }, sau = { ten: "sau" }, tep = { ten: "treo-tep" }, nhanh = { ten: "nhanh" };
+  const trang = await Promise.all([nenTrang(treo), nenTrang(sau)]);
+  const tepRa = await Promise.all([nenTruocKhiGui(tep, false), nenTruocKhiGui(nhanh, true)]);
+  console.log(JSON.stringify({
+    trang: trang.map((x) => x.ten), tep: tepRa.map((x) => x.ten),
+    quaHan: [treo, sau, tep, nhanh].map((x) => nenQuaHan.has(x)),
+  }));
+})();
+"""
+        out = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=20)
+        assert out.returncode == 0, out.stderr
+        kq = json.loads(out.stdout)
+        assert kq["trang"] == ["treo", "sau-nen"]
+        assert kq["tep"] == ["treo-tep", "nhanh-nen"]
+        assert kq["quaHan"] == [True, False, True, False]
+
+
+def test_handfree_ghi_tep_va_trang_bo_nen_vi_qua_han():
+    import json
+
+    from app.channels.handfree.documents.router import _scan_timing
+
+    html = render_mobile_page("HS-TEST-BO-NEN")
+    assert "bo_nen: nenQuaHan.has(f) ? 1 : undefined" in html
+    assert html.count("trang_bo_nen") == 2
+    out = _scan_timing(json.dumps({"nguon": "scan", "trang_bo_nen": 2, "tep": [{"nen_ms": 8001, "bo_nen": 1}]}))
+    assert out["trang_bo_nen"] == 2 and out["tep"] == [{"nen_ms": 8001, "bo_nen": 1}]
 
 
 def test_handfree_gui_kem_thoi_gian_xu_ly_anh_cua_luot_scan():

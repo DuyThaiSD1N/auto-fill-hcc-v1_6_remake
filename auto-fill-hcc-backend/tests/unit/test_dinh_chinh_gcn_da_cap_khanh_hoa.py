@@ -330,7 +330,9 @@ def test_ke_khai_link_shares_registry_key_and_picks_branch_by_ward():
     # điền sẵn, bấm thẻ đầu (bỏ Sở NN&MT của trang mã cũ, 07/12/2026).
     assert link["provinceOnlyAgency"] is True and link["selectSo"] is True
     assert "soAgencyByProvince" not in link
-    assert "submitCardIncludes" not in link and "submitCardIncludesByWard" not in link
+    # 15/12/2026: bấm thẻ Sở NN&MT tỉnh Khánh Hòa (lật "Sau" khi trang 1 không có).
+    assert link["submitCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa" and link["submitCardRequired"] is True
+    assert "submitCardIncludesByWard" not in link
 
 
 def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
@@ -351,7 +353,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert procedure["bxdFlow"]["capability"] == "supportsBxdFlowKhanhHoa"
     assert field_review_registry.get(_KEY)["required"] == ()
     assert procedure["agencyProvinceOnly"] is True and procedure["agencySoFirst"] is True
-    assert "agencySoByProvince" not in procedure and "agencyCardIncludes" not in procedure
+    assert "agencySoByProvince" not in procedure and procedure["agencyCardIncludes"] == "Sở Nông nghiệp và Môi trường - tỉnh Khánh Hòa"
     assert "agencyCardIncludesByWard" not in procedure
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")
     assert not handfree.is_allowed_in_province(procedure, "laocai")

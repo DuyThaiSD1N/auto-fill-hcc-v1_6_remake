@@ -32,6 +32,7 @@ import browser
 import claude_runner
 import evidence
 import lab
+import monitor
 import remote
 import replay
 import runner_hub
@@ -41,7 +42,7 @@ from config import (
     PUBLISH_WEB,
     AGENTS_DIR, AUTH_BACKEND_URL, BACKEND_URL, DEFAULT_ROUNDS, DEFAULT_RUNS, GIT_REMOTE, HOST, MAX_ROUNDS, MAX_RUNS, PORT, RUNS,
     CASES, ROOT, SERVER_MODE, SLOT, SLOTS, USE_WORKSPACE, VNC_ENABLED, WORKSPACE_PUSH, account_role, roles_split, server_problems,
-    slot_backend, slot_cases,
+    backend_env, slot_backend, slot_cases,
 )
 import orchestrator
 from orchestrator import Job, close_handoff, control_dir, now
@@ -795,69 +796,187 @@ def preflight(requestId: str = "", _: dict = Depends(require_operator)) -> dict:
     return {"ok": not _blocking(checks), "checks": checks, "checkedAt": now()}
 
 
-# ---- tình trạng máy chủ (ô trò chuyện ở khung Phản ánh mới, 15/12/2026) ----------------------------------------------------
-# Người vận hành hỏi "server có lag không": đo thời gian trả healthz của backend chính (đăng nhập) và các backend thử, tải CPU,
-# RAM, kèm đúng các mục kiểm tra trước khi tạo ca. Chỉ đọc, không đổi gì.
+# ---- tình trạng hệ thống trợ lý nhân dân (ô trò chuyện của web, 15/12/2026) -----------------------------------------------
+# Người vận hành hỏi "server có lag không": đo backend trợ lý nhân dân (production, cũng là backend đăng nhập của web), OCR Tiếng
+# Nói và LLM mà backend đó đang dùng (địa chỉ + khoá lấy từ .env backend, trên server là bản chép .env production). OCR gửi một
+# ảnh nhỏ, LLM hỏi một câu trả lời một chữ: đo đúng thời gian xử lý thật, không chỉ xem máy còn mở cổng. Không đổi gì.
 
-_SLOW_MS = 2000
-
-
-def _memory() -> dict | None:
-    """RAM của máy chạy dịch vụ (Linux /proc/meminfo). Máy khác trả None."""
-    try:
-        info = {}
-        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
-            key, _, rest = line.partition(":")
-            if rest.split():
-                info[key] = int(rest.split()[0])  # kB
-        total, free = info["MemTotal"], info.get("MemAvailable", info["MemFree"])
-        return {"totalGb": round(total / 1024 ** 2, 1), "freeGb": round(free / 1024 ** 2, 1), "usedPct": round(100 * (1 - free / total))}
-    except (OSError, KeyError, ValueError, ZeroDivisionError):
-        return None
+_SLOW_MS = {"backend": 2000, "ocr": 15000, "llm": 10000}
+_PROBE_TIMEOUT_S = {"backend": 10, "ocr": 60, "llm": 45}
 
 
-def _load() -> dict | None:
-    if not hasattr(os, "getloadavg"):
-        return None
-    try:
-        one, five, fifteen = os.getloadavg()
-    except OSError:
-        return None
-    return {"one": round(one, 2), "five": round(five, 2), "fifteen": round(fifteen, 2), "cpus": os.cpu_count() or 1}
+def _host(url: str) -> str:
+    parsed = httpx.URL(url)
+    return f"{parsed.host}:{parsed.port}" if parsed.host and parsed.port else parsed.host or url
 
 
-def _timed_healthz(name: str, url: str) -> dict:
+def _probe_image() -> bytes:
+    """Ảnh PNG nhỏ có chữ để OCR đọc thử."""
+    from io import BytesIO
+
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (360, 80), "white")
+    ImageDraw.Draw(image).text((16, 28), "KIEM TRA OCR 2026", fill="black")
+    out = BytesIO()
+    image.save(out, format="PNG")
+    return out.getvalue()
+
+
+def _probe(group: str, name: str, url: str, call) -> dict:
     started = time.monotonic()
-    ok, detail = verify.healthz(url)
-    return {"name": name, "url": url, "ok": ok, "ms": round((time.monotonic() - started) * 1000), "detail": "" if ok else detail[:200]}
+    try:
+        detail = call()
+        ok = True
+    except Exception as reason:  # noqa: BLE001 — mọi lỗi mạng / HTTP đều là "không trả lời được", ghi lại cho người đọc
+        ok, detail = False, f"{type(reason).__name__}: {str(reason)[:160]}"
+    ms = round((time.monotonic() - started) * 1000)
+    return {"group": group, "name": name, "host": _host(url), "ok": ok, "ms": ms, "detail": detail,
+            "slow": ok and ms > _SLOW_MS[group]}
+
+
+def _check_backend(url: str) -> str:
+    response = httpx.get(f"{url.rstrip('/')}/healthz", timeout=_PROBE_TIMEOUT_S["backend"])
+    response.raise_for_status()
+    version = (response.json() or {}).get("version")
+    return f"phiên bản {version}" if version else ""
+
+
+def _check_ocr(url: str, key: str, image: bytes) -> str:
+    response = httpx.post(f"{url.rstrip('/')}/v1/ocr", files=[("files", ("kiem-tra.png", image, "image/png"))],
+                          data={"max_tokens": "32"}, headers={"Authorization": f"Bearer {key}"} if key else None,
+                          timeout=_PROBE_TIMEOUT_S["ocr"])
+    if response.status_code >= 400:
+        raise RuntimeError(f"HTTP {response.status_code}: {response.text[:120]}")
+    return ""
+
+
+def _check_llm(url: str, model: str, key: str) -> str:
+    base = url.rstrip("/")
+    response = httpx.post(base + ("/chat/completions" if base.endswith("/v1") else "/v1/chat/completions"),
+                          json={"model": model, "messages": [{"role": "user", "content": "Chỉ trả lời đúng chữ OK"}],
+                                "max_tokens": 8, "temperature": 0, "stream": False,
+                                "chat_template_kwargs": {"enable_thinking": False}},
+                          headers={"Authorization": f"Bearer {key}"} if key else None, timeout=_PROBE_TIMEOUT_S["llm"],
+                          verify=False)
+    if response.status_code >= 400:
+        raise RuntimeError(f"HTTP {response.status_code}: {response.text[:120]}")
+    choices = response.json().get("choices") or []
+    if not choices or not (choices[0].get("message") or {}).get("content"):
+        raise RuntimeError("LLM trả nội dung rỗng")
+    return model
+
+
+def _service_targets(env: dict[str, str]) -> list[tuple[str, str, str, object]]:
+    """(nhóm, tên, url, hàm đo) theo đúng các máy backend đang cấu hình; trùng địa chỉ thì đo một lần."""
+    targets: list[tuple[str, str, str, object]] = [
+        ("backend", "Backend trợ lý nhân dân", AUTH_BACKEND_URL, lambda url=AUTH_BACKEND_URL: _check_backend(url))]
+    ocr_key, ocr_key_phu = env.get("OCR_TIENGNOI_API_KEY", ""), env.get("FALLBACK_OCR_TIENGNOI_API_KEY", "")
+    image: list[bytes] = []
+
+    def ocr(url: str, key: str):
+        def call() -> str:
+            if not image:
+                image.append(_probe_image())
+            return _check_ocr(url, key, image[0])
+        return call
+
+    for name, key, api_key in (("OCR cân bằng tải", "OCR_TIENGNOI_LB_BASE_URL", ocr_key),
+                               ("OCR máy chính", "OCR_TIENGNOI_BASE_URL", ocr_key),
+                               ("OCR máy phụ", "FALLBACK_OCR_TIENGNOI_BASE_URL", ocr_key_phu or ocr_key)):
+        if env.get(key):
+            targets.append(("ocr", name, env[key], ocr(env[key], api_key)))
+    llm_key, model = env.get("LLM_API_KEY", ""), env.get("LLM_MODEL", "")
+    for name, key, use_model in (("LLM cân bằng tải", "LLM_LB_BASE_URL", model),
+                                 ("LLM máy chính", "LLM_BASE_URL", model),
+                                 ("LLM máy phụ", "FALLBACK_LLM_BASE_URL", env.get("FALLBACK_LLM_MODEL") or model),
+                                 ("OCR Qwen", "OCR_QWEN_BASE_URL", env.get("OCR_QWEN_MODEL") or model)):
+        if env.get(key) and use_model:
+            targets.append(("llm", name, env[key], lambda url=env[key], m=use_model: _check_llm(url, m, llm_key)))
+    seen: set[tuple[str, str]] = set()
+    unique = []
+    for group, name, url, call in targets:
+        if (group, url.rstrip("/")) not in seen:
+            seen.add((group, url.rstrip("/")))
+            unique.append((group, name, url, call))
+    return unique
 
 
 @app.get("/agent-api/server-status")
 def server_status(_: dict = Depends(require_operator)) -> dict:
-    """ok = không mục nào chặn tạo ca; slow = các dấu hiệu chậm (backend trả quá 2 giây, CPU quá tải, RAM gần hết)."""
+    """ok = mọi máy đều trả lời; slow = máy trả lời quá ngưỡng (backend 2 giây, OCR 15 giây, LLM 10 giây)."""
     started = time.monotonic()
-    targets = [("Backend chính (đăng nhập)", AUTH_BACKEND_URL)]
-    targets += [(f"Backend thử luồng {slot + 1}" if SLOTS > 1 else "Backend thử", slot_backend(slot)) for slot in range(SLOTS)]
-    names: dict[str, str] = {}
-    for name, url in targets:
-        names.setdefault(url, name)  # máy local: backend thử có thể trùng backend chính → đo một lần
-    targets = [(name, url) for url, name in names.items()]
-    with ThreadPoolExecutor(max_workers=len(targets) + 1) as pool:
-        checks_future = pool.submit(system_checks)
-        probes_future = [pool.submit(_timed_healthz, name, url) for name, url in targets]
-        checks = checks_future.result()
-        probes = [future.result() for future in probes_future]
-    load, memory = _load(), _memory()
-    slow = [f"{p['name']} trả healthz sau {p['ms']} ms." for p in probes if p["ok"] and p["ms"] > _SLOW_MS]
-    if load and load["one"] > load["cpus"] * 1.5:
-        slow.append(f"Tải CPU 1 phút là {load['one']} trên {load['cpus']} nhân (quá tải).")
-    if memory and memory["usedPct"] >= 90:
-        slow.append(f"RAM đã dùng {memory['usedPct']}%, còn {memory['freeGb']} GB.")
-    with service.lock:
-        running, queued = service.running(), len(service.waiting)
-    return {"ok": not _blocking(checks), "slow": slow, "checks": checks, "backends": probes, "load": load, "memory": memory,
-            "running": running, "queued": queued, "slots": SLOTS, "tookMs": round((time.monotonic() - started) * 1000),
-            "checkedAt": now()}
+    env = backend_env()
+    targets = _service_targets(env)
+    with ThreadPoolExecutor(max_workers=len(targets)) as pool:
+        services = list(pool.map(lambda t: _probe(t[0], t[1], t[2], t[3]), targets))
+    missing = [label for label, keys in (("OCR", ("OCR_TIENGNOI_LB_BASE_URL", "OCR_TIENGNOI_BASE_URL")),
+                                         ("LLM", ("LLM_LB_BASE_URL", "LLM_BASE_URL"))) if not any(env.get(k) for k in keys)]
+    slow = [f"{s['name']} trả lời sau {s['ms'] / 1000:.1f} giây." for s in services if s["slow"]]
+    return {"ok": all(s["ok"] for s in services), "slow": slow, "services": services, "missing": missing,
+            "tookMs": round((time.monotonic() - started) * 1000), "checkedAt": now()}
+
+
+# ---- giám sát hạ tầng liên tục (monitor.py) ---------------------------------------------------------------------------
+
+def _measure() -> dict:
+    """Một lần đo cho mục Giám sát: cùng các máy với "Kiểm tra server" + tải máy + GPU + hàng chờ vLLM."""
+    env = backend_env()
+    targets = _service_targets(env)
+    llm_targets = [(name, url) for group, name, url, _ in targets if group == "llm"]
+    with ThreadPoolExecutor(max_workers=len(targets) + len(llm_targets)) as pool:
+        services = pool.map(lambda t: _probe(t[0], t[1], t[2], t[3]), targets)
+        queues = pool.map(lambda t: monitor.vllm_metrics(t[0], t[1], env.get("LLM_API_KEY", "")), llm_targets)
+        services, queues = list(services), [q for q in queues if q]
+    # Tải máy chỉ có nghĩa khi backend chạy cùng máy với dịch vụ agent (server autotest); máy khác thì không đo được.
+    local = httpx.URL(AUTH_BACKEND_URL).host in ("127.0.0.1", "localhost")
+    return {"services": services, "host": monitor.host_metrics() if local else None, "gpu": monitor.gpu_metrics(),
+            "vllm": queues}
+
+
+MONITOR = monitor.Monitor(RUNS / "monitor.json", _measure)
+
+
+@app.on_event("startup")
+async def _start_monitor() -> None:
+    # Test không chạy vòng đo nền (gọi mạng thật); máy muốn tắt thì đặt AUTOTEST_MONITOR=0.
+    if os.environ.get("AUTOTEST_MONITOR", "1") != "0" and "PYTEST_CURRENT_TEST" not in os.environ:
+        MONITOR.start()
+
+
+class MonitorDemo(BaseModel):
+    on: StrictBool
+
+
+@app.get("/agent-api/monitor")
+def monitor_view(brief: int = 0, _: dict = Depends(require_operator)) -> dict:
+    """brief=1: chỉ cảnh báo đang mở (băng cảnh báo ở mọi trang tải lại mỗi phút, không kéo cả lịch sử)."""
+    view = MONITOR.view()
+    if brief:
+        return {k: view[k] for k in ("demo", "open", "lastAt", "running")}
+    return view
+
+
+@app.post("/agent-api/monitor/demo")
+def monitor_demo(body: MonitorDemo, _: dict = Depends(require_operator)) -> dict:
+    """Chế độ demo: đo mỗi phút, mở cảnh báo ngay lần đầu, chuyển bậc người trực nhanh gấp 3."""
+    MONITOR.set_demo(body.on)
+    return MONITOR.view()
+
+
+@app.post("/agent-api/monitor/check")
+def monitor_check(_: dict = Depends(require_operator)) -> dict:
+    MONITOR.check_now()
+    return {"ok": True}
+
+
+@app.post("/agent-api/monitor/alerts/{alert_id}/ack")
+def monitor_ack(alert_id: str, user: dict = Depends(require_operator)) -> dict:
+    try:
+        MONITOR.ack(alert_id, user.get("name") or user.get("username") or "?")
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Không có cảnh báo này.") from None
+    return MONITOR.view()
 
 
 @app.post("/agent-api/jobs")

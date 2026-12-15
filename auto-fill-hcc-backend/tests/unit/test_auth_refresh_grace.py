@@ -115,3 +115,33 @@ async def test_lam_moi_danh_dau_ly_do_xoay_vong(db):
     token = _stored_refresh(db, uid)
     await service.refresh(token)
     assert db.raw.refresh_tokens.find_one({"token_hash": token_hash(token)})["revoked_reason"] == "rotated"
+
+
+async def test_dang_xuat_thu_hoi_refresh_token(db):
+    """Trang extension khác còn giữ token trong bộ nhớ không được làm mới lại phiên đã đăng xuất."""
+    uid = _user(db)
+    token = _stored_refresh(db, uid)
+    await service.logout(token, "chrome", ip="1.2.3.4")
+    with pytest.raises(AppError) as exc:
+        await service.refresh(token)
+    assert exc.value.code == 401
+    assert [e["event"] for e in _events(db)] == ["logout", "refresh_fail"]
+
+
+async def test_dang_xuat_cat_an_han_xoay_vong(db):
+    """Token vừa xoay vòng (còn ân hạn 60 giây) mà cán bộ đăng xuất → không còn ân hạn."""
+    uid = _user(db)
+    token = _stored_refresh(db, uid, revoked_at=datetime.now(timezone.utc), revoked_reason="rotated")
+    await service.logout(token)
+    with pytest.raises(AppError):
+        await service.refresh(token)
+    assert db.raw.refresh_tokens.find_one({"user_id": uid})["revoked_reason"] == "logout"
+
+
+async def test_dang_xuat_token_sai_im_lang(db):
+    uid = _user(db)
+    other = _stored_refresh(db, uid)
+    await service.logout("khong-phai-jwt")
+    await service.logout(create_refresh_token(uid))   # chữ ký đúng nhưng không có trong kho
+    assert _events(db) == []
+    assert (await service.refresh(other))["accessToken"]

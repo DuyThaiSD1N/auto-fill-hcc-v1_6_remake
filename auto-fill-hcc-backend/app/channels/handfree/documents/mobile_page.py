@@ -325,10 +325,22 @@ function render(p, {{ source = "unknown" }} = {{}}) {{
 
 // Nén trước khi gửi bằng /static/nen-tep.js (dùng chung với 2 extension): ảnh về ~300 KB (dò chất lượng JPEG, cắt
 // viền khi chắc chắn không mất nội dung), PDF thay ảnh quét bên trong (bỏ qua PDF ký số). Lỗi/không nhỏ hơn → bản gốc.
+// Nén quá NEN_TOI_DA_MS thì gửi bản gốc: trên điện thoại đang yếu (hết RAM, nóng máy, trình duyệt hãm trang) một
+// ảnh có thể nén mất cả phút, còn gửi bản gốc vài MB qua 4G chỉ thêm vài giây. Lần nén dở không huỷ được, chạy nốt
+// trong nền rồi bị bỏ.
+const NEN_TOI_DA_MS = 8000;
+const nenQuaHan = new WeakSet();   // tệp/ảnh gốc đã gửi nguyên vì nén quá hạn
+function nenCoHan(viecNen, goc) {{
+  let hen;
+  const quaHan = new Promise((ok) => {{ hen = setTimeout(() => {{ nenQuaHan.add(goc); ok(goc); }}, NEN_TOI_DA_MS); }});
+  return Promise.race([Promise.resolve(viecNen).catch(() => goc), quaHan]).finally(() => clearTimeout(hen));
+}}
 async function nenTruocKhiGui(f, isPdf) {{
   if (typeof NenTep === "undefined" || pdfDaNen.has(f)) return f;
-  if (isPdf) {{ try {{ await loadPdfLib(); }} catch (_) {{ return f; }} }}
-  return NenTep.forUpload(f);
+  return nenCoHan((async () => {{
+    if (isPdf) {{ try {{ await loadPdfLib(); }} catch (_) {{ return f; }} }}
+    return NenTep.forUpload(f);
+  }})(), f);
 }}
 // Ảnh đổi sang JPEG (PNG, HEIC…) thì đổi đuôi tên cho khớp loại tệp.
 function tenSauNen(name, blob, fallback) {{
@@ -342,7 +354,7 @@ let hangNen = Promise.resolve();
 function nenTrang(blob) {{
   if (!blob || typeof NenTep === "undefined") return Promise.resolve(blob);
   if (!nenSan.has(blob)) {{
-    const p = hangNen.then(() => NenTep.forUpload(blob, {{ giayTo: false }})).catch(() => blob);
+    const p = hangNen.then(() => nenCoHan(NenTep.forUpload(blob, {{ giayTo: false }}), blob));
     hangNen = p;
     nenSan.set(blob, p);
   }}
@@ -366,7 +378,7 @@ async function upload(files, hint, scanTiming = null, nguon = "") {{
       const isPdf = f.type === "application/pdf" || /[.]pdf$/i.test(f.name || "");
       const tNen = Date.now();
       const out = await nenTruocKhiGui(f, isPdf);
-      tep.push({{ nen_ms: Date.now() - tNen, kb_goc: Math.round((f.size || 0) / 1024), kb_nen: Math.round((out.size || 0) / 1024) }});
+      tep.push({{ nen_ms: Date.now() - tNen, kb_goc: Math.round((f.size || 0) / 1024), kb_nen: Math.round((out.size || 0) / 1024), bo_nen: nenQuaHan.has(f) ? 1 : undefined }});
       fd.append("files", out, isPdf ? (f.name || "tai-lieu.pdf") : tenSauNen(f.name, out, "anh.jpg"));
     }}
     if (hint) fd.append("doc_key", hint);
@@ -666,7 +678,8 @@ async function finishScan() {{
     const pdfBlob = await imagesToPdf(images.map((image) => image.blob));
     const pdf = new File([pdfBlob], `scan-${{Date.now()}}.pdf`, {{ type: "application/pdf" }});
     pdfDaNen.add(pdf);
-    const job = upload([pdf], "", {{ bo_quet: "local", so_trang: images.length, nen_ghep_ms: Date.now() - t0 }});
+    const trangBoNen = images.filter((image) => nenQuaHan.has(image.blob)).length;
+    const job = upload([pdf], "", {{ bo_quet: "local", so_trang: images.length, nen_ghep_ms: Date.now() - t0, trang_bo_nen: trangBoNen }});
     track(job);
     const ok = await job;
     if (!ok) {{
@@ -767,7 +780,8 @@ async function openScanicWidget() {{
     const pdfBlob = await imagesToPdf(blobs);
     const pdf = new File([pdfBlob], `scan-${{Date.now()}}.pdf`, {{ type: "application/pdf" }});
     pdfDaNen.add(pdf);
-    const timing = {{ bo_quet: "scanic", so_trang: blobs.length, cho_lam_net_ms: t1 - t0, nen_ghep_ms: Date.now() - t1 }};
+    const timing = {{ bo_quet: "scanic", so_trang: blobs.length, cho_lam_net_ms: t1 - t0, nen_ghep_ms: Date.now() - t1,
+                     trang_bo_nen: blobs.filter((b) => nenQuaHan.has(b)).length }};
     const ok = await track(upload([pdf], "", timing));   // upload NGAY như finishScan handfree
     if (!ok) $("stat").textContent = "⚠️ Chưa gửi được PDF — kiểm tra mạng rồi thử lại nhé.";
   }} catch (e) {{

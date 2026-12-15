@@ -2,6 +2,8 @@ import asyncio
 import re
 from types import SimpleNamespace
 
+import pytest
+
 from app.pipelines._shared import fold
 from app.pipelines.cap_doi_gcn_khanh_hoa.attach import planner
 from app.pipelines.cap_doi_gcn_khanh_hoa.attach.prompt import SYSTEM_PROMPT
@@ -399,7 +401,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert field_review_registry.get(_KEY)["required"] == ()
     assert procedure["agencyProvince"] == "Khánh Hòa"
     # DVCQG trang riêng Khánh Hòa 1.117036 (14/12/2026): chọn Tỉnh, gạt "Sở", giữ Văn phòng Đăng ký đất đai Khánh Hòa cổng
-    # điền sẵn, bấm thẻ đầu — khớp cờ của link kê khai.
+    # điền sẵn; 15/12/2026 bấm thẻ Sở NN&MT tỉnh Khánh Hòa (lật "Sau" khi trang 1 không có) — khớp cờ của link kê khai.
     assert link.get("provinceOnlyAgency") is True and link.get("selectSo") is True
     assert procedure["agencyProvinceOnly"] is True and procedure["agencySoFirst"] is True
     assert handfree.is_allowed_in_province(procedure, "khanhhoa")
@@ -408,7 +410,7 @@ def test_tro_ly_chi_tai_khoan_khanh_hoa_dung_pipeline_loi():
     assert handfree.get_attach_pipeline(_KEY) is get_attach_pipeline(_KEY)
     assert {doc["key"] for doc in procedure["requiredDocs"] if not doc.get("optional")} == {"don", "gcn"}
     assert PROCEDURE_HMONG[_KEY] and PROCEDURE_HINTS[_KEY]
-    assert "agencyCardIncludes" not in procedure and "submitCardIncludes" not in link
+    assert procedure["agencyCardIncludes"] == link["submitCardIncludes"] == _KH_SO and link["submitCardRequired"] is True
     assert "agencySoByProvince" not in procedure and "soAgencyByProvince" not in link
     assert "agencyCardIncludesByWard" not in procedure
 
@@ -433,19 +435,20 @@ def test_tam_link_khanh_hoa_gat_so_chon_so_nnmt_va_bam_the_so():
         assert link["needsAgencySelect"] is True and link["provinceOnlyAgency"] is True, key
         assert link["selectSo"] is True and link["soAgencyByProvince"] == {"khanhhoa": _KH_SO}, key
         assert link["submitCardIncludes"] == _KH_SO and "submitCardIncludesByWard" not in link, key
+        assert link["submitCardRequired"] is True, key  # thẻ Sở NN&MT nằm trang 2 → lật "Sau", không lùi về thẻ đầu
         assert "submitCardIndex" not in link, key  # chốt theo chữ trên thẻ, không theo vị trí
         proc = get_tro_ly(key)
         assert proc["agencyProvinceOnly"] is True and proc["agencySoFirst"] is True, key
         assert proc["agencySoByProvince"] == {"khanhhoa": _KH_SO} and proc["agencyCardIncludes"] == _KH_SO, key
         assert "agencyCardIncludesByWard" not in proc, key
-    # Tách thửa / hợp thửa (1.117032) vẫn bấm thẻ chi nhánh theo xã dưới "Sở" — không thuộc đợt chuyển này.
+    # Tách thửa / hợp thửa (1.117032): thẻ mặc định Sở NN&MT, bảng chi nhánh chỉ ở nhánh tài khoản xã (agencyLevelByAccount).
     tach = next(link for link in KE_KHAI_LINKS if link["key"] == "tach-thua-hop-thua-dat-khanh-hoa")
-    assert tach["selectSo"] is True and tach["submitCardIncludesByWard"]
+    assert tach["selectSo"] is True and "submitCardIncludesByWard" not in tach
 
 
 # 14/12/2026 (QĐ 4365/QĐ-UBND Khánh Hòa, Phụ lục II): 6 thủ tục sang trang DVCQG riêng Khánh Hòa, cơ quan duy nhất "Văn
-# phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn (không chọn lại Sở NN&MT), bấm thẻ đầu (tách thửa
-# vẫn theo bảng chi nhánh của xã); trang iGate in mã mới → detect.codeOnPage.
+# phòng Đăng ký đất đai Khánh Hòa" → gạt "Sở", giữ cơ quan cổng điền sẵn (không chọn lại Sở NN&MT); trang iGate in mã mới →
+# detect.codeOnPage. 15/12/2026: cả 6 (kể cả tách thửa, bỏ bảng chi nhánh theo xã) bấm thẻ Sở NN&MT tỉnh Khánh Hòa.
 _KH_VPDK_KEYS = {
     "cap-doi-gcn-khanh-hoa": ("1.117036", "01a1157a-446b-74df-a5e9-3b4a5443f367"),
     "tach-thua-hop-thua-dat-khanh-hoa": ("1.117032", "01a11565-2c1c-76cb-a403-d150b320ff60"),
@@ -465,13 +468,17 @@ def test_sau_thu_tuc_khanh_hoa_doi_ma_theo_qd_4365_va_tu_nhan_theo_ma_tren_trang
         link = links[key]
         assert link["code"] == code and link["url"] == "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/" + uuid, key
         assert link["needsAgencySelect"] is True and link["provinceOnlyAgency"] is True and link["selectSo"] is True, key
-        assert "soAgencyByProvince" not in link and "submitCardIncludes" not in link, key
+        # 15/12/2026 (người dùng chốt theo ảnh cổng): không chọn lại ô thứ hai, nhưng bấm thẻ Sở NN&MT tỉnh Khánh Hòa —
+        # danh sách 16 thẻ (chi nhánh + Sở NN&MT, 10 thẻ/trang), trang 1 không có thì lật "Sau".
+        assert "soAgencyByProvince" not in link and "submitCardIncludesByWard" not in link, key
+        assert link["submitCardIncludes"] == _KH_SO and link["submitCardRequired"] is True, key
         core = get_procedure(key)
         assert core["detect"]["codeOnPage"] is True and core["detect"]["urlScope"] == ["khanhhoa.gov.vn"], key
         proc = get_tro_ly(key)
         assert proc["detect"] == core["detect"] and proc["keKhaiUrl"] == link["url"], key
         assert proc["agencyProvinceOnly"] is True and proc["agencySoFirst"] is True, key
-        assert "agencySoByProvince" not in proc and "agencyCardIncludes" not in proc, key
+        assert "agencySoByProvince" not in proc and proc["agencyCardIncludes"] == _KH_SO, key
+        assert "agencyCardIncludesByWard" not in proc, key
 
 
 def test_bon_thu_tuc_khanh_hoa_cum_nhan_dien_khop_ca_ten_cu_lan_ten_moi():
@@ -502,7 +509,8 @@ def test_tro_ly_cap_doi_khanh_hoa_gat_so_giu_van_phong_dang_ky_dat_dai():
     r = flow._guide_login_on_page(conv, proc, dict(loc), {"agencyBlock": True})  # noqa: SLF001
     assert len(r.actions) == 1 and r.actions[0]["type"] == "select_agency", r.actions
     assert r.actions[0]["soMode"] is True and "Khánh Hòa" in r.actions[0]["province"]
-    assert not r.actions[0].get("soAgency") and not r.actions[0].get("cardIncludes")
+    # Không chọn lại ô thứ hai; 15/12/2026 bấm thẻ Sở NN&MT (portal-dvc.js lật "Sau" khi trang 1 không có).
+    assert not r.actions[0].get("soAgency") and r.actions[0]["cardIncludes"] == _KH_SO
 
 
 def test_tro_ly_khanh_hoa_gat_so_chon_so_nnmt_va_bam_the_so():
@@ -512,20 +520,30 @@ def test_tro_ly_khanh_hoa_gat_so_chon_so_nnmt_va_bam_the_so():
     _KEY_SO = "dang-ky-bien-phap-bao-dam-khanh-hoa"  # còn đi trang DVCQG mã cũ, thẻ Sở NN&MT
     proc = flow.get_procedure(_KEY_SO)
     loc = {"province": "Tỉnh Khánh Hòa", "province_slug": "khanhhoa", "ward": "Phường Nam Nha Trang"}
+    tinh = {"role": "province"}
     conv = {"_id": "t-kh-so", "state": "guide_login", "history": [], "milestones": [], "procedure_key": _KEY_SO,
-            "client_capabilities": {"supportsAgencyCard": True, "supportsSoAgency": True}, "location": dict(loc)}
+            "client_capabilities": {"supportsAgencyCard": True, "supportsSoAgency": True}, "location": dict(loc),
+            "auth_user": tinh}
     r = flow._guide_login_on_page(conv, proc, dict(loc), {"agencyBlock": True})  # noqa: SLF001
     assert r.actions == [{"type": "select_agency", "province": r.actions[0]["province"], "ward": "",
                           "soMode": True, "soAgency": _KH_SO, "cardIncludes": _KH_SO}]
     assert "Khánh Hòa" in r.actions[0]["province"]
-    # Xã nào cũng vào thẻ Sở NN&MT (không còn chi nhánh theo xã).
+    # Cấu hình gốc (HCC tỉnh) vào thẻ Sở NN&MT với mọi xã; chi nhánh theo xã chỉ ở nhánh tài khoản xã.
     for ward in ("Xã Bắc Ninh Hoà", "Phường Phan Rang", "Đặc khu Trường Sa", ""):
         assert flow._agency_card(proc, {"ward": ward}) == _KH_SO  # noqa: SLF001
     missing = flow._handle_guide_login(conv, Intent("event", "agency_card_missing", {"value": "x"}))  # noqa: SLF001
     assert _KH_SO in missing.display_md
+    # 15/12/2026: tài khoản phường/xã vẫn gạt "Sở", chọn Sở NN&MT ở ô thứ hai, nhưng bấm thẻ Chi nhánh VPĐK của xã.
+    xa = {"_id": "t-kh-so-xa", "state": "guide_login", "history": [], "milestones": [], "procedure_key": _KEY_SO,
+          "client_capabilities": {"supportsAgencyCard": True, "supportsSoAgency": True}, "location": dict(loc),
+          "auth_user": {"role": "commune"}}
+    leveled = flow._agency_level_proc(xa, proc)  # noqa: SLF001 — như _handle_guide_login
+    r = flow._guide_login_on_page(xa, leveled, dict(loc), {"agencyBlock": True})  # noqa: SLF001
+    assert r.actions[0]["soMode"] is True and r.actions[0]["soAgency"] == _KH_SO
+    assert r.actions[0]["cardIncludes"] == "Chi nhánh Văn phòng Đăng ký đất đai Nha Trang"
     # Trợ lý bản cũ chưa biết chọn cơ quan ở ô thứ hai: dặn chọn tay Sở NN&MT, không bắn lệnh nộp nhầm Sở điền sẵn.
     old = {"_id": "t-kh-so-old", "state": "guide_login", "history": [], "milestones": [], "procedure_key": _KEY_SO,
-           "client_capabilities": {"supportsAgencyCard": True}, "location": dict(loc)}
+           "client_capabilities": {"supportsAgencyCard": True}, "location": dict(loc), "auth_user": tinh}
     manual = flow._guide_login_on_page(old, proc, dict(loc), {"agencyBlock": True})  # noqa: SLF001
     assert manual.actions == [] and _KH_SO in manual.display_md
 
@@ -810,3 +828,73 @@ def test_ten_tu_nhan_dien_khanh_hoa_theo_trang_dvcqg_moi():
         assert tl[key]["label"] == ten.removeprefix("Khánh Hòa - "), key
     assert links["dang-ky-dat-dai-lan-dau-khanh-hoa"]["label"].endswith("lần đầu")
     assert "gia hạn" not in links["giao-thue-chuyen-muc-dich-dat-khanh-hoa"]["label"]
+
+
+_KH_GAT_SO_KEYS = set(_KH_SO_KEYS) | set(_KH_VPDK_KEYS)
+
+
+def _kh_wards():
+    import json
+    from pathlib import Path
+
+    import app.locations.catalog as catalog
+
+    data = json.loads((Path(catalog.__file__).parent / "data" / "vn_provinces_wards.json").read_text(encoding="utf-8"))
+    return [w["full_name"] for w in next(p for p in data["provinces"] if p["code_name"] == "khanh_hoa")["wards"]]
+
+
+def test_chin_thu_tuc_gat_so_khanh_hoa_chon_the_theo_cap_tai_khoan():
+    """15/12/2026 người dùng chốt: tài khoản HCC tỉnh bấm thẻ Sở NN&MT; tài khoản phường/xã bấm thẻ Chi nhánh VPĐK đất đai
+    của xã, xã không có chi nhánh (Đặc khu Trường Sa) về thẻ Sở NN&MT. Bảng xã ghi đúng tên danh mục ("Ninh Hoà") vì popup
+    Auto Fill so tên xã nguyên chữ."""
+    from app.channels.handfree.procedure_registry import get_procedure as get_tro_ly
+
+    links = {link["key"]: link for link in KE_KHAI_LINKS if link["key"] in _KH_GAT_SO_KEYS}
+    assert len(links) == 9
+    tables = [link["agencyLevelByAccount"]["xa"]["submitCardIncludesByWard"] for link in links.values()]
+    assert all(table == tables[0] for table in tables)
+    table = tables[0]
+    assert set(table) == set(_kh_wards()) - {"Đặc khu Trường Sa"}
+    assert len(set(table.values())) == 15
+    assert all(value.startswith("Chi nhánh Văn phòng Đăng ký đất đai ") for value in table.values())
+    for key, link in links.items():
+        assert link["submitCardIncludes"] == _KH_SO and link["submitCardRequired"] is True, key
+        assert link["agencyLevelByAccount"]["so"] == {"submitCardIncludesByWard": {}}, key
+        proc = get_tro_ly(key)
+        assert proc["agencyCardIncludes"] == _KH_SO, key
+        assert proc["agencyLevelByAccount"] == {
+            "so": {"agencyCardIncludesByWard": {}}, "xa": {"agencyCardIncludesByWard": table}}, key
+
+
+@pytest.mark.parametrize(("role", "ward", "card"), [
+    ("province", "Phường Nha Trang", _KH_SO),
+    ("province", "", _KH_SO),
+    ("commune", "Phường Nha Trang", "Chi nhánh Văn phòng Đăng ký đất đai Nha Trang"),
+    ("commune", "Xã Bác Ái Đông", "Chi nhánh Văn phòng Đăng ký đất đai Bác Ái"),
+    ("commune", "Phường Ninh Hoà", "Chi nhánh Văn phòng Đăng ký đất đai Ninh Hòa"),
+    ("user", "Xã Cà Ná", "Chi nhánh Văn phòng Đăng ký đất đai Thuận Nam"),
+    ("commune", "Đặc khu Trường Sa", _KH_SO),
+    ("commune", "", _KH_SO),
+])
+def test_the_nop_truc_tuyen_khanh_hoa_theo_cap_va_xa(role, ward, card):
+    from app.channels.handfree.chat import flow
+    from app.channels.handfree.procedure_registry import get_procedure as get_tro_ly
+    from app.procedures.agency_level import with_agency_level
+
+    loc = {"province": "Tỉnh Khánh Hòa", "ward": ward}
+    for key in _KH_GAT_SO_KEYS:
+        link = with_agency_level(next(item for item in KE_KHAI_LINKS if item["key"] == key), role, ward)
+        # Cùng cách popup.js:submitCardIncludesFor chọn: xã có trong bảng thì lấy bảng, không thì submitCardIncludes.
+        assert ((link.get("submitCardIncludesByWard") or {}).get(ward) or link["submitCardIncludes"]) == card, key
+        assert link["selectSo"] is True and link["submitCardRequired"] is True, key
+        conv = {"auth_user": {"role": role}, "location": loc}
+        assert flow._agency_card(flow._agency_level_proc(conv, get_tro_ly(key)), loc) == card, key
+
+
+def test_chuoi_the_chi_nhanh_khanh_hoa_khong_bat_nham_the_khac():
+    table = next(link for link in KE_KHAI_LINKS if link["key"] == "cap-doi-gcn-khanh-hoa")["agencyLevelByAccount"]["xa"]
+    names = set(table["submitCardIncludesByWard"].values())
+    for wanted in names:
+        assert fold(wanted) not in fold("Cơ quan thực hiện: " + _KH_SO)
+        for other in names - {wanted}:
+            assert fold(wanted) not in fold("Cơ quan thực hiện: " + other), (wanted, other)

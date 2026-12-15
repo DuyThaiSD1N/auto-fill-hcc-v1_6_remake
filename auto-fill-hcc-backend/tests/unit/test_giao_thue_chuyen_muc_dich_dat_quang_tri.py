@@ -453,6 +453,41 @@ def test_tro_ly_chi_tai_khoan_quang_tri_dung_pipeline_loi():
     assert "dichvucong.quangtri.gov.vn" in PORTAL_SUBMIT
 
 
+def test_tro_ly_xa_phu_trach_thay_ma_cu_1013949():
+    """15/12/2026: Xã Phú Trạch còn nộp theo mã cũ 1.013949 → trợ lý hiện mã cũ, mở link DVCQG cũ, gõ mã cũ ra thủ tục;
+    tài khoản xã khác của Quảng Trị giữ 1.117088."""
+    import asyncio as _asyncio
+
+    from app.channels.handfree import procedure_registry as handfree
+    from app.channels.handfree.chat import flow, intents
+
+    link_cu = "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/019d2bfa-867b-703e-a311-18fc1df76fc8"
+    link_moi = "https://dichvucong.gov.vn/thu-tuc-hanh-chinh/01a0d65f-f067-743c-8f87-4073160ccb29"
+    procedure = handfree.get_procedure(_KEY)
+    phu_trach = {"province_slug": "quangtri", "role": "commune", "tinh": "Tỉnh Quảng Trị", "xa": "Xã Phú Trạch"}
+    xa_khac = {**phu_trach, "xa": "Phường Đồng Hới"}
+
+    ban_xa = handfree.for_account(procedure, phu_trach)
+    assert handfree.procedure_code(ban_xa) == "1.013949" and ban_xa["keKhaiUrl"] == link_cu
+    assert handfree.for_account(procedure, xa_khac) is procedure
+    assert handfree.procedure_code(procedure) == "1.117088" and procedure["keKhaiUrl"] == link_moi
+
+    def ma_tren_the(user):
+        items = flow._service_list_card({"auth_user": user})["items"]
+        return next(it["code"] for it in items if it["key"] == _KEY)
+
+    assert ma_tren_the(phu_trach) == "1.013949"
+    assert ma_tren_the(xa_khac) == "1.117088"
+
+    conv = {"auth_user": phu_trach, "location": {"province": "Tỉnh Quảng Trị", "ward": "Xã Phú Trạch"}}
+    assert flow._agency_level_proc(conv, procedure)["keKhaiUrl"] == link_cu
+    assert flow._agency_level_proc({**conv, "auth_user": xa_khac}, procedure)["keKhaiUrl"] == link_moi
+
+    picked = _asyncio.run(intents.resolve("1.013949", "greet", {"auth_user": phu_trach}))
+    assert (picked.kind, picked.value) == ("pick_procedure", _KEY)
+    picked = _asyncio.run(intents.resolve("1.117088", "greet", {"auth_user": xa_khac}))
+    assert (picked.kind, picked.value) == ("pick_procedure", _KEY)
+
 # ── Trợ lý: ô "Trường hợp giải quyết" của cổng có ~44 nhãn dài → thẻ hỏi 3 ý ngắn, BE ghép lại nhãn nguyên văn ──
 _TH = "2043/QĐ-UBND ngày 15/10/2025 -[05-ĐĐ-CX]-Trường hợp "
 _CTDT = "chấp thuận chủ trương đầu tư, chấp thuận nhà đầu tư theo pháp luật về đầu tư"

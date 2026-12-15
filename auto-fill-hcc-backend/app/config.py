@@ -152,6 +152,15 @@ class Settings(BaseSettings):
     handfree_page_snapshot_enabled: bool = True
     handfree_page_snapshot_max: int = 200
 
+    # Hệ thống support tự động (KH 12/2026): báo lỗi của xã được tự phân loại + gợi ý câu trả lời (app/bug_reports/triage.py).
+    # Tắt: BUG_TRIAGE_ENABLED=false. Độ tin tối thiểu để người gửi thấy câu trả lời tự động (dưới mức này: chờ người xem).
+    bug_triage_enabled: bool = True
+    bug_triage_min_confidence: float = 0.75
+    # Đường dẫn ra trang Review lỗi (web Quản lý nội bộ, xem bản chụp trang cổng của hồ sơ) và web Agent tự sửa, để
+    # admin bấm từ chi tiết báo lỗi. Để trống thì không hiện nút. Đặt trong .env, không ghi địa chỉ máy vào code.
+    bug_review_viewer_url: str = ""
+    bug_agent_web_url: str = ""
+
     # Rate-limit endpoint chat handfree — theo TÀI KHOẢN (endpoint đã đăng nhập), KHÔNG theo IP để
     # tránh proxy gộp mọi người dùng về 1 IP rồi chặn tập thể. 0 = TẮT hẳn (cao điểm/demo có thể set 0).
     chat_rate_max: int = 120        # số request tối đa / cửa sổ / tài khoản

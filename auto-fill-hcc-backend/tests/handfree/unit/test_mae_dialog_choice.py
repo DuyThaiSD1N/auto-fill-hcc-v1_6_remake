@@ -336,7 +336,8 @@ async def test_khanh_hoa_hoi_truong_hop_giu_van_phong_dang_ky_dat_dai_roi_chon_h
     Hòa", không còn chốt thẻ Sở NN&MT): ô Đơn vị thực hiện chỉ một đơn vị → giữ nguyên, chỉ hỏi 4 trường hợp giải quyết;
     chọn quy trình 2.x thì pipeline biết là đăng ký thay đổi."""
     proc = flow.get_procedure(KH_TAI_SAN)
-    assert "agencySoByProvince" not in proc and "agencyCardIncludes" not in proc
+    # 15/12/2026: DVCQG bấm thẻ Sở NN&MT (agencyCardIncludes), nhưng ô Đơn vị thực hiện iGate không thu hẹp theo thẻ đó.
+    assert "agencySoByProvince" not in proc and proc["agencyCardIncludes"] == KH_SO
     conv = _kh_conv()
     agencies = (KH_VPDK,)
     reply = await flow.handle_turn(conv, Intent("event", "page_status", _kh_ctx(agencies, KH_VPDK)))
@@ -369,14 +370,15 @@ def test_khanh_hoa_so_khong_co_trong_o_don_vi_thi_hoi_cong_dan():
     assert conv["mae_dialog_options"]["agency"]["options"] == [KH_CAM_RANH, KH_NHA_TRANG]
 
 
-def test_khanh_hoa_tach_thua_van_giu_chi_nhanh_cua_xa():
-    """1.012784 tách thửa / hợp thửa vẫn bấm thẻ chi nhánh theo xã → ô Đơn vị thực hiện giữ chi nhánh của xã."""
+def test_khanh_hoa_tach_thua_khong_con_tu_chon_chi_nhanh_cua_xa():
+    """15/12/2026 tách thửa / hợp thửa bỏ bảng chi nhánh theo xã (bấm thẻ Sở NN&MT trên DVCQG) → ô Đơn vị thực hiện nhiều
+    lựa chọn thì giữ nguyên, hỏi công dân như các thủ tục Khánh Hòa khác."""
     conv = _kh_conv()
     conv["procedure_key"] = "tach-thua-hop-thua-dat-khanh-hoa"
     proc = flow.get_procedure("tach-thua-hop-thua-dat-khanh-hoa")
     narrowed = flow._narrow_mae_agency(  # noqa: SLF001
         {"agency": {"options": [KH_CAM_RANH, KH_SO, KH_NHA_TRANG], "current": KH_CAM_RANH}}, proc, conv["location"])
-    assert narrowed["agency"] == {"options": [KH_NHA_TRANG], "current": KH_NHA_TRANG}
+    assert narrowed["agency"] == {"options": [KH_CAM_RANH, KH_SO, KH_NHA_TRANG], "current": KH_CAM_RANH}
 
 
 def test_khanh_hoa_don_vi_khong_khop_chi_nhanh_cua_xa_thi_van_hoi():
