@@ -443,6 +443,23 @@ async function getTargetTabId() {
   return tab?.id;
 }
 
+// Xong điền / đính kèm → background chụp trang cổng (background/page-snapshot.js), kết quả engine vào nhật ký bản chụp.
+const PAGE_SNAPSHOT_MARKS = {
+  fillFields: "fill", patchFields: "fill", attachFilesByPlan: "attach", attachFilesViaWallet: "attach",
+};
+function notePageSnapshot(tabId, payload, res) {
+  const mark = PAGE_SNAPSHOT_MARKS[payload?.action];
+  if (!mark) return;
+  const bad = !!res?.error || (Array.isArray(res?.notFound) && res.notFound.length > 0)
+    || (Array.isArray(res?.errors) && res.errors.length > 0) || Number(res?.failed) > 0;
+  let result = "";
+  try { result = JSON.stringify(res ?? null).slice(0, 300); } catch (_) { }
+  try {
+    chrome.runtime.sendMessage({ action: "pageSnapshotMark", tabId, trigger: bad ? "error" : mark,
+      source: payload.action, result }, () => void chrome.runtime.lastError);
+  } catch (_) { }
+}
+
 async function sendToContent(payload) {
   const tabId = await getTargetTabId();
   if (!tabId) return { error: "Không xác định được tab form." };
@@ -465,7 +482,7 @@ async function sendToContent(payload) {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   let res = await sendOnce();
-  if (!res?.__messageError) return res;
+  if (!res?.__messageError) { notePageSnapshot(tabId, payload, res); return res; }
 
   // Sau khi reload extension, tab đang mở có thể chưa có content.js mới.
   // Inject lại rồi gửi message thêm vài lần để chịu được WebForms postback/reload ngắn.
@@ -494,10 +511,10 @@ async function sendToContent(payload) {
         // PHẢI khớp danh sách js của content_scripts trong manifest.json (trừ khối world: MAIN ở
         // trên). Thiếu một file thì tab vừa re-inject sẽ chạy thiếu tính năng một cách IM LẶNG —
         // vd thiếu enterprise-registration.js là mất nhận diện + tự tiến bước ở cổng ĐKKD qua mạng.
-        files: ["api/config.js", "content/locations.js", "content/bbox-overlay.js", "content.js", "content/attach-mae.js", "content/fill-angular.js", "content/fill-liz.js", "content/fill-legacy.js", "content/fill-bacninh.js", "content/fill-surveyjs.js", "content/procedures/business-registration.js", "content/procedures/enterprise-registration.js", "content/agency-select.js", "content/review.js", "content/form-snapshot/read.js", "content/form-snapshot/labels.js", "content/form-snapshot/rules.js", "content/form-snapshot/tracker.js"],
+        files: ["content/page-snapshot.js", "api/config.js", "content/locations.js", "content/bbox-overlay.js", "content.js", "content/attach-mae.js", "content/fill-angular.js", "content/fill-liz.js", "content/fill-legacy.js", "content/fill-bacninh.js", "content/fill-surveyjs.js", "content/procedures/business-registration.js", "content/procedures/enterprise-registration.js", "content/agency-select.js", "content/review.js", "content/form-snapshot/read.js", "content/form-snapshot/labels.js", "content/form-snapshot/rules.js", "content/form-snapshot/tracker.js"],
       });
       res = await sendOnce();
-      if (!res?.__messageError) return res;
+      if (!res?.__messageError) { notePageSnapshot(tabId, payload, res); return res; }
     } catch (e) {
       console.warn("[Popup] Không inject được content script:", e?.message || e);
     }
@@ -2154,6 +2171,13 @@ async function loadProcedures() {
     // deploy BE. BE bản cũ không trả → màn đánh giá tắt lặng lẽ, không vỡ gì.
     if (res.ratingCard && Array.isArray(res.ratingCard.scale)) RATING_CARD = res.ratingCard;
     if (res.portalStep && typeof res.portalStep === "object") PORTAL_STEP_RULES = res.portalStep;
+    // Chụp trang cổng ở các mốc hồ sơ (background/page-snapshot.js) — BE bật/tắt tức thì; BE cũ không trả → tắt.
+    try {
+      const ps = res.pageSnapshot;
+      await chrome.storage.local.set({
+        autofill_page_snapshot: { enabled: ps?.enabled === true, maxPerDossier: Number(ps?.maxPerDossier) || 0 },
+      });
+    } catch (_) { /* không chặn luồng nạp thủ tục */ }
   } catch (e) {
     if (e.unauthorized) {
       await AuthStore.clearTokens();

@@ -1,9 +1,13 @@
-// Theo dõi ca sửa — bản clone Auto Fill (14/12/2026, người dùng yêu cầu): cán bộ tự làm trên Chrome của mình, extension ghi từng
+// Theo dõi ca sửa (14/12/2026, người dùng yêu cầu; bản clone thử trước, từ 1.32.3 có trong Auto Fill chính): cán bộ tự làm trên
+// trình duyệt của mình (Chrome, Edge, Cốc Cốc…), extension ghi từng
 // bước (theo-doi/recorder.js ở background: tải trang cổng, điền, đính kèm, lỗi trên panel, bấm nộp) kèm ảnh màn hình + bản chụp
 // trang, gửi thẳng về ca sửa lỗi trên web Agent tự sửa (POST /agent-api/watch/steps, mã theo dõi do web cấp).
 // Cùng giao thức với bản clone trợ lý (tro-ly-nguoi-dan-extension-theo-doi/theo-doi/theo-doi.js); khác ở chỗ chạy được cả trong
 // service worker (không có window / document) và nghe chrome.storage.onChanged để trang Cài đặt bật / tắt là background biết ngay.
-// Mọi lỗi đều nuốt, không chặn luồng chính.
+// Mọi lỗi đều nuốt, không chặn luồng chính. Mặc định TẮT: chỉ chạy khi cán bộ dán mã theo dõi và bật trong Cài đặt.
+// Ảnh màn hình (tabs.captureVisibleTab) và gửi tới web Agent tự sửa (địa chỉ tuỳ nơi cài, không có CORS) cần quyền mọi trang:
+// bản chính khai "<all_urls>" ở optional_host_permissions và chỉ hỏi lúc bật theo dõi, nên cập nhật extension không bật hộp hỏi
+// quyền với người không dùng.
 (() => {
   "use strict";
 
@@ -45,9 +49,10 @@
     notify();
   }
 
+  let loaded = false;
   function load() {
     try {
-      chrome.storage.local.get([KEY], (res) => { void chrome.runtime.lastError; apply(res?.[KEY]); });
+      chrome.storage.local.get([KEY], (res) => { void chrome.runtime.lastError; loaded = true; apply(res?.[KEY]); });
       chrome.storage.onChanged.addListener((changes, area) => {
         if (area === "local" && changes[KEY]) apply(changes[KEY].newValue);
       });
@@ -64,30 +69,58 @@
     notify();
   }
 
+  // Ghi kết quả gửi (đếm, lỗi, tắt khi mã hỏng) lên bản MỚI NHẤT trong storage, và chỉ khi mã vẫn là mã vừa gửi: người dùng
+  // đổi mã / tắt ở trang Cài đặt lúc đang gửi thì bản cũ của background không được đè lên.
+  function saveResult(code, next) {
+    const write = (current) => {
+      const now = { ...current, agent: cleanAgent(current.agent) };
+      if (String(now.code || "") !== code) return;
+      const merged = { ...now, ...next, ...(next.sent === undefined ? {} : { sent: (Number(now.sent) || 0) + 1 }) };
+      try { chrome.storage.local.set({ [KEY]: merged }); } catch (_) { /* bỏ */ }
+      apply(merged);
+    };
+    try {
+      chrome.storage.local.get([KEY], (res) => { void chrome.runtime.lastError; write(res?.[KEY] || state); });
+    } catch (_) {
+      write(state);  // không có chrome.storage (test)
+    }
+  }
+
   // Gửi một bước. Quá cỡ (413) thì bỏ bản chụp trang, chỉ gửi nhật ký + ảnh. Mã sai / ca đã xoá (401/403/404) thì tắt theo dõi.
   async function send(form) {
     if (!active()) return false;
+    const code = state.code;
     const url = `${state.agent}/agent-api/watch/steps`;
-    const post = () => fetch(url, { method: "POST", headers: { "X-Watch-Code": state.code }, body: form });
+    const post = () => fetch(url, { method: "POST", headers: { "X-Watch-Code": code }, body: form });
     try {
       let res = await post();
       if (res.status === 413 && form.has("frame")) {
         form.delete("frame");
         res = await post();
       }
-      if (res.ok) { save({ sent: state.sent + 1, lastError: "" }); return true; }
+      if (res.ok) { saveResult(code, { sent: 1, lastError: "" }); return true; }
       if ([401, 403, 404].includes(res.status)) {
-        save({
+        saveResult(code, {
           on: false,
           lastError: res.status === 404 ? "Không tìm thấy ca sửa của mã này." : "Mã theo dõi không đúng hoặc đã được cấp lại.",
         });
         return false;
       }
-      save({ lastError: `Web Agent tự sửa trả HTTP ${res.status}.` });
+      saveResult(code, { lastError: `Web Agent tự sửa trả HTTP ${res.status}.` });
     } catch (_) {
-      save({ lastError: `Không gửi được tới ${state.agent} (dịch vụ agent chưa chạy?).` });
+      saveResult(code, { lastError: `Không gửi được tới ${state.agent} (dịch vụ agent chưa chạy?).` });
     }
     return false;
+  }
+
+  // Xin quyền mọi trang (phải gọi ngay trong lượt bấm của người dùng). Đã có quyền thì trình duyệt trả true luôn, không hỏi.
+  function askPermission() {
+    try {
+      if (!chrome.permissions?.request) return Promise.resolve(true);
+      return Promise.resolve(chrome.permissions.request({ origins: ["<all_urls>"] })).catch(() => false);
+    } catch (_) {
+      return Promise.resolve(false);
+    }
   }
 
   // Nối vào trang Cài đặt (khối "Theo dõi ca sửa" trong settings.html).
@@ -117,14 +150,26 @@
         $status.textContent = "Dán mã theo dõi lấy ở trang chi tiết ca trên web Agent tự sửa trước.";
         return;
       }
-      save({ on: $on.checked, code, agent: $agent.value });
+      if (!$on.checked) { save({ on: false, code, agent: $agent.value }); return; }
+      void askPermission().then((ok) => {
+        if (!ok) {
+          $on.checked = false;
+          $status.classList.add("error");
+          $status.textContent = "Chưa cho phép quyền đọc và chụp trang: bật lại rồi bấm \"Cho phép\" để gửi được từng bước.";
+          return;
+        }
+        save({ on: true, code, agent: $agent.value });
+      });
     });
     $code.addEventListener("change", () => save({ code: $code.value.trim() }));
     $agent.addEventListener("change", () => save({ agent: $agent.value }));
     render(view());
   }
 
-  globalThis.hccTheoDoi = { active, send, view, save, bindSettings, onChange: (fn) => listeners.add(fn), CODE_RE, KEY };
+  globalThis.hccTheoDoi = {
+    active, send, view, save, bindSettings, askPermission, onChange: (fn) => listeners.add(fn), CODE_RE, KEY,
+    loaded: () => loaded,  // đã đọc xong cài đặt từ storage (service worker vừa khởi động thì chưa)
+  };
   load();
 })();
 

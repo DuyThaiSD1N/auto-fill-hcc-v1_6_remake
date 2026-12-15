@@ -3,6 +3,7 @@ import CopyButton from "../../components/CopyButton";
 import Icon from "../../components/Icon";
 import { ErrorNotice, PageLoading, Spinner } from "../../components/Status";
 import { formatClock, formatDateTime, formatMs } from "../../format";
+import { navigate } from "../../router";
 import type { Batch } from "../engine";
 import Results from "../Results";
 import {
@@ -2096,12 +2097,99 @@ function sendActionOf(job: Job, role: AgentRole): SendAction | null {
   return null;
 }
 
+const openAgentJob = (id: string) => navigate(`/agent/${encodeURIComponent(id)}`);
+
+/** Các ca cùng hội thoại (sửa tiếp, 14/12/2026): bấm để mở ca trước / sau; code của ca sau cộng dồn bản sửa đạt của ca trước. */
+function ThreadBar({ job }: { job: Job }) {
+  const rows = job.threadJobs ?? [];
+  if (rows.length < 2) return null;
+  const at = rows.findIndex((row) => row.id === job.id);
+  return (
+    <details className="at-threadbar" open={rows.length <= 4}>
+      <summary>
+        <Icon name="list" size={14} /> Hội thoại gồm <b className="num">{rows.length}</b> ca · đang xem ca thứ <b className="num">{at + 1}</b>
+        <span className="faint"> · code cộng dồn bản sửa đạt của các ca trước</span>
+      </summary>
+      <ol className="at-threadbar__list">
+        {rows.map((row) => (
+          <li key={row.id} className={row.id === job.id ? "is-current" : undefined}>
+            {row.id === job.id ? <b className="at-clip">{row.label || row.requestId}</b> : (
+              <button type="button" className="at-link at-clip" onClick={() => openAgentJob(row.id)}>{row.label || row.requestId}</button>
+            )}
+            <span className="mono faint">{row.requestId}</span>
+            {row.outcome ? <OutcomeTag outcome={row.outcome} /> : <StatusTag status={row.status} stage="" role="dev" />}
+            {row.fixed ? <span className="at-threadbar__fixed">đã cộng dồn bản sửa</span> : null}
+            <span className="faint at-threadbar__desc">{row.description}</span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+/** Ca đã xong: sửa tiếp một req khác ngay trong hội thoại này. Ca mới giữ cài đặt của ca này, code cộng dồn bản sửa đạt. */
+function NextComposer({ job }: { job: Job }) {
+  const [requestId, setRequestId] = useState("");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (job.threadNext) {
+    const next = job.threadNext;
+    return (
+      <div className="at-composer at-composer--next">
+        <p className="faint at-composer__note">Hội thoại đã sửa tiếp ở ca sau; sửa tiếp req khác ở ca đó.</p>
+        <button className="btn btn--primary at-composer__send" type="button" onClick={() => openAgentJob(next)}>
+          Mở ca sửa tiếp <Icon name="chevron-right" size={14} />
+        </button>
+      </div>
+    );
+  }
+  const req = requestId.trim();
+  const words = text.trim();
+  const problem = !req ? "Nhập mã req" : !/^[A-Za-z0-9_-]{4,64}$/.test(req) ? "Mã req không hợp lệ"
+    : words.length < 5 ? "Mô tả lỗi ít nhất 5 ký tự" : null;
+  const kept = job.fix && !job.fix.reverted && !job.fix.unverified;
+  const send = async () => {
+    if (problem || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const created = await agentApi.next(job.id, { requestId: req, description: words });
+      openAgentJob(created.id);
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="at-composer at-composer--next">
+      <div className="at-composer__stack">
+        <p className="faint at-composer__note">
+          Sửa tiếp req khác trong hội thoại này{kept ? ": code bắt đầu từ bản sửa đạt của ca này (cộng dồn)." : "."}
+        </p>
+        <input className="input mono" placeholder="Mã req, vd req_..." value={requestId} maxLength={64}
+               onChange={(event) => setRequestId(event.target.value)} aria-label="Mã req sửa tiếp" />
+        <textarea className="input at-composer__input" rows={2} maxLength={4000} placeholder="Mô tả lỗi của req này… (Ctrl+Enter để gửi)"
+                  value={text} onChange={(event) => setText(event.target.value)} aria-label="Mô tả lỗi"
+                  onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }} />
+        {error ? <p className="form-error" role="alert">{error}</p> : null}
+      </div>
+      <button className="btn btn--primary at-composer__send" type="button" disabled={!!problem || busy} title={problem ?? undefined}
+              onClick={() => void send()}>
+        {busy ? <Spinner label="Đang tạo" /> : <><Icon name="chevron-right" size={14} /> Sửa tiếp</>}
+      </button>
+    </div>
+  );
+}
+
 function Composer({ job, role, busy, note, setNote, onSend }: {
   job: Job; role: AgentRole; busy: boolean; note: string; setNote: (value: string) => void; onSend: (action: SendAction) => void;
 }) {
   const action = sendActionOf(job, role);
   const text = note.trim();
   const live = job.status === "queued" || job.status === "running" || job.status === "handoff";
+  if (!action && !live && !job.fix?.reverting) return <NextComposer job={job} />;
   const placeholder = action
     ? "Ghi góp ý cho trợ lý… (Ctrl+Enter để gửi)"
     : live ? "Trợ lý đang xử lý, sẽ hỏi anh khi cần duyệt." : "Ca đã kết thúc.";
@@ -2170,6 +2258,7 @@ function ChatView({ job, role, me, acting, vnc, act, setError }: {
     <NoteCtx.Provider value={[note, setNote]}>
       <div className="at-chat">
         <div className="at-chat__thread" ref={scroller} aria-live="polite">
+          <ThreadBar job={job} />
           <WatchPanel job={job} />
           {thread.map((msg) => <Bubble key={msg.key} msg={msg} />)}
           {job.hold && running ? card("hold", (
@@ -2339,12 +2428,23 @@ export default function JobDetail({ id, onBack }: { id: string; onBack: () => vo
               <Icon name="download" size={14} /> Tải patch
             </button>
           ) : null}
+          {(job.threadJobs?.length ?? 0) > 1 ? (
+            <button
+              className="btn btn--sm"
+              type="button"
+              title="Bản sửa đạt của cả hội thoại tới ca này, so với bản release; áp bằng git apply"
+              onClick={() => { agentApi.threadPatch(job.id).then((text) => downloadText(`${job.thread?.id ?? job.id}-hoi-thoai.patch`, text)).catch((reason) => setError(errorText(reason))); }}
+            >
+              <Icon name="download" size={14} /> Tải patch gộp
+            </button>
+          ) : null}
           {canStop ? (
             <button className="btn btn--sm" type="button" disabled={acting} onClick={() => void act(() => agentApi.stop(job.id))}>
               <Icon name="x" size={14} /> Dừng và hoàn tác
             </button>
           ) : null}
-          {dev && job.fix && !job.fix.reverted ? (
+          {/* Bản sửa đạt đã cộng dồn sang ca sửa tiếp thì không gỡ riêng ở ca này (dịch vụ chặn, 14/12/2026). */}
+          {dev && job.fix && !job.fix.reverted && !(job.threadNext && !job.fix.unverified) ? (
             <button
               className="btn btn--sm"
               type="button"

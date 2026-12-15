@@ -80,7 +80,7 @@
     try { return new URL(a).host === new URL(b).host; } catch (_) { return true; }
   }
 
-  // Bản clone theo dõi: mốc BE nhận (schemas.py); mốc "chat" chỉ gửi về ca sửa.
+  // Theo dõi ca sửa: mốc BE nhận (schemas.py); mốc "chat" chỉ gửi về ca sửa.
   const BE_TRIGGERS = new Set(["step", "fill", "attach", "submit", "error", "stuck", "toast", "submitted", "bug_report"]);
 
   window.tlndCreatePageSnapshot = function create({ api, sendToContent, getState, getConfig, extVersion, kiosk,
@@ -112,7 +112,7 @@
     function config() {
       const c = beConfig();
       if (!watching()) return c;
-      return { ...(c || { maxPerConversation: 200 }), enabled: true, screenshot: true };
+      return { ...(c || { maxPerConversation: 200 }), enabled: true };
     }
 
     function syncConversation() {
@@ -159,12 +159,13 @@
     }
 
     // Ảnh màn hình tab cổng (screen = {getTab, capture} do sidebar cấp; kiosk / trình duyệt thiếu API thì không có).
+    // CHỈ chụp khi đang theo dõi ca sửa và chỉ gửi về ca sửa: bản chụp gửi BE không kèm ảnh (người dùng gỡ ảnh khỏi bản chính,
+    // cờ pageSnapshot.screenshot của BE không còn tác dụng).
     // Trả {bytes, url} hoặc null. Chỉ chụp khi tab cổng đang hiển thị trước VÀ sau lần chụp (người dùng chuyển tab giữa
     // chừng thì ảnh có thể là tab khác → bỏ). Lỗi quyền (thiếu activeTab), quá giới hạn 2 lần/giây… → null, vẫn gửi DOM.
     async function screenshot() {
       try {
-        const c = config();
-        if (!c || c.screenshot !== true || !screen || typeof screen.getTab !== "function"
+        if (!watching() || !screen || typeof screen.getTab !== "function"
           || typeof screen.capture !== "function") return null;
         const before = await withTimeout(screen.getTab(), SHOT_TIMEOUT_MS);
         if (!tabVisible(before)) return null;
@@ -221,12 +222,12 @@
         form.append("frame", new Blob([b64ToBytes(f.html || "")], { type: "application/gzip" }), `frame-${n}.html.gz`);
       });
       const shot = await (shotNow || screenshot());
-      // Tab đã sang trang của host khác so với DOM vừa chụp → ảnh không cùng trang, bỏ.
-      if (shot && sameHost(shot.url, meta.url) && convId === syncConversation()) {
-        form.append("screenshot", new Blob([shot.bytes], { type: "image/jpeg" }), "screenshot.jpg");
-      }
-      if (toBe(trigger)) await upload(convId, form);
+      if (toBe(trigger)) await upload(convId, form);  // BE: chỉ DOM, không ảnh
       if (watching()) {
+        // Tab đã sang trang của host khác so với DOM vừa chụp → ảnh không cùng trang, bỏ.
+        if (shot && sameHost(shot.url, meta.url) && convId === syncConversation()) {
+          form.append("screenshot", new Blob([shot.bytes], { type: "image/jpeg" }), "screenshot.jpg");
+        }
         form.append("conv", convId);
         await watch.send(form);
       }

@@ -30,6 +30,9 @@ const WAITING_LABEL: Record<WaitingJob["kind"], string> = {
 const FEEDBACK_HOME = "/agent?filter=handoff";
 
 const THEME_KEY = "hcc_monitor_theme";
+// Thanh bên thu gọn chỉ còn biểu tượng (nút 3 gạch ở góc trên, 15/12/2026); nhớ trên trình duyệt này.
+const SIDEBAR_KEY = "at_sidebar_mini";
+const NARROW = "(max-width: 1023px)";
 
 function useTheme() {
   const [theme, setTheme] = useState<string>(() => {
@@ -313,16 +316,35 @@ function Shell({ user, onLogout }: { user: LabUser; onLogout: () => void }) {
   const roles = me?.split ? me : null;
   useWaitingAlert(me?.waiting);
   useEffect(() => setNavOpen(false), [loc.path]);
+  const [mini, setMini] = useState(() => {
+    try { return localStorage.getItem(SIDEBAR_KEY) === "1"; } catch { return false; }
+  });
+  useEffect(() => {
+    try { if (mini) localStorage.setItem(SIDEBAR_KEY, "1"); else localStorage.removeItem(SIDEBAR_KEY); } catch { /* storage bị chặn */ }
+  }, [mini]);
+  // Màn hẹp: thanh bên là ngăn kéo (nút menu ở thanh trên mở), nút 3 gạch trong ngăn kéo thì đóng ngăn kéo.
+  const toggleSide = () => {
+    if (window.matchMedia(NARROW).matches) setNavOpen(false); else setMini((v) => !v);
+  };
+  const waitingCount = me?.waiting?.length ?? 0;
 
   return (
-    <div className="shell" data-nav={navOpen ? "open" : "closed"}>
+    <div className="shell" data-nav={navOpen ? "open" : "closed"} data-side={mini ? "mini" : "full"}>
       <aside className="sidebar" aria-label="Điều hướng">
-        <Brand />
+        <div className="sidebar__head">
+          <button className="btn btn--icon btn--ghost sidebar__toggle" type="button" onClick={toggleSide}
+                  aria-label={mini ? "Mở rộng thanh bên" : "Thu gọn thanh bên"} aria-expanded={!mini}
+                  title={mini ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}>
+            <Icon name="menu" size={18} />
+          </button>
+          <Brand />
+        </div>
         <nav className="nav">
           {NAV.map((item) => (
             <a key={item.to} href={item.to} aria-current={item.match(loc.path) ? "page" : undefined}
-               onClick={(e) => onLinkClick(e, item.to)}>
-              <Icon name={item.icon} size={16} /> {item.label}
+               title={mini ? item.label : undefined} onClick={(e) => onLinkClick(e, item.to)}>
+              <Icon name={item.icon} size={16} /> <span className="nav__label">{item.label}</span>
+              {mini && item.to === "/agent" && waitingCount ? <span className="nav__dot num" aria-label={`${waitingCount} ca chờ bấm`}>{waitingCount}</span> : null}
             </a>
           ))}
         </nav>

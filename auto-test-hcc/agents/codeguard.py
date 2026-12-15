@@ -155,6 +155,8 @@ class Guard:
     def __init__(self, job_dir: Path, troly: bool = False):
         self.snapshot = long_path(job_dir / "snapshot")
         self.preimage = long_path(job_dir / "preimage")
+        # Bản sau sửa (14/12/2026): ca sửa tiếp trong cùng hội thoại cộng dồn bản sửa đạt của ca trước (orchestrator.thread_base).
+        self.afterimage = long_path(job_dir / "afterimage")
         self.troly = troly
 
     @property
@@ -193,13 +195,14 @@ class Guard:
                 long_path(target).write_bytes(change.before)
 
     def keep_preimages(self, changes: list[Change]) -> list[dict]:
-        """Lưu bản trước sửa của riêng các file đã đổi, để hoàn tác được sau khi job kết thúc."""
+        """Lưu bản trước sửa (để hoàn tác sau khi job kết thúc) và bản sau sửa (để ca sửa tiếp cộng dồn) của các file đã đổi."""
         records = []
         for change in changes:
-            if change.before is not None:
-                target = self.preimage / change.rel
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(change.before)
+            for folder, data in ((self.preimage, change.before), (self.afterimage, change.after)):
+                if data is not None:
+                    target = folder / change.rel
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(data)
             records.append({"path": change.rel, "created": change.before is None, "afterSha": sha(change.after)})
         return records
 

@@ -2229,6 +2229,77 @@
   white-space: nowrap;
 }
 
+/* Sửa tiếp req khác trong hội thoại (14/12/2026). */
+.at-composer__stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.at-composer__note {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.at-composer--next > .at-composer__note {
+  flex: 1;
+  align-self: center;
+}
+
+.at-threadbar {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.at-threadbar > summary {
+  cursor: pointer;
+}
+
+.at-threadbar__list {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.at-threadbar__list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.at-threadbar__list > li.is-current {
+  font-weight: 600;
+}
+
+.at-threadbar__fixed {
+  font-size: 12px;
+  color: var(--ok, #1a7f37);
+}
+
+.at-threadbar__desc {
+  flex-basis: 100%;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-inbox__thread {
+  font-size: 11.5px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
 .at-chat__thread > .at-watch {
   background: var(--surface);
 }
@@ -2269,4 +2340,52 @@
   .at-desk__pane .page-head > .btn:first-child {
     display: none;
   }
+}
+
+/* Ô trò chuyện dưới khung Phản ánh mới (15/12/2026): hỏi tình trạng máy chủ, dán mã req. Ô soạn dính đáy khung bên phải. */
+.at-newchat {
+  flex: 1 0 auto;
+}
+
+.at-newchat__composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 -18px;
+}
+
+.at-newchat__composer .at-composer__input {
+  min-height: 40px;
+}
+
+.at-chat__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.at-chat__actions > .faint {
+  font-size: 12.5px;
+  margin-right: 2px;
+}
+
+.at-chat__list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+}
+
+.at-msg__bubble .is-ok {
+  color: var(--ok);
+}
+
+.at-msg__bubble .is-warn {
+  color: var(--warn);
+}
+
+.at-msg__bubble .is-bad {
+  color: var(--bad);
 }

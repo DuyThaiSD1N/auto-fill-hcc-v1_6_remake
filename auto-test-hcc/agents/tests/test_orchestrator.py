@@ -446,6 +446,13 @@ def test_api_kiem_tra_truoc_khi_tao_ca_va_etag(world, monkeypatch, tmp_path):
         monkeypatch.setattr(server.verify, "healthz", lambda backend=None: (True, "ok"))
         assert client.get("/agent-api/preflight", params={"requestId": "req_test"}).json()["ok"]
         assert client.get("/agent-api/preflight").json()["ok"]  # chưa nhập req: chỉ kiểm máy
+        # Ô trò chuyện hỏi tình trạng máy chủ: đo healthz backend chính + backend thử, backend chậm thì báo trong slow.
+        status_body = client.get("/agent-api/server-status").json()
+        assert status_body["ok"] and status_body["slow"] == [] and status_body["backends"][0]["name"].startswith("Backend chính")
+        assert all(p["ok"] for p in status_body["backends"]) and status_body["slots"] == server.SLOTS
+        monkeypatch.setattr(server, "_SLOW_MS", -1)
+        assert any("Backend chính" in note for note in client.get("/agent-api/server-status").json()["slow"])
+        monkeypatch.setattr(server, "_SLOW_MS", 2000)
         preview["procedure"] = ""  # req không ghi thủ tục: không đối chiếu, không chặn
         body = client.get("/agent-api/preflight", params={"requestId": "req_test"}).json()
         assert body["ok"] and "procedure" not in {c["key"] for c in body["checks"]}
@@ -2673,3 +2680,204 @@ def test_api_chi_giu_cai_dat_thuc_su_doi():
     with pytest.raises(Exception):
         server.ReplayOverrides(submitterMode="bat")
     sys.modules.pop("server", None)
+
+
+# ---- hội thoại sửa tiếp (14/12/2026): xong một ca thì sửa tiếp req khác trong hội thoại đó, code cộng dồn ----
+
+def _fake_fix(job, rel, before, after):
+    """Ghi bản sửa đạt giả cho ca (như _accept): preimage + afterimage + khoá fix."""
+    records = codeguard.Guard(job.dir).keep_preimages([codeguard.Change(rel, before, after)])
+    job.update(status="done", outcome="fixed", fix={"files": records, "patch": "p", "summary": "sửa x", "reverted": False})
+
+
+def test_hoi_thoai_sua_tiep_cong_don_ban_sua(world):
+    job, orch = start()
+    orch.run()
+    rel = "auto-fill-hcc-backend/app/a.py"
+    after = (world.be / "app/a.py").read_bytes()  # Windows: write_text ghi CRLF
+    assert after.startswith(b"x = 2") and (job.dir / "afterimage" / rel).read_bytes() == after
+    [entry] = orchestrator.accepted_fix(job)
+    assert entry["path"] == rel and entry["before"].startswith(b"x = 1") and entry["after"] == after
+
+    base = orchestrator.thread_base(job)
+    info = orchestrator.thread_info(job, base)
+    assert info["id"] == info["prev"] == job.data["id"] and info["index"] == 2 and info["base"] == [rel]
+    second = Job.create(request_id="req_hai", description="ô ngày cấp trống", created_by="t", settings={}, preview={},
+                        warnings=[], thread=info)
+    orchestrator.write_thread_base(second.dir, base)
+    assert orchestrator.read_thread_base(second.dir) == base
+    assert second.summary()["thread"] == job.data["id"]
+    note = orchestrator.thread_note(second.data)
+    assert "ca thứ 2" in note and job.data["id"] in note and "Đã sửa" in note and rel in note
+
+    # Ca thứ hai sửa tiếp trên bản cộng dồn + tạo file mới: patch gộp tính từ bản release.
+    _fake_fix(second, rel, b"x = 2\n", b"x = 3\n")
+    records = codeguard.Guard(second.dir).keep_preimages([codeguard.Change("auto-fill-hcc-backend/app/b.py", None, b"y = 1\n")])
+    second.data["fix"]["files"] += records
+    patch = orchestrator.thread_patch(second)
+    assert "-x = 1" in patch and "+x = 3\n" in patch and "+y = 1\n" in patch and "x = 2" not in patch
+
+    # Ca thứ ba: cộng dồn mang theo cả hai ca, ghi chú giữ thứ tự; ca thứ ba trả file về bản gốc thì patch gộp bỏ file đó.
+    third_info = orchestrator.thread_info(second, orchestrator.thread_base(second))
+    assert third_info["id"] == job.data["id"] and third_info["index"] == 3
+    assert [n["id"] for n in third_info["notes"]] == [job.data["id"], second.data["id"]]
+    third = Job.create(request_id="req_ba", description="x", created_by="t", settings={}, preview={}, warnings=[], thread=third_info)
+    orchestrator.write_thread_base(third.dir, orchestrator.thread_base(second))
+    _fake_fix(third, rel, b"x = 3\n", entry["before"])
+    patch = orchestrator.thread_patch(third)
+    assert "a.py" not in patch and "+y = 1\n" in patch
+
+    # Ca chỉ để lại code chưa đạt (Cần người xem) hay đã hoàn tác thì không cộng dồn.
+    third.data["fix"]["unverified"] = True
+    assert orchestrator.accepted_fix(third) == []
+    third.data["fix"] = {**third.data["fix"], "unverified": False, "reverted": True}
+    assert orchestrator.accepted_fix(third) == []
+
+
+def test_ap_ban_cong_don_len_khu_lam_viec(tmp_path):
+    import workspace
+
+    root = tmp_path / "ws"
+    (root / "be/app").mkdir(parents=True)
+    (root / "be/app/cu.py").write_text("cu\n", encoding="utf-8")
+    done = workspace.apply_base([
+        {"path": "be/app/a.py", "after": b"x = 2\n"},
+        {"path": "be/app/moi/b.py", "after": b"y\n"},
+        {"path": "be/app/cu.py", "after": None},
+    ], root=root)
+    assert done == ["be/app/a.py", "be/app/moi/b.py", "be/app/cu.py"]
+    assert (root / "be/app/a.py").read_bytes() == b"x = 2\n" and (root / "be/app/moi/b.py").read_bytes() == b"y\n"
+    assert not (root / "be/app/cu.py").exists()
+
+
+def test_api_sua_tiep_trong_hoi_thoai(world, monkeypatch, tmp_path):
+    import config
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(config, "RUNS", tmp_path / "server-runs")
+    sys.modules.pop("server", None)
+    try:
+        server = importlib.import_module("server")
+        server.app.dependency_overrides[server.require_operator] = lambda: {"username": "xem", "role": "super_admin"}
+        server.app.dependency_overrides[server.require_dev] = lambda: {"username": "xem", "role": "super_admin"}
+        client = TestClient(server.app)
+        preview = {"requestId": "req_hai", "procedure": "", "kind": "autofill", "files": [{"name": "a"}], "missingFiles": [],
+                   "account": {"username": "u"}}
+        monkeypatch.setattr(server.evidence, "lookup", lambda request_id: {**preview, "requestId": request_id})
+        monkeypatch.setattr(server.claude_runner, "available", lambda: "claude")
+        monkeypatch.setattr(server, "docker_ready", lambda: (True, "29.1"))
+        monkeypatch.setattr(server.verify, "healthz", lambda backend=None: (True, "ok"))
+        monkeypatch.setattr(server.service, "shadow_credentials", lambda *a: {"username": "u", "password": "p"})
+        monkeypatch.setattr(server.replay, "login", lambda *a: {"user": {"username": "u"}})
+        queued = []
+        monkeypatch.setattr(server.service, "enqueue", lambda job, secret, task="run": (
+            server.service.jobs.__setitem__(job.data["id"], job), queued.append(job.data["id"])))
+
+        parent = Job.create(request_id="req_mot", description="ô giới tính trống", created_by="t",
+                            settings={"runs": 3, "maxRounds": 2, "reproduce": False, "target": "autofill"}, preview={}, warnings=[])
+        server.service.jobs[parent.data["id"]] = parent
+        url = f"/agent-api/jobs/{parent.data['id']}/next"
+        body = {"requestId": "req_hai", "description": "ô ngày cấp trống"}
+        assert client.post(url, json=body).status_code == 409  # ca còn xếp hàng: chưa sửa tiếp được
+
+        rel = "auto-fill-hcc-backend/app/a.py"
+        _fake_fix(parent, rel, b"x = 1\n", b"x = 2\n")
+        parent.update(workspace={"auto-fill-hcc-backend": {"ref": "v1", "commit": "abc123", "url": "u", "base": "main"}})
+        created = client.post(url, json=body)
+        assert created.status_code == 200, created.text
+        child = created.json()
+        assert child["thread"]["id"] == child["thread"]["prev"] == parent.data["id"] and child["thread"]["base"] == [rel]
+        assert child["thread"]["pin"] == {"auto-fill-hcc-backend": {"ref": "v1", "commit": "abc123"}}
+        assert child["settings"]["runs"] == 3 and child["settings"]["maxRounds"] == 2 and queued == [child["id"]]
+        assert orchestrator.read_thread_base(server.service.jobs[child["id"]].dir)[0]["after"] == b"x = 2\n"
+
+        # Đã có ca sau: không sửa tiếp lần nữa ở ca trước, không hoàn tác ca trước; ca trước / sau thấy nhau.
+        assert client.post(url, json=body).status_code == 409
+        assert client.post(f"/agent-api/jobs/{parent.data['id']}/revert").status_code == 409
+        view = client.get(f"/agent-api/jobs/{parent.data['id']}").json()
+        assert view["threadNext"] == child["id"] and [j["id"] for j in view["threadJobs"]] == [parent.data["id"], child["id"]]
+        listing = client.get("/agent-api/jobs").json()["items"]
+        assert {item["id"]: item["thread"] for item in listing}[child["id"]] == parent.data["id"]
+        patch = client.get(f"/agent-api/jobs/{child['id']}/thread-patch")
+        assert patch.status_code == 200 and "-x = 1\n+x = 2\n" in patch.text
+
+        # Kiểu cũ (sửa thẳng repo, không dọn cây giữa hai ca): ca còn code chưa đạt thì phải hoàn tác trước khi sửa tiếp.
+        left = Job.create(request_id="req_ba", description="ô trống", created_by="t", settings={}, preview={}, warnings=[])
+        server.service.jobs[left.data["id"]] = left
+        _fake_fix(left, rel, b"x = 1\n", b"x = 9\n")
+        left.data["fix"]["unverified"] = True
+        response = client.post(f"/agent-api/jobs/{left.data['id']}/next", json=body)
+        assert response.status_code == 409 and "chưa đạt" in response.json()["detail"]
+    finally:
+        sys.modules.pop("server", None)
+
+
+def test_commit_cuc_bo_ban_cong_don_de_ban_sua_ca_sau_chi_mang_phan_cua_no(tmp_path):
+    import subprocess
+    import workspace
+
+    repo = tmp_path / "ws/be"
+    (repo / "app").mkdir(parents=True)
+    (repo / "app/a.py").write_bytes(b"x = 1\n")
+    (repo / "app/cu.py").write_bytes(b"cu\n")
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True,
+                                    capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "release")
+    release = git("rev-parse", "HEAD")
+    entries = [{"path": "be/app/a.py", "after": b"x = 2\n"}, {"path": "be/app/cu.py", "after": None},
+               {"path": "be/app/moi.py", "after": b"y\n"}, {"path": "khong-co-repo/z.py", "after": b"z\n"}]
+    workspace.apply_base(entries, root=tmp_path / "ws")
+    done = workspace.commit_base([e["path"] for e in entries], root=tmp_path / "ws")
+    assert list(done) == ["be"] and done["be"] == git("rev-parse", "HEAD") != release
+    assert git("status", "--porcelain") == ""  # bản cộng dồn nằm trong HEAD: diff của ca sau chỉ là phần của nó
+    assert sorted(git("diff", "--name-only", release, "HEAD").splitlines()) == ["app/a.py", "app/cu.py", "app/moi.py"]
+    assert workspace.commit_base(["be/app/a.py"], root=tmp_path / "ws") == {}  # không có gì mới thì không commit rỗng
+
+
+def test_ca_sua_tiep_day_noi_tiep_nhanh_auto_fix_khong_xung_dot_voi_ban_sua_ca_truoc(tmp_path):
+    """Server đẩy bản sửa đạt lên nhánh auto-fix (gộp 3 phía). Ca sau sửa ngay dòng kề bản sửa của ca trước: nhờ commit cục bộ
+    bản cộng dồn, commit của ca sau chỉ mang phần của nó nên gộp sạch."""
+    import subprocess
+    import publish
+    import workspace
+
+    def git(cwd, *a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", *a], cwd=cwd,
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    origin = tmp_path / "origin.git"
+    seed = tmp_path / "seed"
+    seed.mkdir()
+    git(seed, "init", "-q", "-b", "main")
+    (seed / "a.py").write_bytes(b"a = 1\nb = 1\nc = 1\n")
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "release")
+    git(tmp_path, "clone", "-q", "--bare", str(seed), str(origin))
+    git(origin, "branch", "auto-fix", "main")
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    repo = ws / "be"
+    git(ws, "clone", "-q", str(origin), "be")
+    c0 = git(repo, "rev-parse", "HEAD")
+    rel = "be/a.py"
+
+    # Ca 1: a = 2, đẩy lên auto-fix.
+    first = codeguard.Change("a.py", b"a = 1\nb = 1\nc = 1\n", b"a = 2\nb = 1\nc = 1\n")
+    commit, parent, _ = publish._commit(repo, [("a.py", first)], "ca 1", tmp_path / "idx1")
+    publish._push_onto(repo, commit, parent, "auto-fix", "main", "ca 1")
+
+    # Ca 2 (sửa tiếp): đặt lại C0, chép + commit bản cộng dồn, sửa b ngay dưới dòng ca 1 vừa sửa.
+    git(repo, "checkout", "-q", "--detach", "--force", c0)
+    workspace.apply_base([{"path": rel, "after": first.after}], root=ws)
+    workspace.commit_base([rel], root=ws)
+    second = codeguard.Change("a.py", first.after, b"a = 2\nb = 2\nc = 1\n")
+    commit, parent, drift = publish._commit(repo, [("a.py", second)], "ca 2", tmp_path / "idx2")
+    assert drift == []  # bản cộng dồn đã nằm trong HEAD: không báo "mang theo phần khác"
+    pushed = publish._push_onto(repo, commit, parent, "auto-fix", "main", "ca 2")
+    assert git(origin, "show", f"{pushed}:a.py") == "a = 2\nb = 2\nc = 1"
+    # Commit trên auto-fix chỉ mang phần của ca 2.
+    changed = [line for line in git(origin, "diff", f"{pushed}~1", pushed, "--", "a.py").splitlines()
+               if line[:1] in "+-" and line[:3] not in ("+++", "---")]
+    assert changed == ["-b = 1", "+b = 2"]

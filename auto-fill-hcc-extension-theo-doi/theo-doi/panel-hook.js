@@ -1,10 +1,10 @@
-// Móc theo dõi ca sửa vào panel Auto Fill (popup.html) — bản clone, 14/12/2026. Nạp SAU popup.js, không sửa popup.js:
+// Móc theo dõi ca sửa vào panel Auto Fill (popup.html), 14/12/2026. Nạp SAU popup.js, không sửa popup.js:
 // bọc ba hàm toàn cục của popup.js / trình duyệt rồi báo cho background (theo-doi/recorder.js) qua {action: "hccTheoDoi"}:
 // - sendToContent: lệnh điền / đính / chọn cơ quan xuống trang → bước "fill" / "attach" / "step" khi lệnh xong;
 // - setStatus: dòng trạng thái panel → nhật ký; dòng lỗi → bước "error";
 // - fetch: lượt gọi backend /api/… (POST, hoặc chậm quá 3 giây) → nhật ký kèm mã req và thời gian, để ca sửa nối được bước trên
 //   cổng với req ở backend và biết chậm ở đâu.
-// Theo dõi tắt (hccTheoDoi chưa bật trong Cài đặt) thì background bỏ qua, panel không đổi hành vi.
+// Theo dõi tắt (hccTheoDoi chưa bật trong Cài đặt) thì panel không gửi gì, các hàm bọc chỉ gọi thẳng bản gốc.
 (() => {
   "use strict";
 
@@ -21,7 +21,17 @@
     navigateBusinessPage: "step",
   };
 
+  // Chỉ báo khi theo dõi đang bật (đọc cùng khoá cài đặt với theo-doi/theo-doi.js; background còn kiểm mã lần nữa).
+  let watching = false;
+  try {
+    chrome.storage.local.get(["hcc_theo_doi"], (res) => { void chrome.runtime.lastError; watching = res?.hcc_theo_doi?.on === true; });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && changes.hcc_theo_doi) watching = changes.hcc_theo_doi.newValue?.on === true;
+    });
+  } catch (_) { /* không có chrome.storage */ }
+
   function report(entry, trigger) {
+    if (!watching) return;
     try { chrome.runtime.sendMessage({ action: "hccTheoDoi", entry, trigger }, () => void chrome.runtime.lastError); } catch (_) { /* bỏ */ }
   }
 
@@ -59,7 +69,7 @@
     const original = globalThis.sendToContent;
     globalThis.sendToContent = async function theoDoiSendToContent(payload) {
       const step = STEP_OF[payload?.action];
-      if (!step) return original.apply(this, arguments);
+      if (!step || !watching) return original.apply(this, arguments);
       const started = Date.now();
       report({ src: "panel", action: payload.action, detail: describe(payload) });
       let res;
@@ -97,6 +107,7 @@
   if (typeof globalThis.fetch === "function") {
     const original = globalThis.fetch;
     globalThis.fetch = async function theoDoiFetch(input, init) {
+      if (!watching) return original.apply(this, arguments);
       const url = String(input?.url || input || "");
       const method = String(init?.method || input?.method || "GET").toUpperCase();
       let path = "";

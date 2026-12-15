@@ -85,7 +85,5 @@ async def voice_config(user: dict = Depends(require_auth)):
         "idleTimeoutMinutes": settings.handfree_idle_timeout_minutes,
         # Chụp trang cổng ở các mốc hồ sơ (app/page_snapshots/); extension cũ không đọc khoá này.
         "pageSnapshot": {"enabled": page_snapshots.enabled(),
-                         "maxPerConversation": settings.handfree_page_snapshot_max,
-                         # Gửi kèm ảnh màn hình tab cổng; extension chỉ chụp khi cờ là true.
-                         "screenshot": settings.handfree_page_snapshot_screenshot},
+                         "maxPerConversation": settings.handfree_page_snapshot_max},
     }

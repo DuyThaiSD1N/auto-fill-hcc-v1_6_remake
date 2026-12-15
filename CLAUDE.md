@@ -16,11 +16,18 @@ Monorepo 4 phần:
   có `<all_urls>` để chụp ảnh không cần bấm biểu tượng. Thay đổi chỉ làm ở clone, KHÔNG đưa vào bản chính khi người dùng chưa
   bảo; kéo bản chính mới về clone thì giữ các chỗ nối (manifest, `sidebar.html`, `sidebar.js` `watch:`, `lib/pageSnapshot.js`
   nhánh `watching()`, test `tests/theo-doi.test.js` + `settings-screen-layout`). Hai extension cùng bật thì cổng có hai panel:
-  tắt bản chính khi dùng clone.
+  tắt bản chính khi dùng clone. Ngày 14/12/2026 từng đưa `theo-doi/` lên trợ lý chính 1.22.5 rồi người dùng bảo BỎ: thai_dev
+  136b6500 trả về đúng cây 1.22.4. Thay vào đó extension chính luôn gửi bản chụp HTML từng bước về backend (`lib/pageSnapshot.js`,
+  cờ BE `HANDFREE_PAGE_SNAPSHOT_ENABLED` mặc định bật, cần kho `VAULT_URL`), không ảnh màn hình; Agent tự sửa lấy các bản chụp
+  đó từ kho theo mã hội thoại / mã hồ sơ của req (`evidence.fetch_page_snapshots`). Clone giữ ảnh màn hình khi đang theo dõi.
 - `auto-fill-hcc-extension-theo-doi/` — BẢN CLONE THỬ NGHIỆM của Auto Fill (14/12/2026, người dùng yêu cầu), chép từ
   `auto-fill-hcc-extension/` rồi nối thư mục `theo-doi/` cùng giao thức với clone trợ lý (bộ ghi ở background, móc panel nạp sau
-  `popup.js`, khối "Theo dõi ca sửa" ở `settings.html`). Thay đổi chỉ làm ở clone, KHÔNG đưa vào bản chính khi người dùng chưa
-  bảo; kéo bản chính mới về thì giữ các chỗ nối ghi ở `README.md` của clone. Dùng clone thì tắt Auto Fill bản chính.
+  `popup.js`, khối "Theo dõi ca sửa" ở `settings.html`). Ngày 14/12/2026 người dùng bảo đưa phần này lên Auto Fill CHÍNH: bản
+  1.32.3 (thai_dev 5cace1be) có `theo-doi/` y hệt clone, mặc định tắt, quyền `<all_urls>` ở `optional_host_permissions` (xin lúc
+  bật, bản clone vẫn khai thẳng), panel chỉ báo khi đang bật, khối Cài đặt đặt trước thẻ "Sửa lỗi đăng nhập" (test bắt thẻ đó
+  cuối trang). Cùng ngày người dùng bảo BỎ khối này khỏi bản chính: thai_dev 5c246ece vẫn 1.32.3 nhưng không còn `theo-doi/`;
+  bản chụp HTML đi qua `background/page-snapshot.js` về backend → kho như trợ lý. `theo-doi/` chỉ còn ở hai clone, sửa thì
+  sửa cả hai clone cho giống nhau.
 
 ## BẮT BUỘC: sửa xong code backend là deploy Docker ngay
 
@@ -632,7 +639,9 @@ công"): `24 failed, 9901 passed, 42 skipped, 15 errors` (đúng 24 đỏ cũ). 
 đang hiện trước và sau lúc chụp; BE `app/page_snapshots/` nhận phần `screenshot` JPEG / PNG theo byte đầu ≤ 2 MB, bundle
 thêm file role `screenshot`; cờ `pageSnapshot.screenshot` ở /voice/config = `HANDFREE_PAGE_SNAPSHOT_SCREENSHOT`, mặc định bật;
 test ở `test_page_snapshots.py` thiếu `mongomock` nên không đổi số): `24 failed, 9901 passed, 42 skipped, 15 errors` (đúng 24
-đỏ cũ).
+đỏ cũ). Cùng ngày bỏ phần nhận ảnh màn hình đó, kéo BE main 3816bbfc4 (Auto Fill gửi bản chụp theo mã hồ sơ) + 669cf5603
+(scan_timing) và bật mặc định `handfree_page_snapshot_enabled` (thai_dev 7e2c89d7d): `24 failed, 9902 passed, 42 skipped, 15
+errors` (đúng 24 đỏ cũ).
 Ngoài đỏ thứ 24 đó, vẫn đúng 23 đỏ như dòng dưới.
 
 Baseline ngày 2026-11-28, sau khi thêm luồng tờ khai không cần quét cho 1.001612 bản Cổng DVC quốc gia

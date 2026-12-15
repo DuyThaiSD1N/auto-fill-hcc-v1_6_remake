@@ -436,6 +436,30 @@ extension nhưng gắn nhãn chưa kiểm; file mới chỉ trong thư mục pip
 - Hoàn tác (dừng, lỗi, vòng trượt, không duyệt) giờ trả cả file extension về như cũ (`guard.changes(touched)` không còn lọc bỏ
   extension); `Guard(troly=…)` theo `settings.target` ở cả `revert_fix` / `recover_interrupted`.
 
+## Sửa tiếp req khác trong cùng hội thoại (14/12/2026)
+
+Người dùng chốt: xong một ca thì sửa tiếp req khác ngay trong hội thoại đó, không phải tạo phản ánh mới; code CỘNG DỒN.
+
+- Ca đã kết thúc: ô soạn tin cuối hội thoại thành "Sửa tiếp req khác" (mã req + mô tả). `POST /agent-api/jobs/<ca>/next` tạo ca
+  mới giữ số lần chạy kiểm / số vòng / sản phẩm của ca trước (cài đặt chạy lại theo từng req thì không chép). Chỉ sửa tiếp ở ca
+  MỚI NHẤT của hội thoại (ca đã có ca sau trả 409, web hiện nút mở ca sau).
+- Khoá `thread` của ca: `id` (ca đầu), `prev`, `index`, `pin` (commit của ca trước), `base` (file cộng dồn), `notes` (ghi chú các ca
+  trước cho hội đồng, `orchestrator.thread_note`). Ca sau đặt khu làm việc đúng commit `pin` (không lấy tag release mới, kẻo bản
+  cộng dồn không khớp), rồi chép `runs/<ca>/base/` lên (`workspace.apply_base`). `base/` = bản cộng dồn của ca trước + bản sửa
+  đạt của ca trước (`orchestrator.thread_base`); mỗi file giữ bản release (`before/`) và bản mới nhất (`after/`).
+- Bản sửa đạt lưu thêm bản sau sửa `afterimage/` (codeguard `keep_preimages`). Ca cũ chưa có thì lấy trong khu làm việc nếu file
+  còn đúng sha; không còn thì 409, tạo phản ánh mới. Code Cần người xem (chưa đạt) và bản đã hoàn tác không cộng dồn.
+- Codeguard chụp cây SAU khi chép bản cộng dồn, nên duyệt / patch / hoàn tác của ca sau chỉ là phần của nó. Bản cộng dồn còn được
+  commit CỤC BỘ trong khu làm việc (`workspace.commit_base`, HEAD tách rời, không đẩy): commit đẩy lên auto-fix / `agent/<ca>` của
+  ca sau chỉ mang phần của nó. Thiếu bước này thì commit ca sau mang cả hunk của ca trước và gộp 3 phía lên auto-fix XUNG ĐỘT khi
+  hai ca sửa dòng kề nhau (đã thử). Ca trước có bản sửa đạt đã cộng dồn sang ca sau thì không hoàn tác riêng (409, web ẩn nút);
+  code Cần người xem thì vẫn hoàn tác được. Kiểu cũ (AUTOTEST_WORKSPACE=0) còn code Cần người xem thì phải hoàn tác rồi mới sửa
+  tiếp. Hai lần bấm "Sửa tiếp" cùng lúc / xen với hoàn tác: khoá `_THREAD_LOCK`. Nút "Tải patch gộp"
+  (`GET /agent-api/jobs/<ca>/thread-patch`) = cả hội thoại so với bản release.
+- Hộp thư gộp mỗi hội thoại một dòng (ca mới nhất, nhãn "N ca"); trên ca có thanh "Hội thoại gồm N ca" để mở ca trước / sau.
+- Bắt hồi quy giữa các ca: bộ ca hồi quy phát lại ca đã sửa trước nếu ca đó lưu được ca hồi quy (chỉ bản sửa backend, không phải
+  lượt đính kèm / thanh tra). Bản sửa extension hay đính kèm của ca trước không được chạy kiểm lại tự động.
+
 ## Quy tắc khi sửa
 
 - Mọi việc quyết định kết quả do mã chạy, không để agent tự báo. Agent không có Bash.

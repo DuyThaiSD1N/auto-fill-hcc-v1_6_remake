@@ -12,6 +12,7 @@ from app.account_settings.router import router as account_settings_router
 from app.attachments.router import router as attachments_router
 from app.dossiers.router import router as dossiers_router
 from app.form_snapshots.router import router as form_snapshots_router
+from app.page_snapshots.router import dossier_router as page_snapshots_dossier_router
 from app.page_snapshots.router import router as page_snapshots_router
 from app.auth.router import router as auth_router
 from app.config import settings
@@ -115,6 +116,7 @@ app.include_router(monitor_router)  # web Monitor (super_admin)
 app.include_router(dossiers_router)  # mốc bấm nộp của Auto Fill (Handfree đi qua chat)
 app.include_router(form_snapshots_router)
 app.include_router(page_snapshots_router)
+app.include_router(page_snapshots_dossier_router)
 app.include_router(traces_router)
 app.include_router(dashboard_router)  # bảng thống kê phường (require_ward, khóa theo user_id)
 app.include_router(bug_reports_router)  # báo lỗi trên web thống kê

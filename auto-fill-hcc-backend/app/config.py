@@ -147,11 +147,10 @@ class Settings(BaseSettings):
     handfree_idle_timeout_minutes: int = 40
     # Bản chụp trang cổng ở các mốc hồ sơ (app/page_snapshots/): extension chỉ chụp khi /voice/config báo bật, nên tắt
     # cờ là dừng ngay không cần phát hành. Chỉ có tác dụng khi có kho (VAULT_URL). Trần số bản chụp mỗi phiên.
-    handfree_page_snapshot_enabled: bool = False
+    # Mặc định BẬT (14/12/2026, người dùng yêu cầu): luôn ghi HTML từng bước cho Agent tự sửa đọc theo req, thay khối
+    # "Theo dõi ca sửa lỗi" trong Cài đặt extension. Tắt: HANDFREE_PAGE_SNAPSHOT_ENABLED=false.
+    handfree_page_snapshot_enabled: bool = True
     handfree_page_snapshot_max: int = 200
-    # Ảnh màn hình tab cổng gửi kèm bản chụp (JPEG, extension chụp khi tab cổng đang hiện). Tắt riêng ảnh, DOM vẫn gửi:
-    # HANDFREE_PAGE_SNAPSHOT_SCREENSHOT=false. Extension cũ không đọc cờ này và không gửi ảnh.
-    handfree_page_snapshot_screenshot: bool = True
 
     # Rate-limit endpoint chat handfree — theo TÀI KHOẢN (endpoint đã đăng nhập), KHÔNG theo IP để
     # tránh proxy gộp mọi người dùng về 1 IP rồi chặn tập thể. 0 = TẮT hẳn (cao điểm/demo có thể set 0).

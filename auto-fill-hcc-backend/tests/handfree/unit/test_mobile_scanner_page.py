@@ -205,8 +205,11 @@ def test_hai_trang_mobile_nen_tung_trang_ngay_luc_chup_xep_hang_mot_trang_mot_lu
 
 def test_handfree_gui_kem_thoi_gian_xu_ly_anh_cua_luot_scan():
     html = render_mobile_page("HS-TEST-TIMING")
-    assert 'fd.append("scan_timing", JSON.stringify(scanTiming));' in html
+    assert 'fd.set("scan_timing", JSON.stringify({ ...soDo, lan_gui: attempt, truoc_gui_ms: Date.now() - t0 }));' in html
+    assert '...(scanTiming || {}), nguon: scanTiming ? "scan" : nguon, tep,' in html
     assert 'bo_quet: "scanic"' in html and 'bo_quet: "local"' in html
+    for nguon in ("camera", "thu_vien", "pdf"):
+        assert f'null, "{nguon}"))' in html
 
 
 def test_router_chi_giu_so_do_thoi_gian():
@@ -217,3 +220,21 @@ def test_router_chi_giu_so_do_thoi_gian():
     }
     for raw in ("", "khong-phai-json", "[1]", '{"so_trang": -1, "bo_quet": "khac"}', '{"so_trang": true}', None):
         assert _scan_timing(raw) is None
+
+
+def test_router_giu_so_do_nen_va_agent_phia_may_gui():
+    import json
+
+    from app.channels.handfree.documents.router import _scan_timing
+
+    raw = json.dumps({
+        "nguon": "scan", "nen_ms": 5400.4, "truoc_gui_ms": 6100, "lan_gui": 2, "cho_agent_ms": 900,
+        "lay_tep_ms": 120, "tu_luc_co_tep_ms": 7000, "cpu": 4, "ram_mb": 4096, "ten": "khong-giu",
+        "tep": [{"nen_ms": 5400, "kb_goc": 23000, "kb_nen": 3700, "ten": "x"}, "khong-phai-dict"] + [{"nen_ms": 1}] * 30,
+    })
+    out = _scan_timing(raw)
+    assert out["nguon"] == "scan" and out["nen_ms"] == 5400 and out["lan_gui"] == 2 and out["ram_mb"] == 4096
+    assert "ten" not in out
+    assert out["tep"][0] == {"nen_ms": 5400, "kb_goc": 23000, "kb_nen": 3700}
+    assert len(out["tep"]) == 19, "tối đa 20 phần tử đầu, bỏ phần tử không phải dict"
+    assert _scan_timing('{"nguon": "la", "tep": [{"x": 1}]}') is None

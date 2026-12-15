@@ -54,14 +54,6 @@ def _frame(text="<html><body>trang</body></html>"):
     return ("frame-0.html.gz", gzip.compress(text.encode()), "application/gzip")
 
 
-_JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 60
-_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 60
-
-
-def _shot(data=_JPEG, name="screenshot.jpg", mime="image/jpeg"):
-    return ("screenshot", (name, data, mime))
-
-
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
     db = _Db()
@@ -86,6 +78,7 @@ def env(tmp_path, monkeypatch):
     app = FastAPI()
     app.add_exception_handler(AppError, app_error_handler)
     app.include_router(snap_router.router)
+    app.include_router(snap_router.dossier_router)
     app.dependency_overrides[require_auth] = lambda: USER
     return TestClient(app), db, convs, sent, tmp_path
 
@@ -153,6 +146,28 @@ def test_tran_ban_chup_moi_phien(env, monkeypatch):
     assert codes == [200, 200, 429] and len(sent) == 2
 
 
+def test_auto_fill_khoa_theo_ho_so_cua_dung_tai_khoan(env, monkeypatch):
+    c, db, _, sent, _ = env
+    url = "/api/v1/dossiers/d-9/page-snapshots"
+    # Hồ sơ chưa có (chưa Điền/Đính lượt nào) hoặc của tài khoản khác → không nhận.
+    assert c.post(url, data={"meta": _meta()}, files=[("frame", _frame())]).status_code == 404
+    db.raw.dossiers.insert_one({"_id": "d-9", "user_id": "u2", "procedure": "p"})
+    assert c.post(url, data={"meta": _meta()}, files=[("frame", _frame())]).status_code == 404
+    db.raw.dossiers.update_one({"_id": "d-9"}, {"$set": {"user_id": "u1"}})
+    r = c.post(url, data={"meta": _meta(trigger="submitted")}, files=[("frame", _frame())])
+    assert r.status_code == 200, r.text
+    bundle = sent[-1][0]
+    assert bundle["dossier_id"] == "d-9" and bundle["conversation_id"] is None
+    assert bundle["experience"] == "autofill" and bundle["procedure"] == "p"
+    assert bundle["snapshot"]["trigger"] == "submitted" and bundle["unit"]["user_id"] == "u1"
+    assert c.post(url, data={"meta": _meta()}, files=[]).status_code == 422
+    monkeypatch.setattr(settings, "handfree_page_snapshot_max", 2)
+    assert c.post(url, data={"meta": _meta()}, files=[("frame", _frame())]).status_code == 200
+    assert c.post(url, data={"meta": _meta()}, files=[("frame", _frame())]).status_code == 429
+    monkeypatch.setattr(settings, "handfree_page_snapshot_enabled", False)
+    assert c.post(url, data={"meta": _meta()}, files=[("frame", _frame())]).status_code == 403
+
+
 class _Vault:
     def __init__(self, fail=False):
         self.fail, self.got = fail, []
@@ -191,87 +206,7 @@ def test_capability_va_co_voice_config(monkeypatch):
     assert relay.enabled() is False
     monkeypatch.setattr(archive_settings, "vault_url", "http://vault.test")
     assert relay.enabled() is True
-
-
-def test_anh_man_hinh_luu_canh_frame_va_gui_kho_role_screenshot(env):
-    c, _, _, sent, root = env
-    r = c.post(URL, data={"meta": _meta()}, files=[("frame", _frame()), _shot()])
-    assert r.status_code == 200, r.text
-    bundle, paths = sent[0]
-    roles = [(f["role"], f["name"]) for f in bundle["files"]]
-    assert roles == [("page_frame", "frame-0.html.gz"), ("screenshot", "screenshot.jpg")]
-    # relay ghép files với paths theo thứ tự → ảnh nằm cuối, cùng thư mục với frame.
-    assert len(paths) == 2 and paths[1] == root / "page_snapshots" / r.json()["id"] / "screenshot.jpg"
-    assert paths[1].read_bytes() == _JPEG
-    shot = bundle["files"][1]
-    assert shot["sha256"] == file_sha256(paths[1]) and shot["size"] == len(_JPEG)
-    assert shot["path"] == f"page_snapshots/{r.json()['id']}/screenshot.jpg"
-    # Ảnh không phải frame: snapshot.frames chỉ có DOM.
-    assert len(bundle["snapshot"]["frames"]) == 1
-    # PNG cũng nhận (nhận diện theo byte đầu, không theo tên tệp client gửi).
-    assert c.post(URL, data={"meta": _meta()},
-                  files=[("frame", _frame()), _shot(_PNG, "a.jpg", "image/jpeg")]).status_code == 200
-    assert sent[-1][0]["files"][1]["name"] == "screenshot.png"
-    # Không có ảnh → như cũ, chỉ frame.
-    assert c.post(URL, data={"meta": _meta()}, files=[("frame", _frame())]).status_code == 200
-    assert [f["role"] for f in sent[-1][0]["files"]] == ["page_frame"] and len(sent[-1][1]) == 1
-
-
-def test_anh_man_hinh_sai_dinh_dang_qua_lon_hoac_bi_tat(env, monkeypatch):
-    c, _, _, sent, _ = env
-    assert c.post(URL, data={"meta": _meta()},
-                  files=[("frame", _frame()), _shot(b"<svg/>" + b"x" * 20, "a.jpg")]).status_code == 422
-    assert c.post(URL, data={"meta": _meta()},
-                  files=[("frame", _frame()), _shot(b"GIF89a" + b"x" * 20, "a.gif", "image/gif")]).status_code == 422
-    monkeypatch.setattr(snap_router, "MAX_SCREENSHOT_BYTES", 10)
-    assert c.post(URL, data={"meta": _meta()}, files=[("frame", _frame()), _shot()]).status_code == 413
-    assert sent == []
-    monkeypatch.setattr(snap_router, "MAX_SCREENSHOT_BYTES", 1024)
-    # Tệp ảnh rỗng → coi như không có ảnh.
-    assert c.post(URL, data={"meta": _meta()}, files=[("frame", _frame()), _shot(b"")]).status_code == 200
-    assert [f["role"] for f in sent[-1][0]["files"]] == ["page_frame"]
-    # BE tắt riêng ảnh: extension còn gửi theo cấu hình cũ → bỏ ảnh, vẫn lưu DOM.
-    monkeypatch.setattr(settings, "handfree_page_snapshot_screenshot", False)
-    r = c.post(URL, data={"meta": _meta()}, files=[("frame", _frame()), _shot()])
-    assert r.status_code == 200
-    assert [f["role"] for f in sent[-1][0]["files"]] == ["page_frame"] and len(sent[-1][1]) == 1
-
-
-async def test_relay_gui_ca_anh_man_hinh_len_kho(tmp_path, monkeypatch):
-    db = _Db()
-    monkeypatch.setattr(relay, "get_db", lambda: db)
-    monkeypatch.setattr(settings, "storage_dir", str(tmp_path))
-    vault = _Vault()
-    monkeypatch.setattr(relay, "_client", vault)
-    meta = PageSnapshotMeta.model_validate(json.loads(_meta()))
-    sid = relay.new_id()
-    paths = relay.save_frames(sid, [gzip.compress(b"x")])
-    shot = relay.save_screenshot(sid, _JPEG, "jpg")
-    bundle = relay.build_bundle(sid, {"_id": "c-1"}, USER, meta, paths, screenshot=shot)
-    await relay.relay(bundle, paths + [shot])
-    got_bundle, got_files = vault.got[0]
-    assert got_files[got_bundle["files"][1]["sha256"]] == _JPEG
-    assert not relay.snapshot_dir(sid).exists()
-
-
-def test_voice_config_bao_co_anh_man_hinh(monkeypatch):
-    from app.channels.handfree.voice import router as voice_router
-    from app.channels.handfree.voice import store as voice_store
-
-    def _no_db():
-        raise RuntimeError("không có Mongo trong test")
-
-    app = FastAPI()
-    app.include_router(voice_router.router)
-    app.add_exception_handler(AppError, app_error_handler)
-    app.dependency_overrides[require_auth] = lambda: {"id": "u1"}
-    monkeypatch.setattr(voice_store, "get_db", _no_db)
-    voice_store.clear_cache()
-    client = TestClient(app)
-    monkeypatch.setattr(settings, "handfree_page_snapshot_enabled", True)
-    monkeypatch.setattr(archive_settings, "vault_url", "http://vault.test")
-    assert settings.handfree_page_snapshot_screenshot is True, "mặc định bật ảnh màn hình"
-    cfg = client.get("/api/v1/voice/config").json()["pageSnapshot"]
-    assert cfg["enabled"] is True and cfg["screenshot"] is True
-    monkeypatch.setattr(settings, "handfree_page_snapshot_screenshot", False)
-    assert client.get("/api/v1/voice/config").json()["pageSnapshot"]["screenshot"] is False
+    # Auto Fill đọc cờ từ /procedures (popup gọi ngay khi mở panel).
+    import inspect
+    from app.procedures import router as procedures_router
+    assert '"pageSnapshot": {"enabled": page_snapshots.enabled()' in inspect.getsource(procedures_router)

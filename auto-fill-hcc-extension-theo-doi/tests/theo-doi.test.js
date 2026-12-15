@@ -1,4 +1,4 @@
-// Bản clone Auto Fill theo dõi ca sửa: theo-doi/theo-doi.js (lõi), theo-doi/recorder.js (background), theo-doi/panel-hook.js (panel).
+// Theo dõi ca sửa (Auto Fill chính từ 1.32.3, bản clone thử trước): theo-doi/theo-doi.js (lõi), theo-doi/recorder.js (background), theo-doi/panel-hook.js (panel).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -7,13 +7,14 @@ const vm = require("node:vm");
 
 const ROOT = path.join(__dirname, "..");
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
-const settle = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms));
 const CODE = "at_job123ab.abcdefghijklmnopqrstuv";
 
-function fakeChrome({ stored = {}, tab } = {}) {
+function fakeChrome({ stored = {}, tab, asyncGet = false } = {}) {
   const store = { ...stored };
   const changed = new Set();
-  const listeners = { message: [], updated: [], removed: [] };
+  const listeners = { message: [], updated: [], removed: [], alarm: [] };
+  const alarms = [];
   const chrome = {
     runtime: {
       lastError: undefined,
@@ -23,7 +24,10 @@ function fakeChrome({ stored = {}, tab } = {}) {
     },
     storage: {
       local: {
-        get: (keys, cb) => cb(Object.fromEntries(keys.map((k) => [k, store[k]]))),
+        get: (keys, cb) => {
+          const read = () => cb(Object.fromEntries(keys.map((k) => [k, store[k]])));
+          if (asyncGet) setTimeout(read, 0); else read();  // service worker thật: storage trả sau, không ngay
+        },
         set: (obj) => {
           Object.assign(store, obj);
           for (const [k, v] of Object.entries(obj)) changed.forEach((fn) => fn({ [k]: { newValue: v } }, "local"));
@@ -40,6 +44,11 @@ function fakeChrome({ stored = {}, tab } = {}) {
       onRemoved: { addListener: (fn) => listeners.removed.push(fn) },
     },
     windows: { get: async () => ({ state: "normal" }) },
+    alarms: {
+      create: async (name, info) => { alarms.push({ name, ...info }); },
+      clear: async () => true,
+      onAlarm: { addListener: (fn) => listeners.alarm.push(fn) },
+    },
     scripting: {
       executeScript: async () => [
         { result: { url: "https://dichvucong.gov.vn/p/hs", html: "<html>trang</html>" } },
@@ -47,11 +56,11 @@ function fakeChrome({ stored = {}, tab } = {}) {
       ],
     },
   };
-  return { chrome, store, listeners };
+  return { chrome, store, listeners, alarms };
 }
 
-function loadCore({ stored, tab, fetchImpl } = {}) {
-  const fake = fakeChrome({ stored, tab });
+function loadCore({ stored, tab, fetchImpl, asyncGet } = {}) {
+  const fake = fakeChrome({ stored, tab, asyncGet });
   const posts = [];
   const ctx = {
     chrome: fake.chrome, console, setTimeout, clearTimeout, Blob, FormData, Response, CompressionStream, URL, Date, JSON, Promise,
@@ -106,8 +115,8 @@ test("bật / tắt ở trang Cài đặt thì background biết ngay (storage.o
   assert.equal(core.TD.active(), true);
 });
 
-function loadRecorder({ on = true, tab = { id: 7, active: true, windowId: 1, url: "https://dichvucong.gov.vn/p/hs?ma=1", title: "Nộp hồ sơ" } } = {}) {
-  const core = loadCore({ stored: { hcc_theo_doi: { on, code: CODE } }, tab });
+function loadRecorder({ on = true, tab = { id: 7, active: true, windowId: 1, url: "https://dichvucong.gov.vn/p/hs?ma=1", title: "Nộp hồ sơ" }, asyncGet } = {}) {
+  const core = loadCore({ stored: { hcc_theo_doi: { on, code: CODE } }, tab, asyncGet });
   vm.runInContext(read("theo-doi/recorder.js"), core.ctx);
   const sent = [];
   core.TD.send = async (form) => { sent.push(form); return true; };
@@ -167,13 +176,19 @@ test("bấm nộp / cổng báo đã nộp và trang cổng tải xong đều th
   assert.equal(last.detail, "https://dichvucong.gov.vn/p/hs");
 });
 
-function loadPanel() {
+function loadPanel({ on = true } = {}) {
   const reports = [];
   const status = { textContent: "" };
   const ctx = {
     console, setTimeout, URL, JSON, Promise, Date, location: { href: "chrome-extension://abc/popup.html" },
     document: { getElementById: (id) => (id === "status" ? status : null) },
-    chrome: { runtime: { lastError: undefined, sendMessage: (msg, cb) => { reports.push(msg); cb?.(); } } },
+    chrome: {
+      runtime: { lastError: undefined, sendMessage: (msg, cb) => { reports.push(msg); cb?.(); } },
+      storage: {
+        local: { get: (keys, cb) => cb({ hcc_theo_doi: { on, code: CODE } }) },
+        onChanged: { addListener: () => {} },
+      },
+    },
   };
   ctx.globalThis = ctx;
   ctx.sendToContent = async (payload) => (payload.action === "fillFields" ? { ok: true, filled: ["a", "b"], notFound: ["c"] } : { ok: true });
@@ -226,15 +241,94 @@ test("panel: dòng lỗi thành bước error, lượt gọi backend ghi mã req
   assert.equal(reports.length, before);
 });
 
-test("nối đủ vào bản clone: background, manifest, panel, trang Cài đặt", () => {
+test("nối đủ vào extension: background, manifest, panel, trang Cài đặt", () => {
   assert.match(read("background.js"), /importScripts\("theo-doi\/theo-doi\.js", "theo-doi\/recorder\.js"\)/);
   const manifest = JSON.parse(read("manifest.json"));
-  assert.deepEqual(manifest.background.scripts.slice(1, 3), ["theo-doi/theo-doi.js", "theo-doi/recorder.js"]);
-  assert.ok(manifest.host_permissions.includes("<all_urls>"));
-  assert.match(manifest.name, /theo dõi ca sửa/);
+  const scripts = manifest.background.scripts;
+  assert.ok(scripts.indexOf("theo-doi/theo-doi.js") > 0);
+  assert.equal(scripts.indexOf("theo-doi/recorder.js"), scripts.indexOf("theo-doi/theo-doi.js") + 1);
+  assert.equal(scripts.at(-1), "background.js");
+  // Quyền mọi trang (ảnh màn hình + gửi về web Agent tự sửa): bản chính để ở optional, xin lúc bật; bản clone khai thẳng.
+  const perms = [...(manifest.host_permissions || []), ...(manifest.optional_host_permissions || [])];
+  assert.ok(perms.includes("<all_urls>"));
   const popup = read("popup.html");
   assert.ok(popup.indexOf("theo-doi/panel-hook.js") > popup.indexOf('src="popup.js"'));
   const settings = read("settings.html");
   for (const id of ["theoDoiOn", "theoDoiCode", "theoDoiAgent", "theoDoiStatus"]) assert.ok(settings.includes(`id="${id}"`));
   assert.ok(settings.includes('src="theo-doi/theo-doi.js"'));
+});
+
+test("service worker khởi động lại (đang bật) không đẻ bước giả; bật lại thật thì chụp mốc", async () => {
+  const rec = loadRecorder({ asyncGet: true });
+  await settle();
+  assert.equal(rec.TD.active(), true);
+  assert.equal(rec.sent.length, 0);  // chỉ là nạp cài đặt, không phải người dùng vừa bật
+  rec.chrome.storage.local.set({ hcc_theo_doi: { on: false, code: CODE } });
+  rec.chrome.storage.local.set({ hcc_theo_doi: { on: true, code: CODE } });
+  await settle();
+  assert.equal(rec.sent.length, 1);
+  assert.equal(JSON.parse(rec.sent[0].get("meta")).trigger, "step");
+});
+
+test("đứng yên 90 giây hẹn bằng chrome.alarms (worker có thể đã tắt), báo thức thì chụp bước stuck", async () => {
+  const rec = loadRecorder();
+  rec.message({ action: "hccTheoDoi", entry: { src: "panel", action: "fill", detail: "bắt đầu" } });
+  await settle();
+  const alarm = rec.alarms.at(-1);
+  assert.equal(alarm.name, "td_stuck_7");
+  assert.equal(alarm.delayInMinutes, 1.5);
+  const before = rec.sent.length;
+  rec.listeners.alarm.forEach((fn) => fn({ name: alarm.name }));
+  await settle();
+  assert.equal(rec.sent.length, before + 1);
+  assert.equal(JSON.parse(rec.sent.at(-1).get("meta")).trigger, "stuck");
+});
+
+test("đổi mã ở trang Cài đặt lúc đang gửi: kết quả gửi của mã cũ không đè cài đặt mới", async () => {
+  const NEW = "at_job456cd.zyxwvutsrqponmlkjihgfe";
+  let core;
+  core = loadCore({
+    stored: { hcc_theo_doi: { on: true, code: CODE } },
+    fetchImpl: () => {
+      core.chrome.storage.local.set({ hcc_theo_doi: { on: true, code: NEW, sent: 0 } });  // người dùng đổi mã giữa chừng
+      return { ok: false, status: 401 };
+    },
+  });
+  assert.equal(await core.TD.send(new FormData()), false);
+  await settle();
+  assert.equal(core.store.hcc_theo_doi.code, NEW);
+  assert.equal(core.store.hcc_theo_doi.on, true);  // 401 của mã cũ không tắt theo dõi của mã mới
+  assert.equal(core.TD.active(), true);
+});
+
+test("panel: theo dõi đang tắt thì không gửi gì, lệnh vẫn chạy như cũ", async () => {
+  const { ctx, reports } = loadPanel({ on: false });
+  const res = await ctx.sendToContent({ action: "fillFields", fields: [] });
+  assert.equal(res.ok, true);
+  ctx.setStatus("hết thời gian chờ", "err");
+  await ctx.fetch("http://localhost:12105/api/v2/process", { method: "POST" });
+  await settle();
+  assert.equal(reports.length, 0);
+});
+
+test("trang Cài đặt: bật theo dõi thì xin quyền mọi trang; từ chối thì không bật", async () => {
+  for (const granted of [true, false]) {
+    const core = loadCore();
+    const asked = [];
+    core.chrome.permissions = { request: async (p) => { asked.push(p); return granted; } };
+    const els = {};
+    const el = (id) => (els[id] ||= {
+      id, value: "", checked: false, textContent: "", handlers: {},
+      classList: { toggle() {}, add() {} }, addEventListener(type, fn) { this.handlers[type] = fn; },
+    });
+    const doc = { activeElement: null, getElementById: el };
+    core.TD.bindSettings(doc);
+    el("theoDoiCode").value = CODE;
+    el("theoDoiOn").checked = true;
+    el("theoDoiOn").handlers.change();
+    await settle();
+    assert.equal(JSON.stringify(asked.map((p) => p.origins)), '[["<all_urls>"]]');
+    assert.equal(core.TD.active(), granted);
+    assert.equal(el("theoDoiOn").checked, granted);
+  }
 });

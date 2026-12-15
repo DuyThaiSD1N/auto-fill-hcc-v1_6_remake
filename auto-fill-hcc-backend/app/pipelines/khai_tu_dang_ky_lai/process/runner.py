@@ -103,6 +103,14 @@ def _cccd_front_facts(text: str, id_number: str) -> dict:
     return facts
 
 
+# Dòng MRZ đầu của CCCD ("IDVNM" + số thẻ + số định danh) ở cuối mặt sau: lặp lại số của CHÍNH tấm thẻ đó.
+_MRZ_ID_LINE_RE = re.compile(r"^\s*ID[A-Z]{3}[0-9A-Z<]{10,}", re.MULTILINE | re.IGNORECASE)
+
+
+def _mrz_id_lines(block: str) -> list[str]:
+    return [match.group(0) for match in _MRZ_ID_LINE_RE.finditer(block)]
+
+
 def _cccd_issue_facts(text: str, id_number: str) -> dict:
     """Pair CCCD back-side issue date/place with the card number.
 
@@ -118,11 +126,26 @@ def _cccd_issue_facts(text: str, id_number: str) -> dict:
         text,
         re.IGNORECASE,
     ))
+    blocks = []
     for index, match in enumerate(matches):
         block_end = matches[index + 1].start() if index + 1 < len(matches) else match.start() + 1400
-        block = text[match.start(): block_end]
+        blocks.append((match, text[match.start(): block_end]))
+
+    def _facts(match, block) -> dict:
+        return {"issueDate": match.group(1).replace("-", "/"), "issuePlace": _issuer_from_block(block)}
+
+    # Lượt 1: khối kéo dài tới ngày cấp kế tiếp nên có thể ôm cả mặt trước thẻ người khác ("Số / No.: ...")
+    # → ghép theo dòng MRZ của chính mặt sau, không theo số in ở bất cứ đâu trong khối.
+    for match, block in blocks:
+        if any(ident in _digits(line) for line in _mrz_id_lines(block)):
+            return _facts(match, block)
+    # Lượt 2: máy đọc chữ không ra MRZ → tìm số trong khối như cũ, nhưng bỏ khối đã có MRZ của thẻ khác
+    # để không gán ngày cấp của người khác.
+    for match, block in blocks:
+        if _mrz_id_lines(block):
+            continue
         if _id_in_text(ident, block):
-            return {"issueDate": match.group(1).replace("-", "/"), "issuePlace": _issuer_from_block(block)}
+            return _facts(match, block)
     return {}
 
 

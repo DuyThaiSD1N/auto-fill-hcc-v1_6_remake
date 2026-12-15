@@ -168,8 +168,21 @@ def _upload_source(request: Request | None) -> str | None:
     return "web-mobile" if any(k in agent for k in ("android", "iphone", "ipad", "mobile")) else "web-desktop"
 
 
+# Số đo phía máy gửi (sidebar ở quầy / trang điện thoại), đo bằng đồng hồ của chính máy đó nên không lệch giờ với
+# máy chủ: nén từng tệp, chờ agent máy quét, thời gian từ lúc có tệp tới lúc gửi, cấu hình máy. Đoạn này máy chủ
+# không tự đo được (xảy ra trước khi request tới).
+_SCAN_TIMING_NUMBERS = ("so_trang", "cho_lam_net_ms", "nen_ghep_ms", "nen_ms", "truoc_gui_ms", "lan_gui",
+                        "cho_agent_ms", "lay_tep_ms", "tu_luc_co_tep_ms", "cpu", "ram_mb")
+_SCAN_TIMING_FILE_NUMBERS = ("nen_ms", "kb_goc", "kb_nen")
+_SCAN_TIMING_MAX_FILES = 20
+
+
+def _so_do(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 3_600_000
+
+
 def _scan_timing(raw: str) -> dict | None:
-    """Thời gian xử lý ảnh trên điện thoại của một lượt scan (trang điện thoại gửi kèm tệp PDF ghép): chỉ giữ số đo."""
+    """Số đo phía máy gửi của một lượt tải (nén, chờ agent, cấu hình máy): chỉ giữ số và nhãn trong danh sách."""
     if not raw or not isinstance(raw, str):
         return None
     try:
@@ -178,13 +191,17 @@ def _scan_timing(raw: str) -> dict | None:
         return None
     if not isinstance(data, dict):
         return None
-    out = {
-        key: int(value) for key, value in data.items()
-        if key in ("so_trang", "cho_lam_net_ms", "nen_ghep_ms")
-        and isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 3_600_000
-    }
+    out = {key: int(value) for key, value in data.items() if key in _SCAN_TIMING_NUMBERS and _so_do(value)}
     if data.get("bo_quet") in ("scanic", "local"):
         out["bo_quet"] = data["bo_quet"]
+    if data.get("nguon") in ("scan", "picker", "drop", "camera", "thu_vien", "pdf"):
+        out["nguon"] = data["nguon"]
+    files = data.get("tep")
+    if isinstance(files, list):
+        tep = [{k: int(v) for k, v in f.items() if k in _SCAN_TIMING_FILE_NUMBERS and _so_do(v)}
+               for f in files[:_SCAN_TIMING_MAX_FILES] if isinstance(f, dict)]
+        if any(tep):
+            out["tep"] = tep
     return out or None
 
 

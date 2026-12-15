@@ -161,6 +161,7 @@ async def upload_files(
     sess: dict = Depends(require_upload_session_access),
     client_key: str = Form(default=""),
     request: Request = None,
+    scan_timing: str = Form(default=""),
 ):
     """Điện thoại gửi một lô ảnh; Auto Fill lưu phẳng rồi phát sự kiện WS.
 
@@ -173,7 +174,7 @@ async def upload_files(
         # /api/v1/assistant/document-sessions, nhưng cùng gọi đúng một implementation.
         from app.channels.handfree.documents.router import upload_files as upload_handfree_files
 
-        return await upload_handfree_files(sid, files, doc_key, sess, request)
+        return await upload_handfree_files(sid, files, doc_key, sess, request, scan_timing=scan_timing)
     ensure_upload_session_experience(sess, "autofill")
     # Gọi thẳng hàm (không qua FastAPI) thì mặc định còn là đối tượng Form, không phải chuỗi.
     client_key = client_key.strip()[:64] if isinstance(client_key, str) else ""

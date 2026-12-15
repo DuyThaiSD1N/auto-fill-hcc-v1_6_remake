@@ -284,6 +284,56 @@ def test_so_dinh_danh_khong_co_tren_giay_thay_bang_the_cung_ho_ten():
     assert _compact_field_fallback(dict(other), docs)["Requester_IdNumber"] == "001090012345"
 
 
+# Hồ sơ hư cấu: mặt sau thẻ A, rồi mặt trước thẻ B, rồi mặt sau thẻ B — khối ngày cấp của thẻ A kéo dài tới
+# ngày cấp kế tiếp nên ôm luôn "Số / No." của thẻ B.
+_OCR_HAI_THE = """Đặc điểm nhận dạng / Personal identification:
+Ngày, tháng, năm / Date, month, year: 11/04/2021
+CỤC TRƯỞNG CỤC CẢNH SÁT
+QUẢN LÝ HÀNH CHÍNH VỀ TRẬT TỰ XÃ HỘI
+IDVNM0500012347031150001234<<5
+5001014F9912315VNM<<<<<<<<<<<<2
+TRAN<<THI<MAI<<<<<<<<<<<<<<<<<
+
+CĂN CƯỚC CÔNG DÂN
+Số / No.: 031085005678
+Họ và tên / Full name: PHẠM VĂN NAM
+Ngày sinh / Date of birth: 03/05/1985
+
+Đặc điểm nhận dạng / Personal identification:
+Ngày, tháng, năm / Date, month, year: 19/09/2023
+CỤC TRƯỞNG CỤC CẢNH SÁT
+QUẢN LÝ HÀNH CHÍNH VỀ TRẬT TỰ XÃ HỘI
+IDVNM0850056781031085005678<<7
+8505037M4505035VNM<<<<<<<<<<<<4
+PHAM<<VAN<NAM<<<<<<<<<<<<<<<<<
+"""
+
+
+def test_ngay_cap_ghep_theo_mrz_khong_lan_sang_the_khac():
+    """Ngày cấp ghép theo dòng MRZ của chính mặt sau, không theo số mặt trước thẻ khác lọt vào khối."""
+    from app.pipelines.khai_tu_nuoc_ngoai.process.runner import _compact_field_fallback
+
+    fields = {"Requester_FullName": "PHẠM VĂN NAM", "Requester_IdNumber": "031085005678",
+              "Requester_IdIssueDate": "01/01/2020", "Deceased_FullName": "TRẦN THỊ MAI",
+              "Deceased_IdNumber": "031150001234", "Deceased_IdIssueDate": "01/01/2020"}
+    out = _compact_field_fallback(dict(fields), [{"text": _OCR_HAI_THE}])
+    assert out["Requester_IdIssueDate"] == "19/09/2023"
+    assert out["Deceased_IdIssueDate"] == "11/04/2021"
+    assert out["Requester_IdNumber"] == "031085005678"
+
+    # Máy đọc chữ không ra MRZ → vẫn ghép theo số trong khối như cũ.
+    no_mrz = "\n".join(line for line in _OCR_HAI_THE.splitlines() if not line.startswith("IDVNM"))
+    out = _compact_field_fallback(dict(fields), [{"text": no_mrz}])
+    assert out["Requester_IdIssueDate"] == "11/04/2021"
+
+    # Khối đã có MRZ của thẻ khác thì không lấy ngày cấp của khối đó dù số mặt trước lọt vào khối;
+    # không ghép được thẻ nào thì giữ nguyên ngày đã trích, không gán ngày cấp của người khác.
+    only_a_mrz = "\n".join(line for line in _OCR_HAI_THE.splitlines() if not line.startswith("IDVNM085"))
+    out = _compact_field_fallback(dict(fields), [{"text": only_a_mrz}])
+    assert out["Requester_IdIssueDate"] == "01/01/2020"
+    assert out["Deceased_IdIssueDate"] == "11/04/2021"
+
+
 # ── Đính kèm ──
 
 def _files(*names):

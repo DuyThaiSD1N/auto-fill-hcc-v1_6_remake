@@ -131,7 +131,58 @@ def test_brief_co_muc_nhat_ky_theo_doi_va_bat_luat_cham_phia_trinh_duyet():
     watch = {"steps": 3, "startedAt": "08:00", "endedAt": "08:02", "durationS": 100.0, "problemSteps": [10],
              "longActionGaps": [{"after": "sidebar · attach", "before": "toast · Tải tệp lên thành công", "gapS": 94.0}]}
     note = "\n".join(roles._watch_note({"watch": watch}, "/hs"))
-    assert "/hs/watch/watch.json: 3 bước" in note and "/hs/watch/step<k>.jpg" in note
+    assert "/hs/watch/watch.json: 3 bước" in note and "/hs/watch/step<k>_frame<n>.html" in note
     assert "Bước lỗi / kẹt: 10" in note and "94.0 giây" in note and "DỮ LIỆU" in note
     timing = "\n".join(roles._timing_note({"description": "ô họ tên sai"}, {"timing": {"waitMs": 5_000}, "watch": watch}, "/hs"))
     assert "Lỗi CHẬM" in timing
+
+
+def test_lay_ban_chup_trang_cua_ho_so_tu_kho_luu_tru(tmp_path, monkeypatch):
+    """Extension bản chính gửi bản chụp HTML về backend → kho; agent lấy theo mã hội thoại / mã hồ sơ của req."""
+    import gzip
+
+    import archive
+    import evidence
+
+    t0 = 1_765_700_000_000
+    request = {"request_id": "req_x", "options": {"conversation_id": "conv-1", "dossierId": "../bad"}}
+    asked = []
+    snaps = [
+        {"bundleId": "b2", "createdAt": "2026-12-14T08:01:00Z", "seq": 2, "trigger": "toast",
+         "frames": [{"n": 0, "sha256": "s2"}]},
+        {"bundleId": "b1", "createdAt": "2026-12-14T08:00:00Z", "seq": 1, "trigger": "step",
+         "frames": [{"n": 0, "sha256": "s1"}, {"n": 1, "sha256": "thieu"}]},
+    ]
+    records = {
+        "b1": {"bundle": {"steplog": [{"t": t0, "src": "sidebar", "action": "fill"}],
+                          "snapshot": {"at": t0, "trigger": "step", "url": "https://cong/a", "page": {"wizardStep": 1},
+                                       "frames": [{"n": 0, "sha256": "s1"}, {"n": 1, "sha256": "thieu"}]}}},
+        "b2": {"bundle": {"steplog": [], "snapshot": {"at": t0 + 90_000, "trigger": "toast", "frames": [{"n": 0, "sha256": "s2"}]}}},
+    }
+
+    def download(bundle_id, sha, target):
+        if sha == "thieu":
+            raise archive.ArchiveError("không có")
+        body = f"<html>{bundle_id}</html>".encode()
+        target.write_bytes(gzip.compress(body) if sha == "s1" else body)  # kho trả gz hoặc HTML trơn đều được
+
+    monkeypatch.setattr(archive, "enabled", lambda: True)
+    monkeypatch.setattr(archive, "get_dossier", lambda key: asked.append(key) or {"pageSnapshots": snaps})
+    monkeypatch.setattr(archive, "get_record", lambda bundle_id: records[bundle_id])
+    monkeypatch.setattr(archive, "download", download)
+    monkeypatch.setattr(evidence, "_records", lambda rid: (request, None, None, None))
+
+    watch, case = tmp_path / "watch", tmp_path / "case"
+    assert evidence.fetch_page_snapshots("req_x", watch) == 2
+    assert asked == ["conv-1"]  # mã hồ sơ sai khuôn không gửi lên kho
+    first = json.loads((watch / "step1.json").read_text(encoding="utf-8"))
+    assert first["bundleId"] == "b1" and first["frames"] == 1 and first["shot"] is False and first["at"] == t0
+    assert evidence.fetch_page_snapshots("req_x", watch) == 0  # lấy lại không trùng
+
+    summary = evidence.watch_bundle(watch, case, 60)
+    assert summary["steps"] == 2 and summary["longGaps"][0]["gapS"] == 90.0
+    assert (case / "watch" / "step1_frame0.html").read_text(encoding="utf-8") == "<html>b1</html>"
+    assert (case / "watch" / "step2_frame0.html").read_text(encoding="utf-8") == "<html>b2</html>"
+
+    monkeypatch.setattr(archive, "enabled", lambda: False)
+    assert evidence.fetch_page_snapshots("req_x", tmp_path / "w2") == 0

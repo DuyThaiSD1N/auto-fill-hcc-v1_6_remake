@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Trợ lý nhân dân",
-  "version": "1.32.2",
+  "version": "1.32.4",
   "description": "Hỗ trợ nhân dân hoàn thiện thủ tục hành chính công",
   "incognito": "spanning",
   "permissions": [
@@ -40,6 +40,7 @@
   "background": {
     "scripts": [
       "background/form-snapshot.js",
+      "background/page-snapshot.js",
       "background.js"
     ],
     "service_worker": "background.js"
@@ -73,6 +74,7 @@
       ],
       "all_frames": true,
       "js": [
+        "content/page-snapshot.js",
         "api/config.js",
         "content/locations.js",
         "content/bbox-overlay.js",

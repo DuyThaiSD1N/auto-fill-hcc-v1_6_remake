@@ -24,7 +24,7 @@ test("cờ auto-run chỉ bật từ action pick_files, QR/điều chỉnh reset
 test("sau đợt upload đã phân loại: tự gửi ĐÚNG lệnh của nút Đã đưa đủ, gate theo state", () => {
   // Logic auto-chốt nằm trong helper dùng chung uploadFilesToSession (chọn tệp tay + máy quét).
   const start = sidebar.indexOf("async function uploadFilesToSession");
-  const block = sidebar.slice(start, start + 3500);
+  const block = sidebar.slice(start, start + 5000);
   assert.ok(block.includes("uploadSid === uploadAutoRunSid"));
   assert.ok(block.includes('lastState === "collecting_docs"'),
     "state khác (pipeline đang chạy) không được bắn trùng");
@@ -37,7 +37,7 @@ test("sau đợt upload đã phân loại: tự gửi ĐÚNG lệnh của nút �
 
 test("máy quét: tệp về tự đổ vào CÙNG upload session, watermark chặn giấy người trước", () => {
   assert.match(sidebar, /window\.ScanAgent\.connect\(/);
-  assert.match(sidebar, /uploadFilesToSession\(\[file\], \{ source: "scan" \}\)/);
+  assert.match(sidebar, /uploadFilesToSession\(\[file\], \{ source: "scan", soDoScan: \{/);
   assert.match(sidebar, /scanWatermarkMs && mtime && mtime <= scanWatermarkMs/);
   // Ưu tiên máy quét: chỉ bật hộp chọn tệp khi KHÔNG có agent.
   assert.match(sidebar, /if \(!scanAgentConnected\) \$fileInput\?\.click\(\)/);

@@ -1,7 +1,9 @@
-// Theo dõi ca sửa (bản clone nội bộ, 14/12/2026): cán bộ tự làm trên Chrome của mình, extension ghi từng bước — mỗi mốc bản
+// Theo dõi ca sửa (14/12/2026; bản clone thử trước, từ 1.22.5 có trong trợ lý chính): cán bộ tự làm trên trình duyệt của mình, extension ghi từng bước — mỗi mốc bản
 // chụp trang (lib/pageSnapshot.js: đổi bước cổng, điền xong, đính xong, lỗi, bấm nộp, toast, kẹt, tin nhắn) kèm ảnh màn hình —
 // và gửi thẳng về ca sửa lỗi trên web Agent tự sửa (POST /agent-api/watch/steps, mã theo dõi do web cấp).
-// Không phụ thuộc cờ pageSnapshot của BE. Mọi lỗi đều nuốt, không chặn luồng chính.
+// Không phụ thuộc cờ pageSnapshot của BE. Mọi lỗi đều nuốt, không chặn luồng chính. Mặc định TẮT.
+// Ảnh màn hình và gửi tới web Agent tự sửa (địa chỉ tuỳ nơi cài, không có CORS) cần quyền mọi trang: bản chính khai "<all_urls>"
+// ở optional_host_permissions và chỉ hỏi lúc bật theo dõi, nên cập nhật extension không bật hộp hỏi quyền với người không dùng.
 (() => {
   "use strict";
 
@@ -78,6 +80,16 @@
     notify();
   }
 
+  // Xin quyền mọi trang (phải gọi ngay trong lượt bấm). Đã có quyền thì trình duyệt trả true luôn; kiosk không có API thì cho qua.
+  function askPermission() {
+    try {
+      if (!chrome.permissions?.request) return Promise.resolve(true);
+      return Promise.resolve(chrome.permissions.request({ origins: ["<all_urls>"] })).catch(() => false);
+    } catch (_) {
+      return Promise.resolve(true);
+    }
+  }
+
   // Nối vào màn Cài đặt của sidebar (khối "Theo dõi ca sửa" trong sidebar.html).
   let bound = false;
   function bindSettings() {
@@ -105,13 +117,20 @@
         $status.textContent = "Dán mã theo dõi lấy ở trang chi tiết ca trên web Agent tự sửa trước.";
         return;
       }
-      save({ on: !state.on, code, agent: $agent.value });
+      if (state.on) { save({ on: false, code, agent: $agent.value }); return; }
+      void askPermission().then((ok) => {
+        if (!ok) {
+          $status.textContent = "Chưa cho phép quyền đọc và chụp trang: bấm bật lại rồi chọn \"Cho phép\".";
+          return;
+        }
+        save({ on: true, code, agent: $agent.value });
+      });
     });
     $code.addEventListener("change", () => save({ code: $code.value.trim() }));
     $agent.addEventListener("change", () => save({ agent: $agent.value }));
     render(view());
   }
 
-  window.tlndTheoDoi = { active, send, view, save, bindSettings, onChange: (fn) => listeners.add(fn), CODE_RE };
+  window.tlndTheoDoi = { active, send, view, save, bindSettings, askPermission, onChange: (fn) => listeners.add(fn), CODE_RE };
   load();
 })();

@@ -13,41 +13,18 @@ from app.core.deps import require_auth
 from app.core.errors import AppError
 from app.db.mongo import get_db
 from app.page_snapshots import relay
-from app.config import settings
-from app.page_snapshots.schemas import (
-    MAX_FRAME_BYTES,
-    MAX_FRAMES,
-    MAX_META_BYTES,
-    MAX_SCREENSHOT_BYTES,
-    PageSnapshotMeta,
-)
+from app.page_snapshots.schemas import MAX_FRAME_BYTES, MAX_FRAMES, MAX_META_BYTES, PageSnapshotMeta
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["assistant"])
+# Auto Fill không có hội thoại: khoá theo mã hồ sơ extension tự sinh (options.dossierId), hồ sơ có sau lượt Điền/Đính đầu.
+dossier_router = APIRouter(prefix="/api/v1/dossiers", tags=["dossiers"])
 
 _GZIP_MAGIC = b"\x1f\x8b"
-# Ảnh màn hình chỉ nhận JPEG / PNG, nhận diện theo byte đầu (không tin tên tệp / content-type của client).
-_IMAGE_EXT = {b"\xff\xd8\xff": "jpg", b"\x89PNG\r\n\x1a\n": "png"}
-
-
-async def _read_screenshot(up: UploadFile | None) -> tuple[bytes, str] | None:
-    if up is None:
-        return None
-    data = await up.read(MAX_SCREENSHOT_BYTES + 1)
-    if not data:
-        return None
-    if len(data) > MAX_SCREENSHOT_BYTES:
-        raise AppError("PAGE_SNAPSHOT_TOO_LARGE", "Ảnh màn hình quá lớn", 413)
-    ext = next((e for magic, e in _IMAGE_EXT.items() if data.startswith(magic)), None)
-    if ext is None:
-        raise AppError("PAGE_SNAPSHOT_INVALID", "Ảnh màn hình phải là JPEG hoặc PNG", 422)
-    return data, ext
 
 
 @router.post("/conversations/{conv_id}/page-snapshots")
 async def create_page_snapshot(conv_id: str, background: BackgroundTasks, meta: str = Form(...),
-                               frame: list[UploadFile] = File(default=[]),
-                               screenshot: UploadFile | None = File(default=None),
-                               user: dict = Depends(require_auth)):
+                               frame: list[UploadFile] = File(default=[]), user: dict = Depends(require_auth)):
     if not relay.enabled():
         raise AppError("PAGE_SNAPSHOT_DISABLED", "Chưa bật lưu bản chụp trang", 403)
     # Nhận cả phiên vừa kết thúc mà archiver chưa gửi kho: bản chụp lúc nộp có thể tới sau lệnh xoá phiên.
@@ -57,6 +34,25 @@ async def create_page_snapshot(conv_id: str, background: BackgroundTasks, meta: 
     if conv is None:
         raise AppError("CONVERSATION_NOT_FOUND", "Phiên không tồn tại hoặc đã hết hạn", 404)
     access.ensure_conversation_owner(conv, user)
+    return await _accept(conv_id, {**conv, "_id": conv_id}, user, meta, frame, background, "handfree")
+
+
+@dossier_router.post("/{dossier_id}/page-snapshots")
+async def create_dossier_page_snapshot(dossier_id: str, background: BackgroundTasks, meta: str = Form(...),
+                                       frame: list[UploadFile] = File(default=[]), user: dict = Depends(require_auth)):
+    if not relay.enabled():
+        raise AppError("PAGE_SNAPSHOT_DISABLED", "Chưa bật lưu bản chụp trang", 403)
+    # Mã hồ sơ do client sinh → chỉ nhận hồ sơ đã có và thuộc đúng tài khoản gửi.
+    doc = await get_db()["dossiers"].find_one({"_id": dossier_id, "user_id": str(user.get("id") or "")},
+                                             {"procedure": 1})
+    if doc is None:
+        raise AppError("DOSSIER_NOT_FOUND", "Hồ sơ không tồn tại", 404)
+    return await _accept(dossier_id, {"_id": dossier_id, "procedure_key": doc.get("procedure")}, user, meta, frame,
+                         background, "autofill")
+
+
+async def _accept(key: str, owner: dict, user: dict, meta: str, frame: list[UploadFile],
+                  background: BackgroundTasks, experience: str) -> dict:
     if len(meta.encode("utf-8")) > MAX_META_BYTES:
         raise AppError("PAGE_SNAPSHOT_TOO_LARGE", "Thông tin bản chụp quá lớn", 413)
     try:
@@ -73,15 +69,10 @@ async def create_page_snapshot(conv_id: str, background: BackgroundTasks, meta: 
         if not data.startswith(_GZIP_MAGIC):
             raise AppError("PAGE_SNAPSHOT_INVALID", "Frame phải nén gzip", 422)
         blobs.append(data)
-    shot = await _read_screenshot(screenshot)
-    # BE tắt riêng ảnh (cờ handfree_page_snapshot_screenshot) mà extension còn gửi theo cấu hình cũ → bỏ ảnh, giữ DOM.
-    if not settings.handfree_page_snapshot_screenshot:
-        shot = None
-    if not await relay.take_slot(conv_id):
+    if not await relay.take_slot(key):
         raise AppError("PAGE_SNAPSHOT_LIMIT", "Đã đủ số bản chụp của phiên", 429)
     snap_id = relay.new_id()
     paths = relay.save_frames(snap_id, blobs)
-    shot_path = relay.save_screenshot(snap_id, *shot) if shot else None
-    bundle = relay.build_bundle(snap_id, {**conv, "_id": conv_id}, user, parsed, paths, screenshot=shot_path)
-    background.add_task(relay.relay, bundle, paths + ([shot_path] if shot_path else []))
+    background.add_task(relay.relay, relay.build_bundle(snap_id, owner, user, parsed, paths, experience=experience),
+                        paths)
     return {"ok": True, "id": snap_id}

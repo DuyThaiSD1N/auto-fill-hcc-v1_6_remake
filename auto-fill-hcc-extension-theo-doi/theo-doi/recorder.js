@@ -1,4 +1,4 @@
-// Bộ ghi theo dõi ca sửa ở background (bản clone Auto Fill, 14/12/2026). Nạp sau theo-doi/theo-doi.js (background.js importScripts).
+// Bộ ghi theo dõi ca sửa ở background (Auto Fill, 14/12/2026). Nạp sau theo-doi/theo-doi.js (background.js importScripts).
 //
 // Nguồn sự kiện:
 // - panel (popup.html, theo-doi/panel-hook.js): lệnh điền / đính xuống trang, dòng trạng thái panel, lượt gọi backend (mã req),
@@ -54,10 +54,22 @@
     armStuck(tabId);
   }
 
+  // Service worker MV3 bị tắt sau ~30 giây rảnh nên setTimeout 90 giây gần như không bao giờ chạy: hẹn bằng chrome.alarms (sống
+  // qua lúc worker tắt, đánh thức worker dậy). Còn giữ setTimeout cho môi trường không có alarms (test).
+  const STUCK_ALARM = "td_stuck_";
   function armStuck(tabId) {
     clearTimeout(stuckTimers.get(tabId));
+    if (chrome.alarms?.create) {
+      void chrome.alarms.create(`${STUCK_ALARM}${tabId}`, { delayInMinutes: STUCK_MS / 60_000 });
+      return;
+    }
     stuckTimers.set(tabId, setTimeout(() => { void capture(tabId, "stuck"); }, STUCK_MS));
   }
+  chrome.alarms?.onAlarm?.addListener((alarm) => {
+    if (!alarm.name.startsWith(STUCK_ALARM)) return;
+    const tabId = Number(alarm.name.slice(STUCK_ALARM.length));
+    if (Number.isInteger(tabId) && TD.active()) void capture(tabId, "stuck");
+  });
 
   async function shot(tab) {
     if (!tab?.active) return null;
@@ -162,12 +174,18 @@
     lastCapture.delete(tabId);
     clearTimeout(stuckTimers.get(tabId));
     stuckTimers.delete(tabId);
+    try { void chrome.alarms?.clear?.(`${STUCK_ALARM}${tabId}`); } catch (_) { /* bỏ */ }
     try { void chrome.storage.session.remove(`td_log_${tabId}`); } catch (_) { /* bỏ */ }
   });
 
-  // Vừa bật theo dõi: chụp ngay tab cổng đang mở để ca có mốc đầu.
-  let wasActive = TD.active();
+  // Vừa bật theo dõi: chụp ngay tab cổng đang mở để ca có mốc đầu. Lần báo đầu tiên là lúc worker (khởi động lại sau khi rảnh)
+  // nạp xong cài đặt từ storage, không phải người dùng vừa bật: chỉ ghi mốc, không chụp.
+  let wasActive = TD.loaded?.() ? TD.active() : null;
   TD.onChange((v) => {
+    if (wasActive === null) {
+      wasActive = v.active;
+      return;
+    }
     if (v.active && !wasActive) {
       void chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(([tab]) => {
         if (tab?.id && PORTAL.test(tab.url || "")) void push(tab.id, { src: "watch", action: "on" }).then(() => capture(tab.id, "step"));

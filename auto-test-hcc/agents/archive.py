@@ -112,6 +112,13 @@ def find_conversation(conversation_id: str, user_id: str | None, day: str | None
     return None
 
 
+def get_dossier(key: str) -> dict | None:
+    """Mọi thứ của một hồ sơ / hội thoại (mã hội thoại trợ lý hoặc mã hồ sơ Auto Fill): requests, uploads và pageSnapshots =
+    bản chụp HTML trang cổng từng bước extension gửi về backend ({bundleId, createdAt, seq, trigger, url, page, frames[]})."""
+    response = _get(f"/api/dossiers/{key}")
+    return response.json() if response is not None else None
+
+
 def download(bundle_id: str, sha256: str, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     if _get(f"/api/records/{bundle_id}/files/{sha256}", stream_to=target) is None or not target.is_file():

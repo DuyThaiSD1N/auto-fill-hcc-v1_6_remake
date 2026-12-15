@@ -43,6 +43,7 @@ from config import (
     CASES, ROOT, SERVER_MODE, SLOT, SLOTS, USE_WORKSPACE, VNC_ENABLED, WORKSPACE_PUSH, account_role, roles_split, server_problems,
     slot_backend, slot_cases,
 )
+import orchestrator
 from orchestrator import Job, close_handoff, control_dir, now
 from typing import Literal
 
@@ -794,8 +795,78 @@ def preflight(requestId: str = "", _: dict = Depends(require_operator)) -> dict:
     return {"ok": not _blocking(checks), "checks": checks, "checkedAt": now()}
 
 
+# ---- tình trạng máy chủ (ô trò chuyện ở khung Phản ánh mới, 15/12/2026) ----------------------------------------------------
+# Người vận hành hỏi "server có lag không": đo thời gian trả healthz của backend chính (đăng nhập) và các backend thử, tải CPU,
+# RAM, kèm đúng các mục kiểm tra trước khi tạo ca. Chỉ đọc, không đổi gì.
+
+_SLOW_MS = 2000
+
+
+def _memory() -> dict | None:
+    """RAM của máy chạy dịch vụ (Linux /proc/meminfo). Máy khác trả None."""
+    try:
+        info = {}
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            key, _, rest = line.partition(":")
+            if rest.split():
+                info[key] = int(rest.split()[0])  # kB
+        total, free = info["MemTotal"], info.get("MemAvailable", info["MemFree"])
+        return {"totalGb": round(total / 1024 ** 2, 1), "freeGb": round(free / 1024 ** 2, 1), "usedPct": round(100 * (1 - free / total))}
+    except (OSError, KeyError, ValueError, ZeroDivisionError):
+        return None
+
+
+def _load() -> dict | None:
+    if not hasattr(os, "getloadavg"):
+        return None
+    try:
+        one, five, fifteen = os.getloadavg()
+    except OSError:
+        return None
+    return {"one": round(one, 2), "five": round(five, 2), "fifteen": round(fifteen, 2), "cpus": os.cpu_count() or 1}
+
+
+def _timed_healthz(name: str, url: str) -> dict:
+    started = time.monotonic()
+    ok, detail = verify.healthz(url)
+    return {"name": name, "url": url, "ok": ok, "ms": round((time.monotonic() - started) * 1000), "detail": "" if ok else detail[:200]}
+
+
+@app.get("/agent-api/server-status")
+def server_status(_: dict = Depends(require_operator)) -> dict:
+    """ok = không mục nào chặn tạo ca; slow = các dấu hiệu chậm (backend trả quá 2 giây, CPU quá tải, RAM gần hết)."""
+    started = time.monotonic()
+    targets = [("Backend chính (đăng nhập)", AUTH_BACKEND_URL)]
+    targets += [(f"Backend thử luồng {slot + 1}" if SLOTS > 1 else "Backend thử", slot_backend(slot)) for slot in range(SLOTS)]
+    names: dict[str, str] = {}
+    for name, url in targets:
+        names.setdefault(url, name)  # máy local: backend thử có thể trùng backend chính → đo một lần
+    targets = [(name, url) for url, name in names.items()]
+    with ThreadPoolExecutor(max_workers=len(targets) + 1) as pool:
+        checks_future = pool.submit(system_checks)
+        probes_future = [pool.submit(_timed_healthz, name, url) for name, url in targets]
+        checks = checks_future.result()
+        probes = [future.result() for future in probes_future]
+    load, memory = _load(), _memory()
+    slow = [f"{p['name']} trả healthz sau {p['ms']} ms." for p in probes if p["ok"] and p["ms"] > _SLOW_MS]
+    if load and load["one"] > load["cpus"] * 1.5:
+        slow.append(f"Tải CPU 1 phút là {load['one']} trên {load['cpus']} nhân (quá tải).")
+    if memory and memory["usedPct"] >= 90:
+        slow.append(f"RAM đã dùng {memory['usedPct']}%, còn {memory['freeGb']} GB.")
+    with service.lock:
+        running, queued = service.running(), len(service.waiting)
+    return {"ok": not _blocking(checks), "slow": slow, "checks": checks, "backends": probes, "load": load, "memory": memory,
+            "running": running, "queued": queued, "slots": SLOTS, "tookMs": round((time.monotonic() - started) * 1000),
+            "checkedAt": now()}
+
+
 @app.post("/agent-api/jobs")
 def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict:
+    return _create_job(body, user)
+
+
+def _create_job(body: JobRequest, user: dict, parent: Job | None = None) -> dict:
+    """Tạo ca. ``parent``: ca trước trong cùng hội thoại (sửa tiếp, code cộng dồn bản sửa đạt của các ca trước)."""
     preview = _lookup(body.requestId)
     if preview["missingFiles"]:
         raise HTTPException(400, "Tệp gốc của req không còn trên đĩa nên không chạy lại được.")
@@ -838,12 +909,8 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
         account = replay.login(credentials["username"], credentials["password"], backend)["user"]
     except replay.LoginError as reason:
         raise HTTPException(400, str(reason)) from reason
+    # Tài khoản bị đổi tên (Mongo local đã có tên đó của người khác) không còn báo lên ca: người dùng bỏ câu này 14/12/2026.
     warnings = []
-    if credentials.get("renamed"):
-        warnings.append(
-            f"Mongo local đã có tài khoản {preview['account'].get('username')} của người khác nên chạy lại bằng "
-            f"{credentials['username']} (cùng xã, tỉnh). Tuỳ chỉnh riêng theo tên tài khoản, nếu có, có thể ra khác lượt gốc."
-        )
     source = preview["account"]
     if (account.get("xa"), account.get("tinh")) != (source.get("xa"), source.get("tinh")):
         warnings.append(
@@ -851,6 +918,15 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
             f"({source.get('xa')}, {source.get('tinh')}), các ô phụ thuộc xã/tỉnh có thể ra khác lượt gốc."
         )
     applicant = {k: v.strip() for k, v in (body.applicant.model_dump() if body.applicant else {}).items() if v.strip()}
+    thread, base = None, []
+    if parent is not None:
+        try:
+            base = orchestrator.thread_base(parent)
+            thread = orchestrator.thread_info(parent, base)
+        except orchestrator.ThreadError as reason:
+            raise HTTPException(409, str(reason)) from reason
+        if (parent.data.get("fix") or {}).get("unverified") and not (parent.data["fix"] or {}).get("reverted"):
+            warnings.append(f"Code chưa đạt (Cần người xem) của ca {parent.data['id']} không được cộng dồn sang ca này.")
     job = Job.create(
         request_id=preview["requestId"],
         description=body.description.strip(),
@@ -865,7 +941,10 @@ def create_job(body: JobRequest, user: dict = Depends(require_operator)) -> dict
         },
         preview=preview,
         warnings=warnings,
+        thread=thread,
     )
+    if base:
+        orchestrator.write_thread_base(job.dir, base)
     secret = {k: credentials[k] for k in ("username", "password", "shadowOf", "renamed") if credentials.get(k)}
     service.enqueue(job, secret)
     return service.view(job)
@@ -884,9 +963,105 @@ def list_jobs(_: dict = Depends(require_operator), if_none_match: str = Header("
 
 @app.get("/agent-api/jobs/{job_id}")
 def get_job(job_id: str, _: dict = Depends(require_operator), if_none_match: str = Header("")) -> Response:
-    view = service.view(service.get(job_id))
+    job = service.get(job_id)
+    view = service.view(job)
     view["stageEstimate"] = stage_estimates().get(view.get("stage"))
+    view["threadJobs"] = _thread_jobs(job)
+    successor = _successor(job_id)
+    view["threadNext"] = successor.data["id"] if successor else None
     return _json_reply(view, if_none_match)
+
+
+# ---- hội thoại sửa tiếp (14/12/2026): xong một ca thì sửa tiếp req khác ngay trong hội thoại đó, code cộng dồn ----
+
+def _thread_root(job: Job) -> str:
+    return (job.data.get("thread") or {}).get("id") or job.data["id"]
+
+
+def _thread_jobs(job: Job) -> list[dict]:
+    """Các ca cùng hội thoại (cả ca này), cũ trước. Một ca lẻ → []."""
+    root = _thread_root(job)
+    rows = [other for other in list(service.jobs.values()) if _thread_root(other) == root]
+    if len(rows) < 2:
+        return []
+    out = []
+    for other in sorted(rows, key=lambda j: j.data["createdAt"]):
+        data = other.data
+        fix = data.get("fix") or {}
+        out.append({
+            "id": data["id"], "requestId": data["requestId"], "label": (data.get("case") or {}).get("label"),
+            "description": data["description"], "status": data["status"], "outcome": data.get("outcome"),
+            "createdAt": data["createdAt"],
+            "fixed": bool(fix) and not fix.get("reverted") and not fix.get("reverting") and not fix.get("unverified"),
+        })
+    return out
+
+
+def _successor(job_id: str) -> Job | None:
+    """Ca sửa tiếp ngay sau ca này trong hội thoại (ca chạy lỗi trước khi dựng khu làm việc thì không tính)."""
+    for other in list(service.jobs.values()):
+        if (other.data.get("thread") or {}).get("prev") == job_id and not (
+                other.data["status"] in ("failed", "stopped") and not other.data.get("workspace")):
+            return other
+    return None
+
+
+# Kiểm "đã có ca sau chưa" rồi tạo ca phải liền một mạch (hai lần bấm cùng lúc không đẻ hai ca sau), và không xen với hoàn tác
+# ca trước (đọc bản sửa để cộng dồn đúng lúc nó đang bị gỡ).
+_THREAD_LOCK = threading.Lock()
+
+
+def _carried(job: Job) -> bool:
+    """Bản sửa của ca đã được cộng dồn sang ca sau (bản sửa đạt, chưa hoàn tác) — ca sau có, nên ca này không gỡ riêng được."""
+    fix = job.data.get("fix") or {}
+    return bool(fix) and not fix.get("reverted") and not fix.get("unverified")
+
+
+class NextRequest(BaseModel):
+    requestId: str
+    description: str = Field(min_length=5, max_length=4000)
+
+
+@app.post("/agent-api/jobs/{job_id}/next")
+def next_job(job_id: str, body: NextRequest, user: dict = Depends(require_operator)) -> dict:
+    """Sửa tiếp một req khác trong hội thoại của ca ``job_id``: ca mới giữ số lần chạy kiểm, số vòng, sản phẩm của ca trước (chỉ
+    gọi backend; cài đặt chạy lại theo từng req không chép), code cộng dồn bản sửa đạt."""
+    with _THREAD_LOCK:
+        return _next_job(job_id, body, user)
+
+
+def _next_job(job_id: str, body: NextRequest, user: dict) -> dict:
+    parent = service.get(job_id)
+    status = parent.data["status"]
+    if status in _ACTIVE or status == _HANDOFF:
+        raise HTTPException(409, "Ca này chưa xong: chờ ca kết thúc rồi mới sửa tiếp req khác.")
+    fix = parent.data.get("fix") or {}
+    if fix.get("reverting"):
+        raise HTTPException(409, "Ca này đang hoàn tác bản sửa, chờ xong rồi sửa tiếp.")
+    if not USE_WORKSPACE and fix.get("unverified") and not fix.get("reverted"):
+        # Kiểu cũ sửa thẳng repo người phát triển, không dọn cây giữa hai ca: code chưa đạt sẽ lọt vào ca sau.
+        raise HTTPException(409, "Ca này còn để lại code chưa đạt (Cần người xem) trong repo: hoàn tác trước rồi mới sửa tiếp.")
+    successor = _successor(job_id)
+    if successor:
+        raise HTTPException(409, f"Hội thoại đã sửa tiếp ở ca {successor.data['id']}: mở ca đó để sửa tiếp.")
+    settings = parent.data.get("settings") or {}
+    request = JobRequest(
+        requestId=body.requestId, description=body.description,
+        runs=min(max(int(settings.get("runs") or DEFAULT_RUNS), 1), MAX_RUNS),
+        maxRounds=min(max(int(settings.get("maxRounds") or DEFAULT_ROUNDS), 1), MAX_ROUNDS),
+        reproduce=bool(settings.get("reproduce")), target=settings.get("target") or "autofill", mode="api",
+    )
+    return _create_job(request, user, parent=parent)
+
+
+@app.get("/agent-api/jobs/{job_id}/thread-patch")
+def thread_patch(job_id: str, _: dict = Depends(require_operator)) -> Response:
+    """Patch gộp bản sửa đạt của cả hội thoại tới ca này, so với bản release."""
+    try:
+        patch = orchestrator.thread_patch(service.get(job_id))
+    except orchestrator.ThreadError as reason:
+        raise HTTPException(409, str(reason)) from reason
+    return Response(patch, media_type="text/plain; charset=utf-8")
 
 
 @app.get("/agent-api/jobs/{job_id}/runs")
@@ -1459,9 +1634,19 @@ def revert_job(job_id: str, _: dict = Depends(require_dev)) -> dict:
     fix = job.data.get("fix")
     if not fix or fix.get("reverted") or fix.get("reverting"):
         raise HTTPException(409, "Không có bản sửa nào để hoàn tác")
-    slot = int(job.data.get("slot") or 0)
     if job_id in service.attached:
         raise HTTPException(409, "Ca vẫn đang chạy, chờ ca xong rồi mới hoàn tác.")
+    with _THREAD_LOCK:
+        successor = _successor(job_id)
+        if successor and _carried(job):
+            raise HTTPException(409, f"Bản sửa này đã cộng dồn sang ca {successor.data['id']} (ca sửa tiếp trong hội thoại): gỡ riêng "
+                                     "ở đây thì ca sau vẫn mang nó. Không dùng thì đừng gộp: lấy patch của từng ca, hoặc patch gộp "
+                                     "rồi bỏ phần của ca này.")
+        return _revert_job(job, job_id, fix)
+
+
+def _revert_job(job: Job, job_id: str, fix: dict) -> dict:
+    slot = int(job.data.get("slot") or 0)
     if USE_WORKSPACE and workspace.owner(slot) != job_id:
         raise HTTPException(409, "Khu làm việc đã đặt lại cho ca sau, code của ca này không còn trên máy. Bản sửa vẫn ở nhánh "
                                  "GitHub của ca (nếu đã đẩy) và tệp fix.patch: không gộp nhánh đó là đủ.")

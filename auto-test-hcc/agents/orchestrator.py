@@ -44,11 +44,12 @@ import workspace
 from claude_runner import AgentError, AgentResult
 from config import (
     AGENT_TIMEOUT_S, APPROVAL_TIMEOUT_S, CASES, FIXER_TIMEOUT_S, HOLD_TIMEOUT_S, JOB_BUDGET_USD, MAIN, MAX_REPAIRS,
-    REGRESSION_CASES, RUNS, SLOT, SLOW_S, USE_WORKSPACE,
+    REGRESSION_CASES, RUNS, SLOT, SLOW_S, USE_WORKSPACE, slot_workspace,
 )
 from verify import Stopped
 
 _EVENT_LIMIT = 500
+_RENAMED_WARNING = "Mongo local đã có tài khoản "
 _SAVE_EVERY_S = 1.0
 _SAVE_RETRY_S = (0.05, 0.1, 0.2, 0.4, 0.8)
 # Chạy lại ra dưới chừng này field của lượt gốc thì coi là không giống lượt gốc.
@@ -167,7 +168,7 @@ class Job:
 
     @classmethod
     def create(cls, *, request_id: str, description: str, created_by: str, settings: dict, preview: dict, warnings: list[str],
-               created_role: str = "dev") -> "Job":
+               created_role: str = "dev", thread: dict | None = None) -> "Job":
         job_id = f"at_{datetime.now().strftime('%y%m%d%H%M%S')}{uuid.uuid4().hex[:4]}"
         job = cls({
             "id": job_id,
@@ -196,6 +197,8 @@ class Job:
             "touched": [],
             "stackDirty": False,
             "events": [],
+            # Ca sửa tiếp trong một hội thoại (14/12/2026): {id = ca đầu hội thoại, prev, index, pin, base, notes}. None = ca đầu.
+            "thread": thread,
         })
         job.dir.mkdir(parents=True, exist_ok=True)
         job.save()
@@ -203,7 +206,10 @@ class Job:
 
     def view(self) -> dict:
         with self.lock:
-            return json.loads(json.dumps(self.data, ensure_ascii=False))
+            data = json.loads(json.dumps(self.data, ensure_ascii=False))
+        # Ca cũ còn lưu câu báo tài khoản chạy lại bị đổi tên: người dùng bỏ câu này (14/12/2026), không hiện nữa.
+        data["warnings"] = [w for w in data.get("warnings") or [] if not str(w).startswith(_RENAMED_WARNING)]
+        return data
 
     def summary(self) -> dict:
         with self.lock:
@@ -227,6 +233,7 @@ class Job:
                 "cost": data["cost"],
                 # Ca đang giữ: "error" = bước lỗi chờ chạy lại, "pause" = tạm dừng (danh sách ca hiện nhãn riêng).
                 "hold": (data.get("hold") or {}).get("kind"),
+                "thread": (data.get("thread") or {}).get("id"),
             }
 
     def save(self, force: bool = True) -> None:
@@ -624,8 +631,9 @@ class Orchestrator:
 
     def _build_workspace(self) -> None:
         job = self.job
+        thread = job.data.get("thread") or {}
         try:
-            info = workspace.prepare(job.data["id"], job.log)
+            info = workspace.prepare(job.data["id"], job.log, pin=thread.get("pin"), base=read_thread_base(job.dir) if thread else None)
         except (workspace.WorkspaceError, subprocess.TimeoutExpired, OSError) as reason:
             raise JobError(f"Không dựng được khu làm việc: {reason}") from reason
         job.update(workspace=info)
@@ -944,8 +952,16 @@ class Orchestrator:
             return [f.result() for f in [pool.submit(task) for task in tasks]]
 
     def _case_brief(self) -> str:
-        """Brief của ca cho hội đồng / agent sửa. Trước đó chép nhật ký theo dõi trên Chrome (bản clone trợ lý gửi về
-        runs/<ca>/watch/) sang hồ sơ ca: cán bộ có thể vẫn đang làm trên cổng nên mỗi lần dựng brief chép lại."""
+        """Brief của ca cho hội đồng / agent sửa. Trước đó lấy bản chụp HTML trang cổng từng bước của hồ sơ chứa req từ kho
+        lưu trữ (extension bản chính luôn gửi về backend production) vào runs/<ca>/watch/, rồi chép nhật ký theo dõi (cả bước bản
+        clone theo dõi gửi thẳng) sang hồ sơ ca: cán bộ có thể vẫn đang làm trên cổng nên mỗi lần dựng brief làm lại."""
+        try:
+            added = evidence.fetch_page_snapshots(self.job.data["requestId"], self.job.dir / "watch")
+        except (evidence.CaseError, OSError, ValueError) as reason:
+            self.job.log(f"Không lấy được bản chụp trang của hồ sơ từ kho lưu trữ: {reason}", level="warn")
+            added = 0
+        if added:
+            self.job.log(f"Lấy thêm {added} bản chụp trang cổng của hồ sơ từ kho lưu trữ.")
         try:
             summary = evidence.watch_bundle(self.job.dir / "watch", self.case_dir, SLOW_S)
         except OSError as reason:
@@ -954,7 +970,7 @@ class Orchestrator:
         if summary and summary.get("steps") != (self.case.get("watch") or {}).get("steps"):
             self.job.log(f"Hồ sơ ca có nhật ký theo dõi trên Chrome: {summary['steps']} bước.")
         self.case["watch"] = summary
-        return roles.case_brief(self.job.data, self.case, self.attempts)
+        return roles.case_brief(self.job.data, self.case, self.attempts) + thread_note(self.job.data)
 
     def _meeting(self, round_: dict) -> None:
         brief = self._case_brief()
@@ -1929,6 +1945,138 @@ class Orchestrator:
 
 def _read(path: Path) -> bytes | None:
     return path.read_bytes() if path.is_file() else None
+
+
+# ---- hội thoại sửa tiếp (14/12/2026) ------------------------------------------------------------------------------------
+# Người dùng chốt: xong một ca thì sửa tiếp req khác ngay trong hội thoại đó, code CỘNG DỒN. Ca sau đặt khu làm việc đúng commit
+# của ca trước rồi chép bản cộng dồn (runs/<ca>/base/) lên: bản sửa đạt của mọi ca trước trong hội thoại. Bản sửa của chính ca
+# sau vẫn tính so với cây đã cộng dồn (codeguard chụp sau đó), nên duyệt / hoàn tác chỉ chạm phần của nó.
+
+THREAD_BASE = "base"
+
+
+class ThreadError(Exception):
+    pass
+
+
+def accepted_fix(job: Job) -> list[dict]:
+    """Bản sửa đạt còn giữ của ca: [{path, before, after}] (bytes; None = không có file). Ca không sửa, Cần người xem (code chưa
+    đạt) hay đã hoàn tác → []. Ca trước ngày lưu bản sau sửa (afterimage/) thì lấy trong khu làm việc nếu file còn đúng."""
+    fix = job.data.get("fix") or {}
+    if not fix or fix.get("reverted") or fix.get("reverting") or fix.get("unverified"):
+        return []
+    slot = int(job.data.get("slot") or 0)
+    live_root = slot_workspace(slot) if USE_WORKSPACE else codeguard.REPO
+    out = []
+    for record in fix.get("files") or []:
+        rel = record["path"]
+        before = None if record.get("created") else _read(codeguard.long_path(job.dir / "preimage" / rel))
+        if not record.get("created") and before is None:
+            raise ThreadError(f"Ca {job.data['id']} thiếu bản trước sửa của {rel}.")
+        after = None
+        if record.get("afterSha"):
+            after = _read(codeguard.long_path(job.dir / "afterimage" / rel))
+            if after is None:
+                live = _read(codeguard.long_path(live_root / rel))
+                if live is None or codeguard.sha(live) != record["afterSha"]:
+                    raise ThreadError(f"Không lấy lại được bản sau sửa của {rel} (ca {job.data['id']}): khu làm việc đã dọn cho "
+                                      "ca khác. Tạo phản ánh mới thay vì sửa tiếp.")
+                after = live
+        out.append({"path": rel, "before": before, "after": after})
+    return out
+
+
+def read_thread_base(job_dir: Path) -> list[dict]:
+    root = job_dir / THREAD_BASE
+    try:
+        listing = json.loads((root / "files.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for item in listing:
+        rel = item["path"]
+        out.append({
+            "path": rel,
+            "before": _read(codeguard.long_path(root / "before" / rel)) if item.get("before") else None,
+            "after": _read(codeguard.long_path(root / "after" / rel)) if item.get("after") else None,
+        })
+    return out
+
+
+def merge_thread(base: list[dict], fix: list[dict]) -> list[dict]:
+    """Cộng bản sửa ``fix`` lên ``base``: before giữ bản gốc release (lần đầu file bị đổi), after lấy bản mới nhất. File trở về
+    đúng bản gốc thì bỏ."""
+    merged = {entry["path"]: dict(entry) for entry in base}
+    for entry in fix:
+        prior = merged.get(entry["path"])
+        merged[entry["path"]] = {"path": entry["path"], "before": prior["before"] if prior else entry["before"], "after": entry["after"]}
+    return [merged[path] for path in sorted(merged) if merged[path]["before"] != merged[path]["after"]]
+
+
+def write_thread_base(job_dir: Path, entries: list[dict]) -> None:
+    root = job_dir / THREAD_BASE
+    shutil.rmtree(codeguard.long_path(root), ignore_errors=True)
+    root.mkdir(parents=True, exist_ok=True)
+    for entry in entries:
+        for side in ("before", "after"):
+            if entry[side] is not None:
+                target = codeguard.long_path(root / side / entry["path"])
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(entry[side])
+    listing = [{"path": e["path"], "before": e["before"] is not None, "after": e["after"] is not None} for e in entries]
+    (root / "files.json").write_text(json.dumps(listing, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def thread_base(parent: Job) -> list[dict]:
+    """Bản cộng dồn cho ca sửa tiếp sau ``parent``: bản cộng dồn của parent + bản sửa đạt của parent."""
+    return merge_thread(read_thread_base(parent.dir), accepted_fix(parent))
+
+
+def thread_patch(job: Job) -> str:
+    """Patch gộp cả hội thoại tới ca này (so với bản release): bản cộng dồn của ca + bản sửa đạt của chính nó."""
+    entries = merge_thread(read_thread_base(job.dir), accepted_fix(job))
+    return codeguard.make_patch([codeguard.Change(e["path"], e["before"], e["after"]) for e in entries])
+
+
+def thread_info(parent: Job, base: list[dict]) -> dict:
+    """Khoá ``thread`` của ca sửa tiếp: ca đầu hội thoại, ca trước, commit phải đặt, file cộng dồn, ghi chú cho hội đồng."""
+    prior = parent.data.get("thread") or {}
+    pin = {d: {"ref": v.get("ref"), "commit": v.get("commit")} for d, v in (parent.data.get("workspace") or {}).items()
+           if v.get("commit")} or prior.get("pin")
+    fix = parent.data.get("fix") or {}
+    kept = bool(accepted_fix(parent))
+    note = {
+        "id": parent.data["id"], "requestId": parent.data["requestId"], "description": parent.data["description"][:600],
+        "outcome": parent.data.get("outcome"), "fixed": kept,
+        "summary": str(fix.get("summary") or "")[:600] if kept else "",
+        "files": [r["path"] for r in fix.get("files") or []] if kept else [],
+    }
+    return {
+        "id": prior.get("id") or parent.data["id"], "prev": parent.data["id"], "index": int(prior.get("index") or 1) + 1,
+        "pin": pin, "base": [e["path"] for e in base], "notes": [*(prior.get("notes") or []), note][-10:],
+    }
+
+
+def thread_note(data: dict) -> str:
+    """Đoạn brief cho hội đồng: các ca trước trong hội thoại và bản sửa đã cộng dồn trên khu làm việc."""
+    thread = data.get("thread") or {}
+    notes = thread.get("notes") or []
+    if not notes:
+        return ""
+    lines = ["", "", "## Hội thoại sửa tiếp: các ca trước",
+             f"Ca này là ca thứ {thread.get('index')} trong một hội thoại. Code trong khu làm việc ĐÃ CÓ sẵn bản sửa đạt của các ca "
+             "trước (cộng dồn, chưa commit). Không gỡ, không viết ngược các bản sửa đó; chỉ đổi chúng khi chính chúng gây ra lỗi "
+             "của ca này, và nói rõ trong kế hoạch. Ca trước nào lưu được ca hồi quy thì bộ ca hồi quy phát lại để bắt hồi quy."]
+    for note in notes:
+        head = f"- Ca {note['id']} (req {note['requestId']}): {note['description']}"
+        if note.get("fixed"):
+            head += f"\n  Đã sửa: {note.get('summary') or '(không ghi tóm tắt)'}\n  File: {', '.join(note.get('files') or [])}"
+        else:
+            head += f"\n  Không có bản sửa cộng dồn (kết cục: {note.get('outcome') or 'chưa rõ'})."
+        lines.append(head)
+    if thread.get("base"):
+        lines.append(f"File đang mang bản cộng dồn: {', '.join(thread['base'])}")
+    return "\n".join(lines)
 
 
 def _will_publish() -> bool:

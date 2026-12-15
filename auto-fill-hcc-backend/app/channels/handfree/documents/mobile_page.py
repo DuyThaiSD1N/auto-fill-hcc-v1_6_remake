@@ -351,7 +351,7 @@ function nenTrang(blob) {{
 // PDF do chính trang này ghép từ ảnh đã nén → gửi thẳng, không cho bộ nén mở PDF ra xét lại từng ảnh.
 const pdfDaNen = new WeakSet();
 
-async function upload(files, hint, scanTiming = null) {{
+async function upload(files, hint, scanTiming = null, nguon = "") {{
   if (!files.length) return false;
   activeUploads += 1;
   inFlightFileCount += files.length;
@@ -359,14 +359,24 @@ async function upload(files, hint, scanTiming = null) {{
   let succeeded = false;
   renderUploadingStatus();
   try {{
+    const t0 = Date.now();
     const fd = new FormData();
+    const tep = [];
     for (const f of files) {{
       const isPdf = f.type === "application/pdf" || /[.]pdf$/i.test(f.name || "");
+      const tNen = Date.now();
       const out = await nenTruocKhiGui(f, isPdf);
+      tep.push({{ nen_ms: Date.now() - tNen, kb_goc: Math.round((f.size || 0) / 1024), kb_nen: Math.round((out.size || 0) / 1024) }});
       fd.append("files", out, isPdf ? (f.name || "tai-lieu.pdf") : tenSauNen(f.name, out, "anh.jpg"));
     }}
     if (hint) fd.append("doc_key", hint);
-    if (scanTiming) fd.append("scan_timing", JSON.stringify(scanTiming));
+    // Số đo phía điện thoại (nén, số lần gửi, cấu hình máy) đi kèm lượt tải → máy chủ ghi vào lượt phân loại.
+    const soDo = {{
+      ...(scanTiming || {{}}), nguon: scanTiming ? "scan" : nguon, tep,
+      nen_ms: tep.reduce((s, x) => s + x.nen_ms, 0),
+      cpu: navigator.hardwareConcurrency || undefined,
+      ram_mb: navigator.deviceMemory ? Math.round(navigator.deviceMemory * 1024) : undefined,
+    }};
     // THỬ LẠI khi lỗi MẠNG hoặc lỗi máy chủ (5xx). Trước đây hỏng một lần là tệp mất luôn —
     // trang này gửi ngay lúc chụp nên không có khay để công dân bấm gửi lại. 4G ở quầy hay
     // chớp, và cổng cũng có lúc 5xx nhất thời.
@@ -374,6 +384,7 @@ async function upload(files, hint, scanTiming = null) {{
     const MAX_TRIES = 3;
     let r = null, lastDetail = "";
     for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {{
+      fd.set("scan_timing", JSON.stringify({{ ...soDo, lan_gui: attempt, truoc_gui_ms: Date.now() - t0 }}));
       try {{
         r = await uploadFetch("/files", {{ method: "POST", body: fd }});
       }} catch (_) {{
@@ -415,10 +426,10 @@ async function upload(files, hint, scanTiming = null) {{
   }}
 }}
 
-$("cam").addEventListener("change", (e) => {{ track(upload([...e.target.files], hintKey)); e.target.value = ""; hintKey = ""; }});
-$("galdoc").addEventListener("change", (e) => {{ track(upload([...e.target.files], hintKey)); e.target.value = ""; hintKey = ""; }});
-$("gal").addEventListener("change", (e) => {{ track(upload([...e.target.files], "")); e.target.value = ""; }});
-$("pdf").addEventListener("change", (e) => {{ track(upload([...e.target.files], "")); e.target.value = ""; }});
+$("cam").addEventListener("change", (e) => {{ track(upload([...e.target.files], hintKey, null, "camera")); e.target.value = ""; hintKey = ""; }});
+$("galdoc").addEventListener("change", (e) => {{ track(upload([...e.target.files], hintKey, null, "thu_vien")); e.target.value = ""; hintKey = ""; }});
+$("gal").addEventListener("change", (e) => {{ track(upload([...e.target.files], "", null, "thu_vien")); e.target.value = ""; }});
+$("pdf").addEventListener("change", (e) => {{ track(upload([...e.target.files], "", null, "pdf")); e.target.value = ""; }});
 $("gallery").addEventListener("click", () => $("gal").click());
 $("pdfBtn").addEventListener("click", () => $("pdf").click());
 

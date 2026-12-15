@@ -360,6 +360,12 @@ export interface Job {
   /** Thứ tự trong hàng đợi khi đủ ca chạy cùng lúc (1 = chạy kế tiếp). */
   queuePos?: number;
   warnings: string[];
+  /** Ca sửa tiếp trong một hội thoại (14/12/2026): code cộng dồn bản sửa đạt của các ca trước. null = ca đầu. */
+  thread?: ThreadInfo | null;
+  /** Các ca cùng hội thoại, cũ trước (gồm cả ca này); [] = ca lẻ. */
+  threadJobs?: ThreadJob[];
+  /** Ca đã sửa tiếp ngay sau ca này (khi đó chỉ sửa tiếp được ở ca đó). */
+  threadNext?: string | null;
   case: Partial<RequestInfo>;
   reproduce: { runs: RunBrief[]; total: number; ocrFresh?: number; formGaps?: FormGap[]; faithful?: boolean; coverage?: { original: number; matched: number }; table?: { field: string; original: string; runs: (string | null)[]; stable: boolean; dot1?: (string | null)[]; originalDot1?: string | null; beRuns?: (string | null)[] }[] } | null;
   rounds: Round[];
@@ -410,6 +416,22 @@ export interface Preflight {
   checkedAt: string;
 }
 
+/** Tình trạng máy chủ (server.server_status): ô trò chuyện ở khung Phản ánh mới hỏi "server có lag không". */
+export interface ServerStatus {
+  ok: boolean;
+  /** Dấu hiệu chậm: backend trả healthz quá 2 giây, CPU quá tải, RAM gần hết. */
+  slow: string[];
+  checks: PreflightCheck[];
+  backends: { name: string; url: string; ok: boolean; ms: number; detail: string }[];
+  load: { one: number; five: number; fifteen: number; cpus: number } | null;
+  memory: { totalGb: number; freeGb: number; usedPct: number } | null;
+  running: string[];
+  queued: number;
+  slots: number;
+  tookMs: number;
+  checkedAt: string;
+}
+
 export type JobList = { items: JobSummary[]; busy: string | null; slots?: number; running?: string[]; waiting?: number };
 
 /** api = chỉ gọi backend thử; portal = bot chạy cùng extension trên cổng thật, theo dõi từng bước (bật lại 14/12/2026). */
@@ -447,6 +469,37 @@ export interface JobSummary {
   slot?: number | null;
   queuePos?: number;
   hold?: Hold["kind"] | null;
+  /** Mã ca đầu hội thoại; null = ca đầu / ca lẻ. */
+  thread?: string | null;
+}
+
+export interface ThreadNote {
+  id: string;
+  requestId: string;
+  description: string;
+  outcome: Outcome | null;
+  fixed: boolean;
+  summary: string;
+  files: string[];
+}
+
+export interface ThreadInfo {
+  id: string;
+  prev: string;
+  index: number;
+  base: string[];
+  notes: ThreadNote[];
+}
+
+export interface ThreadJob {
+  id: string;
+  requestId: string;
+  label?: string | null;
+  description: string;
+  status: Job["status"];
+  outcome: Outcome | null;
+  createdAt: string;
+  fixed: boolean;
 }
 
 export interface NewJob {
@@ -503,6 +556,7 @@ export const agentApi = {
   poll: (id: string, etag: string | null) => requestFresh<Job>(`/agent-api/jobs/${encodeURIComponent(id)}`, etag),
   /** Kiểm tra máy chạy dịch vụ + req trước khi tạo ca. */
   preflight: (requestId: string) => request<Preflight>(`/agent-api/preflight?requestId=${encodeURIComponent(requestId)}`),
+  serverStatus: () => request<ServerStatus>("/agent-api/server-status"),
   runs: (id: string) => request<{ phases: Phase[] }>(`/agent-api/jobs/${encodeURIComponent(id)}/runs`),
   create: (body: NewJob) => request<Job>("/agent-api/jobs", json(body)),
   stop: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/stop`, { method: "POST" }),
@@ -512,6 +566,11 @@ export const agentApi = {
   resume: (id: string, body: { holdId?: string; action: HoldAction }) =>
     request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/resume`, json(body)),
   revert: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/revert`, { method: "POST" }),
+  /** Sửa tiếp req khác trong hội thoại của ca này: ca mới giữ cài đặt, code cộng dồn bản sửa đạt của các ca trước. */
+  next: (id: string, body: { requestId: string; description: string }) =>
+    request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/next`, json(body)),
+  /** Patch gộp bản sửa đạt của cả hội thoại tới ca này, so với bản release. */
+  threadPatch: async (id: string) => (await requestBlob(`/agent-api/jobs/${encodeURIComponent(id)}/thread-patch`)).text(),
   ready: (id: string) => request<Job>(`/agent-api/jobs/${encodeURIComponent(id)}/ready`, { method: "POST" }),
   /** Theo dõi trên Chrome: cấp (lại) mã cho bản clone trợ lý; cấp lại thì mã cũ hết hiệu lực. */
   watchCode: (id: string) => request<{ code: string; createdAt: string }>(`/agent-api/jobs/${encodeURIComponent(id)}/watch`, { method: "POST" }),

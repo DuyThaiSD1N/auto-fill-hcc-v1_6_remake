@@ -3,12 +3,26 @@
 // Chỉ dữ liệu, không logic. Được nạp trước popup.js (biến toàn cục APP_RELEASES).
 const APP_RELEASES = [
   {
-    version: "1.32.2",
+    version: "1.32.4",
+    date: "15/12/2026",
+    items: [
+      "Bỏ mục \"Theo dõi ca sửa lỗi\" trong Cài đặt: không cần bật gì nữa, trang cổng ở các bước làm hồ sơ vẫn được ghi tự động (chỉ nội dung trang, không chụp ảnh màn hình) để đội hỗ trợ tra lỗi.",
+    ],
+  },
+  {
+    version: "1.32.3",
     date: "14/12/2026",
     items: [
       "Thêm nút \"Đăng xuất khỏi dịch vụ công\" ở chân panel: xoá dữ liệu đăng nhập cũ của VNeID, Dịch vụ công, Bộ Công an rồi mở lại trang chủ Dịch vụ công khi đăng nhập bị chặn hoặc xoay mãi (bấm hai lần để xác nhận).",
       "Thêm thủ tục đăng ký giám sát việc giám hộ (3.000323), đăng ký phương tiện thủy nội địa lần đầu chưa khai thác (1.004088); Bắc Ninh thêm đăng ký tài sản gắn liền với thửa đất đã cấp Giấy chứng nhận (1.115474).",
       "Trích lục hộ tịch: hồ sơ chỉ có tờ khai đăng ký sự kiện thì chọn đúng loại trích lục và cơ quan đăng ký theo tờ khai.",
+    ],
+  },
+  {
+    version: "1.32.2",
+    date: "14/12/2026",
+    items: [
+      "Ghi lại trang cổng ở các bước làm hồ sơ (điền, đính kèm, thông báo lỗi của cổng, nộp) để đội hỗ trợ tra nhanh khi cán bộ báo lỗi.",
     ],
   },
   {

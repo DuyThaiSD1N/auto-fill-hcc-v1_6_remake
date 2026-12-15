@@ -144,8 +144,53 @@ def point_extension(ext: Path, backend: str | None = None) -> None:
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="")
 
 
-def prepare(job_id: str, log: Callable[[str], None]) -> dict:
-    """Đặt cả 3 repo về tag release mới nhất, dọn sạch. Trả {thư mục: {ref, commit, url, base}}."""
+def apply_base(entries: list[dict], root: Path | None = None) -> list[str]:
+    """Chép bản cộng dồn của các ca trước trong hội thoại ({path, after}) lên khu làm việc; after None = file đã bị xoá."""
+    from codeguard import long_path, remove_created  # codeguard đọc config.REPO, nạp muộn cho khỏi vòng import
+
+    root = root or WORKSPACE
+    done = []
+    for entry in entries:
+        target = root / entry["path"]
+        if entry.get("after") is None:
+            long_path(target).unlink(missing_ok=True)  # đường dẫn dài trên Windows: remove_created chỉ dọn thư mục rỗng
+            remove_created(target)
+        else:
+            long_path(target).parent.mkdir(parents=True, exist_ok=True)
+            long_path(target).write_bytes(entry["after"])
+        done.append(entry["path"])
+    return done
+
+
+def commit_base(paths: list[str], root: Path | None = None) -> dict:
+    """Commit cục bộ (HEAD tách rời, không đẩy) bản cộng dồn vừa chép, mỗi repo một commit. Nhờ vậy bản sửa của ca sau dựng trên
+    cây ĐÃ cộng dồn: commit / nhánh của ca chỉ mang phần của ca đó, gộp 3 phía lên nhánh đẩy (auto-fix) không vướng các hunk của
+    ca trước. Trả {thư mục repo: commit}."""
+    root = root or WORKSPACE
+    groups: dict[str, list[str]] = {}
+    for path in paths:
+        head, _, rest = path.partition("/")
+        if rest:
+            groups.setdefault(head, []).append(rest)
+    done = {}
+    for folder, rels in groups.items():
+        repo = root / folder
+        if not (repo / ".git").exists():
+            continue
+        git(repo, "add", "-A", "--", *rels)
+        if not git(repo, "diff", "--cached", "--name-only"):
+            continue
+        git(repo, "-c", "user.name=auto-test-hcc agent", "-c", "user.email=auto-test-hcc@localhost", "commit", "-q",
+            "--no-verify", "-m", "Cộng dồn bản sửa của các ca trước trong hội thoại (chỉ trong khu làm việc)")
+        done[folder] = git(repo, "rev-parse", "HEAD")
+    return done
+
+
+def prepare(job_id: str, log: Callable[[str], None], pin: dict | None = None, base: list[dict] | None = None) -> dict:
+    """Đặt cả 3 repo về tag release mới nhất, dọn sạch. Trả {thư mục: {ref, commit, url, base}}.
+
+    Ca sửa tiếp trong một hội thoại (14/12/2026): ``pin`` = {thư mục: {ref, commit}} của ca trước — đặt đúng commit đó chứ không
+    lấy tag mới (bản cộng dồn chỉ chắc khớp trên cùng commit); ``base`` = bản cộng dồn chép lên sau khi dọn."""
     if not USE_WORKSPACE:
         return {}
     outer = enclosing_repo(WORKSPACE)
@@ -162,11 +207,26 @@ def prepare(job_id: str, log: Callable[[str], None]) -> dict:
             git(path, "fetch", "--quiet", "--tags", "--force", "--prune", "origin", timeout=1800)
         except (WorkspaceError, subprocess.TimeoutExpired) as reason:
             log(f"Không tải được tag mới của {component['dir']} ({str(reason)[:160]}), dùng tag đã có trên máy.")
-        ref = latest_ref(path, component)
-        commit = git(path, "rev-parse", f"{ref}^{{commit}}")
+        pinned = (pin or {}).get(component["dir"]) or {}
+        if pinned.get("commit"):
+            ref, commit = pinned.get("ref") or pinned["commit"][:12], pinned["commit"]
+            try:
+                git(path, "cat-file", "-e", f"{commit}^{{commit}}")
+            except WorkspaceError as reason:
+                raise WorkspaceError(f"Commit {commit[:12]} của ca trước trong hội thoại không có trong {component['dir']} "
+                                     "trên máy này: không cộng dồn được.") from reason
+        else:
+            ref = latest_ref(path, component)
+            commit = git(path, "rev-parse", f"{ref}^{{commit}}")
         git(path, "checkout", "--quiet", "--detach", "--force", commit, timeout=1200)
         git(path, "clean", "-fdq")
         info[component["dir"]] = {"ref": ref, "commit": commit, "url": component["url"], "base": component["base"]}
+    if base:
+        apply_base(base)
+        for folder, commit in commit_base([e["path"] for e in base]).items():
+            info.setdefault(folder, {})["baseCommit"] = commit
+        log(f"Cộng dồn {len(base)} file của các ca trước trong hội thoại: " + ", ".join(e["path"] for e in base[:8])
+            + (" …" if len(base) > 8 else ""))
     point_extension(WORKSPACE / EXT_DIR)
     # Chứng cứ của ca khác (giấy tờ thật) không được nằm trong cây agent đọc được.
     cases = WORKSPACE / "auto-test-hcc" / "runs"

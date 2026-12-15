@@ -545,7 +545,9 @@ def _label(action: dict) -> str:
 def watch_digest(steps: list[dict], slow_s: int) -> dict:
     """Gộp các bước theo dõi thành dòng thời gian cho agent: mỗi bước cách bước trước bao lâu, các thao tác (steplog gửi kèm
     từng bước trùng nhau giữa hai bước liền kề → bỏ trùng), khoảng lặng quá ngưỡng chậm, các bước lỗi / kẹt."""
-    steps = sorted((s for s in steps if isinstance(s, dict)), key=lambda s: int(s.get("k") or 0))
+    # Theo thời gian rồi theo số bước: bản chụp lấy từ kho (page_snapshots) và bước extension gửi thẳng nằm chung thư mục.
+    steps = sorted((s for s in steps if isinstance(s, dict)),
+                   key=lambda s: (s["at"] if isinstance(s.get("at"), (int, float)) else 0, int(s.get("k") or 0)))
     seen: set[tuple] = set()
     actions: list[dict] = []
     for step in steps:
@@ -616,6 +618,102 @@ def watch_digest(steps: list[dict], slow_s: int) -> dict:
     }
 
 
+_KEY = re.compile(r"^[A-Za-z0-9-]{4,80}$")
+
+
+def _ms(value: Any) -> float | None:
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str) and value:
+        try:
+            return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000
+        except ValueError:
+            return None
+    return None
+
+
+def fetch_page_snapshots(request_id: str, watch_dir: Path, limit: int = 80) -> int:
+    """Bản chụp HTML trang cổng từng bước (extension trợ lý / Auto Fill bản chính gửi backend production, backend chuyển sang kho
+    lưu trữ) của hồ sơ chứa req → ghi vào ``watch_dir`` đúng định dạng nhật ký theo dõi (step<k>.json + step<k>_frame<n>.html.gz)
+    để ``watch_bundle`` dựng dòng thời gian. Không có ảnh màn hình. Gọi lại nhiều lần được: bản chụp đã lấy (theo bundleId) bỏ qua.
+    Trả số bước mới ghi thêm."""
+    import gzip
+
+    if not archive.enabled():
+        return 0
+    request = _records(request_id)[0] or {}
+    options = request.get("options") or {}
+    keys = [str(options[k]) for k in ("conversation_id", "dossierId") if options.get(k)]
+    keys = [k for k in dict.fromkeys(keys) if _KEY.match(k)]
+    if not keys:
+        return 0
+    snapshots: dict[str, dict] = {}
+    for key in keys:
+        try:
+            dossier = archive.get_dossier(key) or {}
+        except archive.ArchiveError as reason:
+            raise CaseError(str(reason)) from reason
+        for item in dossier.get("pageSnapshots") or []:
+            if isinstance(item, dict) and item.get("bundleId"):
+                snapshots.setdefault(str(item["bundleId"]), item)
+    if not snapshots:
+        return 0
+    watch_dir.mkdir(parents=True, exist_ok=True)
+    have = set()
+    for path in watch_dir.glob("step*.json"):
+        try:
+            have.add(json.loads(path.read_text(encoding="utf-8")).get("bundleId"))
+        except (OSError, ValueError):
+            continue
+    ordered = sorted(snapshots.values(), key=lambda s: (str(s.get("createdAt") or ""), int(s.get("seq") or 0)))[-limit:]
+    added = 0
+    for item in ordered:
+        bundle_id = str(item["bundleId"])
+        if bundle_id in have:
+            continue
+        try:
+            bundle = (archive.get_record(bundle_id) or {}).get("bundle") or {}
+        except archive.ArchiveError:
+            continue
+        snapshot = bundle.get("snapshot") or {}
+        k = len(list(watch_dir.glob("step*.json"))) + 1
+        while True:
+            try:  # giữ chỗ số bước trước: dịch vụ có thể đang nhận bước của bản theo dõi trên Chrome vào cùng thư mục
+                with (watch_dir / f"step{k}.json").open("x", encoding="utf-8") as handle:
+                    handle.write("{}")
+                break
+            except FileExistsError:
+                k += 1
+        frames = 0
+        for frame in sorted(snapshot.get("frames") or item.get("frames") or [], key=lambda f: int(f.get("n") or 0)):
+            sha = frame.get("sha256") if isinstance(frame, dict) else None
+            if not sha:
+                continue
+            out = watch_dir / f"step{k}_frame{frames}.html.gz"
+            try:
+                archive.download(bundle_id, sha, out)
+            except archive.ArchiveError:
+                continue
+            raw = out.read_bytes()
+            if raw[:2] != b"\x1f\x8b":
+                out.write_bytes(gzip.compress(raw))
+            frames += 1
+        step = {
+            "k": k, "source": "page_snapshot", "bundleId": bundle_id,
+            "trigger": snapshot.get("trigger") or item.get("trigger"),
+            "at": _ms(snapshot.get("at")) or _ms(item.get("createdAt")),
+            "receivedAt": item.get("createdAt"), "url": snapshot.get("url") or item.get("url"),
+            "page": snapshot.get("page") or item.get("page") or {},
+            "steplog": [s for s in bundle.get("steplog") or [] if isinstance(s, dict)][-80:],
+            "conv": bundle.get("conversation_id"), "extVersion": snapshot.get("extVersion") or item.get("extVersion"),
+            "shot": False, "frames": frames,
+        }
+        _write_json(watch_dir / f"step{k}.json", step)
+        have.add(bundle_id)
+        added += 1
+    return added
+
+
 def watch_bundle(watch_dir: Path, case_dir: Path, slow_s: int) -> dict | None:
     """Chép nhật ký theo dõi của ca sang hồ sơ ca cho agent đọc; trả phần tóm tắt cho brief, None = ca chưa có bước nào.
     Gọi lại nhiều lần được: chỉ chép ảnh / bản chụp chưa có, watch.json ghi lại mỗi lần."""
@@ -624,9 +722,11 @@ def watch_bundle(watch_dir: Path, case_dir: Path, slow_s: int) -> dict | None:
     steps = []
     for path in sorted(watch_dir.glob("step*.json")) if watch_dir.is_dir() else []:
         try:
-            steps.append(json.loads(path.read_text(encoding="utf-8")))
+            step = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
+        if isinstance(step, dict) and step.get("k"):  # {} = chỗ giữ số bước đang ghi dở
+            steps.append(step)
     if not steps:
         return None
     digest = watch_digest(steps, slow_s)

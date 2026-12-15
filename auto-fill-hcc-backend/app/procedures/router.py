@@ -19,6 +19,8 @@ from app.procedures.agency_level import with_agency_level
 from app.procedures.bca import for_role
 from app.procedures.portal_submit import portal_submit_rules
 from app.procedures.registry import public_list, with_account_attach_off, without_tam_an
+from app.config import settings
+from app.page_snapshots import relay as page_snapshots
 
 router = APIRouter(prefix="/api/v1", tags=["procedures"])
 
@@ -57,6 +59,8 @@ async def procedures(user: dict = Depends(require_auth)):
         "portalSubmit": portal_submit_rules(),
         "portalStep": portal_step_rules(),
         "ratingCard": RATING_CARD,
+        # Chụp trang cổng ở các mốc hồ sơ (POST /dossiers/{id}/page-snapshots), chung cờ với handfree; bản cũ không đọc.
+        "pageSnapshot": {"enabled": page_snapshots.enabled(), "maxPerDossier": settings.handfree_page_snapshot_max},
     }
 
 

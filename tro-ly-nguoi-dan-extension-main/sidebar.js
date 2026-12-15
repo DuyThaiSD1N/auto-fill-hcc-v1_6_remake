@@ -5451,7 +5451,7 @@
   // Tải MỘT đợt tệp lên upload session — DÙNG CHUNG cho: chọn tệp tay (#file-input) và máy quét
   // tự động (scan-bridge, source="scan"). Chỉ chặng truyền/lưu; phân loại OCR/LLM chạy ở chặng
   // xử lý sau khi bấm "Đã đưa đủ".
-  async function uploadFilesToSession(files, { source = "picker" } = {}) {
+  async function uploadFilesToSession(files, { source = "picker", soDoScan = null } = {}) {
     files = [...(files || [])];
     if (!files.length || !uploadSid) return null;
     markActivity();
@@ -5461,10 +5461,14 @@
     uploadsInFlight += 1;
     try {
       // Nén (lib/nenTep.js) TUẦN TỰ, tên/loại theo bản nén (bản gửi cũng là bản đính lên cổng).
+      const tep = [];
       if (typeof NenTep !== "undefined") {
         const nen = [];
         for (const f of files) {
+          const tNen = performance.now();
           const out = await NenTep.forUpload(f);
+          tep.push({ nen_ms: Math.round(performance.now() - tNen), kb_goc: Math.round((f.size || 0) / 1024),
+            kb_nen: Math.round((out.size || 0) / 1024) });
           nen.push(out === f ? f : new File([out], NenTep.tenTep(f.name, out), {
             type: out.type || f.type, lastModified: f.lastModified,
           }));
@@ -5473,6 +5477,17 @@
       }
       const fd = new FormData();
       files.forEach((f) => fd.append("files", f, f.name));
+      // Số đo phía máy quầy (nén, chờ agent máy quét, cấu hình máy) — máy chủ không tự đo được đoạn trước khi tệp tới,
+      // ghi vào lượt phân loại để tra máy quầy chậm ở chặng nào. BE cũ bỏ qua trường lạ.
+      const coTepLuc = soDoScan?.coTepLuc;
+      fd.append("scan_timing", JSON.stringify({
+        nguon: source, tep, nen_ms: tep.reduce((s, x) => s + x.nen_ms, 0),
+        truoc_gui_ms: Math.round(performance.now() - uploadStartedAt),
+        cho_agent_ms: soDoScan?.cho_agent_ms, lay_tep_ms: soDoScan?.lay_tep_ms,
+        tu_luc_co_tep_ms: coTepLuc ? Math.max(0, Date.now() - coTepLuc) : undefined,
+        cpu: navigator.hardwareConcurrency || undefined,
+        ram_mb: navigator.deviceMemory ? Math.round(navigator.deviceMemory * 1024) : undefined,
+      }));
       // Máy chủ OCR + phân loại ngay trong lượt tải: bản vẽ / hồ sơ dày chục trang qua mạng quầy chậm vượt 100 giây.
       const res = await uploadSessionFetch(`${BASE_URL}/api/v1/upload-sessions/${uploadSid}/files`,
         { method: "POST", body: fd, timeoutMs: UPLOAD_TIMEOUT_MS });
@@ -5806,9 +5821,13 @@
     scanUploadingRel.add(rel);
     const sid = uploadSid;
     const ve = scanDongBo?.batDauTai(rel); // chốt TRƯỚC await đầu tiên — xem scanDongBo.taiXong
+    const nhanLuc = Date.now();
+    // `at` = lúc agent thấy tệp mới trong thư mục quét (đồng hồ cùng máy quầy); lượt đối soát chỉ có mtime.
+    const agentThayLuc = Date.parse(evt?.at || "") || 0;
     try {
       if (uploadSessionProgress?.complete) return false;   // phiên đã chốt → không nhận thêm
       const blob = await fetchBlob();
+      const layTepMs = Date.now() - nhanLuc;
       if (!blob || !blob.size) return false;               // bỏ tệp 0 byte (máy đang ghi dở)
       const hash = await sha256Hex(blob);
       // Nội dung này đã bị GỠ TAY → không đưa lại (gỡ là một quyết định, không phải thao tác tạm).
@@ -5820,7 +5839,11 @@
       // nguyên, hoặc đối soát) → không tải lại.
       if (scanDongBo?.hashCua(rel) === hash) return false;
       const file = new File([blob], scanBaseName(rel), { type: blob.type || "application/octet-stream" });
-      const data = await uploadFilesToSession([file], { source: "scan" });
+      const data = await uploadFilesToSession([file], { source: "scan", soDoScan: {
+        cho_agent_ms: agentThayLuc ? Math.max(0, nhanLuc - agentThayLuc) : undefined,
+        lay_tep_ms: layTepMs,
+        coTepLuc: agentThayLuc || mtime || 0,
+      } });
       if (mtime > scanNewestMs) scanNewestMs = mtime;
       // BE trả `accepted` theo đúng thứ tự tệp gửi lên (router.upload_files) → gửi 1 tệp là accepted[0].
       const fid = data?.accepted?.[0]?.fid;
