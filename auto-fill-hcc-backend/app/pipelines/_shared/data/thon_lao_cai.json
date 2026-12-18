@@ -8167,196 +8167,6 @@
     },
     {
         "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Sặt Ngọt",
-        "thon_moi": "Sặt Ngọt",
-        "ghi_chu": "Nguồn: Phương án số 01/PA-UBND ngày 09/6/2026 của UBND tỉnh Lào Cai (phương án tổng thể sắp xếp thôn, TDP), biểu 'Phương án đề xuất sắp xếp thôn thuộc xã Đông Cuông năm 2026', trang 96–97 của bản scan -- scratchpad/agent_lc2_2/dl/pa01_tinh.pdf (bản scan toàn văn PA 01, tệp cục bộ do agent_lc2_2 tải); tên thôn mới khớp danh sách thôn sau sắp xếp của tỉnh (QĐ). Trạng thái mot_phan; theo văn bản 26 -> 14 đơn vị."
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Bến Đền",
-        "thon_moi": "Bến Đền"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Trung Tâm",
-        "thon_moi": "Trung Tâm"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Sân Bay",
-        "thon_moi": "Sân Bay"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Sài Lương",
-        "thon_moi": "Sài Lương"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "An Bình",
-        "thon_moi": "An Bình"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Khe Rồng",
-        "thon_moi": "Khe Rồng"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Khe Ván",
-        "thon_moi": "Khe Ván"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Quang Minh",
-        "thon_moi": "Quang Minh"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Đông An",
-        "thon_moi": "Đông An"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "An Khang",
-        "thon_moi": "An Khang"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Đức An",
-        "thon_moi": "Đức An"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Đập Dóm",
-        "thon_moi": "Đập Dóm"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Cầu Khai",
-        "thon_moi": "Sặt Ngọt"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Khe Chàm",
-        "thon_moi": "Trung Tâm"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Gốc Quân",
-        "thon_moi": "Sân Bay"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Thác Cái",
-        "thon_moi": "Sài Lương"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Tân Hoa",
-        "thon_moi": "An Bình"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Khe Trang",
-        "thon_moi": "Khe Rồng"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Khe Giềng",
-        "thon_moi": "Khe Ván"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Khe Tăng",
-        "thon_moi": "Quang Minh"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Minh Khai",
-        "thon_moi": "Quang Minh"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Toàn An",
-        "thon_moi": "Đông An"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Khe Cạn",
-        "thon_moi": "Đông An"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Trà",
-        "thon_moi": "An Khang"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Chèm",
-        "thon_moi": "Đức An"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Đông Cuông",
-        "loai": "Thôn",
-        "thon_cu": "Khe Gai",
-        "thon_moi": "Đập Dóm"
-    },
-    {
-        "tinh": "Lào Cai",
         "xa": "Xã Dương Quỳ",
         "loai": "Thôn",
         "thon_cu": "Trung Tâm",
@@ -13687,238 +13497,6 @@
         "loai": "Thôn",
         "thon_cu": "Mý Háng Tuả Chử",
         "thon_moi": "Háng Tâu"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Đồng Cát",
-        "thon_moi": "Đồng Cát",
-        "ghi_chu": "Nguồn: Phương án số 01/PA-UBND ngày 09/6/2026 của UBND tỉnh Lào Cai (phương án tổng thể sắp xếp thôn, TDP), biểu 'Phương án đề xuất sắp xếp thôn thuộc xã Quy Mông năm 2026', trang 185–186 của bản scan -- scratchpad/agent_lc2_2/dl/pa01_tinh.pdf (bản scan toàn văn PA 01, tệp cục bộ do agent_lc2_2 tải); Bài 'HĐND xã Quy Mông tổ chức Kỳ họp thứ 4, thông qua Nghị quyết sắp xếp, tổ chức lại các thôn' (29/06/2026): sắp xếp 28 thôn thành lập 12 thôn mới, giữ nguyên Đồng Cát và Đồng Song, từ 30 còn 14 thôn; liệt kê 14 tên thôn sau sắp xếp -- https://quymong.laocai.gov.vn/hdnd/x-1597928. Trạng thái mot_phan; theo văn bản 30 -> 14 đơn vị."
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Đồng Song",
-        "thon_moi": "Đồng Song"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Kiên Lao",
-        "thon_moi": "Kiên Lao"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Kiên Thành",
-        "thon_moi": "Kiên Thành"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Minh An",
-        "thon_moi": "Minh An"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Minh Tiến",
-        "thon_moi": "Minh Tiến"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Hạnh Phúc",
-        "thon_moi": "Hạnh Phúc"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Y Can",
-        "thon_moi": "Y Can"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Tân Việt",
-        "thon_moi": "Tân Việt"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Thịnh Bình",
-        "thon_moi": "Thịnh Bình"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Thịnh Vượng",
-        "thon_moi": "Thịnh Vượng"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Hợp Thành",
-        "thon_moi": "Hợp Thành"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Tân Thịnh",
-        "thon_moi": "Tân Thịnh"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "An Thịnh",
-        "thon_moi": "Kiên Lao"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Yên Thịnh",
-        "thon_moi": "Kiên Thành"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Đồng Ruộng",
-        "thon_moi": "Kiên Thành"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "An Thành",
-        "thon_moi": "Minh An"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "An Hoà",
-        "thon_moi": "Minh An"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "An Phú",
-        "thon_moi": "Minh An"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Hồng Tiến",
-        "thon_moi": "Minh Tiến"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Minh Tân",
-        "thon_moi": "Minh Tiến"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Minh Phú",
-        "thon_moi": "Minh Tiến"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Quang Minh",
-        "thon_moi": "Hạnh Phúc"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Thắng Lợi",
-        "thon_moi": "Y Can"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Bình Minh",
-        "thon_moi": "Y Can"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Quyết Tiến",
-        "thon_moi": "Y Can"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Quyết Thắng",
-        "thon_moi": "Tân Việt"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Thịnh An",
-        "thon_moi": "Thịnh Bình"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Thịnh Lợi",
-        "thon_moi": "Thịnh Vượng"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Thịnh Hưng",
-        "thon_moi": "Thịnh Vượng"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Tân Thành",
-        "thon_moi": "Hợp Thành"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "Tân Cường",
-        "thon_moi": "Tân Thịnh"
-    },
-    {
-        "tinh": "Lào Cai",
-        "xa": "Xã Quy Mông",
-        "loai": "Thôn",
-        "thon_cu": "An Hòa",
-        "thon_moi": "Minh An"
     },
     {
         "tinh": "Lào Cai",
@@ -19340,5 +18918,789 @@
         "loai": "Thôn",
         "thon_cu": "1 Đồng Tâm",
         "thon_moi": "Đồng Tâm 1"
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Chính Tiến",
+        "thon_moi": "Soi Cờ",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Soi Cờ",
+        "thon_moi": "Soi Cờ",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Lý",
+        "thon_moi": "Xuân Lý",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Xuân Tư",
+        "thon_moi": "Xuân Lý",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Lục",
+        "thon_moi": "Đồng Lục",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Bản Bay",
+        "thon_moi": "Đồng Lục",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Nậm Hén",
+        "thon_moi": "Phú Tiến",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Đông Cẩm",
+        "thon_moi": "Phú Tiến",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Cù Hà",
+        "thon_moi": "Cù Hà",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Chành",
+        "thon_moi": "Cù Hà",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Mỏ",
+        "thon_moi": "Cù Hà",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hợp Giao",
+        "thon_moi": "Xuân Giao",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hùng Xuân 2",
+        "thon_moi": "Xuân Giao",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Mường 1",
+        "thon_moi": "Mường",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Mường 2",
+        "thon_moi": "Mường",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hùng Xuân 1",
+        "thon_moi": "Phéo",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phéo",
+        "thon_moi": "Phéo",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Vàng",
+        "thon_moi": "Vàng",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Tiến Lợi",
+        "thon_moi": "Vàng",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Tiến Cường",
+        "thon_moi": "Tiến Cường",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Giao Tiến",
+        "thon_moi": "Tiến Cường",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Giao Ngay",
+        "thon_moi": "Thái Bo",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Thái Bo",
+        "thon_moi": "Thái Bo",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hòa Lạc",
+        "thon_moi": "Hòa Lạc",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Tiến Thắng",
+        "thon_moi": "Hòa Lạc",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phú Hưng",
+        "thon_moi": "Chang",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú. Th?nh ph?n th?n c? M??ng kh?ng ?nh x? ri?ng do tr?ng t?n th?n m?i M??ng."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Chang",
+        "thon_moi": "Chang",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú. Th?nh ph?n th?n c? M??ng kh?ng ?nh x? ri?ng do tr?ng t?n th?n m?i M??ng."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Bản Cam",
+        "thon_moi": "An Thành",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "An Thành",
+        "thon_moi": "An Thành",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Khe Luộc",
+        "thon_moi": "An Thành",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Mường Bát",
+        "thon_moi": "Mường Bát",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Cáp Kẹ",
+        "thon_moi": "Mường Bát",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Tả Thàng",
+        "thon_moi": "Tả Thàng",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Hùng Thắng",
+        "thon_moi": "Hùng Thắng",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Bến Phà",
+        "thon_moi": "Bến Phà",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Phú Xuân",
+        "thon_moi": "Phú Xuân",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Giao Bình",
+        "thon_moi": "Giao Bình",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Tân Lợi",
+        "thon_moi": "Tân Lợi",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Tân Tiến",
+        "thon_moi": "Tân Tiến",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Nậm Phẳng",
+        "thon_moi": "Nậm Phẳng",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Gia Phú",
+        "loai": "Thôn",
+        "thon_cu": "Nậm Trà",
+        "thon_moi": "Nậm Trà",
+        "ghi_chu": "Nguồn: Nghị quyết số 26/NQ-HĐND ngày 26/6/2026 của HĐND xã Gia Phú."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Cầu Khai",
+        "thon_moi": "Sặt Ngọt",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Sặt Ngọt",
+        "thon_moi": "Sặt Ngọt",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Bến Đền",
+        "thon_moi": "Bến Đền",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Trung Tâm",
+        "thon_moi": "Trung Tâm",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Khe Chàm",
+        "thon_moi": "Trung Tâm",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Gốc Quân",
+        "thon_moi": "Săn Bay",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Săn Bay",
+        "thon_moi": "Săn Bay",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Thác Cái",
+        "thon_moi": "Sài Lương",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Sài Lương",
+        "thon_moi": "Sài Lương",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Trái Hút",
+        "thon_moi": "Trái Hút",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Tân Hoa",
+        "thon_moi": "An Bình",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "An Bình",
+        "thon_moi": "An Bình",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Khe Trang",
+        "thon_moi": "Khe Rồng",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Khe Rồng",
+        "thon_moi": "Khe Rồng",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Khe Ván",
+        "thon_moi": "Khe Ván",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Khe Giềng",
+        "thon_moi": "Khe Ván",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Khe Tăng",
+        "thon_moi": "Quang Minh",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Minh Khai",
+        "thon_moi": "Quang Minh",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Toàn An",
+        "thon_moi": "Đông An",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Khe Cạn",
+        "thon_moi": "Đông An",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "An Khang",
+        "thon_moi": "An Khang",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Trà",
+        "thon_moi": "An Khang",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Đức An",
+        "thon_moi": "Đức An",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Chèm",
+        "thon_moi": "Đức An",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Đập Dóm",
+        "thon_moi": "Đập Dóm",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Đông Cuông",
+        "loai": "Thôn",
+        "thon_cu": "Khe Gai",
+        "thon_moi": "Đập Dóm",
+        "ghi_chu": "Nguồn: Bảng tổng hợp sáp nhập thôn trong ảnh người dùng cung cấp (tài liệu ghi: tên thôn mới.xlsx)."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Khe Rộng",
+        "thon_moi": "Khe Rộng",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Phay",
+        "thon_moi": "Khe Rộng",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "An Thịnh",
+        "thon_moi": "Kiên Lao",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Kiên Lao",
+        "thon_moi": "Kiên Lao",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Ruộng",
+        "thon_moi": "Kiên Thành",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Yên Thịnh",
+        "thon_moi": "Kiên Thành",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "An Thành",
+        "thon_moi": "Minh An",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "An Hòa",
+        "thon_moi": "Minh An",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "An Phú",
+        "thon_moi": "Minh An",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Hồng Tiến",
+        "thon_moi": "Minh Tiến",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Minh Tân",
+        "thon_moi": "Minh Tiến",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Minh Phú",
+        "thon_moi": "Minh Tiến",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Quang Minh",
+        "thon_moi": "Hạnh Phúc",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Hạnh Phúc",
+        "thon_moi": "Hạnh Phúc",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Thắng Lợi",
+        "thon_moi": "Y Can",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Bình Minh",
+        "thon_moi": "Y Can",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Quyết Tiến",
+        "thon_moi": "Y Can",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Quyết Thắng (70 hộ)",
+        "thon_moi": "Y Can",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Quyết Thắng (67 hộ)",
+        "thon_moi": "Tân Việt",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Tân Việt",
+        "thon_moi": "Tân Việt",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Thịnh An",
+        "thon_moi": "Thịnh Bình",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Thịnh Bình",
+        "thon_moi": "Thịnh Bình",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Thịnh Lợi",
+        "thon_moi": "Thịnh Vượng",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Thịnh Hưng",
+        "thon_moi": "Thịnh Vượng",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Thịnh Vượng",
+        "thon_moi": "Thịnh Vượng",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Tân Thành",
+        "thon_moi": "Hợp Thành",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Hợp Thành",
+        "thon_moi": "Hợp Thành",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Tân Cường",
+        "thon_moi": "Tân Thịnh",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Tân Thịnh",
+        "thon_moi": "Tân Thịnh",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Cát",
+        "thon_moi": "Đồng Cát",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
+    },
+    {
+        "tinh": "Lào Cai",
+        "xa": "Xã Quy Mông",
+        "loai": "Thôn",
+        "thon_cu": "Đồng Song",
+        "thon_moi": "Đồng Song",
+        "ghi_chu": "Nguồn: Danh sách các thôn mới xã Quy Mông trong ảnh người dùng cung cấp."
     }
 ]
